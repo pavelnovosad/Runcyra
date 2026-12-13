@@ -264,7 +264,9 @@ jobs:
         run: xcodebuild -project ios/Runner.xcodeproj -target RunCyraWidgetsExtension -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO build
 
       - name: Build Main iOS Runner App (Simulator, with CocoaPods)
-        run: flutter build ios --simulator
+        run: |
+          pod repo update || true
+          flutter build ios --simulator
 
       - name: Build Watch Complications Extension (watchos Release)
         run: xcodebuild -project ios/Runner.xcodeproj -target RunCyraWatchWidgetsExtension -configuration Release -sdk watchos CODE_SIGNING_ALLOWED=NO build

@@ -335,9 +335,9 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
             day: todayWeekday,
             type: trainingType,
             title: switch (nextMode) {
-              2 => 'Regenerační běh Z1'.tr(context),
-              1 => 'Udržovací běh Z2'.tr(context),
-              _ => 'Tempový běh Z3–Z4'.tr(context),
+              2 => 'Easy recovery run Z1'.tr(context),
+              1 => 'Steady endurance run Z2'.tr(context),
+              _ => 'Tempo run Z3–Z4'.tr(context),
             },
             plannedDistance: nextDistance,
             plannedDuration: Duration(
