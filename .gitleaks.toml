@@ -3,7 +3,7 @@ title = "RunCyra Gitleaks Config"
 [extend]
 useDefault = true
 
-[allowlist]
+[[allowlists]]
 description = "Ignore git metadata, lockfiles, vendored deps, binary assets, synthetic tests, and retired SHA-256 digest lists"
 paths = [
   '''(^|/)\.git/''',
@@ -21,4 +21,12 @@ paths = [
   '''^\.githooks/pre-commit$''',
   '''^backend/scripts/lint-js\.js$''',
   '''^\.github/workflows/ci\.yml$''',
+]
+
+[[allowlists]]
+description = "Ignore CI unit-test dummy secret and lowercase snake_case SharedPreferences/Hive storage key identifiers"
+regexTarget = "secret"
+regexes = [
+  '''^ci-test-secret-at-least-32-characters-long$''',
+  '''^[a-z0-9]+(?:_[a-z0-9]+)+$''',
 ]
