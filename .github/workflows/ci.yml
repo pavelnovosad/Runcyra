@@ -265,7 +265,15 @@ jobs:
 
       - name: Build Main iOS Runner App (Simulator, with CocoaPods)
         run: |
-          pod repo update || true
+          if ! (cd ios && pod install --repo-update); then
+            echo "CocoaPods CDN trunk failed; falling back to GitHub CocoaPods/Specs..."
+            rm -rf "$HOME/.cocoapods/repos/trunk" "$HOME/.cocoapods/repos/master"
+            mkdir -p "$HOME/.cocoapods/repos"
+            git clone --depth=1 https://github.com/CocoaPods/Specs.git "$HOME/.cocoapods/repos/master"
+            printf "source 'https://github.com/CocoaPods/Specs.git'\n%s\n" "$(cat ios/Podfile)" > ios/Podfile.tmp
+            mv ios/Podfile.tmp ios/Podfile
+            (cd ios && pod install)
+          fi
           flutter build ios --simulator
 
       - name: Build Watch Complications Extension (watchos Release)
