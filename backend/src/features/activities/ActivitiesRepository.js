@@ -1,0 +1,235 @@
+/**
+ * Activities Repository
+ */
+
+const BaseRepository = require('../../core/database/BaseRepository');
+
+const ACTIVITY_SUMMARY_COLUMNS =
+  'id, user_id, strava_activity_id, name, activity_type, start_date, timezone, ' +
+  'distance, moving_time, elapsed_time, total_elevation_gain, ' +
+  'average_speed, max_speed, average_heartrate, max_heartrate, ' +
+  'start_latlng, end_latlng, min_elevation, max_elevation, total_elevation_loss, ' +
+  'average_power, max_power, best_pace, training_load, created_at, updated_at';
+
+class ActivitiesRepository extends BaseRepository {
+  constructor() {
+    super('activities');
+    this.SUMMARY_COLUMNS = ACTIVITY_SUMMARY_COLUMNS;
+  }
+
+  async findById(id) {
+    const result = await this.query(
+      'FindActivityById',
+      'SELECT * FROM activities WHERE id = $1',
+      [id]
+    );
+    return result.rows[0] || null;
+  }
+
+  async findByStravaActivityId(stravaActivityId) {
+    const result = await this.query(
+      'FindActivityByStravaId',
+      'SELECT * FROM activities WHERE strava_activity_id = $1',
+      [stravaActivityId]
+    );
+    return result.rows[0] || null;
+  }
+
+  async findByUserId(userId, { limit = 100, offset = 0 } = {}) {
+    const safeLimit = Math.min(Math.max(parseInt(String(limit), 10) || 100, 1), 500);
+    const safeOffset = Math.max(parseInt(String(offset), 10) || 0, 0);
+    const result = await this.query(
+      'FindActivitiesByUserId',
+      `SELECT id, user_id, strava_activity_id, name, activity_type, start_date, timezone,
+              distance, moving_time, elapsed_time, total_elevation_gain,
+              average_speed, max_speed, average_heartrate, max_heartrate,
+              start_latlng, end_latlng, min_elevation, max_elevation, total_elevation_loss,
+              average_power, max_power, best_pace, training_load, created_at, updated_at
+       FROM activities
+       WHERE user_id = $1
+       ORDER BY start_date DESC
+       LIMIT $2 OFFSET $3`,
+      [userId, safeLimit, safeOffset]
+    );
+    return result.rows;
+  }
+
+  async findByUserIdAndDateRange(userId, startDate, endDate, { limit = 500 } = {}) {
+    const safeLimit = Math.min(Math.max(parseInt(String(limit), 10) || 500, 1), 1000);
+    const result = await this.query(
+      'FindActivitiesByUserIdAndDateRange',
+      `SELECT id, user_id, strava_activity_id, name, activity_type, start_date, timezone,
+              distance, moving_time, elapsed_time, total_elevation_gain,
+              average_speed, max_speed, average_heartrate, max_heartrate,
+              start_latlng, end_latlng, min_elevation, max_elevation, total_elevation_loss,
+              average_power, max_power, best_pace, training_load, created_at, updated_at
+       FROM activities
+       WHERE user_id = $1 AND start_date >= $2 AND start_date <= $3
+       ORDER BY start_date ASC
+       LIMIT $4`,
+      [userId, startDate, endDate, safeLimit]
+    );
+    return result.rows;
+  }
+
+  async create(data) {
+    const result = await this.query(
+      'CreateActivity',
+      `INSERT INTO activities
+       (user_id, strava_activity_id, name, activity_type, start_date, timezone,
+        distance, moving_time, elapsed_time, total_elevation_gain,
+        average_speed, max_speed, average_heartrate, max_heartrate,
+        route_points, start_latlng, end_latlng, min_elevation, max_elevation,
+        total_elevation_loss, average_power, max_power, best_pace,
+        heart_rate_by_second, pace_by_second, speed_by_second, power_by_second,
+        elevation_by_second, distance_by_second, training_load)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30)
+       RETURNING *`,
+      [
+        data.userId, data.stravaActivityId, data.name, data.activityType, data.startDate, data.timezone,
+        data.distance, data.movingTime, data.elapsedTime, data.totalElevationGain,
+        data.averageSpeed, data.maxSpeed, data.averageHeartrate, data.maxHeartrate,
+        JSON.stringify(data.routePoints), JSON.stringify(data.startLatlng), JSON.stringify(data.endLatlng),
+        data.minElevation, data.maxElevation, data.totalElevationLoss, data.averagePower, data.maxPower, data.bestPace,
+        JSON.stringify(data.heartRateBySecond), JSON.stringify(data.paceBySecond), JSON.stringify(data.speedBySecond),
+        JSON.stringify(data.powerBySecond), JSON.stringify(data.elevationBySecond), JSON.stringify(data.distanceBySecond),
+        data.trainingLoad
+      ]
+    );
+    return result.rows[0];
+  }
+
+  async update(id, updates) {
+    if (!updates || typeof updates !== 'object') return null;
+
+    const allowedFields = [
+      'name', 'activityType', 'startDate', 'timezone', 'distance',
+      'movingTime', 'elapsedTime', 'totalElevationGain',
+      'averageSpeed', 'maxSpeed', 'averageHeartrate', 'maxHeartrate',
+      'routePoints', 'startLatlng', 'endLatlng', 'minElevation',
+      'maxElevation', 'totalElevationLoss', 'averagePower', 'maxPower',
+      'bestPace', 'heartRateBySecond', 'paceBySecond', 'speedBySecond',
+      'powerBySecond', 'elevationBySecond', 'distanceBySecond'
+    ];
+
+    const hasAnyField = allowedFields.some(key => {
+      const snake = key.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`);
+      return updates[key] !== undefined || updates[snake] !== undefined;
+    });
+
+    if (!hasAnyField) return null;
+
+    const getVal = (camel, snake) => {
+      if (updates[camel] !== undefined) return updates[camel];
+      if (snake && updates[snake] !== undefined) return updates[snake];
+      return null;
+    };
+
+    const getJsonVal = (camel, snake) => {
+      const v = getVal(camel, snake);
+      if (v === null || v === undefined) return null;
+      return typeof v === 'string' ? v : JSON.stringify(v);
+    };
+
+    const sql = `
+      UPDATE activities SET
+        name = COALESCE($1, name),
+        activity_type = COALESCE($2, activity_type),
+        start_date = COALESCE($3, start_date),
+        timezone = COALESCE($4, timezone),
+        distance = COALESCE($5, distance),
+        moving_time = COALESCE($6, moving_time),
+        elapsed_time = COALESCE($7, elapsed_time),
+        total_elevation_gain = COALESCE($8, total_elevation_gain),
+        average_speed = COALESCE($9, average_speed),
+        max_speed = COALESCE($10, max_speed),
+        average_heartrate = COALESCE($11, average_heartrate),
+        max_heartrate = COALESCE($12, max_heartrate),
+        route_points = COALESCE($13::jsonb, route_points),
+        start_latlng = COALESCE($14::jsonb, start_latlng),
+        end_latlng = COALESCE($15::jsonb, end_latlng),
+        min_elevation = COALESCE($16, min_elevation),
+        max_elevation = COALESCE($17, max_elevation),
+        total_elevation_loss = COALESCE($18, total_elevation_loss),
+        average_power = COALESCE($19, average_power),
+        max_power = COALESCE($20, max_power),
+        best_pace = COALESCE($21, best_pace),
+        heart_rate_by_second = COALESCE($22::jsonb, heart_rate_by_second),
+        pace_by_second = COALESCE($23::jsonb, pace_by_second),
+        speed_by_second = COALESCE($24::jsonb, speed_by_second),
+        power_by_second = COALESCE($25::jsonb, power_by_second),
+        elevation_by_second = COALESCE($26::jsonb, elevation_by_second),
+        distance_by_second = COALESCE($27::jsonb, distance_by_second),
+        updated_at = NOW()
+      WHERE id = $28
+      RETURNING *
+    `;
+
+    const params = [
+      getVal('name', 'name'),
+      getVal('activityType', 'activity_type'),
+      getVal('startDate', 'start_date'),
+      getVal('timezone', 'timezone'),
+      getVal('distance', 'distance'),
+      getVal('movingTime', 'moving_time'),
+      getVal('elapsedTime', 'elapsed_time'),
+      getVal('totalElevationGain', 'total_elevation_gain'),
+      getVal('averageSpeed', 'average_speed'),
+      getVal('maxSpeed', 'max_speed'),
+      getVal('averageHeartrate', 'average_heartrate'),
+      getVal('maxHeartrate', 'max_heartrate'),
+      getJsonVal('routePoints', 'route_points'),
+      getJsonVal('startLatlng', 'start_latlng'),
+      getJsonVal('endLatlng', 'end_latlng'),
+      getVal('minElevation', 'min_elevation'),
+      getVal('maxElevation', 'max_elevation'),
+      getVal('totalElevationLoss', 'total_elevation_loss'),
+      getVal('averagePower', 'average_power'),
+      getVal('maxPower', 'max_power'),
+      getVal('bestPace', 'best_pace'),
+      getJsonVal('heartRateBySecond', 'heart_rate_by_second'),
+      getJsonVal('paceBySecond', 'pace_by_second'),
+      getJsonVal('speedBySecond', 'speed_by_second'),
+      getJsonVal('powerBySecond', 'power_by_second'),
+      getJsonVal('elevationBySecond', 'elevation_by_second'),
+      getJsonVal('distanceBySecond', 'distance_by_second'),
+      id
+    ];
+
+    const result = await this.query('UpdateActivity', sql, params);
+    return result.rows[0] || null;
+  }
+
+  async delete(id) {
+    await this.query('DeleteActivity', 'DELETE FROM activities WHERE id = $1', [id]);
+  }
+
+  async deleteByUserId(userId) {
+    await this.query('DeleteActivitiesByUserId', 'DELETE FROM activities WHERE user_id = $1', [userId]);
+  }
+
+  async countByUserId(userId) {
+    const result = await this.query(
+      'CountActivitiesByUserId',
+      'SELECT COUNT(*) as count FROM activities WHERE user_id = $1',
+      [userId]
+    );
+    return parseInt(result.rows[0].count, 10);
+  }
+
+  async getTotalStats(userId) {
+    const result = await this.query(
+      'GetActivitiesTotalStats',
+      `SELECT
+        COUNT(*) as total_activities,
+        COALESCE(SUM(distance), 0) as total_distance,
+        COALESCE(SUM(moving_time), 0) as total_moving_time,
+        COALESCE(SUM(total_elevation_gain), 0) as total_elevation_gain
+       FROM activities WHERE user_id = $1`,
+      [userId]
+    );
+    return result.rows[0];
+  }
+}
+
+module.exports = new ActivitiesRepository();

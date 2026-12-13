@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": false,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true
+  },
+  "include": [
+    "src/types/**/*.d.ts",
+    "src/app.js",
+    "src/bootstrap.js",
+    "src/server.js",
+    "src/utils/**/*.js",
+    "src/middleware/**/*.js",
+    "src/controllers/**/*.js",
+    "src/routes/**/*.js"
+  ]
+}

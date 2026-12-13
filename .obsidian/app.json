@@ -1,0 +1,18 @@
+{
+  "userIgnoreFilters": [
+    "unity/Library/",
+    "unity/Temp/",
+    "unity/obj/",
+    "build/",
+    ".git/",
+    ".dart_tool/",
+    ".claude/",
+    ".cursor/",
+    ".openclaude/",
+    ".idea/",
+    ".vercel/",
+    "ios/.symlinks/",
+    "android/app/build/",
+    "ios/build/"
+  ]
+}

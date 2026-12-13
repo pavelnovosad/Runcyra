@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 260" width="360" height="260">
+  <defs>
+    <linearGradient id="bgObsidian" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#030712" />
+      <stop offset="50%" stop-color="#070B19" />
+      <stop offset="100%" stop-color="#0F172A" />
+    </linearGradient>
+    <radialGradient id="recoveryAura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="rgba(52, 211, 153, 0.25)" />
+      <stop offset="60%" stop-color="rgba(57, 233, 255, 0.08)" />
+      <stop offset="100%" stop-color="rgba(3, 7, 18, 0)" />
+    </radialGradient>
+    <linearGradient id="mintCyanGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#34D399" />
+      <stop offset="100%" stop-color="#39E9FF" />
+    </linearGradient>
+    <linearGradient id="podGlow" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1E293B" />
+      <stop offset="100%" stop-color="#070B19" />
+    </linearGradient>
+    <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="6" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- Ambient Obsidian Canvas -->
+  <rect width="360" height="260" rx="16" fill="url(#bgObsidian)" />
+  <rect width="358" height="258" x="1" y="1" rx="15" fill="none" stroke="rgba(255, 255, 255, 0.06)" stroke-width="1" />
+
+  <!-- Stadium Field Grid Lines -->
+  <line x1="40" y1="200" x2="320" y2="200" stroke="rgba(255, 255, 255, 0.05)" stroke-width="1" />
+  <line x1="60" y1="220" x2="300" y2="220" stroke="rgba(255, 255, 255, 0.03)" stroke-width="1" />
+  <path d="M 80 200 Q 180 150 280 200" fill="none" stroke="rgba(57, 233, 255, 0.12)" stroke-width="1.5" stroke-dasharray="4 4" />
+
+  <!-- Bioluminescent Recovery Aura -->
+  <circle cx="180" cy="115" r="95" fill="url(#recoveryAura)" />
+
+  <!-- Concentric Orbital Telemetry Rings -->
+  <circle cx="180" cy="115" r="68" fill="none" stroke="rgba(255, 255, 255, 0.07)" stroke-width="1" stroke-dasharray="6 6" />
+  <circle cx="180" cy="115" r="52" fill="none" stroke="url(#mintCyanGrad)" stroke-width="1.5" opacity="0.4" />
+  <circle cx="180" cy="115" r="38" fill="none" stroke="rgba(52, 211, 153, 0.6)" stroke-width="1" stroke-dasharray="3 3" />
+
+  <!-- Orbiting Telemetry Nodes -->
+  <circle cx="180" cy="47" r="3" fill="#39E9FF" filter="url(#softGlow)" />
+  <circle cx="228" cy="143" r="2.5" fill="#34D399" filter="url(#softGlow)" />
+  <circle cx="132" cy="143" r="2.5" fill="#39E9FF" opacity="0.6" />
+
+  <!-- Central Rest Pod / Rejuvenation Capsule -->
+  <g transform="translate(180, 115)">
+    <!-- Glass Shield Base -->
+    <rect x="-36" y="-36" width="72" height="72" rx="20" fill="url(#podGlow)" stroke="rgba(255, 255, 255, 0.12)" stroke-width="1.5" />
+    <rect x="-32" y="-32" width="64" height="64" rx="16" fill="rgba(52, 211, 153, 0.05)" />
+
+    <!-- Rest & Vitality Icon: Slumber Crescent merged with HRV Sine Wave -->
+    <!-- Crescent Moon of Rest -->
+    <path d="M -8 -16 A 16 16 0 0 0 14 10 A 12 12 0 1 1 -8 -16 Z" fill="url(#mintCyanGrad)" opacity="0.9" filter="url(#softGlow)" />
+
+    <!-- Pulse of Vitality Line across pod -->
+    <path d="M -24 8 L -14 8 L -9 0 L -4 14 L 1 3 L 6 8 L 24 8" fill="none" stroke="#39E9FF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+    <!-- Center Status Dot -->
+    <circle cx="0" cy="0" r="1.5" fill="#FFFFFF" />
+  </g>
+
+  <!-- Ground Shadow & Energy Dissipation Plate -->
+  <ellipse cx="180" cy="200" rx="60" ry="10" fill="rgba(52, 211, 153, 0.12)" filter="url(#softGlow)" />
+  <line x1="135" y1="200" x2="225" y2="200" stroke="url(#mintCyanGrad)" stroke-width="2" stroke-linecap="round" opacity="0.8" />
+
+  <!-- HUD Coordinates & Telemetry Labeling -->
+  <text x="180" y="235" text-anchor="middle" font-family="'Barlow Condensed', sans-serif" font-weight="700" font-size="11" letter-spacing="2" fill="#94A3B8" opacity="0.8">SYSTEM STATUS // OPTIMAL RECOVERY</text>
+</svg>

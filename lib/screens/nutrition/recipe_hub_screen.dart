@@ -1,0 +1,1315 @@
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../localization/app_strings.dart';
+import '../../data/nutrition_recipe_catalog.dart';
+import '../../models/nutrition_models.dart';
+import '../../models/nutrition_recipe_models.dart';
+import '../../services/haptic_service.dart';
+import '../../services/nutrition/nutrition_service.dart';
+import '../../widgets/app_cinematic_background.dart';
+import '../../widgets/cyra/cyra.dart';
+import 'add_food_screen.dart';
+
+class RecipeHubScreen extends StatefulWidget {
+  final DateTime selectedDate;
+
+  const RecipeHubScreen({super.key, required this.selectedDate});
+
+  @override
+  State<RecipeHubScreen> createState() => _RecipeHubScreenState();
+}
+
+class _RecipeHubScreenState extends State<RecipeHubScreen> {
+  static const List<String> _focusTokens = [
+    'chicken',
+    'rice',
+    'oats',
+    'pasta',
+    'sweet',
+    'vegetarian',
+    'salmon',
+    'portable',
+    'banana',
+    'berry',
+  ];
+
+  late NutritionService _nutritionService;
+  late final TextEditingController _searchController;
+  bool _isLoading = true;
+  String _query = '';
+  RecipeCourse? _selectedCourse;
+  final Set<RecipeGoal> _selectedGoals = <RecipeGoal>{};
+  RecipeTimeFilter _selectedTime = RecipeTimeFilter.any;
+  final Set<String> _selectedFocusTokens = <String>{};
+  RecipeSortOption _selectedSort = RecipeSortOption.bestMatch;
+  Set<String> _libraryIds = <String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController = TextEditingController();
+    _init();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _init() async {
+    final prefs = await SharedPreferences.getInstance();
+    _nutritionService = NutritionService(prefs);
+    await _reloadLibrary();
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+  }
+
+  Future<void> _reloadLibrary() async {
+    final library = await _nutritionService.getPersonalLibrary(
+      category: NutritionCategory.meal,
+    );
+    _libraryIds = library.map((food) => food.id).toSet();
+  }
+
+  List<CookbookRecipe> get _filteredRecipes {
+    final filtered = nutritionRecipeCatalog.where((recipe) {
+      final matchesCourse =
+          _selectedCourse == null || recipe.course == _selectedCourse;
+      final matchesGoals = recipe.matchesGoals(_selectedGoals);
+      final matchesTime = _selectedTime.matches(recipe.minutes);
+      final matchesQuery = recipe.matchesQuery(_query);
+      final matchesFocus = recipe.matchesFocusTokens(_selectedFocusTokens);
+      return matchesCourse &&
+          matchesGoals &&
+          matchesTime &&
+          matchesQuery &&
+          matchesFocus;
+    }).toList();
+
+    filtered.sort((a, b) {
+      switch (_selectedSort) {
+        case RecipeSortOption.bestMatch:
+          final scoreDiff = b.searchScore(_query) - a.searchScore(_query);
+          if (scoreDiff != 0) return scoreDiff;
+          final proteinDiff = b.proteinPerServing.compareTo(
+            a.proteinPerServing,
+          );
+          if (proteinDiff != 0) return proteinDiff;
+          return a.minutes.compareTo(b.minutes);
+        case RecipeSortOption.fastest:
+          return a.minutes.compareTo(b.minutes);
+        case RecipeSortOption.highestProtein:
+          return b.proteinPerServing.compareTo(a.proteinPerServing);
+        case RecipeSortOption.lowestCalories:
+          return a.caloriesPerServing.compareTo(b.caloriesPerServing);
+        case RecipeSortOption.fewestIngredients:
+          return a.ingredients.length.compareTo(b.ingredients.length);
+      }
+    });
+    return filtered;
+  }
+
+  int get _activeFilterCount =>
+      (_selectedCourse == null ? 0 : 1) +
+      (_selectedTime == RecipeTimeFilter.any ? 0 : 1) +
+      _selectedGoals.length +
+      _selectedFocusTokens.length +
+      (_selectedSort == RecipeSortOption.bestMatch ? 0 : 1);
+
+  void _toggleGoal(RecipeGoal goal) {
+    setState(() {
+      if (_selectedGoals.contains(goal)) {
+        _selectedGoals.remove(goal);
+      } else {
+        _selectedGoals.add(goal);
+      }
+    });
+  }
+
+  void _toggleFocusToken(String token) {
+    setState(() {
+      if (_selectedFocusTokens.contains(token)) {
+        _selectedFocusTokens.remove(token);
+      } else {
+        _selectedFocusTokens.add(token);
+      }
+    });
+  }
+
+  void _resetFilters() {
+    setState(() {
+      _selectedCourse = null;
+      _selectedGoals.clear();
+      _selectedTime = RecipeTimeFilter.any;
+      _selectedFocusTokens.clear();
+      _selectedSort = RecipeSortOption.bestMatch;
+      _query = '';
+      _searchController.clear();
+    });
+  }
+
+  Future<void> _saveRecipePortion(CookbookRecipe recipe) async {
+    final portionFood = recipe.toFoodPortion();
+    await _nutritionService.saveCustomFood(portionFood);
+    await _nutritionService.addToPersonalLibrary(portionFood);
+    await _reloadLibrary();
+    if (!mounted) return;
+    setState(() {});
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          '${recipe.localizedName} ${'was saved to Library as 1 serving.'.tr()}',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _logRecipeNow(CookbookRecipe recipe) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AddFoodScreen(
+          initialFood: recipe.toFoodPortion(),
+          initialMealType: recipe.course.defaultMealType,
+          selectedDate: widget.selectedDate,
+          category: NutritionCategory.meal,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final filtered = _filteredRecipes;
+    return CyraScaffold(
+      variant: AppBackgroundVariant.nutrition,
+      hueShift: 0.36,
+      body: _isLoading
+          ? const SafeArea(child: CyraSkeletonList(count: 5))
+          : CustomScrollView(
+              physics: AppMotion.bouncingScroll,
+              slivers: [
+                CyraSliverNavigationBar(
+                  largeTitle: 'Fitness Cookbook'.tr(),
+                  eyebrow: 'NUTRITION & PERFORMANCE',
+                  actions: [
+                    if (_activeFilterCount > 0)
+                      CyraButton(
+                        label: 'Clear'.tr(),
+                        variant: CyraButtonVariant.ghost,
+                        compact: true,
+                        onPressed: _resetFilters,
+                      ),
+                  ],
+                ),
+                SliverToBoxAdapter(child: _buildHero()),
+                SliverToBoxAdapter(child: _buildSearchBar()),
+                SliverToBoxAdapter(child: _buildFilterStrip()),
+                if (filtered.isEmpty)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: _buildEmptyState(),
+                  )
+                else
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
+                    sliver: SliverList.builder(
+                      itemCount: filtered.length,
+                      itemBuilder: (context, index) {
+                        final recipe = filtered[index];
+                        return _RecipeCard(
+                          recipe: recipe,
+                          isSaved: _libraryIds.contains(
+                            recipe.toFoodPortion().id,
+                          ),
+                          onTap: () =>
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => RecipeDetailScreen(
+                                    recipe: recipe,
+                                    selectedDate: widget.selectedDate,
+                                    isSaved: _libraryIds.contains(
+                                      recipe.toFoodPortion().id,
+                                    ),
+                                    onSavePortion: () =>
+                                        _saveRecipePortion(recipe),
+                                  ),
+                                ),
+                              ).then((_) async {
+                                await _reloadLibrary();
+                                if (mounted) setState(() {});
+                              }),
+                          onSave: () => _saveRecipePortion(recipe),
+                          onLogNow: () => _logRecipeNow(recipe),
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            ),
+    );
+  }
+
+  Widget _buildHero() {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: const Color(0xFF141416),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.08),
+          width: 0.8,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Build meals that are actually good.'.tr(),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.4,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Pick breakfast, snack, lunch, dinner, dessert or workout meals, narrow it down by goal and time, then save 1 serving straight to Library.'
+                .tr(),
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.70),
+              height: 1.4,
+              fontSize: 13.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSearchBar() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: TextField(
+        controller: _searchController,
+        onChanged: (value) => setState(() => _query = value),
+        style: const TextStyle(color: Colors.white),
+        decoration: InputDecoration(
+          hintText: 'Search chicken, oats, sweet, pasta...'.tr(),
+          hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.45)),
+          prefixIcon: const Icon(Icons.search, color: Colors.white54),
+          filled: true,
+          fillColor: const Color(0xFF141416),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Color(0xFFFF9F0A), width: 1.2),
+          ),
+          contentPadding: const EdgeInsets.symmetric(
+            vertical: 14,
+            horizontal: 18,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildChip({
+    required Widget label,
+    required bool selected,
+    required ValueChanged<bool> onSelected,
+  }) {
+    return FilterChip(
+      label: label,
+      selected: selected,
+      onSelected: (value) {
+        HapticService.selection();
+        onSelected(value);
+      },
+      backgroundColor: Colors.white.withValues(alpha: 0.05),
+      selectedColor: const Color(0xFFFF9F0A).withValues(alpha: 0.25),
+      checkmarkColor: const Color(0xFFFF9F0A),
+      side: BorderSide(
+        color: selected
+            ? const Color(0xFFFF9F0A).withValues(alpha: 0.5)
+            : Colors.white.withValues(alpha: 0.08),
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      labelStyle: TextStyle(
+        color: selected ? Colors.white : Colors.white.withValues(alpha: 0.7),
+        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+      ),
+    );
+  }
+
+  Widget _buildFilterStrip() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(
+                '${_filteredRecipes.length} ${'recipes'.tr()}',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                  fontFeatures: [ui.FontFeature.tabularFigures()],
+                ),
+              ),
+              const Spacer(),
+              if (_activeFilterCount > 0)
+                TextButton.icon(
+                  onPressed: () {
+                    HapticService.selection();
+                    _resetFilters();
+                  },
+                  icon: const Icon(
+                    Icons.filter_alt_off,
+                    color: Color(0xFFFF9F0A),
+                  ),
+                  label: Text(
+                    'Clear filters'.tr(),
+                    style: const TextStyle(color: Color(0xFFFF9F0A)),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _buildChip(
+                  label: Text('All types'.tr()),
+                  selected: _selectedCourse == null,
+                  onSelected: (_) => setState(() => _selectedCourse = null),
+                ),
+                const SizedBox(width: 8),
+                ...RecipeCourse.values.map(
+                  (course) => Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: _buildChip(
+                      label: Text(course.displayName),
+                      selected: _selectedCourse == course,
+                      onSelected: (_) =>
+                          setState(() => _selectedCourse = course),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: RecipeGoal.values
+                .where((goal) => goal != RecipeGoal.all)
+                .map(
+                  (goal) => _buildChip(
+                    label: Text(goal.displayName),
+                    selected: _selectedGoals.contains(goal),
+                    onSelected: (_) => _toggleGoal(goal),
+                  ),
+                )
+                .toList(),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _focusTokens
+                .map(
+                  (token) => _buildChip(
+                    label: Text(token.tr()),
+                    selected: _selectedFocusTokens.contains(token),
+                    onSelected: (_) => _toggleFocusToken(token),
+                  ),
+                )
+                .toList(),
+          ),
+          const SizedBox(height: 10),
+          _buildFilterPillRow<RecipeTimeFilter>(
+            label: 'Time'.tr().toUpperCase(),
+            values: RecipeTimeFilter.values,
+            selected: _selectedTime,
+            labelOf: (v) => v.displayName,
+            onSelected: (v) => setState(() => _selectedTime = v),
+          ),
+          const SizedBox(height: 8),
+          _buildFilterPillRow<RecipeSortOption>(
+            label: 'Sort'.tr().toUpperCase(),
+            values: RecipeSortOption.values,
+            selected: _selectedSort,
+            labelOf: (v) => v.displayName,
+            onSelected: (v) => setState(() => _selectedSort = v),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFilterPillRow<T>({
+    required String label,
+    required List<T> values,
+    required T selected,
+    required String Function(T) labelOf,
+    required ValueChanged<T> onSelected,
+  }) {
+    return SizedBox(
+      height: 32,
+      child: Row(
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              color: Color(0xFF8E8E93),
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.6,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              itemCount: values.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 6),
+              itemBuilder: (context, index) {
+                final item = values[index];
+                final isActive = item == selected;
+                return GestureDetector(
+                  onTap: () {
+                    if (isActive) return;
+                    HapticService.selection();
+                    onSelected(item);
+                  },
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 140),
+                    padding: const EdgeInsets.symmetric(horizontal: 11),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: isActive
+                          ? const Color(0xFFFF9F0A).withValues(alpha: 0.16)
+                          : const Color(0xFF1C1C1E),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: isActive
+                            ? const Color(0xFFFF9F0A)
+                            : Colors.white.withValues(alpha: 0.08),
+                        width: isActive ? 1.1 : 0.8,
+                      ),
+                    ),
+                    child: Text(
+                      labelOf(item),
+                      style: TextStyle(
+                        color: isActive
+                            ? const Color(0xFFFF9F0A)
+                            : Colors.white.withValues(alpha: 0.72),
+                        fontSize: 12,
+                        fontWeight: isActive
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return CyraEmptyState(
+      icon: Icons.menu_book_rounded,
+      title: 'No recipes match'.tr(),
+      message:
+          'Try a different category, a softer goal filter or a shorter search.'
+              .tr(),
+      accent: const Color(0xFFFF9F0A),
+    );
+  }
+}
+
+class _RecipeCard extends StatelessWidget {
+  final CookbookRecipe recipe;
+  final bool isSaved;
+  final VoidCallback onTap;
+  final VoidCallback onSave;
+  final VoidCallback onLogNow;
+
+  const _RecipeCard({
+    required this.recipe,
+    required this.isSaved,
+    required this.onTap,
+    required this.onSave,
+    required this.onLogNow,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      decoration: BoxDecoration(
+        color: const Color(0xFF141416),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.08),
+          width: 0.8,
+        ),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () {
+          HapticService.selection();
+          onTap();
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: _RecipeImage(
+                      assetPath: recipe.resolvedImageAssetPath,
+                      width: 110,
+                      height: 110,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          recipe.localizedName,
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.3,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          recipe.localizedSubtitle,
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.65),
+                            fontSize: 12.5,
+                            height: 1.3,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Icon(
+                              recipe.course.icon,
+                              size: 14,
+                              color: const Color(0xFFFF9F0A),
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              recipe.course.displayName,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 12,
+                                color: Color(0xFFFF9F0A),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          '{minutes} min • {kcal} kcal • {protein} g protein'
+                              .trWith({
+                                'minutes': recipe.minutes,
+                                'kcal': recipe.caloriesPerServing.round(),
+                                'protein': recipe.proteinPerServing
+                                    .toStringAsFixed(0),
+                              }),
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.80),
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: const [
+                              ui.FontFeature.tabularFigures(),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (isSaved)
+                    const Icon(
+                      Icons.bookmark,
+                      color: Color(0xFFF59E0B),
+                      size: 20,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _miniStat(
+                    '${recipe.carbsPerServing.toStringAsFixed(0)} g carbs'.tr(),
+                  ),
+                  _miniStat(
+                    '${recipe.fatPerServing.toStringAsFixed(0)} g fat'.tr(),
+                  ),
+                  _miniStat(
+                    '${recipe.servingWeight.toStringAsFixed(0)} g portion'.tr(),
+                  ),
+                  _miniStat('${recipe.ingredients.length} ingredients'.tr()),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: recipe.goals
+                    .where((goal) => goal != RecipeGoal.all)
+                    .take(3)
+                    .map(
+                      (goal) => Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF1E1E22),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.06),
+                            width: 0.8,
+                          ),
+                        ),
+                        child: Text(
+                          goal.displayName,
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.8),
+                            fontWeight: FontWeight.w600,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      ),
+                    )
+                    .toList(),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: CyraButton(
+                      label: isSaved ? 'Saved'.tr() : 'Save 1 serving'.tr(),
+                      icon: isSaved ? Icons.check : Icons.bookmark_add_outlined,
+                      variant: CyraButtonVariant.secondary,
+                      compact: true,
+                      expand: true,
+                      onPressed: onSave,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: CyraButton(
+                      label: 'Eat now'.tr(),
+                      icon: Icons.restaurant,
+                      variant: CyraButtonVariant.primary,
+                      accent: const Color(0xFFFF9F0A),
+                      compact: true,
+                      expand: true,
+                      onPressed: onLogNow,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _miniStat(String value) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1E1E22),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.06),
+          width: 0.8,
+        ),
+      ),
+      child: Text(
+        value,
+        style: const TextStyle(
+          fontWeight: FontWeight.w600,
+          fontSize: 11.5,
+          color: Colors.white,
+          fontFeatures: [ui.FontFeature.tabularFigures()],
+        ),
+      ),
+    );
+  }
+}
+
+class RecipeDetailScreen extends StatelessWidget {
+  final CookbookRecipe recipe;
+  final DateTime selectedDate;
+  final bool isSaved;
+  final Future<void> Function() onSavePortion;
+
+  const RecipeDetailScreen({
+    super.key,
+    required this.recipe,
+    required this.selectedDate,
+    required this.isSaved,
+    required this.onSavePortion,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return CyraScaffold(
+      variant: AppBackgroundVariant.nutrition,
+      hueShift: 0.36,
+      bottomNavigationBar: _buildDetailBottomBar(context),
+      body: CustomScrollView(
+        physics: AppMotion.bouncingScroll,
+        slivers: [
+          CyraSliverNavigationBar(
+            largeTitle: recipe.localizedName,
+            eyebrow: recipe.course.displayName.toUpperCase(),
+            actions: [
+              if (isSaved)
+                const Padding(
+                  padding: EdgeInsets.only(right: 8),
+                  child: Icon(Icons.bookmark, color: Color(0xFFF59E0B)),
+                ),
+            ],
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+            sliver: SliverList(
+              delegate: SliverChildListDelegate.fixed([
+                CyraCard(
+                  radius: 28,
+                  padding: EdgeInsets.zero,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ClipRRect(
+                        borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(28),
+                          topRight: Radius.circular(28),
+                        ),
+                        child: _RecipeImage(
+                          assetPath: recipe.resolvedImageAssetPath,
+                          width: double.infinity,
+                          height: 240,
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              recipe.localizedSubtitle,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.7),
+                                height: 1.35,
+                                fontSize: 15,
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                _detailChip(recipe.course.displayName),
+                                _detailChip('${recipe.minutes} min'),
+                                _detailChip('${recipe.servings} servings'.tr()),
+                                _detailChip(
+                                  '${recipe.caloriesPerServing.round()} kcal / serving'
+                                      .tr(),
+                                ),
+                                _detailChip(
+                                  '${recipe.proteinPerServing.toStringAsFixed(0)} g protein'
+                                      .tr(),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 18),
+                            Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: const Color(
+                                  0xFFFF9F0A,
+                                ).withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(22),
+                                border: Border.all(
+                                  color: const Color(
+                                    0xFFFF9F0A,
+                                  ).withValues(alpha: 0.2),
+                                ),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Library connection'.tr(),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      color: Color(0xFFFF9F0A),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    isSaved
+                                        ? 'This recipe is already stored in Library as 1 serving. From there the user can log it straight into the day.'
+                                              .tr()
+                                        : 'Save 1 serving to Library and it becomes a quick-log meal with all nutrition values pre-filled.'
+                                              .tr(),
+                                    style: TextStyle(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.8,
+                                      ),
+                                      height: 1.35,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _SectionCard(
+                  title: 'Nutrition'.tr(),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Per serving'.tr(),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: [
+                          _nutritionBox(
+                            'Calories'.tr(),
+                            '${recipe.caloriesPerServing.round()} kcal',
+                          ),
+                          _nutritionBox(
+                            'Protein'.tr(),
+                            '${recipe.proteinPerServing.toStringAsFixed(1)} g',
+                          ),
+                          _nutritionBox(
+                            'Carbs'.tr(),
+                            '${recipe.carbsPerServing.toStringAsFixed(1)} g',
+                          ),
+                          _nutritionBox(
+                            'Fat'.tr(),
+                            '${recipe.fatPerServing.toStringAsFixed(1)} g',
+                          ),
+                          _nutritionBox(
+                            'Serving size'.tr(),
+                            '${recipe.servingWeight.toStringAsFixed(0)} g',
+                          ),
+                          _nutritionBox(
+                            'Ingredients'.tr(),
+                            '${recipe.ingredients.length} items'.tr(),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 18),
+                      Text(
+                        'Whole recipe'.tr(),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: [
+                          _nutritionBox(
+                            'Calories'.tr(),
+                            '${recipe.totalCalories.round()} kcal',
+                          ),
+                          _nutritionBox(
+                            'Protein'.tr(),
+                            '${recipe.totalProtein.toStringAsFixed(1)} g',
+                          ),
+                          _nutritionBox(
+                            'Carbs'.tr(),
+                            '${recipe.totalCarbs.toStringAsFixed(1)} g',
+                          ),
+                          _nutritionBox(
+                            'Fat'.tr(),
+                            '${recipe.totalFat.toStringAsFixed(1)} g',
+                          ),
+                          _nutritionBox(
+                            'Recipe weight'.tr(),
+                            '${recipe.totalWeight.toStringAsFixed(0)} g',
+                          ),
+                          _nutritionBox(
+                            'Portions'.tr(),
+                            '${recipe.servings} servings'.tr(),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _SectionCard(
+                  title: 'Ingredients'.tr(),
+                  child: Column(
+                    children: recipe.ingredients
+                        .map(
+                          (ingredient) => Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  width: 8,
+                                  height: 8,
+                                  margin: const EdgeInsets.only(top: 6),
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFFFF9F0A),
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    '${ingredient.displayAmount} • ${ingredient.food.name}',
+                                    style: TextStyle(
+                                      height: 1.35,
+                                      color: Colors.white.withValues(
+                                        alpha: 0.9,
+                                      ),
+                                      fontFeatures: const [
+                                        ui.FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _SectionCard(
+                  title: 'Procedure'.tr(),
+                  child: Column(
+                    children: recipe.detailedSteps.asMap().entries.map((entry) {
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 14),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              width: 28,
+                              height: 28,
+                              alignment: Alignment.center,
+                              decoration: const BoxDecoration(
+                                color: Color(0xFFFF9F0A),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Text(
+                                '${entry.key + 1}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                  fontFeatures: [
+                                    ui.FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                entry.value,
+                                style: TextStyle(
+                                  height: 1.4,
+                                  color: Colors.white.withValues(alpha: 0.9),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _SectionCard(
+                  title: 'Why this works'.tr(),
+                  child: Text(
+                    recipe.localizedFinish,
+                    style: TextStyle(
+                      height: 1.45,
+                      color: Colors.white.withValues(alpha: 0.9),
+                    ),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDetailBottomBar(BuildContext context) {
+    return ClipRRect(
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.85),
+            border: Border(
+              top: BorderSide(
+                color: Colors.white.withValues(alpha: 0.08),
+                width: 0.5,
+              ),
+            ),
+          ),
+          padding: EdgeInsets.fromLTRB(
+            16,
+            12,
+            16,
+            12 + MediaQuery.paddingOf(context).bottom,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: CyraButton(
+                  label: isSaved
+                      ? 'Already in Library'.tr()
+                      : 'Save 1 serving'.tr(),
+                  icon: isSaved
+                      ? Icons.check_circle
+                      : Icons.bookmark_add_outlined,
+                  variant: CyraButtonVariant.secondary,
+                  expand: true,
+                  onPressed: isSaved
+                      ? null
+                      : () async {
+                          await onSavePortion();
+                          if (context.mounted) {
+                            Navigator.of(context).pop();
+                          }
+                        },
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: CyraButton(
+                  label: 'Eat now'.tr(),
+                  icon: Icons.add_circle_outline,
+                  variant: CyraButtonVariant.primary,
+                  accent: const Color(0xFFFF9F0A),
+                  expand: true,
+                  onPressed: () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => AddFoodScreen(
+                          initialFood: recipe.toFoodPortion(),
+                          initialMealType: recipe.course.defaultMealType,
+                          selectedDate: selectedDate,
+                          category: NutritionCategory.meal,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _detailChip(String label) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.w600,
+          fontFeatures: [ui.FontFeature.tabularFigures()],
+        ),
+      ),
+    );
+  }
+
+  Widget _nutritionBox(String label, String value) {
+    return Container(
+      width: 150,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.04),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            value,
+            style: const TextStyle(
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+              fontFeatures: [ui.FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.6),
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RecipeImage extends StatelessWidget {
+  final String assetPath;
+  final double width;
+  final double height;
+
+  const _RecipeImage({
+    required this.assetPath,
+    required this.width,
+    required this.height,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 2.0;
+    final int? targetCacheWidth = (width.isFinite && width > 0)
+        ? (width * dpr).round()
+        : null;
+    final int? targetCacheHeight = (height.isFinite && height > 0)
+        ? (height * dpr).round()
+        : null;
+
+    return RepaintBoundary(
+      child: Image.asset(
+        assetPath,
+        width: width,
+        height: height,
+        fit: BoxFit.cover,
+        filterQuality: FilterQuality.low,
+        cacheWidth: targetCacheWidth,
+        cacheHeight: targetCacheHeight,
+        errorBuilder: (context, error, stackTrace) {
+          return Container(
+            width: width,
+            height: height,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFFFDE68A), Color(0xFFF59E0B)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+            ),
+            alignment: Alignment.center,
+            child: const Icon(
+              Icons.restaurant_menu_rounded,
+              color: Colors.white,
+              size: 40,
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _SectionCard extends StatelessWidget {
+  final String title;
+  final Widget child;
+
+  const _SectionCard({required this.title, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return CyraCard(
+      radius: 28,
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(height: 14),
+          child,
+        ],
+      ),
+    );
+  }
+}

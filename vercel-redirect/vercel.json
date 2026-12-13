@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/live/:id*",
+      "destination": "/live.html"
+    },
+    {
+      "source": "/live",
+      "destination": "/live.html"
+    }
+  ]
+}

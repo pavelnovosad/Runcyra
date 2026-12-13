@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RunCyra Athletics — Master Design System Showcase</title>
+
+  <!-- Google Fonts: Outfit + Barlow Condensed -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,400;0,600;0,700;0,800;0,900;1,700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Chart.js for Telemetry Charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    :root {
+      /* Primitive Canvas */
+      --color-shell-bg: #030712;
+      --color-shell-surface: #070B19;
+      --color-shell-surface-alt: #0F172A;
+      --color-shell-border: #1E293B;
+      --color-shell-text: #F8FAFC;
+      --color-shell-muted: #94A3B8;
+      --color-shell-dim: #64748B;
+
+      /* Semantic Accents */
+      --color-cyan: #39E9FF;
+      --color-crimson: #FF3E55;
+      --color-magenta: #FF31E3;
+      --color-emerald: #34D399;
+      --color-gold: #F59E0B;
+      --color-blue: #3778FF;
+      --color-purple: #8B5CF6;
+
+      /* Glass Constants */
+      --glass-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.008));
+      --glass-border: 1px solid rgba(255, 255, 255, 0.08);
+      --glass-radius: 20px;
+      --glass-blur: blur(18px);
+
+      /* Typography */
+      --font-body: 'Outfit', sans-serif;
+      --font-athletic: 'Barlow Condensed', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--color-shell-bg);
+      color: var(--color-shell-text);
+      font-family: var(--font-body);
+      line-height: 1.5;
+      overflow-x: hidden;
+      background-image: 
+        radial-gradient(circle at 15% 10%, rgba(57, 233, 255, 0.07) 0%, transparent 40%),
+        radial-gradient(circle at 85% 20%, rgba(255, 62, 85, 0.06) 0%, transparent 45%),
+        radial-gradient(circle at 50% 85%, rgba(245, 158, 11, 0.05) 0%, transparent 50%);
+      background-attachment: fixed;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--color-shell-bg);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--color-shell-border);
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--color-cyan);
+    }
+
+    /* Container */
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Header Nav */
+    header {
+      position: sticky;
+      top: 16px;
+      z-index: 100;
+      margin-bottom: 40px;
+    }
+    .nav-dock {
+      background: rgba(11, 18, 36, 0.7);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 28px;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5), 0 0 24px rgba(57, 233, 255, 0.12);
+    }
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      text-decoration: none;
+      color: inherit;
+    }
+    .brand-logo-badge {
+      width: 38px;
+      height: 38px;
+      background: var(--color-shell-surface);
+      border-radius: 10px;
+      border: 1px solid rgba(57, 233, 255, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 16px rgba(57, 233, 255, 0.3);
+    }
+    .brand-title {
+      font-family: var(--font-athletic);
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+    .brand-title span {
+      color: var(--color-cyan);
+    }
+    .nav-links {
+      display: flex;
+      gap: 8px;
+      list-style: none;
+    }
+    .nav-link {
+      padding: 8px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--color-shell-muted);
+      text-decoration: none;
+      transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .nav-link:hover, .nav-link.active {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    /* Hero Section */
+    .hero {
+      text-align: center;
+      padding: 60px 0 80px;
+    }
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      background: rgba(57, 233, 255, 0.12);
+      border: 1px solid rgba(57, 233, 255, 0.3);
+      border-radius: 999px;
+      font-family: var(--font-athletic);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: var(--color-cyan);
+      margin-bottom: 20px;
+      box-shadow: 0 0 20px rgba(57, 233, 255, 0.2);
+    }
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--color-cyan);
+      border-radius: 50%;
+      box-shadow: 0 0 10px var(--color-cyan);
+      animation: pulse 1.6s infinite ease-in-out;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.4; transform: scale(0.9); }
+      50% { opacity: 1; transform: scale(1.2); }
+    }
+    .hero-title {
+      font-size: 64px;
+      font-weight: 800;
+      letter-spacing: -1.5px;
+      line-height: 1.1;
+      margin-bottom: 16px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #94A3B8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero-subtitle {
+      font-size: 18px;
+      color: var(--color-shell-muted);
+      max-width: 680px;
+      margin: 0 auto 36px;
+    }
+    .hero-stats {
+      display: flex;
+      justify-content: center;
+      gap: 32px;
+      flex-wrap: wrap;
+    }
+    .stat-badge {
+      background: var(--glass-bg);
+      backdrop-filter: var(--glass-blur);
+      border: var(--glass-border);
+      border-radius: 16px;
+      padding: 14px 24px;
+      min-width: 140px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    }
+    .stat-num {
+      font-family: var(--font-athletic);
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--color-cyan);
+      line-height: 1;
+    }
+    .stat-label {
+      font-size: 12px;
+      color: var(--color-shell-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-top: 4px;
+    }
+
+    /* Section Styles */
+    section {
+      margin-bottom: 80px;
+    }
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    .section-bar {
+      width: 4px;
+      height: 28px;
+      background: var(--color-cyan);
+      border-radius: 2px;
+      box-shadow: 0 0 12px var(--color-cyan);
+    }
+    .section-title {
+      font-family: var(--font-athletic);
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+    }
+
+    /* Card Grid */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 24px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+    }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 18px;
+    }
+
+    /* Glass Card Base */
+    .glass-card {
+      background: var(--glass-bg);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: var(--glass-border);
+      border-radius: var(--glass-radius);
+      padding: 24px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .glass-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.4), 0 0 24px rgba(57, 233, 255, 0.12);
+    }
+
+    /* Swatches */
+    .color-swatch {
+      height: 90px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: flex-end;
+      padding: 10px;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.15);
+    }
+    .swatch-title {
+      font-weight: 700;
+      font-size: 15px;
+      margin-bottom: 2px;
+    }
+    .swatch-meta {
+      font-size: 12px;
+      color: var(--color-shell-muted);
+      display: flex;
+      justify-content: space-between;
+      cursor: pointer;
+    }
+    .swatch-meta:hover {
+      color: var(--color-cyan);
+    }
+
+    /* Typography scale tester */
+    .type-row {
+      padding: 18px 0;
+      border-bottom: 1px solid var(--color-shell-border);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .type-spec {
+      font-size: 12px;
+      color: var(--color-shell-muted);
+      min-width: 140px;
+      text-align: right;
+    }
+
+    /* Interactive Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 24px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      transition: all 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+      border: none;
+      text-decoration: none;
+    }
+    .btn:active {
+      transform: scale(0.96);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #39E9FF 0%, #0284C7 100%);
+      color: #030712;
+      box-shadow: 0 4px 16px rgba(57, 233, 255, 0.35);
+    }
+    .btn-primary:hover {
+      box-shadow: 0 6px 24px rgba(57, 233, 255, 0.55);
+    }
+    .btn-crimson {
+      background: linear-gradient(135deg, #FF3E55 0%, #BE123C 100%);
+      color: #FFFFFF;
+      box-shadow: 0 4px 16px rgba(255, 62, 85, 0.35);
+    }
+    .btn-gold {
+      background: linear-gradient(135deg, #FDE047 0%, #F59E0B 100%);
+      color: #070B19;
+      box-shadow: 0 4px 16px rgba(245, 158, 11, 0.35);
+    }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--color-shell-text);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: var(--color-cyan);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-family: var(--font-athletic);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .badge-cyan {
+      background: rgba(57, 233, 255, 0.12);
+      border: 1px solid rgba(57, 233, 255, 0.4);
+      color: var(--color-cyan);
+    }
+    .badge-crimson {
+      background: rgba(255, 62, 85, 0.12);
+      border: 1px solid rgba(255, 62, 85, 0.4);
+      color: var(--color-crimson);
+    }
+    .badge-gold {
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      color: var(--color-gold);
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.2);
+    }
+
+    /* Segmented Control */
+    .segmented-control {
+      background: rgba(11, 18, 36, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 4px;
+      display: inline-flex;
+      gap: 4px;
+    }
+    .segment-btn {
+      padding: 8px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--color-shell-muted);
+      cursor: pointer;
+      background: transparent;
+      border: none;
+      transition: all 0.2s ease;
+    }
+    .segment-btn.active {
+      background: rgba(57, 233, 255, 0.18);
+      border: 1px solid rgba(57, 233, 255, 0.5);
+      color: #fff;
+      box-shadow: 0 0 14px rgba(57, 233, 255, 0.25);
+    }
+
+    /* Progress bar */
+    .progress-bar-wrap {
+      margin-top: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 999px;
+      height: 8px;
+      overflow: hidden;
+      position: relative;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #39E9FF 0%, #38BDF8 100%);
+      border-radius: 999px;
+      box-shadow: 0 0 12px var(--color-cyan);
+    }
+
+    /* Telemetry Pill */
+    .telemetry-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(57, 233, 255, 0.3);
+      padding: 8px 14px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    .telemetry-val {
+      font-family: var(--font-athletic);
+      font-size: 18px;
+      font-weight: 800;
+      color: #fff;
+    }
+    .telemetry-unit {
+      font-size: 11px;
+      color: var(--color-cyan);
+      font-weight: 700;
+    }
+
+    /* Footer */
+    footer {
+      padding: 40px 0;
+      border-top: 1px solid var(--color-shell-border);
+      text-align: center;
+      font-size: 13px;
+      color: var(--color-shell-dim);
+    }
+
+    /* Toast notification */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--color-shell-surface-alt);
+      border: 1px solid var(--color-cyan);
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5), 0 0 16px rgba(57, 233, 255, 0.3);
+      display: none;
+      z-index: 999;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Toast -->
+  <div id="toast">Token copied to clipboard!</div>
+
+  <!-- Header Nav Dock -->
+  <div class="container">
+    <header>
+      <nav class="nav-dock">
+        <a href="#hero" class="brand-lockup">
+          <div class="brand-logo-badge">
+            <svg width="22" height="22" viewBox="0 0 512 512" fill="none">
+              <path d="M 160 120 L 216 120 L 168 392 L 112 392 Z" fill="#39E9FF" />
+              <path d="M 200 120 L 320 120 C 384 120 416 156 396 220 C 376 284 324 300 256 300 L 176 300 L 194 244 L 250 244 C 286 244 316 236 328 198 C 338 168 318 164 280 164 L 208 164 Z" fill="#39E9FF" />
+              <path d="M 238 276 L 312 276 L 396 392 L 328 392 L 260 300 Z" fill="#FF3E55" />
+            </svg>
+          </div>
+          <div class="brand-title">RUN<span>CYRA</span></div>
+        </a>
+
+        <ul class="nav-links">
+          <li><a href="#colors" class="nav-link">Colors</a></li>
+          <li><a href="#typography" class="nav-link">Typography</a></li>
+          <li><a href="#components" class="nav-link">Components</a></li>
+          <li><a href="#telemetry" class="nav-link">Telemetry</a></li>
+          <li><a href="#branding" class="nav-link">Brand Assets</a></li>
+        </ul>
+      </nav>
+    </header>
+  </div>
+
+  <!-- Hero Section -->
+  <main class="container" id="hero">
+    <div class="hero">
+      <div class="hero-eyebrow">
+        <span class="pulse-dot"></span>
+        SYSTEM V3.0 • AAA CYBER-ATHLETICS
+      </div>
+      <h1 class="hero-title">RunCyra Design System</h1>
+      <p class="hero-subtitle">
+        Unified design tokens, glassmorphic UI components, and Olympic telemetry standards engineered for precision athletic tracking.
+      </p>
+
+      <div class="hero-stats">
+        <div class="stat-badge">
+          <div class="stat-num">09.58s</div>
+          <div class="stat-label">WR Benchmark</div>
+        </div>
+        <div class="stat-badge">
+          <div class="stat-num">18px</div>
+          <div class="stat-label">Frosted Blur</div>
+        </div>
+        <div class="stat-badge">
+          <div class="stat-num">AAA</div>
+          <div class="stat-label">WCAG Contrast</div>
+        </div>
+        <div class="stat-badge">
+          <div class="stat-num">120ms</div>
+          <div class="stat-label">Spring Feedback</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Color Palette Section -->
+    <section id="colors">
+      <div class="section-header">
+        <div class="section-bar"></div>
+        <h2 class="section-title">Color Matrix &amp; Module Signatures</h2>
+      </div>
+
+      <div class="grid-4">
+        <!-- Obsidian 950 -->
+        <div class="glass-card">
+          <div class="color-swatch" style="background: #030712; border: 1px solid rgba(255,255,255,0.1);">
+            <span class="badge" style="background: rgba(255,255,255,0.1); color: #fff;">CANVAS</span>
+          </div>
+          <div class="swatch-title">Obsidian Black</div>
+          <div class="swatch-meta" onclick="copyToken('#030712')">
+            <span>--color-shell-bg</span>
+            <code>#030712</code>
+          </div>
+        </div>
+
+        <!-- Cyan Accent -->
+        <div class="glass-card">
+          <div class="color-swatch" style="background: #39E9FF; box-shadow: 0 0 24px rgba(57,233,255,0.4);">
+            <span class="badge" style="background: rgba(0,0,0,0.5); color: #fff;">SPEED</span>
+          </div>
+          <div class="swatch-title">Laser Cyan</div>
+          <div class="swatch-meta" onclick="copyToken('#39E9FF')">
+            <span>--color-cyan</span>
+            <code>#39E9FF</code>
+          </div>
+        </div>
+
+        <!-- Crimson Accent -->
+        <div class="glass-card">
+          <div class="color-swatch" style="background: #FF3E55; box-shadow: 0 0 24px rgba(255,62,85,0.4);">
+            <span class="badge" style="background: rgba(0,0,0,0.5); color: #fff;">INTENSITY</span>
+          </div>
+          <div class="swatch-title">Neon Crimson</div>
+          <div class="swatch-meta" onclick="copyToken('#FF3E55')">
+            <span>--color-crimson</span>
+            <code>#FF3E55</code>
+          </div>
+        </div>
+
+        <!-- Gold Accent -->
+        <div class="glass-card">
+          <div class="color-swatch" style="background: #F59E0B; box-shadow: 0 0 24px rgba(245,158,11,0.4);">
+            <span class="badge" style="background: rgba(0,0,0,0.5); color: #fff;">RECORD</span>
+          </div>
+          <div class="swatch-title">Olympic Gold</div>
+          <div class="swatch-meta" onclick="copyToken('#F59E0B')">
+            <span>--color-gold</span>
+            <code>#F59E0B</code>
+          </div>
+        </div>
+
+        <!-- Magenta Accent -->
+        <div class="glass-card">
+          <div class="color-swatch" style="background: #FF31E3; box-shadow: 0 0 24px rgba(255,49,227,0.4);">
+            <span class="badge" style="background: rgba(0,0,0,0.5); color: #fff;">RECOVERY</span>
+          </div>
+          <div class="swatch-title">Electric Magenta</div>
+          <div class="swatch-meta" onclick="copyToken('#FF31E3')">
+            <span>--color-magenta</span>
+            <code>#FF31E3</code>
+          </div>
+        </div>
+
+        <!-- Emerald Accent -->
+        <div class="glass-card">
+          <div class="color-swatch" style="background: #34D399; box-shadow: 0 0 24px rgba(52,211,153,0.4);">
+            <span class="badge" style="background: rgba(0,0,0,0.5); color: #fff;">FUELING</span>
+          </div>
+          <div class="swatch-title">Emerald Mint</div>
+          <div class="swatch-meta" onclick="copyToken('#34D399')">
+            <span>--color-emerald</span>
+            <code>#34D399</code>
+          </div>
+        </div>
+
+        <!-- Blue Accent -->
+        <div class="glass-card">
+          <div class="color-swatch" style="background: #3778FF; box-shadow: 0 0 24px rgba(55,120,255,0.4);">
+            <span class="badge" style="background: rgba(0,0,0,0.5); color: #fff;">SIMULATION</span>
+          </div>
+          <div class="swatch-title">Royal Blue</div>
+          <div class="swatch-meta" onclick="copyToken('#3778FF')">
+            <span>--color-blue</span>
+            <code>#3778FF</code>
+          </div>
+        </div>
+
+        <!-- Slate 800 -->
+        <div class="glass-card">
+          <div class="color-swatch" style="background: #0F172A; border: 1px solid rgba(255,255,255,0.1);">
+            <span class="badge" style="background: rgba(255,255,255,0.1); color: #fff;">CARD</span>
+          </div>
+          <div class="swatch-title">Slate Surface</div>
+          <div class="swatch-meta" onclick="copyToken('#0F172A')">
+            <span>--color-shell-surface-alt</span>
+            <code>#0F172A</code>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Typography Section -->
+    <section id="typography">
+      <div class="section-header">
+        <div class="section-bar" style="background: var(--color-gold); box-shadow: 0 0 12px var(--color-gold);"></div>
+        <h2 class="section-title">Dual-Font Athletic Typography</h2>
+      </div>
+
+      <div class="glass-card">
+        <div class="type-row">
+          <div>
+            <div style="font-family: var(--font-athletic); font-size: 54px; font-weight: 800; line-height: 1; color: var(--color-cyan);">
+              03:42.18
+            </div>
+            <div style="font-size: 13px; color: var(--color-shell-muted); margin-top: 4px;">Metric Hero (Barlow Condensed 54px ExtraBold)</div>
+          </div>
+          <div class="type-spec">Tabular figures, split clock</div>
+        </div>
+
+        <div class="type-row">
+          <div>
+            <div style="font-size: 32px; font-weight: 700; letter-spacing: -0.5px;">
+              Elite Performance Dashboard
+            </div>
+            <div style="font-size: 13px; color: var(--color-shell-muted); margin-top: 4px;">Display Large (Outfit 32px Bold)</div>
+          </div>
+          <div class="type-spec">Page headers &amp; modals</div>
+        </div>
+
+        <div class="type-row">
+          <div>
+            <div style="font-family: var(--font-athletic); font-size: 14px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--color-gold);">
+              WORLD ATHLETICS CERTIFIED • DIAMOND LEAGUE
+            </div>
+            <div style="font-size: 13px; color: var(--color-shell-muted); margin-top: 4px;">Eyebrow / Overline (Barlow Condensed 14px Bold)</div>
+          </div>
+          <div class="type-spec">Metadata badges &amp; tags</div>
+        </div>
+
+        <div class="type-row" style="border: none;">
+          <div>
+            <div style="font-size: 15px; color: var(--color-shell-text); line-height: 1.6; max-width: 650px;">
+              RunCyra utilizes reactive biomechanical telemetry to calibrate muscle fatigue, ground contact time, and aerodynamic drag coefficients across Olympic sprint distances.
+            </div>
+            <div style="font-size: 13px; color: var(--color-shell-muted); margin-top: 4px;">Body Regular (Outfit 15px Regular)</div>
+          </div>
+          <div class="type-spec">Standard reading text</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Component Laboratory -->
+    <section id="components">
+      <div class="section-header">
+        <div class="section-bar" style="background: var(--color-magenta); box-shadow: 0 0 12px var(--color-magenta);"></div>
+        <h2 class="section-title">Component Laboratory</h2>
+      </div>
+
+      <div class="grid-2">
+        <!-- Interactive Buttons & Badges -->
+        <div class="glass-card">
+          <h3 style="margin-bottom: 18px; font-size: 18px; font-weight: 700;">Buttons &amp; Badges</h3>
+          <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 24px;">
+            <button class="btn btn-primary">Start Sprint</button>
+            <button class="btn btn-crimson">Max Exertion</button>
+            <button class="btn btn-gold">Claim Gold</button>
+            <button class="btn btn-ghost">Telemetry Log</button>
+          </div>
+
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <span class="badge badge-cyan">
+              <span class="pulse-dot"></span> LIVE 100M
+            </span>
+            <span class="badge badge-crimson">LACTATE CRITICAL</span>
+            <span class="badge badge-gold">NEW WORLD RECORD</span>
+          </div>
+        </div>
+
+        <!-- Segmented Controls & Telemetry Pills -->
+        <div class="glass-card">
+          <h3 style="margin-bottom: 18px; font-size: 18px; font-weight: 700;">Filters &amp; Telemetry Chips</h3>
+          <div class="segmented-control" style="margin-bottom: 24px;">
+            <button class="segment-btn active" onclick="switchSegment(this)">100M SPRINT</button>
+            <button class="segment-btn" onclick="switchSegment(this)">FOSBURY FLOP</button>
+            <button class="segment-btn" onclick="switchSegment(this)">JAVELIN</button>
+          </div>
+
+          <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+            <div class="telemetry-pill">
+              <span style="font-size: 12px; color: var(--color-shell-muted);">CADENCE</span>
+              <span class="telemetry-val">264</span>
+              <span class="telemetry-unit">SPM</span>
+            </div>
+            <div class="telemetry-pill">
+              <span style="font-size: 12px; color: var(--color-shell-muted);">VELOCITY</span>
+              <span class="telemetry-val">44.2</span>
+              <span class="telemetry-unit">KM/H</span>
+            </div>
+            <div class="telemetry-pill">
+              <span style="font-size: 12px; color: var(--color-shell-muted);">HR</span>
+              <span class="telemetry-val">184</span>
+              <span class="telemetry-unit">BPM</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Telemetry Charts Section -->
+    <section id="telemetry">
+      <div class="section-header">
+        <div class="section-bar" style="background: var(--color-emerald); box-shadow: 0 0 12px var(--color-emerald);"></div>
+        <h2 class="section-title">Live Telemetry Analytics (Chart.js)</h2>
+      </div>
+
+      <div class="grid-2">
+        <div class="glass-card">
+          <h3 style="margin-bottom: 14px; font-size: 16px; font-weight: 700;">100m Velocity Profile (m/s)</h3>
+          <canvas id="velocityChart" height="220"></canvas>
+        </div>
+
+        <div class="glass-card">
+          <h3 style="margin-bottom: 14px; font-size: 16px; font-weight: 700;">HR Training Zone Breakdown</h3>
+          <canvas id="zoneChart" height="220"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Brand Assets Section -->
+    <section id="branding">
+      <div class="section-header">
+        <div class="section-bar" style="background: var(--color-crimson); box-shadow: 0 0 12px var(--color-crimson);"></div>
+        <h2 class="section-title">Brand Assets &amp; Vector Emblems</h2>
+      </div>
+
+      <div class="grid-3">
+        <!-- Monogram -->
+        <div class="glass-card" style="text-align: center;">
+          <div style="background: #030712; padding: 24px; border-radius: 16px; margin-bottom: 16px; border: 1px solid rgba(255,255,255,0.08);">
+            <img src="../assets/branding/runcyra_logo_monogram.svg" alt="RunCyra Monogram" style="max-height: 140px;" />
+          </div>
+          <div style="font-weight: 700; font-size: 16px;">Monogram Vector</div>
+          <div style="font-size: 12px; color: var(--color-shell-muted);">assets/branding/runcyra_logo_monogram.svg</div>
+        </div>
+
+        <!-- App Icon -->
+        <div class="glass-card" style="text-align: center;">
+          <div style="background: #030712; padding: 24px; border-radius: 16px; margin-bottom: 16px; border: 1px solid rgba(255,255,255,0.08);">
+            <img src="../assets/branding/runcyra_app_icon.svg" alt="RunCyra App Icon" style="max-height: 140px; border-radius: 28px;" />
+          </div>
+          <div style="font-weight: 700; font-size: 16px;">Master App Icon</div>
+          <div style="font-size: 12px; color: var(--color-shell-muted);">assets/branding/runcyra_app_icon.svg</div>
+        </div>
+
+        <!-- Wordmark -->
+        <div class="glass-card" style="text-align: center;">
+          <div style="background: #030712; padding: 24px; border-radius: 16px; margin-bottom: 16px; border: 1px solid rgba(255,255,255,0.08);">
+            <img src="../assets/branding/runcyra_logo_wordmark.svg" alt="RunCyra Wordmark" style="max-height: 140px; max-width: 100%;" />
+          </div>
+          <div style="font-weight: 700; font-size: 16px;">Full Wordmark Lockup</div>
+          <div style="font-size: 12px; color: var(--color-shell-muted);">assets/branding/runcyra_logo_wordmark.svg</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container">
+      RunCyra Athletics Design System • Version 3.0.0 • Generated per ckm:design specification.
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script>
+    // Copy token to clipboard
+    function copyToken(val) {
+      navigator.clipboard.writeText(val);
+      const toast = document.getElementById('toast');
+      toast.innerText = `Copied ${val} to clipboard!`;
+      toast.style.display = 'block';
+      setTimeout(() => {
+        toast.style.display = 'none';
+      }, 2000);
+    }
+
+    // Segment switcher
+    function switchSegment(btn) {
+      btn.parentElement.querySelectorAll('.segment-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    // Chart.js Velocity Curve
+    const ctxVelocity = document.getElementById('velocityChart').getContext('2d');
+    const velocityGradient = ctxVelocity.createLinearGradient(0, 0, 0, 200);
+    velocityGradient.addColorStop(0, 'rgba(57, 233, 255, 0.45)');
+    velocityGradient.addColorStop(1, 'rgba(57, 233, 255, 0.0)');
+
+    new Chart(ctxVelocity, {
+      type: 'line',
+      data: {
+        labels: ['0m', '10m', '20m', '30m', '40m', '50m', '60m', '70m', '80m', '90m', '100m'],
+        datasets: [{
+          label: 'Bolt 9.58s Split (m/s)',
+          data: [0, 5.4, 8.9, 10.8, 11.7, 12.1, 12.35, 12.42, 12.38, 12.15, 11.9],
+          borderColor: '#39E9FF',
+          backgroundColor: velocityGradient,
+          borderWidth: 3,
+          fill: true,
+          tension: 0.35,
+          pointBackgroundColor: '#FFFFFF',
+          pointBorderColor: '#39E9FF',
+          pointRadius: 4
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { labels: { color: '#94A3B8', font: { family: 'Outfit', size: 12 } } }
+        },
+        scales: {
+          x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748B' } },
+          y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748B' } }
+        }
+      }
+    });
+
+    // Chart.js Zone Breakdown Donut
+    const ctxZone = document.getElementById('zoneChart').getContext('2d');
+    new Chart(ctxZone, {
+      type: 'doughnut',
+      data: {
+        labels: ['Z1 Recovery', 'Z2 Aerobic', 'Z3 Tempo', 'Z4 Threshold', 'Z5 Max Sprint'],
+        datasets: [{
+          data: [15, 45, 20, 12, 8],
+          backgroundColor: ['#38BDF8', '#34D399', '#FBBF24', '#FB923C', '#FF3E55'],
+          borderWidth: 2,
+          borderColor: '#070B19'
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { position: 'right', labels: { color: '#94A3B8', font: { family: 'Outfit', size: 11 } } }
+        },
+        cutout: '70%'
+      }
+    });
+  </script>
+</body>
+</html>

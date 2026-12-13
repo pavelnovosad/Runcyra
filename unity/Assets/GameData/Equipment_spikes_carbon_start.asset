@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 0}
+  m_Name: Equipment_spikes_carbon_start
+  m_EditorClassIdentifier: Assembly-CSharp::EquipmentData
+  itemId: spikes_carbon_start
+  displayName: Carbon Start Spikes
+  category: spikes
+  rarity: elite
+  kitColor: {r: 0.95, g: 0.96, b: 0.98, a: 1}
+  timeBonusSeconds: -0.09
+  distanceBonusMetres: 0
+  startBonus: 0.04
+  topSpeedBonus: 0.02
+  fatigueResistanceBonus: 0
+  reactionStabilityBonus: 0.03
+  wetGripBonus: 0.01
+  cosmeticOnly: 0

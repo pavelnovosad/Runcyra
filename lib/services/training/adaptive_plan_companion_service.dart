@@ -1,0 +1,616 @@
+import 'dart:convert';
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../models/training_plan.dart';
+import '../../models/training_session.dart';
+
+/// Runna-inspired life modes that safely adapt a weekly plan without losing structure.
+enum PlanLifeMode {
+  normal,
+  illness,
+  injury,
+  vacation,
+  taperBoost;
+
+  String get czechLabel {
+    switch (this) {
+      case PlanLifeMode.normal:
+        return 'Normální';
+      case PlanLifeMode.illness:
+        return 'Nemoc';
+      case PlanLifeMode.injury:
+        return 'Zranění';
+      case PlanLifeMode.vacation:
+        return 'Dovolená';
+      case PlanLifeMode.taperBoost:
+        return 'Ladění (Taper)';
+    }
+  }
+
+  String get czechDescription {
+    switch (this) {
+      case PlanLifeMode.normal:
+        return 'Standardní progrese podle cílového závodu.';
+      case PlanLifeMode.illness:
+        return 'Vypne intenzitu, nastaví klid a bezpečný návrat.';
+      case PlanLifeMode.injury:
+        return 'Nahradí dopadové běhy šetrnou regenerací a mobilitou.';
+      case PlanLifeMode.vacation:
+        return 'Zkrátí objem o 30 % pro udržení kondice na cestách.';
+      case PlanLifeMode.taperBoost:
+        return 'Sníží objem o 25 % při zachování krátkých rovinek.';
+    }
+  }
+}
+
+@immutable
+class PlanLifeModeState {
+  final PlanLifeMode mode;
+  final DateTime startedAt;
+  final DateTime? untilDate;
+  final String? note;
+
+  const PlanLifeModeState({
+    required this.mode,
+    required this.startedAt,
+    this.untilDate,
+    this.note,
+  });
+
+  factory PlanLifeModeState.normal() =>
+      PlanLifeModeState(mode: PlanLifeMode.normal, startedAt: DateTime.now());
+
+  Map<String, dynamic> toJson() => {
+    'mode': mode.name,
+    'startedAt': startedAt.toIso8601String(),
+    if (untilDate != null) 'untilDate': untilDate!.toIso8601String(),
+    if (note != null) 'note': note,
+  };
+
+  factory PlanLifeModeState.fromJson(Map<String, dynamic> json) {
+    return PlanLifeModeState(
+      mode: PlanLifeMode.values.firstWhere(
+        (m) => m.name == json['mode'],
+        orElse: () => PlanLifeMode.normal,
+      ),
+      startedAt: json['startedAt'] != null
+          ? DateTime.parse(json['startedAt'] as String)
+          : DateTime.now(),
+      untilDate: json['untilDate'] != null
+          ? DateTime.tryParse(json['untilDate'] as String)
+          : null,
+      note: json['note'] as String?,
+    );
+  }
+}
+
+@immutable
+class PaceInsightRecommendation {
+  final bool shouldAdjust;
+  final int suggestedDeltaSecPerKm;
+  final String headlineCzech;
+  final String reasonCzech;
+  final double confidence;
+
+  const PaceInsightRecommendation({
+    required this.shouldAdjust,
+    required this.suggestedDeltaSecPerKm,
+    required this.headlineCzech,
+    required this.reasonCzech,
+    required this.confidence,
+  });
+}
+
+@immutable
+class ClosedLoopDailyDirective {
+  final String action; // proceed | modify_easy | swap_recovery | push_harder
+  final String titleCzech;
+  final String reasonCzech;
+  final double recommendedIntensityFactor;
+  final String nutritionSyncHint;
+
+  const ClosedLoopDailyDirective({
+    required this.action,
+    required this.titleCzech,
+    required this.reasonCzech,
+    required this.recommendedIntensityFactor,
+    required this.nutritionSyncHint,
+  });
+}
+
+/// Companion service unifying Runna-style Life Modes & Pace Insights with
+/// RunCyra's Closed-Loop Recovery, Gym Fatigue, and RED-S Nutrition signals.
+class AdaptivePlanCompanionService {
+  AdaptivePlanCompanionService._();
+  static final AdaptivePlanCompanionService instance =
+      AdaptivePlanCompanionService._();
+
+  static const String _lifeModePrefKey = 'runcyra_plan_life_mode_v1';
+
+  Future<PlanLifeModeState> getLifeMode() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_lifeModePrefKey);
+    if (raw == null || raw.isEmpty) return PlanLifeModeState.normal();
+    try {
+      return PlanLifeModeState.fromJson(
+        Map<String, dynamic>.from(jsonDecode(raw) as Map),
+      );
+    } catch (_) {
+      return PlanLifeModeState.normal();
+    }
+  }
+
+  Future<void> setLifeMode(PlanLifeModeState state) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_lifeModePrefKey, jsonEncode(state.toJson()));
+  }
+
+  /// Adapts [plan] cleanly according to [state] without mutating the original plan.
+  WeeklyPlan applyLifeModeToWeekPlan(WeeklyPlan plan, PlanLifeModeState state) {
+    if (state.mode == PlanLifeMode.normal) return plan;
+
+    final adaptedWorkouts = plan.workouts.map((w) {
+      if (w.isCompleted || w.type == TrainingType.rest) return w;
+
+      switch (state.mode) {
+        case PlanLifeMode.illness:
+          return w.copyWith(
+            type: TrainingType.rest,
+            title: 'Klid & Regenerace (Nemoc)',
+            plannedDistance: 0.0,
+            plannedDuration: Duration.zero,
+            description:
+                'Režim Nemoc: vynechej trénink, hydratuj a vrať se až 48 h bez příznaků.',
+          );
+        case PlanLifeMode.injury:
+          final isRun =
+              w.type == TrainingType.easyRun ||
+              w.type == TrainingType.tempoRun ||
+              w.type == TrainingType.intervals ||
+              w.type == TrainingType.longRun;
+          if (!isRun) return w;
+          return w.copyWith(
+            type: TrainingType.recovery,
+            title: 'Šetrná mobilita / Kolo',
+            plannedDistance: (w.plannedDistance ?? 5.0) * 0.4,
+            plannedDuration: Duration(
+              minutes: math.max(
+                20,
+                ((w.plannedDuration?.inMinutes ?? 40) * 0.6).round(),
+              ),
+            ),
+            description:
+                'Režim Zranění: bez nárazového běhu — jen bezbolestný rozsah pohybu.',
+          );
+        case PlanLifeMode.vacation:
+          final trimmedDist = w.plannedDistance != null
+              ? double.parse((w.plannedDistance! * 0.7).toStringAsFixed(1))
+              : null;
+          final trimmedDur = w.plannedDuration != null
+              ? Duration(
+                  minutes: math.max(
+                    20,
+                    (w.plannedDuration!.inMinutes * 0.7).round(),
+                  ),
+                )
+              : null;
+          final softenedType =
+              (w.type == TrainingType.intervals ||
+                  w.type == TrainingType.tempoRun)
+              ? TrainingType.easyRun
+              : w.type;
+          return w.copyWith(
+            type: softenedType,
+            title: softenedType != w.type
+                ? 'Udržovací výběh (Dovolená)'
+                : w.title,
+            plannedDistance: trimmedDist,
+            plannedDuration: trimmedDur,
+            description: '${w.description ?? ''} [Dovolená: -30 % objemu]'
+                .trim(),
+          );
+        case PlanLifeMode.taperBoost:
+          final trimmedDist = w.plannedDistance != null
+              ? double.parse((w.plannedDistance! * 0.75).toStringAsFixed(1))
+              : null;
+          return w.copyWith(
+            plannedDistance: trimmedDist,
+            description: '${w.description ?? ''} [Taper: svěžest před závodem]'
+                .trim(),
+          );
+        case PlanLifeMode.normal:
+          return w;
+      }
+    }).toList();
+
+    final newDist = adaptedWorkouts.fold<double>(
+      0.0,
+      (sum, w) => sum + (w.plannedDistance ?? 0.0),
+    );
+    final newDur = adaptedWorkouts.fold<Duration>(
+      Duration.zero,
+      (sum, w) => sum + (w.plannedDuration ?? Duration.zero),
+    );
+
+    return plan.copyWith(
+      name: '${plan.name} (${state.mode.czechLabel})',
+      workouts: adaptedWorkouts,
+      totalPlannedDistance: newDist,
+      totalPlannedDuration: newDur,
+    );
+  }
+
+  /// Adapts a full [CoachPlanBlueprint] in memory according to [state] without
+  /// mutating baseline stored plans, so returning to [PlanLifeMode.normal]
+  /// preserves the original schedule intact.
+  CoachPlanBlueprint applyLifeModeToCoachPlan(
+    CoachPlanBlueprint plan,
+    PlanLifeModeState state,
+  ) {
+    if (state.mode == PlanLifeMode.normal) return plan;
+
+    final adaptedWeeks = plan.weeks
+        .map((week) => _applyLifeModeToCoachWeek(week, state))
+        .toList();
+
+    return CoachPlanBlueprint(
+      generatedAt: plan.generatedAt,
+      profile: plan.profile,
+      snapshot: plan.snapshot,
+      headline: '${plan.headline} (${state.mode.czechLabel})',
+      subheadline: plan.subheadline,
+      currentPhase: plan.currentPhase,
+      phaseSummary: '${plan.phaseSummary} • ${state.mode.czechDescription}',
+      insights: plan.insights,
+      guardrails: plan.guardrails,
+      knowledgeNotes: plan.knowledgeNotes,
+      proUpgradeBuckets: plan.proUpgradeBuckets,
+      weeks: adaptedWeeks,
+    );
+  }
+
+  CoachWeek _applyLifeModeToCoachWeek(CoachWeek week, PlanLifeModeState state) {
+    final adaptedDays = week.days.map((day) {
+      final adaptedWorkouts = day.workouts
+          .map((w) => _adaptCoachWorkout(w, state.mode))
+          .toList();
+      final adaptedSlots = day.slots
+          .map(
+            (slot) => CoachWorkoutSlot(
+              partOfDay: slot.partOfDay,
+              workout: _adaptCoachWorkout(slot.workout, state.mode),
+            ),
+          )
+          .toList();
+      final dayStrain = state.mode == PlanLifeMode.illness
+          ? CoachStrain.off
+          : (state.mode == PlanLifeMode.injury && day.strain != CoachStrain.off
+                ? CoachStrain.low
+                : day.strain);
+      return CoachDayPlan(
+        date: day.date,
+        title: day.title,
+        subtitle: day.subtitle,
+        strain: dayStrain,
+        workouts: adaptedWorkouts,
+        slots: adaptedSlots,
+        checkpoints: day.checkpoints,
+      );
+    }).toList();
+
+    final runningKmTarget = state.mode == PlanLifeMode.illness
+        ? 0.0
+        : adaptedDays.fold<double>(0.0, (sum, day) {
+            final workouts = day.slots.isEmpty
+                ? day.workouts
+                : day.slots.map((s) => s.workout).toList();
+            return sum +
+                workouts.fold<double>(
+                  0.0,
+                  (daySum, w) => daySum + (w.distanceKm ?? 0.0),
+                );
+          });
+
+    return CoachWeek(
+      startDate: week.startDate,
+      phase: week.phase,
+      theme: '${week.theme} (${state.mode.czechLabel})',
+      runningKmTarget: double.parse(runningKmTarget.toStringAsFixed(1)),
+      cyclingHoursTarget: week.cyclingHoursTarget,
+      strengthSessionsTarget: week.strengthSessionsTarget,
+      intensityDistribution: week.intensityDistribution,
+      adaptationTargets: week.adaptationTargets,
+      days: adaptedDays,
+    );
+  }
+
+  CoachWorkout _adaptCoachWorkout(CoachWorkout w, PlanLifeMode mode) {
+    if (w.type == TrainingType.rest || mode == PlanLifeMode.normal) {
+      return w;
+    }
+
+    switch (mode) {
+      case PlanLifeMode.illness:
+        return CoachWorkout(
+          id: w.id,
+          title: 'Klid & Regenerace (Nemoc)',
+          sport: 'Regenerace',
+          type: TrainingType.rest,
+          duration: Duration.zero,
+          distanceKm: 0.0,
+          intensityLabel: 'Klid',
+          strain: CoachStrain.off,
+          isKeySession: false,
+          objective:
+              'Režim Nemoc: vynechej trénink, hydratuj a vrať se až 48 h bez příznaků.',
+          structure: 'Úplný klid a hydratace',
+          executionCue: w.executionCue,
+          fueling: w.fueling,
+          fallback: w.fallback,
+        );
+      case PlanLifeMode.injury:
+        final isRun =
+            w.type == TrainingType.easyRun ||
+            w.type == TrainingType.tempoRun ||
+            w.type == TrainingType.intervals ||
+            w.type == TrainingType.longRun;
+        if (!isRun) return w;
+        final scaledDist = w.distanceKm != null
+            ? double.parse((w.distanceKm! * 0.4).toStringAsFixed(1))
+            : null;
+        return CoachWorkout(
+          id: w.id,
+          title: 'Šetrná mobilita / Kolo',
+          sport: 'Mobilita / Regenerace',
+          type: TrainingType.recovery,
+          duration: Duration(
+            minutes: math.max(20, (w.duration.inMinutes * 0.6).round()),
+          ),
+          distanceKm: scaledDist,
+          intensityLabel: 'Regenerace',
+          strain: CoachStrain.low,
+          isKeySession: false,
+          objective:
+              'Režim Zranění: bez nárazového běhu — jen bezbolestný rozsah pohybu.',
+          structure: '20–35 min mobilita nebo lehké kolo bez bolesti',
+          executionCue: w.executionCue,
+          fueling: w.fueling,
+          fallback: w.fallback,
+        );
+      case PlanLifeMode.vacation:
+        final scaledDist = w.distanceKm != null
+            ? double.parse((w.distanceKm! * 0.7).toStringAsFixed(1))
+            : null;
+        final scaledDur = Duration(
+          minutes: math.max(20, (w.duration.inMinutes * 0.7).round()),
+        );
+        final softened =
+            w.type == TrainingType.intervals || w.type == TrainingType.tempoRun;
+        return CoachWorkout(
+          id: w.id,
+          title: softened ? 'Udržovací výběh (Dovolená)' : w.title,
+          sport: w.sport,
+          type: softened ? TrainingType.easyRun : w.type,
+          duration: scaledDur,
+          distanceKm: scaledDist,
+          intensityLabel: softened ? 'Z2 Lehce' : w.intensityLabel,
+          strain: softened ? CoachStrain.low : w.strain,
+          isKeySession: softened ? false : w.isKeySession,
+          objective: '${w.objective} [Dovolená: -30 % objemu]'.trim(),
+          structure: w.structure,
+          executionCue: w.executionCue,
+          fueling: w.fueling,
+          fallback: w.fallback,
+        );
+      case PlanLifeMode.taperBoost:
+        final scaledDist = w.distanceKm != null
+            ? double.parse((w.distanceKm! * 0.75).toStringAsFixed(1))
+            : null;
+        final scaledDur = Duration(
+          minutes: math.max(20, (w.duration.inMinutes * 0.8).round()),
+        );
+        return CoachWorkout(
+          id: w.id,
+          title: w.title,
+          sport: w.sport,
+          type: w.type,
+          duration: scaledDur,
+          distanceKm: scaledDist,
+          intensityLabel: w.intensityLabel,
+          strain: w.strain,
+          isKeySession: w.isKeySession,
+          objective: '${w.objective} [Taper: svěžest před závodem]'.trim(),
+          structure: w.structure,
+          executionCue: w.executionCue,
+          fueling: w.fueling,
+          fallback: w.fallback,
+        );
+      case PlanLifeMode.normal:
+        return w;
+    }
+  }
+
+  /// Evaluates running sessions to detect sustained pace progression or overload.
+  PaceInsightRecommendation evaluatePaceInsights(
+    List<TrainingSession> sessions,
+  ) {
+    final runs =
+        sessions
+            .where(
+              (s) =>
+                  s.activityType.isRunningLike &&
+                  s.distance >= 3.0 &&
+                  s.averagePace != null &&
+                  s.averagePace! > 150 &&
+                  s.averagePace! < 600,
+            )
+            .toList()
+          ..sort((a, b) => b.dateTime.compareTo(a.dateTime));
+
+    if (runs.length < 6) {
+      return const PaceInsightRecommendation(
+        shouldAdjust: false,
+        suggestedDeltaSecPerKm: 0,
+        headlineCzech: 'Sbíráme data pro kalibraci tempa',
+        reasonCzech:
+            'Potřebuješ alespoň 6 běhů nad 3 km pro vyhodnocení trendu.',
+        confidence: 0.2,
+      );
+    }
+
+    final recent = runs.take(3).toList();
+    final baseline = runs.skip(3).take(4).toList();
+
+    final recentAvgPace =
+        recent.map((s) => s.averagePace!).reduce((a, b) => a + b) /
+        recent.length;
+    final baseAvgPace =
+        baseline.map((s) => s.averagePace!).reduce((a, b) => a + b) /
+        baseline.length;
+
+    final recentHrList = recent
+        .where((s) => s.averageHeartRate != null)
+        .map((s) => s.averageHeartRate!)
+        .toList();
+    final baseHrList = baseline
+        .where((s) => s.averageHeartRate != null)
+        .map((s) => s.averageHeartRate!)
+        .toList();
+
+    final recentHr = recentHrList.isEmpty
+        ? null
+        : recentHrList.reduce((a, b) => a + b) / recentHrList.length;
+    final baseHr = baseHrList.isEmpty
+        ? null
+        : baseHrList.reduce((a, b) => a + b) / baseHrList.length;
+
+    final paceDelta = recentAvgPace - baseAvgPace; // negative = faster
+
+    if (paceDelta <= -6.0 &&
+        (recentHr == null || baseHr == null || recentHr <= baseHr + 3.0)) {
+      final speedUpSec = math.min(12, (-paceDelta * 0.7).round());
+      return PaceInsightRecommendation(
+        shouldAdjust: true,
+        suggestedDeltaSecPerKm: -speedUpSec,
+        headlineCzech: 'Forma roste: zrychli plán o $speedUpSec s/km',
+        reasonCzech:
+            'Poslední 3 běhy byly v průměru o ${(-paceDelta).round()} s/km rychlejší bez nárůstu tepu.',
+        confidence: 0.85,
+      );
+    }
+
+    if (paceDelta >= 10.0 &&
+        recentHr != null &&
+        baseHr != null &&
+        recentHr >= baseHr + 4.0) {
+      return const PaceInsightRecommendation(
+        shouldAdjust: true,
+        suggestedDeltaSecPerKm: 8,
+        headlineCzech: 'Signál únavy: zpomal tempa o 8 s/km',
+        reasonCzech:
+            'Tempo zpomalilo a tepová frekvence vzrostla — doporučujeme odlehčit zóny.',
+        confidence: 0.8,
+      );
+    }
+
+    return const PaceInsightRecommendation(
+      shouldAdjust: false,
+      suggestedDeltaSecPerKm: 0,
+      headlineCzech: 'Cílová tempa jsou v rovnováze',
+      reasonCzech:
+          'Tvé aktuální tempo i tepová odezva přesně odpovídají plánu.',
+      confidence: 0.75,
+    );
+  }
+
+  /// Combines Life Mode + HRV Readiness + Gym Lower-Body Fatigue + RED-S into one daily decision.
+  ClosedLoopDailyDirective evaluateClosedLoopDailyDirective({
+    PlannedWorkout? todayWorkout,
+    int? readinessScore,
+    double lowerBodyFatigue = 0.0,
+    bool isRedsRisk = false,
+    PlanLifeModeState? lifeMode,
+  }) {
+    final activeMode = lifeMode?.mode ?? PlanLifeMode.normal;
+
+    if (activeMode == PlanLifeMode.illness ||
+        activeMode == PlanLifeMode.injury) {
+      return ClosedLoopDailyDirective(
+        action: 'swap_recovery',
+        titleCzech: 'Aktivní režim: ${activeMode.czechLabel}',
+        reasonCzech: activeMode.czechDescription,
+        recommendedIntensityFactor: 0.3,
+        nutritionSyncHint:
+            'Drž dostatek bílkovin (1.8 g/kg) a tekutin pro rychlé uzdravení.',
+      );
+    }
+
+    final isHardRunPlanned =
+        todayWorkout != null &&
+        (todayWorkout.type == TrainingType.intervals ||
+            todayWorkout.type == TrainingType.tempoRun ||
+            todayWorkout.type == TrainingType.longRun);
+
+    if (isRedsRisk && isHardRunPlanned) {
+      return const ClosedLoopDailyDirective(
+        action: 'modify_easy',
+        titleCzech: 'Pozor na energetický deficit (RED-S)',
+        reasonCzech:
+            'Před dnešním kvalitním tréninkem doplň sacharidy, nebo zkrať objem o 25 %.',
+        recommendedIntensityFactor: 0.75,
+        nutritionSyncHint: '+60 g komplexních sacharidů před tréninkem.',
+      );
+    }
+
+    if (lowerBodyFatigue >= 0.65 && isHardRunPlanned) {
+      return ClosedLoopDailyDirective(
+        action: 'swap_recovery',
+        titleCzech:
+            'Těžké nohy z posilovny (${(lowerBodyFatigue * 100).round()} %)',
+        reasonCzech:
+            'Vyměň dnešní ${todayWorkout.title} za 35–45 min lehký Z2 klus a kvalitu posuň na zítra.',
+        recommendedIntensityFactor: 0.65,
+        nutritionSyncHint:
+            'Prioritizuj 2.1 g/kg bílkovin a hořčík na regeneraci.',
+      );
+    }
+
+    if (readinessScore != null && readinessScore < 45 && isHardRunPlanned) {
+      return ClosedLoopDailyDirective(
+        action: 'modify_easy',
+        titleCzech: 'Nízká ranní readiness ($readinessScore %)',
+        reasonCzech:
+            'HRV a spánek ukazují únavu — sniž dnešní intenzitu na volné tempo Z2.',
+        recommendedIntensityFactor: 0.7,
+        nutritionSyncHint:
+            'Zaměř se na hydrataci s elektrolyty a brzký spánek.',
+      );
+    }
+
+    if (readinessScore != null &&
+        readinessScore >= 85 &&
+        lowerBodyFatigue < 0.35 &&
+        !isRedsRisk) {
+      return ClosedLoopDailyDirective(
+        action: 'push_harder',
+        titleCzech: 'Zelená vlna ($readinessScore % readiness)',
+        reasonCzech:
+            'Nohy jsou čerstvé a regenerace špičková — ideální den pro cílová tempa nebo PR.',
+        recommendedIntensityFactor: 1.05,
+        nutritionSyncHint: 'Doplň rychlé sacharidy 60–90 min před výkonem.',
+      );
+    }
+
+    return const ClosedLoopDailyDirective(
+      action: 'proceed',
+      titleCzech: 'Plán běží podle optimálního scénáře',
+      reasonCzech:
+          'Zátěž ze síly, spánek i energetický příjem jsou v rovnováze.',
+      recommendedIntensityFactor: 1.0,
+      nutritionSyncHint: 'Standardní sportovní makra podle dnešního tréninku.',
+    );
+  }
+}

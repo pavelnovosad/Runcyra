@@ -1,0 +1,688 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
+
+import '../../models/user_profile.dart';
+import '../crash_reporting_service.dart';
+import '../security/secure_storage_service.dart';
+import '../security/spki_pinning_service.dart';
+import '../api/api_client.dart';
+import '../api/api_config.dart';
+import 'aws_backup_service.dart';
+import 'aws_config.dart';
+
+/// Thrown when a user explicitly cancels a sign-in or authentication prompt.
+class AuthCanceledException implements Exception {
+  final String message;
+  const AuthCanceledException([
+    this.message = 'Authentication canceled by user.',
+  ]);
+
+  @override
+  String toString() => message;
+}
+
+class AwsAuthService {
+  AwsAuthService._();
+
+  static final AwsAuthService instance = AwsAuthService._();
+  static const String oauthRedirectUri = 'runcyra://aws-auth';
+  static String get _awsEndpoint => AwsConfig.awsEndpoint;
+  static String get _secretKey => AwsConfig.hmacSecretKey;
+  static const _secureStorage = FlutterSecureStorage(
+    aOptions: AndroidOptions(encryptedSharedPreferences: true),
+    iOptions: IOSOptions(
+      accessibility: KeychainAccessibility.first_unlock_this_device,
+    ),
+  );
+
+  final StreamController<AuthState> _authEventController =
+      StreamController<AuthState>.broadcast();
+
+  Stream<AuthState> get onAuthStateChange => _authEventController.stream;
+
+  bool _initialized = false;
+  bool _isSignedIn = false;
+  String? _authProvider; // 'google' | 'apple'
+  String? _userId;
+  String? _email;
+  String? _displayName;
+  String? _photoUrl;
+  String? _accessToken;
+
+  bool get isConfigured => true;
+  bool get isReady => _initialized;
+  bool get isSignedIn => _isSignedIn;
+  String? get authProvider => _authProvider;
+  String? get currentAccessToken => _accessToken;
+  bool get isAppleAuth => _authProvider == 'apple';
+  bool get isGoogleAuth =>
+      _authProvider == 'google' || (_isSignedIn && _authProvider != 'apple');
+
+  /// Securely hashes a payload using HMAC-SHA256.
+  String _generateHMACSignature(String payload) {
+    final keyBytes = utf8.encode(_secretKey);
+    final payloadBytes = utf8.encode(payload);
+    final hmacSha256 = Hmac(sha256, keyBytes);
+    final digest = hmacSha256.convert(payloadBytes);
+    return digest.toString();
+  }
+
+  User? get currentUser {
+    if (!_isSignedIn || _userId == null) return null;
+    return User(
+      id: _userId!,
+      appMetadata: const {},
+      userMetadata: {
+        'full_name': _displayName ?? 'Google Athlete',
+        'name': _displayName ?? 'Google Athlete',
+        'avatar_url': _photoUrl ?? '',
+      },
+      aud: 'authenticated',
+      email: _email,
+      createdAt: DateTime.now().toIso8601String(),
+    );
+  }
+
+  String get displayName {
+    if (!_isSignedIn) return 'Not signed in';
+    return _displayName ?? _email ?? 'Google account';
+  }
+
+  String? get email => _email;
+
+  Future<void> init() async {
+    if (_initialized) return;
+
+    // Load credentials from SecureStorageService (AES-encrypted storage)
+    final secureStorage = SecureStorageService.instance;
+    final storedSignedIn = secureStorage.get('aws_auth_signed_in');
+
+    if (storedSignedIn is bool) {
+      _isSignedIn = storedSignedIn;
+      _authProvider = secureStorage.getString('aws_auth_provider') ?? 'google';
+      _userId = secureStorage.getString('aws_auth_user_id');
+      _email = secureStorage.getString('aws_auth_email');
+      _displayName = secureStorage.getString('aws_auth_display_name');
+      _photoUrl = secureStorage.getString('aws_auth_photo_url');
+      _accessToken = secureStorage.getString('auth_token');
+      if (_isSignedIn && _accessToken != null && _accessToken!.isNotEmpty) {
+        ApiClient.setGlobalAuthToken(_accessToken);
+      }
+    } else {
+      // Migrate legacy credentials from plaintext SharedPreferences if present
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        if (prefs.containsKey('aws_auth_signed_in')) {
+          _isSignedIn = prefs.getBool('aws_auth_signed_in') ?? false;
+          _userId = prefs.getString('aws_auth_user_id');
+          _email = prefs.getString('aws_auth_email');
+          _displayName = prefs.getString('aws_auth_display_name');
+          _photoUrl = prefs.getString('aws_auth_photo_url');
+
+          // Securely write to AES-encrypted storage
+          await secureStorage.put('aws_auth_signed_in', _isSignedIn);
+          if (_userId != null) {
+            await secureStorage.put('aws_auth_user_id', _userId);
+          }
+          if (_email != null) await secureStorage.put('aws_auth_email', _email);
+          if (_displayName != null) {
+            await secureStorage.put('aws_auth_display_name', _displayName);
+          }
+          if (_photoUrl != null) {
+            await secureStorage.put('aws_auth_photo_url', _photoUrl);
+          }
+
+          // Purge cleartext credentials from SharedPreferences
+          await prefs.remove('aws_auth_signed_in');
+          await prefs.remove('aws_auth_user_id');
+          await prefs.remove('aws_auth_email');
+          await prefs.remove('aws_auth_display_name');
+          await prefs.remove('aws_auth_photo_url');
+          debugPrint(
+            "Legacy AWS session credentials securely migrated from SharedPreferences to SecureStorageService.",
+          );
+        }
+      } catch (e) {
+        debugPrint("AWS Session migration failed: $e");
+      }
+    }
+
+    _initialized = true;
+    debugPrint(
+      "AWS Authentication Engine initialized. Signed In: $_isSignedIn",
+    );
+  }
+
+  GoogleSignIn _buildGoogleSignIn() {
+    final useIosClient =
+        defaultTargetPlatform == TargetPlatform.iOS ||
+        defaultTargetPlatform == TargetPlatform.macOS;
+
+    return GoogleSignIn(
+      clientId: useIosClient && AwsConfig.googleIosClientId.isNotEmpty
+          ? AwsConfig.googleIosClientId
+          : null,
+      serverClientId: AwsConfig.googleWebClientId.isNotEmpty
+          ? AwsConfig.googleWebClientId
+          : null,
+      scopes: const <String>['email', 'profile'],
+    );
+  }
+
+  Future<AuthResponse> signInWithGoogle() async {
+    final googleSignIn = _buildGoogleSignIn();
+    final GoogleSignInAccount? googleUser;
+    try {
+      googleUser = await googleSignIn.signIn();
+    } catch (e) {
+      debugPrint("Google Sign-In exception: $e");
+      rethrow;
+    }
+
+    if (googleUser == null) {
+      throw const AuthCanceledException('Google sign-in was canceled.');
+    }
+
+    String? idToken;
+    try {
+      final googleAuth = await googleUser.authentication;
+      idToken = googleAuth.idToken;
+    } catch (e) {
+      debugPrint("Google authentication token retrieval failed: $e");
+    }
+
+    String googleUid = googleUser.id;
+    String verifiedEmail = googleUser.email;
+    String verifiedName = googleUser.displayName ?? 'Google Athlete';
+    String verifiedPhoto = googleUser.photoUrl ?? '';
+    String? sessionKey;
+
+    // If AWS Serverless endpoint is actively configured, verify with AWS backend
+    if (AwsConfig.isConfigured && idToken != null && idToken.isNotEmpty) {
+      try {
+        final requestBody = json.encode({"idToken": idToken});
+        final signature = _generateHMACSignature(requestBody);
+
+        final client = SpkiPinningService.instance.createClient();
+        final response = await client
+            .post(
+              Uri.parse("$_awsEndpoint/login"),
+              headers: {
+                "Content-Type": "application/json",
+                "X-Signature": signature,
+              },
+              body: requestBody,
+            )
+            .timeout(const Duration(seconds: 8));
+
+        if (response.statusCode == 200) {
+          final decoded = json.decode(response.body) as Map<String, dynamic>;
+          googleUid = (decoded['user_id'] as String?) ?? googleUid;
+          verifiedEmail = (decoded['email'] as String?) ?? verifiedEmail;
+          verifiedName = (decoded['display_name'] as String?) ?? verifiedName;
+          verifiedPhoto = (decoded['photo_url'] as String?) ?? verifiedPhoto;
+          sessionKey = decoded['session_key'] as String?;
+        }
+      } catch (e) {
+        debugPrint(
+          "AWS Serverless login exchange failed (proceeding with verified Google session): $e",
+        );
+      }
+    }
+
+    // Cache the credentials inside AES-encrypted SecureStorageService
+    final secureStorage = SecureStorageService.instance;
+    await secureStorage.put('aws_auth_signed_in', true);
+    await secureStorage.put('aws_auth_provider', 'google');
+    await secureStorage.put('aws_auth_user_id', googleUid);
+    await secureStorage.put('aws_auth_email', verifiedEmail);
+    await secureStorage.put('aws_auth_display_name', verifiedName);
+    await secureStorage.put('aws_auth_photo_url', verifiedPhoto);
+    if (idToken != null && idToken.isNotEmpty) {
+      await secureStorage.put('auth_token', idToken);
+      _accessToken = idToken;
+      ApiClient.setGlobalAuthToken(idToken);
+    }
+
+    // Save ephemeral dynamic HMAC key in secure storage
+    if (sessionKey != null) {
+      await _secureStorage.write(
+        key: 'runcyra_dynamic_hmac_key',
+        value: sessionKey,
+      );
+    }
+
+    // Update in-memory state
+    _isSignedIn = true;
+    _authProvider = 'google';
+    _userId = googleUid;
+    _email = verifiedEmail;
+    _displayName = verifiedName;
+    _photoUrl = verifiedPhoto;
+
+    // Automatically synchronize athlete profile name if default
+    try {
+      final profileService = UserProfileService();
+      final profile = await profileService.getProfile();
+      if (verifiedName.isNotEmpty &&
+          (profile.name == 'Athlete' || profile.name.isEmpty)) {
+        await profileService.saveProfile(
+          profile.copyWith(
+            name: verifiedName,
+            photoUrl: verifiedPhoto.isNotEmpty
+                ? verifiedPhoto
+                : profile.photoUrl,
+          ),
+        );
+      }
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'aws_auth_google_profile_sync_failed',
+        ),
+      );
+    }
+
+    debugPrint("AWS / Google Authentication Success for: $_email");
+
+    final user = currentUser!;
+    final session = Session(
+      accessToken: idToken ?? '',
+      tokenType: 'bearer',
+      user: user,
+    );
+
+    _authEventController.add(AuthState(AuthChangeEvent.signedIn, session));
+    return AuthResponse(session: session, user: user);
+  }
+
+  /// Sign in with Apple (Mandatory per Apple App Store Review Guideline 4.8)
+  Future<AuthResponse> signInWithApple() async {
+    try {
+      final credential = await SignInWithApple.getAppleIDCredential(
+        scopes: [
+          AppleIDAuthorizationScopes.email,
+          AppleIDAuthorizationScopes.fullName,
+        ],
+      );
+
+      final appleUid =
+          credential.userIdentifier ??
+          'apple_${DateTime.now().millisecondsSinceEpoch}';
+
+      String displayName = '';
+      if (credential.givenName != null || credential.familyName != null) {
+        displayName =
+            '${credential.givenName ?? ''} ${credential.familyName ?? ''}'
+                .trim();
+      }
+      if (displayName.isEmpty) {
+        displayName = _displayName ?? 'Apple Athlete';
+      }
+
+      final email = credential.email ?? _email ?? '';
+
+      // Cache credentials inside AES-encrypted SecureStorageService
+      final secureStorage = SecureStorageService.instance;
+      await secureStorage.put('aws_auth_signed_in', true);
+      await secureStorage.put('aws_auth_provider', 'apple');
+      await secureStorage.put('aws_auth_user_id', appleUid);
+      if (email.isNotEmpty) await secureStorage.put('aws_auth_email', email);
+      await secureStorage.put('aws_auth_display_name', displayName);
+      await secureStorage.put('aws_auth_photo_url', '');
+      final identityToken = credential.identityToken;
+      if (identityToken != null && identityToken.isNotEmpty) {
+        await secureStorage.put('auth_token', identityToken);
+        _accessToken = identityToken;
+        ApiClient.setGlobalAuthToken(identityToken);
+      }
+
+      // Update in-memory state
+      _isSignedIn = true;
+      _authProvider = 'apple';
+      _userId = appleUid;
+      _email = email.isNotEmpty ? email : null;
+      _displayName = displayName;
+      _photoUrl = null;
+
+      // Automatically sync athlete name if default
+      try {
+        final profileService = UserProfileService();
+        final profile = await profileService.getProfile();
+        if (displayName.isNotEmpty &&
+            displayName != 'Apple Athlete' &&
+            (profile.name == 'Athlete' || profile.name.isEmpty)) {
+          await profileService.saveProfile(profile.copyWith(name: displayName));
+        }
+      } catch (e, st) {
+        unawaited(
+          CrashReportingService.instance.recordError(
+            e,
+            st,
+            reason: 'aws_auth_apple_profile_sync_failed',
+          ),
+        );
+      }
+
+      debugPrint("Apple Authentication Success for UID: $appleUid");
+
+      final user = currentUser!;
+      final session = Session(
+        accessToken: credential.identityToken ?? '',
+        tokenType: 'bearer',
+        user: user,
+      );
+
+      _authEventController.add(AuthState(AuthChangeEvent.signedIn, session));
+      return AuthResponse(session: session, user: user);
+    } on SignInWithAppleAuthorizationException catch (e) {
+      if (e.code == AuthorizationErrorCode.canceled) {
+        throw const AuthCanceledException('Apple sign-in was canceled.');
+      }
+      rethrow;
+    }
+  }
+
+  Future<bool> signInWithGoogleOAuth({String? redirectTo}) async {
+    await signInWithGoogle();
+    return _isSignedIn;
+  }
+
+  Future<bool> handleOAuthCallback(Uri uri) async {
+    return _isSignedIn;
+  }
+
+  Future<void> signOut() async {
+    // 1. Flush latest local state to AWS DynamoDB backup
+    final backupResult = await AwsBackupService.instance.syncNowDetailed(
+      reason: 'sign_out',
+      force: true,
+    );
+
+    if (backupResult.success) {
+      await AwsBackupService.instance.markRestorePendingAfterSignOut();
+    }
+
+    // 2. Sign out of Google Client
+    try {
+      await _buildGoogleSignIn().signOut();
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'aws_auth_google_signout_failed',
+        ),
+      );
+    }
+
+    // 3. Clear AWS session from SecureStorageService and FlutterSecureStorage
+    final secureStorage = SecureStorageService.instance;
+    await secureStorage.remove('aws_auth_signed_in');
+    await secureStorage.remove('aws_auth_provider');
+    await secureStorage.remove('aws_auth_user_id');
+    await secureStorage.remove('aws_auth_email');
+    await secureStorage.remove('aws_auth_display_name');
+    await secureStorage.remove('aws_auth_photo_url');
+    await secureStorage.remove('auth_token');
+    _accessToken = null;
+    ApiClient.setGlobalAuthToken(null);
+
+    // Purge any legacy SharedPreferences
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('aws_auth_signed_in');
+      await prefs.remove('aws_auth_provider');
+      await prefs.remove('aws_auth_user_id');
+      await prefs.remove('aws_auth_email');
+      await prefs.remove('aws_auth_display_name');
+      await prefs.remove('aws_auth_photo_url');
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'aws_auth_legacy_prefs_purge_failed',
+        ),
+      );
+    }
+
+    await _secureStorage.delete(key: 'runcyra_dynamic_hmac_key');
+
+    // 4. Update in-memory state
+    _isSignedIn = false;
+    _authProvider = null;
+    _userId = null;
+    _email = null;
+    _displayName = null;
+    _photoUrl = null;
+
+    _authEventController.add(AuthState(AuthChangeEvent.signedOut, null));
+
+    if (backupResult.success) {
+      await AwsBackupService.instance.clearLocalData();
+    }
+
+    debugPrint("AWS Session signed out successfully.");
+  }
+
+  /// Permanent Account Deletion (Mandatory per Apple App Store Review Guideline 5.1.1(v))
+  Future<bool> deleteAccount() async {
+    final currentUid = _userId;
+    final List<String> remoteFailures = <String>[];
+    final client = SpkiPinningService.instance.createClient();
+    try {
+      // 1. Delete remote AWS backup data if endpoint configured and UID present
+      if (currentUid != null &&
+          currentUid.isNotEmpty &&
+          AwsConfig.isConfigured &&
+          !AwsConfig.awsEndpoint.contains('REDACTED')) {
+        try {
+          final endpoint = AwsConfig.awsEndpoint;
+          final hmacKey = AwsConfig.hmacSecretKey;
+          const path = '/backup';
+          final canonical = '$path?user_id=$currentUid';
+          final keyBytes = utf8.encode(hmacKey);
+          final hmacSha256 = Hmac(sha256, keyBytes);
+          final userKey = hmacSha256
+              .convert(utf8.encode(currentUid))
+              .toString();
+          final sig = Hmac(
+            sha256,
+            utf8.encode(userKey),
+          ).convert(utf8.encode(canonical)).toString();
+
+          final uri = Uri.parse('$endpoint$path?user_id=$currentUid');
+          final res = await client
+              .delete(uri, headers: {'x-signature': sig})
+              .timeout(const Duration(seconds: 6));
+          if (res.statusCode < 200 || res.statusCode >= 300) {
+            remoteFailures.add('AWS záloha (HTTP ${res.statusCode})');
+            unawaited(
+              CrashReportingService.instance.recordError(
+                StateError('AWS backup delete HTTP ${res.statusCode}'),
+                StackTrace.current,
+                reason: 'aws_auth_delete_account_aws_http_error',
+              ),
+            );
+          }
+        } catch (e, st) {
+          remoteFailures.add('AWS záloha');
+          unawaited(
+            CrashReportingService.instance.recordError(
+              e,
+              st,
+              reason: 'aws_auth_delete_account_aws_failed',
+            ),
+          );
+        }
+      }
+
+      // 2. Delete backend privacy profile ONLY when an HS256 backend JWT is present
+      //    (never send RS256 Google/Apple OIDC or opaque Strava tokens to /privacy/me).
+      final backendUrl = ApiConfig.resolvedBaseUrl;
+      final backendToken =
+          ApiClient().authToken ??
+          SecureStorageService.instance.getString('auth_token') ??
+          SecureStorageService.instance.getString('strava_access_token') ??
+          _accessToken;
+      if (backendUrl != null &&
+          !ApiConfig.isOfflineMode &&
+          backendToken != null &&
+          backendToken.isNotEmpty &&
+          _isHs256Jwt(backendToken)) {
+        try {
+          final uri = Uri.parse('$backendUrl/privacy/me');
+          final res = await client
+              .delete(uri, headers: {'Authorization': 'Bearer $backendToken'})
+              .timeout(const Duration(seconds: 6));
+          if (res.statusCode < 200 || res.statusCode >= 300) {
+            remoteFailures.add('serverový profil (HTTP ${res.statusCode})');
+            unawaited(
+              CrashReportingService.instance.recordError(
+                StateError('Backend privacy delete HTTP ${res.statusCode}'),
+                StackTrace.current,
+                reason: 'aws_auth_delete_account_backend_http_error',
+              ),
+            );
+          }
+        } catch (e, st) {
+          remoteFailures.add('serverový profil');
+          unawaited(
+            CrashReportingService.instance.recordError(
+              e,
+              st,
+              reason: 'aws_auth_delete_account_backend_failed',
+            ),
+          );
+        }
+      }
+    } finally {
+      client.close();
+    }
+
+    // Fail-visible: abort BEFORE erasing local keys/data if cloud deletion failed.
+    if (remoteFailures.isNotEmpty) {
+      debugPrint(
+        '[AwsAuthService] Aborting local erasure due to remote deletion failures: ${remoteFailures.join(', ')}',
+      );
+      return false;
+    }
+
+    // 3. Sign out of Google Client
+    try {
+      await _buildGoogleSignIn().signOut();
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'aws_auth_google_signout_failed',
+        ),
+      );
+    }
+
+    // 4. Clear SecureStorageService and local storage
+    final secureStorage = SecureStorageService.instance;
+    await secureStorage.remove('aws_auth_signed_in');
+    await secureStorage.remove('aws_auth_provider');
+    await secureStorage.remove('aws_auth_user_id');
+    await secureStorage.remove('aws_auth_email');
+    await secureStorage.remove('aws_auth_display_name');
+    await secureStorage.remove('aws_auth_photo_url');
+    await secureStorage.remove('auth_token');
+    _accessToken = null;
+    ApiClient.setGlobalAuthToken(null);
+    await _secureStorage.delete(key: 'runcyra_dynamic_hmac_key');
+
+    // 5. Wipe local backup data
+    await AwsBackupService.instance.clearLocalData();
+    await AwsBackupService.instance.clearPendingRestoreAfterSignOut();
+
+    // 6. Update state
+    _isSignedIn = false;
+    _authProvider = null;
+    _userId = null;
+    _email = null;
+    _displayName = null;
+    _photoUrl = null;
+
+    _authEventController.add(AuthState(AuthChangeEvent.signedOut, null));
+    return true;
+  }
+
+  static bool _isHs256Jwt(String token) {
+    final parts = token.split('.');
+    if (parts.length != 3) return false;
+    try {
+      final decodedHeader = utf8.decode(
+        base64Url.decode(base64Url.normalize(parts[0])),
+      );
+      final header = jsonDecode(decodedHeader);
+      return header is Map && header['alg'] == 'HS256';
+    } on FormatException {
+      return false;
+    }
+  }
+}
+
+enum AuthChangeEvent {
+  signedIn,
+  signedOut,
+  initialSession,
+  tokenRefreshed,
+  userUpdated,
+}
+
+class AuthState {
+  final AuthChangeEvent event;
+  final Session? session;
+  AuthState(this.event, this.session);
+}
+
+class User {
+  final String id;
+  final Map<String, dynamic> appMetadata;
+  final Map<String, dynamic> userMetadata;
+  final String aud;
+  final String? email;
+  final String? phone;
+  final String createdAt;
+
+  User({
+    required this.id,
+    required this.appMetadata,
+    required this.userMetadata,
+    required this.aud,
+    this.email,
+    this.phone,
+    required this.createdAt,
+  });
+}
+
+class Session {
+  final String accessToken;
+  final String tokenType;
+  final User user;
+
+  Session({
+    required this.accessToken,
+    required this.tokenType,
+    required this.user,
+  });
+}
+
+class AuthResponse {
+  final Session? session;
+  final User? user;
+
+  AuthResponse({this.session, this.user});
+}

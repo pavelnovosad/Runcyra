@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 12+ (API 31+) data extraction rules.
+
+  The app uses its own AWS-backed cloud sync and FlutterSecureStorage (Android Keystore AES-256).
+  Android system backups are disabled entirely — all cloud persistence goes through the app's
+  own sync mechanism. This prevents:
+    • ADB backup data exfiltration (adb backup -apk -shared)
+    • Google Auto Backup leaking sensitive on-device state to Google's servers
+
+  Reference: https://developer.android.com/about/versions/12/backup-restore
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <!-- Exclude everything from cloud backup — AWS sync handles data persistence -->
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <!-- Exclude everything from device-to-device transfer — user must re-authenticate -->
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </device-transfer>
+</data-extraction-rules>

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="glow_hurdles_100m" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FB923C" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#EA580C" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="grad_hurdles_100m" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FB923C" />
+      <stop offset="100%" stop-color="#EA580C" />
+    </linearGradient>
+  </defs>
+
+  <!-- Obsidian Tile Surface -->
+  <rect width="60" height="60" x="2" y="2" rx="14" fill="#070B19" stroke="rgba(255, 255, 255, 0.08)" stroke-width="1" />
+  <!-- Category Ambient Glow -->
+  <circle cx="32" cy="32" r="24" fill="url(#glow_hurdles_100m)" />
+
+  <!-- Center Artwork -->
+  <g stroke-linecap="round" stroke-linejoin="round">
+    
+    <!-- Track line -->
+    <line x1="10" y1="50" x2="54" y2="50" stroke="rgba(255,255,255,0.18)" stroke-width="1.5" />
+    <!-- Hurdle barrier -->
+    <line x1="28" y1="50" x2="28" y2="33" stroke="#64748B" stroke-width="2" />
+    <line x1="38" y1="50" x2="38" y2="33" stroke="#64748B" stroke-width="2" />
+    <line x1="24" y1="33" x2="42" y2="33" stroke="url(#grad_hurdles_100m)" stroke-width="3" />
+    <!-- Streamlined Hurdler -->
+    <circle cx="35" cy="17" r="3" fill="#F8FAFC" />
+    <path d="M 34 20 L 31 28" stroke="#F8FAFC" stroke-width="2.2" />
+    <!-- Clean lead leg extension -->
+    <path d="M 31 28 L 44 30 L 48 38" stroke="url(#grad_hurdles_100m)" stroke-width="2.2" fill="none" />
+    <!-- Snapped knee trail leg -->
+    <path d="M 31 28 L 22 30 L 18 25" stroke="#F8FAFC" stroke-width="2.2" fill="none" />
+    <!-- Clearance vector arc -->
+    <path d="M 16 38 Q 32 20 48 38" fill="none" stroke="rgba(251,146,60,0.35)" stroke-width="1" stroke-dasharray="2 2" />
+
+  </g>
+
+  <!-- Telemetry Badge / Accent Dot -->
+  <circle cx="52" cy="12" r="2.5" fill="#FB923C" />
+</svg>

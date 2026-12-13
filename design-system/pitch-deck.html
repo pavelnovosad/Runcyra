@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RunCyra — Strategic Presentation Deck</title>
+
+  <!-- Google Fonts: Outfit + Barlow Condensed -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    :root {
+      --color-shell-bg: #030712;
+      --color-shell-surface: #070B19;
+      --color-cyan: #39E9FF;
+      --color-crimson: #FF3E55;
+      --color-gold: #F59E0B;
+      --color-emerald: #34D399;
+      --color-muted: #94A3B8;
+      --font-body: 'Outfit', sans-serif;
+      --font-athletic: 'Barlow Condensed', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--color-shell-bg);
+      color: #F8FAFC;
+      font-family: var(--font-body);
+    }
+
+    /* Deck Layout */
+    .deck-viewport {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 60px 80px;
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.98) translateY(12px);
+      transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      background: 
+        radial-gradient(circle at 80% 20%, rgba(57, 233, 255, 0.12) 0%, transparent 45%),
+        radial-gradient(circle at 20% 80%, rgba(255, 62, 85, 0.08) 0%, transparent 45%),
+        var(--color-shell-bg);
+    }
+    .slide.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1) translateY(0);
+    }
+
+    /* Header & Footer on slides */
+    .slide-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .slide-brand {
+      font-family: var(--font-athletic);
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+    .slide-brand span { color: var(--color-cyan); }
+    .slide-meta {
+      font-size: 13px;
+      color: var(--color-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .slide-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding-top: 20px;
+      font-size: 13px;
+      color: var(--color-muted);
+    }
+
+    /* Content Area */
+    .slide-content {
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .slide-title {
+      font-size: 54px;
+      font-weight: 800;
+      letter-spacing: -1px;
+      line-height: 1.1;
+      margin-bottom: 20px;
+    }
+    .slide-title span {
+      color: var(--color-cyan);
+    }
+    .slide-subtitle {
+      font-size: 20px;
+      color: var(--color-muted);
+      max-width: 800px;
+      margin-bottom: 40px;
+      line-height: 1.5;
+    }
+
+    /* Grid cards inside slide */
+    .slide-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+    .slide-grid-2 {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 40px;
+      align-items: center;
+    }
+    .feature-box {
+      background: rgba(11, 18, 36, 0.7);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    }
+    .feature-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: rgba(57, 233, 255, 0.15);
+      border: 1px solid rgba(57, 233, 255, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      color: var(--color-cyan);
+      margin-bottom: 20px;
+    }
+    .feature-title {
+      font-size: 19px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .feature-desc {
+      font-size: 14px;
+      color: var(--color-muted);
+      line-height: 1.6;
+    }
+
+    /* Controls Overlay */
+    .deck-controls {
+      position: fixed;
+      bottom: 24px;
+      right: 40px;
+      display: flex;
+      gap: 12px;
+      z-index: 1000;
+    }
+    .deck-btn {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #fff;
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      transition: all 0.2s ease;
+      backdrop-filter: blur(10px);
+    }
+    .deck-btn:hover {
+      background: var(--color-cyan);
+      color: #030712;
+      border-color: var(--color-cyan);
+    }
+
+    .slide-progress {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      height: 4px;
+      background: var(--color-cyan);
+      transition: width 0.3s ease;
+      box-shadow: 0 0 12px var(--color-cyan);
+      z-index: 1001;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="deck-viewport">
+
+    <!-- Slide 1: Cover -->
+    <div class="slide active" id="slide-1">
+      <div class="slide-header">
+        <div class="slide-brand">RUN<span>CYRA</span></div>
+        <div class="slide-meta">CONFIDENTIAL • 2026 STRATEGY</div>
+      </div>
+
+      <div class="slide-content" style="text-align: center; max-width: 900px;">
+        <div style="display: inline-block; padding: 6px 16px; border-radius: 999px; background: rgba(57,233,255,0.12); border: 1px solid rgba(57,233,255,0.3); font-family: var(--font-athletic); font-size: 14px; font-weight: 700; color: var(--color-cyan); margin-bottom: 24px; letter-spacing: 1.5px;">
+          NEXT-GEN ATHLETICS OPERATING SYSTEM
+        </div>
+        <h1 class="slide-title" style="font-size: 72px;">
+          Microsecond Precision.<br /><span>Olympic Performance.</span>
+        </h1>
+        <p class="slide-subtitle" style="margin: 0 auto 40px;">
+          Fusing real-world GPS &amp; biometric telemetry with AAA 3D athletics simulation, biomechanical physics, and World Athletics certified scoring.
+        </p>
+      </div>
+
+      <div class="slide-footer">
+        <div>RunCyra Master Ecosystem</div>
+        <div>Press [Right Arrow &rarr;] or Space to advance</div>
+      </div>
+    </div>
+
+    <!-- Slide 2: The Core Problem -->
+    <div class="slide" id="slide-2">
+      <div class="slide-header">
+        <div class="slide-brand">RUN<span>CYRA</span></div>
+        <div class="slide-meta">THE PROBLEM</div>
+      </div>
+
+      <div class="slide-content">
+        <h2 class="slide-title">Sports Apps Are Broken Into <span>Silos</span></h2>
+        <p class="slide-subtitle">Athletes are forced to switch across 4+ disconnected tools with flat 2012 aesthetics.</p>
+
+        <div class="slide-grid-3">
+          <div class="feature-box">
+            <div class="feature-icon" style="color: var(--color-crimson); border-color: var(--color-crimson); background: rgba(255,62,85,0.12);">&times;</div>
+            <div class="feature-title">Flat GPS Trackers</div>
+            <div class="feature-desc">Strava and Garmin focus solely on distance and pace charts with zero biomechanics, muscle strain modeling, or sprint physics.</div>
+          </div>
+          <div class="feature-box">
+            <div class="feature-icon" style="color: var(--color-crimson); border-color: var(--color-crimson); background: rgba(255,62,85,0.12);">&times;</div>
+            <div class="feature-title">Disconnected Games</div>
+            <div class="feature-desc">Athletics video games are casual arcade button-mashers with zero connection to real-world athlete biometrics or official WA rulebooks.</div>
+          </div>
+          <div class="feature-box">
+            <div class="feature-icon" style="color: var(--color-crimson); border-color: var(--color-crimson); background: rgba(255,62,85,0.12);">&times;</div>
+            <div class="feature-title">Generic Wellness</div>
+            <div class="feature-desc">Recovery apps provide generic sleep scores without lactate clearance formulas, cryo protocols, or 3D anatomical strain atlases.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <div>RunCyra • 02 / 05</div>
+        <div>Market Opportunity &amp; Friction Analysis</div>
+      </div>
+    </div>
+
+    <!-- Slide 3: The RunCyra Solution -->
+    <div class="slide" id="slide-3">
+      <div class="slide-header">
+        <div class="slide-brand">RUN<span>CYRA</span></div>
+        <div class="slide-meta">THE UNIFIED ARCHITECTURE</div>
+      </div>
+
+      <div class="slide-content">
+        <div class="slide-grid-2">
+          <div>
+            <h2 class="slide-title">The Unified <span>Dual-Factor</span> Performance Engine</h2>
+            <p class="slide-subtitle" style="font-size: 17px; margin-bottom: 24px;">
+              Final Result = <strong>F(Athlete Stats + Gear)</strong> &times; <strong>Q(Reaction + Rhythm + Physics + Energy)</strong>
+            </p>
+            <div style="display: flex; flex-direction: column; gap: 14px;">
+              <div style="display: flex; gap: 12px; align-items: baseline;">
+                <span style="color: var(--color-cyan); font-weight: 800;">&bull;</span>
+                <div style="font-size: 15px; color: var(--color-muted);"><strong style="color: #fff;">Biomechanics Solver:</strong> Ground Contact Time (82ms), Cadence (264 SPM), and Achilles Recoil.</div>
+              </div>
+              <div style="display: flex; gap: 12px; align-items: baseline;">
+                <span style="color: var(--color-cyan); font-weight: 800;">&bull;</span>
+                <div style="font-size: 15px; color: var(--color-muted);"><strong style="color: #fff;">Olympic TV Overlay:</strong> Slit-scan photofinish cameras resolving margins to 1/1000th of a second.</div>
+              </div>
+              <div style="display: flex; gap: 12px; align-items: baseline;">
+                <span style="color: var(--color-cyan); font-weight: 800;">&bull;</span>
+                <div style="font-size: 15px; color: var(--color-muted);"><strong style="color: #fff;">3D Unity Bridge:</strong> Full stadium graphics, dynamic crowd Mexican wave, and weather physics.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="feature-box" style="padding: 24px;">
+            <canvas id="sprintRadarChart" height="320"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <div>RunCyra • 03 / 05</div>
+        <div>Unified Sports Science Engine</div>
+      </div>
+    </div>
+
+    <!-- Slide 4: Design System -->
+    <div class="slide" id="slide-4">
+      <div class="slide-header">
+        <div class="slide-brand">RUN<span>CYRA</span></div>
+        <div class="slide-meta">DESIGN SYSTEM V3.0</div>
+      </div>
+
+      <div class="slide-content">
+        <h2 class="slide-title"><span>Cyber-Athletics Luxury</span> Design Paradigm</h2>
+        <p class="slide-subtitle">Precision engineered with glassmorphic tokens, 120ms spring feedback, and WCAG AAA contrast.</p>
+
+        <div class="slide-grid-3">
+          <div class="feature-box">
+            <div style="font-family: var(--font-athletic); font-size: 32px; font-weight: 800; color: var(--color-cyan); margin-bottom: 12px;">OBSIDIAN</div>
+            <div class="feature-title">OLED Space Black</div>
+            <div class="feature-desc">Deep <code>#030712</code> canvas with 0.08 alpha specular rim borders eliminates battery drain and maximizes telemetry contrast.</div>
+          </div>
+          <div class="feature-box">
+            <div style="font-family: var(--font-athletic); font-size: 32px; font-weight: 800; color: var(--color-gold); margin-bottom: 12px;">DUAL FONT</div>
+            <div class="feature-title">Outfit + Barlow</div>
+            <div class="feature-desc">Outfit provides clean UI navigation, while Barlow Condensed ensures tabular figures never jitter during high-speed stopwatch counting.</div>
+          </div>
+          <div class="feature-box">
+            <div style="font-family: var(--font-athletic); font-size: 32px; font-weight: 800; color: var(--color-emerald); margin-bottom: 12px;">HAPTICS</div>
+            <div class="feature-title">Micro-Interactions</div>
+            <div class="feature-desc">Physical selection click haptics paired with springy scale downs (0.96) give tangible weight to athletic logging.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <div>RunCyra • 04 / 05</div>
+        <div>Design Tokens &amp; Component System</div>
+      </div>
+    </div>
+
+    <!-- Slide 5: The Roadmap -->
+    <div class="slide" id="slide-5">
+      <div class="slide-header">
+        <div class="slide-brand">RUN<span>CYRA</span></div>
+        <div class="slide-meta">GLOBAL HORIZON</div>
+      </div>
+
+      <div class="slide-content" style="text-align: center;">
+        <h2 class="slide-title">The World Record Standard</h2>
+        <p class="slide-subtitle" style="margin: 0 auto 40px;">From daily morning readiness to Olympic gold celebrations.</p>
+
+        <div class="slide-grid-3">
+          <div class="feature-box" style="text-align: left;">
+            <div style="font-family: var(--font-athletic); font-size: 28px; font-weight: 800; color: var(--color-cyan);">STAGE 1</div>
+            <div class="feature-title">Live App &amp; Design Core</div>
+            <div class="feature-desc">Flutter master shell, Cyra component library, GPS training logs, and offline nutritional cache.</div>
+          </div>
+          <div class="feature-box" style="text-align: left;">
+            <div style="font-family: var(--font-athletic); font-size: 28px; font-weight: 800; color: var(--color-gold);">STAGE 2</div>
+            <div class="feature-title">3D Unity Stadium Duels</div>
+            <div class="feature-desc">Live asynchronous ghost multiplayer, Diamond League 14-meet trophy circuit, and Wavelight green laser pacer.</div>
+          </div>
+          <div class="feature-box" style="text-align: left;">
+            <div style="font-family: var(--font-athletic); font-size: 28px; font-weight: 800; color: var(--color-crimson);">STAGE 3</div>
+            <div class="feature-title">Monaco Olympic Gala</div>
+            <div class="feature-desc">Global club world cup, sovereign commemoratives, and WADA athlete biological passport ratification.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <div>RunCyra • 05 / 05</div>
+        <div>Execution &amp; Expansion Roadmap</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Progress Bar -->
+  <div class="slide-progress" id="progress-bar" style="width: 20%;"></div>
+
+  <!-- Deck Navigation Buttons -->
+  <div class="deck-controls">
+    <button class="deck-btn" onclick="prevSlide()">&larr;</button>
+    <button class="deck-btn" onclick="nextSlide()">&rarr;</button>
+  </div>
+
+  <script>
+    let currentSlide = 1;
+    const totalSlides = 5;
+
+    function showSlide(n) {
+      if (n < 1) n = 1;
+      if (n > totalSlides) n = totalSlides;
+      currentSlide = n;
+
+      document.querySelectorAll('.slide').forEach((s, idx) => {
+        s.classList.toggle('active', idx + 1 === currentSlide);
+      });
+
+      document.getElementById('progress-bar').style.width = (currentSlide / totalSlides * 100) + '%';
+    }
+
+    function nextSlide() { showSlide(currentSlide + 1); }
+    function prevSlide() { showSlide(currentSlide - 1); }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'Space') nextSlide();
+      if (e.key === 'ArrowLeft') prevSlide();
+    });
+
+    // Radar Chart on Slide 3
+    const ctxRadar = document.getElementById('sprintRadarChart').getContext('2d');
+    new Chart(ctxRadar, {
+      type: 'radar',
+      data: {
+        labels: ['Reaction Speed', 'Acceleration (45°)', 'Top Velocity (12.4m/s)', 'Speed Endurance', 'Torso Dip Margin', 'Achilles Recoil'],
+        datasets: [{
+          label: 'Olympic Finalist (Bolt 9.58s)',
+          data: [98, 99, 100, 96, 95, 98],
+          backgroundColor: 'rgba(57, 233, 255, 0.2)',
+          borderColor: '#39E9FF',
+          pointBackgroundColor: '#FFFFFF',
+          pointBorderColor: '#39E9FF',
+          borderWidth: 2
+        }, {
+          label: 'Collegiate Debut',
+          data: [72, 75, 78, 68, 70, 74],
+          backgroundColor: 'rgba(255, 62, 85, 0.15)',
+          borderColor: '#FF3E55',
+          pointBackgroundColor: '#FFFFFF',
+          pointBorderColor: '#FF3E55',
+          borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { labels: { color: '#94A3B8', font: { family: 'Outfit', size: 12 } } }
+        },
+        scales: {
+          r: {
+            angleLines: { color: 'rgba(255, 255, 255, 0.1)' },
+            grid: { color: 'rgba(255, 255, 255, 0.08)' },
+            pointLabels: { color: '#94A3B8', font: { family: 'Outfit', size: 11, weight: '600' } },
+            ticks: { display: false }
+          }
+        }
+      }
+    });
+  </script>
+</body>
+</html>

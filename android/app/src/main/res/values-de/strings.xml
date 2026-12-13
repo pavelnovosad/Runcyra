@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_title">RUNCYRA Bereitschaft</string>
+    <string name="widget_description">Zeigt Wochenumfang, Erholung und Schnellstart für deinen Lauf.</string>
+    <string name="widget_quick_run">Lauf starten</string>
+    <string name="widget_default_priority">BEREIT FÜR TRAINING</string>
+    <string name="widget_default_summary">RUNCYRA öffnen, um Trainingsdaten zu synchronisieren.</string>
+    <string name="shortcut_quick_run_short">Lauf starten</string>
+    <string name="shortcut_quick_run_long">Neuen RUNCYRA-Lauf starten</string>
+</resources>

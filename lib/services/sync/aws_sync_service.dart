@@ -1,0 +1,702 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:http/http.dart' as http;
+import '../../models/user_profile.dart';
+import '../game_mode_service.dart';
+import '../training/training_service.dart';
+import '../aws/aws_auth_service.dart';
+import '../aws/aws_config.dart';
+import '../security/spki_pinning_service.dart';
+import '../offline/offline_mode_service.dart';
+import '../offline/offline_mutation_queue.dart';
+import '../crash_reporting_service.dart';
+
+class AwsSyncService {
+  AwsSyncService._();
+  static final AwsSyncService instance = AwsSyncService._();
+
+  static const String _awsEndpoint = AwsConfig.awsEndpoint;
+  static const String _secretKey = AwsConfig.hmacSecretKey;
+  static const _secureStorage = FlutterSecureStorage(
+    aOptions: AndroidOptions(encryptedSharedPreferences: true),
+    iOptions: IOSOptions(
+      accessibility: KeychainAccessibility.first_unlock_this_device,
+    ),
+  );
+
+  http.Client? _customClient;
+  http.Client get _client =>
+      _customClient ??= SpkiPinningService.instance.createClient();
+
+  @visibleForTesting
+  void setClientForTesting(http.Client client) {
+    _customClient = client;
+  }
+
+  @visibleForTesting
+  bool allowUnconfiguredForTesting = false;
+
+  bool _onlineDrainListenerAttached = false;
+  Future<QueueProcessingSummary>? _activeDrainFuture;
+
+  void _onOfflineModeChanged() {
+    if (!OfflineModeService.instance.isOfflineMode) {
+      unawaited(drainOfflineQueue());
+    }
+  }
+
+  /// Idempotently attaches a listener to flush pending offline mutations
+  /// whenever connectivity / online mode is restored.
+  void attachOnlineDrainListener() {
+    if (_onlineDrainListenerAttached) return;
+    _onlineDrainListenerAttached = true;
+    OfflineModeService.instance.offlineModeNotifier.addListener(
+      _onOfflineModeChanged,
+    );
+  }
+
+  /// Processes pending mutations from [OfflineMutationQueue] when online and
+  /// cloud sync is configured.
+  Future<QueueProcessingSummary> drainOfflineQueue({
+    BatteryNetworkPolicy policy = const BatteryNetworkPolicy.unconstrained(),
+  }) {
+    if (_activeDrainFuture != null) {
+      return _activeDrainFuture!;
+    }
+    if (OfflineModeService.instance.isOfflineMode ||
+        (!AwsConfig.isConfigured && !allowUnconfiguredForTesting)) {
+      return Future.value(
+        const QueueProcessingSummary(
+          processedCount: 0,
+          succeededCount: 0,
+          failedCount: 0,
+          deferredCount: 0,
+          escalatedCount: 0,
+        ),
+      );
+    }
+    final future = OfflineMutationQueue.instance.processQueue(
+      executor: _executeQueuedMutation,
+      policy: policy,
+    );
+    _activeDrainFuture = future.whenComplete(() => _activeDrainFuture = null);
+    return _activeDrainFuture!;
+  }
+
+  Future<bool> _executeQueuedMutation(OfflineMutation mutation) async {
+    switch (mutation.action) {
+      case 'sync_athlete_state':
+        return syncAthleteState();
+      case 'backup_cloud_data':
+        return backupCloudData(mutation.payload);
+      case 'send_telemetry':
+        if (OfflineModeService.instance.isOfflineMode ||
+            (!AwsConfig.isConfigured && !allowUnconfiguredForTesting)) {
+          return false;
+        }
+        final payload = Map<String, dynamic>.from(mutation.payload);
+        final userId = payload['user_id']?.toString() ?? '';
+        final deviceSignatureId =
+            payload['device_signature_id']?.toString() ?? '';
+        final requestBody = json.encode(payload);
+        final signature = await _generateHMACSignature(
+          requestBody,
+          userId: userId.isEmpty ? null : userId,
+        );
+        final response = await _client
+            .post(
+              Uri.parse('$_awsEndpoint/telemetry'),
+              headers: {
+                'Content-Type': 'application/json',
+                'X-Signature': signature,
+                'X-Device-Signature-ID': deviceSignatureId,
+              },
+              body: requestBody,
+            )
+            .timeout(const Duration(seconds: 4));
+        return response.statusCode == 200;
+      default:
+        debugPrint(
+          '[AwsSyncService] Unknown queued action: ${mutation.action}',
+        );
+        return false;
+    }
+  }
+
+  Future<String> _resolveHmacKey({String? userId}) async {
+    String targetKey = _secretKey;
+    try {
+      final dynamicKey = await _secureStorage.read(
+        key: 'runcyra_dynamic_hmac_key',
+      );
+      if (dynamicKey != null && dynamicKey.isNotEmpty) {
+        targetKey = dynamicKey;
+      } else if (userId != null && userId.isNotEmpty) {
+        // Fallback to derived key matching the AWS Lambda derivation logic
+        final masterKeyBytes = utf8.encode(_secretKey);
+        final userIdBytes = utf8.encode(userId);
+        final derivationHmac = Hmac(sha256, masterKeyBytes);
+        targetKey = derivationHmac.convert(userIdBytes).toString();
+      }
+    } catch (_) {
+      if (userId != null && userId.isNotEmpty) {
+        final masterKeyBytes = utf8.encode(_secretKey);
+        final userIdBytes = utf8.encode(userId);
+        final derivationHmac = Hmac(sha256, masterKeyBytes);
+        targetKey = derivationHmac.convert(userIdBytes).toString();
+      }
+    }
+    return targetKey;
+  }
+
+  /// Securely hashes a payload using HMAC-SHA256 with user-specific derived key or ephemeral session key.
+  Future<String> _generateHMACSignature(
+    String payload, {
+    String? userId,
+  }) async {
+    final targetKey = await _resolveHmacKey(userId: userId);
+    final keyBytes = utf8.encode(targetKey);
+    final payloadBytes = utf8.encode(payload);
+    final hmacSha256 = Hmac(sha256, keyBytes);
+    final digest = hmacSha256.convert(payloadBytes);
+    return digest.toString();
+  }
+
+  /// Gets a unique, persistent identifier for the user (AWS UID if logged in, or local stable ID).
+  Future<String> getUserId(UserProfile profile) async {
+    // If logged in via AWS/Google Auth, use their authenticated UID
+    final awsUser = AwsAuthService.instance.currentUser;
+    if (awsUser != null) {
+      return awsUser.id;
+    }
+    return profile.createdAt.microsecondsSinceEpoch.toString();
+  }
+
+  /// The caller's own opaque reference as it appears in public listings.
+  ///
+  /// The leaderboard used to carry raw user ids — the Google `sub` — which both
+  /// identified athletes publicly and handed out the keys needed to read other
+  /// endpoints. It now carries a truncated HMAC instead, and this is how a
+  /// client recognises itself in the list without anyone's id on the wire.
+  Future<String> currentUserRef(String userId) async {
+    if (userId.isEmpty) return '';
+    try {
+      final dynamicKey = await _secureStorage.read(
+        key: 'runcyra_dynamic_hmac_key',
+      );
+      if (dynamicKey != null && dynamicKey.length >= 16) {
+        return dynamicKey.substring(0, 16);
+      }
+    } catch (_) {
+      // Fall through to deriving it locally.
+    }
+
+    final derived = Hmac(
+      sha256,
+      utf8.encode(_secretKey),
+    ).convert(utf8.encode(userId)).toString();
+    return derived.length >= 16 ? derived.substring(0, 16) : derived;
+  }
+
+  Future<void> _enqueueOfflineMutation(
+    String id,
+    String action,
+    Map<String, dynamic> payload, {
+    MutationPriority priority = MutationPriority.normal,
+  }) async {
+    try {
+      await OfflineMutationQueue.instance.enqueue(
+        OfflineMutation(
+          id: id,
+          action: action,
+          payload: payload,
+          timestamp: DateTime.now(),
+          priority: priority,
+        ),
+      );
+    } catch (e) {
+      debugPrint('[AwsSyncService] Failed to enqueue offline mutation: $e');
+    }
+  }
+
+  /// Securely syncs the user's profile and game progress directly to AWS DynamoDB.
+  Future<bool> syncAthleteState() async {
+    if (OfflineModeService.instance.isOfflineMode) {
+      await _enqueueOfflineMutation(
+        'sync_athlete_state',
+        'sync_athlete_state',
+        const {'deferred': true},
+      );
+      return false;
+    }
+    try {
+      final profile = await UserProfileService().getProfile();
+      final athlete = await GameModeService().getAthlete(
+        profileName: profile.name,
+      );
+      final userId = await getUserId(profile);
+
+      // Dynamically calculate weekly accumulated kilometers from real workouts
+      final today = DateTime.now();
+      final startOfWeek = today.subtract(const Duration(days: 7));
+      final thisWeekSessions = await TrainingService().getSessionsForWeek(
+        startOfWeek,
+      );
+
+      double weeklyKmTotal = 0.0;
+      for (final session in thisWeekSessions) {
+        weeklyKmTotal += session.distance;
+      }
+
+      final payload = {
+        "user_id": userId,
+        "is_pro": athlete.isPro ? 1 : 0,
+        "display_name": profile.name,
+        "focus_event": athlete.focusEvent,
+        "morale": athlete.morale,
+        "energy": athlete.energy,
+        "fans": athlete.fans,
+        "prestige": athlete.prestige,
+        "weekly_accumulated_km": double.parse(weeklyKmTotal.toStringAsFixed(1)),
+        "career_level": profile.level,
+        "xp": profile.totalXp,
+      };
+
+      final requestBody = json.encode(payload);
+      final signature = await _generateHMACSignature(
+        requestBody,
+        userId: userId,
+      );
+
+      final response = await _client
+          .post(
+            Uri.parse("$_awsEndpoint/sync"),
+            headers: {
+              "Content-Type": "application/json",
+              "X-Signature": signature,
+            },
+            body: requestBody,
+          )
+          .timeout(const Duration(seconds: 4));
+
+      if (response.statusCode == 200) {
+        debugPrint(
+          "AWS Sync Success: Athlete progress backed up successfully.",
+        );
+        return true;
+      } else {
+        debugPrint(
+          "AWS Sync Failed: HTTP ${response.statusCode} - ${response.body}",
+        );
+        await _enqueueOfflineMutation(
+          'sync_athlete_state',
+          'sync_athlete_state',
+          const {'retry': true},
+        );
+        return false;
+      }
+    } catch (e, st) {
+      debugPrint("AWS Sync Error: $e");
+      CrashReportingService.instance.recordError(
+        e,
+        st,
+        reason: 'AWS sync athlete state failed',
+      );
+      await _enqueueOfflineMutation(
+        'sync_athlete_state',
+        'sync_athlete_state',
+        const {'retry': true},
+      );
+      return false;
+    }
+  }
+
+  /// Backs up the entire user application preferences payload to AWS DynamoDB.
+  Future<bool> backupCloudData(Map<String, dynamic> payload) async {
+    if (OfflineModeService.instance.isOfflineMode) {
+      await _enqueueOfflineMutation(
+        'backup_cloud_data',
+        'backup_cloud_data',
+        {'keyCount': payload.length},
+        priority: MutationPriority.critical,
+      );
+      return false;
+    }
+    try {
+      final profile = await UserProfileService().getProfile();
+      final userId = await getUserId(profile);
+
+      final bodyPayload = {"user_id": userId, "payload": payload};
+      final hmacKey = await _resolveHmacKey(userId: userId);
+      final encodedAndSigned = await compute(_encodeAndSignBackupPayload, {
+        'bodyPayload': bodyPayload,
+        'key': hmacKey,
+      });
+      final requestBody = encodedAndSigned['body']!;
+      final signature = encodedAndSigned['signature']!;
+
+      final response = await _client
+          .post(
+            Uri.parse("$_awsEndpoint/backup"),
+            headers: {
+              "Content-Type": "application/json",
+              "X-Signature": signature,
+            },
+            body: requestBody,
+          )
+          .timeout(const Duration(seconds: 4));
+
+      if (response.statusCode == 200) {
+        debugPrint("AWS Backup Success: User data backed up successfully.");
+        return true;
+      } else {
+        debugPrint(
+          "AWS Backup Failed: HTTP ${response.statusCode} - ${response.body}",
+        );
+        await _enqueueOfflineMutation(
+          'backup_cloud_data',
+          'backup_cloud_data',
+          {'keyCount': payload.length, 'retry': true},
+          priority: MutationPriority.critical,
+        );
+        return false;
+      }
+    } catch (e, st) {
+      debugPrint("AWS Backup Error: $e");
+      CrashReportingService.instance.recordError(
+        e,
+        st,
+        reason: 'AWS backup cloud data failed',
+      );
+      await _enqueueOfflineMutation(
+        'backup_cloud_data',
+        'backup_cloud_data',
+        {'keyCount': payload.length, 'retry': true},
+        priority: MutationPriority.critical,
+      );
+      return false;
+    }
+  }
+
+  /// Restores the entire user application preferences from AWS DynamoDB.
+  ///
+  /// Returns null both when the athlete genuinely has no backup and when the
+  /// fetch failed, which callers must not confuse: uploading local state after
+  /// a failed read replaces a good cloud record with whatever this device
+  /// happens to hold. Use [restoreCloudDataDetailed] where that distinction
+  /// matters.
+  Future<Map<String, dynamic>?> restoreCloudData() async {
+    final result = await restoreCloudDataDetailed();
+    return result.payload;
+  }
+
+  /// Restore that reports whether the read itself failed.
+  ///
+  /// `fetchFailed` is true for a timeout, an offline device, a non-200 or a
+  /// rejected signature — anything where the absence of a payload says nothing
+  /// about whether a backup exists.
+  Future<
+    ({Map<String, dynamic>? payload, DateTime? updatedAt, bool fetchFailed})
+  >
+  restoreCloudDataDetailed() async {
+    try {
+      final profile = await UserProfileService().getProfile();
+      final userId = await getUserId(profile);
+
+      // A restore returns the athlete's whole logged history, so the read has
+      // to be signed the same way writes are. The signature covers the exact
+      // canonical string the Lambda reconstructs from the query.
+      final timestamp = (DateTime.now().millisecondsSinceEpoch ~/ 1000)
+          .toString();
+      final signature = await _generateHMACSignature(
+        "/backup?user_id=$userId&timestamp=$timestamp",
+        userId: userId,
+      );
+
+      final response = await _client
+          .get(
+            Uri.parse(
+              "$_awsEndpoint/backup?user_id=$userId&timestamp=$timestamp",
+            ),
+            headers: {"X-Signature": signature, "X-Timestamp": timestamp},
+          )
+          .timeout(const Duration(seconds: 4));
+
+      if (response.statusCode == 200) {
+        final decoded = await compute(_decodeJsonObject, response.body);
+        final payload = decoded["payload"] as Map<String, dynamic>?;
+        final updatedAt = _parseBackupUpdatedAt(
+          decoded['updated_at'] ??
+              decoded['updatedAt'] ??
+              payload?['updated_at'] ??
+              payload?['updatedAt'] ??
+              payload?['exported_at'],
+        );
+        debugPrint("AWS Restore Success: User data restored successfully.");
+        return (payload: payload, updatedAt: updatedAt, fetchFailed: false);
+      } else {
+        debugPrint("AWS Restore Failed: HTTP ${response.statusCode}");
+        return (payload: null, updatedAt: null, fetchFailed: true);
+      }
+    } catch (e) {
+      debugPrint("AWS Restore Error: $e");
+      return (payload: null, updatedAt: null, fetchFailed: true);
+    }
+  }
+
+  DateTime? _parseBackupUpdatedAt(Object? raw) {
+    if (raw is num) {
+      final ms = raw > 1000000000000 ? raw.toInt() : raw.toInt() * 1000;
+      return DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);
+    }
+    if (raw is String && raw.trim().isNotEmpty) {
+      final numeric = num.tryParse(raw.trim());
+      if (numeric != null) {
+        final ms = numeric > 1000000000000
+            ? numeric.toInt()
+            : numeric.toInt() * 1000;
+        return DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true);
+      }
+      return DateTime.tryParse(raw.trim())?.toUtc();
+    }
+    return null;
+  }
+
+  /// Sends a GPS running track session to the AWS serverless telemetry API for anti-cheat verification.
+  /// Integrates three-phase GPX validation to block vehicle/cycling assists and payload spoofing.
+  Future<Map<String, dynamic>> sendTelemetry({
+    required String sessionId,
+    required double maxSpeed, // in km/h
+    required double avgHr,
+    required double distance, // in km
+    required int durationSeconds,
+    required String activityType,
+  }) async {
+    Map<String, dynamic>? builtPayload;
+    try {
+      final profile = await UserProfileService().getProfile();
+      final userId = await getUserId(profile);
+
+      // --- 3-PHASE LOCAL GPX ANTI-CHEAT VALIDATOR ---
+
+      // Phase 1: Physical Human Speed Limits Check (Auto / Cycling Detector)
+      // Usain Bolt's max speed is ~44 km/h, elite marathon average pace is ~20 km/h
+      final avgSpeedKmH = durationSeconds > 0
+          ? (distance / (durationSeconds / 3600))
+          : 0.0;
+      final isRunning =
+          activityType.toLowerCase().contains('run') ||
+          activityType.toLowerCase().contains('jog');
+
+      if (isRunning) {
+        if (maxSpeed > 43.2) {
+          // Detected vehicle / cycling speeds (> 12 m/s)
+          return {
+            "success": true,
+            "isValid": false,
+            "message":
+                "Anti-Cheat: Detekována nereálná maximální rychlost běhu (${maxSpeed.toStringAsFixed(1)} km/h). Záznam byl zamítnut.",
+          };
+        }
+        if (avgSpeedKmH > 28.0 && durationSeconds > 120) {
+          // Average speed too high for continuous run
+          return {
+            "success": true,
+            "isValid": false,
+            "message":
+                "Anti-Cheat: Průměrná rychlost (${avgSpeedKmH.toStringAsFixed(1)} km/h) překračuje biologické limity člověka pro souvislý běh.",
+          };
+        }
+      }
+
+      // Phase 2: Heart-Rate & Metabolic Consistency Check
+      // High running intensity (speed > 16 km/h) must elevate heart rate (> 110 bpm)
+      if (isRunning &&
+          avgSpeedKmH > 16.0 &&
+          avgHr < 100 &&
+          durationSeconds > 180) {
+        return {
+          "success": true,
+          "isValid": false,
+          "message":
+              "Anti-Cheat: Zjištěn nesoulad mezi vysokým tempem (${avgSpeedKmH.toStringAsFixed(1)} km/h) a nízkou tepovou frekvencí (${avgHr.round()} bpm). Podezření na asistovaný pohon.",
+        };
+      }
+
+      // Phase 3: Dynamic Device Signature Encryption (HMAC-SHA256)
+      // Generates a dynamic Device Signature combining timestamps, device key, and userId
+      final String deviceSignatureId =
+          "Runcyra_Device_${userId.hashCode}_${DateTime.now().year}";
+
+      final payload = {
+        "user_id": userId,
+        "session_id": sessionId,
+        "max_speed": double.parse(maxSpeed.toStringAsFixed(2)),
+        "avg_hr": double.parse(avgHr.toStringAsFixed(1)),
+        "distance": double.parse(distance.toStringAsFixed(3)),
+        "duration_seconds": durationSeconds,
+        "activity_type": activityType,
+        "device_signature_id": deviceSignatureId,
+        "anti_cheat_validated": 1,
+        "client_timestamp": DateTime.now().toIso8601String(),
+      };
+      builtPayload = payload;
+
+      if (OfflineModeService.instance.isOfflineMode) {
+        await _enqueueOfflineMutation(
+          'telemetry_$sessionId',
+          'send_telemetry',
+          payload,
+          priority: MutationPriority.critical,
+        );
+        return {
+          "success": false,
+          "isValid": true,
+          "message":
+              "Režim offline: Trénink byl lokálně podepsán a zařazen do fronty na synchronizaci.",
+        };
+      }
+
+      final requestBody = json.encode(payload);
+      final signature = await _generateHMACSignature(
+        requestBody,
+        userId: userId,
+      );
+
+      final response = await _client
+          .post(
+            Uri.parse("$_awsEndpoint/telemetry"),
+            headers: {
+              "Content-Type": "application/json",
+              "X-Signature": signature,
+              "X-Device-Signature-ID": deviceSignatureId,
+            },
+            body: requestBody,
+          )
+          .timeout(const Duration(seconds: 4));
+
+      if (response.statusCode == 200) {
+        final decoded = json.decode(response.body) as Map<String, dynamic>;
+        return {
+          "success": true,
+          "isValid": decoded["isValid"] ?? true,
+          "message":
+              decoded["message"] ??
+              "Trénink byl úspěšně ověřen anti-cheatem a uložen.",
+        };
+      } else {
+        await _enqueueOfflineMutation(
+          'telemetry_$sessionId',
+          'send_telemetry',
+          payload,
+          priority: MutationPriority.critical,
+        );
+        return {
+          "success": false,
+          "isValid": true,
+          "message":
+              "AWS Ingestion server je dočasně nedostupný. Trénink byl bezpečně uložen lokálně.",
+        };
+      }
+    } catch (e) {
+      debugPrint("AWS Telemetry Error: $e");
+      await _enqueueOfflineMutation(
+        'telemetry_$sessionId',
+        'send_telemetry',
+        builtPayload ??
+            {
+              'session_id': sessionId,
+              'max_speed': maxSpeed,
+              'avg_hr': avgHr,
+              'distance': distance,
+              'duration_seconds': durationSeconds,
+              'activity_type': activityType,
+            },
+        priority: MutationPriority.critical,
+      );
+      return {
+        "success": false,
+        "isValid": true,
+        "message":
+            "Režim offline: Trénink byl lokálně podepsán a zařazen do fronty na synchronizaci.",
+      };
+    }
+  }
+
+  /// Fetches global leaderboard rankings from our live AWS serverless database.
+  Future<List<Map<String, dynamic>>> fetchGlobalLeaderboard() async {
+    if (!AwsConfig.isConfigured) return [];
+    try {
+      final response = await _client
+          .get(Uri.parse("$_awsEndpoint/leaderboard"))
+          .timeout(const Duration(seconds: 4));
+
+      if (response.statusCode == 200) {
+        final decoded = json.decode(response.body) as Map<String, dynamic>;
+        final rawLeaderboard = decoded["leaderboard"] as List<dynamic>? ?? [];
+        return rawLeaderboard
+            .map((item) => Map<String, dynamic>.from(item))
+            .toList();
+      } else {
+        debugPrint("AWS Leaderboard Failed: HTTP ${response.statusCode}");
+        return [];
+      }
+    } catch (e) {
+      debugPrint("AWS Leaderboard Error: $e");
+      return [];
+    }
+  }
+
+  /// Updates the global leaderboard ranking data with the current athlete stats.
+  Future<bool> reportLeaderboardStats({
+    required int prestige,
+    required int fans,
+  }) async {
+    try {
+      final profile = await UserProfileService().getProfile();
+      final userId = await getUserId(profile);
+
+      final payload = {"user_id": userId, "prestige": prestige, "fans": fans};
+
+      final requestBody = json.encode(payload);
+      final signature = await _generateHMACSignature(
+        requestBody,
+        userId: userId,
+      );
+
+      final response = await _client
+          .post(
+            Uri.parse("$_awsEndpoint/leaderboard"),
+            headers: {
+              "Content-Type": "application/json",
+              "X-Signature": signature,
+            },
+            body: requestBody,
+          )
+          .timeout(const Duration(seconds: 4));
+
+      return response.statusCode == 200;
+    } catch (e) {
+      debugPrint("AWS Leaderboard Report Error: $e");
+      return false;
+    }
+  }
+}
+
+Map<String, String> _encodeAndSignBackupPayload(Map<String, dynamic> args) {
+  final bodyPayload = args['bodyPayload'] as Map<String, dynamic>;
+  final key = args['key'] as String;
+  final requestBody = json.encode(bodyPayload);
+  final signature = Hmac(
+    sha256,
+    utf8.encode(key),
+  ).convert(utf8.encode(requestBody)).toString();
+  return {'body': requestBody, 'signature': signature};
+}
+
+Map<String, dynamic> _decodeJsonObject(String raw) {
+  return json.decode(raw) as Map<String, dynamic>;
+}

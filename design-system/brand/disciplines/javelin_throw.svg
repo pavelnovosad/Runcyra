@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="glow_javelin_throw" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#D97706" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="grad_javelin_throw" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#D97706" />
+    </linearGradient>
+  </defs>
+
+  <!-- Obsidian Tile Surface -->
+  <rect width="60" height="60" x="2" y="2" rx="14" fill="#070B19" stroke="rgba(255, 255, 255, 0.08)" stroke-width="1" />
+  <!-- Category Ambient Glow -->
+  <circle cx="32" cy="32" r="24" fill="url(#glow_javelin_throw)" />
+
+  <!-- Center Artwork -->
+  <g stroke-linecap="round" stroke-linejoin="round">
+    
+    <!-- Approach runway foul arc -->
+    <path d="M 14 50 Q 24 44 34 50" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" />
+    <!-- Javelin Spear Shaft (diagonal flight 38 deg) -->
+    <line x1="12" y1="48" x2="52" y2="16" stroke="url(#grad_javelin_throw)" stroke-width="2.5" />
+    <!-- Sharp Metal Point -->
+    <polygon points="52,16 50,14 56,12" fill="#FDE047" />
+    <!-- Cord Grip in center of gravity -->
+    <line x1="30" y1="34" x2="34" y2="30.5" stroke="#F8FAFC" stroke-width="4" />
+    <!-- Ballistic trajectory curve -->
+    <path d="M 16 46 Q 34 22 54 14" fill="none" stroke="rgba(245,158,11,0.3)" stroke-width="1" stroke-dasharray="2 2" />
+
+  </g>
+
+  <!-- Telemetry Badge / Accent Dot -->
+  <circle cx="52" cy="12" r="2.5" fill="#F59E0B" />
+</svg>

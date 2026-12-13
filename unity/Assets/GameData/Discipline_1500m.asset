@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 0}
+  m_Name: Discipline_1500m
+  m_EditorClassIdentifier: Assembly-CSharp::DisciplineData
+  eventName: 1500m
+  label: 1500m
+  family: middle
+  displayDistance: 1500
+  trackDistance: 94
+  baseDuration: 232
+  strideFrequency: 8.2
+  strideLength: 0.68
+  leanDegrees: 5
+  hurdles: 0
+  hurdleCount: 0
+  isFieldEvent: 0
+  windSensitive: 1
+  supportsWindRecord: 1
+  splitIntervalMeters: 100
+  laneStagger: 6
+  reactionWeight: 1
+  fatigueWeight: 0.35
+  cue: Economy and posture
+  phaseTuning:
+    reactionPhase: 0.06
+    drivePhase: 0.18
+    transitionPhase: 0.42
+    maxVelocityPhase: 0.72
+    speedEndurancePhase: 0.9
+    fatigueIntensity: 0.35
+    finishLeanBonus: 0.02
+  aiTuning:
+    laneBiasStrength: 0.015
+    variance: 0.025
+    pressureAmplifier: 0.02
+    falseStartRisk: 0.015
+  inputModel:
+    perfectWindow: 0.075
+    goodWindow: 0.18
+    penaltyBlend: 0.4
+    comboBoostSeconds: 0.22
+    requiresFinishLean: 1
+    hasHurdleInput: 0
+    hasLaneChange: 0
+    hasApproachPhase: 0
+    hasTriplePhases: 0

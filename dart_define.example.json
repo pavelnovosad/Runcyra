@@ -1,0 +1,19 @@
+{
+  "API_BASE_URL": "",
+  "MAPY_API_KEY": "",
+  "GEMINI_API_KEY": "",
+  "REVENUECAT_APPLE_KEY": "",
+  "REVENUECAT_GOOGLE_KEY": "",
+  "ADMOB_BANNER_IOS": "",
+  "ADMOB_INTERSTITIAL_IOS": "",
+  "ADMOB_REWARDED_IOS": "",
+  "AWS_ENDPOINT": "",
+  "HMAC_SECRET_KEY": "",
+  "GARMIN_CLIENT_ID": "",
+  "GARMIN_CLIENT_SECRET": "",
+  "STRAVA_CLIENT_ID": "",
+  "STRAVA_CLIENT_SECRET": "",
+  "STRAVA_REDIRECT_URL": "https://athletics-ivory.vercel.app",
+  "CRASH_REPORTING_ENDPOINT": "",
+  "CRASH_REPORTING_API_KEY": ""
+}

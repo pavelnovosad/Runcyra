@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RunCyra Nutrition — 1280px Clean Apple HIG</title>
+  <style>
+    :root { --bg:#F2F2F7; --card:#FFFFFF; --ink:#1C1C1E; --muted:#48484A; --border:rgba(0,0,0,0.06); --blue:#0056CC; --green:#166534; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Outfit",sans-serif; background:var(--bg); color:var(--ink); }
+    .container { max-width:1280px; margin:0 auto; padding:24px 28px 40px; display:grid; grid-template-columns:repeat(12,1fr); gap:16px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:18px; padding:20px; box-shadow:0 4px 12px rgba(0,0,0,0.04); }
+    .span-4 { grid-column:span 4; }
+    .span-8 { grid-column:span 8; }
+    .kpi { font-size:30px; font-weight:800; font-variant-numeric:tabular-nums; margin:6px 0; }
+    .sub { color:var(--muted); font-size:13px; }
+    .stepper { display:flex; align-items:center; gap:10px; margin-top:12px; }
+    .btn { background:#F2F2F7; border:1px solid var(--border); border-radius:10px; padding:7px 12px; font-weight:700; color:var(--blue); cursor:pointer; }
+    input[type="range"] { width:100%; margin-top:12px; accent-color:var(--green); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <article class="card span-4">
+      <h2>Energetická bilance</h2>
+      <div class="kpi">2 450 kcal</div>
+      <p class="sub">Bílkoviny 145 g • Sacharidy 310 g • Tuky 68 g</p>
+      <input type="range" min="1600" max="4000" value="2450" aria-label="Denní kalorický cíl" />
+    </article>
+    <article class="card span-4">
+      <h2>Hydratace & Elektrolyty</h2>
+      <div class="kpi" style="color:var(--blue);">2.4 / 3.0 l</div>
+      <p class="sub">Sodík 950 mg • Poslední příjem před 25 min</p>
+      <div class="stepper">
+        <button class="btn" type="button">+250 ml voda</button>
+        <button class="btn" type="button">+500 ml iontový</button>
+      </div>
+    </article>
+    <article class="card span-4">
+      <h2>Závodní výživa (Carb Coach)</h2>
+      <div class="kpi" style="color:var(--green);">60 g / h</div>
+      <p class="sub">Automaticky kalibrováno pro dnešní tempový běh</p>
+      <div class="stepper">
+        <button class="btn" type="button">Snadný den</button>
+        <button class="btn" type="button">Carb-load</button>
+      </div>
+    </article>
+    <section class="card span-8">
+      <h2>Rozvrh jídel & Palivové okno</h2>
+      <p class="sub" style="margin-top:6px;">Před tréninkem (T-90 min): Ovesná kaše 65 g sacharidů • Po tréninku (T+20 min): Syrovátkový nápoj + banán.</p>
+    </section>
+  </div>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1242 2688" width="1242" height="2688">
+  <defs>
+    <radialGradient id="topGlow_10" cx="50%" cy="18%" r="45%">
+      <stop offset="0%" stop-color="#39E9FF" stop-opacity="0.28" />
+      <stop offset="60%" stop-color="#39E9FF" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#030712" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="phoneBorderGrad_10" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.3)" />
+      <stop offset="40%" stop-color="rgba(255,255,255,0.08)" />
+      <stop offset="100%" stop-color="#39E9FF" stop-opacity="0.25" />
+    </linearGradient>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect width="1242" height="2688" fill="#030712" />
+  <circle cx="621" cy="500" r="750" fill="url(#topGlow_10)" />
+
+  <!-- Category Tag -->
+  <g transform="translate(621, 130)" text-anchor="middle">
+    <rect x="-140" y="-22" width="280" height="44" rx="22" fill="rgba(255, 255, 255, 0.05)" stroke="rgba(255, 255, 255, 0.12)" stroke-width="1.5" />
+    <circle cx="-105" cy="0" r="5" fill="#39E9FF" />
+    <text font-family="'Outfit', sans-serif" font-weight="700" font-size="16" fill="#F8FAFC" letter-spacing="3" y="6">
+      10 • AI COACH
+    </text>
+  </g>
+
+  <!-- Typography Lockup -->
+  <g transform="translate(621, 240)" text-anchor="middle">
+    <text font-family="'Barlow Condensed', 'Arial Black', sans-serif" font-weight="900" font-size="78" fill="#F8FAFC" letter-spacing="3">
+      AUTONOMOUS OLYMPIC COACH
+    </text>
+    <text font-family="'Outfit', sans-serif" font-weight="500" font-size="32" fill="#94A3B8" y="62">
+      Adaptive periodization, ACWR overtraining prevention &amp; macrocycles
+    </text>
+  </g>
+
+  <!-- Phone Titanium Chassis -->
+  <g id="device_frame">
+    <rect x="156" y="440" width="930" height="2120" rx="64" fill="#070B19" stroke="url(#phoneBorderGrad_10)" stroke-width="3.5" />
+    <!-- Dynamic Island -->
+    <rect x="506" y="475" width="230" height="44" rx="22" fill="#000000" />
+    <circle cx="690" cy="497" r="5.5" fill="#1E293B" />
+
+    <!-- Screen Interior Wireframe -->
+    <g transform="translate(196, 560)">
+      
+  <!-- AI Periodization Workload Waveform -->
+  <rect width="850" height="380" rx="24" fill="#0F172A" />
+  <text x="40" y="50" font-family="'Outfit', sans-serif" font-weight="700" font-size="22" fill="#F8FAFC">ACUTE:CHRONIC WORKLOAD RATIO (ACWR)</text>
+  <path d="M 60 260 Q 200 120 380 200 T 640 160 T 800 240" fill="none" stroke="#39E9FF" stroke-width="5" />
+  <!-- Safe sweet-spot zone band -->
+  <rect x="60" y="160" width="740" height="80" fill="rgba(52,211,153,0.1)" stroke="rgba(52,211,153,0.3)" stroke-width="1" stroke-dasharray="6 4" />
+  <text x="80" y="205" font-family="'Outfit', sans-serif" font-weight="600" font-size="16" fill="#34D399">OPTIMAL TRAINING SWEET SPOT (0.8 – 1.3)</text>
+  <!-- Coach Adaptive Prescription Card -->
+  <g transform="translate(0, 410)">
+    <rect width="850" height="220" rx="24" fill="#030712" stroke="rgba(57,233,255,0.25)" stroke-width="2" />
+    <circle cx="60" cy="55" r="22" fill="rgba(57,233,255,0.2)" />
+    <text x="100" y="50" font-family="'Outfit', sans-serif" font-weight="700" font-size="22" fill="#F8FAFC">AUTONOMOUS OLYMPIC COACH ADVICE</text>
+    <text x="100" y="80" font-family="'Outfit', sans-serif" font-weight="500" font-size="16" fill="#39E9FF">Cardiovascular drift detected (+4.2% PW:HR). Prescribing 48h active recovery.</text>
+    <line x1="40" y1="120" x2="810" y2="120" stroke="rgba(255,255,255,0.1)" stroke-width="1.5" />
+    <text x="40" y="165" font-family="'Outfit', sans-serif" font-weight="600" font-size="18" fill="#F8FAFC">NEXT SESSION: <tspan fill="#34D399">Z2 RECOVERY RUN 6.0 KM @ 5:15/KM</tspan></text>
+  </g>
+
+    </g>
+  </g>
+
+  <!-- Floating Telemetry Badge 1 (Left Overlap) -->
+  <g transform="translate(90, 1120)">
+    <rect width="450" height="106" rx="24" fill="rgba(7, 11, 25, 0.94)" stroke="rgba(255, 255, 255, 0.16)" stroke-width="2" />
+    <circle cx="38" cy="53" r="8" fill="#39E9FF" />
+    <text x="64" y="42" font-family="'Outfit', sans-serif" font-weight="600" font-size="16" fill="#94A3B8" letter-spacing="2">
+      WORKLOAD RATIO (ACWR)
+    </text>
+    <text x="64" y="80" font-family="'Barlow Condensed', sans-serif" font-weight="900" font-size="38" fill="#F8FAFC">
+      1.14 <tspan font-size="20" fill="#39E9FF">SWEET SPOT</tspan>
+    </text>
+  </g>
+
+  <!-- Floating Telemetry Badge 2 (Right Overlap) -->
+  <g transform="translate(702, 1760)">
+    <rect width="450" height="106" rx="24" fill="rgba(7, 11, 25, 0.94)" stroke="rgba(255, 255, 255, 0.16)" stroke-width="2" />
+    <circle cx="38" cy="53" r="8" fill="#39E9FF" />
+    <text x="64" y="42" font-family="'Outfit', sans-serif" font-weight="600" font-size="16" fill="#94A3B8" letter-spacing="2">
+      OVERTRAINING RISK
+    </text>
+    <text x="64" y="80" font-family="'Barlow Condensed', sans-serif" font-weight="900" font-size="38" fill="#F8FAFC">
+      LOW <tspan font-size="20" fill="#39E9FF">OPTIMAL</tspan>
+    </text>
+  </g>
+</svg>

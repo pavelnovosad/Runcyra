@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_title">RUNCYRA Připravenost</string>
+    <string name="widget_description">Zobrazuje týdenní objem, připravenost k tréninku a rychlé spuštění běhu.</string>
+    <string name="widget_quick_run">Spustit běh</string>
+    <string name="widget_default_priority">PŘIPRAVENO K TRÉNINKU</string>
+    <string name="widget_default_summary">Otevři RUNCYRA pro synchronizaci posledních dat.</string>
+    <string name="shortcut_quick_run_short">Spustit běh</string>
+    <string name="shortcut_quick_run_long">Zahájit nový běh v RUNCYRA</string>
+</resources>

@@ -1,0 +1,439 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import 'app_page_transitions.dart';
+import 'app_typography.dart';
+import 'sovereign_design_system.dart';
+export 'sovereign_design_system.dart';
+
+class AppTheme {
+  // The Sovereign System - Clean Obsidian & True Black
+  static const Color primaryDarkBlue = Color(0xFF0A0B0E); // Deep Obsidian
+  static const Color primaryRed =
+      SovereignColors.cardioPink; // Raspberry / Cardio
+  static const Color primaryWhite = Colors.white;
+  static const Color primaryBlack = Colors.black;
+  static const Color primaryGray = Color(
+    0xFF8E8E93,
+  ); // Apple HIG secondary text
+  static const Color primaryLightGray = Color(
+    0xFF1C1C1E,
+  ); // Elevated card container
+  static const Color shellBackground = Color(
+    0xFFF2F2F7,
+  ); // Apple iOS systemGroupedBackground
+  static const Color shellSurface = Color(0xFFFFFFFF); // Pure crisp white card
+  static const Color shellSurfaceAlt = Color(
+    0xFFE5E5EA,
+  ); // Apple iOS systemGray5
+  static const Color shellBorder = Color(0x14000000); // 8% black subtle border
+  static const Color hairline = Color(0x1F3C3C43); // Apple iOS separator
+  static const Color trackOrange = Color(
+    0xFFFF5E3A,
+  ); // Vibrant daylight athletic orange
+  static const Color shellText = Color(0xFF1C1C1E); // Apple iOS primary label
+  static const Color shellMuted = Color(
+    0xFF6C6C70,
+  ); // Apple iOS secondary label
+
+  // Sovereign Functional Accents
+  static const Color cyanAccent =
+      SovereignColors.strainCyan; // Strain / Pace / Speed #00B2FF
+  static const Color blueAccent = Color(0xFF007AFF); // Apple System Blue
+  static const Color magentaAccent =
+      SovereignColors.cardioPink; // Cardio / Heart #FF2D55
+  static const Color orangeAccent = Color(0xFFFF9500); // Apple Orange
+  static const Color greenAccent =
+      SovereignColors.recoveryEmerald; // Recovery Emerald #00E59B
+  static const Color goldAccent =
+      SovereignColors.warningAmber; // Warning Amber #FFD60A
+  static const Color purpleAccent = Color(
+    0xFFBF5AF2,
+  ); // Apple Sleep Deep Violet
+
+  // Semantic status colors
+  static const Color success = SovereignColors.recoveryEmerald;
+  static const Color warning = SovereignColors.warningAmber;
+  static const Color danger = SovereignColors.alertCoral;
+  static const Color info = SovereignColors.strainCyan;
+
+  // Signature accent per functional module
+  static const Color accentTraining = SovereignColors.strainCyan;
+  static const Color accentWellness = SovereignColors.recoveryEmerald;
+  static const Color accentNutrition = SovereignColors.recoveryEmerald;
+  static const Color accentGame = Color(0xFF007AFF);
+  static const Color accentSocial = SovereignColors.cardioPink;
+  static const Color accentRecords = SovereignColors.warningAmber;
+
+  // Glassmorphic surface builder with glowing option
+  static BoxDecoration elevatedSurface({
+    BorderRadius? borderRadius,
+    Color color = const Color(
+      0x1FBDD2F2,
+    ), // Very transparent blue-white for glassy reflection
+    bool hasGlow = false,
+    Color glowColor = cyanAccent,
+  }) {
+    return BoxDecoration(
+      color: color,
+      borderRadius: borderRadius ?? BorderRadius.circular(28),
+      border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+      boxShadow: <BoxShadow>[
+        BoxShadow(
+          color: const Color(0xFF000000).withValues(alpha: 0.42),
+          blurRadius: 28,
+          offset: const Offset(0, 12),
+        ),
+        if (hasGlow)
+          BoxShadow(
+            color: glowColor.withValues(alpha: 0.18),
+            blurRadius: 24,
+            spreadRadius: -2,
+          ),
+      ],
+    );
+  }
+
+  // Premium glassy card decoration
+  static BoxDecoration glassyCardDecoration({
+    BorderRadius? borderRadius,
+    Color glowColor = cyanAccent,
+    bool showGlow = false,
+  }) {
+    return BoxDecoration(
+      borderRadius: borderRadius ?? BorderRadius.circular(24),
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [
+          Colors.white.withValues(alpha: 0.035),
+          Colors.white.withValues(alpha: 0.008),
+        ],
+      ),
+      border: Border.all(color: Colors.white.withValues(alpha: 0.06), width: 1),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.24),
+          blurRadius: 18,
+          offset: const Offset(0, 8),
+        ),
+        if (showGlow)
+          BoxShadow(
+            color: glowColor.withValues(alpha: 0.12),
+            blurRadius: 28,
+            spreadRadius: -4,
+          ),
+      ],
+    );
+  }
+
+  static ThemeData? _cachedTheme;
+
+  static ThemeData getTheme() {
+    return _cachedTheme ??= _buildTheme();
+  }
+
+  @visibleForTesting
+  static void clearThemeCache() {
+    _cachedTheme = null;
+  }
+
+  static ThemeData _buildTheme() {
+    // Refined dual-font scale (Outfit body, corrected line-heights).
+    final themeText = AppType.bodyTextTheme();
+
+    return ThemeData(
+      brightness: Brightness.light,
+      scaffoldBackgroundColor: shellBackground,
+      canvasColor: shellBackground,
+      dividerColor: hairline,
+      splashFactory: InkSparkle.splashFactory,
+      highlightColor: Colors.black.withValues(alpha: 0.04),
+      splashColor: Colors.black.withValues(alpha: 0.06),
+
+      // Apple iOS Light color scheme
+      colorScheme: const ColorScheme.light(
+        primary: blueAccent,
+        secondary: trackOrange,
+        surface: shellSurface,
+        onSurface: shellText,
+      ),
+
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Colors.transparent,
+        foregroundColor: shellText,
+        elevation: 0,
+        centerTitle: true,
+        systemOverlayStyle: SystemUiOverlayStyle(
+          statusBarBrightness: Brightness.light,
+          statusBarIconBrightness: Brightness.dark,
+          statusBarColor: Colors.transparent,
+          systemStatusBarContrastEnforced: false,
+          systemNavigationBarColor: Colors.transparent,
+          systemNavigationBarDividerColor: Colors.transparent,
+          systemNavigationBarIconBrightness: Brightness.dark,
+          systemNavigationBarContrastEnforced: false,
+        ),
+        titleTextStyle: TextStyle(
+          fontSize: 17,
+          fontWeight: FontWeight.w600,
+          letterSpacing: -0.4,
+          color: shellText,
+        ),
+      ),
+
+      // Unified cinematic page transitions across all platforms.
+      pageTransitionsTheme: cyraPageTransitionsTheme,
+
+      cardTheme: CardThemeData(
+        color: shellSurface,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(
+            color: Colors.black.withValues(alpha: 0.06),
+            width: 0.8,
+          ),
+        ),
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      ),
+
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: blueAccent,
+          foregroundColor: primaryWhite,
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          elevation: 0,
+        ),
+      ),
+
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          side: BorderSide(
+            color: Colors.black.withValues(alpha: 0.14),
+            width: 0.8,
+          ),
+          foregroundColor: shellText,
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+      ),
+
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: shellSurface,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(
+            color: Colors.black.withValues(alpha: 0.08),
+            width: 0.8,
+          ),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(
+            color: Colors.black.withValues(alpha: 0.08),
+            width: 0.8,
+          ),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: blueAccent, width: 1.4),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: Color(0xFFFF3B30), width: 0.8),
+        ),
+        labelStyle: const TextStyle(color: shellMuted, fontSize: 13.5),
+        hintStyle: TextStyle(
+          color: shellMuted.withValues(alpha: 0.65),
+          fontSize: 13.5,
+        ),
+        prefixIconColor: shellMuted,
+        suffixIconColor: shellMuted,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
+      ),
+
+      textTheme: themeText,
+
+      dialogTheme: DialogThemeData(
+        backgroundColor: shellSurface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(
+            color: Colors.black.withValues(alpha: 0.06),
+            width: 0.8,
+          ),
+        ),
+      ),
+
+      dividerTheme: const DividerThemeData(
+        color: hairline,
+        thickness: 0.5,
+        space: 1,
+      ),
+
+      chipTheme: ChipThemeData(
+        backgroundColor: shellSurfaceAlt,
+        disabledColor: shellBackground,
+        selectedColor: blueAccent,
+        secondarySelectedColor: blueAccent,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        labelStyle: const TextStyle(
+          color: shellText,
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+        ),
+        secondaryLabelStyle: const TextStyle(
+          color: Colors.white,
+          fontSize: 12.5,
+          fontWeight: FontWeight.w700,
+        ),
+        brightness: Brightness.light,
+      ),
+
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.all(Colors.white),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return const Color(0xFF34C759);
+          }
+          return const Color(0xFFE5E5EA);
+        }),
+        trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+      ),
+
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: blueAccent,
+        linearTrackColor: Color(0xFFE5E5EA),
+        circularTrackColor: Color(0xFFE5E5EA),
+      ),
+
+      sliderTheme: SliderThemeData(
+        activeTrackColor: blueAccent,
+        inactiveTrackColor: const Color(0xFFE5E5EA),
+        thumbColor: Colors.white,
+        overlayColor: blueAccent.withValues(alpha: 0.14),
+        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
+        trackHeight: 4,
+      ),
+
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: shellText,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        textStyle: const TextStyle(
+          color: Colors.white,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      ),
+
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: shellSurface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        dragHandleColor: Colors.black.withValues(alpha: 0.18),
+        dragHandleSize: const Size(36, 4),
+        clipBehavior: Clip.antiAlias,
+      ),
+
+      popupMenuTheme: PopupMenuThemeData(
+        color: shellSurface,
+        elevation: 8,
+        shadowColor: Colors.black.withValues(alpha: 0.12),
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: Colors.black.withValues(alpha: 0.06),
+            width: 0.8,
+          ),
+        ),
+        textStyle: const TextStyle(
+          color: shellText,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+
+      listTileTheme: ListTileThemeData(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        iconColor: shellMuted,
+        textColor: shellText,
+      ),
+
+      scrollbarTheme: ScrollbarThemeData(
+        radius: const Radius.circular(8),
+        thickness: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.dragged) ? 6.0 : 3.5,
+        ),
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.dragged)
+              ? blueAccent.withValues(alpha: 0.7)
+              : Colors.black.withValues(alpha: 0.22),
+        ),
+        crossAxisMargin: 3,
+        mainAxisMargin: 6,
+      ),
+
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: blueAccent,
+        selectionColor: blueAccent.withValues(alpha: 0.22),
+        selectionHandleColor: blueAccent,
+      ),
+
+      tabBarTheme: const TabBarThemeData(
+        labelColor: shellText,
+        unselectedLabelColor: shellMuted,
+        indicatorSize: TabBarIndicatorSize.tab,
+        indicator: UnderlineTabIndicator(
+          borderSide: BorderSide(color: blueAccent, width: 2.5),
+          insets: EdgeInsets.symmetric(horizontal: 16),
+        ),
+        labelStyle: TextStyle(
+          fontWeight: FontWeight.w600,
+          fontSize: 14.5,
+          letterSpacing: -0.2,
+        ),
+        unselectedLabelStyle: TextStyle(
+          fontWeight: FontWeight.w500,
+          fontSize: 14.5,
+          letterSpacing: -0.2,
+        ),
+      ),
+
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: shellText,
+        contentTextStyle: const TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.w600,
+          fontSize: 13.5,
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        behavior: SnackBarBehavior.floating,
+        elevation: 6,
+        insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+      ),
+
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: blueAccent,
+        foregroundColor: Colors.white,
+        elevation: 4,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      ),
+    );
+  }
+}

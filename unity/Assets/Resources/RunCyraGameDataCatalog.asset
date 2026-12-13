@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 0}
+  m_Name: RunCyraGameDataCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::GameDataCatalog
+  disciplines:
+  - {fileID: 11400000, guid: e888d85dfeb8843c48cb73a6f58b133c, type: 2}
+  - {fileID: 11400000, guid: 007c05a16e4274de6be22c6627f5cc54, type: 2}
+  - {fileID: 11400000, guid: 3312c5e99059c4bfcad4e52e99125f67, type: 2}
+  - {fileID: 11400000, guid: 99a5b84a15daa41b391b1480b17b023f, type: 2}
+  - {fileID: 11400000, guid: 368b1d4bcfa6f43c3b9b1a440f426d7e, type: 2}
+  - {fileID: 11400000, guid: 2db2680bb6f7e45689b98d9151025624, type: 2}
+  - {fileID: 11400000, guid: ada18b6bbebed4bc3b798ba2257f058a, type: 2}
+  - {fileID: 11400000, guid: 8c1bb4d126e8b4a179f3eaf76f25795b, type: 2}
+  equipment:
+  - {fileID: 11400000, guid: 776779a178aac4b7084943d4f3a8bafe, type: 2}
+  - {fileID: 11400000, guid: 423d97b0beae24ddea3f3adea59b54ef, type: 2}
+  - {fileID: 11400000, guid: c161983a4571d4efab8afaef71731194, type: 2}
+  - {fileID: 11400000, guid: 70eb9e405aa43435daace420335883dc, type: 2}
+  - {fileID: 11400000, guid: 222ee4688650747778bc51661610f7b5, type: 2}
+  sponsors:
+  - {fileID: 11400000, guid: 254824f51421f46ddbbd405277d14d9a, type: 2}
+  - {fileID: 11400000, guid: 6724aede64f424ecc9c77133a2d7dbb0, type: 2}
+  - {fileID: 11400000, guid: 548f07ac096c544df90e0711e6ba42ec, type: 2}
+  weather:
+  - {fileID: 11400000, guid: eac66ee6e051c4c2caa34cbcad885e1c, type: 2}
+  - {fileID: 11400000, guid: f8fc6591d463549baa65f4e1edea0b5d, type: 2}
+  - {fileID: 11400000, guid: cd5d0573400e449428dbc2124f1c56c2, type: 2}
+  - {fileID: 11400000, guid: b967a285675e44304af59e4527613249, type: 2}
+  achievements:
+  - {fileID: 11400000, guid: 35e5c778067fa4177aeedfcd26e7c60c, type: 2}
+  - {fileID: 11400000, guid: 5253fb2f122f64d469de58cd18ecc1b5, type: 2}
+  - {fileID: 11400000, guid: 947d4d017204145fb883d9f6bf89cb12, type: 2}
+  opponents:
+  - {fileID: 11400000, guid: a66e92c409d13487bac8f7f2f1484bcc, type: 2}
+  - {fileID: 11400000, guid: 023012c027d814ea0b807f3765335af7, type: 2}
+  - {fileID: 11400000, guid: ffe800b8f8da34acba37e87504af7e8a, type: 2}
+  - {fileID: 11400000, guid: a8b05e7e011be48e0ab0249af22631c9, type: 2}
+  meets:
+  - {fileID: 11400000, guid: 0e1c716b5e6c74a079468dc3d4bcc6ae, type: 2}
+  - {fileID: 11400000, guid: d463fbb4539a040fc8bbff5da21d651d, type: 2}
+  - {fileID: 11400000, guid: 03b303ec6f09c4d2d80165cf2039381b, type: 2}
+  - {fileID: 11400000, guid: 6a3b9288c8fd342d6a00c08ca93d4b1c, type: 2}
+  - {fileID: 11400000, guid: 9964491e4ab7740aca130b3b7640568e, type: 2}
+  - {fileID: 11400000, guid: 5ebeb657be0174be9b28ec3928681144, type: 2}
+  stadiumTiers:
+  - {fileID: 11400000, guid: 8656c18e9aa3a4ac8a60546724fcfb2b, type: 2}
+  - {fileID: 11400000, guid: 6c663b71153a943d2b90904e1a0b134d, type: 2}
+  - {fileID: 11400000, guid: 742be49b822d24638a4fd36b69c4f425, type: 2}
+  careerPhases:
+  - {fileID: 11400000, guid: c39273cf931324ee88f512c6b3d9340e, type: 2}
+  - {fileID: 11400000, guid: c8f06a767ab26458f97a85b18625c518, type: 2}
+  - {fileID: 11400000, guid: fbe5f42aa59cd4479b81a4a8fc7ccfa3, type: 2}
+  rewardTables:
+  - {fileID: 11400000, guid: c2f2beb0a4be141918b5e0e3456179ad, type: 2}
+  - {fileID: 11400000, guid: b055162dfae6d463cb8ec07c99a61857, type: 2}
+  - {fileID: 11400000, guid: 367c8133fedc0481fb583c002afbc542, type: 2}
+  - {fileID: 11400000, guid: 21c9b9471787742e093d4940d2d4fa33, type: 2}

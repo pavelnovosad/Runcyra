@@ -1,0 +1,605 @@
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../localization/app_strings.dart';
+import '../../models/nutrition_models.dart';
+import '../../services/haptic_service.dart';
+import '../../services/nutrition/nutrition_service.dart';
+import '../../services/nutrition/recommendation_service.dart';
+import '../../widgets/app_cinematic_background.dart';
+import '../../widgets/cyra/cyra.dart';
+
+class RecommendationScreen extends StatefulWidget {
+  const RecommendationScreen({super.key});
+
+  @override
+  State<RecommendationScreen> createState() => _RecommendationScreenState();
+}
+
+class _RecommendationScreenState extends State<RecommendationScreen> {
+  static const Color _accent = Color(0xFFEE6C4D);
+
+  final RecommendationService _recomService = RecommendationService();
+  late NutritionService _nutritionService;
+
+  // Form State
+  String _gender = 'male';
+  double _weight = 75;
+  double _height = 180;
+  int _age = 25;
+  String _activityLevel = 'moderate';
+  String _goal = 'maintain';
+
+  Map<MacroMetric, double>? _calculatedTargets;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _initService();
+  }
+
+  Future<void> _initService() async {
+    final prefs = await SharedPreferences.getInstance();
+    _nutritionService = NutritionService(prefs);
+    final profile = await _nutritionService.getProfile();
+    if (profile != null) {
+      setState(() {
+        _gender = profile.gender;
+        _weight = profile.weightKg;
+        _height = profile.heightCm;
+        _age = profile.age;
+        _activityLevel = profile.activityLevel;
+        _goal = profile.goal;
+      });
+    }
+    _recalculate();
+    setState(() => _isLoading = false);
+  }
+
+  void _recalculate() {
+    final profile = UserNutritionProfile(
+      gender: _gender,
+      age: _age,
+      weightKg: _weight,
+      heightCm: _height,
+      activityLevel: _activityLevel,
+      goal: _goal,
+    );
+    setState(() {
+      _calculatedTargets = _recomService.calculateTargets(profile);
+    });
+  }
+
+  Future<void> _applyGoals() async {
+    if (_calculatedTargets == null) return;
+    HapticService.success();
+
+    final profile = UserNutritionProfile(
+      gender: _gender,
+      age: _age,
+      weightKg: _weight,
+      heightCm: _height,
+      activityLevel: _activityLevel,
+      goal: _goal,
+    );
+    await _nutritionService.saveProfile(profile);
+
+    for (var entry in _calculatedTargets!.entries) {
+      await _nutritionService.saveGoal(
+        NutritionGoal(metric: entry.key, targetValue: entry.value),
+      );
+    }
+
+    if (mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Target goals updated!'.tr())));
+      Navigator.pop(context);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_isLoading) {
+      return const CyraScaffold(
+        variant: AppBackgroundVariant.nutrition,
+        body: SafeArea(child: CyraSkeletonList(count: 5)),
+      );
+    }
+
+    return CyraScaffold(
+      variant: AppBackgroundVariant.nutrition,
+      hueShift: 0.45,
+      bottomNavigationBar: ClipRect(
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+          child: Container(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              12,
+              20,
+              12 + MediaQuery.paddingOf(context).bottom,
+            ),
+            decoration: BoxDecoration(
+              color: const Color(0xFF0C0C0E).withValues(alpha: 0.85),
+              border: Border(
+                top: BorderSide(
+                  color: Colors.white.withValues(alpha: 0.10),
+                  width: 1.0,
+                ),
+              ),
+            ),
+            child: CyraButton(
+              label: 'Apply as Daily Goals'.tr(),
+              icon: Icons.check_circle_rounded,
+              accent: _accent,
+              expand: true,
+              onPressed: _applyGoals,
+            ),
+          ),
+        ),
+      ),
+      body: CustomScrollView(
+        physics: AppMotion.bouncingScroll,
+        slivers: [
+          CyraSliverNavigationBar(
+            largeTitle: 'Science Targets'.tr(),
+            eyebrow: 'NUTRITION ALGORITHM'.tr(),
+            accent: _accent,
+          ),
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              12,
+              20,
+              100 + MediaQuery.paddingOf(context).bottom,
+            ),
+            sliver: SliverList(
+              delegate: SliverChildListDelegate([
+                Text(
+                  'Using Mifflin-St Jeor equation and athletic multipliers for precision intake planning.'
+                      .tr(),
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.70),
+                    fontSize: 14,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 20),
+
+                // Biometrics Card
+                CyraCard(
+                  elevation: CyraElevation.e1,
+                  radius: 22,
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'BIOMETRICS'.tr(),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white.withValues(alpha: 0.60),
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      CyraSegmentedControl<String>(
+                        selectedValue: _gender,
+                        accent: _accent,
+                        height: 38,
+                        onChanged: (v) {
+                          setState(() {
+                            _gender = v;
+                            _recalculate();
+                          });
+                        },
+                        items: [
+                          CyraSegmentItem(
+                            value: 'male',
+                            label: 'Male'.tr(),
+                            icon: Icons.male_rounded,
+                          ),
+                          CyraSegmentItem(
+                            value: 'female',
+                            label: 'Female'.tr(),
+                            icon: Icons.female_rounded,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+                      _buildSlider(
+                        'Weight'.tr(),
+                        _weight,
+                        40,
+                        150,
+                        'kg',
+                        (v) => setState(() {
+                          _weight = v;
+                          _recalculate();
+                        }),
+                      ),
+                      const SizedBox(height: 14),
+                      _buildSlider(
+                        'Height'.tr(),
+                        _height,
+                        140,
+                        220,
+                        'cm',
+                        (v) => setState(() {
+                          _height = v;
+                          _recalculate();
+                        }),
+                      ),
+                      const SizedBox(height: 14),
+                      _buildSlider(
+                        'Age'.tr(),
+                        _age.toDouble(),
+                        15,
+                        80,
+                        'years'.tr(),
+                        (v) => setState(() {
+                          _age = v.toInt();
+                          _recalculate();
+                        }),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 18),
+
+                // Training Lifestyle Card
+                CyraCard(
+                  elevation: CyraElevation.e1,
+                  radius: 22,
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'TRAINING & GOAL'.tr(),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white.withValues(alpha: 0.60),
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      _buildDropdown(
+                        'Activity Level'.tr(),
+                        _activityLevel,
+                        {
+                          'sedentary': 'Sedentary (Office)'.tr(),
+                          'light': 'Lightly Active'.tr(),
+                          'moderate': 'Moderate (Training 3-5d)'.tr(),
+                          'active': 'Active (Daily Training)'.tr(),
+                          'veryActive': 'Very Active (Professional)'.tr(),
+                        },
+                        (v) => setState(() {
+                          _activityLevel = v!;
+                          _recalculate();
+                        }),
+                      ),
+                      const SizedBox(height: 16),
+                      _buildDropdown(
+                        'Athletic Goal'.tr(),
+                        _goal,
+                        {
+                          'cut': 'Fat Loss (Cutting)'.tr(),
+                          'maintain': 'Maintenance'.tr(),
+                          'bulk': 'Muscle Gain (Bulking)'.tr(),
+                        },
+                        (v) => setState(() {
+                          _goal = v!;
+                          _recalculate();
+                        }),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 24),
+                if (_calculatedTargets != null) _buildResultCard(),
+              ]),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSlider(
+    String label,
+    double val,
+    double min,
+    double max,
+    String unit,
+    Function(double) onChanged,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              label,
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+                fontSize: 14,
+              ),
+            ),
+            Text(
+              '${val.toStringAsFixed(0)} $unit',
+              style: const TextStyle(
+                color: _accent,
+                fontWeight: FontWeight.w800,
+                fontSize: 15,
+                fontFeatures: [ui.FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
+        SliderTheme(
+          data: SliderTheme.of(context).copyWith(
+            activeTrackColor: _accent,
+            inactiveTrackColor: Colors.white.withValues(alpha: 0.12),
+            thumbColor: Colors.white,
+            overlayColor: _accent.withValues(alpha: 0.20),
+            trackHeight: 4,
+          ),
+          child: Slider(
+            value: val,
+            min: min,
+            max: max,
+            onChanged: (newVal) {
+              HapticService.selection();
+              onChanged(newVal);
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDropdown(
+    String label,
+    String value,
+    Map<String, String> items,
+    Function(String?) onChanged,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: Colors.white.withValues(alpha: 0.8),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.05),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              value: value,
+              isExpanded: true,
+              dropdownColor: const Color(0xFF161618),
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+              ),
+              icon: Icon(
+                Icons.keyboard_arrow_down_rounded,
+                color: Colors.white.withValues(alpha: 0.6),
+              ),
+              items: items.entries
+                  .map(
+                    (e) => DropdownMenuItem(value: e.key, child: Text(e.value)),
+                  )
+                  .toList(),
+              onChanged: (val) {
+                HapticService.selection();
+                onChanged(val);
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildResultCard() {
+    final cals = _calculatedTargets![MacroMetric.calories] ?? 2000;
+    final protein = _calculatedTargets![MacroMetric.protein] ?? 140;
+    final carbs = _calculatedTargets![MacroMetric.carbs] ?? 220;
+    final fat = _calculatedTargets![MacroMetric.fat] ?? 60;
+    final water = _calculatedTargets![MacroMetric.water] ?? 2500;
+
+    final pKcal = protein * 4.0;
+    final cKcal = carbs * 4.0;
+    final fKcal = fat * 9.0;
+    final totalKcal = (pKcal + cKcal + fKcal).clamp(1.0, 10000.0);
+
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            const Color(0xFF131A29).withValues(alpha: 0.85),
+            const Color(0xFF0C101D).withValues(alpha: 0.95),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.08),
+          width: 0.8,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.35),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+          BoxShadow(
+            color: _accent.withValues(alpha: 0.08),
+            blurRadius: 24,
+            spreadRadius: -2,
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'DOPORUČENÝ DENNÍ PŘÍJEM',
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.0,
+                  color: Color(0xFF94A3B8),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: _accent.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: _accent.withValues(alpha: 0.3),
+                    width: 0.6,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '${cals.toStringAsFixed(0)} kcal',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: _accent,
+                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: SizedBox(
+              height: 6,
+              child: Row(
+                children: [
+                  Expanded(
+                    flex: ((pKcal / totalKcal) * 100).toInt().clamp(1, 100),
+                    child: Container(color: const Color(0xFFFF6B6B)),
+                  ),
+                  const SizedBox(width: 2),
+                  Expanded(
+                    flex: ((cKcal / totalKcal) * 100).toInt().clamp(1, 100),
+                    child: Container(color: const Color(0xFF38BDF8)),
+                  ),
+                  const SizedBox(width: 2),
+                  Expanded(
+                    flex: ((fKcal / totalKcal) * 100).toInt().clamp(1, 100),
+                    child: Container(color: const Color(0xFFFBBF24)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _resultItem('Bílkoviny', protein, 'g', const Color(0xFFFF6B6B)),
+              _resultItem(
+                'Sacharidy'.tr(),
+                carbs,
+                'g',
+                const Color(0xFF38BDF8),
+              ),
+              _resultItem('Tuky'.tr(), fat, 'g', const Color(0xFFFBBF24)),
+              _resultItem('Voda'.tr(), water, 'ml', const Color(0xFF34D399)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _resultItem(String label, double val, String unit, Color color) {
+    return Column(
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
+          children: [
+            TweenAnimationBuilder<double>(
+              tween: Tween<double>(begin: 0, end: val),
+              duration: AppMotion.adapt(context, AppMotion.count),
+              curve: AppMotion.emphasized,
+              builder: (context, v, _) => Text(
+                v.toStringAsFixed(0),
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                  letterSpacing: -0.3,
+                  fontFeatures: const [ui.FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+            const SizedBox(width: 2),
+            Text(
+              unit,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 3),
+        Text(
+          label.toUpperCase(),
+          style: const TextStyle(
+            fontSize: 9.5,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.6,
+            color: Color(0xFF64748B),
+          ),
+        ),
+      ],
+    );
+  }
+}

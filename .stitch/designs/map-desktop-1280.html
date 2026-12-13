@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RunCyra Map — 1280px Clean Apple HIG</title>
+  <style>
+    :root { --bg:#F2F2F7; --card:#FFFFFF; --ink:#1C1C1E; --muted:#48484A; --border:rgba(0,0,0,0.06); --blue:#0056CC; --green:#166534; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Outfit",sans-serif; background:var(--bg); color:var(--ink); }
+    .container { max-width:1280px; margin:0 auto; padding:24px 28px 40px; display:grid; grid-template-columns:360px 1fr; gap:18px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:18px; padding:20px; box-shadow:0 4px 12px rgba(0,0,0,0.04); }
+    .sub { color:var(--muted); font-size:13px; margin-top:6px; line-height:1.45; }
+    .row { display:flex; align-items:center; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--border); }
+    .chip-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .chip { background:#F2F2F7; border-radius:999px; padding:6px 12px; font-size:12px; font-weight:600; border:1px solid var(--border); cursor:pointer; }
+    .chip.active { background:var(--blue); color:#FFFFFF; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <aside class="card">
+      <h2>Plánovač tras & Soukromí</h2>
+      <p class="sub">Domácí geofence automaticky maskuje souřadnice pro Live Beacon.</p>
+      <div class="row" style="margin-top:12px;">
+        <span>Poloměr maskování</span><strong>250 m</strong>
+      </div>
+      <input type="range" min="100" max="1000" step="50" value="250" style="width:100%;margin-top:10px;accent-color:#0056CC;" aria-label="Poloměr soukromé zóny" />
+      <div class="chip-row">
+        <button class="chip active" type="button">Silnice</button>
+        <button class="chip" type="button">Trail</button>
+        <button class="chip" type="button">Segmenty</button>
+      </div>
+    </aside>
+    <section class="card" style="min-height:680px;display:flex;flex-direction:column;justify-content:space-between;">
+      <div>
+        <h2>Mapy.com & Dobyté hexové sektory</h2>
+        <p class="sub">1280px interaktivní mapové plátno s živým Live Beacon stavem a výškovým profilem.</p>
+      </div>
+      <div class="row">
+        <span style="color:var(--green);font-weight:700;">Live Beacon připraven • Domácí zóna aktivní</span>
+        <button class="chip active" type="button">Exportovat GPX</button>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

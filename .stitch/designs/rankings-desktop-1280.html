@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RunCyra Rankings — 1280px Clean Apple HIG</title>
+  <style>
+    :root { --bg:#F2F2F7; --card:#FFFFFF; --ink:#1C1C1E; --muted:#48484A; --border:rgba(0,0,0,0.06); --blue:#0056CC; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Outfit",sans-serif; background:var(--bg); color:var(--ink); }
+    .container { max-width:1280px; margin:0 auto; padding:24px 28px 40px; display:grid; grid-template-columns:repeat(12,1fr); gap:16px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:18px; padding:20px; box-shadow:0 4px 12px rgba(0,0,0,0.04); }
+    .span-12 { grid-column:span 12; }
+    .span-6 { grid-column:span 6; }
+    .tabs { display:flex; gap:8px; margin-top:12px; }
+    .tab { background:#F2F2F7; border:1px solid var(--border); border-radius:999px; padding:7px 14px; font-size:13px; font-weight:600; cursor:pointer; }
+    .tab.active { background:var(--blue); color:#FFFFFF; }
+    .row { display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section class="card span-12">
+      <h1>Žebříčky & Výkonnostní srovnání</h1>
+      <div class="tabs" role="tablist">
+        <button class="tab active" type="button">Klub Praha</button>
+        <button class="tab" type="button">ČR</button>
+        <button class="tab" type="button">Věková kategorie</button>
+      </div>
+    </section>
+    <article class="card span-6">
+      <h2>Týdenní objem & Tempo</h2>
+      <div class="row"><span>1. Jan K.</span><strong>64.2 km</strong></div>
+      <div class="row"><span>2. Pavel N.</span><strong>52.8 km</strong></div>
+      <div class="row"><span>3. Petra M.</span><strong>48.5 km</strong></div>
+    </article>
+    <article class="card span-6">
+      <h2>Dobytá území & Segmenty</h2>
+      <div class="row"><span>Praha 6 — Ladronka</span><strong>312 bodů</strong></div>
+      <div class="row"><span>Stromovka Okruh</span><strong>248 bodů</strong></div>
+      <div class="row"><span>Vltava Tempo 5K</span><strong>18:55</strong></div>
+    </article>
+  </div>
+</body>
+</html>

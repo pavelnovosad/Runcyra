@@ -1,0 +1,861 @@
+import json
+import boto3
+import time
+import urllib.request
+import hmac
+import hashlib
+import os
+import redis
+from decimal import Decimal
+from boto3.dynamodb.conditions import Key, Attr
+
+# Initialize DynamoDB client
+dynamodb = boto3.resource('dynamodb', region_name='eu-west-1')
+TABLE_NAME = 'runcyra_athlete_profiles'
+table = dynamodb.Table(TABLE_NAME)
+
+STRAVA_AUTH_TABLE = os.environ.get('STRAVA_AUTH_TABLE', 'runcyra_strava_auth_codes')
+strava_table = dynamodb.Table(STRAVA_AUTH_TABLE)
+
+# Cryptographic secret keys (shared master key for /login; distinct SESSION_SECRET for per-user sessions)
+_raw_hmac_secret = os.environ.get('HMAC_SECRET_KEY', '').strip()
+if not _raw_hmac_secret:
+    print("ERROR: HMAC_SECRET_KEY environment variable is not configured.")
+SECRET_KEY = _raw_hmac_secret.encode('utf-8') if _raw_hmac_secret else b''
+
+_raw_session_secret = os.environ.get('SESSION_SECRET', '').strip()
+if not _raw_session_secret:
+    print("ERROR: SESSION_SECRET environment variable is not configured.")
+SESSION_SECRET = _raw_session_secret.encode('utf-8') if _raw_session_secret else b''
+
+
+# Initialize ElastiCache Redis client lazily
+REDIS_HOST = os.environ.get('REDIS_HOST')
+REDIS_PORT = int(os.environ.get('REDIS_PORT', 6379))
+redis_client = None
+
+if REDIS_HOST:
+    try:
+        redis_client = redis.Redis(
+            host=REDIS_HOST,
+            port=REDIS_PORT,
+            db=0,
+            socket_timeout=2,
+            decode_responses=True
+        )
+        print(f"Redis Client successfully connected to {REDIS_HOST}:{REDIS_PORT}")
+    except Exception as redis_err:
+        print(f"Failed to connect to Redis: {redis_err}")
+
+# Helper class to convert Decimal to float/int for JSON serialization
+class DecimalEncoder(json.JSONEncoder):
+    def default(self, obj):
+        if isinstance(obj, Decimal):
+            if obj % 1 == 0:
+                return int(obj)
+            return float(obj)
+        return super(DecimalEncoder, self).default(obj)
+
+ALLOWED_ORIGINS = {
+    'https://athletics-ivory.vercel.app',
+    'https://runcyra.com'
+}
+
+def get_cors_origin(event):
+    if not event:
+        return 'https://runcyra.com'
+    headers = event.get('headers', {}) or {}
+    origin = headers.get('origin') or headers.get('Origin', '')
+    if origin in ALLOWED_ORIGINS:
+        return origin
+    return 'https://runcyra.com'
+
+def respond(status_code, body, event=None):
+    origin = get_cors_origin(event)
+    return {
+        'statusCode': status_code,
+        'headers': {
+            'Content-Type': 'application/json',
+            'Access-Control-Allow-Origin': origin,
+            'Access-Control-Allow-Headers': 'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token,X-Signature',
+            'Access-Control-Allow-Methods': 'GET,POST,DELETE,OPTIONS'
+        },
+        'body': json.dumps(body, cls=DecimalEncoder)
+    }
+
+def respond_html(status_code, html_content, event=None):
+    origin = get_cors_origin(event)
+    return {
+        'statusCode': status_code,
+        'headers': {
+            'Content-Type': 'text/html',
+            'Access-Control-Allow-Origin': origin,
+            'Access-Control-Allow-Headers': 'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token,X-Signature',
+            'Access-Control-Allow-Methods': 'GET,POST,DELETE,OPTIONS'
+        },
+        'body': html_content
+    }
+
+
+def _clamp_decimal(value, min_val, max_val, default_val):
+    try:
+        dec = Decimal(str(value))
+        if not dec.is_finite():
+            return Decimal(str(default_val))
+        return max(Decimal(str(min_val)), min(Decimal(str(max_val)), dec))
+    except Exception:
+        return Decimal(str(default_val))
+
+
+def exchange_strava_code(code):
+    client_id = os.environ.get("STRAVA_CLIENT_ID", "").strip()
+    client_secret = os.environ.get("STRAVA_CLIENT_SECRET", "").strip()
+    if not client_id or not client_secret:
+        print("ERROR: STRAVA_CLIENT_ID / STRAVA_CLIENT_SECRET environment variables are not configured.")
+        return None
+    strava_url = "https://www.strava.com/oauth/token"
+    payload = {
+        "client_id": client_id,
+        "client_secret": client_secret,
+        "code": code,
+        "grant_type": "authorization_code"
+    }
+    data = json.dumps(payload).encode('utf-8')
+    req = urllib.request.Request(
+        strava_url,
+        data=data,
+        headers={"Content-Type": "application/json"},
+        method="POST"
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=5) as response:
+            return json.loads(response.read().decode('utf-8'))
+    except Exception as e:
+        print(f"Strava Token Exchange failed: {e}")
+        return None
+
+
+def verify_hmac(event, path):
+    """Verifies that the incoming request payload has a valid HMAC-SHA256 signature."""
+    headers = event.get('headers', {}) or {}
+    client_signature = headers.get('x-signature') or headers.get('X-Signature')
+    client_timestamp = headers.get('x-timestamp') or headers.get('X-Timestamp')
+    
+    if not SECRET_KEY:
+        print("Verification Failed: HMAC_SECRET_KEY is not configured.")
+        return False
+
+    if not client_signature:
+        print("Verification Failed: Missing X-Signature header.")
+        return False
+
+    if not client_timestamp:
+        print("Verification Failed: Missing X-Timestamp header.")
+        return False
+
+    # Enforce strict freshness window (±5 minutes)
+    try:
+        ts_val = int(client_timestamp)
+        now_val = int(time.time())
+        if abs(now_val - ts_val) > 300:
+            print(f"Verification Failed: POST request expired. ClientTime={ts_val}, ServerTime={now_val}")
+            return False
+    except Exception:
+        print("Verification Failed: Invalid timestamp header.")
+        return False
+
+    body_str = event.get('body', '')
+
+    # Secure dynamic key derivation logic
+    if path == '/login':
+        # Login endpoint uses master key before session issuance
+        key = SECRET_KEY
+    else:
+        if not SESSION_SECRET:
+            print("Verification Failed: SESSION_SECRET is not configured.")
+            return False
+        # Other POST routes use derived session key based on user_id
+        try:
+            body = json.loads(body_str)
+            user_id = body.get('user_id')
+            if not user_id:
+                print("Verification Failed: Missing user_id in payload for HMAC verification.")
+                return False
+            h_der = hmac.new(SESSION_SECRET, user_id.encode('utf-8'), hashlib.sha256)
+            key = h_der.hexdigest().encode('utf-8')
+        except Exception as derivation_err:
+            print(f"Verification Failed: Key derivation parse exception: {derivation_err}")
+            return False
+
+    body_with_ts = f"{body_str}:{client_timestamp}"
+    expected_signature = hmac.new(key, body_with_ts.encode('utf-8'), hashlib.sha256).hexdigest()
+
+    is_valid = hmac.compare_digest(client_signature, expected_signature)
+    if not is_valid:
+        print(f"Verification Failed: Signatures mismatch for {path}.")
+
+    return is_valid
+
+def verify_hmac_query(event, path):
+    """Verifies the signature on a read request that carries no body.
+
+    GET requests were previously not verified at all, so `GET /backup?user_id=X`
+    returned any athlete's stored payload to an unauthenticated caller. The
+    signature is taken over a canonical `path?user_id=...` string using the same
+    per-user derived key the client already receives from /login, so no new
+    secret material is introduced.
+    """
+    headers = event.get('headers', {}) or {}
+    client_signature = headers.get('x-signature') or headers.get('X-Signature')
+    client_timestamp = headers.get('x-timestamp') or headers.get('X-Timestamp')
+
+    if not SECRET_KEY:
+        print("Verification Failed: HMAC_SECRET_KEY is not configured.")
+        return False
+
+    if not client_signature:
+        print("Verification Failed: Missing X-Signature header on read request.")
+        return False
+
+    params = event.get('queryStringParameters', {}) or {}
+    user_id = params.get('user_id')
+    timestamp_param = params.get('timestamp')
+    ts = client_timestamp or timestamp_param
+
+    if not user_id:
+        print("Verification Failed: Missing user_id parameter for read verification.")
+        return False
+
+    if not ts:
+        print("Verification Failed: Missing timestamp parameter/header for read verification.")
+        return False
+
+    # Enforce strict freshness window (±5 minutes)
+    try:
+        ts_val = int(ts)
+        now_val = int(time.time())
+        if abs(now_val - ts_val) > 300:
+            print(f"Verification Failed: Read request expired. ClientTime={ts_val}, ServerTime={now_val}")
+            return False
+    except Exception:
+        print("Verification Failed: Invalid query timestamp.")
+        return False
+
+    if not SESSION_SECRET:
+        print("Verification Failed: SESSION_SECRET is not configured.")
+        return False
+
+    h_der = hmac.new(SESSION_SECRET, user_id.encode('utf-8'), hashlib.sha256)
+    key = h_der.hexdigest().encode('utf-8')
+
+    canonical_ts = f"{path}?user_id={user_id}&timestamp={ts}"
+    expected_signature = hmac.new(key, canonical_ts.encode('utf-8'), hashlib.sha256).hexdigest()
+
+    is_valid = hmac.compare_digest(client_signature, expected_signature)
+    if not is_valid:
+        print(f"Verification Failed: Read signature mismatch for {path}.")
+    return is_valid
+
+
+def public_user_ref(user_id):
+    """Opaque, non-reversible reference for a user in public listings.
+
+    The leaderboard used to return the raw user_id — the Google `sub` — which
+    both identified athletes and handed out the exact keys needed to enumerate
+    other endpoints. Clients compare this against their own derived session key
+    instead, which they already hold.
+    """
+    if not user_id:
+        return ''
+    return hmac.new(
+        SECRET_KEY, f"public-ref:{user_id}".encode('utf-8'), hashlib.sha256
+    ).hexdigest()[:16]
+
+
+def lambda_handler(event, context):
+    # Bind the event into the responders so every reply gets CORS validation.
+    #
+    # These deliberately do NOT reuse the module-level names: assigning to
+    # `respond` here would make it local for the whole function, so the very
+    # first read of it raised UnboundLocalError on every invocation.
+    def reply(status_code, body):
+        return respond(status_code, body, event=event)
+
+    def reply_html(status_code, html_content):
+        return respond_html(status_code, html_content, event=event)
+
+    # Handle CORS preflight OPTIONS request
+    http_method = event.get('requestContext', {}).get('http', {}).get('method', 'GET')
+    headers = event.get('headers', {})
+    if http_method == 'OPTIONS':
+        return reply(200, {'status': 'CORS authorized'})
+
+    path = event.get('requestContext', {}).get('http', {}).get('path', '')
+    print(f"Request: Method={http_method}, Path={path}")
+
+    # Enforce strict cryptographical signature checks for all write requests (POST)
+    # Only RevenueCat S2S Webhooks authenticate via RevenueCat Bearer token
+    if http_method == 'POST' and path != '/webhooks/revenuecat':
+        if not verify_hmac(event, path):
+            return reply(401, {'error': 'Unauthorized: Request signature mismatch. Anti-cheat trigger.'})
+
+    try:
+        # Route: GET /auth/strava
+        if path == '/auth/strava' and http_method == 'GET':
+            params = event.get('queryStringParameters', {}) or {}
+            code = params.get('code')
+            error = params.get('error')
+            
+            if error:
+                return reply(400, {'error': error})
+            if not code:
+                return reply(400, {'error': 'Missing code'})
+                
+            # Redirect to app deep link
+            html = f"""<!DOCTYPE html>
+            <html>
+            <head><title>Redirecting to RUNCYRA...</title></head>
+            <body style="font-family:Arial, sans-serif; text-align:center; padding:50px; background:#f0f2f5;">
+              <h2>Connecting to RUNCYRA...</h2>
+              <p>Please wait while we redirect you to the application.</p>
+              <script>
+                window.location.replace("runcyra://auth?code={code}");
+              </script>
+            </body>
+            </html>"""
+            return reply_html(200, html)
+
+        # Route: GET / POST /strava-token-exchange
+        elif path == '/strava-token-exchange':
+            if http_method == 'GET':
+                # GET is when Strava redirects the user back to us
+                params = event.get('queryStringParameters', {}) or {}
+                code = params.get('code')
+                state = params.get('state')
+                
+                if code and state:
+                    token_data = exchange_strava_code(code)
+                    if token_data and 'access_token' in token_data:
+                        athlete = token_data.get('athlete', {})
+                        now_ts = int(time.time())
+                        strava_expires_in = token_data.get('expires_in', 7 * 24 * 60 * 60)
+                        bound_user_id = state.split(':', 1)[0].strip() if ':' in state else ''
+                        item_payload = {
+                            'state': state,
+                            'access_token': token_data.get('access_token'),
+                            'refresh_token': token_data.get('refresh_token'),
+                            'athlete_id': str(athlete.get('id', '')),
+                            'athlete_name': f"{athlete.get('firstname', '')} {athlete.get('lastname', '')}".strip() or "Strava Athlete",
+                            'expires_at': Decimal(str(now_ts + 600)),
+                            'token_expires_at': Decimal(str(now_ts + strava_expires_in)),
+                            'used': Decimal('0'),
+                            'created_at': Decimal(str(now_ts))
+                        }
+                        if bound_user_id:
+                            item_payload['user_id'] = bound_user_id
+                        strava_table.put_item(Item=item_payload)
+                    
+                    # Return success HTML
+                    html = """<!DOCTYPE html>
+                    <html>
+                    <head><title>Strava Connected</title></head>
+                    <body style="font-family:Arial, sans-serif; text-align:center; padding:50px; background:#f0f2f5;">
+                      <div style="background:white; padding:40px; border-radius:12px; max-width:400px; margin:0 auto; box-shadow:0 4px 15px rgba(0,0,0,0.08);">
+                        <h2 style="color:#fc4c02; margin-bottom: 20px;">✓ Strava Authorization Complete!</h2>
+                        <p style="color:#333; font-size:16px;">You can now close this window and return to RUNCYRA.</p>
+                        <p style="color:#888; font-size:13px; margin-top:20px;">Your activities will sync automatically.</p>
+                      </div>
+                    </body>
+                    </html>"""
+                    return reply_html(200, html)
+                return reply(400, {'error': 'Missing code or state in callback'})
+                
+            elif http_method == 'POST':
+                # POST is when the authenticated mobile app claims the one-time token atomically by state
+                body = json.loads(event.get('body', '{}'))
+                state_key = body.get('state')
+                user_id = body.get('user_id')
+
+                if not state_key or not user_id:
+                    return reply(400, {'error': 'Missing state or user_id parameter'})
+
+                now_dec = Decimal(str(int(time.time())))
+                try:
+                    upd_res = strava_table.update_item(
+                        Key={'state': state_key},
+                        UpdateExpression="SET #u = :one, claimed_by = :uid, claimed_at = :now",
+                        ConditionExpression=(
+                            "attribute_exists(#st) AND #u = :zero AND expires_at > :now "
+                            "AND (attribute_not_exists(user_id) OR user_id = :uid)"
+                        ),
+                        ExpressionAttributeNames={'#st': 'state', '#u': 'used'},
+                        ExpressionAttributeValues={
+                            ':zero': Decimal('0'),
+                            ':one': Decimal('1'),
+                            ':now': now_dec,
+                            ':uid': user_id,
+                        },
+                        ReturnValues="ALL_NEW",
+                    )
+                except Exception as cond_err:
+                    err_code = getattr(cond_err, 'response', {}).get('Error', {}).get('Code', '')
+                    if err_code == 'ConditionalCheckFailedException' or 'ConditionalCheckFailed' in str(cond_err):
+                        return reply(404, {'error': 'Authorization pending, expired, or not owned by user'})
+                    raise
+
+                item = upd_res.get('Attributes', {})
+                return reply(200, {
+                    'access_token': item.get('access_token'),
+                    'athlete_id': item.get('athlete_id'),
+                    'athlete_name': item.get('athlete_name')
+                })
+
+        # Route: POST /login (Serverless OAuth2 Google Token Verification)
+        elif path == '/login' and http_method == 'POST':
+            body = json.loads(event.get('body', '{}'))
+            id_token = body.get('idToken')
+            if not id_token:
+                return reply(400, {'error': 'Missing idToken in payload'})
+
+            # Query Google Tokeninfo API to securely verify and decode the token
+            google_url = f"https://oauth2.googleapis.com/tokeninfo?id_token={id_token}"
+            try:
+                with urllib.request.urlopen(google_url, timeout=5) as response:
+                    google_data = json.loads(response.read().decode('utf-8'))
+            except Exception as oauth_err:
+                print(f"Google Token Verification failed: {oauth_err}")
+                return reply(401, {'error': 'Invalid Google ID Token', 'details': str(oauth_err)})
+
+            # Enforce audience and email verification claims (fail closed)
+            allowed_client_ids = {
+                cid.strip()
+                for cid in os.environ.get('GOOGLE_CLIENT_IDS', '').split(',')
+                if cid.strip()
+            }
+            if not allowed_client_ids:
+                return reply(503, {'error': 'Google OAuth audience verification is not configured'})
+            if google_data.get('aud') not in allowed_client_ids:
+                return reply(401, {'error': 'Invalid Google ID Token audience'})
+            if google_data.get('email_verified') not in (True, 'true', 'True'):
+                return reply(401, {'error': 'Google account email is not verified'})
+
+            if not SESSION_SECRET:
+                return reply(503, {'error': 'Session signing secret is not configured'})
+
+            # Extract user data directly from verified token
+            google_uid = google_data.get('sub')
+            email = google_data.get('email', '')
+            name = google_data.get('name', 'Google Athlete')
+            picture = google_data.get('picture', '')
+
+            if not google_uid:
+                return reply(400, {'error': 'Failed to retrieve Google user ID from token'})
+
+            now_ts = int(time.time())
+            expires_at = now_ts + 86400
+
+            # Check if profile already exists in DynamoDB without fetching backup_payload
+            db_res = table.get_item(
+                Key={'user_id': google_uid},
+                ProjectionExpression=(
+                    "user_id, email, display_name, photo_url, is_pro, tier, "
+                    "career_level, xp, fans, prestige, #s, focus_event, "
+                    "weekly_accumulated_km, morale, energy, updated_at"
+                ),
+                ExpressionAttributeNames={'#s': 'season'},
+            )
+            profile_item = db_res.get('Item')
+
+            if not profile_item:
+                # First time login: Create new profile in DynamoDB (defaulting to season=1 for leaderboard indexing)
+                profile_item = {
+                    'user_id': google_uid,
+                    'email': email,
+                    'display_name': name,
+                    'photo_url': picture,
+                    'is_pro': Decimal('0'),
+                    'tier': Decimal('0'), # 0 = free, 1 = plus, 2 = pro
+                    'career_level': Decimal('1'),
+                    'xp': Decimal('0'),
+                    'morale': Decimal('100'),
+                    'energy': Decimal('100'),
+                    'fans': Decimal('0'),
+                    'prestige': Decimal('1'),
+                    'season': Decimal('1'), # For leaderboard partition key GSI
+                    'weekly_accumulated_km': Decimal('0.0'),
+                    'session_expires_at': Decimal(str(expires_at)),
+                    'updated_at': Decimal(str(now_ts))
+                }
+                table.put_item(Item=profile_item)
+            else:
+                # Update basic info and active session expiry timestamp
+                table.update_item(
+                    Key={'user_id': google_uid},
+                    UpdateExpression=(
+                        "SET display_name = :name, photo_url = :pic, "
+                        "session_expires_at = :exp, updated_at = :updated"
+                    ),
+                    ExpressionAttributeValues={
+                        ':name': name,
+                        ':pic': picture,
+                        ':exp': Decimal(str(expires_at)),
+                        ':updated': Decimal(str(now_ts))
+                    }
+                )
+
+            # Derive user-specific dynamic session HMAC key securely
+            h_der = hmac.new(SESSION_SECRET, google_uid.encode('utf-8'), hashlib.sha256)
+            session_key = h_der.hexdigest()
+
+            return reply(200, {
+                'status': 'login_success',
+                'user_id': google_uid,
+                'email': email,
+                'display_name': name,
+                'photo_url': picture,
+                'is_pro': int(profile_item.get('is_pro', 0)) == 1,
+                'tier': int(profile_item.get('tier', 0)),
+                'session_key': session_key,
+                'expires_at': expires_at,
+            })
+
+        # Route: POST /sync
+        elif path == '/sync' and http_method == 'POST':
+            body = json.loads(event.get('body', '{}'), parse_float=Decimal)
+            user_id = body.get('user_id')
+            if not user_id:
+                return reply(400, {'error': 'Missing user_id in payload'})
+
+            # Never allow client sync payloads to overwrite authoritative `is_pro` / `tier` entitlements
+            update_expression = "SET display_name = :display_name, focus_event = :focus_event, " \
+                                "morale = :morale, energy = :energy, fans = :fans, prestige = :prestige, " \
+                                "season = :season, weekly_accumulated_km = :weekly_km, career_level = :level, xp = :xp, updated_at = :updated"
+
+            expression_values = {
+                ':display_name': str(body.get('display_name', 'Anonymous Runner'))[:64],
+                ':focus_event': str(body.get('focus_event', '100m'))[:32],
+                ':morale': _clamp_decimal(body.get('morale', 100.0), 0, 100, 100),
+                ':energy': _clamp_decimal(body.get('energy', 100.0), 0, 100, 100),
+                ':fans': _clamp_decimal(body.get('fans', 0), 0, 10000000, 0),
+                ':prestige': _clamp_decimal(body.get('prestige', 1), 1, 10000, 1),
+                ':season': _clamp_decimal(body.get('season', 1), 1, 1000, 1),
+                ':weekly_km': _clamp_decimal(body.get('weekly_accumulated_km', 0.0), 0, 1000, 0),
+                ':level': _clamp_decimal(body.get('career_level', 1), 1, 1000, 1),
+                ':xp': _clamp_decimal(body.get('xp', 0), 0, 100000000, 0),
+                ':updated': Decimal(str(int(time.time())))
+            }
+
+            table.update_item(
+                Key={'user_id': user_id},
+                UpdateExpression=update_expression,
+                ExpressionAttributeValues=expression_values
+            )
+
+            return reply(200, {'status': 'sync_success', 'user_id': user_id})
+
+        # Route: POST /backup (Unified cloud progression backup straight to DynamoDB)
+        elif path == '/backup' and http_method == 'POST':
+            body = json.loads(event.get('body', '{}'), parse_float=Decimal)
+            user_id = body.get('user_id')
+            backup_payload = body.get('payload')
+
+            if not user_id or backup_payload is None:
+                return reply(400, {'error': 'Missing user_id or payload'})
+
+            # Store the entire client settings map in a single DynamoDB Map field
+            table.update_item(
+                Key={'user_id': user_id},
+                UpdateExpression="SET backup_payload = :payload, updated_at = :updated",
+                ExpressionAttributeValues={
+                    ':payload': backup_payload,
+                    ':updated': Decimal(str(int(time.time())))
+                }
+            )
+            return reply(200, {'status': 'backup_success'})
+
+        # Route: GET /backup (Restore user profile from DynamoDB)
+        elif path == '/backup' and http_method == 'GET':
+            params = event.get('queryStringParameters', {})
+            user_id = params.get('user_id')
+
+            if not user_id:
+                return reply(400, {'error': 'Missing user_id parameter'})
+
+            # A restore hands back everything the athlete has ever logged —
+            # meals, glucose readings, hydration, GPS routes. It has to prove
+            # who is asking, which the POST-only signature check never did.
+            if not verify_hmac_query(event, path):
+                return reply(401, {'error': 'Unauthorized: read signature mismatch.'})
+
+            db_res = table.get_item(Key={'user_id': user_id})
+            item = db_res.get('Item', {})
+            backup_payload = item.get('backup_payload', {})
+            updated_at = item.get('updated_at')
+
+            return reply(200, {
+                'status': 'restore_success',
+                'user_id': user_id,
+                'updated_at': int(updated_at) if updated_at is not None else None,
+                'payload': backup_payload
+            })
+
+        # Route: DELETE /backup (Permanent account and backup erasure - GDPR Art. 17)
+        elif path == '/backup' and http_method == 'DELETE':
+            params = event.get('queryStringParameters', {}) or {}
+            user_id = params.get('user_id')
+
+            if not user_id:
+                try:
+                    body = json.loads(event.get('body', '{}'))
+                    user_id = body.get('user_id')
+                except Exception:
+                    pass
+
+            if not user_id:
+                return reply(400, {'error': 'Missing user_id parameter'})
+
+            if not verify_hmac_query(event, path):
+                return reply(401, {'error': 'Unauthorized: delete signature mismatch.'})
+
+            try:
+                table.delete_item(Key={'user_id': user_id})
+                if redis_client:
+                    try:
+                        redis_client.delete(f'runcyra_user_{user_id}')
+                    except Exception:
+                        pass
+                return reply(200, {
+                    'status': 'delete_success',
+                    'message': f'Profile and backup for {user_id} permanently erased.'
+                })
+            except Exception as del_err:
+                print(f"Failed to delete profile for {user_id}: {del_err}")
+                return reply(500, {'error': 'Failed to delete user profile'})
+
+        # Route: POST /telemetry
+        elif path == '/telemetry' and http_method == 'POST':
+            body = json.loads(event.get('body', '{}'), parse_float=Decimal)
+            user_id = body.get('user_id')
+            session_id = body.get('session_id')
+            
+            if not user_id or not session_id:
+                return reply(400, {'error': 'Missing user_id or session_id'})
+
+            max_speed = float(body.get('max_speed', 0.0))
+            avg_hr = float(body.get('avg_hr', 0.0))
+            distance = Decimal(str(body.get('distance', 0.0)))
+
+            # Anti-Cheat check
+            is_valid = True
+            message = "Telemetry signature verified. Run successfully logged."
+            
+            if max_speed > 45.0:
+                is_valid = False
+                message = "Anti-Cheat Flag: Speeds exceeding 45 km/h detected (suspected vehicle transport)."
+            elif avg_hr > 0 and avg_hr < 45.0:
+                message += " Warning: Abnormally low heart rate detected for high speed."
+
+            if is_valid and distance > 0:
+                try:
+                    table.update_item(
+                        Key={'user_id': user_id},
+                        UpdateExpression="ADD weekly_accumulated_km :dist SET updated_at = :updated",
+                        ExpressionAttributeValues={
+                            ':dist': distance,
+                            ':updated': Decimal(str(int(time.time())))
+                        }
+                    )
+                except Exception as e:
+                    print(f"Failed to increment weekly km: {e}")
+
+            return reply(200, {
+                'status': 'verified' if is_valid else 'flagged',
+                'session_id': session_id,
+                'isValid': is_valid,
+                'message': message
+            })
+
+        # Route: GET /leaderboard or POST /leaderboard
+        elif path == '/leaderboard':
+            if http_method == 'GET':
+                # HIGH PERFORMANCE UPGRADE: Retrieve from Redis first!
+                cached_leaderboard = None
+                if redis_client:
+                    try:
+                        cached_data = redis_client.get('runcyra_leaderboard_v1')
+                        if cached_data:
+                            cached_leaderboard = json.loads(cached_data)
+                            print("Redis Cache Hit: Retrieved global leaderboard.")
+                    except Exception as cache_err:
+                        print(f"Redis cache read failed: {cache_err}")
+
+                if cached_leaderboard:
+                    return reply(200, {'leaderboard': cached_leaderboard})
+
+                # HIGH PERFORMANCE UPGRADE: Query GSI LeaderboardIndex instead of Scanning!
+                # season=1 sorted by fans descending, Limit=10 (highly optimized query)
+                try:
+                    response = table.query(
+                        IndexName='LeaderboardIndex',
+                        KeyConditionExpression=Key('season').eq(1),
+                        ScanIndexForward=False, # Sort descending (highest fans first)
+                        Limit=10,
+                        ProjectionExpression="user_id, display_name, prestige, fans, career_level, is_pro",
+                    )
+                    items = response.get('Items', [])
+                except Exception as query_err:
+                    print(f"GSI query failed, falling back to Scan: {query_err}")
+                    response = table.scan(
+                        Limit=100,
+                        ProjectionExpression="user_id, display_name, prestige, fans, career_level, is_pro",
+                    )
+                    items = response.get('Items', [])
+                    items = sorted(
+                        items, 
+                        key=lambda x: (int(x.get('prestige', 1)), int(x.get('fans', 0))), 
+                        reverse=True
+                    )[:10]
+
+                leaderboard = []
+                for index, item in enumerate(items):
+                    leaderboard.append({
+                        'rank': index + 1,
+                        'user_ref': public_user_ref(item.get('user_id')),
+                        'display_name': item.get('display_name', 'Anonymous Athlete'),
+                        'prestige': int(item.get('prestige', 1)),
+                        'fans': int(item.get('fans', 0)),
+                        'career_level': int(item.get('career_level', 1)),
+                        'is_pro': int(item.get('is_pro', 0)) == 1
+                    })
+                
+                # Cache list in Redis for 300 seconds
+                if redis_client:
+                    try:
+                        redis_client.setex(
+                            'runcyra_leaderboard_v1',
+                            300,
+                            json.dumps(leaderboard, cls=DecimalEncoder)
+                        )
+                        print("Redis Cache Seeded successfully.")
+                    except Exception as cache_err:
+                        print(f"Redis cache write failed: {cache_err}")
+
+                return reply(200, {'leaderboard': leaderboard})
+
+            elif http_method == 'POST':
+                body = json.loads(event.get('body', '{}'), parse_float=Decimal)
+                user_id = body.get('user_id')
+                prestige = body.get('prestige')
+                fans = body.get('fans')
+
+                if not user_id:
+                    return reply(400, {'error': 'Missing user_id'})
+
+                update_expr = "SET updated_at = :updated"
+                expr_vals = {':updated': Decimal(str(int(time.time())))}
+
+                if prestige is not None:
+                    try:
+                        p_dec = Decimal(str(prestige))
+                        if not p_dec.is_finite() or p_dec != int(p_dec) or p_dec < 1 or p_dec > 10000:
+                            return reply(400, {'error': 'Invalid prestige (expected integer 1..10000)'})
+                        update_expr += ", prestige = :prestige"
+                        expr_vals[':prestige'] = Decimal(int(p_dec))
+                    except Exception:
+                        return reply(400, {'error': 'Invalid prestige value'})
+                if fans is not None:
+                    try:
+                        f_dec = Decimal(str(fans))
+                        if not f_dec.is_finite() or f_dec != int(f_dec) or f_dec < 0 or f_dec > 10000000:
+                            return reply(400, {'error': 'Invalid fans (expected integer 0..10000000)'})
+                        update_expr += ", fans = :fans"
+                        expr_vals[':fans'] = Decimal(int(f_dec))
+                    except Exception:
+                        return reply(400, {'error': 'Invalid fans value'})
+
+                table.update_item(
+                    Key={'user_id': user_id},
+                    UpdateExpression=update_expr,
+                    ExpressionAttributeValues=expr_vals
+                )
+
+                # Evict leaderboard cache to keep ranking fresh
+                if redis_client:
+                    try:
+                        redis_client.delete('runcyra_leaderboard_v1')
+                        print("Redis Cache Evicted after leaderboard POST update.")
+                    except Exception as cache_err:
+                        print(f"Failed to evict Redis cache: {cache_err}")
+
+                return reply(200, {'status': 'leaderboard_updated'})
+
+        # Route: POST /webhooks/revenuecat
+        elif path == '/webhooks/revenuecat' and http_method == 'POST':
+            # Webhook authentication (fail closed if secret is unset)
+            auth_header = headers.get('authorization') or headers.get('Authorization')
+            expected_token = os.environ.get('REVENUECAT_API_KEY', '').strip()
+            if not expected_token:
+                print("RevenueCat Webhook Failed: REVENUECAT_API_KEY not configured.")
+                return reply(500, {'error': 'Webhook secret not configured'})
+
+            provided_token = (
+                auth_header[7:].strip()
+                if auth_header and auth_header.startswith('Bearer ')
+                else (auth_header or '').strip()
+            )
+            if not provided_token or not hmac.compare_digest(provided_token, expected_token):
+                print("RevenueCat Webhook Failed: Unauthorized access token.")
+                return reply(401, {'error': 'Unauthorized webhook call'})
+
+            body = json.loads(event.get('body', '{}'))
+            rc_event = body.get('event', {})
+            event_type = rc_event.get('type')
+            user_id = rc_event.get('app_user_id')
+            entitlement_id = rc_event.get('entitlement_id')
+
+            print(f"RevenueCat Webhook Event: {event_type} for User={user_id}, Entitlement={entitlement_id}")
+
+            if not user_id or not entitlement_id:
+                return reply(400, {'error': 'Missing event attributes'})
+
+            # Map entitlement to SubscriptionTier index
+            # 0 = free, 1 = plus, 2 = pro
+            tier_index = 0
+            is_pro = 0
+            
+            if event_type in ['INITIAL_PURCHASE', 'RENEWAL', 'NON_RENEWING_PURCHASE']:
+                if entitlement_id == 'pro':
+                    tier_index = 2
+                    is_pro = 1
+                elif entitlement_id == 'plus':
+                    tier_index = 1
+                    is_pro = 0
+            elif event_type in ['CANCELLATION', 'EXPIRATION', 'BILLING_ISSUE']:
+                # Downgrade user back to free tier
+                tier_index = 0
+                is_pro = 0
+
+            # Write new subscription tier directly to DynamoDB profile
+            try:
+                table.update_item(
+                    Key={'user_id': user_id},
+                    UpdateExpression="SET is_pro = :is_pro, tier = :tier, updated_at = :updated",
+                    ExpressionAttributeValues={
+                        ':is_pro': Decimal(str(is_pro)),
+                        ':tier': Decimal(str(tier_index)),
+                        ':updated': Decimal(str(int(time.time())))
+                    }
+                )
+                print(f"Successfully updated User={user_id} tier to {tier_index} (is_pro={is_pro}) via S2S Webhook.")
+                        
+                return reply(200, {'status': 'webhook_processed', 'tier': tier_index})
+            except Exception as db_err:
+                print(f"DynamoDB Webhook Update failed: {db_err}")
+                return reply(500, {'error': 'Database transaction failed'})
+
+        # Route not found
+        return reply(404, {'error': f'Route not found: {http_method} {path}'})
+
+    except Exception as e:
+        print(f"Error handling request: {e}")
+        return reply(500, {'error': 'Internal server error', 'details': str(e)})

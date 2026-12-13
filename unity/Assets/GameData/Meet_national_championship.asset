@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 0}
+  m_Name: Meet_national_championship
+  m_EditorClassIdentifier: Assembly-CSharp::MeetData
+  meetId: national_championship
+  displayName: National Championship
+  tier: national
+  eventName: 110m Hurdles
+  hasHeats: 1
+  hasSemifinals: 1
+  hasFinal: 1
+  entryPrestigeRequired: 8
+  entryFansRequired: 280
+  baseCoinReward: 60
+  baseFanReward: 42
+  basePrestigeReward: 3

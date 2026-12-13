@@ -1,0 +1,249 @@
+import 'dart:async';
+import '../crash_reporting_service.dart';
+import 'dart:convert';
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../models/split_data.dart';
+import '../../models/training_session.dart';
+
+/// Immutable crash-recovery snapshot of an active GPS recording session.
+@immutable
+class RecordingCheckpoint {
+  const RecordingCheckpoint({
+    required this.activityType,
+    required this.startedAt,
+    required this.savedAt,
+    required this.activeElapsedSeconds,
+    required this.distanceKm,
+    required this.elevationGain,
+    required this.elevationLoss,
+    this.minElevation,
+    this.maxElevation,
+    this.maxSpeedKmh = 0.0,
+    this.maxPowerWatts = 0.0,
+    this.nextAutoSplitKm = 1.0,
+    this.manualLapCount = 0,
+    this.lastSplitElapsedSeconds = 0,
+    this.lastSplitDistance = 0.0,
+    this.lastSplitElevation = 0.0,
+    this.route = const <LatLng>[],
+    this.splits = const <Split>[],
+  });
+
+  static const int maxPersistedRoutePoints = 4000;
+  static const Duration freshWindow = Duration(hours: 24);
+
+  final ActivityType activityType;
+  final DateTime startedAt;
+  final DateTime savedAt;
+  final int activeElapsedSeconds;
+  final double distanceKm;
+  final double elevationGain;
+  final double elevationLoss;
+  final double? minElevation;
+  final double? maxElevation;
+  final double maxSpeedKmh;
+  final double maxPowerWatts;
+  final double nextAutoSplitKm;
+  final int manualLapCount;
+  final int lastSplitElapsedSeconds;
+  final double lastSplitDistance;
+  final double lastSplitElevation;
+  final List<LatLng> route;
+  final List<Split> splits;
+
+  bool isFreshAt(DateTime now) {
+    final age = now.difference(savedAt);
+    return age < freshWindow && !age.isNegative;
+  }
+
+  bool get isFresh => DateTime.now().difference(savedAt) < freshWindow;
+
+  Map<String, dynamic> toJson() {
+    final compactRoute = _downsampleRoute(route, maxPersistedRoutePoints);
+    return <String, dynamic>{
+      'v': 1,
+      'activityType': activityType.storageKey,
+      'startedAt': startedAt.toIso8601String(),
+      'savedAt': savedAt.toIso8601String(),
+      'activeElapsedSeconds': activeElapsedSeconds,
+      'distanceKm': distanceKm,
+      'elevationGain': elevationGain,
+      'elevationLoss': elevationLoss,
+      'minElevation': minElevation,
+      'maxElevation': maxElevation,
+      'maxSpeedKmh': maxSpeedKmh,
+      'maxPowerWatts': maxPowerWatts,
+      'nextAutoSplitKm': nextAutoSplitKm,
+      'manualLapCount': manualLapCount,
+      'lastSplitElapsedSeconds': lastSplitElapsedSeconds,
+      'lastSplitDistance': lastSplitDistance,
+      'lastSplitElevation': lastSplitElevation,
+      'route': compactRoute
+          .map((p) => <double>[p.latitude, p.longitude])
+          .toList(growable: false),
+      'splits': splits.map((s) => s.toJson()).toList(growable: false),
+    };
+  }
+
+  static RecordingCheckpoint? tryFromJson(Map<String, dynamic> json) {
+    try {
+      final startedAtRaw = json['startedAt'] as String?;
+      final savedAtRaw = json['savedAt'] as String?;
+      if (startedAtRaw == null || savedAtRaw == null) return null;
+
+      final startedAt = DateTime.tryParse(startedAtRaw);
+      final savedAt = DateTime.tryParse(savedAtRaw);
+      if (startedAt == null || savedAt == null) return null;
+
+      final rawRoute = json['route'] as List<dynamic>? ?? const <dynamic>[];
+      final parsedRoute = <LatLng>[];
+      for (final point in rawRoute) {
+        if (point is List && point.length >= 2) {
+          final lat = (point[0] as num?)?.toDouble();
+          final lon = (point[1] as num?)?.toDouble();
+          if (lat != null && lon != null) {
+            parsedRoute.add(LatLng(latitude: lat, longitude: lon));
+          }
+        } else if (point is Map) {
+          final lat = (point['latitude'] as num?)?.toDouble();
+          final lon = (point['longitude'] as num?)?.toDouble();
+          if (lat != null && lon != null) {
+            parsedRoute.add(LatLng(latitude: lat, longitude: lon));
+          }
+        }
+      }
+
+      final rawSplits = json['splits'] as List<dynamic>? ?? const <dynamic>[];
+      final parsedSplits = <Split>[];
+      for (final item in rawSplits) {
+        if (item is Map<String, dynamic>) {
+          parsedSplits.add(Split.fromJson(item));
+        } else if (item is Map) {
+          parsedSplits.add(Split.fromJson(Map<String, dynamic>.from(item)));
+        }
+      }
+
+      return RecordingCheckpoint(
+        activityType: ActivityTypeX.fromString(json['activityType'] as String?),
+        startedAt: startedAt,
+        savedAt: savedAt,
+        activeElapsedSeconds:
+            (json['activeElapsedSeconds'] as num?)?.toInt() ?? 0,
+        distanceKm: (json['distanceKm'] as num?)?.toDouble() ?? 0.0,
+        elevationGain: (json['elevationGain'] as num?)?.toDouble() ?? 0.0,
+        elevationLoss: (json['elevationLoss'] as num?)?.toDouble() ?? 0.0,
+        minElevation: (json['minElevation'] as num?)?.toDouble(),
+        maxElevation: (json['maxElevation'] as num?)?.toDouble(),
+        maxSpeedKmh: (json['maxSpeedKmh'] as num?)?.toDouble() ?? 0.0,
+        maxPowerWatts: (json['maxPowerWatts'] as num?)?.toDouble() ?? 0.0,
+        nextAutoSplitKm: (json['nextAutoSplitKm'] as num?)?.toDouble() ?? 1.0,
+        manualLapCount: (json['manualLapCount'] as num?)?.toInt() ?? 0,
+        lastSplitElapsedSeconds:
+            (json['lastSplitElapsedSeconds'] as num?)?.toInt() ?? 0,
+        lastSplitDistance:
+            (json['lastSplitDistance'] as num?)?.toDouble() ?? 0.0,
+        lastSplitElevation:
+            (json['lastSplitElevation'] as num?)?.toDouble() ?? 0.0,
+        route: List<LatLng>.unmodifiable(parsedRoute),
+        splits: List<Split>.unmodifiable(parsedSplits),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static List<LatLng> _downsampleRoute(List<LatLng> points, int maxPoints) {
+    if (points.length <= maxPoints) return points;
+    final result = <LatLng>[];
+    final step = (points.length - 1) / (maxPoints - 1);
+    for (var i = 0; i < maxPoints - 1; i++) {
+      final index = (i * step).round().clamp(0, points.length - 1);
+      result.add(points[index]);
+    }
+    result.add(points.last);
+    return result;
+  }
+}
+
+/// Persists in-progress recording state into [SharedPreferences] so active
+/// workouts survive unexpected termination or iOS background suspension.
+class RecordingCheckpointStore {
+  const RecordingCheckpointStore();
+
+  static const String storageKey = 'active_recording_checkpoint_v1';
+
+  Future<void> save(RecordingCheckpoint checkpoint) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(storageKey, jsonEncode(checkpoint.toJson()));
+    } catch (e) {
+      debugPrint('[RecordingCheckpointStore] save failed: $e');
+    }
+  }
+
+  Future<RecordingCheckpoint?> load({DateTime? now}) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(storageKey);
+      if (raw == null || raw.isEmpty) return null;
+
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map) {
+        await prefs.remove(storageKey);
+        return null;
+      }
+
+      final checkpoint = RecordingCheckpoint.tryFromJson(
+        Map<String, dynamic>.from(decoded),
+      );
+      if (checkpoint == null ||
+          !checkpoint.isFreshAt(now ?? DateTime.now()) ||
+          (checkpoint.distanceKm <= 0 &&
+              checkpoint.activeElapsedSeconds < 5 &&
+              checkpoint.route.isEmpty)) {
+        await prefs.remove(storageKey);
+        return null;
+      }
+
+      final sanityDist = math.max(0.0, checkpoint.distanceKm);
+      if (sanityDist != checkpoint.distanceKm) {
+        await prefs.remove(storageKey);
+        return null;
+      }
+      return checkpoint;
+    } catch (_) {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove(storageKey);
+      } catch (e, st) {
+        unawaited(
+          CrashReportingService.instance.recordError(
+            e,
+            st,
+            reason: 'recording_checkpoint_store_error',
+          ),
+        );
+      }
+      return null;
+    }
+  }
+
+  Future<void> clear() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(storageKey);
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'recording_checkpoint_store_error',
+        ),
+      );
+    }
+  }
+}

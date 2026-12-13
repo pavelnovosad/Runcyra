@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="glow_steeplechase_3000m" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FB923C" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#EA580C" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="grad_steeplechase_3000m" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FB923C" />
+      <stop offset="100%" stop-color="#EA580C" />
+    </linearGradient>
+  </defs>
+
+  <!-- Obsidian Tile Surface -->
+  <rect width="60" height="60" x="2" y="2" rx="14" fill="#070B19" stroke="rgba(255, 255, 255, 0.08)" stroke-width="1" />
+  <!-- Category Ambient Glow -->
+  <circle cx="32" cy="32" r="24" fill="url(#glow_steeplechase_3000m)" />
+
+  <!-- Center Artwork -->
+  <g stroke-linecap="round" stroke-linejoin="round">
+    
+    <!-- Solid Timber Barrier -->
+    <rect x="22" y="24" width="26" height="6" rx="1.5" fill="url(#grad_steeplechase_3000m)" stroke="#9A3412" stroke-width="1" />
+    <!-- Heavy Support Posts -->
+    <line x1="26" y1="30" x2="26" y2="46" stroke="#78350F" stroke-width="2.5" />
+    <line x1="44" y1="30" x2="44" y2="46" stroke="#78350F" stroke-width="2.5" />
+    <!-- Water Jump Pit surface -->
+    <path d="M 32 46 Q 38 43 44 46 T 56 46" fill="none" stroke="#39E9FF" stroke-width="2.2" />
+    <!-- Splash droplets -->
+    <circle cx="46" cy="40" r="1.5" fill="#39E9FF" />
+    <circle cx="50" cy="42" r="1.2" fill="#39E9FF" />
+    <!-- Steeplechaser foot planting on top beam -->
+    <circle cx="28" cy="11" r="3" fill="#F8FAFC" />
+    <path d="M 28 14 L 30 21" stroke="#F8FAFC" stroke-width="2.2" />
+    <!-- Stepping leg on barrier -->
+    <path d="M 30 21 L 33 24 L 32 24" stroke="#F8FAFC" stroke-width="2.2" fill="none" />
+    <!-- Pushing off forward leg into water -->
+    <path d="M 30 21 L 38 22 L 44 32" stroke="#39E9FF" stroke-width="2.2" fill="none" />
+
+  </g>
+
+  <!-- Telemetry Badge / Accent Dot -->
+  <circle cx="52" cy="12" r="2.5" fill="#FB923C" />
+</svg>

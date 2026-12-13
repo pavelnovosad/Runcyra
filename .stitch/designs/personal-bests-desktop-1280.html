@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RunCyra Personal Bests — 1280px Clean Apple HIG</title>
+  <style>
+    :root { --bg:#F2F2F7; --card:#FFFFFF; --ink:#1C1C1E; --muted:#48484A; --border:rgba(0,0,0,0.06); --blue:#0056CC; --orange:#FF5E3A; --amber:#92400E; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Outfit",sans-serif; background:var(--bg); color:var(--ink); }
+    .shell { max-width:1280px; margin:0 auto; padding:24px 28px 40px; display:grid; grid-template-columns:232px 1fr; gap:24px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:18px; padding:18px 20px; box-shadow:0 4px 12px rgba(0,0,0,0.04); }
+    .nav-item { padding:10px 12px; border-radius:12px; font-size:14px; font-weight:600; color:var(--muted); }
+    .nav-item.active { background:rgba(0,86,204,0.1); color:var(--blue); }
+    .grid { display:grid; grid-template-columns:repeat(12,1fr); gap:16px; }
+    .span-12 { grid-column:span 12; }
+    .span-4 { grid-column:span 4; }
+    .span-8 { grid-column:span 8; }
+    .kicker { font-size:11px; font-weight:700; letter-spacing:0.06em; color:var(--muted); text-transform:uppercase; }
+    .kpi { font-size:32px; font-weight:800; font-variant-numeric:tabular-nums; margin-top:6px; letter-spacing:-0.02em; }
+    .sub { color:var(--muted); font-size:13px; margin-top:4px; }
+    .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .chip { border:1px solid var(--border); background:#F9F9FB; color:var(--ink); border-radius:999px; padding:7px 14px; font-size:13px; font-weight:600; cursor:pointer; }
+    .chip.selected { background:var(--blue); color:#FFFFFF; border-color:var(--blue); }
+    .scrubber { width:100%; margin-top:14px; accent-color:var(--orange); }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="card" aria-label="Primary navigation">
+      <strong style="display:block;font-size:18px;padding:4px 10px 16px;">RunCyra</strong>
+      <div class="nav-item">Dnes</div>
+      <div class="nav-item">Trénink</div>
+      <div class="nav-item active">Osobní rekordy</div>
+      <div class="nav-item">Nastavení</div>
+    </aside>
+    <main class="grid">
+      <section class="card span-12">
+        <div class="kicker">Osobní rekordy & Kalkulátor tempa</div>
+        <h1 style="font-size:26px;margin-top:4px;">Výkonnostní milníky</h1>
+        <div class="chips" role="tablist" aria-label="Filtr vzdálenosti">
+          <button class="chip selected" type="button">Vše</button>
+          <button class="chip" type="button">5 km</button>
+          <button class="chip" type="button">10 km</button>
+          <button class="chip" type="button">Půlmaraton</button>
+          <button class="chip" type="button">Maraton</button>
+        </div>
+      </section>
+      <article class="card span-4"><div class="kicker">5 km PB</div><div class="kpi">18:42</div><div class="sub">Tempo 3:44 /km • Praha Run</div></article>
+      <article class="card span-4"><div class="kicker">10 km PB</div><div class="kpi">38:54</div><div class="sub">Tempo 3:53 /km • Birell Grand Prix</div></article>
+      <article class="card span-4"><div class="kicker">Půlmaraton PB</div><div class="kpi">1:26:10</div><div class="sub">Tempo 4:05 /km • RunCzech</div></article>
+      <section class="card span-8">
+        <div class="kicker">Interaktivní kalkulátor cílového tempa</div>
+        <h2 style="font-size:18px;margin-top:6px;">Cílový čas půlmaratonu: 1:25:00 (4:02 /km)</h2>
+        <input class="scrubber" type="range" min="70" max="150" value="85" aria-label="Cílový čas půlmaratonu v minutách" />
+        <p class="sub">Posunutím ovladače se přepočítají mezičasy na 5 km, 10 km, 15 km i odhadovaný VDOT.</p>
+      </section>
+      <aside class="card span-4">
+        <div class="kicker">Síň slávy</div>
+        <div class="kpi" style="color:var(--amber);">VDOT 54.2</div>
+        <div class="sub">3 nové rekordy v aktuální sezóně</div>
+      </aside>
+    </main>
+  </div>
+</body>
+</html>

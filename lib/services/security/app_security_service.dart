@@ -1,0 +1,894 @@
+import 'dart:async';
+import 'dart:developer' as developer;
+import 'dart:io';
+import 'dart:math' as math;
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:local_auth/local_auth.dart';
+import 'package:athletics_app/services/crash_reporting_service.dart';
+import 'package:athletics_app/services/security/memory_scrubber_service.dart';
+import 'runtime_anti_cheat_service.dart';
+
+/// Central security guard for the app.
+///
+/// Covers:
+///  - Jailbreak / root detection (multi-indicator heuristics: paths, SELinux, process, read-only mount)
+///  - Emulator detection (Android build props, QEMU drivers, iOS simulator)
+///  - Active debugger detection in release mode (TracerPid, VM service, debugger flags)
+///  - Fail-closed biometric authentication
+///  - Session inactivity timeout
+///  - HMAC key validation
+///  - Secure storage bootstrap check
+///  - Background privacy snapshot guard & memory scrubber integration
+class AppSecurityService {
+  AppSecurityService._();
+  static final AppSecurityService instance = AppSecurityService._();
+
+  AppPrivacyGuardService get privacyGuard => AppPrivacyGuardService.instance;
+
+  static const _secureStorage = FlutterSecureStorage(
+    aOptions: AndroidOptions(encryptedSharedPreferences: true),
+    iOptions: IOSOptions(
+      accessibility: KeychainAccessibility.first_unlock_this_device,
+    ),
+  );
+
+  static const Duration sessionTimeout = Duration(minutes: 30);
+  static const String _lastActivityKey = 'security_last_activity';
+  static final RegExp _tracerPidRe = RegExp(r'TracerPid:\s*(\d+)');
+
+  DateTime? _lastActivity;
+
+  // ─── Jailbreak / root / anti-tamper heuristics ─────────────────────────────
+
+  /// Returns true when the device shows signs of jailbreak (iOS), root (Android),
+  /// emulator execution (in release mode), or active debugger attachment (in release mode).
+  Future<bool> isDeviceCompromised({
+    bool enforceEmulatorInDebug = false,
+    bool enforceDebuggerInDebug = false,
+    bool allowOfflineTesting = false,
+  }) async {
+    if (kIsWeb || kDebugMode) return false;
+    if (allowOfflineTesting &&
+        (Platform.isMacOS || Platform.isLinux || Platform.isWindows)) {
+      return false;
+    }
+    try {
+      if (Platform.isIOS && await isJailbroken()) return true;
+      if (Platform.isAndroid && await isRooted()) return true;
+
+      // Emulator detection (enforced in release mode or when explicitly enabled)
+      final shouldCheckEmulator =
+          !allowOfflineTesting && (enforceEmulatorInDebug || !kDebugMode);
+      if (shouldCheckEmulator && await isEmulator()) return true;
+
+      // Active debugger detection (enforced in release mode or when explicitly enabled)
+      final shouldCheckDebugger =
+          !allowOfflineTesting && (enforceDebuggerInDebug || kReleaseMode);
+      if (shouldCheckDebugger && await isDebuggerAttached()) return true;
+
+      // Dynamic instrumentation (Frida, Substrate, Xposed)
+      if (!allowOfflineTesting && await isDynamicInstrumentationDetected()) {
+        return true;
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('[Security] Error checking device compromised status: $e');
+      }
+      if (kReleaseMode) return true;
+    }
+    return false;
+  }
+
+  /// Evaluates multi-indicator heuristics for iOS jailbreak detection.
+  Future<bool> isJailbroken() async {
+    if (kIsWeb) return false;
+    try {
+      // 1. Common rootful and modern rootless (/var/jb) jailbreak paths & tools
+      final suspiciousPaths = [
+        '/Applications/Cydia.app',
+        '/Applications/Sileo.app',
+        '/Applications/Zebra.app',
+        '/Library/MobileSubstrate/MobileSubstrate.dylib',
+        '/Library/MobileSubstrate/DynamicLibraries',
+        '/bin/bash',
+        '/bin/sh',
+        '/usr/sbin/sshd',
+        '/etc/apt',
+        '/private/var/lib/apt/',
+        '/usr/bin/ssh',
+        '/private/var/stash',
+        '/var/jb',
+        '/var/jb/Applications',
+        '/var/jb/usr/bin',
+        '/var/jb/bin/sh',
+        '/var/jb/Library/MobileSubstrate',
+        '/private/var/jb',
+        '/var/binpack',
+        '/var/checkra1n.dmg',
+      ];
+
+      for (final path in suspiciousPaths) {
+        if (await File(path).exists() || await Directory(path).exists()) {
+          return true;
+        }
+      }
+
+      // 2. Sandbox escape / write test outside designated sandbox directory
+      final probePaths = [
+        '/private/.runcyra_jb_probe',
+        '/var/jb/.runcyra_jb_probe',
+        '/var/mobile/Library/.runcyra_jb_probe',
+      ];
+      for (final probe in probePaths) {
+        try {
+          final file = File(probe);
+          await file.writeAsString(
+            'probe_${DateTime.now().millisecondsSinceEpoch}',
+          );
+          await file.delete();
+          return true; // Succeeded writing outside app sandbox — device is jailbroken
+        } catch (_) {
+          // Blocked by sandbox as expected on stock device
+        }
+      }
+    } on FileSystemException catch (e) {
+      if (kDebugMode) {
+        debugPrint('[Security] Jailbreak probe skipped: $e');
+      }
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'app_security_jailbreak_check_error',
+        ),
+      );
+    }
+
+    return false;
+  }
+
+  /// Evaluates multi-indicator heuristics for Android root detection.
+  Future<bool> isRooted() async {
+    if (kIsWeb) return false;
+    try {
+      // 1. Standard binaries, busybox paths, and modern root environments (Magisk, KernelSU, APatch)
+      final suspiciousPaths = [
+        '/system/app/Superuser.apk',
+        '/sbin/su',
+        '/system/bin/su',
+        '/system/xbin/su',
+        '/data/local/xbin/su',
+        '/data/local/bin/su',
+        '/system/sd/xbin/su',
+        '/system/bin/failsafe/su',
+        '/data/local/su',
+        '/su/bin/su',
+        '/data/adb/magisk',
+        '/data/adb/ksu',
+        '/data/adb/ap',
+        '/data/adb/modules',
+        '/sbin/.magisk',
+        '/system/addon.d',
+        '/system/xbin/busybox',
+        '/system/bin/busybox',
+        '/init.magisk.rc',
+      ];
+
+      for (final path in suspiciousPaths) {
+        if (await File(path).exists() || await Directory(path).exists()) {
+          return true;
+        }
+      }
+
+      // 2. SELinux enforcement status check
+      try {
+        final selinuxFile = File('/sys/fs/selinux/enforce');
+        if (await selinuxFile.exists()) {
+          final status = (await selinuxFile.readAsString()).trim();
+          if (status == '0') {
+            // SELinux is set to Permissive (0) — indicator of custom kernel or root
+            return true;
+          }
+        }
+      } on FileSystemException catch (e) {
+        if (kDebugMode) {
+          debugPrint('[Security] SELinux check unavailable: $e');
+        }
+      } catch (e, st) {
+        unawaited(
+          CrashReportingService.instance.recordError(
+            e,
+            st,
+            reason: 'app_security_selinux_check_error',
+          ),
+        );
+      }
+
+      // 3. Command execution check: which su / su -c id
+      try {
+        final whichResult = await Process.run('which', ['su']);
+        if (whichResult.exitCode == 0 &&
+            whichResult.stdout.toString().trim().isNotEmpty) {
+          return true;
+        }
+      } on ProcessException catch (e) {
+        if (kDebugMode) {
+          debugPrint('[Security] which su check unavailable: $e');
+        }
+      } catch (e, st) {
+        unawaited(
+          CrashReportingService.instance.recordError(
+            e,
+            st,
+            reason: 'app_security_which_su_error',
+          ),
+        );
+      }
+
+      // 4. Read-only /system filesystem mount test
+      // On non-rooted devices, /system is mounted read-only and write throws FileSystemException.
+      const roProbePaths = [
+        '/system/.runcyra_ro_probe',
+        '/system/bin/.runcyra_ro_probe',
+      ];
+      for (final probe in roProbePaths) {
+        try {
+          final file = File(probe);
+          await file.writeAsString(
+            'probe_${DateTime.now().millisecondsSinceEpoch}',
+          );
+          await file.delete();
+          return true; // System partition is writable — root mount manipulation detected
+        } catch (_) {
+          // Expected: read-only partition rejects write
+        }
+      }
+
+      // 5. Test-keys indicator in build properties
+      try {
+        final buildProp = File('/system/build.prop');
+        if (await buildProp.exists()) {
+          final content = await buildProp.readAsString();
+          if (content.contains('ro.build.tags=test-keys')) {
+            return true;
+          }
+        }
+      } on FileSystemException catch (e) {
+        if (kDebugMode) {
+          debugPrint('[Security] build.prop check unavailable: $e');
+        }
+      }
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'app_security_root_check_error',
+        ),
+      );
+    }
+
+    return false;
+  }
+
+  // ─── Emulator & Simulator Detection ───────────────────────────────────────
+
+  /// Evaluates emulator and simulator indicators.
+  /// Supports injected [testProperties] and [testEnvironment] for automated testing.
+  Future<bool> isEmulator({
+    Map<String, String>? testProperties,
+    Map<String, String>? testEnvironment,
+  }) async {
+    if (kIsWeb) return false;
+
+    // 1. iOS Simulator indicators
+    final env = testEnvironment ?? Platform.environment;
+    if (Platform.isIOS || testEnvironment != null) {
+      if (env.containsKey('SIMULATOR_DEVICE_NAME') ||
+          env.containsKey('SIMULATOR_ROOT') ||
+          env.containsKey('SIMULATOR_HOST_HOME')) {
+        return true;
+      }
+    }
+
+    // 2. Android Emulator indicators
+    if (Platform.isAndroid || testProperties != null) {
+      // Check known QEMU / emulator pipe and driver files
+      if (testProperties == null) {
+        final qemuFiles = [
+          '/dev/qemu_pipe',
+          '/dev/socket/qemud',
+          '/system/lib/libc_malloc_debug_qemu.so',
+          '/sys/qemu_trace',
+        ];
+        for (final path in qemuFiles) {
+          try {
+            if (await File(path).exists()) return true;
+          } on FileSystemException catch (e) {
+            if (kDebugMode) {
+              debugPrint('[Security] QEMU probe failed for $path: $e');
+            }
+          }
+        }
+      }
+
+      // Check build properties (via injected test properties or reading /system/build.prop)
+      Map<String, String> props = testProperties ?? {};
+      if (props.isEmpty) {
+        props = await _readBuildProperties();
+      }
+
+      if (_matchesEmulatorProps(props)) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  /// Parses `/system/build.prop` into a key-value dictionary.
+  Future<Map<String, String>> _readBuildProperties() async {
+    final map = <String, String>{};
+    try {
+      final file = File('/system/build.prop');
+      if (await file.exists()) {
+        final lines = await file.readAsLines();
+        for (final line in lines) {
+          final trimmed = line.trim();
+          if (trimmed.isEmpty || trimmed.startsWith('#')) continue;
+          final split = trimmed.split('=');
+          if (split.length >= 2) {
+            map[split[0].trim()] = split.sublist(1).join('=').trim();
+          }
+        }
+      }
+    } on FileSystemException catch (e) {
+      if (kDebugMode) {
+        debugPrint('[Security] Unable to read build.prop: $e');
+      }
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'app_security_build_props_read_error',
+        ),
+      );
+    }
+    return map;
+  }
+
+  /// Checks whether Android build properties match known emulator profiles.
+  bool _matchesEmulatorProps(Map<String, String> props) {
+    final fingerprint = (props['ro.build.fingerprint'] ?? '').toLowerCase();
+    final hardware = (props['ro.hardware'] ?? '').toLowerCase();
+    final model = (props['ro.product.model'] ?? '').toLowerCase();
+    final manufacturer = (props['ro.product.manufacturer'] ?? '').toLowerCase();
+    final brand = (props['ro.product.brand'] ?? '').toLowerCase();
+    final qemu = props['ro.kernel.qemu'] ?? '';
+
+    if (qemu == '1') return true;
+
+    if (fingerprint.startsWith('generic') ||
+        fingerprint.startsWith('unknown') ||
+        fingerprint.contains('vbox86p') ||
+        fingerprint.contains('test-keys')) {
+      return true;
+    }
+
+    if (hardware.contains('goldfish') ||
+        hardware.contains('ranchu') ||
+        hardware.contains('vbox86')) {
+      return true;
+    }
+
+    if (model.contains('google_sdk') ||
+        model.contains('emulator') ||
+        model.contains('android sdk built for x86') ||
+        model.contains('sdk_gphone')) {
+      return true;
+    }
+
+    if (manufacturer.contains('genymotion')) return true;
+    if (brand.startsWith('generic') &&
+        (props['ro.product.device'] ?? '').startsWith('generic')) {
+      return true;
+    }
+
+    return false;
+  }
+
+  // ─── Active Debugger Detection ─────────────────────────────────────────────
+
+  /// Detects whether an active debugger or tracer is attached to the process.
+  /// Enforced in release mode or when [isReleaseModeOverride] is set to true.
+  Future<bool> isDebuggerAttached({
+    bool? isReleaseModeOverride,
+    String? testTracerPidContent,
+  }) async {
+    if (kIsWeb) return false;
+    final enforce = isReleaseModeOverride ?? kReleaseMode;
+    if (!enforce) {
+      // In development/debug mode, debuggers are expected
+      return false;
+    }
+
+    try {
+      // 1. Linux/Android TracerPid inspection (/proc/self/status)
+      String? statusContent = testTracerPidContent;
+      if (statusContent == null && (Platform.isAndroid || Platform.isLinux)) {
+        try {
+          final statusFile = File('/proc/self/status');
+          if (await statusFile.exists()) {
+            statusContent = await statusFile.readAsString();
+          }
+        } on FileSystemException catch (e) {
+          if (kDebugMode) {
+            debugPrint('[Security] /proc/self/status read failed: $e');
+          }
+        }
+      }
+
+      if (statusContent != null) {
+        final match = _tracerPidRe.firstMatch(statusContent);
+        if (match != null) {
+          final pid = int.tryParse(match.group(1) ?? '0') ?? 0;
+          if (pid > 0) {
+            return true; // Process is actively being traced by ptrace/lldb/gdb
+          }
+        }
+      }
+
+      // 2. VM service / Dart observatory attachment check
+      final vmInfo = await developer.Service.getInfo();
+      if (vmInfo.serverUri != null) {
+        return true;
+      }
+
+      // 3. Executable arguments check for debug flags
+      for (final arg in Platform.executableArguments) {
+        if (arg.contains('--observe') ||
+            arg.contains('--enable-vm-service') ||
+            arg.contains('--pause-isolates-on-start')) {
+          return true;
+        }
+      }
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'app_security_debugger_check_error',
+        ),
+      );
+    }
+
+    return false;
+  }
+
+  // ─── Dynamic Instrumentation (Frida / Substrate / Xposed) Detection ───────
+
+  /// Detects presence of dynamic instrumentation frameworks (Frida, Substrate, Xposed)
+  /// through memory map analysis, suspicious daemon paths, and default Frida ports.
+  Future<bool> isDynamicInstrumentationDetected({
+    List<String>? testMapsLines,
+    String? testFridaServerPath,
+    bool? testPortOpen,
+  }) async {
+    if (kIsWeb) return false;
+
+    try {
+      // 1. Process memory maps inspection (/proc/self/maps)
+      List<String>? mapsLines = testMapsLines;
+      if (mapsLines == null && (Platform.isAndroid || Platform.isLinux)) {
+        try {
+          final mapsFile = File('/proc/self/maps');
+          if (mapsFile.existsSync()) {
+            mapsLines = mapsFile.readAsLinesSync();
+          }
+        } on FileSystemException catch (e) {
+          if (kDebugMode) {
+            debugPrint('[Security] /proc/self/maps read failed: $e');
+          }
+        }
+      }
+
+      if (mapsLines != null) {
+        final suspiciousModules = [
+          'frida-agent',
+          'frida-gadget',
+          'libsubstrate',
+          'libxposed',
+          'edxposed',
+          'lsposed',
+        ];
+        for (final line in mapsLines) {
+          final lower = line.toLowerCase();
+          for (final mod in suspiciousModules) {
+            if (lower.contains(mod)) {
+              return true; // Memory map contains injected instrumentation library
+            }
+          }
+        }
+      }
+
+      // 2. Common Frida daemon server binary locations
+      if (testFridaServerPath != null) {
+        return true;
+      }
+      if (Platform.isAndroid) {
+        final fridaPaths = [
+          '/data/local/tmp/frida-server',
+          '/data/local/tmp/re.frida.server',
+          '/data/local/tmp/frida-x86',
+          '/data/local/tmp/frida-arm64',
+        ];
+        for (final p in fridaPaths) {
+          try {
+            if (File(p).existsSync()) return true;
+          } on FileSystemException catch (e) {
+            if (kDebugMode) {
+              debugPrint('[Security] Frida path probe skipped for $p: $e');
+            }
+          }
+        }
+      }
+
+      // 3. Port check (Default Frida server runs on TCP 27042)
+      if (testPortOpen == true) return true;
+      if (Platform.isAndroid && testPortOpen == null) {
+        try {
+          final socket = await Socket.connect(
+            '127.0.0.1',
+            27042,
+            timeout: const Duration(milliseconds: 150),
+          );
+          socket.destroy();
+          return true; // Frida default server port is actively responding
+        } on SocketException catch (e) {
+          if (kDebugMode) {
+            debugPrint('[Security] Frida port probe unreachable: $e');
+          }
+        }
+      }
+
+      // 4. Hooking environment variable & library injection check
+      if (RuntimeAntiCheatService.instance.checkHookingEnvironment() != null) {
+        return true;
+      }
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'app_security_instrumentation_check_error',
+        ),
+      );
+    }
+
+    return false;
+  }
+
+  /// Official iOS & Android package identifiers for this application.
+  static const Set<String> officialPackageIds = {
+    'com.athletics.athleticsApp',
+    'com.athletics.athletics_app',
+  };
+
+  /// Verifies package identity consistency against expected official package identifiers.
+  bool isPackageTampered({
+    String? expectedPackageId,
+    String? currentPackageId,
+  }) {
+    if (currentPackageId == null) return false;
+    if (expectedPackageId != null) {
+      return currentPackageId != expectedPackageId;
+    }
+    return !officialPackageIds.contains(currentPackageId);
+  }
+
+  // ─── Session inactivity timeout ────────────────────────────────────────────
+
+  DateTime? _lastStorageActivityWrite;
+
+  /// Call on every significant user interaction to reset the inactivity clock.
+  Future<void> recordActivity() async {
+    _lastActivity = DateTime.now();
+    try {
+      await _secureStorage.write(
+        key: _lastActivityKey,
+        value: _lastActivity!.toIso8601String(),
+      );
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'app_security_record_activity_failed',
+        ),
+      );
+    }
+  }
+
+  /// Throttled activity recording intended for user touch/tap event streams.
+  /// Updates memory timestamp immediately, but only writes to persistent storage
+  /// once every 60 seconds to conserve I/O cycles and battery.
+  void recordActivityThrottled() {
+    final now = DateTime.now();
+    _lastActivity = now;
+    if (_lastStorageActivityWrite == null ||
+        now.difference(_lastStorageActivityWrite!) >
+            const Duration(seconds: 60)) {
+      _lastStorageActivityWrite = now;
+      unawaited(
+        _secureStorage
+            .write(key: _lastActivityKey, value: now.toIso8601String())
+            .catchError((_) {}),
+      );
+    }
+  }
+
+  /// Detects whether a touch event is obscured by an overlay window (tapjacking defense).
+  bool isTouchObscured(PointerDownEvent event) {
+    return event.obscured;
+  }
+
+  /// Returns true when the session has exceeded [sessionTimeout] since the last
+  /// recorded activity. Call this when the app resumes from background.
+  Future<bool> isSessionExpired() async {
+    if (_lastActivity != null) {
+      return DateTime.now().difference(_lastActivity!) > sessionTimeout;
+    }
+    try {
+      final raw = await _secureStorage.read(key: _lastActivityKey);
+      if (raw == null) return false;
+      final last = DateTime.tryParse(raw);
+      if (last == null) return false;
+      return DateTime.now().difference(last) > sessionTimeout;
+    } catch (_) {
+      if (kReleaseMode) return true;
+      return false;
+    }
+  }
+
+  /// Clears the stored activity timestamp (call on sign-out).
+  Future<void> clearSession() async {
+    _lastActivity = null;
+    _lastStorageActivityWrite = null;
+    try {
+      await _secureStorage.delete(key: _lastActivityKey);
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'app_security_clear_session_failed',
+        ),
+      );
+    }
+  }
+
+  // ─── HMAC key validation ───────────────────────────────────────────────────
+
+  /// Validates that the HMAC key has been injected at build time.
+  /// Logs a warning in debug mode; in release, an empty key silently disables
+  /// request signing (requests still go through, just without the HMAC header).
+  static void validateHmacKey(String key) {
+    if (key.isEmpty || key == 'REDACTED_HMAC_KEY') {
+      if (kDebugMode) {
+        debugPrint(
+          '[Security] WARNING: HMAC_SECRET_KEY is using a placeholder or empty. '
+          'Build with --dart-define=HMAC_SECRET_KEY=<secret> for secure production signature verification.',
+        );
+      }
+    }
+  }
+
+  // ─── Biometric authentication (Fail-Closed & Brute-Force Protected) ─────────
+
+  static final LocalAuthentication _localAuth = LocalAuthentication();
+
+  static const String _kFailedAuthAttemptsKey =
+      '__security_failed_auth_attempts__';
+  static const String _kLockoutUntilMsKey = '__security_lockout_until_ms__';
+
+  int _failedAuthAttempts = 0;
+  DateTime? _lockoutUntil;
+  bool _lockoutLoaded = false;
+
+  int get failedAuthAttempts => _failedAuthAttempts;
+  bool get isLockedOut =>
+      _lockoutUntil != null && DateTime.now().isBefore(_lockoutUntil!);
+  Duration get remainingLockoutDuration =>
+      isLockedOut ? _lockoutUntil!.difference(DateTime.now()) : Duration.zero;
+
+  Future<void> _loadLockoutState() async {
+    if (_lockoutLoaded) return;
+    _lockoutLoaded = true;
+    try {
+      final attemptsRaw = await _secureStorage.read(
+        key: _kFailedAuthAttemptsKey,
+      );
+      final untilRaw = await _secureStorage.read(key: _kLockoutUntilMsKey);
+      final parsedAttempts = int.tryParse(attemptsRaw ?? '');
+      final parsedUntilMs = int.tryParse(untilRaw ?? '');
+      if (parsedAttempts != null && parsedAttempts > 0) {
+        _failedAuthAttempts = parsedAttempts;
+      }
+      if (parsedUntilMs != null) {
+        final until = DateTime.fromMillisecondsSinceEpoch(parsedUntilMs);
+        if (DateTime.now().isBefore(until)) {
+          _lockoutUntil = until;
+        } else {
+          _failedAuthAttempts = 0;
+          _lockoutUntil = null;
+          await _persistLockoutState();
+        }
+      }
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'app_security_lockout_load_failed',
+        ),
+      );
+      // Fall back to current in-memory state if secure storage is unavailable
+    }
+  }
+
+  Future<void> _persistLockoutState() async {
+    try {
+      if (_failedAuthAttempts <= 0 && _lockoutUntil == null) {
+        await _secureStorage.delete(key: _kFailedAuthAttemptsKey);
+        await _secureStorage.delete(key: _kLockoutUntilMsKey);
+      } else {
+        await _secureStorage.write(
+          key: _kFailedAuthAttemptsKey,
+          value: _failedAuthAttempts.toString(),
+        );
+        if (_lockoutUntil != null) {
+          await _secureStorage.write(
+            key: _kLockoutUntilMsKey,
+            value: _lockoutUntil!.millisecondsSinceEpoch.toString(),
+          );
+        } else {
+          await _secureStorage.delete(key: _kLockoutUntilMsKey);
+        }
+      }
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'app_security_lockout_persist_failed',
+        ),
+      );
+      // Ignore storage persistence errors cleanly in test harnesses without platform channels
+    }
+  }
+
+  @visibleForTesting
+  void resetLockoutForTesting() {
+    _failedAuthAttempts = 0;
+    _lockoutUntil = null;
+    _lockoutLoaded = false;
+    _secureStorage.delete(key: _kFailedAuthAttemptsKey).catchError((_) {});
+    _secureStorage.delete(key: _kLockoutUntilMsKey).catchError((_) {});
+  }
+
+  /// Returns true when the device supports biometric or PIN authentication.
+  Future<bool> isBiometricAvailable() async {
+    if (kIsWeb) return false;
+    try {
+      return await _localAuth.canCheckBiometrics ||
+          await _localAuth.isDeviceSupported();
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'app_security_biometric_availability_failed',
+        ),
+      );
+      return false; // Fail closed: never claim biometrics available on probe error
+    }
+  }
+
+  /// Prompts the user to authenticate using biometrics or device PIN.
+  ///
+  /// STRICT SECURITY REQUIREMENT:
+  /// Must return false if biometrics or PIN authentication is unavailable,
+  /// unenrolled, locked out due to failed attempts, or if the prompt fails/is canceled.
+  /// Never bypass or return true when biometrics are unavailable.
+  Future<bool> authenticateWithBiometrics({
+    String reason = 'Ověřte svoji identitu pro přístup k citlivým datům',
+  }) async {
+    if (kIsWeb) return false; // Fail closed on unsupported web environments
+
+    await _loadLockoutState();
+
+    // Brute-force lockout enforcement
+    if (isLockedOut) {
+      if (kDebugMode) {
+        debugPrint(
+          '[Security] Biometric authentication rejected: locked out until $_lockoutUntil '
+          '(${remainingLockoutDuration.inSeconds}s remaining)',
+        );
+      }
+      return false;
+    }
+
+    try {
+      final available = await isBiometricAvailable();
+      if (!available) {
+        // Fail-closed: Never allow access if biometrics/PIN are unavailable or unenrolled
+        return false;
+      }
+
+      final success = await _localAuth.authenticate(
+        localizedReason: reason,
+        options: const AuthenticationOptions(
+          stickyAuth: true,
+          biometricOnly: false, // Allow PIN/pattern fallback
+        ),
+      );
+
+      if (success) {
+        _failedAuthAttempts = 0;
+        _lockoutUntil = null;
+        await _persistLockoutState();
+        return true;
+      } else {
+        _failedAuthAttempts++;
+        if (_failedAuthAttempts >= 5) {
+          final backoffSeconds = math.min(
+            300,
+            30 * math.pow(2, _failedAuthAttempts - 5).toInt(),
+          );
+          _lockoutUntil = DateTime.now().add(Duration(seconds: backoffSeconds));
+          debugPrint(
+            '[Security] Rate-limiting biometric attempts: lockout for ${backoffSeconds}s '
+            'due to $_failedAuthAttempts consecutive failures.',
+          );
+        }
+        await _persistLockoutState();
+        return false;
+      }
+    } catch (e) {
+      _failedAuthAttempts++;
+      if (_failedAuthAttempts >= 5) {
+        _lockoutUntil = DateTime.now().add(const Duration(seconds: 30));
+      }
+      await _persistLockoutState();
+      if (kDebugMode) debugPrint('[Security] Biometric auth error: $e');
+      return false;
+    }
+  }
+
+  // ─── Secure storage health check ──────────────────────────────────────────
+
+  /// Verifies that the secure storage is accessible.
+  /// Returns false on first boot or after a factory reset.
+  Future<bool> isSecureStorageAvailable() async {
+    try {
+      const testKey = '__security_probe__';
+      await _secureStorage.write(key: testKey, value: '1');
+      final val = await _secureStorage.read(key: testKey);
+      await _secureStorage.delete(key: testKey);
+      return val == '1';
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'app_security_secure_storage_probe_failed',
+        ),
+      );
+      return false; // Fail closed: never claim secure storage available on error
+    }
+  }
+}

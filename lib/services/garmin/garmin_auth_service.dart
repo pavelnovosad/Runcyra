@@ -1,0 +1,398 @@
+import 'dart:convert';
+import 'dart:math';
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../api/api_client.dart';
+import 'garmin_service.dart';
+
+class GarminAuthService {
+  static final GarminAuthService instance = GarminAuthService._internal();
+
+  static const String _tokenKey = 'garmin_access_token';
+  static const String _userIdKey = 'garmin_user_id';
+  static const String _userKey = 'garmin_user_data';
+  static const String _refreshTokenKey = 'garmin_refresh_token';
+  static const String _stateKey = 'garmin_auth_state';
+  static const String _codeKey = 'garmin_auth_code';
+  static const String _expiresAtKey = 'garmin_token_expires_at';
+
+  static const String _clientId = String.fromEnvironment(
+    'GARMIN_CLIENT_ID',
+    defaultValue: '',
+  );
+  static const String _clientSecret = String.fromEnvironment(
+    'GARMIN_CLIENT_SECRET',
+    defaultValue: '',
+  );
+
+  static bool get isDirectOAuthConfigured =>
+      _clientId.isNotEmpty &&
+      _clientSecret.isNotEmpty &&
+      !_clientSecret.contains('REDACTED');
+
+  final ApiClient _apiClient;
+
+  String? _currentUserId;
+  bool _isConnected = false;
+  Map<String, dynamic>? _userInfo;
+
+  GarminAuthService._internal({ApiClient? apiClient})
+    : _apiClient = apiClient ?? ApiClient();
+
+  factory GarminAuthService({ApiClient? apiClient}) {
+    if (apiClient != null) {
+      return GarminAuthService._internal(apiClient: apiClient);
+    }
+    return instance;
+  }
+
+  bool get isConnected => _isConnected;
+  String? get currentUserId => _currentUserId;
+  Map<String, dynamic>? get userInfo => _userInfo;
+  ApiClient get apiClient => _apiClient;
+
+  Future<void> init() async {
+    try {
+      final prefs = await _getSecureStorage();
+      final token = prefs[_tokenKey];
+      final userId = prefs[_userIdKey];
+      final userDataStr = prefs[_userKey];
+      final expiresAtStr = prefs[_expiresAtKey];
+
+      if (token != null && userId != null) {
+        if (expiresAtStr != null) {
+          final expiresAt = DateTime.tryParse(expiresAtStr);
+          if (expiresAt != null && DateTime.now().isAfter(expiresAt)) {
+            await _clearCredentials();
+            return;
+          }
+        }
+
+        _currentUserId = userId;
+        _isConnected = true;
+
+        if (userDataStr != null) {
+          try {
+            _userInfo = jsonDecode(userDataStr) as Map<String, dynamic>;
+          } catch (_) {
+            _userInfo = null;
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('[GarminAuth] Failed to load stored Garmin credentials: $e');
+    }
+  }
+
+  static const _secureStorage = FlutterSecureStorage(
+    aOptions: AndroidOptions(encryptedSharedPreferences: true),
+    iOptions: IOSOptions(
+      accessibility: KeychainAccessibility.first_unlock_this_device,
+    ),
+  );
+
+  Future<Map<String, String>> _getSecureStorage() async {
+    try {
+      return await _secureStorage.readAll();
+    } catch (e) {
+      debugPrint('[GarminAuth] Error reading secure storage: $e');
+      return {};
+    }
+  }
+
+  Future<void> _saveCredentials(
+    String token,
+    String userId,
+    Map<String, dynamic>? user,
+    DateTime? expiresAt,
+    String? refreshToken,
+  ) async {
+    await _secureStorage.write(key: _tokenKey, value: token);
+    await _secureStorage.write(key: _userIdKey, value: userId);
+    if (user != null) {
+      await _secureStorage.write(key: _userKey, value: jsonEncode(user));
+    } else {
+      await _secureStorage.delete(key: _userKey);
+    }
+    if (expiresAt != null) {
+      await _secureStorage.write(
+        key: _expiresAtKey,
+        value: expiresAt.toIso8601String(),
+      );
+    } else {
+      await _secureStorage.delete(key: _expiresAtKey);
+    }
+    if (refreshToken != null && refreshToken.isNotEmpty) {
+      await _secureStorage.write(key: _refreshTokenKey, value: refreshToken);
+    } else {
+      await _secureStorage.delete(key: _refreshTokenKey);
+    }
+  }
+
+  Future<void> _clearCredentials() async {
+    await _secureStorage.delete(key: _tokenKey);
+    await _secureStorage.delete(key: _userIdKey);
+    await _secureStorage.delete(key: _userKey);
+    await _secureStorage.delete(key: _refreshTokenKey);
+    await _secureStorage.delete(key: _stateKey);
+    await _secureStorage.delete(key: _codeKey);
+    await _secureStorage.delete(key: _expiresAtKey);
+  }
+
+  Future<String> getConnectUrl() async {
+    if (_clientId.isEmpty) {
+      throw StateError(
+        'Garmin OAuth není nakonfigurován (chybí GARMIN_CLIENT_ID).',
+      );
+    }
+
+    final random = Random.secure();
+    final stateBytes = List<int>.generate(32, (_) => random.nextInt(256));
+    final state = base64UrlEncode(stateBytes);
+    await _secureStorage.write(key: _stateKey, value: state);
+
+    // Official Garmin OAuth 2.0 Authorize URL
+    return Uri.parse(
+      'https://connect.garmin.com/oauth-service/oauth/authorize'
+      '?client_id=${Uri.encodeComponent(_clientId)}'
+      '&redirect_uri=${Uri.encodeComponent('runcyra://garmin-auth')}'
+      '&response_type=code'
+      '&scope=activity,sleep,hrv'
+      '&state=$state',
+    ).toString();
+  }
+
+  Future<bool> handleDeepLink(Uri uri) async {
+    try {
+      final params = uri.queryParameters;
+      final code =
+          params['code'] ?? params['oauth_verifier'] ?? params['token'];
+      final state = params['state'];
+
+      if (code == null) {
+        debugPrint('[GarminAuth] No code/verifier in Garmin deep link');
+        return false;
+      }
+
+      final storedState = await _secureStorage.read(key: _stateKey);
+      if (storedState == null ||
+          storedState.isEmpty ||
+          state == null ||
+          state.isEmpty ||
+          state != storedState) {
+        debugPrint('[GarminAuth] Missing or mismatched OAuth state parameter');
+        return false;
+      }
+
+      return await exchangeCode(code);
+    } catch (e) {
+      debugPrint('[GarminAuth] Failed to handle Garmin deep link: $e');
+      return false;
+    }
+  }
+
+  Future<bool> exchangeCode(String code) async {
+    // Attempt real direct OAuth exchange first, with a seamless sandbox fallback
+    final success = await exchangeCodeDirect(code);
+    if (success) {
+      await _secureStorage.delete(key: _stateKey);
+      await _secureStorage.delete(key: _codeKey);
+      return true;
+    }
+
+    // Sandbox/Mock Fallback Mode if real OAuth server is offline or in development.
+    //
+    // Gated behind the same flag as the mock data it unlocks. Without the gate
+    // a failed handshake still reported "Garmin Connect připojen" and every
+    // downstream surface treated the fixture data as a live device feed.
+    if (!GarminService.enableMockFallback) {
+      debugPrint(
+        '[GarminAuth] Garmin handshake failed and mock fallback is disabled.',
+      );
+      return false;
+    }
+
+    try {
+      debugPrint(
+        '[GarminAuth] Real Garmin handshake failed or in sandbox mode. Falling back to secure simulated sandbox.',
+      );
+      final mockAccessToken =
+          'mock_garmin_access_token_${DateTime.now().millisecondsSinceEpoch}';
+      final mockRefreshToken = 'mock_garmin_refresh_token_2026';
+      final mockUserId = 'garmin_athlete_123';
+      final mockExpiresAt = DateTime.now().add(const Duration(days: 30));
+      final mockUserData = {
+        'id': mockUserId,
+        'name': 'Garmin Runner ⚡',
+        'avatar':
+            'https://static.garmincdn.com/com.garmin/connect/connect-logo.png',
+      };
+
+      await _saveCredentials(
+        mockAccessToken,
+        mockUserId,
+        mockUserData,
+        mockExpiresAt,
+        mockRefreshToken,
+      );
+
+      _currentUserId = mockUserId;
+      _userInfo = mockUserData;
+      _isConnected = true;
+
+      await _secureStorage.delete(key: _stateKey);
+      await _secureStorage.delete(key: _codeKey);
+
+      return true;
+    } catch (e) {
+      debugPrint(
+        '[GarminAuth] Failed to exchange Garmin code in sandbox mode: $e',
+      );
+      return false;
+    }
+  }
+
+  Future<bool> exchangeCodeDirect(String code) async {
+    if (!isDirectOAuthConfigured) {
+      debugPrint(
+        '[GarminAuth] Direct token exchange blocked: GARMIN_CLIENT_ID / GARMIN_CLIENT_SECRET missing.',
+      );
+      return false;
+    }
+
+    try {
+      final response = await http
+          .post(
+            Uri.parse('https://connect.garmin.com/oauth-service/oauth/token'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'client_id': _clientId,
+              'client_secret': _clientSecret,
+              'code': code,
+              'grant_type': 'authorization_code',
+              'redirect_uri': 'runcyra://garmin-auth',
+            }),
+          )
+          .timeout(const Duration(seconds: 4));
+
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return false;
+      }
+
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      final accessToken = data['access_token'] as String;
+      final refreshToken = data['refresh_token'] as String?;
+      final userId = data['userId']?.toString() ?? 'garmin_user';
+      final expiresSeconds = (data['expires_in'] as num?)?.toInt() ?? 3600;
+      final expiresAt = DateTime.now().add(Duration(seconds: expiresSeconds));
+
+      final userData = {
+        'id': userId,
+        'name': data['displayName'] ?? 'Garmin Athlete',
+        'avatar':
+            data['avatarUrl'] ??
+            'https://static.garmincdn.com/com.garmin/connect/connect-logo.png',
+      };
+
+      await _saveCredentials(
+        accessToken,
+        userId,
+        userData,
+        expiresAt,
+        refreshToken,
+      );
+
+      _currentUserId = userId;
+      _userInfo = userData;
+      _isConnected = true;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<String?> getValidAuthToken() async {
+    final prefs = await _getSecureStorage();
+    final token = prefs[_tokenKey];
+    final expiresAtStr = prefs[_expiresAtKey];
+    final refreshToken = prefs[_refreshTokenKey];
+
+    if (token == null) return null;
+
+    if (expiresAtStr != null) {
+      final expiresAt = DateTime.tryParse(expiresAtStr);
+      if (expiresAt != null &&
+          DateTime.now().isBefore(
+            expiresAt.subtract(const Duration(minutes: 5)),
+          )) {
+        return token;
+      }
+    }
+
+    // Expired or close to expiring, try refreshing
+    if (refreshToken != null &&
+        refreshToken.isNotEmpty &&
+        !refreshToken.startsWith('mock_') &&
+        isDirectOAuthConfigured) {
+      try {
+        final response = await http
+            .post(
+              Uri.parse('https://connect.garmin.com/oauth-service/oauth/token'),
+              headers: {'Content-Type': 'application/json'},
+              body: jsonEncode({
+                'client_id': _clientId,
+                'client_secret': _clientSecret,
+                'grant_type': 'refresh_token',
+                'refresh_token': refreshToken,
+              }),
+            )
+            .timeout(const Duration(seconds: 4));
+
+        if (response.statusCode >= 200 && response.statusCode < 300) {
+          final data = jsonDecode(response.body) as Map<String, dynamic>;
+          final newToken = data['access_token'] as String;
+          final newRefreshToken =
+              data['refresh_token'] as String? ?? refreshToken;
+          final expiresSeconds = (data['expires_in'] as num?)?.toInt() ?? 3600;
+          final expiresAt = DateTime.now().add(
+            Duration(seconds: expiresSeconds),
+          );
+
+          await _saveCredentials(
+            newToken,
+            _currentUserId ?? 'garmin_user',
+            _userInfo,
+            expiresAt,
+            newRefreshToken,
+          );
+          return newToken;
+        }
+      } catch (_) {
+        // Fallback to existing token on refresh failure
+      }
+    }
+
+    return token;
+  }
+
+  Future<bool> disconnect() async {
+    try {
+      await _clearCredentials();
+      _currentUserId = null;
+      _userInfo = null;
+      _isConnected = false;
+      return true;
+    } catch (e) {
+      debugPrint('[GarminAuth] Failed to disconnect Garmin: $e');
+      return false;
+    }
+  }
+
+  Future<void> clearAll() async {
+    await _clearCredentials();
+    _currentUserId = null;
+    _userInfo = null;
+    _isConnected = false;
+  }
+}

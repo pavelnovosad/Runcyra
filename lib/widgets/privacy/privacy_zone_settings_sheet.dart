@@ -1,0 +1,773 @@
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart';
+
+import '../../models/privacy_zone.dart';
+import '../../services/haptic_service.dart';
+import '../../services/map/map_config.dart';
+import '../../services/privacy/privacy_geofence_service.dart';
+
+/// Modal bottom sheet for configuring up to 3 privacy geofences (Home, Work, School).
+///
+/// Follows Apple Minimalist design: deep dark `#0C0D10`, frosted glass,
+/// SF Pro typography with tabular figures, and subtle tactile haptics.
+class PrivacyZoneSettingsSheet extends StatefulWidget {
+  const PrivacyZoneSettingsSheet({super.key});
+
+  static Future<void> show(BuildContext context) {
+    return showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => const PrivacyZoneSettingsSheet(),
+    );
+  }
+
+  @override
+  State<PrivacyZoneSettingsSheet> createState() =>
+      _PrivacyZoneSettingsSheetState();
+}
+
+class _PrivacyZoneSettingsSheetState extends State<PrivacyZoneSettingsSheet> {
+  final PrivacyGeofenceService _service = PrivacyGeofenceService.instance;
+  final TextEditingController _nameController = TextEditingController(
+    text: 'Domov',
+  );
+
+  PrivacyZoneType _selectedType = PrivacyZoneType.home;
+  double _radiusMeters = 100.0;
+  LatLng? _selectedLocation;
+  bool _isLoadingGps = false;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadInitialLocation();
+  }
+
+  Future<void> _loadInitialLocation() async {
+    await _service.init();
+    if (_service.zones.isNotEmpty) {
+      final first = _service.zones.first;
+      setState(() {
+        _selectedLocation = LatLng(first.latitude, first.longitude);
+        _radiusMeters = first.radiusMeters;
+      });
+    } else {
+      // Default fallback coordinate (Prague center) until GPS loads
+      _selectedLocation = const LatLng(50.0755, 14.4378);
+    }
+  }
+
+  Future<void> _setCurrentLocationAsHome() async {
+    HapticService.selection();
+    setState(() {
+      _isLoadingGps = true;
+      _errorMessage = null;
+    });
+
+    try {
+      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        throw Exception('Lokalizační služby jsou vypnuté.');
+      }
+
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+        if (permission == LocationPermission.denied) {
+          throw Exception('Oprávnění k poloze bylo zamítnuto.');
+        }
+      }
+
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 8),
+        ),
+      );
+
+      setState(() {
+        _selectedLocation = LatLng(position.latitude, position.longitude);
+        _isLoadingGps = false;
+      });
+      HapticService.success();
+    } catch (e) {
+      setState(() {
+        _isLoadingGps = false;
+        _errorMessage = e.toString().replaceAll('Exception: ', '');
+      });
+      HapticService.warning();
+    }
+  }
+
+  Future<void> _saveNewZone() async {
+    if (_selectedLocation == null) return;
+    if (!_service.canAddMoreZones) {
+      HapticService.error();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Můžete mít maximálně 3 bezpečné zóny.'),
+          backgroundColor: Color(0xFFFF453A),
+        ),
+      );
+      return;
+    }
+
+    final id = 'zone_${DateTime.now().millisecondsSinceEpoch}';
+    final zone = PrivacyZone(
+      id: id,
+      name: _nameController.text.trim().isEmpty
+          ? _selectedType.label
+          : _nameController.text.trim(),
+      type: _selectedType,
+      latitude: _selectedLocation!.latitude,
+      longitude: _selectedLocation!.longitude,
+      radiusMeters: _radiusMeters,
+      isEnabled: true,
+      createdAt: DateTime.now(),
+    );
+
+    HapticService.medium();
+    final ok = await _service.saveZone(zone);
+    if (ok && mounted) {
+      HapticService.success();
+      setState(() {
+        // Reset form for potential next zone
+        _nameController.text = 'Práce';
+        _selectedType = PrivacyZoneType.work;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final paddingBottom = MediaQuery.of(context).padding.bottom;
+
+    return AnimatedBuilder(
+      animation: _service,
+      builder: (context, _) {
+        return ClipRRect(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+          child: BackdropFilter(
+            filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+            child: Container(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(context).size.height * 0.90,
+              ),
+              decoration: BoxDecoration(
+                color: const Color(0xFF0C0D10).withValues(alpha: 0.94),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(32),
+                ),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.08),
+                  width: 1,
+                ),
+              ),
+              padding: EdgeInsets.fromLTRB(
+                20,
+                12,
+                20,
+                paddingBottom + bottomInset + 16,
+              ),
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Pull Pill
+                    Center(
+                      child: Container(
+                        width: 36,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.25),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Header
+                    Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: const Color(
+                              0xFF30D158,
+                            ).withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: const Color(
+                                0xFF30D158,
+                              ).withValues(alpha: 0.25),
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.shield_rounded,
+                            color: Color(0xFF30D158),
+                            size: 22,
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Bezpečnostní zóna 100 m',
+                                style: TextStyle(
+                                  fontFamily: 'SF Pro Display',
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                  letterSpacing: -0.4,
+                                ),
+                              ),
+                              Text(
+                                '${_service.zones.length}/${PrivacyGeofenceService.maxZonesLimit} aktivních zón (Domov, Práce, Škola)',
+                                style: TextStyle(
+                                  fontFamily: 'SF Pro Text',
+                                  fontSize: 13,
+                                  color: Colors.white.withValues(alpha: 0.55),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          icon: Icon(
+                            Icons.close_rounded,
+                            color: Colors.white.withValues(alpha: 0.6),
+                            size: 22,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Info Callout Box
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.04),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.06),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.lock_outline_rounded,
+                            color: Colors.white.withValues(alpha: 0.7),
+                            size: 18,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Dokud jste uvnitř zóny, živý stream nepřenáší GPS a při uložení se prvních i posledních 100 m trasy odmaže.',
+                              style: TextStyle(
+                                fontFamily: 'SF Pro Text',
+                                fontSize: 12,
+                                height: 1.35,
+                                color: Colors.white.withValues(alpha: 0.75),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Map Preview with Circular Geofence
+                    if (_selectedLocation != null)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(20),
+                        child: Container(
+                          height: 170,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.10),
+                            ),
+                          ),
+                          child: Stack(
+                            children: [
+                              FlutterMap(
+                                options: MapOptions(
+                                  initialCenter: _selectedLocation!,
+                                  initialZoom: 16.5,
+                                  interactionOptions: const InteractionOptions(
+                                    flags:
+                                        InteractiveFlag.pinchZoom |
+                                        InteractiveFlag.drag,
+                                  ),
+                                  onTap: (_, pt) {
+                                    HapticService.selection();
+                                    setState(() => _selectedLocation = pt);
+                                  },
+                                ),
+                                children: [
+                                  TileLayer(
+                                    urlTemplate: MapConfig.mapyTileUrl(
+                                      'outdoor',
+                                    ),
+                                    userAgentPackageName:
+                                        MapConfig.userAgentPackageName,
+                                  ),
+                                  CircleLayer(
+                                    circles: [
+                                      CircleMarker(
+                                        point: _selectedLocation!,
+                                        radius: _radiusMeters,
+                                        useRadiusInMeter: true,
+                                        color: const Color(
+                                          0xFF30D158,
+                                        ).withValues(alpha: 0.22),
+                                        borderColor: const Color(0xFF30D158),
+                                        borderStrokeWidth: 2,
+                                      ),
+                                    ],
+                                  ),
+                                  MarkerLayer(
+                                    markers: [
+                                      Marker(
+                                        point: _selectedLocation!,
+                                        width: 32,
+                                        height: 32,
+                                        child: Container(
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFF30D158),
+                                            shape: BoxShape.circle,
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: Colors.black.withValues(
+                                                  alpha: 0.4,
+                                                ),
+                                                blurRadius: 8,
+                                              ),
+                                            ],
+                                          ),
+                                          child: Icon(
+                                            _selectedType.icon,
+                                            color: Colors.white,
+                                            size: 18,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                              Positioned(
+                                top: 10,
+                                right: 10,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(
+                                      0xFF0C0D10,
+                                    ).withValues(alpha: 0.85),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.1,
+                                      ),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    'Okruh ${_radiusMeters.round()} m',
+                                    style: const TextStyle(
+                                      fontFamily: 'SF Pro Text',
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF30D158),
+                                      fontFeatures: [
+                                        ui.FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 14),
+
+                    // Quick Action: "Zde jsem doma"
+                    SizedBox(
+                      width: double.infinity,
+                      height: 46,
+                      child: OutlinedButton.icon(
+                        onPressed: _isLoadingGps
+                            ? null
+                            : _setCurrentLocationAsHome,
+                        icon: _isLoadingGps
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Color(0xFF30D158),
+                                ),
+                              )
+                            : const Icon(
+                                Icons.my_location_rounded,
+                                color: Color(0xFF30D158),
+                                size: 18,
+                              ),
+                        label: Text(
+                          _isLoadingGps
+                              ? 'Zaměřuji satelity...'
+                              : '📍 Zde jsem doma (Nastavit z aktuální polohy)',
+                          style: const TextStyle(
+                            fontFamily: 'SF Pro Text',
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: const Color(
+                            0xFF30D158,
+                          ).withValues(alpha: 0.10),
+                          side: BorderSide(
+                            color: const Color(
+                              0xFF30D158,
+                            ).withValues(alpha: 0.35),
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (_errorMessage != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        _errorMessage!,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFFFF453A),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+
+                    // Preset Category Chips (Domov, Práce, Škola)
+                    Row(
+                      children: PrivacyZoneType.values.map((type) {
+                        final isSelected = _selectedType == type;
+                        return Expanded(
+                          child: GestureDetector(
+                            onTap: () {
+                              HapticService.selection();
+                              setState(() {
+                                _selectedType = type;
+                                _nameController.text = type.label;
+                              });
+                            },
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              margin: const EdgeInsets.symmetric(horizontal: 4),
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? Colors.white.withValues(alpha: 0.14)
+                                    : Colors.white.withValues(alpha: 0.04),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: isSelected
+                                      ? const Color(0xFF30D158)
+                                      : Colors.white.withValues(alpha: 0.06),
+                                  width: isSelected ? 1.5 : 1,
+                                ),
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    type.icon,
+                                    size: 18,
+                                    color: isSelected
+                                        ? const Color(0xFF30D158)
+                                        : Colors.white.withValues(alpha: 0.5),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    type.label,
+                                    style: TextStyle(
+                                      fontFamily: 'SF Pro Text',
+                                      fontSize: 12,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w600
+                                          : FontWeight.w400,
+                                      color: isSelected
+                                          ? Colors.white
+                                          : Colors.white.withValues(alpha: 0.6),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 18),
+
+                    // Radius Slider (100 m – 500 m)
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Velikost bezpečnostního okruhu',
+                          style: TextStyle(
+                            fontFamily: 'SF Pro Text',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.white,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '${_radiusMeters.round()} metrů',
+                            style: const TextStyle(
+                              fontFamily: 'SF Pro Display',
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF30D158),
+                              fontFeatures: [ui.FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    SliderTheme(
+                      data: SliderTheme.of(context).copyWith(
+                        activeTrackColor: const Color(0xFF30D158),
+                        inactiveTrackColor: Colors.white.withValues(
+                          alpha: 0.12,
+                        ),
+                        thumbColor: Colors.white,
+                        trackHeight: 4,
+                        thumbShape: const RoundSliderThumbShape(
+                          enabledThumbRadius: 9,
+                        ),
+                        overlayColor: const Color(
+                          0xFF30D158,
+                        ).withValues(alpha: 0.2),
+                      ),
+                      child: Slider(
+                        value: _radiusMeters,
+                        min: 100.0,
+                        max: 500.0,
+                        divisions: 8,
+                        label: '${_radiusMeters.round()} m',
+                        onChanged: (val) {
+                          if (val != _radiusMeters) {
+                            HapticService.light();
+                            setState(() => _radiusMeters = val);
+                          }
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+
+                    // Add Zone Button
+                    if (_service.canAddMoreZones)
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: ElevatedButton.icon(
+                          onPressed: _saveNewZone,
+                          icon: const Icon(
+                            Icons.add_location_alt_rounded,
+                            size: 19,
+                          ),
+                          label: Text(
+                            'Uložit zónu (${_nameController.text.trim().isEmpty ? _selectedType.label : _nameController.text.trim()})',
+                            style: const TextStyle(
+                              fontFamily: 'SF Pro Text',
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF30D158),
+                            foregroundColor: Colors.black,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 22),
+
+                    // Saved Zones List
+                    const Text(
+                      'Uložené bezpečné zóny',
+                      style: TextStyle(
+                        fontFamily: 'SF Pro Display',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    if (_service.zones.isEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 24,
+                          horizontal: 16,
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          'Zatím nemáte nastavenou žádnou bezpečnou zónu.\nKlikněte na „Zde jsem doma“ výše.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'SF Pro Text',
+                            fontSize: 13,
+                            color: Colors.white.withValues(alpha: 0.45),
+                          ),
+                        ),
+                      )
+                    else
+                      ...List.generate(_service.zones.length, (idx) {
+                        final zone = _service.zones[idx];
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.04),
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.07),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 36,
+                                height: 36,
+                                decoration: BoxDecoration(
+                                  color: zone.isEnabled
+                                      ? const Color(
+                                          0xFF30D158,
+                                        ).withValues(alpha: 0.15)
+                                      : Colors.white.withValues(alpha: 0.05),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  zone.type.icon,
+                                  color: zone.isEnabled
+                                      ? const Color(0xFF30D158)
+                                      : Colors.white.withValues(alpha: 0.4),
+                                  size: 18,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      zone.name,
+                                      style: TextStyle(
+                                        fontFamily: 'SF Pro Text',
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                        color: zone.isEnabled
+                                            ? Colors.white
+                                            : Colors.white.withValues(
+                                                alpha: 0.4,
+                                              ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'Okruh ${zone.radiusMeters.round()} m • ${zone.isEnabled ? 'Aktivní ochrana' : 'Pozastaveno'}',
+                                      style: TextStyle(
+                                        fontFamily: 'SF Pro Text',
+                                        fontSize: 12,
+                                        color: Colors.white.withValues(
+                                          alpha: 0.45,
+                                        ),
+                                        fontFeatures: const [
+                                          ui.FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Switch.adaptive(
+                                value: zone.isEnabled,
+                                activeTrackColor: const Color(0xFF30D158),
+                                activeThumbColor: Colors.white,
+                                onChanged: (val) {
+                                  HapticService.light();
+                                  _service.toggleZone(zone.id, val);
+                                },
+                              ),
+                              IconButton(
+                                icon: Icon(
+                                  Icons.delete_outline_rounded,
+                                  color: Colors.white.withValues(alpha: 0.4),
+                                  size: 20,
+                                ),
+                                onPressed: () {
+                                  HapticService.medium();
+                                  _service.deleteZone(zone.id);
+                                },
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

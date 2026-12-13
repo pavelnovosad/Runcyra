@@ -1,0 +1,1888 @@
+import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+import '../../localization/app_strings.dart';
+import '../../widgets/app_cinematic_background.dart';
+import '../../widgets/cyra/cyra.dart';
+import '../../widgets/wellness/simulated_lab_banner.dart';
+
+class ShoeInsoleTelemetryScreen extends StatefulWidget {
+  const ShoeInsoleTelemetryScreen({super.key});
+
+  @override
+  State<ShoeInsoleTelemetryScreen> createState() =>
+      _ShoeInsoleTelemetryScreenState();
+}
+
+class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
+    with TickerProviderStateMixin {
+  // Telemetry state
+  String _strikePattern = 'MIDFOOT'; // HEEL, MIDFOOT, FOREFOOT
+  double _pronationLeft = 0.05; // -1.0 (supination) to 1.0 (pronation)
+  double _pronationRight = -0.02;
+  double _footstrikeAngle = 12.0; // degrees pitch angle
+
+  // Simulated stats
+  int _groundContactTime = 224; // ms
+  double _flightTime = 80.0; // ms
+  double _flightTimeRatio = 26.0; // %
+  double _leftRightBalance = 50.0; // % left
+  bool _balanceDriftWarning = false;
+
+  // Real-time L/R Contact Times (Feature 414)
+  int _gctLeft = 220;
+  int _gctRight = 224;
+
+  // New premium biophysical fields
+  double _simulatedDistance = 0.0; // km
+  double _archStability = 98.0; // % stability
+  double _shockWaveGLeft = 1.6; // G-force impact Left
+  double _shockWaveGRight = 1.7; // G-force impact Right
+  double _strideLength = 1.25; // meters
+
+  // Calibration Wizard State (Feature 419)
+  int _calibrationStep =
+      0; // 0: Not started, 1: Pairing, 2: Zeroing, 3: Completed
+  bool _isZeroing = false;
+  double _zeroingProgress = 0.0;
+  Timer? _zeroingTimer;
+
+  // Simulation controls
+  final bool _isLiveSimulating = true;
+  Timer? _simulationTimer;
+  double _pulseWave = 0.0;
+
+  // RPG state (Feature 420)
+  bool _rpgBonusClaimed = false;
+
+  // Aesthetics
+  static const Color _neonCyan = Color(0xFF5AC8FA);
+  static const Color _neonPurple = Color(0xFFBD00FF);
+  static const Color _neonGold = Color(0xFFFFD700);
+  static const Color _neonPink = Color(0xFFFF2A85);
+  static const Color _neonGreen = Color(0xFF39FF14);
+  static const Color _textWhite = Color(0xFFE2E8F0);
+  static const Color _textMuted = Color(0xFF94A3B8);
+
+  @override
+  void initState() {
+    super.initState();
+    _startLiveSimulation();
+  }
+
+  void _startLiveSimulation() {
+    _simulationTimer = Timer.periodic(const Duration(milliseconds: 100), (
+      timer,
+    ) {
+      if (!mounted) return;
+      if (_isLiveSimulating && _calibrationStep == 3) {
+        setState(() {
+          _pulseWave += 0.15;
+          if (_pulseWave >= math.pi * 2) {
+            _pulseWave = 0.0;
+          }
+          // Dynamic simulation of metrics
+          _simulatedDistance +=
+              0.003; // Slowly increment distance to trigger fatigue
+
+          // Arch stability decays slowly with distance (Feature 417)
+          _archStability = math.max(
+            65.0,
+            98.0 - (_simulatedDistance * 4.5) + math.sin(_pulseWave) * 0.5,
+          );
+
+          // Stride length progression drops slightly as fatigue sets in (Feature 418)
+          final fatigueFactor = (_simulatedDistance / 10.0).clamp(0.0, 0.15);
+          _strideLength =
+              1.25 * (1.0 - fatigueFactor) + math.cos(_pulseWave * 0.5) * 0.02;
+
+          // Ground Contact Times (Feature 414)
+          final baseGct = _strikePattern == 'HEEL'
+              ? 240
+              : (_strikePattern == 'FOREFOOT' ? 195 : 215);
+          _gctLeft =
+              (baseGct + math.sin(_pulseWave) * 12 + math.Random().nextInt(4))
+                  .toInt();
+          _gctRight =
+              (baseGct +
+                      math.cos(_pulseWave * 0.8) * 10 +
+                      (_pronationRight - _pronationLeft) * 15 +
+                      math.Random().nextInt(4))
+                  .toInt();
+          _groundContactTime = ((_gctLeft + _gctRight) / 2).toInt();
+
+          // Flight Time & Flight Time Ratio (Feature 415)
+          _flightTime =
+              88.0 - math.sin(_pulseWave) * 6 - math.Random().nextInt(3);
+          final double totalStepTime = _groundContactTime + _flightTime;
+          _flightTimeRatio = totalStepTime > 0
+              ? (_flightTime / totalStepTime) * 100.0
+              : 0.0;
+
+          // L/R Gait Balance (Feature 414)
+          _leftRightBalance =
+              50.0 +
+              math.sin(_pulseWave * 1.2) * 1.2 +
+              (_pronationLeft - _pronationRight) * 4.0;
+          _leftRightBalance = _leftRightBalance.clamp(42.0, 58.0);
+          _balanceDriftWarning = (_leftRightBalance - 50.0).abs() > 2.5;
+
+          // Impact Shock Waves in G (Feature 416)
+          final patternFactor = _strikePattern == 'HEEL'
+              ? 2.5
+              : (_strikePattern == 'FOREFOOT' ? 1.8 : 1.4);
+          _shockWaveGLeft =
+              patternFactor +
+              (math.sin(_pulseWave * 1.5).abs() * 0.3) +
+              (_pronationLeft.abs() * 0.8);
+          _shockWaveGRight =
+              patternFactor +
+              (math.cos(_pulseWave * 1.3).abs() * 0.25) +
+              (_pronationRight.abs() * 0.7);
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _simulationTimer?.cancel();
+    _zeroingTimer?.cancel();
+    super.dispose();
+  }
+
+  // Calibration zeroing simulator (Feature 419)
+  void _startZeroingCalibration() {
+    setState(() {
+      _isZeroing = true;
+      _zeroingProgress = 0.0;
+    });
+    _zeroingTimer?.cancel();
+    _zeroingTimer = Timer.periodic(const Duration(milliseconds: 100), (timer) {
+      if (!mounted) return;
+      setState(() {
+        _zeroingProgress += 0.05;
+        if (_zeroingProgress >= 1.0) {
+          _zeroingProgress = 1.0;
+          _isZeroing = false;
+          _calibrationStep = 3;
+          _zeroingTimer?.cancel();
+        }
+      });
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // RPG status check (Feature 420): symmetry within 1.5%
+    final bool symmetryOptimal = (_leftRightBalance - 50.0).abs() <= 1.5;
+
+    return AppSectionScaffold(
+      variant: AppBackgroundVariant.gear,
+      hueShift: 0.71,
+      title: Text(
+        'Smart Insole Telemetry'.tr(),
+        style: const TextStyle(
+          color: _textWhite,
+          fontWeight: FontWeight.w900,
+          fontSize: 20,
+          letterSpacing: 0.5,
+        ),
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SimulatedLabBanner(),
+              const SizedBox(height: 12),
+              // Header title
+              const Text(
+                'TLAKOVÁ TELEMETRIE CHYTRÝCH STÉLEK',
+                style: TextStyle(
+                  color: _neonCyan,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.5,
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Analyzujte biomechaniku došlapu, čas kontaktu se zemí (GCT) a pronaci v reálném čase z tlakových senzorů ve stélkách vašich bot.',
+                style: TextStyle(color: _textMuted, fontSize: 12, height: 1.45),
+              ),
+              const SizedBox(height: 16),
+
+              // FEATURE 419: Smart Insole Calibration Guide
+              _buildCalibrationCard(),
+              const SizedBox(height: 16),
+
+              if (_calibrationStep == 3) ...[
+                // 1. Double Foot pressure Heatmap card (Feature 413 & 411)
+                _buildGlassmorphicCard(
+                  child: Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'ROZLOŽENÍ TLAKU DOŠLAPU',
+                                style: TextStyle(
+                                  color: _textWhite,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 0.8,
+                                ),
+                              ),
+                              SizedBox(height: 2),
+                              Text(
+                                '6-zónová live diagnostika',
+                                style: TextStyle(
+                                  color: _textMuted,
+                                  fontSize: 9,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _neonCyan.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: _neonCyan.withValues(alpha: 0.3),
+                              ),
+                            ),
+                            child: Text(
+                              'LIVE PODOSKOP'.tr(),
+                              style: TextStyle(
+                                color: _neonCyan,
+                                fontSize: 8,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+
+                      // The Foot pressure Heatmap Painter (Feature 413)
+                      SizedBox(
+                        height: 240,
+                        width: double.infinity,
+                        child: CustomPaint(
+                          painter: _FootPressurePainter(
+                            strikePattern: _strikePattern,
+                            pulseValue: _pulseWave,
+                            colorCyan: _neonCyan,
+                            colorPink: _neonPink,
+                            colorGold: _neonGold,
+                            colorPurple: _neonPurple,
+                            pronationLeft: _pronationLeft,
+                            pronationRight: _pronationRight,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // Selector for Strike Patterns
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          _buildStrikeButton(
+                            pattern: 'HEEL',
+                            label: 'Cez patu',
+                          ),
+                          _buildStrikeButton(
+                            pattern: 'MIDFOOT',
+                            label: 'Stred nohy',
+                          ),
+                          _buildStrikeButton(
+                            pattern: 'FOREFOOT',
+                            label: 'Cez špičku',
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // FEATURE 411: Footstrike Angle Analyzer Pitch Angle Display
+                _buildFootstrikeAngleCard(),
+                const SizedBox(height: 16),
+
+                // FEATURE 412: Pronation/Supination Dynamic Tracker Graph
+                _buildPronationTrackerCard(),
+                const SizedBox(height: 16),
+
+                // 2. Dynamic biomechanical stats grid (Row 1 with L/R GCT - Feature 414 & 415)
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildGlassmorphicCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'DOBA KONTAKTU (L/R GCT)'.tr(),
+                              style: TextStyle(
+                                color: _textMuted,
+                                fontSize: 9,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              '$_groundContactTime ms',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'L: $_gctLeft ms  |  R: $_gctRight ms',
+                              style: const TextStyle(
+                                color: _neonCyan,
+                                fontSize: 9,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _buildGlassmorphicCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'POMĚR DOBY LETU (FTR)',
+                              style: TextStyle(
+                                color: _textMuted,
+                                fontSize: 9,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Row(
+                              children: [
+                                Text(
+                                  '${_flightTimeRatio.toStringAsFixed(0)}%',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                                const Spacer(),
+                                SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    value: _flightTimeRatio / 100.0,
+                                    strokeWidth: 2.5,
+                                    color: _neonPurple,
+                                    backgroundColor: Colors.white10,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '{ms} ms airborne'.trWith({
+                                'ms': _flightTime.toStringAsFixed(0),
+                              }),
+                              style: const TextStyle(
+                                color: _neonPurple,
+                                fontSize: 9,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+
+                // Dynamic biomechanical stats grid (Row 2 with G-Force Shock Waves - Feature 416 & 414)
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildGlassmorphicCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'SÍLA NÁRAZU (SHOCK WAVE)',
+                              style: TextStyle(
+                                color: _textMuted,
+                                fontSize: 9,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'L: ${_shockWaveGLeft.toStringAsFixed(1)}G  |  R: ${_shockWaveGRight.toStringAsFixed(1)}G',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              _shockWaveGLeft > 2.2 || _shockWaveGRight > 2.2
+                                  ? '⚠️ VYSOKÉ RÁZY'
+                                  : 'NÍZKÉ RÁZOVÉ VLNY',
+                              style: TextStyle(
+                                color:
+                                    _shockWaveGLeft > 2.2 ||
+                                        _shockWaveGRight > 2.2
+                                    ? _neonPink
+                                    : _neonGreen,
+                                fontSize: 8,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _buildGlassmorphicCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'L/R BALANC DOŠLAPU',
+                              style: TextStyle(
+                                color: _textMuted,
+                                fontSize: 9,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              '${_leftRightBalance.toStringAsFixed(1)}% L / ${(100.0 - _leftRightBalance).toStringAsFixed(1)}% R',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              _balanceDriftWarning
+                                  ? '⚠️ DEVIACE DEKLI'
+                                  : 'SYMETRICKÝ GCT TOK',
+                              style: TextStyle(
+                                color: _balanceDriftWarning
+                                    ? _neonPink
+                                    : _neonCyan,
+                                fontSize: 8,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // FEATURE 417: Foot Arch Collapse Alert
+                _buildArchCollapseCard(),
+                const SizedBox(height: 16),
+
+                // FEATURE 418: Stride Length Progression
+                _buildStrideProgressionCard(),
+                const SizedBox(height: 16),
+
+                // FEATURE 420: RPG status "Lehký Krok" Card
+                _buildRpgStatusCard(symmetryOptimal),
+                const SizedBox(height: 16),
+
+                // 3. Pronation/Supination Slider Cards
+                _buildGlassmorphicCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'PRONACE A DEVIACE CHODIDEL'.tr(),
+                        style: TextStyle(
+                          color: _textWhite,
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      _buildPronationBar(
+                        label: 'Levá noha (Gait Angle)',
+                        val: _pronationLeft,
+                        onChanged: (v) => setState(() => _pronationLeft = v),
+                      ),
+                      const SizedBox(height: 12),
+                      _buildPronationBar(
+                        label: 'Pravá noha (Gait Angle)',
+                        val: _pronationRight,
+                        onChanged: (v) => setState(() => _pronationRight = v),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // 4. AI Injury Scanner & Biomechanical Recommendations
+                _buildGlassmorphicCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(
+                            Icons.health_and_safety_rounded,
+                            color: _neonCyan,
+                            size: 20,
+                          ),
+                          SizedBox(width: 8),
+                          Text(
+                            'BIOMECHANICKÁ AI DIAGNOSTIKA (CZ)',
+                            style: TextStyle(
+                              color: _neonCyan,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Ortopedické zhodnocení a rizika zranění:',
+                        style: TextStyle(
+                          color: _textWhite,
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _strikePattern == 'HEEL'
+                            ? 'Pozor! Běh přes patu (Heel Strike) generuje prudké brzdné rázy (Transient Impact force) o velikosti cca ${_shockWaveGLeft.toStringAsFixed(1)}G. Tyto vibrace se nepohlcují v lýtku, ale přenáší se přímo do kolenního kloubu a beder. Hrozí riziko běžícího kolene a zánětu okostice (Shin Splints). Doporučujeme mírně zkrátit krok, zvýšit kadenci a pokusit se došlapovat pod těžiště na střed nohy.'
+                            : (_strikePattern == 'FOREFOOT'
+                                  ? 'Běh přes špičku (Forefoot Strike) je biomechanicky nejrychlejší, avšak extrémně zatěžuje plantární fascii a Achillovu šlachu. Hrozí riziko přetížení lýtkových svalů a rozvoj plantární fasciitidy. Ujistěte se, že provádíte pravidelný strečink a myofasciální uvolnění lýtek pomocí foam rolleru a excentrických rehabilitačních cvičení.'
+                                  : 'Perfektní! Došlap přes střední část chodidla (Midfoot Strike) je z biomechanického hlediska nejefektivnější. Kinetická energie se ideálně absorbuje v klenbě a lýtkovém svalu. Ground Contact Time $_groundContactTime ms je v ideálním pásmu. Nízká úroveň rázů ${_shockWaveGLeft.toStringAsFixed(1)}G chrání vaše klouby a šlachy.'),
+                        style: const TextStyle(
+                          color: _textMuted,
+                          fontSize: 11,
+                          height: 1.45,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
+              ] else ...[
+                // Fallback for calibration wizard instructions
+                _buildGlassmorphicCard(
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24.0),
+                    child: Center(
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.lock_outline_rounded,
+                            color: _neonGold,
+                            size: 48,
+                          ),
+                          SizedBox(height: 12),
+                          Text(
+                            'TELEMETRICKÝ PROFIL UZAMČEN',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                          SizedBox(height: 6),
+                          Text(
+                            'Spusťte prosím výše kalibraci stélek k inicializaci biomechanického sledování.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: _textMuted, fontSize: 11),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 40),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Feature 419: Calibration wizard UI card
+  Widget _buildCalibrationCard() {
+    return _buildGlassmorphicCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.settings_input_component_rounded,
+                color: _neonGold,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              const Text(
+                'KALIBRAČNÍ PRŮVODCE STÉLEK (419)',
+                style: TextStyle(
+                  color: _neonGold,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.8,
+                ),
+              ),
+              const Spacer(),
+              if (_calibrationStep == 3)
+                const Icon(
+                  Icons.check_circle_rounded,
+                  color: _neonGreen,
+                  size: 18,
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (_calibrationStep == 0) ...[
+            const Text(
+              'Senzory stélek nebyly dosud inicializovány. Pro správné vyhodnocení tlaku a balance je nutné provést rychlou statickou kalibraci.',
+              style: TextStyle(color: _textMuted, fontSize: 11, height: 1.4),
+            ),
+            const SizedBox(height: 14),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _neonGold.withValues(alpha: 0.15),
+                foregroundColor: _neonGold,
+                side: const BorderSide(color: _neonGold, width: 1),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                minimumSize: const Size.fromHeight(40),
+              ),
+              onPressed: () => setState(() => _calibrationStep = 1),
+              child: const Text(
+                'Zahájit párování senzorů',
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ] else if (_calibrationStep == 1) ...[
+            const Text(
+              'Krok 1: Usazení & Párování\nVložte stélky do bot, zapněte moduly BLE a postavte se pevně oběma nohama na zem.',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: const BorderSide(color: Colors.white30),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    onPressed: () => setState(() => _calibrationStep = 0),
+                    child: const Text('Zpět', style: TextStyle(fontSize: 10)),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _neonCyan,
+                      foregroundColor: Colors.black,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    onPressed: () => setState(() => _calibrationStep = 2),
+                    child: const Text(
+                      'Spárováno',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ] else if (_calibrationStep == 2) ...[
+            const Text(
+              'Krok 2: Nulování zatížení senzorů (Zeroing)\nStůjte klidně bez pohybu. Provádíme autokalibraci váhového zatížení.',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (_isZeroing) ...[
+              LinearProgressIndicator(
+                value: _zeroingProgress,
+                color: _neonCyan,
+                backgroundColor: Colors.white10,
+                borderRadius: BorderRadius.circular(4),
+              ),
+              const SizedBox(height: 6),
+              Center(
+                child: Text(
+                  'Calibrating... {percent}%'.trWith({
+                    'percent': (_zeroingProgress * 100).toStringAsFixed(0),
+                  }),
+                  style: const TextStyle(
+                    color: _neonCyan,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ] else ...[
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _neonCyan,
+                  foregroundColor: Colors.black,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  minimumSize: const Size.fromHeight(40),
+                ),
+                onPressed: _startZeroingCalibration,
+                child: const Text(
+                  'Spustit nulování senzorů',
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          ] else ...[
+            Row(
+              children: [
+                const Text(
+                  'Stélky jsou úspěšně zkalibrovány. Live monitoring je aktivní.',
+                  style: TextStyle(
+                    color: _neonGreen,
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const Spacer(),
+                TextButton(
+                  onPressed: () => setState(() => _calibrationStep = 0),
+                  child: Text(
+                    'Rekalibrovat'.tr(),
+                    style: TextStyle(
+                      color: _neonGold,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  // Feature 411: Footstrike Angle Card
+  Widget _buildFootstrikeAngleCard() {
+    return _buildGlassmorphicCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'ÚHEL DOPADU CHODIDLA (411)',
+                    style: TextStyle(
+                      color: _textWhite,
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                  SizedBox(height: 2),
+                  Text(
+                    'Sklon rotační 3D osy při kontaktu',
+                    style: TextStyle(color: _textMuted, fontSize: 9),
+                  ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: _neonCyan.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  '{angle}° pitch'.trWith({
+                    'angle': _footstrikeAngle.toStringAsFixed(1),
+                  }),
+                  style: const TextStyle(
+                    color: _neonCyan,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              // Foot pitch visualizer (CustomPainter)
+              Expanded(
+                flex: 2,
+                child: SizedBox(
+                  height: 100,
+                  child: CustomPaint(
+                    painter: _FootstrikeAnglePainter(
+                      angleDegrees: _footstrikeAngle,
+                      colorCyan: _neonCyan,
+                      colorPink: _neonPink,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 16),
+              // Explanatory notes
+              Expanded(
+                flex: 3,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Úhel pitch detekce:',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _footstrikeAngle > 18.0
+                          ? 'Výrazný heel-strike. Pata dopadá s velkým předstihem před špičkou.'
+                          : _footstrikeAngle < 2.0
+                          ? 'Extrémní forefoot došlap. Hrozí přetížení vazů prstů a klenby.'
+                          : 'Ideální plochý midfoot dopad. Kinetická vlna se ideálně rozptyluje.',
+                      style: const TextStyle(
+                        color: _textMuted,
+                        fontSize: 9,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Slider.adaptive(
+            activeColor: _neonCyan,
+            inactiveColor: Colors.white10,
+            min: -10.0,
+            max: 35.0,
+            value: _footstrikeAngle,
+            onChanged: (val) {
+              setState(() {
+                _footstrikeAngle = val;
+                // Automatically adapt pattern trigger for simulation matching
+                if (_footstrikeAngle > 15.0) {
+                  _strikePattern = 'HEEL';
+                } else if (_footstrikeAngle < 4.0) {
+                  _strikePattern = 'FOREFOOT';
+                } else {
+                  _strikePattern = 'MIDFOOT';
+                }
+              });
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Feature 412: Pronation dynamic tracker wave card
+  Widget _buildPronationTrackerCard() {
+    return _buildGlassmorphicCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'LIVE VLNOVÝ DYNAMICKÝ PRONATION TRACKER (412)',
+            style: TextStyle(
+              color: _textWhite,
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 0.8,
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Průběh náklonu chodidla během celého odvalovacího cyklu kroku.',
+            style: TextStyle(color: _textMuted, fontSize: 9),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 80,
+            width: double.infinity,
+            child: CustomPaint(
+              painter: _PronationCyclePainter(
+                pronationLeft: _pronationLeft,
+                pronationRight: _pronationRight,
+                pulseWave: _pulseWave,
+                colorCyan: _neonCyan,
+                colorPurple: _neonPurple,
+                colorGold: _neonGold,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: const BoxDecoration(
+                  color: _neonCyan,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 4),
+              const Text(
+                'Levé chodidlo',
+                style: TextStyle(color: _textMuted, fontSize: 9),
+              ),
+              const SizedBox(width: 16),
+              Container(
+                width: 8,
+                height: 8,
+                decoration: const BoxDecoration(
+                  color: _neonPurple,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 4),
+              const Text(
+                'Pravé chodidlo',
+                style: TextStyle(color: _textMuted, fontSize: 9),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Feature 417: Foot arch collapse alert card
+  Widget _buildArchCollapseCard() {
+    Color gaugeColor = _neonGreen;
+    String statusText = 'Vazivo klenby stabilní';
+    if (_archStability < 75.0) {
+      gaugeColor = _neonPink;
+      statusText = '🚨 KOLAPS KLENBY! Hluboká únava šlach';
+    } else if (_archStability < 88.0) {
+      gaugeColor = _neonGold;
+      statusText = '⚠️ Borcení klenby vlivem únavy';
+    }
+
+    return _buildGlassmorphicCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'STABILITA KLENBY A VAZŮ (417)',
+                style: TextStyle(
+                  color: _textWhite,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.8,
+                ),
+              ),
+              Text(
+                '{percent}% stabilita'.trWith({
+                  'percent': _archStability.toStringAsFixed(0),
+                }),
+                style: TextStyle(
+                  color: gaugeColor,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          LinearProgressIndicator(
+            value: _archStability / 100.0,
+            color: gaugeColor,
+            backgroundColor: Colors.white10,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  statusText,
+                  style: TextStyle(
+                    color: gaugeColor,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              Text(
+                'Uběhnuto: ${_simulatedDistance.toStringAsFixed(1)} km',
+                style: const TextStyle(color: _textMuted, fontSize: 9),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Feature 418: Stride Length Progression Card
+  Widget _buildStrideProgressionCard() {
+    return _buildGlassmorphicCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'ÚNAVOVÝ VÝVOJ DÉLKY KROKU (418)',
+                    style: TextStyle(
+                      color: _textWhite,
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                  SizedBox(height: 2),
+                  Text(
+                    'Zkracování kroku jako indikátor lokálního vyčerpání',
+                    style: TextStyle(color: _textMuted, fontSize: 9),
+                  ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: _neonPurple.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  '${_strideLength.toStringAsFixed(2)} m',
+                  style: const TextStyle(
+                    color: _neonPurple,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          // Custom graph painting the stride length drop over simulated training steps
+          SizedBox(
+            height: 90,
+            width: double.infinity,
+            child: CustomPaint(
+              painter: _StrideLengthProgressPainter(
+                currentStride: _strideLength,
+                distanceCovered: _simulatedDistance,
+                colorPurple: _neonPurple,
+                colorCyan: _neonCyan,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            '💡 Tipy: Jakmile délka kroku poklesne o více než 8 %, doporučujeme posílit hamstringy a hýždě (gluteus maximus) k obnově elastického odrazu.',
+            style: TextStyle(
+              color: _textMuted,
+              fontSize: 9,
+              fontStyle: FontStyle.italic,
+              height: 1.35,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Feature 420: RPG status "Lehký Krok" card
+  Widget _buildRpgStatusCard(bool symmetryOptimal) {
+    Color statusColor = symmetryOptimal ? _neonGreen : _textMuted;
+    String statusTitle = symmetryOptimal
+        ? 'AKTIVNÍ: LEHKÝ KROK (+5% rychlost)'
+        : 'NEAKTIVNÍ (Nevyvážený došlap)';
+
+    return CyraCard(
+      radius: 24,
+      glow: statusColor.withValues(alpha: 0.12),
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.directions_run_rounded, color: statusColor, size: 24),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'RPG CECHOVNÍ STATUS (420)',
+                      style: TextStyle(
+                        color: _textMuted,
+                        fontSize: 8,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.0,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      statusTitle,
+                      style: TextStyle(
+                        color: statusColor,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (symmetryOptimal && !_rpgBonusClaimed)
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _neonGreen,
+                    foregroundColor: Colors.black,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    minimumSize: const Size(80, 44),
+                  ),
+                  onPressed: () {
+                    setState(() {
+                      _rpgBonusClaimed = true;
+                    });
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          '✨ Bonus "Lehký Krok" byl úspěšně aktivován pro váš klan! +5% rychlost na LifeMapě.',
+                        ),
+                        backgroundColor: Colors.teal,
+                      ),
+                    );
+                  },
+                  child: Text(
+                    'AKTIVOVAT'.tr(),
+                    style: const TextStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                )
+              else if (_rpgBonusClaimed && symmetryOptimal)
+                const Icon(
+                  Icons.check_box_rounded,
+                  color: _neonGreen,
+                  size: 20,
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            symmetryOptimal
+                ? 'Skvělé! Váš došlap je dokonale symetrický (asymetrie balance je pod 1.5%). RPG status "Lehký Krok" je k dispozici k uvolnění energie pro celou cechovní družinu.'
+                : 'Pro aktivaci klanového bonusu rychlosti musíte stabilizovat L/R balanci došlapu v rozmezí 48.5% - 51.5%. Momentálně vykazujete vychýlení.',
+            style: const TextStyle(
+              color: _textMuted,
+              fontSize: 10,
+              height: 1.4,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGlassmorphicCard({required Widget child}) {
+    return CyraCard(
+      radius: 24,
+      glow: _neonCyan.withValues(alpha: 0.08),
+      padding: const EdgeInsets.all(18),
+      child: child,
+    );
+  }
+
+  Widget _buildStrikeButton({required String pattern, required String label}) {
+    final bool active = _strikePattern == pattern;
+    return ElevatedButton(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: active
+            ? _neonCyan
+            : Colors.white.withValues(alpha: 0.03),
+        foregroundColor: active ? const Color(0xFF05070B) : _textWhite,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        minimumSize: const Size(0, 44),
+      ),
+      onPressed: () {
+        setState(() {
+          _strikePattern = pattern;
+          // Synchronize simulated angles
+          if (pattern == 'HEEL') {
+            _footstrikeAngle = 22.0;
+          } else if (pattern == 'FOREFOOT') {
+            _footstrikeAngle = 1.0;
+          } else {
+            _footstrikeAngle = 10.0;
+          }
+        });
+      },
+      child: Text(
+        label,
+        style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
+      ),
+    );
+  }
+
+  Widget _buildPronationBar({
+    required String label,
+    required double val,
+    required ValueChanged<double> onChanged,
+  }) {
+    String stateStr = 'Neutrální';
+    Color stateColor = _neonCyan;
+    if (val < -0.2) {
+      stateStr = 'Supinace';
+      stateColor = _neonPurple;
+    } else if (val > 0.2) {
+      stateStr = 'Pronace';
+      stateColor = _neonGold;
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              label,
+              style: const TextStyle(
+                color: _textWhite,
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            Text(
+              '$stateStr (${val >= 0 ? '+' : ''}${val.toStringAsFixed(2)})',
+              style: TextStyle(
+                color: stateColor,
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+                fontFeatures: const [ui.FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
+        Slider.adaptive(
+          activeColor: stateColor,
+          inactiveColor: Colors.white.withValues(alpha: 0.05),
+          min: -1.0,
+          max: 1.0,
+          value: val,
+          onChanged: onChanged,
+        ),
+      ],
+    );
+  }
+}
+
+// FEATURE 413: Highly detailed 6-point pressure heatmap painter
+class _FootPressurePainter extends CustomPainter {
+  final String strikePattern;
+  final double pulseValue;
+  final Color colorCyan;
+  final Color colorPink;
+  final Color colorGold;
+  final Color colorPurple;
+  final double pronationLeft;
+  final double pronationRight;
+
+  _FootPressurePainter({
+    required this.strikePattern,
+    required this.pulseValue,
+    required this.colorCyan,
+    required this.colorPink,
+    required this.colorGold,
+    required this.colorPurple,
+    required this.pronationLeft,
+    required this.pronationRight,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final width = size.width;
+    final height = size.height;
+
+    // Draw grid behind the feet
+    final gridPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.02)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+
+    for (double i = 0.1; i < 1.0; i += 0.1) {
+      canvas.drawLine(
+        Offset(width * i, 0),
+        Offset(width * i, height),
+        gridPaint,
+      );
+      canvas.drawLine(
+        Offset(0, height * i),
+        Offset(width, height * i),
+        gridPaint,
+      );
+    }
+
+    // Two feet outlines
+    _drawFootOutline(
+      canvas,
+      Offset(width * 0.3, height * 0.5),
+      size.height * 0.8,
+      isLeft: true,
+    );
+    _drawFootOutline(
+      canvas,
+      Offset(width * 0.7, height * 0.5),
+      size.height * 0.8,
+      isLeft: false,
+    );
+
+    // Advanced Plantar Heatmap Spots (6 key zones for each foot)
+    _drawPlantarHeatmap(
+      canvas,
+      Offset(width * 0.3, height * 0.5),
+      size.height * 0.8,
+      isLeft: true,
+    );
+    _drawPlantarHeatmap(
+      canvas,
+      Offset(width * 0.7, height * 0.5),
+      size.height * 0.8,
+      isLeft: false,
+    );
+  }
+
+  void _drawFootOutline(
+    Canvas canvas,
+    Offset center,
+    double height, {
+    required bool isLeft,
+  }) {
+    final double w = height * 0.44;
+    final double h = height;
+
+    final outlinePaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.08)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0;
+
+    final footPath = Path();
+    final sign = isLeft ? -1 : 1;
+
+    // Outer edge curve starting from heel
+    footPath.moveTo(center.dx + sign * (w * 0.08), center.dy + h * 0.42);
+
+    // Heel curve
+    footPath.quadraticBezierTo(
+      center.dx - sign * (w * 0.28),
+      center.dy + h * 0.38,
+      center.dx - sign * (w * 0.12),
+      center.dy + h * 0.45,
+    );
+
+    // Outer lateral border
+    footPath.cubicTo(
+      center.dx - sign * (w * 0.25),
+      center.dy + h * 0.1,
+      center.dx - sign * (w * 0.38),
+      center.dy - h * 0.12,
+      center.dx - sign * (w * 0.32),
+      center.dy - h * 0.28,
+    );
+
+    // Ball of the foot (lateral and toes start)
+    footPath.quadraticBezierTo(
+      center.dx - sign * (w * 0.1),
+      center.dy - h * 0.45,
+      center.dx + sign * (w * 0.25),
+      center.dy - h * 0.42,
+    );
+
+    // Arch (inner side - curved inwards)
+    footPath.cubicTo(
+      center.dx + sign * (w * 0.32),
+      center.dy - h * 0.2,
+      center.dx + sign * (w * 0.08),
+      center.dy + h * 0.05,
+      center.dx + sign * (w * 0.15),
+      center.dy + h * 0.35,
+    );
+
+    footPath.close();
+    canvas.drawPath(footPath, outlinePaint);
+  }
+
+  void _drawPlantarHeatmap(
+    Canvas canvas,
+    Offset center,
+    double height, {
+    required bool isLeft,
+  }) {
+    final double h = height;
+    final double sign = isLeft ? -1.0 : 1.0;
+    final double pronation = isLeft ? pronationLeft : pronationRight;
+
+    // High-fidelity pressure spot generator with dynamic pulse wave
+    void drawPressureSpot(Offset offset, double maxRadius, double intensity) {
+      if (intensity <= 0.0) return;
+      final double r = maxRadius * (0.92 + math.sin(pulseValue * 1.8) * 0.08);
+
+      final outerPaint = Paint()
+        ..color = colorPink.withValues(alpha: intensity * 0.45)
+        ..style = PaintingStyle.fill
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.5);
+
+      final midPaint = Paint()
+        ..color = colorGold.withValues(alpha: intensity * 0.75)
+        ..style = PaintingStyle.fill
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.25);
+
+      final corePaint = Paint()
+        ..color = colorCyan.withValues(alpha: intensity)
+        ..style = PaintingStyle.fill;
+
+      canvas.drawCircle(offset, r, outerPaint);
+      canvas.drawCircle(offset, r * 0.6, midPaint);
+      canvas.drawCircle(offset, r * 0.25, corePaint);
+    }
+
+    // 6 strategic sensor zones of the smart insole:
+    // 1. Heel center (pata)
+    // 2. Arch lateral (outer arch)
+    // 3. Arch medial (inner arch - collapsed if high pronation)
+    // 4. Ball medial (inner ball)
+    // 5. Ball lateral (outer ball)
+    // 6. Toes (prsty)
+
+    final double heelInt = strikePattern == 'HEEL'
+        ? 0.95
+        : (strikePattern == 'MIDFOOT' ? 0.45 : 0.15);
+    final double midouterInt = strikePattern == 'MIDFOOT'
+        ? 0.8
+        : (strikePattern == 'HEEL' ? 0.35 : 0.2);
+    // Collapses/overloads medial arch if pronation is severe (> 0.2)
+    final double innerArchInt = pronation > 0.25 ? 0.75 : 0.15;
+
+    final double ballMedialInt = strikePattern == 'FOREFOOT'
+        ? 0.9
+        : (strikePattern == 'MIDFOOT' ? 0.6 : 0.25);
+    final double ballLateralInt = strikePattern == 'FOREFOOT'
+        ? (pronation < -0.2 ? 0.95 : 0.6)
+        : 0.4;
+    final double toesInt = strikePattern == 'FOREFOOT' ? 0.85 : 0.35;
+
+    // Coordinate mapping
+    final heelPos = Offset(
+      center.dx - sign * (height * 0.04),
+      center.dy + h * 0.32,
+    );
+    final outerArchPos = Offset(
+      center.dx - sign * (height * 0.1),
+      center.dy + h * 0.08,
+    );
+    final innerArchPos = Offset(
+      center.dx + sign * (height * 0.05),
+      center.dy + h * 0.12,
+    );
+    final ballMedialPos = Offset(
+      center.dx + sign * (height * 0.08),
+      center.dy - h * 0.18,
+    );
+    final ballLateralPos = Offset(
+      center.dx - sign * (height * 0.08),
+      center.dy - h * 0.16,
+    );
+    final toesPos = Offset(
+      center.dx + sign * (height * 0.02),
+      center.dy - h * 0.34,
+    );
+
+    drawPressureSpot(heelPos, 26, heelInt);
+    drawPressureSpot(outerArchPos, 16, midouterInt);
+    drawPressureSpot(innerArchPos, 15, innerArchInt);
+    drawPressureSpot(ballMedialPos, 22, ballMedialInt);
+    drawPressureSpot(ballLateralPos, 20, ballLateralInt);
+    drawPressureSpot(toesPos, 18, toesInt);
+  }
+
+  @override
+  bool shouldRepaint(covariant _FootPressurePainter oldDelegate) => true;
+}
+
+// FEATURE 411: Custom Painter for Pitch/Footstrike Angle
+class _FootstrikeAnglePainter extends CustomPainter {
+  final double angleDegrees;
+  final Color colorCyan;
+  final Color colorPink;
+
+  _FootstrikeAnglePainter({
+    required this.angleDegrees,
+    required this.colorCyan,
+    required this.colorPink,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final width = size.width;
+    final height = size.height;
+
+    // Draw baseline
+    final basePaint = Paint()
+      ..color = Colors.white24
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0;
+    canvas.drawLine(
+      Offset(10, height - 15),
+      Offset(width - 10, height - 15),
+      basePaint,
+    );
+
+    // Draw a stylized side view of a foot rotating by angleDegrees
+    final double rad = -angleDegrees * math.pi / 180.0;
+
+    canvas.save();
+    // Rotate relative to heel point (width * 0.3, height - 15)
+    final Offset heelPivot = Offset(width * 0.3, height - 20);
+    canvas.translate(heelPivot.dx, heelPivot.dy);
+    canvas.rotate(rad);
+
+    final footPaint = Paint()
+      ..color = colorCyan.withValues(alpha: 0.85)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.5;
+
+    // Simple side shoe profile starting from heel (0,0) to toe (width * 0.45, 0)
+    final shoePath = Path();
+    shoePath.moveTo(-10, -5);
+    shoePath.lineTo(0, 0); // heel bottom
+    shoePath.quadraticBezierTo(
+      width * 0.2,
+      -8,
+      width * 0.45,
+      -2,
+    ); // sole profile
+    shoePath.quadraticBezierTo(width * 0.5, -15, width * 0.42, -22); // toe box
+    shoePath.cubicTo(
+      width * 0.3,
+      -25,
+      width * 0.22,
+      -35,
+      width * 0.15,
+      -40,
+    ); // upper shoe
+    shoePath.lineTo(width * 0.05, -25); // collar
+    shoePath.quadraticBezierTo(-8, -18, -10, -5);
+    shoePath.close();
+
+    // Draw filled inner shadow
+    final fillPaint = Paint()
+      ..color = colorCyan.withValues(alpha: 0.12)
+      ..style = PaintingStyle.fill;
+    canvas.drawPath(shoePath, fillPaint);
+    canvas.drawPath(shoePath, footPaint);
+
+    // Draw ankle connection
+    final anklePaint = Paint()
+      ..color = colorPink.withValues(alpha: 0.5)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0;
+    canvas.drawLine(
+      Offset(width * 0.12, -33),
+      Offset(width * 0.15, -55),
+      anklePaint,
+    );
+
+    canvas.restore();
+
+    // Draw angle arc indicator
+    final arcPaint = Paint()
+      ..color = colorPink
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+
+    final double arcRadius = 38.0;
+    canvas.drawArc(
+      Rect.fromCircle(center: heelPivot, radius: arcRadius),
+      0,
+      rad,
+      false,
+      arcPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _FootstrikeAnglePainter oldDelegate) => true;
+}
+
+// FEATURE 412: Custom Painter for Pronation/Supination dynamic waveform
+class _PronationCyclePainter extends CustomPainter {
+  final double pronationLeft;
+  final double pronationRight;
+  final double pulseWave;
+  final Color colorCyan;
+  final Color colorPurple;
+  final Color colorGold;
+
+  _PronationCyclePainter({
+    required this.pronationLeft,
+    required this.pronationRight,
+    required this.pulseWave,
+    required this.colorCyan,
+    required this.colorPurple,
+    required this.colorGold,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final width = size.width;
+    final height = size.height;
+
+    // Draw central Neutral line
+    final linePaint = Paint()
+      ..color = Colors.white10
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+    canvas.drawLine(
+      Offset(0, height * 0.5),
+      Offset(width, height * 0.5),
+      linePaint,
+    );
+
+    // Labels for Y axis (Pronation/Supination)
+    const textStyle = TextStyle(
+      color: Colors.white24,
+      fontSize: 8,
+      fontWeight: FontWeight.bold,
+    );
+    final tp = TextPainter(textDirection: TextDirection.ltr);
+
+    tp.text = const TextSpan(text: 'PRONACE', style: textStyle);
+    tp.layout();
+    tp.paint(canvas, const Offset(5, 2));
+
+    tp.text = const TextSpan(text: 'SUPINACE', style: textStyle);
+    tp.layout();
+    tp.paint(canvas, Offset(5, height - 12));
+
+    // Dynamic wave curves matching the contact phase
+    final double step = width / 40.0;
+
+    // Draw curves representing the gait stance phase (Left Foot Cyan, Right Foot Purple)
+    final leftPath = Path();
+    final rightPath = Path();
+
+    double calculateWaveY(int i, double bias) {
+      final double progress = i / 40.0;
+      // Stance phase curve profile
+      final double rawStance =
+          math.sin(progress * math.pi) *
+          0.8 *
+          math.sin((progress * 4.0) + pulseWave);
+      final double normalizedVal = 0.5 + (rawStance * 0.4) + (bias * 0.3);
+      return height * normalizedVal.clamp(0.05, 0.95);
+    }
+
+    leftPath.moveTo(0, calculateWaveY(0, pronationLeft));
+    rightPath.moveTo(0, calculateWaveY(0, pronationRight));
+
+    for (int i = 1; i <= 40; i++) {
+      final double x = i * step;
+      leftPath.lineTo(x, calculateWaveY(i, pronationLeft));
+      rightPath.lineTo(x, calculateWaveY(i, pronationRight));
+    }
+
+    final wavePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0;
+
+    wavePaint.color = colorCyan;
+    canvas.drawPath(leftPath, wavePaint);
+
+    wavePaint.color = colorPurple;
+    canvas.drawPath(rightPath, wavePaint);
+
+    // Current phase cursor dot
+    final double cursorX = width * 0.5;
+    final double curYLeft = calculateWaveY(20, pronationLeft);
+    canvas.drawCircle(Offset(cursorX, curYLeft), 4, Paint()..color = colorCyan);
+    canvas.drawCircle(
+      Offset(cursorX, curYLeft),
+      1.5,
+      Paint()..color = Colors.white,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _PronationCyclePainter oldDelegate) => true;
+}
+
+// FEATURE 418: Custom Painter for Stride Length fatigue-decay progression
+class _StrideLengthProgressPainter extends CustomPainter {
+  final double currentStride;
+  final double distanceCovered;
+  final Color colorPurple;
+  final Color colorCyan;
+
+  _StrideLengthProgressPainter({
+    required this.currentStride,
+    required this.distanceCovered,
+    required this.colorPurple,
+    required this.colorCyan,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final width = size.width;
+    final height = size.height;
+
+    // Draw baseline grid lines
+    final linePaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.03)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+
+    canvas.drawLine(
+      Offset(0, height * 0.2),
+      Offset(width, height * 0.2),
+      linePaint,
+    );
+    canvas.drawLine(
+      Offset(0, height * 0.5),
+      Offset(width, height * 0.5),
+      linePaint,
+    );
+    canvas.drawLine(
+      Offset(0, height * 0.8),
+      Offset(width, height * 0.8),
+      linePaint,
+    );
+
+    // Plot a simulated progression curve showing length decay from 1.25m down to 1.12m
+    final double step = width / 20.0;
+    final curvePath = Path();
+
+    // Map stride values: 1.25m -> y: height*0.2, 1.10m -> y: height*0.8
+    double mapStrideToY(double val) {
+      final double ratio = (val - 1.10) / 0.15;
+      return height - (ratio * height * 0.6 + height * 0.2);
+    }
+
+    curvePath.moveTo(0, mapStrideToY(1.25));
+
+    for (int i = 1; i <= 20; i++) {
+      final double pointDist = (i / 20.0) * math.max(0.1, distanceCovered);
+      // Simulated decay with some organic noise
+      final double fatFactor = (pointDist / 10.0).clamp(0.0, 0.15);
+      final double pointStride =
+          1.25 * (1.0 - fatFactor) + math.cos(i * 1.5) * 0.005;
+      final double x = i * step;
+      curvePath.lineTo(x, mapStrideToY(pointStride));
+    }
+
+    // Draw smooth line
+    final pathPaint = Paint()
+      ..color = colorPurple
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0;
+
+    canvas.drawPath(curvePath, pathPaint);
+
+    // Glow at latest point
+    final Offset latestPivot = Offset(width, mapStrideToY(currentStride));
+    canvas.drawCircle(
+      latestPivot,
+      6,
+      Paint()..color = colorCyan.withValues(alpha: 0.3),
+    );
+    canvas.drawCircle(latestPivot, 3.5, Paint()..color = colorCyan);
+    canvas.drawCircle(latestPivot, 1.5, Paint()..color = Colors.white);
+  }
+
+  @override
+  bool shouldRepaint(covariant _StrideLengthProgressPainter oldDelegate) =>
+      true;
+}

@@ -1,0 +1,1539 @@
+import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../localization/app_strings.dart';
+import '../../models/chat_models.dart';
+import '../../services/ai/ai_chat_service.dart';
+import '../../services/coach/voice_coach_service.dart';
+import '../../services/haptic_service.dart';
+import '../../widgets/cyra/cyra.dart';
+
+class AiCoachChatScreen extends StatefulWidget {
+  const AiCoachChatScreen({super.key});
+
+  @override
+  State<AiCoachChatScreen> createState() => _AiCoachChatScreenState();
+}
+
+class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
+  final AiChatService _chatService = AiChatService();
+  final VoiceCoachService _voiceService = VoiceCoachService();
+  final TextEditingController _messageController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+
+  bool _isLoadingSessions = true;
+  bool _isLoadingMessages = false;
+  bool _isSending = false;
+
+  List<ChatSession> _sessions = [];
+  ChatSession? _currentSession;
+  List<ChatMessage> _messages = [];
+
+  // Custom suggestion chips (populated dynamically based on persona)
+  final List<String> _suggestions = [];
+
+  String _activePersona = 'DataNerd';
+  String? _playingMessageId;
+  String? _copiedMessageId;
+  Timer? _copiedResetTimer;
+  bool _showJumpToLatest = false;
+  bool _hasInputText = false;
+
+  final Map<String, Map<String, dynamic>> _personaDetails = {
+    'DataNerd': {
+      'name': 'Data Nerd',
+      'icon': Icons.science_rounded,
+      'gradient': const [Color(0xFF38BDF8), Color(0xFF0284C7)],
+      'desc': 'Technical focus on physiological zones and ACWR.',
+      'suggestions': [
+        'Jaký je můj poměr ACWR?',
+        'Vysvětli trénink v zóně 2',
+        'Jaké jsou moje slabé stránky?',
+      ],
+    },
+    'Sergeant': {
+      'name': 'Tough Love Sergeant',
+      'icon': Icons.military_tech_rounded,
+      'gradient': const [Color(0xFFFF453A), Color(0xFFBF5AF2)],
+      'desc': 'Demanding, disciplined, push limits, strict splits.',
+      'suggestions': [
+        'Dej mi těžkou výzvu!',
+        'Jak překonám únavu?',
+        'Proč běžet block starts?',
+      ],
+    },
+    'Zen': {
+      'name': 'Zen Master',
+      'icon': Icons.spa_rounded,
+      'gradient': const [Color(0xFF30D158), Color(0xFF059669)],
+      'desc': 'Calm focus on recovery, breathing, and alignment.',
+      'suggestions': [
+        'Jak dnes správně dýchat?',
+        'Jak zklidnit mysl před závodem?',
+        'Co dělat při bolesti lýtka?',
+      ],
+    },
+    'Cheerleader': {
+      'name': 'Cheerleader',
+      'icon': Icons.emoji_events_rounded,
+      'gradient': const [Color(0xFFFFD60A), Color(0xFFFF9F0A)],
+      'desc': 'Super positive, high energy, celebrating every success.',
+      'suggestions': [
+        'Potřebuji povzbudit!',
+        'Jak oslavit dnešní trénink?',
+        'Doporučení pro hydrataci',
+      ],
+    },
+  };
+
+  Future<void> _loadPersona() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _activePersona = prefs.getString('active_coach_persona') ?? 'DataNerd';
+      _updateSuggestions();
+    });
+  }
+
+  Future<void> _savePersona(String persona) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('active_coach_persona', persona);
+    setState(() {
+      _activePersona = persona;
+      _updateSuggestions();
+    });
+  }
+
+  void _updateSuggestions() {
+    _suggestions.clear();
+    final list =
+        _personaDetails[_activePersona]?['suggestions'] as List<String>?;
+    if (list != null) {
+      _suggestions.addAll(list);
+    }
+  }
+
+  Widget _buildPersonaSelector() {
+    final appStrings = AppStrings.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            appStrings.text('Coach Persona'),
+            style: const TextStyle(
+              color: _textMuted,
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 1.0,
+            ),
+          ),
+          const SizedBox(height: 6),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: _personaDetails.entries.map((entry) {
+                final key = entry.key;
+                final details = entry.value;
+                final isSelected = _activePersona == key;
+                final gradient = details['gradient'] as List<Color>;
+                final icon = details['icon'] as IconData;
+                final name = appStrings.text(details['name'] as String);
+
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8.0),
+                  child: ChoiceChip(
+                    key: Key('persona_chip_$key'),
+                    label: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          icon,
+                          size: 14,
+                          color: isSelected
+                              ? const Color(0xFF111113)
+                              : gradient[0],
+                        ),
+                        const SizedBox(width: 5),
+                        Text(name),
+                      ],
+                    ),
+                    selected: isSelected,
+                    onSelected: (selected) {
+                      if (selected) {
+                        HapticService.selection();
+                        _savePersona(key);
+                      }
+                    },
+                    selectedColor: const Color(0xFFF2F2F5),
+                    backgroundColor: const Color(0xFF141416),
+                    labelStyle: TextStyle(
+                      color: isSelected
+                          ? const Color(0xFF111113)
+                          : const Color(0xFFAEAEB2),
+                      fontSize: 11.5,
+                      fontWeight: isSelected
+                          ? FontWeight.w700
+                          : FontWeight.w600,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                      side: BorderSide(
+                        color: isSelected
+                            ? Colors.transparent
+                            : Colors.white.withValues(alpha: 0.08),
+                      ),
+                    ),
+                    showCheckmark: false,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static const Color _cardBg = Color(0xFF141416);
+  static const Color _cardSubtle = Color(0xFF1E1E22);
+  static const Color _textWhite = Colors.white;
+  static const Color _textMuted = Color(0xFF8E8E93);
+
+  @override
+  void initState() {
+    super.initState();
+    _messageController.addListener(_onComposerTextChanged);
+    _scrollController.addListener(_onChatScroll);
+    _loadPersona();
+    _loadSessions();
+  }
+
+  void _onComposerTextChanged() {
+    final hasText = _messageController.text.trim().isNotEmpty;
+    if (hasText != _hasInputText && mounted) {
+      setState(() => _hasInputText = hasText);
+    }
+  }
+
+  void _onChatScroll() {
+    if (!_scrollController.hasClients) return;
+    final pos = _scrollController.position;
+    final awayFromBottom = (pos.maxScrollExtent - pos.pixels) > 140.0;
+    if (awayFromBottom != _showJumpToLatest && mounted) {
+      setState(() => _showJumpToLatest = awayFromBottom);
+    }
+  }
+
+  Future<void> _copyMessage(ChatMessage msg) async {
+    await Clipboard.setData(ClipboardData(text: msg.message));
+    HapticService.selection();
+    _copiedResetTimer?.cancel();
+    if (!mounted) return;
+    setState(() => _copiedMessageId = msg.id);
+    _copiedResetTimer = Timer(const Duration(milliseconds: 1800), () {
+      if (mounted && _copiedMessageId == msg.id) {
+        setState(() => _copiedMessageId = null);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _copiedResetTimer?.cancel();
+    _messageController.removeListener(_onComposerTextChanged);
+    _scrollController.removeListener(_onChatScroll);
+    _messageController.dispose();
+    _scrollController.dispose();
+    _voiceService.dispose();
+    super.dispose();
+  }
+
+  /// Id the chat history is filed under.
+  ///
+  /// The signed-in account when there is one, otherwise a device-local id.
+  /// It used to be a hard-coded 'demo-user-uuid-mocked', which meant every
+  /// user pulled the same demo athlete's conversations off the backend.
+  String? _userId;
+
+  Future<String> _resolveUserId() async {
+    final resolved = _userId ?? await AiChatService.resolveChatUserId();
+    _userId ??= resolved;
+    return resolved;
+  }
+
+  Future<void> _loadSessions() async {
+    setState(() => _isLoadingSessions = true);
+    try {
+      final userId = await _resolveUserId();
+      final sessions = await _chatService.getSessions(userId);
+      setState(() {
+        _sessions = sessions;
+        _isLoadingSessions = false;
+        if (sessions.isNotEmpty) {
+          _currentSession = sessions.first;
+        }
+      });
+      if (_currentSession != null) {
+        _loadMessages(_currentSession!.id);
+      }
+    } catch (e) {
+      setState(() => _isLoadingSessions = false);
+      _showError('Chyba při načítání chatů: $e');
+    }
+  }
+
+  Future<void> _loadMessages(String sessionId) async {
+    setState(() => _isLoadingMessages = true);
+    try {
+      final messages = await _chatService.getMessages(sessionId);
+      setState(() {
+        _messages = messages;
+        _isLoadingMessages = false;
+      });
+      _scrollToBottom();
+    } catch (e) {
+      setState(() => _isLoadingMessages = false);
+      _showError('Chyba při načítání zpráv: $e');
+    }
+  }
+
+  Future<void> _createNewSession(String firstMessageText) async {
+    setState(() => _isSending = true);
+    try {
+      final userId = await _resolveUserId();
+
+      final result = await _chatService.sendMessage(
+        userId,
+        firstMessageText,
+        sessionId: 'new',
+        persona: _activePersona,
+      );
+
+      final newSessionId = result['sessionId'] as String;
+
+      // Reload sessions and select the new one
+      final sessions = await _chatService.getSessions(userId);
+      final newSession = sessions.firstWhere(
+        (s) => s.id == newSessionId,
+        orElse: () => ChatSession(
+          id: newSessionId,
+          userId: userId,
+          title: firstMessageText.substring(
+            0,
+            firstMessageText.length > 30 ? 30 : firstMessageText.length,
+          ),
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        ),
+      );
+
+      setState(() {
+        _sessions = sessions;
+        _currentSession = newSession;
+        _messageController.clear();
+        _isSending = false;
+      });
+
+      // Load messages
+      await _loadMessages(newSessionId);
+    } catch (e) {
+      setState(() => _isSending = false);
+      _showError('Chyba při zakládání chatu: $e');
+    }
+  }
+
+  Future<void> _sendMessage(String text) async {
+    if (text.trim().isEmpty) return;
+
+    if (_currentSession == null) {
+      await _createNewSession(text);
+      return;
+    }
+
+    final sessionId = _currentSession!.id;
+
+    // Optimistic User Message Update
+    final tempUserMsg = ChatMessage(
+      id: 'temp_user_${DateTime.now().millisecondsSinceEpoch}',
+      sessionId: sessionId,
+      sender: 'user',
+      message: text,
+      createdAt: DateTime.now(),
+    );
+
+    setState(() {
+      _messages.add(tempUserMsg);
+      _isSending = true;
+      _messageController.clear();
+    });
+    _scrollToBottom();
+
+    try {
+      final userId = await _resolveUserId();
+
+      final result = await _chatService.sendMessage(
+        userId,
+        text,
+        sessionId: sessionId,
+        persona: _activePersona,
+      );
+
+      final replyText = result['response'] as String;
+      final tempCoachMsg = ChatMessage(
+        id: 'temp_coach_${DateTime.now().millisecondsSinceEpoch}',
+        sessionId: sessionId,
+        sender: 'coach',
+        message: replyText,
+        createdAt: DateTime.now().add(const Duration(milliseconds: 500)),
+      );
+
+      setState(() {
+        _messages.add(tempCoachMsg);
+        _isSending = false;
+      });
+
+      // Remove temporary messages and load actual messages to sync ids
+      _loadMessages(sessionId);
+    } catch (e) {
+      setState(() => _isSending = false);
+      _showError('Chyba při odesílání: $e');
+    }
+  }
+
+  void _scrollToBottom({bool force = false}) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scrollController.hasClients) return;
+      final pos = _scrollController.position;
+      if (!force && (pos.maxScrollExtent - pos.pixels) > 140.0) {
+        return;
+      }
+      _scrollController.animateTo(
+        pos.maxScrollExtent,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    });
+  }
+
+  void _showError(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(msg), backgroundColor: const Color(0xFFFF453A)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppTheme.shellBackground,
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Header Row
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 6, 12, 4),
+              child: Row(
+                children: [
+                  CircularUtilityButton(
+                    semanticLabel: 'Back'.tr(),
+                    icon: const Icon(
+                      Icons.arrow_back_ios_new,
+                      color: _textWhite,
+                      size: 16,
+                    ),
+                    onTap: () {
+                      Navigator.of(context).pop();
+                    },
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            'AI Coach Chat'.tr(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: _textWhite,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 17,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Color(0xFF30D158),
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        const Text(
+                          '24/7',
+                          style: TextStyle(
+                            color: Color(0xFF8E8E93),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  CircularUtilityButton(
+                    semanticLabel: 'New chat'.tr(),
+                    icon: const Icon(
+                      Icons.add_comment_rounded,
+                      color: Colors.white,
+                      size: 18,
+                    ),
+                    onTap: () {
+                      setState(() {
+                        _currentSession = null;
+                        _messages = [];
+                      });
+                    },
+                  ),
+                ],
+              ),
+            ),
+
+            // Persona Selector
+            _buildPersonaSelector(),
+
+            // Session Selector Dropdown (Top-lit obsidian)
+            if (_sessions.isNotEmpty && !_isLoadingSessions)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16.0,
+                  vertical: 6.0,
+                ),
+                child: CyraCard(
+                  elevation: CyraElevation.e1,
+                  radius: 16,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 2,
+                  ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<ChatSession>(
+                      value: _currentSession,
+                      dropdownColor: const Color(0xFF141416),
+                      isExpanded: true,
+                      hint: Text(
+                        'Vyberte konverzaci...'.tr(),
+                        style: const TextStyle(color: _textMuted, fontSize: 13),
+                      ),
+                      icon: const Icon(
+                        Icons.keyboard_arrow_down,
+                        color: Color(0xFF8E8E93),
+                      ),
+                      items: _sessions.map((session) {
+                        return DropdownMenuItem<ChatSession>(
+                          value: session,
+                          child: Text(
+                            session.title,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: _textWhite,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                      onChanged: (session) {
+                        if (session != null) {
+                          HapticService.selection();
+                          setState(() {
+                            _currentSession = session;
+                          });
+                          _loadMessages(session.id);
+                        }
+                      },
+                    ),
+                  ),
+                ),
+              ),
+
+            // Messages List View
+            Expanded(
+              child: Stack(
+                children: [
+                  _isLoadingSessions || _isLoadingMessages
+                      ? const Center(
+                          child: CircularProgressIndicator(
+                            color: Colors.white70,
+                          ),
+                        )
+                      : _messages.isEmpty
+                      ? _buildEmptyState()
+                      : ListView.builder(
+                          controller: _scrollController,
+                          padding: const EdgeInsets.fromLTRB(
+                            16.0,
+                            16.0,
+                            16.0,
+                            28.0,
+                          ),
+                          itemCount: _messages.length,
+                          itemBuilder: (context, index) {
+                            final msg = _messages[index];
+                            final isCoach = msg.sender == 'coach';
+                            return _buildMessageBubble(msg, isCoach);
+                          },
+                        ),
+                  if (_showJumpToLatest && _messages.isNotEmpty)
+                    Positioned(
+                      bottom: 10,
+                      left: 0,
+                      right: 0,
+                      child: Center(
+                        child: GestureDetector(
+                          onTap: () {
+                            HapticService.selection();
+                            _scrollToBottom(force: true);
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF1C1C20),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.14),
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.45),
+                                  blurRadius: 14,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.arrow_downward_rounded,
+                                  size: 14,
+                                  color: Colors.white,
+                                ),
+                                SizedBox(width: 6),
+                                Text(
+                                  'Novější',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+
+            // 21st.dev-style Thinking Pill
+            if (_isSending)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 8.0),
+                child: Center(child: _CoachThinkingPill()),
+              ),
+
+            // Suggestion Chips (only when chat is empty or fresh)
+            if (_messages.isEmpty && !_isLoadingSessions && !_isLoadingMessages)
+              _buildSuggestionsDeck(),
+
+            // Floating Frosted Pill Composer
+            _buildInputDock(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    final prompts = [
+      (
+        index: '01',
+        title: 'Analýza ACWR',
+        subtitle: 'Poměr akutní a chronické zátěže',
+        query: 'Jaký je můj poměr ACWR?',
+      ),
+      (
+        index: '02',
+        title: 'Dnešní trénink',
+        subtitle: 'Úprava podle aktuální únavy',
+        query: 'Jak upravit dnešní běh podle únavy?',
+      ),
+      (
+        index: '03',
+        title: 'Spánek & HRV',
+        subtitle: 'Ranní připravenost na zátěž',
+        query: 'Co říká moje HRV a kvalita spánku?',
+      ),
+      (
+        index: '04',
+        title: 'Závodní tempo',
+        subtitle: 'Pacing a rozložení sil',
+        query: 'Navrhni optimální tempo na příští závod',
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: math.max(0.0, constraints.maxHeight - 32),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Text(
+                  'AI TRÉNINKOVÝ KOUČ',
+                  style: TextStyle(
+                    color: AppTheme.trackOrange,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 2.0,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'Tréninkový konzultant',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.9,
+                    height: 1.08,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Fyziologie, tréninkové zóny a regenerace na jednom místě.',
+                  style: TextStyle(
+                    color: AppTheme.shellMuted,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                const Divider(color: AppTheme.hairline, height: 1),
+                for (final item in prompts) ...[
+                  InkWell(
+                    onTap: () {
+                      HapticService.selection();
+                      _sendMessage(item.query);
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: 32,
+                            child: Text(
+                              item.index,
+                              style: const TextStyle(
+                                color: AppTheme.trackOrange,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                fontFeatures: [ui.FontFeature.tabularFigures()],
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  item.title,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: -0.2,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  item.subtitle,
+                                  style: const TextStyle(
+                                    color: AppTheme.shellMuted,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(
+                            Icons.arrow_forward_rounded,
+                            color: Color(0xFF636366),
+                            size: 16,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const Divider(color: AppTheme.hairline, height: 1),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildSuggestionsDeck() {
+    return SizedBox(
+      height: 46,
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 6.0),
+        itemCount: _suggestions.length,
+        itemBuilder: (context, index) {
+          final text = _suggestions[index];
+          return Padding(
+            padding: const EdgeInsets.only(right: 8.0),
+            child: InkWell(
+              onTap: () {
+                HapticService.selection();
+                _sendMessage(text);
+              },
+              borderRadius: BorderRadius.circular(18),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF141416),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.09),
+                    width: 0.8,
+                  ),
+                ),
+                child: Center(
+                  child: Text(
+                    text,
+                    style: const TextStyle(
+                      color: Color(0xFFE5E5EA),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  void _togglePlayback(String messageId) {
+    if (_playingMessageId == messageId) {
+      setState(() {
+        _playingMessageId = null;
+      });
+    } else {
+      setState(() {
+        _playingMessageId = messageId;
+      });
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppStrings.of(context).text('Playing Coach Voice...')),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+      // Auto-stop after 2 seconds
+      Timer(const Duration(seconds: 2), () {
+        if (mounted && _playingMessageId == messageId) {
+          setState(() {
+            _playingMessageId = null;
+          });
+        }
+      });
+    }
+  }
+
+  void _startVoiceRecording() async {
+    // Initialize voice service if needed
+    await _voiceService.initialize();
+
+    // Determine locale based on current app language
+    const localeId = 'cs_CZ';
+
+    final String simulatedTranscript = _activePersona == 'Sergeant'
+        ? 'Dej mi pořádnou výzvu na dnešní den!'
+        : (_activePersona == 'Zen'
+              ? 'Jaké jsou moje slabé stránky a na co se zaměřit?'
+              : 'Jaký je můj poměr ACWR a co to znamená?');
+
+    // Show the recording modal with live partial results
+    if (!mounted) return;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (context) {
+        return _LiveVoiceRecordingModal(
+          voiceService: _voiceService,
+          localeId: localeId,
+          customSimulatedTranscript: simulatedTranscript,
+          onComplete: (text) {
+            _sendMessage(text);
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildMessageBubble(ChatMessage msg, bool isCoach) {
+    final icon =
+        _personaDetails[_activePersona]?['icon'] as IconData? ??
+        Icons.smart_toy_rounded;
+
+    final isPlaying = _playingMessageId == msg.id;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6.0),
+      child: Row(
+        mainAxisAlignment: isCoach
+            ? MainAxisAlignment.start
+            : MainAxisAlignment.end,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (isCoach) ...[
+            Container(
+              margin: const EdgeInsets.only(right: 8),
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xFF18181B),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.12),
+                  width: 0.9,
+                ),
+              ),
+              child: Icon(icon, color: const Color(0xFFE5DFD5), size: 16),
+            ),
+          ],
+          Flexible(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: isCoach ? _cardBg : _cardSubtle,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.08),
+                  width: 0.8,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        isCoach
+                            ? _personaDetails[_activePersona]!['name']
+                                  .toString()
+                                  .toUpperCase()
+                            : 'YOU'.tr(),
+                        style: TextStyle(
+                          color: isCoach
+                              ? const Color(0xFFD1D1D6)
+                              : const Color(0xFF8E8E93),
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.9,
+                        ),
+                      ),
+                      if (isCoach)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (isPlaying) ...[
+                              const _PulsingSoundwave(
+                                colors: [Color(0xFFE5DFD5), Color(0xFF9E9E9B)],
+                              ),
+                              const SizedBox(width: 8),
+                            ],
+                            IconButton(
+                              tooltip: 'Sound on'.tr(),
+                              key: Key('voice_playback_btn_${msg.id}'),
+                              icon: Icon(
+                                isPlaying
+                                    ? Icons.volume_up_rounded
+                                    : Icons.volume_mute_rounded,
+                                color: const Color(0xFFE5DFD5),
+                                size: 16,
+                              ),
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
+                              onPressed: () {
+                                HapticService.selection();
+                                _togglePlayback(msg.id);
+                              },
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    msg.message,
+                    style: const TextStyle(
+                      color: _textWhite,
+                      fontSize: 13.5,
+                      height: 1.45,
+                      fontFeatures: [ui.FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  if (isCoach) ...[
+                    const SizedBox(height: 10),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        InkWell(
+                          onTap: () => _copyMessage(msg),
+                          borderRadius: BorderRadius.circular(999),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.05),
+                              borderRadius: BorderRadius.circular(999),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.08),
+                              ),
+                            ),
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                // Width-locked placeholder to prevent jitter
+                                Opacity(
+                                  opacity: 0,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: const [
+                                      Icon(Icons.check_rounded, size: 12),
+                                      SizedBox(width: 4),
+                                      Text(
+                                        'Zkopírováno',
+                                        style: TextStyle(fontSize: 11),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      _copiedMessageId == msg.id
+                                          ? Icons.check_rounded
+                                          : Icons.copy_rounded,
+                                      size: 12,
+                                      color: _copiedMessageId == msg.id
+                                          ? const Color(0xFF30D158)
+                                          : const Color(0xFF9A9AA0),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      _copiedMessageId == msg.id
+                                          ? 'Zkopírováno'
+                                          : 'Kopírovat',
+                                      style: TextStyle(
+                                        color: _copiedMessageId == msg.id
+                                            ? const Color(0xFF30D158)
+                                            : const Color(0xFF9A9AA0),
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          if (!isCoach) ...[
+            const SizedBox(width: 40),
+          ] else ...[
+            const SizedBox(width: 40),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInputDock() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
+      child: TopLitSurface(
+        borderRadius: 28,
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+        backgroundColor: const Color(0xFF141416),
+        shadows: const <BoxShadow>[],
+        child: Row(
+          children: [
+            IconButton(
+              key: const Key('mic_recording_toggle'),
+              icon: const Icon(
+                Icons.mic_none_rounded,
+                color: Color(0xFFD1D1D6),
+                size: 21,
+              ),
+              onPressed: () {
+                HapticService.light();
+                _startVoiceRecording();
+              },
+              tooltip: 'Voice Input'.tr(),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                child: TextField(
+                  controller: _messageController,
+                  maxLines: null,
+                  style: const TextStyle(
+                    color: _textWhite,
+                    fontSize: 14,
+                    fontFeatures: [ui.FontFeature.tabularFigures()],
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'Write a message...'.tr(),
+                    hintStyle: const TextStyle(color: _textMuted, fontSize: 14),
+                    border: InputBorder.none,
+                    isDense: true,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Semantics(
+              container: true,
+              button: true,
+              label: 'Send'.tr(),
+              child: InkWell(
+                onTap: (_hasInputText && !_isSending)
+                    ? () {
+                        final text = _messageController.text;
+                        if (text.trim().isNotEmpty) {
+                          HapticService.selection();
+                          _sendMessage(text);
+                        }
+                      }
+                    : null,
+                borderRadius: BorderRadius.circular(20),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: _isSending
+                        ? Colors.white.withValues(alpha: 0.14)
+                        : (_hasInputText
+                              ? const Color(0xFFF5F5F7)
+                              : Colors.white.withValues(alpha: 0.10)),
+                  ),
+                  child: _isSending
+                      ? const Padding(
+                          padding: EdgeInsets.all(10),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white70,
+                          ),
+                        )
+                      : Icon(
+                          Icons.arrow_upward_rounded,
+                          color: _hasInputText
+                              ? const Color(0xFF111113)
+                              : Colors.white38,
+                          size: 19,
+                        ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CoachThinkingPill extends StatefulWidget {
+  const _CoachThinkingPill();
+
+  @override
+  State<_CoachThinkingPill> createState() => _CoachThinkingPillState();
+}
+
+class _CoachThinkingPillState extends State<_CoachThinkingPill>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulseController;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1100),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pulseController.stop();
+      _pulseController.value = 0.6;
+    } else if (!_pulseController.isAnimating) {
+      _pulseController.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFF141416),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AnimatedBuilder(
+            animation: _pulseController,
+            builder: (context, _) {
+              final opacity = 0.35 + (0.65 * _pulseController.value);
+              return Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFF38BDF8).withValues(alpha: opacity),
+                ),
+              );
+            },
+          ),
+          const SizedBox(width: 8),
+          const Text(
+            'Analyzuji tvou telemetrii...',
+            style: TextStyle(
+              color: Color(0xFFD1D1D6),
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -0.1,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PulsingSoundwave extends StatefulWidget {
+  const _PulsingSoundwave({required this.colors});
+  final List<Color> colors;
+
+  @override
+  State<_PulsingSoundwave> createState() => _PulsingSoundwaveState();
+}
+
+class _PulsingSoundwaveState extends State<_PulsingSoundwave>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1000),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.stop();
+      _controller.value = 0.0;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: List.generate(5, (index) {
+        return _PulsingBar(
+          controller: _controller,
+          index: index,
+          color: widget.colors[index % widget.colors.length],
+        );
+      }),
+    );
+  }
+}
+
+class _PulsingBar extends StatelessWidget {
+  const _PulsingBar({
+    required this.controller,
+    required this.index,
+    required this.color,
+  });
+
+  final AnimationController controller;
+  final int index;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final double phaseOffset = index * 0.4;
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (context, child) {
+        final double value = math.sin(
+          (controller.value * 2.0 * math.pi) + phaseOffset,
+        );
+        final double height = 4.0 + 12.0 * (0.5 + 0.5 * value);
+        return Container(
+          margin: const EdgeInsets.symmetric(horizontal: 1.5),
+          width: 3,
+          height: height,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _LiveVoiceRecordingModal extends StatefulWidget {
+  const _LiveVoiceRecordingModal({
+    required this.voiceService,
+    required this.localeId,
+    this.customSimulatedTranscript,
+    required this.onComplete,
+  });
+
+  final VoiceCoachService voiceService;
+  final String localeId;
+  final String? customSimulatedTranscript;
+  final ValueChanged<String> onComplete;
+
+  @override
+  State<_LiveVoiceRecordingModal> createState() =>
+      _LiveVoiceRecordingModalState();
+}
+
+class _LiveVoiceRecordingModalState extends State<_LiveVoiceRecordingModal>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _waveController;
+  StreamSubscription<String>? _partialSub;
+  String _currentTranscript = '';
+  bool _isListening = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _waveController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1000),
+    );
+
+    // Start listening
+    _startListening();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _waveController.stop();
+      _waveController.value = 0.0;
+    } else if (!_waveController.isAnimating) {
+      _waveController.repeat();
+    }
+  }
+
+  Future<void> _startListening() async {
+    // Subscribe to partial results for live transcript display
+    _partialSub = widget.voiceService.partialResults.listen((partial) {
+      if (mounted) {
+        setState(() => _currentTranscript = partial);
+      }
+    });
+
+    // Listen and get final result
+    final result = await widget.voiceService.listen(
+      localeId: widget.localeId,
+      maxDuration: const Duration(seconds: 10),
+      customSimulatedTranscript: widget.customSimulatedTranscript,
+    );
+
+    if (mounted && result != null && result.isNotEmpty) {
+      setState(() {
+        _currentTranscript = result;
+        _isListening = false;
+      });
+
+      // Auto-close after brief delay to show final transcript
+      await Future.delayed(const Duration(milliseconds: 800));
+      if (mounted) {
+        Navigator.of(context).pop();
+        widget.onComplete(result);
+      }
+    } else if (mounted) {
+      setState(() => _isListening = false);
+      // Close modal if nothing was recognized
+      await Future.delayed(const Duration(milliseconds: 500));
+      if (mounted) Navigator.of(context).pop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _waveController.dispose();
+    _partialSub?.cancel();
+    widget.voiceService.stop();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final listeningText = _isListening
+        ? 'Listening...'.tr()
+        : 'Processing...'.tr();
+
+    return CyraCard(
+      elevation: CyraElevation.e3,
+
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(height: 12),
+          Text(
+            listeningText,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -0.2,
+            ),
+          ),
+          const SizedBox(height: 24),
+          // Animated Waveform
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(7, (index) {
+              final double phaseOffset = index * 0.3;
+              return AnimatedBuilder(
+                animation: _waveController,
+                builder: (context, child) {
+                  final double value = math.sin(
+                    (_waveController.value * 2.0 * math.pi) + phaseOffset,
+                  );
+                  final double height = _isListening
+                      ? 10.0 + 40.0 * (0.5 + 0.5 * value)
+                      : 10.0; // Collapse bars when done
+                  return Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    width: 4,
+                    height: height,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE5DFD5),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  );
+                },
+              );
+            }),
+          ),
+          const SizedBox(height: 24),
+          Text(
+            _currentTranscript.isEmpty ? '...' : _currentTranscript,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 14,
+              fontStyle: FontStyle.italic,
+            ),
+          ),
+          const SizedBox(height: 16),
+          // Cancel button
+          if (_isListening)
+            TextButton(
+              onPressed: () {
+                HapticService.selection();
+                widget.voiceService.stop();
+                Navigator.of(context).pop();
+              },
+              child: Text(
+                'Cancel'.tr(),
+                style: TextStyle(color: Colors.white.withValues(alpha: 0.6)),
+              ),
+            ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    );
+  }
+}

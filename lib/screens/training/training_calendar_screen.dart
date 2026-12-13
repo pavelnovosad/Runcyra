@@ -1,0 +1,839 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import '../../models/nutrition_models.dart';
+import '../../services/training/training_service.dart';
+import '../../services/nutrition/nutrition_service.dart';
+import '../../services/streak_service.dart';
+import '../../services/strava/strava_auth_service.dart';
+import '../../services/strava/strava_service.dart';
+import '../../services/sync/activity_sync_service.dart';
+import '../../models/training_session.dart';
+import '../../utils/calendar_date_utils.dart';
+import '../../widgets/calendar/activity_calendar.dart';
+import '../../widgets/app_cinematic_background.dart';
+import '../../widgets/cyra/cyra.dart';
+import 'training_session_detail_screen.dart';
+import 'add_edit_training_session_screen.dart';
+import '../../services/haptic_service.dart';
+
+class TrainingCalendarScreen extends StatefulWidget {
+  const TrainingCalendarScreen({super.key});
+
+  @override
+  State<TrainingCalendarScreen> createState() => _TrainingCalendarScreenState();
+}
+
+class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
+  final TrainingService _trainingService = TrainingService();
+  late final NutritionService _nutritionService;
+  final StreakService _streakService = StreakService();
+  late final StravaAuthService _stravaAuthService;
+  late final ActivitySyncService _syncService;
+
+  DateTime _focusedMonth = DateTime.now();
+  DateTime _selectedDate = DateTime.now();
+  bool _isLoading = true;
+  bool _isSyncing = false;
+
+  // View state (Strava Training Log vs Month Grid)
+  String _viewMode = 'log'; // 'log' = Strava Weekly Log, 'month' = Month Grid
+  StravaCalendarMetric _metric = StravaCalendarMetric.distance;
+  ActivityType? _sportFilter;
+
+  Map<DateTime, List<TrainingSession>> _sessionsByDate = {};
+  Map<DateTime, List<FoodEntry>> _mealEntriesByDate = {};
+  Map<DateTime, List<HydrationEntry>> _hydrationEntriesByDate = {};
+  Map<DateTime, List<SupplementRoutineEntry>> _supplementEntriesByDate = {};
+
+  double _monthDistance = 0;
+  Duration _monthDuration = Duration.zero;
+  double _monthElevation = 0;
+  int _currentStreak = 0;
+  int _longestStreak = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _stravaAuthService = StravaAuthService.instance;
+    _syncService = ActivitySyncService(
+      authService: _stravaAuthService,
+      stravaService: StravaService(_stravaAuthService),
+      trainingService: _trainingService,
+    );
+    _initialize();
+  }
+
+  Future<void> _initialize() async {
+    await _stravaAuthService.init();
+    final nutritionServiceFuture = NutritionService.init();
+    _nutritionService = await nutritionServiceFuture;
+    await _loadData();
+  }
+
+  Future<void> _loadData() async {
+    setState(() => _isLoading = true);
+
+    await _syncVisibleMonthToLocal();
+
+    final sessionsFuture = _trainingService.getSessionsForMonth(
+      _focusedMonth.year,
+      _focusedMonth.month,
+    );
+    final allMealEntriesFuture = _nutritionService.getMealEntries();
+    final allHydrationEntriesFuture = _nutritionService.getHydrationEntries();
+    final allSupplementEntriesFuture = _nutritionService.getSupplementEntries();
+    final streakSessionsFuture = _loadAllStreakSessions();
+    final streakDataFuture = _streakService.getCurrentStreak();
+    final longestStreakFuture = _streakService.getLongestStreak();
+
+    final sessions = await sessionsFuture;
+
+    final allMealEntries = await allMealEntriesFuture;
+    final allHydrationEntries = await allHydrationEntriesFuture;
+    final allSupplementEntries = await allSupplementEntriesFuture;
+
+    final sessionsByDate = <DateTime, List<TrainingSession>>{};
+    final mealEntriesByDate = <DateTime, List<FoodEntry>>{};
+    final hydrationEntriesByDate = <DateTime, List<HydrationEntry>>{};
+    final supplementEntriesByDate = <DateTime, List<SupplementRoutineEntry>>{};
+
+    for (final session in sessions) {
+      final date = calendarDay(session.dateTime);
+      sessionsByDate.putIfAbsent(date, () => []).add(session);
+    }
+
+    for (final entry in allMealEntries.where(
+      (e) =>
+          e.timestamp.year == _focusedMonth.year &&
+          e.timestamp.month == _focusedMonth.month,
+    )) {
+      mealEntriesByDate
+          .putIfAbsent(calendarDay(entry.timestamp), () => [])
+          .add(entry);
+    }
+
+    for (final entry in allHydrationEntries.where(
+      (e) =>
+          e.timestamp.year == _focusedMonth.year &&
+          e.timestamp.month == _focusedMonth.month,
+    )) {
+      hydrationEntriesByDate
+          .putIfAbsent(calendarDay(entry.timestamp), () => [])
+          .add(entry);
+    }
+
+    for (final entry in allSupplementEntries.where(
+      (e) =>
+          e.timestamp.year == _focusedMonth.year &&
+          e.timestamp.month == _focusedMonth.month,
+    )) {
+      supplementEntriesByDate
+          .putIfAbsent(calendarDay(entry.timestamp), () => [])
+          .add(entry);
+    }
+
+    final streakSessions = await streakSessionsFuture;
+    await _calculateStreaksFromSessions(streakSessions);
+    final streakData = await streakDataFuture;
+    final longestStreakData = await longestStreakFuture;
+
+    setState(() {
+      _sessionsByDate = sessionsByDate;
+      _mealEntriesByDate = mealEntriesByDate;
+      _hydrationEntriesByDate = hydrationEntriesByDate;
+      _supplementEntriesByDate = supplementEntriesByDate;
+      _monthDistance = sessions.fold<double>(0, (sum, s) => sum + s.distance);
+      _monthDuration = sessions.fold<Duration>(
+        Duration.zero,
+        (sum, s) => sum + s.duration,
+      );
+      _monthElevation = sessions.fold<double>(
+        0,
+        (sum, s) => sum + (s.elevationGain ?? 0),
+      );
+      _currentStreak = streakData;
+      _longestStreak = longestStreakData;
+      _isLoading = false;
+    });
+  }
+
+  Future<void> _syncVisibleMonthToLocal() async {
+    if (!_stravaAuthService.isConnected) {
+      return;
+    }
+
+    final startOfMonth = DateTime(_focusedMonth.year, _focusedMonth.month, 1);
+    final endOfMonth = DateTime(_focusedMonth.year, _focusedMonth.month + 1, 1);
+    await _syncService.syncActivitiesForRangeToLocal(
+      startDate: startOfMonth,
+      endDate: endOfMonth,
+    );
+  }
+
+  Future<void> _syncFromStrava() async {
+    if (!_stravaAuthService.isConnected) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Strava není připojena. Propoj svůj účet v nastavení.'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isSyncing = true);
+    HapticService.selection();
+
+    try {
+      final result = await _syncService.syncActivitiesToLocal();
+      await _loadData();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Strava synchronizována: ${result.importedCount} nových tréninků.',
+            ),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Chyba synchronizace: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSyncing = false);
+      }
+    }
+  }
+
+  Future<void> _calculateStreaksFromSessions(
+    List<TrainingSession> sessions,
+  ) async {
+    await _streakService.calculateStreaksFromSessions(sessions);
+  }
+
+  Future<List<TrainingSession>> _loadAllStreakSessions() async {
+    return _trainingService.getAllTrainingSessions();
+  }
+
+  Future<void> _previousMonth() async {
+    HapticService.selection();
+    await _changeMonth(-1);
+  }
+
+  Future<void> _nextMonth() async {
+    HapticService.selection();
+    await _changeMonth(1);
+  }
+
+  Future<void> _changeMonth(int delta) async {
+    final nextMonth = DateTime(
+      _focusedMonth.year,
+      _focusedMonth.month + delta,
+      1,
+    );
+    final daysInMonth = DateTime(nextMonth.year, nextMonth.month + 1, 0).day;
+    final safeDay = math.min(_selectedDate.day, daysInMonth);
+
+    setState(() {
+      _focusedMonth = nextMonth;
+      _selectedDate = DateTime(nextMonth.year, nextMonth.month, safeDay);
+    });
+    await _loadData();
+  }
+
+  Future<void> _onDaySelected(DateTime date) async {
+    HapticService.selection();
+    setState(() {
+      _selectedDate = calendarDay(date);
+      _focusedMonth = monthStart(date);
+    });
+    await _showDayDetail(date);
+  }
+
+  Future<void> _refreshStreaks() async {
+    HapticService.selection();
+    final sessions = await _loadAllStreakSessions();
+    await _calculateStreaksFromSessions(sessions);
+    final streakData = await _streakService.getCurrentStreak();
+    final longestStreakData = await _streakService.getLongestStreak();
+    setState(() {
+      _currentStreak = streakData;
+      _longestStreak = longestStreakData;
+    });
+  }
+
+  Future<void> _showDayDetail(DateTime date) async {
+    final normalized = calendarDay(date);
+    final sessions = _sessionsByDate[normalized] ?? const [];
+    final mealEntries = _mealEntriesByDate[normalized] ?? const [];
+    final hydrationEntries = _hydrationEntriesByDate[normalized] ?? const [];
+    final supplementEntries = _supplementEntriesByDate[normalized] ?? const [];
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => DayActivitySheet(
+        date: normalized,
+        trainingSessions: sessions,
+        mealEntries: mealEntries,
+        hydrationEntries: hydrationEntries,
+        supplementEntries: supplementEntries,
+        onTrainingTap: (session) async {
+          Navigator.pop(ctx);
+          final result = await Navigator.push<bool>(
+            context,
+            MaterialPageRoute(
+              builder: (context) =>
+                  TrainingSessionDetailScreen(session: session),
+            ),
+          );
+          if (result == true) _loadData();
+        },
+        onAddTraining: () async {
+          Navigator.pop(ctx);
+          final result = await Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) =>
+                  AddEditTrainingSessionScreen(initialDate: normalized),
+            ),
+          );
+          if (result == true) _loadData();
+        },
+      ),
+    );
+  }
+
+  String _formatDuration(Duration d) {
+    final h = d.inHours;
+    final m = d.inMinutes.remainder(60);
+    return h > 0 ? '${h}h ${m}m' : '${m}m';
+  }
+
+  Widget _buildStravaSummaryBar() {
+    final totalSessions = _sessionsByDate.values.fold<int>(
+      0,
+      (sum, list) => sum + list.length,
+    );
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: TopLitSurface(
+        borderRadius: 20,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            _buildSummaryItem(
+              label: 'Vzdálenost',
+              value: '${_monthDistance.toStringAsFixed(1)} km',
+              accentColor: StravaSportPalette.runOrange,
+            ),
+            _buildSummaryDivider(),
+            _buildSummaryItem(
+              label: 'Čas',
+              value: _formatDuration(_monthDuration),
+            ),
+            _buildSummaryDivider(),
+            _buildSummaryItem(
+              label: 'Převýšení',
+              value: '+${_monthElevation.round()} m',
+            ),
+            _buildSummaryDivider(),
+            _buildSummaryItem(label: 'Tréninky', value: '$totalSessions'),
+            _buildSummaryDivider(),
+            _buildSummaryItem(
+              label: 'Série',
+              value: _longestStreak > _currentStreak
+                  ? '$_currentStreak d (${_longestStreak}d max)'
+                  : '$_currentStreak d',
+              icon: Icons.local_fire_department_rounded,
+              iconColor: StravaSportPalette.runOrange,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSummaryItem({
+    required String label,
+    required String value,
+    Color? accentColor,
+    IconData? icon,
+    Color? iconColor,
+  }) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Text(
+            label.toUpperCase(),
+            style: const TextStyle(
+              fontSize: 8.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.2,
+              color: AppTheme.shellMuted,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 4),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 12, color: iconColor),
+                const SizedBox(width: 2),
+              ],
+              Flexible(
+                child: Text(
+                  value,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: accentColor ?? AppTheme.shellText,
+                    fontFeatures: const [ui.FontFeature.tabularFigures()],
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSummaryDivider() {
+    return Container(
+      width: 0.8,
+      height: 22,
+      color: Colors.black.withValues(alpha: 0.08),
+    );
+  }
+
+  // ── Strava View & Metric Control Deck ────────────────────────────────────────
+
+  Widget _buildStravaControlsDeck() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Column(
+        children: [
+          // Row 1: Editorial View Switch (Log vs Měsíc) & Inline Metric Toggles
+          Row(
+            children: [
+              _buildModeTab(
+                label: 'Log',
+                isActive: _viewMode == 'log',
+                onTap: () {
+                  HapticService.selection();
+                  setState(() => _viewMode = 'log');
+                },
+              ),
+              const SizedBox(width: 16),
+              _buildModeTab(
+                label: 'Měsíc',
+                isActive: _viewMode == 'month',
+                onTap: () {
+                  HapticService.selection();
+                  setState(() => _viewMode = 'month');
+                },
+              ),
+              const Spacer(),
+              _buildMetricLink('km', StravaCalendarMetric.distance),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 6),
+                child: Text(
+                  '·',
+                  style: TextStyle(color: Color(0xFFAEAEB2), fontSize: 13),
+                ),
+              ),
+              _buildMetricLink('čas', StravaCalendarMetric.duration),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 6),
+                child: Text(
+                  '·',
+                  style: TextStyle(color: Color(0xFFAEAEB2), fontSize: 13),
+                ),
+              ),
+              _buildMetricLink('m', StravaCalendarMetric.elevation),
+            ],
+          ),
+          const SizedBox(height: 10),
+
+          // Row 2: Sport filter chips
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            child: Row(
+              children: [
+                _buildSportChip(label: 'Všechny sporty', filter: null),
+                const SizedBox(width: 6),
+                _buildSportChip(
+                  label: 'Běh',
+                  filter: ActivityType.running,
+                  color: StravaSportPalette.runOrange,
+                  icon: Icons.directions_run_rounded,
+                ),
+                const SizedBox(width: 6),
+                _buildSportChip(
+                  label: 'Kolo',
+                  filter: ActivityType.cycling,
+                  color: StravaSportPalette.rideCyan,
+                  icon: Icons.directions_bike_rounded,
+                ),
+                const SizedBox(width: 6),
+                _buildSportChip(
+                  label: 'Posilování',
+                  filter: ActivityType.strengthTraining,
+                  color: StravaSportPalette.strengthAmber,
+                  icon: Icons.fitness_center_rounded,
+                ),
+                const SizedBox(width: 6),
+                _buildSportChip(
+                  label: 'Chůze',
+                  filter: ActivityType.walking,
+                  color: StravaSportPalette.walkGreen,
+                  icon: Icons.directions_walk_rounded,
+                ),
+                const SizedBox(width: 6),
+                _buildSportChip(
+                  label: 'Plavání',
+                  filter: ActivityType.swimming,
+                  color: StravaSportPalette.swimTeal,
+                  icon: Icons.pool_rounded,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildModeTab({
+    required String label,
+    required bool isActive,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.only(bottom: 4),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: isActive ? const Color(0xFF111111) : Colors.transparent,
+              width: 1.8,
+            ),
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+            color: isActive ? const Color(0xFF111111) : const Color(0xFF8E8E93),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMetricLink(String label, StravaCalendarMetric metric) {
+    final isActive = _metric == metric;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        HapticService.selection();
+        setState(() => _metric = metric);
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
+            color: isActive ? const Color(0xFF111111) : const Color(0xFF8E8E93),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSportChip({
+    required String label,
+    required ActivityType? filter,
+    Color? color,
+    IconData? icon,
+  }) {
+    final isSelected = _sportFilter == filter;
+    final activeColor = color ?? const Color(0xFFFF5E3A);
+
+    return GestureDetector(
+      onTap: () {
+        HapticService.selection();
+        setState(() => _sportFilter = filter);
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? activeColor.withValues(alpha: 0.14)
+              : Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: isSelected
+                ? activeColor.withValues(alpha: 0.55)
+                : Colors.black.withValues(alpha: 0.07),
+            width: 0.8,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              Icon(
+                icon,
+                size: 12,
+                color: isSelected ? activeColor : AppTheme.shellMuted,
+              ),
+              const SizedBox(width: 4),
+            ],
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                color: isSelected ? activeColor : const Color(0xFF3C3C43),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMonthNavigationHeader() {
+    final rawMonth = DateFormat('LLLL yyyy', 'cs').format(_focusedMonth);
+    final monthLabel = rawMonth.isEmpty
+        ? rawMonth
+        : '${rawMonth[0].toUpperCase()}${rawMonth.substring(1)}';
+    final now = DateTime.now();
+    final isCurrentMonth =
+        _focusedMonth.year == now.year && _focusedMonth.month == now.month;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 16, 6),
+      child: Row(
+        children: [
+          Text(
+            monthLabel,
+            style: const TextStyle(
+              color: AppTheme.shellText,
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.3,
+            ),
+          ),
+          const Spacer(),
+          if (!isCurrentMonth) ...[
+            GestureDetector(
+              onTap: () {
+                HapticService.selection();
+                setState(() {
+                  _focusedMonth = monthStart(now);
+                  _selectedDate = now;
+                });
+                _loadData();
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 9,
+                  vertical: 4.5,
+                ),
+                decoration: BoxDecoration(
+                  color: StravaSportPalette.runOrange.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: StravaSportPalette.runOrange.withValues(alpha: 0.35),
+                    width: 0.8,
+                  ),
+                ),
+                child: const Text(
+                  'Dnes',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: StravaSportPalette.runOrange,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
+          _NavChevronButton(
+            icon: Icons.chevron_left_rounded,
+            tooltip: 'Předchozí měsíc',
+            onTap: _previousMonth,
+          ),
+          const SizedBox(width: 4),
+          _NavChevronButton(
+            icon: Icons.chevron_right_rounded,
+            tooltip: 'Následující měsíc',
+            onTap: _nextMonth,
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return CyraScaffold(
+      variant: AppBackgroundVariant.training,
+      body: RefreshIndicator(
+        onRefresh: _loadData,
+        edgeOffset: MediaQuery.paddingOf(context).top + 108.0,
+        child: CustomScrollView(
+          physics: AppMotion.bouncingScroll,
+          slivers: [
+            CyraSliverNavigationBar(
+              largeTitle: 'Kalendář',
+              eyebrow: DateFormat.yMMMM(
+                'cs',
+              ).format(_focusedMonth).toUpperCase(),
+              actions: [
+                if (_isSyncing)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 10),
+                    child: SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          StravaSportPalette.runOrange,
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  IconButton(
+                    icon: Icon(
+                      Icons.sync_rounded,
+                      size: 20,
+                      color: _stravaAuthService.isConnected
+                          ? StravaSportPalette.runOrange
+                          : AppTheme.shellText,
+                    ),
+                    tooltip: 'Synchronizovat se Stravou',
+                    onPressed: () {
+                      _syncFromStrava();
+                      _refreshStreaks();
+                    },
+                  ),
+              ],
+            ),
+            if (_isLoading)
+              const SliverToBoxAdapter(
+                child: SizedBox(
+                  height: 2,
+                  child: LinearProgressIndicator(
+                    backgroundColor: Colors.transparent,
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      StravaSportPalette.runOrange,
+                    ),
+                  ),
+                ),
+              ),
+            SliverPadding(
+              padding: const EdgeInsets.only(bottom: 120),
+              sliver: SliverList(
+                delegate: SliverChildListDelegate([
+                  // Strava Summary Ribbon
+                  _buildStravaSummaryBar(),
+                  // Strava Controls (Log vs Calendar Mode & Metric switch)
+                  _buildStravaControlsDeck(),
+                  const SizedBox(height: 6),
+                  // Month navigation row
+                  if (_viewMode == 'log') _buildMonthNavigationHeader(),
+                  // View Selection
+                  if (_viewMode == 'log')
+                    StravaWeeklyLogView(
+                      focusedMonth: _focusedMonth,
+                      selectedDate: _selectedDate,
+                      onDayTap: _onDaySelected,
+                      trainingSessionsByDate: _sessionsByDate,
+                      mealEntriesByDate: _mealEntriesByDate,
+                      hydrationEntriesByDate: _hydrationEntriesByDate,
+                      supplementEntriesByDate: _supplementEntriesByDate,
+                      metric: _metric,
+                      sportFilter: _sportFilter,
+                    )
+                  else
+                    ActivityMonthCalendar(
+                      focusedMonth: _focusedMonth,
+                      selectedDate: _selectedDate,
+                      onPreviousMonth: _previousMonth,
+                      onNextMonth: _nextMonth,
+                      onDayTap: _onDaySelected,
+                      mealEntriesByDate: _mealEntriesByDate,
+                      hydrationEntriesByDate: _hydrationEntriesByDate,
+                      supplementEntriesByDate: _supplementEntriesByDate,
+                      trainingSessionsByDate: _sessionsByDate,
+                      metric: _metric,
+                      sportFilter: _sportFilter,
+                    ),
+                ]),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NavChevronButton extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  const _NavChevronButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 32,
+      height: 32,
+      child: IconButton(
+        icon: Icon(icon, size: 20, color: AppTheme.shellText),
+        padding: EdgeInsets.zero,
+        splashRadius: 16,
+        tooltip: tooltip,
+        onPressed: onTap,
+      ),
+    );
+  }
+}

@@ -1,0 +1,227 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class SecureStorageService {
+  SecureStorageService._();
+  static final SecureStorageService instance = SecureStorageService._();
+
+  static const String _boxName = 'runcyra_secure_box';
+  Box? _box;
+  bool _initialized = false;
+  final Map<String, dynamic> _fallbackMemoryStorage = {};
+  bool _usingMemoryFallback = false;
+
+  /// Whether the encrypted box actually opened.
+  ///
+  /// When it does not — a keychain that is not readable yet on a cold boot, a
+  /// key lost in a device-to-device restore, a corrupt box — every read falls
+  /// through to an empty in-memory map, so the athlete's meals, plans and
+  /// personal records simply look absent. That is survivable on screen but it
+  /// must never be mistaken for "the athlete has no data": anything that
+  /// mirrors local state somewhere durable has to check this first.
+  bool get isHealthy => _box != null;
+
+  /// True when reads are being served from the empty in-memory fallback.
+  bool get isUsingMemoryFallback => _usingMemoryFallback;
+
+  Future<void>? _initFuture;
+
+  @visibleForTesting
+  void setMockInitialized() {
+    _initialized = true;
+    _initFuture = Future.value();
+    _box = null;
+    _fallbackMemoryStorage.clear();
+  }
+
+  final Set<String> _secureKeys = {
+    // Nutrition
+    'nutrition_meals',
+    'nutrition_goals',
+    'nutrition_my_foods',
+    'nutrition_favorites',
+    'nutrition_profile',
+    'nutrition_personal_library',
+    'nutrition_recent_items',
+    'hydration_entries',
+    'supplement_entries',
+    'glucose_readings_v1',
+    // Weekly Plans / Coach
+    'weekly_plans',
+    'coach_profile_v2',
+    'coach_data_changed_at_v1',
+    'coach_replan_reason_v1',
+    'coach_daily_checkins_v1',
+    // User Profile (Personal Records)
+    'user_profile',
+    // Training Sessions & GPS Routes (HIPAA/GDPR sensitive)
+    'training_sessions',
+    // Identity, External OAuth Tokens & Health Profiles
+    'athlete_id',
+    'strava_tokens',
+    'garmin_tokens',
+    'emergency_contacts',
+    'biometric_profile',
+    'medical_notes',
+    'auth_credentials',
+    'runcyra_privacy_zones_v1',
+  };
+
+  /// Keys containing credentials, OAuth tokens, or sensitive device-only health/safety
+  /// records that must never be exported in plaintext cloud backup payloads.
+  static const Set<String> deviceOnlySecretKeys = {
+    'strava_tokens',
+    'garmin_tokens',
+    'auth_credentials',
+    'biometric_profile',
+    'medical_notes',
+    'emergency_contacts',
+    'runcyra_privacy_zones_v1',
+  };
+
+  bool isDeviceOnlySecretKey(String key) => deviceOnlySecretKeys.contains(key);
+
+  Set<String> get secureKeys => _secureKeys;
+
+  Future<void> init() {
+    if (_initialized) return Future.value();
+    return _initFuture ??= _doInit();
+  }
+
+  Future<void> _doInit() async {
+    try {
+      await Hive.initFlutter();
+
+      const secureStorage = FlutterSecureStorage(
+        aOptions: AndroidOptions(encryptedSharedPreferences: true),
+        iOptions: IOSOptions(
+          accessibility: KeychainAccessibility.first_unlock_this_device,
+        ),
+      );
+      String? hexKey = await secureStorage.read(
+        key: 'runcyra_hive_encryption_key',
+      );
+      List<int> encryptionKey;
+
+      if (hexKey == null) {
+        final key = Hive.generateSecureKey();
+        hexKey = base64UrlEncode(key);
+        await secureStorage.write(
+          key: 'runcyra_hive_encryption_key',
+          value: hexKey,
+        );
+        encryptionKey = key;
+      } else {
+        encryptionKey = base64Url.decode(hexKey);
+      }
+
+      _box = await Hive.openBox(
+        _boxName,
+        encryptionCipher: HiveAesCipher(encryptionKey),
+      );
+
+      await _migrateLegacyData();
+      _initialized = true;
+      debugPrint("Secure encrypted Hive storage initialized successfully.");
+    } catch (e) {
+      // Deliberately not rethrown: the app stays usable on an unreadable box.
+      // The state is recorded instead, so callers that would otherwise treat
+      // an empty read as truth can refuse to act on it.
+      _usingMemoryFallback = true;
+      _initialized = true;
+      debugPrint("Failed to initialize secure encrypted Hive storage: $e");
+    }
+  }
+
+  Future<void> _migrateLegacyData() async {
+    if (_box == null) return;
+
+    final isMigrated =
+        _box!.get('runcyra_migration_done', defaultValue: false) as bool;
+    if (isMigrated) return;
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final existingKeys = prefs.getKeys();
+      final keysToMigrate = _secureKeys.intersection(existingKeys);
+      if (keysToMigrate.isEmpty) {
+        await _box!.put('runcyra_migration_done', true);
+        return;
+      }
+
+      for (final key in keysToMigrate) {
+        final val = prefs.get(key);
+        if (val != null) {
+          if (val is String) {
+            await _box!.put(key, val);
+          } else if (val is List<String>) {
+            await _box!.put(key, val);
+          } else if (val is bool) {
+            await _box!.put(key, val);
+          } else if (val is int) {
+            await _box!.put(key, val);
+          } else if (val is double) {
+            await _box!.put(key, val);
+          }
+          await prefs.remove(key);
+        }
+      }
+      await _box!.put('runcyra_migration_done', true);
+      debugPrint(
+        "Legacy plaintext SharedPreferences data securely migrated to encrypted Hive box.",
+      );
+    } catch (e) {
+      debugPrint("Error migrating legacy data to secure Hive box: $e");
+    }
+  }
+
+  bool isSecureKey(String key) => _secureKeys.contains(key);
+
+  dynamic get(String key) {
+    if (_box != null) return _box!.get(key);
+    return _fallbackMemoryStorage[key];
+  }
+
+  String? getString(String key) {
+    final value = _box != null ? _box!.get(key) : _fallbackMemoryStorage[key];
+    if (value is String) return value;
+    return null;
+  }
+
+  List<String>? getStringList(String key) {
+    final value = _box != null ? _box!.get(key) : _fallbackMemoryStorage[key];
+    if (value is List) {
+      return value.map((item) => item.toString()).toList();
+    }
+    return null;
+  }
+
+  Future<void> put(String key, dynamic value) async {
+    if (_box != null) {
+      await _box!.put(key, value);
+    } else {
+      _fallbackMemoryStorage[key] = value;
+    }
+  }
+
+  Future<void> remove(String key) async {
+    if (_box != null) {
+      await _box!.delete(key);
+    } else {
+      _fallbackMemoryStorage.remove(key);
+    }
+  }
+
+  Future<void> clear() async {
+    if (_box != null) {
+      await _box!.clear();
+      await _box!.put('runcyra_migration_done', true);
+    } else {
+      _fallbackMemoryStorage.clear();
+      _fallbackMemoryStorage['runcyra_migration_done'] = true;
+    }
+  }
+}

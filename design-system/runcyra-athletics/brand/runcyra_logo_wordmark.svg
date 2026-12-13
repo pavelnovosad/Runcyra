@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 240" width="900" height="240">
+  <defs>
+    <!-- Seamless Flow Gradient: Electric Cyan -> Azure -> Deep Violet -> Neon Magenta -->
+    <linearGradient id="seamlessFlow" x1="15%" y1="85%" x2="85%" y2="15%">
+      <stop offset="0%" stop-color="#0055ff"/>
+      <stop offset="28%" stop-color="#00c8ff"/>
+      <stop offset="55%" stop-color="#7000ff"/>
+      <stop offset="82%" stop-color="#ff007a"/>
+      <stop offset="100%" stop-color="#ff3366"/>
+    </linearGradient>
+
+    <!-- Translucent Ambient Substrate Core -->
+    <radialGradient id="glassCore" cx="42%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="rgba(0, 240, 255, 0.14)"/>
+      <stop offset="48%" stop-color="rgba(121, 40, 202, 0.08)"/>
+      <stop offset="85%" stop-color="rgba(255, 0, 122, 0.05)"/>
+      <stop offset="100%" stop-color="rgba(8, 10, 16, 0.92)"/>
+    </radialGradient>
+
+    <!-- 1.8px Precision Chamfer Rim -->
+    <linearGradient id="hairlineRim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="rgba(255, 255, 255, 0.95)"/>
+      <stop offset="25%" stop-color="rgba(255, 255, 255, 0.25)"/>
+      <stop offset="60%" stop-color="rgba(255, 255, 255, 0.03)"/>
+      <stop offset="85%" stop-color="rgba(0, 240, 255, 0.3)"/>
+      <stop offset="100%" stop-color="rgba(255, 255, 255, 0.12)"/>
+    </linearGradient>
+
+    <filter id="softPlatterShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <!-- Left Icon Monogram Platter -->
+  <g transform="translate(40, 24) scale(0.375)" filter="url(#softPlatterShadow)">
+    <!-- Squircle Platter -->
+    <path d="M 256 16 C 388 16, 496 124, 496 256 C 496 388, 388 496, 256 496 C 124 496, 16 388, 16 256 C 16 124, 124 16, 256 16 Z" 
+          fill="url(#glassCore)"/>
+    <path d="M 256 16 C 388 16, 496 124, 496 256 C 496 388, 388 496, 256 496 C 124 496, 16 388, 16 256 C 16 124, 124 16, 256 16 Z" 
+          fill="rgba(255, 255, 255, 0.04)" stroke="url(#hairlineRim)" stroke-width="2.5"/>
+
+    <!-- Continuous Single-Line Monogram (R ⇄ Ↄ) -->
+    <path d="M 172 360 
+             V 168 
+             C 172 142, 202 136, 245 136 
+             C 335 136, 392 188, 392 256 
+             C 392 324, 338.41 384.89, 316 358 
+             L 226 250 
+             C 255 250, 288 235, 288 216 
+             C 288 196, 255 182, 226 182 
+             H 172" 
+          fill="none" 
+          stroke="url(#seamlessFlow)" 
+          stroke-width="26" 
+          stroke-linecap="round" 
+          stroke-linejoin="round"/>
+  </g>
+
+  <!-- Typography Brand Lockup (Apple SF Pro Display & Text) -->
+  <text x="260" y="118" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Outfit', sans-serif" font-size="82" font-weight="700" letter-spacing="4" fill="#FFFFFF">
+    RUNCYRA
+  </text>
+
+  <text x="264" y="158" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="16" font-weight="600" letter-spacing="6" fill="rgba(255, 255, 255, 0.45)">
+    ATHLETIC INTELLIGENCE
+  </text>
+
+  <!-- Precision Hairline Underline -->
+  <line x1="264" y1="180" x2="680" y2="180" stroke="rgba(255, 255, 255, 0.12)" stroke-width="1" />
+  <line x1="264" y1="180" x2="380" y2="180" stroke="#00E5FF" stroke-width="1.5" stroke-linecap="round" />
+</svg>

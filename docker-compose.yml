@@ -1,0 +1,106 @@
+version: '3.8'
+
+# ==============================================================================
+# RUNCYRA PRODUCTION / STAGING STACK (HARDENED ZERO-TRUST SPECIFICATION)
+# Express API + Redis (Rate Limiting & Revocation) + PostgreSQL (Activities/Users)
+# ==============================================================================
+
+services:
+  # --- Runcyra Backend API ---
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: runcyra-api
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-runcyra_admin}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@postgres:5432/${POSTGRES_DB:-runcyra_prod}
+      - REDIS_URL=redis://:${REDIS_PASSWORD:?REDIS_PASSWORD must be set}@redis:6379
+      - JWT_SECRET=${JWT_SECRET:?JWT_SECRET must be set}
+      - HMAC_SECRET_KEY=${HMAC_SECRET_KEY:?HMAC_SECRET_KEY must be set}
+      - DEV_CONTROL_TOKEN=${DEV_CONTROL_TOKEN}
+      - FRONTEND_URL=${FRONTEND_URL:-https://app.runcyra.com}
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    cap_drop:
+      - ALL
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - runcyra-internal
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 1024M
+        reservations:
+          cpus: '0.5'
+          memory: 256M
+
+  # --- Redis (Distributed Rate Limiting & Blacklist Cache) ---
+  redis:
+    image: redis:7-alpine
+    container_name: runcyra-redis
+    restart: unless-stopped
+    command: >
+      redis-server
+      --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD must be set}
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+      --save 60 1
+      --loglevel warning
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - SETUID
+      - SETGID
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:?REDIS_PASSWORD must be set}", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - runcyra-internal
+
+  # --- PostgreSQL Database ---
+  postgres:
+    image: postgres:16-alpine
+    container_name: runcyra-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-runcyra_prod}
+      POSTGRES_USER: ${POSTGRES_USER:-runcyra_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-runcyra_admin} -d ${POSTGRES_DB:-runcyra_prod}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - runcyra-internal
+
+networks:
+  runcyra-internal:
+    driver: bridge
+
+volumes:
+  redis-data:
+  pg-data:

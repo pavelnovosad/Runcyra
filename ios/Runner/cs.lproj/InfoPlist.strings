@@ -1,0 +1,15 @@
+"NSCameraUsageDescription" = "RUNCYRA potřebuje přístup k fotoaparátu pro snímání čárových kódů potravin, skenování tréninkových plánů a pořízení profilové fotografie.";
+"NSPhotoLibraryUsageDescription" = "RUNCYRA potřebuje přístup k vaší knihovně fotografií pro výběr profilového obrázku a import tréninkových plánů.";
+"NSPhotoLibraryAddUsageDescription" = "RUNCYRA ukládá sdílené infografiky vašich běhů a výsledků přímo do vaší knihovny fotografií.";
+"NSLocationWhenInUseUsageDescription" = "RUNCYRA využívá vaši polohu během zaznamenávání běhu pro přesné měření trasy, vzdálenosti, převýšení a tempa.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "RUNCYRA potřebuje přístup k poloze na pozadí, aby spolehlivě měřila trasu, mezičasy a Živé aktivity i při zamčeném telefonu.";
+"NSLocationAlwaysUsageDescription" = "RUNCYRA potřebuje přístup k poloze na pozadí pro přesný záznam venkovních běhů a tras i při zhasnuté obrazovce.";
+"NSMotionUsageDescription" = "RUNCYRA využívá pohybové senzory pro výpočet kadence běhu, doby kontaktu se zemí a vertikální oscilace.";
+"NSBluetoothAlwaysUsageDescription" = "RUNCYRA se přes Bluetooth připojuje k externím hrudním pásům a běžeckým senzorům (Polar, Garmin, Wahoo) pro přesnou telemetrii.";
+"NSBluetoothPeripheralUsageDescription" = "RUNCYRA využívá Bluetooth pro připojení senzorů tepu a kadence při tréninku.";
+"NSHealthShareUsageDescription" = "RUNCYRA načítá data z Apple Health (tepovou frekvenci, HRV, spánek a tréninky) pro přehled regenerace a kondice.";
+"NSHealthUpdateUsageDescription" = "RUNCYRA může ukládat vybrané záznamy tréninků a zdravotních metrik zpět do Apple Health na základě vašeho potvrzení.";
+"NSMicrophoneUsageDescription" = "RUNCYRA využívá mikrofon výhradně pro hlasové povely a dotazy v AI tréninkovém asistentovi.";
+"NSSpeechRecognitionUsageDescription" = "RUNCYRA převádí váš hlasový dotaz na text, abyste mohli AI trenéra ovládat bez psaní.";
+"NSFaceIDUsageDescription" = "RUNCYRA používá ověření pomocí Face ID k zabezpečení vašich osobních zdravotních dat, exportu a citlivých změn účtu.";
+"NSUserTrackingUsageDescription" = "RUNCYRA použije toto oprávnění pouze pro zobrazení relevantních běžeckých nabídek a sponzorovaných odměn. Bez souhlasu zůstanou reklamy obecné.";

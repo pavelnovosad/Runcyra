@@ -1,0 +1,685 @@
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../screens/training/activity_recording_screen.dart';
+
+enum SplitStrategy { even, negativeSplit, conservativeStart }
+
+/// Tactile, zero-latency Target Pace & Split Calculator Modal.
+/// Built strictly to the Figma UI3 & Apple HIG design codex.
+class PaceAndSplitCalculatorModal extends StatefulWidget {
+  final double initialDistanceKm;
+  final Duration? initialTime;
+
+  const PaceAndSplitCalculatorModal({
+    super.key,
+    this.initialDistanceKm = 10.0,
+    this.initialTime,
+  });
+
+  static Future<void> show(
+    BuildContext context, {
+    double initialDistanceKm = 10.0,
+    Duration? initialTime,
+  }) {
+    HapticFeedback.lightImpact();
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => PaceAndSplitCalculatorModal(
+        initialDistanceKm: initialDistanceKm,
+        initialTime: initialTime,
+      ),
+    );
+  }
+
+  @override
+  State<PaceAndSplitCalculatorModal> createState() =>
+      _PaceAndSplitCalculatorModalState();
+}
+
+class _PaceAndSplitCalculatorModalState
+    extends State<PaceAndSplitCalculatorModal> {
+  static const Color _bgCard = Color(0xFF141416);
+  static const Color _borderSubtle = Color(0x14FFFFFF);
+  static const Color _textSecondary = Color(0xFF8E8E93);
+  static const Color _brandOrange = Color(0xFFFF5E3A);
+
+  late double _distanceKm;
+  late int _hours;
+  late int _minutes;
+  late int _seconds;
+
+  SplitStrategy _strategy = SplitStrategy.negativeSplit;
+
+  @override
+  void initState() {
+    super.initState();
+    _distanceKm = widget.initialDistanceKm;
+    final initialDuration = widget.initialTime ?? const Duration(minutes: 50);
+    _hours = initialDuration.inHours;
+    _minutes = initialDuration.inMinutes.remainder(60);
+    _seconds = initialDuration.inSeconds.remainder(60);
+  }
+
+  int get _totalSeconds => (_hours * 3600) + (_minutes * 60) + _seconds;
+
+  double get _paceSecondsPerKm {
+    if (_distanceKm <= 0 || _totalSeconds <= 0) return 300.0;
+    return _totalSeconds / _distanceKm;
+  }
+
+  double get _speedKmh {
+    if (_totalSeconds <= 0) return 0.0;
+    return (_distanceKm / _totalSeconds) * 3600.0;
+  }
+
+  double get _paceSecondsPerMile => _paceSecondsPerKm * 1.60934;
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+
+    return Container(
+      decoration: const BoxDecoration(
+        color: _bgCard,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        border: Border(top: BorderSide(color: _borderSubtle, width: 0.8)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(20, 12, 20, bottomInset + 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Drag Handle
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.25),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+
+              // Header
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Kalkulačka tempa & mezičasů',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      color: _textSecondary,
+                      size: 20,
+                    ),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+              const Text(
+                'Zvol cíl a okamžitě získej potřebné tempo a rozpis kilometrů',
+                style: TextStyle(color: _textSecondary, fontSize: 12),
+              ),
+              const SizedBox(height: 16),
+
+              // Distance Preset Chips
+              _buildDistanceSelector(),
+              const SizedBox(height: 16),
+
+              // Time Picker Steppers
+              _buildTimePickerCard(),
+              const SizedBox(height: 16),
+
+              // Hero Pace Telemetry Result
+              _buildPaceTelemetryCard(),
+              const SizedBox(height: 16),
+
+              // Split Strategy Segmented Control
+              _buildStrategySelector(),
+              const SizedBox(height: 14),
+
+              // Splits Breakdown Table
+              _buildSplitsTable(),
+              const SizedBox(height: 20),
+
+              // Action Dock
+              _buildActionDock(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDistanceSelector() {
+    final presets = [
+      {'label': '5 km', 'dist': 5.0},
+      {'label': '10 km', 'dist': 10.0},
+      {'label': 'Půlmaraton', 'dist': 21.0975},
+      {'label': 'Maraton', 'dist': 42.195},
+    ];
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      physics: const BouncingScrollPhysics(),
+      child: Row(
+        children: presets.map((p) {
+          final dist = p['dist'] as double;
+          final isSelected = (_distanceKm - dist).abs() < 0.05;
+          return Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: GestureDetector(
+              onTap: () {
+                HapticFeedback.selectionClick();
+                setState(() {
+                  _distanceKm = dist;
+                  // Set default realistic goal if changing distance
+                  if (dist == 5.0) {
+                    _hours = 0;
+                    _minutes = 24;
+                    _seconds = 30;
+                  } else if (dist == 10.0) {
+                    _hours = 0;
+                    _minutes = 49;
+                    _seconds = 59;
+                  } else if (dist > 20 && dist < 30) {
+                    _hours = 1;
+                    _minutes = 45;
+                    _seconds = 0;
+                  } else if (dist > 40) {
+                    _hours = 3;
+                    _minutes = 45;
+                    _seconds = 0;
+                  }
+                });
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: isSelected ? _brandOrange : const Color(0xFF1C1C1E),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: isSelected
+                        ? _brandOrange
+                        : Colors.white.withValues(alpha: 0.08),
+                    width: 0.8,
+                  ),
+                ),
+                child: Text(
+                  p['label'] as String,
+                  style: TextStyle(
+                    color: isSelected ? Colors.white : _textSecondary,
+                    fontSize: 12.5,
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  Widget _buildTimePickerCard() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1C1C1E),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _borderSubtle, width: 0.8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'CÍLOVÝ ČAS',
+            style: TextStyle(
+              color: _textSecondary,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.6,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              _buildTimeUnitStepper(
+                label: 'HOD',
+                value: _hours,
+                onChanged: (v) => setState(() => _hours = v.clamp(0, 23)),
+              ),
+              const Text(
+                ':',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              _buildTimeUnitStepper(
+                label: 'MIN',
+                value: _minutes,
+                onChanged: (v) => setState(() => _minutes = v.clamp(0, 59)),
+              ),
+              const Text(
+                ':',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              _buildTimeUnitStepper(
+                label: 'SEC',
+                value: _seconds,
+                onChanged: (v) => setState(() => _seconds = v.clamp(0, 59)),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTimeUnitStepper({
+    required String label,
+    required int value,
+    required ValueChanged<int> onChanged,
+  }) {
+    return Column(
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _buildStepperButton(
+              icon: Icons.remove,
+              onPressed: () {
+                HapticFeedback.lightImpact();
+                onChanged(value - 1);
+              },
+            ),
+            const SizedBox(width: 8),
+            Container(
+              width: 48,
+              alignment: Alignment.center,
+              child: Text(
+                value.toString().padLeft(2, '0'),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
+                  fontFeatures: [ui.FontFeature.tabularFigures()],
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            _buildStepperButton(
+              icon: Icons.add,
+              onPressed: () {
+                HapticFeedback.lightImpact();
+                onChanged(value + 1);
+              },
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          label,
+          style: const TextStyle(
+            color: _textSecondary,
+            fontSize: 10,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStepperButton({
+    required IconData icon,
+    required VoidCallback onPressed,
+  }) {
+    return GestureDetector(
+      onTap: onPressed,
+      child: Container(
+        width: 32,
+        height: 32,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Icon(icon, color: Colors.white, size: 16),
+      ),
+    );
+  }
+
+  Widget _buildPaceTelemetryCard() {
+    final paceMins = (_paceSecondsPerKm / 60).floor();
+    final paceSecs = (_paceSecondsPerKm % 60).round();
+    final paceStr = '$paceMins:${paceSecs.toString().padLeft(2, '0')}';
+
+    final mileMins = (_paceSecondsPerMile / 60).floor();
+    final mileSecs = (_paceSecondsPerMile % 60).round();
+    final milePaceStr = '$mileMins:${mileSecs.toString().padLeft(2, '0')}';
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: _brandOrange.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: _brandOrange.withValues(alpha: 0.35),
+          width: 0.8,
+        ),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'POŽADOVANÉ PRŮMĚRNÉ TEMPO',
+                style: TextStyle(
+                  color: _brandOrange,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.5,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(
+                    paceStr,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 34,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -1.0,
+                      fontFeatures: [ui.FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  const Text(
+                    '/km',
+                    style: TextStyle(
+                      color: _brandOrange,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '${_speedKmh.toStringAsFixed(1)} km/h',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: [ui.FontFeature.tabularFigures()],
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                '$milePaceStr /mi',
+                style: const TextStyle(
+                  color: _textSecondary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  fontFeatures: [ui.FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStrategySelector() {
+    return Row(
+      children: [
+        _buildStrategyChip(title: 'Rovnoměrné', strategy: SplitStrategy.even),
+        const SizedBox(width: 6),
+        _buildStrategyChip(
+          title: 'Negativní (-1.5%)',
+          strategy: SplitStrategy.negativeSplit,
+        ),
+        const SizedBox(width: 6),
+        _buildStrategyChip(
+          title: 'Konzervativní',
+          strategy: SplitStrategy.conservativeStart,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStrategyChip({
+    required String title,
+    required SplitStrategy strategy,
+  }) {
+    final isSelected = _strategy == strategy;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          setState(() => _strategy = strategy);
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: isSelected
+                ? Colors.white.withValues(alpha: 0.12)
+                : const Color(0xFF1C1C1E),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: isSelected
+                  ? Colors.white.withValues(alpha: 0.25)
+                  : Colors.transparent,
+              width: 0.8,
+            ),
+          ),
+          child: Text(
+            title,
+            style: TextStyle(
+              color: isSelected ? Colors.white : _textSecondary,
+              fontSize: 11,
+              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSplitsTable() {
+    final splitsCount = _distanceKm.ceil().clamp(1, 42);
+    final basePace = _paceSecondsPerKm;
+
+    double cumulativeSeconds = 0;
+    final splitRows = <Widget>[];
+
+    for (int i = 1; i <= splitsCount; i++) {
+      double factor = 1.0;
+      if (_strategy == SplitStrategy.negativeSplit) {
+        // Starts 1.5% slower, finishes 1.5% faster
+        final progress = (i - 1) / (splitsCount > 1 ? (splitsCount - 1) : 1);
+        factor = 1.015 - (0.03 * progress);
+      } else if (_strategy == SplitStrategy.conservativeStart) {
+        // First 20% is 3% slower, middle steady, last km push
+        if (i <= splitsCount * 0.2) {
+          factor = 1.03;
+        } else if (i == splitsCount) {
+          factor = 0.97;
+        }
+      }
+
+      final splitDurationSec = basePace * factor;
+      cumulativeSeconds += splitDurationSec;
+
+      final splitMins = (splitDurationSec / 60).floor();
+      final splitSecs = (splitDurationSec % 60).round();
+      final splitStr = '$splitMins:${splitSecs.toString().padLeft(2, '0')}';
+
+      final cumHours = (cumulativeSeconds / 3600).floor();
+      final cumMins = ((cumulativeSeconds % 3600) / 60).floor();
+      final cumSecs = (cumulativeSeconds % 60).round();
+      final cumStr = cumHours > 0
+          ? '$cumHours:${cumMins.toString().padLeft(2, '0')}:${cumSecs.toString().padLeft(2, '0')}'
+          : '$cumMins:${cumSecs.toString().padLeft(2, '0')}';
+
+      splitRows.add(
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Km $i',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  fontFeatures: [ui.FontFeature.tabularFigures()],
+                ),
+              ),
+              Text(
+                splitStr,
+                style: const TextStyle(
+                  color: _brandOrange,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: [ui.FontFeature.tabularFigures()],
+                ),
+              ),
+              Text(
+                cumStr,
+                style: const TextStyle(
+                  color: _textSecondary,
+                  fontSize: 12,
+                  fontFeatures: [ui.FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      constraints: const BoxConstraints(maxHeight: 180),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1C1C1E),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _borderSubtle, width: 0.8),
+      ),
+      child: ListView(
+        shrinkWrap: true,
+        physics: const BouncingScrollPhysics(),
+        children: splitRows,
+      ),
+    );
+  }
+
+  Widget _buildActionDock() {
+    return Row(
+      children: [
+        IconButton(
+          onPressed: () {
+            HapticFeedback.lightImpact();
+            final paceMins = (_paceSecondsPerKm / 60).floor();
+            final paceSecs = (_paceSecondsPerKm % 60).round();
+            final summary =
+                'Cíl: ${_distanceKm.toStringAsFixed(1)} km za ${_hours > 0 ? '$_hours h ' : ''}$_minutes min $_seconds s\n'
+                'Požadované tempo: $paceMins:${paceSecs.toString().padLeft(2, '0')} /km (${_speedKmh.toStringAsFixed(1)} km/h)';
+            Clipboard.setData(ClipboardData(text: summary));
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                backgroundColor: Color(0xFF1E1E22),
+                content: Text('Rozpis tempa zkopírován do schránky'),
+              ),
+            );
+          },
+          icon: const Icon(Icons.copy_rounded, color: Colors.white, size: 20),
+          style: IconButton.styleFrom(
+            backgroundColor: const Color(0xFF1C1C1E),
+            padding: const EdgeInsets.all(14),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: const BorderSide(color: _borderSubtle, width: 0.8),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: SizedBox(
+            height: 52,
+            child: ElevatedButton.icon(
+              onPressed: () {
+                HapticFeedback.mediumImpact();
+                Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => ActivityRecordingScreen(
+                      initialTargetPace: _paceSecondsPerKm,
+                    ),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.play_arrow_rounded, size: 22),
+              label: const Text(
+                'Běžet s tímto tempem',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.2,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _brandOrange,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                elevation: 0,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

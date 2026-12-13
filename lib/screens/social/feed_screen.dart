@@ -1,0 +1,912 @@
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import '../../localization/app_strings.dart';
+import '../../models/social/feed_models.dart';
+import '../../services/haptic_service.dart';
+import '../../services/social/feed_service.dart';
+import '../../widgets/effects/biometric_status_aura.dart';
+import '../../widgets/effects/tactile_spring_card.dart';
+import '../../theme/app_theme.dart';
+import '../../theme/app_typography.dart';
+
+/// Signature accent of the social feed — Apple / Strava track orange.
+const Color _feedAccent = AppTheme.trackOrange;
+
+class FeedScreen extends StatefulWidget {
+  const FeedScreen({
+    super.key,
+    required this.currentUserId,
+    this.hideAppBar = false,
+  });
+
+  final String currentUserId;
+  final bool hideAppBar;
+
+  @override
+  State<FeedScreen> createState() => _FeedScreenState();
+}
+
+class _FeedScreenState extends State<FeedScreen> {
+  final TextEditingController _commentController = TextEditingController();
+  String? _activeCommentActivityId;
+  int _selectedFilter = 0; // 0: Vše, 1: Běhy, 2: Oblíbené
+  bool _isRefreshing = false;
+
+  @override
+  void dispose() {
+    _commentController.dispose();
+    super.dispose();
+  }
+
+  List<FeedActivityEntry> _applyFilter(List<FeedActivityEntry> all) {
+    switch (_selectedFilter) {
+      case 1:
+        return all
+            .where((a) => a.activityType.toLowerCase().contains('run'))
+            .toList();
+      case 2:
+        return all
+            .where((a) => a.kudosCount > 0 || a.likedByUsers.isNotEmpty)
+            .toList();
+      case 0:
+      default:
+        return all;
+    }
+  }
+
+  Future<void> _handleRefresh() async {
+    if (_isRefreshing) return;
+    HapticService.selection();
+    setState(() => _isRefreshing = true);
+    try {
+      await FeedService.instance.refreshFromRemote();
+    } finally {
+      if (mounted) {
+        setState(() => _isRefreshing = false);
+      }
+    }
+  }
+
+  Widget _buildFilterStrip(List<FeedActivityEntry> allActivities) {
+    final runCount = allActivities
+        .where((a) => a.activityType.toLowerCase().contains('run'))
+        .length;
+    final favCount = allActivities
+        .where((a) => a.kudosCount > 0 || a.likedByUsers.isNotEmpty)
+        .length;
+
+    final filters = [
+      (label: 'Vše', count: allActivities.length),
+      (label: 'Běhy', count: runCount),
+      (label: 'Oblíbené', count: favCount),
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: Row(
+        children: List.generate(filters.length, (i) {
+          final isSelected = _selectedFilter == i;
+          return Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(right: i < filters.length - 1 ? 8 : 0),
+              child: GestureDetector(
+                onTap: () {
+                  if (isSelected) return;
+                  HapticService.selection();
+                  setState(() => _selectedFilter = i);
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? _feedAccent.withValues(alpha: 0.16)
+                        : AppTheme.shellSurface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: isSelected
+                          ? _feedAccent.withValues(alpha: 0.45)
+                          : AppTheme.shellBorder,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        filters[i].label,
+                        style: TextStyle(
+                          color: isSelected ? _feedAccent : AppTheme.shellText,
+                          fontSize: 12,
+                          fontWeight: isSelected
+                              ? FontWeight.w700
+                              : FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        '${filters[i].count}',
+                        style: TextStyle(
+                          color: isSelected ? _feedAccent : AppTheme.shellMuted,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: const [ui.FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        }),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState({required bool hasAnyActivities}) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: AppTheme.shellSurface,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: AppTheme.shellBorder),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: _feedAccent.withValues(alpha: 0.14),
+                  border: Border.all(
+                    color: _feedAccent.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: const Icon(
+                  Icons.people_outline_rounded,
+                  size: 26,
+                  color: _feedAccent,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                hasAnyActivities
+                    ? 'V tomto filtru zatím nic není'
+                    : 'No activities yet.'.tr(),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppTheme.shellText,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                hasAnyActivities
+                    ? 'Zkus přepnout filtr nebo zobrazit všechny aktivity.'
+                    : 'Jakmile dokončíš trénink nebo propojíš přátele, aktivity se objeví zde.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppTheme.shellMuted,
+                  fontSize: 13,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 18),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _feedAccent,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: hasAnyActivities
+                      ? () => setState(() => _selectedFilter = 0)
+                      : (_isRefreshing ? null : _handleRefresh),
+                  child: Text(
+                    hasAnyActivities
+                        ? 'Zobrazit vše'
+                        : (_isRefreshing ? 'Načítám...' : 'Obnovit feed'),
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFeedBody(BuildContext context) {
+    return StreamBuilder<List<FeedActivityEntry>>(
+      stream: FeedService.instance.feedStream,
+      builder: (context, snapshot) {
+        return FutureBuilder<List<FeedActivityEntry>>(
+          future: FeedService.instance.getFeed(),
+          builder: (context, futureSnapshot) {
+            if (futureSnapshot.connectionState == ConnectionState.waiting &&
+                !snapshot.hasData) {
+              return ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
+                children: const [
+                  _FeedLoadingCard(),
+                  SizedBox(height: 16),
+                  _FeedLoadingCard(),
+                ],
+              );
+            }
+
+            final allActivities = snapshot.data ?? futureSnapshot.data ?? [];
+            final activities = _applyFilter(allActivities);
+
+            if (allActivities.isEmpty) {
+              return _buildEmptyState(hasAnyActivities: false);
+            }
+
+            return Column(
+              children: [
+                _buildFilterStrip(allActivities),
+                Expanded(
+                  child: activities.isEmpty
+                      ? _buildEmptyState(hasAnyActivities: true)
+                      : RefreshIndicator(
+                          color: _feedAccent,
+                          backgroundColor: AppTheme.shellSurface,
+                          onRefresh: _handleRefresh,
+                          child: ListView.builder(
+                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 80),
+                            itemCount: activities.length,
+                            itemBuilder: (context, index) {
+                              final activity = activities[index];
+                              return _ActivityCard(
+                                activity: activity,
+                                currentUserId: widget.currentUserId,
+                                commentController: _commentController,
+                                isActiveComment:
+                                    _activeCommentActivityId == activity.id,
+                                onCommentTap: () {
+                                  setState(() {
+                                    if (_activeCommentActivityId ==
+                                        activity.id) {
+                                      _activeCommentActivityId = null;
+                                    } else {
+                                      _activeCommentActivityId = activity.id;
+                                    }
+                                  });
+                                },
+                                onSendComment: (text) async {
+                                  await FeedService.instance.addComment(
+                                    activity.id,
+                                    text,
+                                  );
+                                  _commentController.clear();
+                                  setState(() {
+                                    _activeCommentActivityId = null;
+                                  });
+                                },
+                              );
+                            },
+                          ),
+                        ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.hideAppBar) {
+      return _buildFeedBody(context);
+    }
+
+    return Scaffold(
+      backgroundColor: AppTheme.shellBackground,
+      appBar: AppBar(
+        backgroundColor: AppTheme.shellBackground,
+        foregroundColor: AppTheme.shellText,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        title: Text(
+          'Activity Feed'.tr(),
+          style: const TextStyle(
+            fontWeight: FontWeight.w700,
+            color: AppTheme.shellText,
+          ),
+        ),
+        centerTitle: true,
+      ),
+      body: _buildFeedBody(context),
+    );
+  }
+}
+
+class _ActivityCard extends StatelessWidget {
+  const _ActivityCard({
+    required this.activity,
+    required this.currentUserId,
+    required this.commentController,
+    required this.isActiveComment,
+    required this.onCommentTap,
+    required this.onSendComment,
+  });
+
+  final FeedActivityEntry activity;
+  final String currentUserId;
+  final TextEditingController commentController;
+  final bool isActiveComment;
+  final VoidCallback onCommentTap;
+  final ValueChanged<String> onSendComment;
+
+  String _formatDuration(Duration d) {
+    final hours = d.inHours;
+    final minutes = d.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final seconds = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return hours > 0 ? '$hours:$minutes:$seconds' : '$minutes:$seconds';
+  }
+
+  String _formatPace(double distanceKm, Duration duration) {
+    if (distanceKm <= 0) return '-';
+    final totalSeconds = duration.inSeconds;
+    final paceSeconds = (totalSeconds / distanceKm).round();
+    final minutes = paceSeconds ~/ 60;
+    final seconds = (paceSeconds % 60).toString().padLeft(2, '0');
+    return '$minutes:$seconds /km';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isLiked = activity.likedByUsers.contains(currentUserId);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      decoration: BoxDecoration(
+        color: AppTheme.shellSurface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: Colors.black.withValues(alpha: 0.06),
+          width: 0.8,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // User Header
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  BiometricStatusAura(
+                    size: 44,
+                    strokeWidth: 2.0,
+                    readinessScore: 88,
+                    child: CircleAvatar(
+                      radius: 19,
+                      backgroundImage: activity.userAvatarUrl != null
+                          ? NetworkImage(activity.userAvatarUrl!)
+                          : null,
+                      backgroundColor: const Color(
+                        0xFFFF5E3A,
+                      ).withValues(alpha: 0.14),
+                      child: activity.userAvatarUrl == null
+                          ? const Icon(
+                              Icons.person,
+                              color: AppTheme.trackOrange,
+                              size: 18,
+                            )
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          activity.userName,
+                          style: const TextStyle(
+                            color: AppTheme.shellText,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                            letterSpacing: -0.3,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          _timeAgo(activity.timestamp),
+                          style: const TextStyle(
+                            color: AppTheme.shellMuted,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFF5E3A).withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: const Color(0xFFFF5E3A).withValues(alpha: 0.25),
+                        width: 0.8,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          activity.activityType == 'cycling'
+                              ? Icons.directions_bike_rounded
+                              : Icons.directions_run_rounded,
+                          size: 13,
+                          color: const Color(0xFFFF5E3A),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          (activity.activityType == 'cycling'
+                                  ? 'Cycling'
+                                  : 'Running')
+                              .tr(),
+                          style: const TextStyle(
+                            color: Color(0xFFFF5E3A),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Activity Info Body
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    activity.title,
+                    style: const TextStyle(
+                      color: AppTheme.shellText,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                  if (activity.highlightBadge != null &&
+                      activity.highlightBadge!.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF248A3D).withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: const Color(
+                            0xFF248A3D,
+                          ).withValues(alpha: 0.28),
+                        ),
+                      ),
+                      child: Text(
+                        activity.highlightBadge!,
+                        style: const TextStyle(
+                          color: Color(0xFF248A3D),
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  // Telemetry Stat Well
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.shellBackground,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: Colors.black.withValues(alpha: 0.06),
+                        width: 0.8,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        if (activity.tonnageKg != null &&
+                            activity.tonnageKg! > 0)
+                          _StatItem(
+                            label: 'Tonáž',
+                            value: '${activity.tonnageKg!.round()} kg',
+                          )
+                        else
+                          _StatItem(
+                            label: 'Distance'.tr(),
+                            value:
+                                '${activity.distanceKm.toStringAsFixed(2)} km',
+                          ),
+                        _StatItem(
+                          label: 'Time'.tr(),
+                          value: _formatDuration(activity.duration),
+                        ),
+                        _StatItem(
+                          label:
+                              activity.tonnageKg != null &&
+                                  activity.tonnageKg! > 0
+                              ? 'Typ'
+                              : 'Avg Pace'.tr(),
+                          value:
+                              activity.tonnageKg != null &&
+                                  activity.tonnageKg! > 0
+                              ? 'Síla'
+                              : (activity.averagePaceLabel ??
+                                    _formatPace(
+                                      activity.distanceKm,
+                                      activity.duration,
+                                    )),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 14),
+            Divider(height: 1, color: Colors.black.withValues(alpha: 0.08)),
+
+            // Kudos & Comment Bar
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Row(
+                children: [
+                  // Kudos Button with Spring Physics
+                  TactileSpringCard(
+                    onTap: () {
+                      HapticService.selection();
+                      FeedService.instance.toggleKudos(
+                        activity.id,
+                        currentUserId,
+                      );
+                    },
+                    borderRadius: 12,
+                    glowColor: _feedAccent,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isLiked
+                            ? _feedAccent.withValues(alpha: 0.12)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: isLiked
+                              ? _feedAccent.withValues(alpha: 0.32)
+                              : Colors.transparent,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            isLiked
+                                ? Icons.thumb_up_rounded
+                                : Icons.thumb_up_outlined,
+                            size: 18,
+                            color: isLiked ? _feedAccent : AppTheme.shellMuted,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            '{n} Kudos|{n} Kudos|{n} Kudos'.trPlural(
+                              activity.kudosCount,
+                            ),
+                            style: TextStyle(
+                              color: isLiked
+                                  ? _feedAccent
+                                  : AppTheme.shellMuted,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                              fontFeatures: const [
+                                ui.FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+
+                  // Comment Trigger with Spring Physics
+                  TactileSpringCard(
+                    onTap: () {
+                      HapticService.selection();
+                      onCommentTap();
+                    },
+                    borderRadius: 12,
+                    glowColor: AppTheme.shellBorder,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.chat_bubble_outline_rounded,
+                            size: 18,
+                            color: AppTheme.shellMuted,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            '{n} Comment|{n} Comments|{n} Comments'.trPlural(
+                              activity.comments.length,
+                            ),
+                            style: const TextStyle(
+                              color: AppTheme.shellMuted,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                              fontFeatures: [ui.FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Comments Section
+            if (activity.comments.isNotEmpty || isActiveComment) ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                color: AppTheme.shellBackground,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ...activity.comments.map(
+                      (comment) => Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: RichText(
+                          text: TextSpan(
+                            children: [
+                              TextSpan(
+                                text: '${'Friend'.tr()}  ',
+                                style: const TextStyle(
+                                  color: AppTheme.trackOrange,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              TextSpan(
+                                text: comment,
+                                style: const TextStyle(
+                                  color: AppTheme.shellText,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (isActiveComment) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: commentController,
+                              style: const TextStyle(
+                                color: AppTheme.shellText,
+                                fontSize: 13,
+                              ),
+                              decoration: InputDecoration(
+                                hintText: 'Write a comment...'.tr(),
+                                hintStyle: const TextStyle(
+                                  color: AppTheme.primaryGray,
+                                  fontSize: 13,
+                                ),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 10,
+                                ),
+                                filled: true,
+                                fillColor: AppTheme.shellSurface,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                  borderSide: BorderSide(
+                                    color: Colors.black.withValues(alpha: 0.08),
+                                  ),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                  borderSide: BorderSide(
+                                    color: Colors.black.withValues(alpha: 0.08),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          IconButton(
+                            tooltip: 'Send'.tr(),
+                            onPressed: () {
+                              if (commentController.text.trim().isNotEmpty) {
+                                HapticService.success();
+                                onSendComment(commentController.text);
+                              }
+                            },
+                            icon: const Icon(
+                              Icons.send_rounded,
+                              color: _feedAccent,
+                            ),
+                            style: IconButton.styleFrom(
+                              backgroundColor: AppTheme.shellSurface,
+                              padding: const EdgeInsets.all(10),
+                            ),
+                            constraints: const BoxConstraints(),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _timeAgo(DateTime dateTime) {
+    final diff = DateTime.now().difference(dateTime);
+    if (diff.inDays > 365) return '${(diff.inDays / 365).floor()}y ago';
+    if (diff.inDays > 30) return '${(diff.inDays / 30).floor()}mo ago';
+    if (diff.inDays > 0) return '${diff.inDays}d ago';
+    if (diff.inHours > 0) return '${diff.inHours}h ago';
+    if (diff.inMinutes > 0) return '${diff.inMinutes}m ago';
+    return 'just now'.tr();
+  }
+}
+
+class _StatItem extends StatelessWidget {
+  const _StatItem({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label.tr(), style: AppType.eyebrow(color: AppTheme.shellMuted)),
+          const SizedBox(height: 4),
+          Text(
+            value.tr(),
+            style: AppType.metricSmall(
+              color: AppTheme.shellText,
+            ).copyWith(fontFeatures: const [ui.FontFeature.tabularFigures()]),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FeedLoadingCard extends StatelessWidget {
+  const _FeedLoadingCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 180,
+      decoration: BoxDecoration(
+        color: AppTheme.shellSurface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: Colors.black.withValues(alpha: 0.06),
+          width: 0.8,
+        ),
+      ),
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: const BoxDecoration(
+                  color: AppTheme.shellSurfaceAlt,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 120,
+                    height: 12,
+                    decoration: BoxDecoration(
+                      color: AppTheme.shellSurfaceAlt,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Container(
+                    width: 72,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: AppTheme.shellBackground,
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const Spacer(),
+          Container(
+            width: double.infinity,
+            height: 54,
+            decoration: BoxDecoration(
+              color: AppTheme.shellBackground,
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

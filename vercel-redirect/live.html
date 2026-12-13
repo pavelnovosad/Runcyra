@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RunCyra Live Beacon — Živé sledování</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #F2F2F7;
+      --card: #FFFFFF;
+      --surface-alt: #E5E5EA;
+      --hairline: rgba(0, 0, 0, 0.08);
+      --ink: #1C1C1E;
+      --muted: #6C6C70;
+      --accent: #248A3D;
+      --orange: #FF5E3A;
+      --blue: #007AFF;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; }
+    body { background: var(--bg); color: var(--ink); min-height: 100vh; }
+    .layout { min-height: 100vh; display: flex; flex-direction: column; }
+    .map-wrap { flex: 1; min-height: 55vh; display: flex; }
+    #map { flex: 1; min-height: 55vh; width: 100%; }
+    .hud {
+      background: var(--card);
+      border-top: 1px solid var(--hairline);
+      padding: 18px 20px 26px;
+      box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.04);
+    }
+    @media (min-width: 1024px) {
+      .layout { display: grid; grid-template-columns: 1fr 420px; height: 100vh; }
+      .map-wrap, #map { min-height: 100vh; height: 100%; }
+      .hud {
+        border-top: none;
+        border-left: 1px solid var(--hairline);
+        box-shadow: -4px 0 16px rgba(0, 0, 0, 0.04);
+        overflow-y: auto;
+        padding: 24px;
+      }
+    }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+    }
+    .header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(36, 138, 61, 0.12); border: 1px solid rgba(36, 138, 61, 0.32);
+      color: var(--accent); border-radius: 999px; padding: 5px 11px; font-size: 11px; font-weight: 700;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: pulse 1.6s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .stat { background: var(--bg); border: 1px solid var(--hairline); border-radius: 14px; padding: 12px; }
+    .label { font-size: 10px; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .val { font-size: 20px; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; color: var(--ink); }
+    .cheer-box {
+      margin-top: 16px;
+      background: var(--bg);
+      border: 1px solid var(--hairline);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .cheer-title { font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .chip {
+      background: var(--card);
+      border: 1px solid var(--hairline);
+      color: var(--blue);
+      border-radius: 999px;
+      padding: 8px 12px;
+      min-height: 36px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .cheer-form { display: flex; gap: 8px; flex-wrap: wrap; }
+    .cheer-input {
+      background: var(--card);
+      border: 1px solid var(--hairline);
+      color: var(--ink);
+      border-radius: 10px;
+      padding: 10px 12px;
+      min-height: 44px;
+      font-size: 14px;
+    }
+    .cheer-input::placeholder { color: var(--muted); }
+    .cheer-input.name { width: 125px; }
+    .cheer-input.msg { flex: 1; min-width: 150px; }
+    .cheer-btn {
+      background: var(--orange);
+      color: #FFFFFF;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      min-height: 44px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .cheer-btn:disabled { opacity: 0.5; cursor: default; }
+    .chip:focus-visible, .cheer-input:focus-visible, .cheer-btn:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 2px;
+    }
+    .cheer-feedback { font-size: 12px; color: var(--muted); margin-top: 8px; min-height: 16px; }
+    .cheer-feed { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; max-height: 120px; overflow-y: auto; }
+    .cheer-item { font-size: 13px; color: var(--ink); background: var(--card); border: 1px solid var(--hairline); border-radius: 10px; padding: 8px 10px; }
+    .cheer-sender { font-weight: 700; color: var(--blue); margin-right: 6px; }
+    .controls-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+      background: var(--bg);
+      border: 1px solid var(--hairline);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .controls-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .follow-btn {
+      background: var(--card);
+      color: var(--ink);
+      border: 1px solid var(--hairline);
+      border-radius: 999px;
+      padding: 7px 14px;
+      min-height: 36px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .follow-btn.is-active {
+      background: rgba(0, 122, 255, 0.12);
+      color: var(--blue);
+      border-color: rgba(0, 122, 255, 0.35);
+    }
+    .follow-btn:focus-visible, .timeline-range:focus-visible {
+      outline: 2px solid var(--blue);
+      outline-offset: 2px;
+    }
+    .timeline-box { display: flex; flex-direction: column; gap: 6px; }
+    .timeline-meta { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .timeline-range { width: 100%; accent-color: var(--blue); cursor: pointer; }
+    .timeline-range:disabled { opacity: 0.45; cursor: default; }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <main class="map-wrap" aria-label="Mapa živého přenosu">
+      <div id="map"></div>
+    </main>
+    <aside class="hud" aria-label="Telemetrie a podpora běžce">
+      <div class="header">
+        <div>
+          <h1 id="athlete" style="font-size:18px;font-weight:800;">RunCyra Live Beacon</h1>
+          <div id="status" role="status" aria-live="polite" style="font-size:12px;color:var(--muted);margin-top:2px;">Načítání polohy...</div>
+        </div>
+        <div class="badge"><span class="dot" aria-hidden="true"></span><span id="liveLabel">LIVE</span></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="label">Vzdálenost</div><div class="val" id="dist">0.00 km</div></div>
+        <div class="stat"><div class="label">Čas</div><div class="val" id="time">00:00</div></div>
+        <div class="stat"><div class="label">Tempo</div><div class="val" id="pace" style="color:var(--orange);">-- /km</div></div>
+      </div>
+      <div class="controls-bar" aria-label="Ovládání mapy a časové osy">
+        <div class="controls-top">
+          <button type="button" id="followToggle" class="follow-btn is-active" aria-pressed="true">Sledovat běžce</button>
+          <span id="timelineLabel" style="font-size:12px;font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums;">Živě</span>
+        </div>
+        <div class="timeline-box">
+          <div class="timeline-meta">
+            <span>Časová osa trasy</span>
+            <span id="sampleCount">0 bodů</span>
+          </div>
+          <input type="range" id="timelineScrubber" class="timeline-range" min="0" max="0" value="0" disabled aria-label="Časová osa trasy" />
+        </div>
+      </div>
+      <section class="cheer-box" aria-label="Povzbuzení běžce">
+        <div class="cheer-title">
+          <span>Pošli povzbuzení do sluchátek</span>
+          <span id="etaHint" style="font-size:11px;color:var(--muted);font-weight:600;"></span>
+        </div>
+        <div class="chips">
+          <button type="button" class="chip" data-msg="Jedeš skvěle! 🔥">Jedeš skvěle! 🔥</button>
+          <button type="button" class="chip" data-msg="Drž tempo! 💪">Drž tempo! 💪</button>
+          <button type="button" class="chip" data-msg="Cíl je blízko! 🏁">Cíl je blízko! 🏁</button>
+        </div>
+        <form class="cheer-form" id="cheerForm">
+          <label class="sr-only" for="senderName">Tvé jméno</label>
+          <input class="cheer-input name" id="senderName" aria-label="Tvé jméno" maxlength="40" placeholder="Tvé jméno" />
+          <label class="sr-only" for="cheerMsg">Vzkaz pro běžce</label>
+          <input class="cheer-input msg" id="cheerMsg" aria-label="Vzkaz pro běžce" maxlength="140" placeholder="Krátký vzkaz pro běžce..." />
+          <button type="submit" class="cheer-btn" id="cheerSendBtn">Poslat</button>
+        </form>
+        <div class="cheer-feedback" id="cheerFeedback" role="status" aria-live="polite"></div>
+        <div class="cheer-feed" id="cheerFeed"></div>
+      </section>
+    </aside>
+  </div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const pathParts = window.location.pathname.split('/').filter(Boolean);
+    const token = params.get('token') || pathParts[pathParts.length - 1] || '';
+    const defaultApiBase =
+      window.location.hostname === 'runcyra.app' ||
+      window.location.hostname.endsWith('.vercel.app')
+        ? 'https://api.runcyra.app'
+        : '';
+    const apiBase = (params.get('api') || defaultApiBase).replace(/\/+$/, '');
+    const map = L.map('map').setView([50.0755, 14.4378], 14);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(map);
+    let marker = null;
+    let scrubMarker = null;
+    let followRunner = true;
+    const trailCoords = [];
+    const trailSamples = [];
+    const trailPolyline = L.polyline([], { color: '#FF5E3A', weight: 4, opacity: 0.9 }).addTo(map);
+    const followBtn = document.getElementById('followToggle');
+    const scrubber = document.getElementById('timelineScrubber');
+    const timelineLabel = document.getElementById('timelineLabel');
+    const sampleCountEl = document.getElementById('sampleCount');
+
+    function syncFollowButton() {
+      followBtn.classList.toggle('is-active', followRunner);
+      followBtn.setAttribute('aria-pressed', followRunner ? 'true' : 'false');
+      followBtn.textContent = followRunner ? 'Sledovat běžce' : 'Volný pohled';
+    }
+
+    followBtn.addEventListener('click', () => {
+      followRunner = !followRunner;
+      syncFollowButton();
+      if (followRunner && marker) {
+        map.panTo(marker.getLatLng());
+      }
+    });
+
+    map.on('dragstart', () => {
+      if (followRunner) {
+        followRunner = false;
+        syncFollowButton();
+      }
+    });
+
+    function applyTimelineIndex(idx, panToPoint) {
+      if (!trailSamples.length) return;
+      const clamped = Math.max(0, Math.min(idx, trailSamples.length - 1));
+      const isLivePoint = clamped === trailSamples.length - 1;
+      const sample = trailSamples[clamped];
+      document.getElementById('dist').textContent = `${sample.distKm.toFixed(2)} km`;
+      document.getElementById('time').textContent = fmtDuration(sample.elapsedSec);
+      document.getElementById('pace').textContent = sample.pace || '-- /km';
+      if (isLivePoint) {
+        timelineLabel.textContent = 'Živě';
+        if (scrubMarker) {
+          map.removeLayer(scrubMarker);
+          scrubMarker = null;
+        }
+      } else {
+        timelineLabel.textContent = `Bod ${clamped + 1}/${trailSamples.length} • ${sample.timeLabel}`;
+        if (!scrubMarker) {
+          scrubMarker = L.circleMarker(sample.latlng, { radius: 7, color: '#007AFF', fillColor: '#007AFF', fillOpacity: 0.95 }).addTo(map);
+        } else {
+          scrubMarker.setLatLng(sample.latlng);
+        }
+        if (panToPoint) {
+          followRunner = false;
+          syncFollowButton();
+          map.panTo(sample.latlng);
+        }
+      }
+    }
+
+    scrubber.addEventListener('input', () => {
+      applyTimelineIndex(Number(scrubber.value), true);
+    });
+
+    function fmtDuration(sec) {
+      const m = Math.floor(sec / 60);
+      const s = String(sec % 60).padStart(2, '0');
+      const h = Math.floor(m / 60);
+      return h > 0 ? `${h}:${String(m % 60).padStart(2, '0')}:${s}` : `${String(m).padStart(2, '0')}:${s}`;
+    }
+
+    function updateEtaHint(distKm, elapsedSec) {
+      const el = document.getElementById('etaHint');
+      if (distKm > 0.2 && elapsedSec > 30) {
+        const secPerKm = elapsedSec / distKm;
+        const targetDist = distKm < 5 ? 5 : (distKm < 10 ? 10 : (distKm < 21.1 ? 21.1 : 42.2));
+        const etaSec = Math.round(targetDist * secPerKm);
+        el.textContent = `Odhad ${targetDist} km: ${fmtDuration(etaSec)}`;
+      } else {
+        el.textContent = '';
+      }
+    }
+
+    function renderCheers(cheers) {
+      const feed = document.getElementById('cheerFeed');
+      feed.replaceChildren();
+      if (!Array.isArray(cheers) || !cheers.length) return;
+      cheers.slice(-5).reverse().forEach((c) => {
+        const row = document.createElement('div');
+        row.className = 'cheer-item';
+        const sender = document.createElement('span');
+        sender.className = 'cheer-sender';
+        sender.textContent = `${c.sender_name || 'Fanoušek'}:`;
+        const msg = document.createElement('span');
+        msg.textContent = c.message || '';
+        row.appendChild(sender);
+        row.appendChild(msg);
+        feed.appendChild(row);
+      });
+    }
+
+    async function pollCheers() {
+      if (!token) return;
+      try {
+        const res = await fetch(`${apiBase}/api/social/beacon/${encodeURIComponent(token)}/cheers`);
+        if (!res.ok) return;
+        const data = await res.json();
+        renderCheers(data.cheers || []);
+      } catch (_) {}
+    }
+
+    async function poll() {
+      if (!token) {
+        document.getElementById('status').textContent = 'Chybí token sledování.';
+        return;
+      }
+      try {
+        const res = await fetch(`${apiBase}/api/social/beacon/${encodeURIComponent(token)}`);
+        if (!res.ok) {
+          document.getElementById('status').textContent = 'Přenos byl ukončen nebo vypršel.';
+          document.getElementById('liveLabel').textContent = 'OFFLINE';
+          return;
+        }
+        const data = await res.json();
+        const distKm = Number(data.distance_km || 0);
+        const elapsedSec = Number(data.elapsed_seconds || 0);
+        const paceLabel = data.current_pace_label || '-- /km';
+        const timeLabel = new Date(data.updated_at).toLocaleTimeString('cs-CZ');
+        document.getElementById('athlete').textContent = `${data.athlete_name || 'Atlet'} • ${data.activity_type || 'Běh'}`;
+        document.getElementById('liveLabel').textContent = data.is_active ? 'LIVE' : 'DOKONČENO';
+        document.getElementById('status').textContent = `Aktualizováno: ${timeLabel}`;
+        updateEtaHint(distKm, elapsedSec);
+
+        const wasAtLiveEdge = !trailSamples.length || Number(scrubber.value) >= trailSamples.length - 1;
+        if (data.latitude != null && data.longitude != null) {
+          const latlng = [Number(data.latitude), Number(data.longitude)];
+          const last = trailCoords[trailCoords.length - 1];
+          if (!last || last[0] !== latlng[0] || last[1] !== latlng[1]) {
+            trailCoords.push(latlng);
+            trailPolyline.setLatLngs(trailCoords);
+            trailSamples.push({
+              latlng,
+              distKm,
+              elapsedSec,
+              pace: paceLabel,
+              timeLabel,
+            });
+            scrubber.max = String(trailSamples.length - 1);
+            scrubber.disabled = trailSamples.length < 2;
+            sampleCountEl.textContent = `${trailSamples.length} bodů`;
+            if (wasAtLiveEdge) {
+              scrubber.value = String(trailSamples.length - 1);
+            }
+          } else if (trailSamples.length > 0) {
+            trailSamples[trailSamples.length - 1] = {
+              latlng,
+              distKm,
+              elapsedSec,
+              pace: paceLabel,
+              timeLabel,
+            };
+          }
+          if (!marker) {
+            marker = L.circleMarker(latlng, { radius: 9, color: '#248A3D', fillColor: '#248A3D', fillOpacity: 0.9 }).addTo(map);
+            map.setView(latlng, 16);
+          } else {
+            marker.setLatLng(latlng);
+            if (followRunner) {
+              map.panTo(latlng);
+            }
+          }
+        }
+        if (wasAtLiveEdge) {
+          document.getElementById('dist').textContent = `${distKm.toFixed(2)} km`;
+          document.getElementById('time').textContent = fmtDuration(elapsedSec);
+          document.getElementById('pace').textContent = paceLabel;
+        }
+      } catch (_) {
+        document.getElementById('status').textContent = 'Čekání na signál...';
+      }
+    }
+
+    document.querySelectorAll('.chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.getElementById('cheerMsg').value = btn.getAttribute('data-msg') || '';
+        document.getElementById('cheerMsg').focus();
+      });
+    });
+
+    document.getElementById('cheerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const feedback = document.getElementById('cheerFeedback');
+      const sendBtn = document.getElementById('cheerSendBtn');
+      const senderName = document.getElementById('senderName').value.trim();
+      const message = document.getElementById('cheerMsg').value.trim();
+      if (!token) {
+        feedback.textContent = 'Chybí token přenosu.';
+        return;
+      }
+      if (!message) {
+        feedback.textContent = 'Napiš krátký vzkaz nebo vyber rychlé povzbuzení.';
+        return;
+      }
+      sendBtn.disabled = true;
+      feedback.textContent = 'Odesílám povzbuzení...';
+      try {
+        const res = await fetch(`${apiBase}/api/social/beacon/${encodeURIComponent(token)}/cheer`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ senderName: senderName || 'Fanoušek', message }),
+        });
+        if (res.ok) {
+          document.getElementById('cheerMsg').value = '';
+          feedback.textContent = 'Odesláno běžci do sluchátek!';
+          pollCheers();
+        } else {
+          const err = await res.json().catch(() => ({}));
+          feedback.textContent = err.error || 'Nepodařilo se odeslat vzkaz.';
+        }
+      } catch (_) {
+        feedback.textContent = 'Chyba sítě při odesílání.';
+      } finally {
+        sendBtn.disabled = false;
+      }
+    });
+
+    poll();
+    pollCheers();
+    setInterval(poll, 10000);
+    setInterval(pollCheers, 10000);
+  </script>
+</body>
+</html>

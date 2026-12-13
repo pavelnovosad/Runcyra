@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 0}
+  m_Name: Equipment_kit_world_elite
+  m_EditorClassIdentifier: Assembly-CSharp::EquipmentData
+  itemId: kit_world_elite
+  displayName: World Elite Kit
+  category: kit
+  rarity: sponsor exclusive
+  kitColor: {r: 0.98, g: 0.72, b: 0.18, a: 1}
+  timeBonusSeconds: -0.12
+  distanceBonusMetres: 0
+  startBonus: 0.02
+  topSpeedBonus: 0.02
+  fatigueResistanceBonus: 0.02
+  reactionStabilityBonus: 0.02
+  wetGripBonus: 0
+  cosmeticOnly: 0

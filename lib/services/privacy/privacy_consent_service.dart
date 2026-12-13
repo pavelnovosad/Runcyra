@@ -1,0 +1,157 @@
+import 'dart:async';
+import '../crash_reporting_service.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+/// Categories of data the app collects, each requiring a separate user consent.
+enum DataCategory {
+  /// GPS routes, distance, pace — core app functionality
+  activityTracking,
+
+  /// Heart rate, HRV, sleep, steps from Apple Health / Google Health Connect
+  healthMetrics,
+
+  /// Nutrition logs, barcode scans, meal history
+  nutritionTracking,
+
+  /// Body weight, menstrual cycle, biometric markers
+  sensitiveHealth,
+
+  /// Anonymous feature usage analytics
+  analytics,
+
+  /// Behavioural data for personalised AI coaching
+  aiPersonalisation,
+}
+
+/// Stores and retrieves GDPR/privacy consent decisions.
+///
+/// All consent records are kept in encrypted secure storage so they survive
+/// app reinstalls on iOS (Keychain backup) and are inaccessible on rooted
+/// Android devices.
+class PrivacyConsentService {
+  PrivacyConsentService._();
+  static final PrivacyConsentService instance = PrivacyConsentService._();
+
+  static const _secureStorage = FlutterSecureStorage(
+    aOptions: AndroidOptions(encryptedSharedPreferences: true),
+    iOptions: IOSOptions(
+      accessibility: KeychainAccessibility.first_unlock_this_device,
+    ),
+  );
+
+  static const String _consentVersionKey = 'privacy_consent_version';
+  // Increment this whenever the privacy policy or data categories change.
+  static const int _currentConsentVersion = 1;
+
+  String _consentKey(DataCategory cat) => 'privacy_consent_${cat.name}';
+  String _consentTimestampKey(DataCategory cat) =>
+      'privacy_consent_ts_${cat.name}';
+
+  // ─── Consent read / write ──────────────────────────────────────────────────
+
+  Future<bool> hasConsented(DataCategory category) async {
+    try {
+      final val = await _secureStorage.read(key: _consentKey(category));
+      return val == 'true';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> setConsent(
+    DataCategory category, {
+    required bool granted,
+  }) async {
+    try {
+      await _secureStorage.write(
+        key: _consentKey(category),
+        value: granted ? 'true' : 'false',
+      );
+      await _secureStorage.write(
+        key: _consentTimestampKey(category),
+        value: DateTime.now().toUtc().toIso8601String(),
+      );
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint(
+          '[Privacy] Failed to store consent for ${category.name}: $e',
+        );
+      }
+    }
+  }
+
+  Future<Map<DataCategory, bool>> getAllConsents() async {
+    final result = <DataCategory, bool>{};
+    for (final cat in DataCategory.values) {
+      result[cat] = await hasConsented(cat);
+    }
+    return result;
+  }
+
+  // ─── Consent version / freshness ──────────────────────────────────────────
+
+  /// Returns true when consent has been given for the current policy version.
+  Future<bool> isConsentUpToDate() async {
+    try {
+      final raw = await _secureStorage.read(key: _consentVersionKey);
+      if (raw == null) return false;
+      return int.tryParse(raw) == _currentConsentVersion;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> markConsentVersionAccepted() async {
+    try {
+      await _secureStorage.write(
+        key: _consentVersionKey,
+        value: _currentConsentVersion.toString(),
+      );
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'privacy_consent_service_error',
+        ),
+      );
+    }
+  }
+
+  // ─── Right to erasure (GDPR Art. 17) ──────────────────────────────────────
+
+  /// Wipes all consent records and local user data.
+  ///
+  /// The caller is responsible for:
+  ///  1. Sending a deletion request to the backend API
+  ///  2. Signing the user out after this completes
+  Future<void> eraseAllLocalData() async {
+    try {
+      // Delete all consent records
+      for (final cat in DataCategory.values) {
+        await _secureStorage.delete(key: _consentKey(cat));
+        await _secureStorage.delete(key: _consentTimestampKey(cat));
+      }
+      await _secureStorage.delete(key: _consentVersionKey);
+
+      if (kDebugMode) debugPrint('[Privacy] All local consent records erased.');
+    } catch (e) {
+      if (kDebugMode) debugPrint('[Privacy] Erasure error: $e');
+    }
+  }
+
+  // ─── Convenience guards ────────────────────────────────────────────────────
+
+  /// Whether the app may upload health metrics to the backend.
+  Future<bool> get canSyncHealthData async =>
+      await hasConsented(DataCategory.healthMetrics);
+
+  /// Whether the app may personalise AI coaching responses.
+  Future<bool> get canUseAiPersonalisation async =>
+      await hasConsented(DataCategory.aiPersonalisation);
+
+  /// Whether the app may send analytics events.
+  Future<bool> get canSendAnalytics async =>
+      await hasConsented(DataCategory.analytics);
+}

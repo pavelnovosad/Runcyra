@@ -1,0 +1,75 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  Team Challenges backend — DynamoDB tables and API Gateway endpoints
+  for cooperative group challenges with real-time progress tracking.
+
+Resources:
+  # ─────────────────────────────────────────────────────────────────
+  # DynamoDB: team_challenges
+  # ─────────────────────────────────────────────────────────────────
+  TeamChallengesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: team_challenges
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: club_id
+          AttributeType: S
+        - AttributeName: ends_at
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        # Query active challenges by club
+        - IndexName: club_id-ends_at-index
+          KeySchema:
+            - AttributeName: club_id
+              KeyType: HASH
+            - AttributeName: ends_at
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      Tags:
+        - Key: Service
+          Value: runcyra-team-challenges
+
+  # ─────────────────────────────────────────────────────────────────
+  # DynamoDB: challenge_contributions
+  # ─────────────────────────────────────────────────────────────────
+  ChallengeContributionsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: challenge_contributions
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: challenge_id
+          AttributeType: S
+        - AttributeName: contributed_at
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        # Query all contributions for a challenge, sorted by time
+        - IndexName: challenge_id-contributed_at-index
+          KeySchema:
+            - AttributeName: challenge_id
+              KeyType: HASH
+            - AttributeName: contributed_at
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      Tags:
+        - Key: Service
+          Value: runcyra-team-challenges
+
+Outputs:
+  TeamChallengesTableArn:
+    Value: !GetAtt TeamChallengesTable.Arn
+  ChallengeContributionsTableArn:
+    Value: !GetAtt ChallengeContributionsTable.Arn

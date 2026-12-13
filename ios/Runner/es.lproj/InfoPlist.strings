@@ -1,0 +1,15 @@
+"NSCameraUsageDescription" = "RUNCYRA necesita acceso a la cámara para escanear códigos de barras de alimentos, planes de entrenamiento y tomar una foto de perfil.";
+"NSPhotoLibraryUsageDescription" = "RUNCYRA necesita acceso a tu fototeca para elegir una imagen de perfil e importar planes de entrenamiento.";
+"NSPhotoLibraryAddUsageDescription" = "RUNCYRA guarda las infografías compartidas de tus carreras y resultados directamente en tu fototeca.";
+"NSLocationWhenInUseUsageDescription" = "RUNCYRA utiliza tu ubicación durante el registro de carrera para medir con precisión ruta, distancia, desnivel y ritmo.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "RUNCYRA necesita acceso a la ubicación en segundo plano para registrar de forma fiable la ruta, los parciales y las Actividades en directo incluso con el teléfono bloqueado.";
+"NSLocationAlwaysUsageDescription" = "RUNCYRA necesita acceso a la ubicación en segundo plano para registrar con precisión carreras y rutas al aire libre incluso con la pantalla apagada.";
+"NSMotionUsageDescription" = "RUNCYRA utiliza los sensores de movimiento para calcular la cadencia de carrera, el tiempo de contacto con el suelo y la oscilación vertical.";
+"NSBluetoothAlwaysUsageDescription" = "RUNCYRA se conecta por Bluetooth a bandas de frecuencia cardíaca y sensores externos (Polar, Garmin, Wahoo) para obtener telemetría precisa.";
+"NSBluetoothPeripheralUsageDescription" = "RUNCYRA usa Bluetooth para conectar sensores de frecuencia cardíaca y cadencia durante los entrenamientos.";
+"NSHealthShareUsageDescription" = "RUNCYRA lee datos de Apple Health (frecuencia cardíaca, HRV, sueño y entrenamientos) para mostrar tu recuperación y forma física.";
+"NSHealthUpdateUsageDescription" = "RUNCYRA puede guardar entrenamientos y métricas de salud seleccionados en Apple Health tras tu confirmación.";
+"NSMicrophoneUsageDescription" = "RUNCYRA utiliza el micrófono únicamente para comandos de voz y consultas en el asistente de entrenamiento con IA.";
+"NSSpeechRecognitionUsageDescription" = "RUNCYRA convierte tu consulta de voz en texto para que puedas controlar al entrenador de IA sin escribir.";
+"NSFaceIDUsageDescription" = "RUNCYRA usa la verificación con Face ID para proteger tus datos personales de salud, exportaciones y cambios sensibles de la cuenta.";
+"NSUserTrackingUsageDescription" = "RUNCYRA utiliza este permiso únicamente para mostrar ofertas de running y recompensas patrocinadas relevantes. Sin consentimiento, los anuncios serán genéricos.";

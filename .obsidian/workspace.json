@@ -1,0 +1,228 @@
+{
+  "main": {
+    "id": "182d0f11bb6fa77b",
+    "type": "split",
+    "children": [
+      {
+        "id": "e7db30c60a914ca2",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "d449901a6efe6a58",
+            "type": "leaf",
+            "state": {
+              "type": "graph",
+              "state": {},
+              "icon": "lucide-git-fork",
+              "title": "Graf"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "cbd48e954b41b7be",
+    "type": "split",
+    "children": [
+      {
+        "id": "7ddd07ee24681388",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "4eeee1859607e7c4",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Průzkumník souborů"
+            }
+          },
+          {
+            "id": "7ba411602d28132b",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "Hledat"
+            }
+          },
+          {
+            "id": "eb91759d8d097ac8",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {},
+              "icon": "lucide-bookmark",
+              "title": "Záložky"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300
+  },
+  "right": {
+    "id": "5ae921a0441d994d",
+    "type": "split",
+    "children": [
+      {
+        "id": "eb81ab67ed1dd16a",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "21bcb657112b8862",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Zpětné odkazy"
+            }
+          },
+          {
+            "id": "9d96fb5d15b1b420",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Odchozí odkazy"
+            }
+          },
+          {
+            "id": "a9328d7e89270413",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Štítky"
+            }
+          },
+          {
+            "id": "556ebf9fd433d995",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "Všechny vlastnosti"
+            }
+          },
+          {
+            "id": "2b7ed249f61f4547",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Přehled"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Otevřít rychlé přepínání": false,
+      "graph:Otevřít graf": false,
+      "canvas:Vytvořit nový canvas": false,
+      "daily-notes:Otevřít dnešní poznámku": false,
+      "templates:Vložit šablonu": false,
+      "command-palette:Otevřít paletu příkazů": false,
+      "bases:Vytvořit novou základnu": false
+    }
+  },
+  "active": "4eeee1859607e7c4",
+  "lastOpenFiles": [
+    "ios/UnityLibrary/Il2CppTempDirArtifacts/Release/artifacts/arm64/ey57/cqce9hbchqgm-5caecd40.o.tmp",
+    "ios/UnityLibrary/Il2CppTempDirArtifacts/Release/artifacts/arm64/ey57/0yfexc0l60x9-dcd6074e.o.tmp",
+    "ios/UnityLibrary/Il2CppTempDirArtifacts/Release/artifacts/arm64/ey57/m7rao100593x-a0976c68.o.tmp",
+    "ios/UnityLibrary/Il2CppTempDirArtifacts/Release/artifacts/arm64/ey57/zysvvg9xkf4w-11b6f495.o.tmp",
+    "ios/UnityLibrary/Il2CppTempDirArtifacts/Release/artifacts/arm64/ey57/06ccgwpwohlc-1041fe2a.o.tmp",
+    "ios/UnityLibrary/Il2CppTempDirArtifacts/Release/artifacts/arm64/ey57/7mvy3afy8xfh-e986fb19.o.tmp",
+    "ios/UnityLibrary/Il2CppTempDirArtifacts/Release/artifacts/arm64/ey57/8uffoqvwc0ww-6382b792.o.tmp",
+    "ios/UnityLibrary/Il2CppTempDirArtifacts/Release/artifacts/arm64/ey57/taj33z9tfo8f-a38af789.o.tmp",
+    "ios/UnityLibrary/Il2CppTempDirArtifacts/Release/artifacts/arm64/ey57/ui3jofqsjqpv-aa1b4496.o.tmp",
+    "ios/UnityLibrary/Il2CppTempDirArtifacts/Release/artifacts/arm64/ey57/fy673o4pme1e-be0a6844.o.tmp",
+    "ios/UnityLibrary/Il2CppTempDirArtifacts/Release/artifacts/arm64/ey57/lmg0v53tr5wv-db955495.o.tmp",
+    "backend/node_modules/safer-buffer/Readme.md",
+    "backend/node_modules/ms/license.md",
+    "backend/node_modules/@aws-crypto/util/CHANGELOG.md",
+    "backend/node_modules/call-bound/README.md",
+    "_CLAUDE.md",
+    "backend/node_modules/@nodable/entities/README.md",
+    "backend/node_modules/@aws/lambda-invoke-store/README.md",
+    "backend/node_modules/@aws-crypto/util/README.md",
+    "backend/node_modules/@aws-crypto/supports-web-crypto/README.md",
+    "backend/node_modules/@aws-crypto/supports-web-crypto/CHANGELOG.md",
+    "backend/node_modules/@aws-crypto/sha256-js/README.md",
+    "backend/node_modules/@aws-crypto/sha256-js/CHANGELOG.md",
+    "backend/node_modules/@aws-crypto/sha256-browser/README.md",
+    "backend/node_modules/@aws-crypto/sha256-browser/CHANGELOG.md",
+    "backend/node_modules/@aws-crypto/crc32/README.md",
+    "backend/node_modules/@aws-crypto/crc32/CHANGELOG.md",
+    "backend/node_modules/@smithy/util-utf8/README.md",
+    "backend/node_modules/@smithy/util-buffer-from/README.md",
+    "backend/node_modules/@smithy/types/README.md",
+    "backend/node_modules/@smithy/signature-v4/README.md",
+    "backend/node_modules/@smithy/node-http-handler/README.md",
+    "backend/node_modules/@smithy/is-array-buffer/README.md",
+    "backend/node_modules/@smithy/fetch-http-handler/README.md",
+    "backend/node_modules/@smithy/credential-provider-imds/README.md",
+    "backend/node_modules/@smithy/core/README.md",
+    "build/unit_test_assets/packages/flutter_map/lib/assets/flutter_map_logo.png",
+    "build/unit_test_assets/assets/recipes/wrap_box_045.png",
+    "build/unit_test_assets/assets/recipes/wrap_box_044.png",
+    "build/unit_test_assets/assets/recipes/wrap_box_043.png",
+    "build/unit_test_assets/assets/recipes/wrap_box_042.png",
+    "build/unit_test_assets/assets/recipes/wrap_box_041.png",
+    "build/unit_test_assets/assets/recipes/wrap_box_040.png",
+    "build/unit_test_assets/assets/recipes/wrap_box_039.png",
+    "build/unit_test_assets/assets/recipes/wrap_box_038.png",
+    "build/unit_test_assets/assets/recipes/wrap_box_037.png"
+  ]
+}

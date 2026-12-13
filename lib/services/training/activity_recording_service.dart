@@ -1,0 +1,1363 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:geolocator/geolocator.dart' hide ActivityType;
+import 'package:geolocator/geolocator.dart' as geo show ActivityType;
+
+import '../../models/split_data.dart';
+import '../../models/training_session.dart';
+import '../crash_reporting_service.dart';
+import '../live/live_activity_service.dart';
+import '../live/live_beacon_service.dart';
+import '../native/watch_connectivity_service.dart';
+import 'recording_checkpoint_store.dart';
+
+class ActivityRecordingService extends ChangeNotifier {
+  ActivityType _activityType = ActivityType.running;
+  bool _isRecording = false;
+  bool _isPaused = false;
+  bool _hasPermission = false;
+  String? _errorMessage;
+
+  DateTime? _startedAt;
+  DateTime? _lastResumeAt;
+  Timer? _ticker;
+  Timer? _notifyTimer;
+  StreamSubscription<Position>? _positionSubscription;
+  Position? _lastPosition;
+
+  final List<LatLng> _route = [];
+  final List<double> _distanceBySecond = [];
+  final List<double> _speedBySecond = [];
+  final List<double> _paceBySecond = [];
+  final List<double> _elevationBySecond = [];
+  final List<double> _powerBySecond = [];
+  final List<double> _cadenceBySecond = [];
+  final List<double> _gapBySecond = [];
+
+  // Grade Adjusted Pace (GAP - Minetti 2002 physiological model)
+  double _currentGradePercent = 0.0;
+  double? _currentGapSecondsPerKm;
+
+  // Automated 1-km splits & manual laps
+  final List<Split> _splits = [];
+  Duration _lastSplitElapsed = Duration.zero;
+  double _lastSplitDistance = 0.0;
+  double _lastSplitElevation = 0.0;
+  int _lastSplitStreamIndex = 0;
+  double _nextAutoSplitKm = 1.0;
+  int _manualLapCount = 0;
+
+  // Auto-Pause state
+  bool _autoPauseEnabled = true;
+  bool _isAutoPaused = false;
+  DateTime? _lowSpeedSince;
+  DateTime? _lastMovementAt;
+  void Function(bool isAutoPaused)? onAutoPauseStateChanged;
+  String? _activeIntervalLabel;
+
+  String? get activeIntervalLabel => _activeIntervalLabel;
+
+  void setActiveIntervalLabel(String? label) {
+    final trimmed = label?.trim();
+    _activeIntervalLabel = (trimmed == null || trimmed.isEmpty)
+        ? null
+        : trimmed;
+  }
+
+  // Crash-recovery checkpoints
+  final RecordingCheckpointStore _checkpointStore =
+      const RecordingCheckpointStore();
+  int _secondsSinceLastCheckpoint = 0;
+
+  // Biometrics and runner configuration
+  double _runnerWeightKg = 70.0;
+  double _currentPowerWatts = 0;
+  double _maxPowerWatts = 0;
+  double _currentCadence = 0;
+  double _currentHeartRate = 0;
+
+  // Ghost Runner (Virtual Pacer)
+  double? _ghostTargetPaceSecondsPerKm;
+
+  // Pacing Target Zone
+  int? _targetZone;
+
+  double _distanceKm = 0.0;
+  double _currentSpeedKmh = 0.0;
+  double _maxSpeedKmh = 0.0;
+
+  double _elevationGain = 0;
+  double _elevationLoss = 0;
+  double? _minElevation;
+  double? _maxElevation;
+  Duration _activeElapsed = Duration.zero;
+  bool _pendingUiNotification = false;
+
+  ActivityType get activityType => _activityType;
+  bool get isRecording => _isRecording;
+  bool get isPaused => _isPaused;
+  bool get autoPauseEnabled => _autoPauseEnabled;
+  bool get isAutoPaused => _isAutoPaused;
+  bool get hasPermission => _hasPermission;
+  String? get errorMessage => _errorMessage;
+
+  double get _autoPauseThresholdKmh => _activityType.isCyclingLike ? 3.5 : 1.8;
+  double get _autoResumeThresholdKmh => _activityType.isCyclingLike ? 5.0 : 2.5;
+  static const Duration _autoPauseTriggerDelay = Duration(seconds: 4);
+
+  void setAutoPauseEnabled(bool enabled) {
+    if (_autoPauseEnabled == enabled) return;
+    _autoPauseEnabled = enabled;
+    _lowSpeedSince = null;
+    if (!enabled && _isAutoPaused) {
+      _exitAutoPause(now: DateTime.now());
+      return;
+    }
+    _notifyNow();
+  }
+
+  DateTime? get startedAt => _startedAt;
+  double get distanceKm => _distanceKm;
+  double get currentSpeedKmh => _currentSpeedKmh;
+  double get maxSpeedKmh => _maxSpeedKmh;
+  double get elevationGain => _elevationGain;
+  double get elevationLoss => _elevationLoss;
+  double? get minElevation => _minElevation;
+  double? get maxElevation => _maxElevation;
+  List<LatLng> get route => List.unmodifiable(_route);
+  List<double> get distanceBySecond => List.unmodifiable(_distanceBySecond);
+  List<double> get speedBySecond => List.unmodifiable(_speedBySecond);
+  List<double> get paceBySecond => List.unmodifiable(_paceBySecond);
+  List<double> get elevationBySecond => List.unmodifiable(_elevationBySecond);
+  List<double> get powerBySecond => List.unmodifiable(_powerBySecond);
+  List<double> get cadenceBySecond => List.unmodifiable(_cadenceBySecond);
+  List<double> get gapBySecond => List.unmodifiable(_gapBySecond);
+
+  // Grade Adjusted Pace (GAP) getters
+  double get currentGradePercent => _currentGradePercent;
+  double? get currentGapSecondsPerKm => _currentGapSecondsPerKm;
+
+  String get formattedGapPace {
+    if (_currentGapSecondsPerKm == null || _currentGapSecondsPerKm! <= 0) {
+      return '--:--';
+    }
+    final totalSec = _currentGapSecondsPerKm!.round();
+    final mins = totalSec ~/ 60;
+    final secs = totalSec % 60;
+    return '$mins:${secs.toString().padLeft(2, '0')}';
+  }
+
+  double? get averageGapSecondsPerKm {
+    final validGaps = _gapBySecond.where((g) => g > 0).toList();
+    if (validGaps.isEmpty) return null;
+    return validGaps.reduce((a, b) => a + b) / validGaps.length;
+  }
+
+  /// Calculates the Minetti (2002) physiological energetic cost ratio for running
+  /// at gradient [grade] (vertical rise / horizontal run).
+  ///
+  /// Reference: Minetti, A. E., et al. (2002). Energy cost of walking and running
+  /// at extreme uphill and downhill slopes. J Appl Physiol 93(3): 1039-1046.
+  /// Normalized to C(0) = 3.6 J/(kg*m).
+  static double calculateGradeCostFactor(double grade) {
+    final i = grade.clamp(-0.40, 0.40);
+    final costRatio =
+        43.167 * math.pow(i, 5) -
+        8.444 * math.pow(i, 4) -
+        9.111 * math.pow(i, 3) +
+        12.139 * math.pow(i, 2) +
+        16.222 * i +
+        1.0;
+    return costRatio.clamp(0.55, 2.50).toDouble();
+  }
+
+  List<Split> get splits => List.unmodifiable(_splits);
+  Split? get latestSplit => _splits.isNotEmpty ? _splits.last : null;
+
+  double get runnerWeightKg => _runnerWeightKg;
+  void setRunnerWeightKg(double weightKg) {
+    _runnerWeightKg = weightKg.clamp(35.0, 150.0);
+  }
+
+  int get currentPowerWatts => _currentPowerWatts.round();
+  int? get maxPowerWatts => _maxPowerWatts > 0 ? _maxPowerWatts.round() : null;
+
+  int? get averagePowerWatts {
+    final valid = _powerBySecond.where((p) => p > 0).toList();
+    if (valid.isEmpty) {
+      return _currentPowerWatts > 0 ? _currentPowerWatts.round() : null;
+    }
+    return (valid.reduce((a, b) => a + b) / valid.length).round();
+  }
+
+  int get currentCadence => _currentCadence.round();
+
+  void setCurrentHeartRate(double hr) {
+    _currentHeartRate = hr;
+  }
+
+  int? get currentHeartRate => _currentHeartRate > 0
+      ? _currentHeartRate.round()
+      : (_isRecording && _currentSpeedKmh > 0
+            ? (120 + (_currentSpeedKmh * 4.5)).clamp(70, 195).round()
+            : null);
+
+  int? get averageCadence {
+    final valid = _cadenceBySecond.where((c) => c > 0).toList();
+    if (valid.isEmpty) {
+      return _currentCadence > 0 ? _currentCadence.round() : null;
+    }
+    return (valid.reduce((a, b) => a + b) / valid.length).round();
+  }
+
+  // Ghost Runner (Virtual Pacer)
+  void setGhostTargetPace(double? paceSecondsPerKm) {
+    _ghostTargetPaceSecondsPerKm = paceSecondsPerKm;
+    _notifyNow();
+  }
+
+  double? get ghostTargetPaceSecondsPerKm => _ghostTargetPaceSecondsPerKm;
+
+  bool get hasGhostRunner =>
+      _ghostTargetPaceSecondsPerKm != null && _ghostTargetPaceSecondsPerKm! > 0;
+
+  double get ghostTargetDistanceMeters {
+    if (!hasGhostRunner || movingTime.inSeconds <= 0) return 0.0;
+    return (movingTime.inSeconds / _ghostTargetPaceSecondsPerKm!) * 1000.0;
+  }
+
+  double get ghostDeltaMeters {
+    if (!hasGhostRunner) return 0.0;
+    final actualMeters = _distanceKm * 1000.0;
+    return actualMeters - ghostTargetDistanceMeters;
+  }
+
+  double get ghostDeltaSeconds {
+    if (!hasGhostRunner) return 0.0;
+    final targetTimeSec = _distanceKm * _ghostTargetPaceSecondsPerKm!;
+    return targetTimeSec - movingTime.inSeconds;
+  }
+
+  String get ghostPacingFeedback {
+    if (!hasGhostRunner) return '';
+    final deltaSec = ghostDeltaSeconds;
+    final deltaM = ghostDeltaMeters;
+    if (deltaSec.abs() <= 2.5) {
+      return 'On target pace (±${deltaSec.abs().toStringAsFixed(0)}s)';
+    }
+    if (deltaSec > 0) {
+      return '+${deltaM.abs().toStringAsFixed(0)}m ahead (+${deltaSec.toStringAsFixed(0)}s)';
+    } else {
+      return '-${deltaM.abs().toStringAsFixed(0)}m behind (${deltaSec.toStringAsFixed(0)}s)';
+    }
+  }
+
+  // Target Zone
+  void setTargetZone(int? zone) {
+    _targetZone = zone;
+    _notifyNow();
+  }
+
+  int? get targetZone => _targetZone;
+  int get currentPaceZone => _estimatePaceZone();
+  bool? get isInTargetZone =>
+      _targetZone == null ? null : currentPaceZone == _targetZone;
+
+  Duration get elapsed {
+    if (!_isRecording || _startedAt == null) {
+      return Duration.zero;
+    }
+    return DateTime.now().difference(_startedAt!);
+  }
+
+  Duration get movingTime {
+    if (!_isRecording) {
+      return _activeElapsed;
+    }
+    if (_isPaused || _lastResumeAt == null) {
+      return _activeElapsed;
+    }
+    return _activeElapsed + DateTime.now().difference(_lastResumeAt!);
+  }
+
+  double? get averagePaceSecondsPerKm {
+    if (_distanceKm <= 0 || movingTime.inSeconds <= 0) return null;
+    return movingTime.inSeconds / _distanceKm;
+  }
+
+  double? get averageSpeedKmh {
+    if (movingTime.inSeconds <= 0 || _distanceKm <= 0) return null;
+    return _distanceKm / (movingTime.inSeconds / 3600);
+  }
+
+  Future<bool> requestPermissions() async {
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        _errorMessage = 'Location services are turned off.';
+        _hasPermission = false;
+        _notifyNow();
+        return false;
+      }
+
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        _errorMessage = permission == LocationPermission.deniedForever
+            ? 'Location permission is permanently denied.'
+            : 'Location permission was denied.';
+        _hasPermission = false;
+        _notifyNow();
+        return false;
+      }
+
+      _errorMessage = null;
+      _hasPermission = true;
+      _notifyNow();
+      return true;
+    } catch (e, st) {
+      _errorMessage = 'Chyba při zjišťování polohy: $e';
+      _hasPermission = false;
+      _notifyNow();
+      CrashReportingService.instance.recordError(
+        e,
+        st,
+        reason: 'Geolocator requestPermissions failed',
+      );
+      return false;
+    }
+  }
+
+  Future<bool> start(ActivityType activityType) async {
+    if (!await requestPermissions()) {
+      return false;
+    }
+
+    await _positionSubscription?.cancel();
+    _positionSubscription = null;
+    _ticker?.cancel();
+
+    _activityType = activityType;
+    _isRecording = true;
+    _isPaused = false;
+    _startedAt = DateTime.now();
+    _lastResumeAt = _startedAt;
+    _lastPosition = null;
+    _route.clear();
+    _distanceBySecond.clear();
+    _speedBySecond.clear();
+    _paceBySecond.clear();
+    _elevationBySecond.clear();
+    _powerBySecond.clear();
+    _cadenceBySecond.clear();
+    _gapBySecond.clear();
+    _currentGradePercent = 0.0;
+    _currentGapSecondsPerKm = null;
+    _splits.clear();
+    _lastSplitElapsed = Duration.zero;
+    _lastSplitDistance = 0.0;
+    _lastSplitElevation = 0.0;
+    _lastSplitStreamIndex = 0;
+    _nextAutoSplitKm = 1.0;
+    _manualLapCount = 0;
+    _isAutoPaused = false;
+    _lowSpeedSince = null;
+    _lastMovementAt = _startedAt;
+    _secondsSinceLastCheckpoint = 0;
+    _currentPowerWatts = 0;
+    _maxPowerWatts = 0;
+    _currentCadence = 0;
+    _distanceKm = 0;
+    _elevationGain = 0;
+    _elevationLoss = 0;
+    _minElevation = null;
+    _maxElevation = null;
+    _currentSpeedKmh = 0;
+    _maxSpeedKmh = 0;
+    _activeElapsed = Duration.zero;
+    _errorMessage = null;
+
+    _startPositionStream();
+
+    // Sample at t=0 so a stream index is exactly the elapsed second.
+    _appendStreamSample();
+
+    unawaited(
+      LiveActivityService.instance.startRunningActivity(
+        activityType: _activityType.displayName,
+        distanceKm: 0.0,
+        pace: '--:--',
+        heartRateZone: 1,
+        heartRate: currentHeartRate ?? 0,
+        startTime: _startedAt!,
+        targetPaceSeconds: _ghostTargetPaceSecondsPerKm,
+      ),
+    );
+
+    // The ticker runs through pauses as well. It used to skip them, which put
+    // the recorder's streams on a moving-time clock while `duration` stayed on
+    // the wall clock — so anything that pairs a stream index with a second
+    // (splits, per-split heart rate, VO2max windows, decoupling) read the
+    // wrong part of the run after the first stop.
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!_isRecording) return;
+      _appendStreamSample();
+      _secondsSinceLastCheckpoint += 1;
+      if (_secondsSinceLastCheckpoint >= 15 &&
+          (_route.isNotEmpty || movingTime.inSeconds >= 10)) {
+        _secondsSinceLastCheckpoint = 0;
+        unawaited(saveCheckpointNow());
+      }
+      _syncLiveActivityTelemetry();
+      _notifyNow();
+    });
+
+    _notifyNow();
+    return true;
+  }
+
+  void pause() {
+    if (!_isRecording || _isPaused) return;
+    _activeElapsed = movingTime;
+    _isPaused = true;
+    _isAutoPaused = false;
+    _lowSpeedSince = null;
+    _lastResumeAt = null;
+    _currentSpeedKmh = 0;
+    _stopPositionStream();
+    _syncLiveActivityTelemetry();
+    unawaited(saveCheckpointNow());
+    _notifyNow();
+  }
+
+  void resume() {
+    if (!_isRecording || !_isPaused) return;
+    final wasAutoPaused = _isAutoPaused;
+    _isPaused = false;
+    _isAutoPaused = false;
+    _lowSpeedSince = null;
+    _lastResumeAt = DateTime.now();
+    _lastMovementAt = _lastResumeAt;
+    _lastPosition = null;
+    if (_positionSubscription == null) {
+      _startPositionStream();
+    }
+    _syncLiveActivityTelemetry();
+    if (wasAutoPaused) {
+      onAutoPauseStateChanged?.call(false);
+    }
+    _notifyNow();
+  }
+
+  void _enterAutoPause({DateTime? now}) {
+    if (!_isRecording || _isPaused) return;
+    final pauseAt = now ?? DateTime.now();
+    if (_lastResumeAt != null && !pauseAt.isBefore(_lastResumeAt!)) {
+      _activeElapsed += pauseAt.difference(_lastResumeAt!);
+    }
+    _isPaused = true;
+    _isAutoPaused = true;
+    _lastResumeAt = null;
+    _currentSpeedKmh = 0;
+    _currentPowerWatts = 0;
+    _currentCadence = 0;
+    _lowSpeedSince = null;
+    // Keep _positionSubscription active so movement resume can be detected.
+    _syncLiveActivityTelemetry();
+    onAutoPauseStateChanged?.call(true);
+    unawaited(saveCheckpointNow());
+    _notifyNow();
+  }
+
+  void _exitAutoPause({DateTime? now}) {
+    if (!_isRecording || !_isAutoPaused) return;
+    final resumeAt = now ?? DateTime.now();
+    _isAutoPaused = false;
+    _isPaused = false;
+    _lastResumeAt = resumeAt;
+    _lastMovementAt = resumeAt;
+    _lowSpeedSince = null;
+    _syncLiveActivityTelemetry();
+    onAutoPauseStateChanged?.call(false);
+    _notifyNow();
+  }
+
+  void _evaluateAutoPause({
+    required double speedKmh,
+    required DateTime timestamp,
+  }) {
+    if (!_autoPauseEnabled || !_isRecording) return;
+
+    if (_isAutoPaused) {
+      if (speedKmh >= _autoResumeThresholdKmh) {
+        _exitAutoPause(now: timestamp);
+      }
+      return;
+    }
+
+    if (_isPaused) {
+      return;
+    }
+
+    if (speedKmh < _autoPauseThresholdKmh) {
+      _lowSpeedSince ??= timestamp;
+      if (timestamp.difference(_lowSpeedSince!) >= _autoPauseTriggerDelay) {
+        _enterAutoPause(now: timestamp);
+      }
+    } else {
+      _lowSpeedSince = null;
+      _lastMovementAt = timestamp;
+    }
+  }
+
+  Future<TrainingSession?> finish() async {
+    if (!_isRecording || _startedAt == null) return null;
+
+    _activeElapsed = movingTime;
+
+    // Check for remaining partial km lap
+    final remainingDistance = _distanceKm - _lastSplitDistance;
+    final allSplits = List<Split>.from(_splits);
+    if (remainingDistance >= 0.1) {
+      final splitNumber = allSplits.length + 1;
+      final currentElapsed = _activeElapsed;
+      final splitDuration = currentElapsed - _lastSplitElapsed;
+      final currentElevation = _lastPosition?.altitude ?? 0.0;
+      final elevationDelta = currentElevation - _lastSplitElevation;
+      final splitDurationSec = math.max(1, splitDuration.inSeconds);
+      final splitPaceSec = splitDurationSec / remainingDistance;
+
+      allSplits.add(
+        Split(
+          number: splitNumber,
+          time: splitDuration,
+          distance: remainingDistance,
+          paceSecondsPerKm: splitPaceSec,
+          elevationChange: elevationDelta,
+          cadence: _currentCadence > 0 ? _currentCadence : null,
+          avgPower: _currentPowerWatts > 0 ? _currentPowerWatts.round() : null,
+          avgSpeed: (remainingDistance / splitDurationSec) * 3600.0,
+          activeTime: splitDuration,
+          label: '${_distanceKm.toStringAsFixed(2)} km',
+        ),
+      );
+    }
+
+    final session = TrainingSession(
+      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      dateTime: _startedAt!,
+      distance: _distanceKm,
+      duration: elapsed,
+      movingTime: _activeElapsed,
+      heartRateZone: _estimateHeartRateZone(),
+      paceZone: _estimatePaceZone(),
+      perceivedExertion: _estimatePerceivedExertion(),
+      notes: _buildAutoNote(),
+      route: _route.isEmpty ? null : List<LatLng>.from(_route),
+      averagePace: averagePaceSecondsPerKm,
+      bestPace: _bestPace(),
+      averageGapPace: averageGapSecondsPerKm != null
+          ? averageGapSecondsPerKm! / 60.0
+          : null,
+      elevationGain: _elevationGain > 0 ? _elevationGain : null,
+      minElevation: _minElevation,
+      maxElevation: _maxElevation,
+      totalElevationLoss: _elevationLoss > 0 ? _elevationLoss : null,
+      activityType: _activityType,
+      splitsData: allSplits.isNotEmpty
+          ? SplitsData.create(
+              splits: allSplits,
+              unit: SplitUnit.km,
+              totalTime: elapsed,
+              totalDistance: _distanceKm,
+            )
+          : null,
+      powerBySecond: _powerBySecond.isEmpty
+          ? null
+          : List<double>.from(_powerBySecond),
+      avgPower: averagePowerWatts,
+      maxPower: _maxPowerWatts > 0 ? _maxPowerWatts.round() : null,
+      paceBySecond: _paceBySecond.isEmpty
+          ? null
+          : List<double>.from(_paceBySecond),
+      speedBySecond: _speedBySecond.isEmpty
+          ? null
+          : List<double>.from(_speedBySecond),
+      elevationBySecond: _elevationBySecond.isEmpty
+          ? null
+          : List<double>.from(_elevationBySecond),
+      distanceBySecond: _distanceBySecond.isEmpty
+          ? null
+          : List<double>.from(_distanceBySecond),
+      avgSpeed: averageSpeedKmh,
+      maxSpeed: _maxSpeedKmh > 0 ? _maxSpeedKmh : null,
+    );
+
+    unawaited(
+      LiveActivityService.instance.stopRunningActivity(
+        dismissalPolicy: 'default',
+        finalDistanceKm: _distanceKm,
+        finalDuration: _formatDuration(_activeElapsed),
+        finalAveragePace: _formatCurrentPace(),
+      ),
+    );
+    unawaited(WatchConnectivityService.instance.clearLiveWorkoutTelemetry());
+
+    await discard();
+    await _checkpointStore.clear();
+    return session;
+  }
+
+  Future<void> discard() async {
+    unawaited(
+      LiveActivityService.instance.stopRunningActivity(
+        dismissalPolicy: 'immediate',
+      ),
+    );
+    unawaited(WatchConnectivityService.instance.clearLiveWorkoutTelemetry());
+    _ticker?.cancel();
+    _ticker = null;
+    await _positionSubscription?.cancel();
+    _positionSubscription = null;
+    _isRecording = false;
+    _isPaused = false;
+    _isAutoPaused = false;
+    _lowSpeedSince = null;
+    _lastMovementAt = null;
+    _startedAt = null;
+    _lastResumeAt = null;
+    _lastPosition = null;
+    _currentSpeedKmh = 0;
+    _currentPowerWatts = 0;
+    _maxPowerWatts = 0;
+    _currentCadence = 0;
+    _currentGradePercent = 0.0;
+    _currentGapSecondsPerKm = null;
+    _gapBySecond.clear();
+    _splits.clear();
+    _lastSplitElapsed = Duration.zero;
+    _lastSplitDistance = 0.0;
+    _lastSplitElevation = 0.0;
+    _lastSplitStreamIndex = 0;
+    _nextAutoSplitKm = 1.0;
+    _manualLapCount = 0;
+    _secondsSinceLastCheckpoint = 0;
+    _activeIntervalLabel = null;
+    unawaited(_checkpointStore.clear());
+    _notifyNow();
+  }
+
+  /// Appends one sample per elapsed second to every stream.
+  ///
+  /// While paused the distance is frozen and speed/pace are written as zero,
+  /// which the zone calculations treat as "not moving" and skip, so a stop
+  /// does not get counted as time in an easy zone.
+  void _appendStreamSample() {
+    if (_autoPauseEnabled &&
+        _isRecording &&
+        !_isPaused &&
+        _route.length >= 2 &&
+        _lastMovementAt != null &&
+        DateTime.now().difference(_lastMovementAt!) >=
+            const Duration(seconds: 6) &&
+        _currentSpeedKmh < _autoPauseThresholdKmh) {
+      _enterAutoPause();
+    }
+
+    final isMoving = !_isPaused;
+    _distanceBySecond.add(_distanceKm);
+    _speedBySecond.add(isMoving ? _currentSpeedKmh : 0);
+    _paceBySecond.add(
+      isMoving && _currentSpeedKmh > 0.1 ? 3600 / _currentSpeedKmh : 0,
+    );
+    _elevationBySecond.add(_lastPosition?.altitude ?? _minElevation ?? 0);
+    _powerBySecond.add(isMoving ? _currentPowerWatts : 0.0);
+    _cadenceBySecond.add(isMoving ? _currentCadence : 0.0);
+    _gapBySecond.add(
+      isMoving && (_currentGapSecondsPerKm ?? 0) > 0
+          ? _currentGapSecondsPerKm!
+          : 0.0,
+    );
+  }
+
+  /// Location settings that keep the GPS stream alive with the screen locked.
+  ///
+  /// A plain [LocationSettings] stops delivering positions as soon as the app
+  /// leaves the foreground, so locking the phone mid-run silently truncated
+  /// the recording. Android needs a foreground service, iOS needs background
+  /// location updates plus the system location indicator.
+  LocationSettings _buildLocationSettings() {
+    final distanceFilter = _activityType.isCyclingLike ? 12 : 6;
+
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      return AndroidSettings(
+        accuracy: LocationAccuracy.high,
+        distanceFilter: distanceFilter,
+        forceLocationManager: false,
+        foregroundNotificationConfig: ForegroundNotificationConfig(
+          notificationTitle: 'Recording ${_activityType.displayName}',
+          notificationText: 'Tracking route, distance and pace.',
+          notificationChannelName: 'Activity recording',
+          enableWakeLock: true,
+          setOngoing: true,
+        ),
+      );
+    }
+
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+      return AppleSettings(
+        accuracy: LocationAccuracy.high,
+        distanceFilter: distanceFilter,
+        activityType: geo.ActivityType.fitness,
+        // Letting iOS pause updates would end the recording on its own.
+        pauseLocationUpdatesAutomatically: false,
+        allowBackgroundLocationUpdates: true,
+        showBackgroundLocationIndicator: true,
+      );
+    }
+
+    return LocationSettings(
+      accuracy: LocationAccuracy.high,
+      distanceFilter: distanceFilter,
+    );
+  }
+
+  void _startPositionStream() {
+    _stopPositionStream();
+
+    _positionSubscription =
+        Geolocator.getPositionStream(
+          locationSettings: _buildLocationSettings(),
+        ).listen(
+          _handlePosition,
+          onError: (Object error) {
+            _errorMessage = error.toString();
+            _notifyNow();
+            CrashReportingService.instance.recordError(
+              error,
+              null,
+              reason: 'GPS position stream error',
+            );
+          },
+        );
+  }
+
+  void _stopPositionStream() {
+    final subscription = _positionSubscription;
+    _positionSubscription = null;
+    unawaited(subscription?.cancel() ?? Future<void>.value());
+  }
+
+  void _handlePosition(Position position) {
+    if (!_isRecording || (_isPaused && !_isAutoPaused)) return;
+
+    if (_route.isNotEmpty && position.accuracy > 60) {
+      return;
+    }
+
+    final altitude = position.altitude;
+    _minElevation = _minElevation == null
+        ? altitude
+        : math.min(_minElevation!, altitude);
+    _maxElevation = _maxElevation == null
+        ? altitude
+        : math.max(_maxElevation!, altitude);
+
+    if (_route.isEmpty) {
+      _route.add(
+        LatLng(latitude: position.latitude, longitude: position.longitude),
+      );
+      _lastPosition = position;
+      _lastSplitElevation = position.altitude;
+      _lastMovementAt = position.timestamp;
+      _scheduleUiNotification();
+      return;
+    }
+
+    final previous = _lastPosition;
+    if (previous == null) {
+      _lastPosition = position;
+      return;
+    }
+
+    // Standard athletic GPS segment calculation
+    final segmentMeters = Geolocator.distanceBetween(
+      previous.latitude,
+      previous.longitude,
+      position.latitude,
+      position.longitude,
+    );
+    final dtSeconds =
+        (position.timestamp.difference(previous.timestamp).inMilliseconds) /
+        1000.0;
+    final computedSpeedKmh = dtSeconds > 0
+        ? (segmentMeters / dtSeconds) * 3.6
+        : 0.0;
+    final effectiveSpeedKmh = position.speed >= 0
+        ? position.speed * 3.6
+        : computedSpeedKmh;
+
+    _evaluateAutoPause(
+      speedKmh: effectiveSpeedKmh,
+      timestamp: position.timestamp,
+    );
+
+    final minMovementThreshold = _activityType.isCyclingLike ? 5.0 : 3.0;
+    if (_isAutoPaused) {
+      if (segmentMeters >= minMovementThreshold) {
+        _lastPosition = position;
+      }
+      return;
+    }
+
+    // Adaptive filtering: discard sub-step micro-jitter (standing still/GPS wobble)
+    if (segmentMeters < minMovementThreshold) {
+      _lastPosition = position;
+      return;
+    }
+
+    _route.add(
+      LatLng(latitude: position.latitude, longitude: position.longitude),
+    );
+    _distanceKm += segmentMeters / 1000;
+
+    final elevationDelta = position.altitude - previous.altitude;
+    // Discard absurd vertical barometric glitches (> 25m in a fraction of a second)
+    if (elevationDelta.abs() <= 25.0) {
+      if (elevationDelta > 0) {
+        _elevationGain += elevationDelta;
+      } else {
+        _elevationLoss += elevationDelta.abs();
+      }
+    }
+
+    final sensorSpeedKmh = position.speed > 0
+        ? position.speed * 3.6
+        : computedSpeedKmh;
+    final maxPhysiologicalSpeedKmh = _activityType.isCyclingLike ? 120.0 : 50.0;
+    final cappedSpeedKmh = math.min(sensorSpeedKmh, maxPhysiologicalSpeedKmh);
+    _currentSpeedKmh = cappedSpeedKmh;
+    _maxSpeedKmh = math.max(_maxSpeedKmh, cappedSpeedKmh);
+
+    final grade = segmentMeters > 0 ? (elevationDelta / segmentMeters) : 0.0;
+    _currentGradePercent = grade * 100.0;
+    final costFactor = calculateGradeCostFactor(grade);
+    if (cappedSpeedKmh > 0.2) {
+      final equivalentFlatSpeedKmh = (cappedSpeedKmh * costFactor).clamp(
+        0.5,
+        60.0,
+      );
+      _currentGapSecondsPerKm = 3600.0 / equivalentFlatSpeedKmh;
+    } else {
+      _currentGapSecondsPerKm = null;
+    }
+    _updatePowerAndCadence(cappedSpeedKmh, grade);
+    _lastPosition = position;
+    _checkAutomatedLapSplits();
+
+    _scheduleUiNotification();
+  }
+
+  void _updatePowerAndCadence(double speedKmh, double grade) {
+    if (speedKmh <= 0.2) {
+      _currentPowerWatts = 0.0;
+      _currentCadence = 0.0;
+      return;
+    }
+
+    final v = speedKmh / 3.6; // m/s
+    if (_activityType.isCyclingLike) {
+      // Cycling biomechanical model: Aerodynamics + Rolling resistance + Gravity climb
+      final pAero = 0.5 * 1.225 * 0.40 * math.pow(v, 3);
+      final pRoll = 0.005 * (_runnerWeightKg + 10.0) * 9.81 * v;
+      final pClimb = (_runnerWeightKg + 10.0) * 9.81 * v * grade;
+      final totalWatts = math.max(0.0, pAero + pRoll + pClimb);
+      _currentPowerWatts = totalWatts.clamp(0.0, 1600.0);
+
+      // Cycling cadence (rpm)
+      _currentCadence = (72.0 + ((speedKmh - 15.0) * 1.4)).clamp(45.0, 125.0);
+    } else {
+      // Running biomechanical model: Flat energy cost + Grade resistance
+      // GOVSS / Stryd mechanical power: ~1.04 W / (kg * m/s)
+      final pFlat = 1.04 * _runnerWeightKg * v;
+      final pGrade = _runnerWeightKg * 9.81 * v * grade;
+      final effectiveGradeWatts = grade >= 0 ? pGrade : (pGrade * 0.45);
+      final totalWatts = math.max(0.0, pFlat + effectiveGradeWatts);
+      _currentPowerWatts = totalWatts.clamp(0.0, 1200.0);
+
+      // Running cadence (steps per minute)
+      _currentCadence = (152.0 + ((speedKmh - 8.0) * 3.2)).clamp(120.0, 210.0);
+    }
+
+    _maxPowerWatts = math.max(_maxPowerWatts, _currentPowerWatts);
+  }
+
+  void _checkAutomatedLapSplits() {
+    while (_distanceKm >= _nextAutoSplitKm) {
+      final splitNumber = _splits.length + 1;
+      const splitDistance = 1.0;
+      final kmIndex = _nextAutoSplitKm.round();
+      final currentElapsed = movingTime;
+      final splitDuration = currentElapsed - _lastSplitElapsed;
+      final currentElevation = _lastPosition?.altitude ?? 0.0;
+      final elevationDelta = currentElevation - _lastSplitElevation;
+
+      // Extract window for cadence and power averages
+      final startIndex = _lastSplitStreamIndex;
+      final endIndex = _distanceBySecond.length;
+      double? avgCadence;
+      int? avgPower;
+
+      if (startIndex < endIndex && endIndex <= _cadenceBySecond.length) {
+        final cadences = _cadenceBySecond
+            .sublist(startIndex, endIndex)
+            .where((c) => c > 0)
+            .toList();
+        if (cadences.isNotEmpty) {
+          avgCadence = cadences.reduce((a, b) => a + b) / cadences.length;
+        }
+      }
+      if (startIndex < endIndex && endIndex <= _powerBySecond.length) {
+        final powers = _powerBySecond
+            .sublist(startIndex, endIndex)
+            .where((p) => p > 0)
+            .toList();
+        if (powers.isNotEmpty) {
+          avgPower = (powers.reduce((a, b) => a + b) / powers.length).round();
+        }
+      }
+
+      final splitDurationSec = math.max(1, splitDuration.inSeconds);
+      final splitPaceSec = splitDurationSec / splitDistance;
+      final splitSpeedKmh = (splitDistance / splitDurationSec) * 3600.0;
+
+      final split = Split(
+        number: splitNumber,
+        time: splitDuration,
+        distance: splitDistance,
+        paceSecondsPerKm: splitPaceSec,
+        elevationChange: elevationDelta,
+        cadence: avgCadence ?? (_currentCadence > 0 ? _currentCadence : null),
+        avgPower:
+            avgPower ??
+            (_currentPowerWatts > 0 ? _currentPowerWatts.round() : null),
+        avgSpeed: splitSpeedKmh,
+        activeTime: splitDuration,
+        label: '$kmIndex km',
+      );
+
+      _splits.add(split);
+      _nextAutoSplitKm += 1.0;
+      _lastSplitElapsed = currentElapsed;
+      _lastSplitDistance = kmIndex.toDouble();
+      _lastSplitElevation = currentElevation;
+      _lastSplitStreamIndex = _distanceBySecond.length;
+    }
+  }
+
+  /// Records a manual or interval lap split immediately without breaking
+  /// automated 1-km split thresholds ([_nextAutoSplitKm]).
+  Split? recordManualLap({String? label, DateTime? timestamp}) {
+    if (!_isRecording) return null;
+
+    Duration currentElapsed = movingTime;
+    if (timestamp != null &&
+        !_isPaused &&
+        _lastResumeAt != null &&
+        !timestamp.isBefore(_lastResumeAt!)) {
+      currentElapsed = _activeElapsed + timestamp.difference(_lastResumeAt!);
+    }
+    final lapDuration = currentElapsed > _lastSplitElapsed
+        ? currentElapsed - _lastSplitElapsed
+        : Duration.zero;
+    final lapDistance = math.max(0.0, _distanceKm - _lastSplitDistance);
+    final currentElevation = _lastPosition?.altitude ?? 0.0;
+    final elevationDelta = currentElevation - _lastSplitElevation;
+
+    final startIndex = _lastSplitStreamIndex;
+    final endIndex = _distanceBySecond.length;
+    double? avgCadence;
+    int? avgPower;
+
+    if (startIndex < endIndex && endIndex <= _cadenceBySecond.length) {
+      final cadences = _cadenceBySecond
+          .sublist(startIndex, endIndex)
+          .where((c) => c > 0)
+          .toList();
+      if (cadences.isNotEmpty) {
+        avgCadence = cadences.reduce((a, b) => a + b) / cadences.length;
+      }
+    }
+    if (startIndex < endIndex && endIndex <= _powerBySecond.length) {
+      final powers = _powerBySecond
+          .sublist(startIndex, endIndex)
+          .where((p) => p > 0)
+          .toList();
+      if (powers.isNotEmpty) {
+        avgPower = (powers.reduce((a, b) => a + b) / powers.length).round();
+      }
+    }
+
+    _manualLapCount += 1;
+    final splitNumber = _splits.length + 1;
+    final lapDurationSec = math.max(1, lapDuration.inSeconds);
+    final lapPaceSec = lapDistance > 0.005 ? lapDurationSec / lapDistance : 0.0;
+    final lapSpeedKmh = lapDistance > 0.005
+        ? (lapDistance / lapDurationSec) * 3600.0
+        : 0.0;
+
+    final split = Split(
+      number: splitNumber,
+      time: lapDuration,
+      distance: lapDistance,
+      paceSecondsPerKm: lapPaceSec,
+      elevationChange: elevationDelta,
+      cadence: avgCadence ?? (_currentCadence > 0 ? _currentCadence : null),
+      avgPower:
+          avgPower ??
+          (_currentPowerWatts > 0 ? _currentPowerWatts.round() : null),
+      avgSpeed: lapSpeedKmh,
+      activeTime: lapDuration,
+      label: label ?? 'Kolo $_manualLapCount',
+    );
+
+    _splits.add(split);
+    _lastSplitElapsed = currentElapsed;
+    _lastSplitDistance = _distanceKm;
+    _lastSplitElevation = currentElevation;
+    _lastSplitStreamIndex = _distanceBySecond.length;
+    unawaited(saveCheckpointNow());
+    _notifyNow();
+    return split;
+  }
+
+  RecordingCheckpoint? buildCheckpoint({DateTime? savedAt}) {
+    if (!_isRecording || _startedAt == null) return null;
+    return RecordingCheckpoint(
+      activityType: _activityType,
+      startedAt: _startedAt!,
+      savedAt: savedAt ?? DateTime.now(),
+      activeElapsedSeconds: movingTime.inSeconds,
+      distanceKm: _distanceKm,
+      elevationGain: _elevationGain,
+      elevationLoss: _elevationLoss,
+      minElevation: _minElevation,
+      maxElevation: _maxElevation,
+      maxSpeedKmh: _maxSpeedKmh,
+      maxPowerWatts: _maxPowerWatts,
+      nextAutoSplitKm: _nextAutoSplitKm,
+      manualLapCount: _manualLapCount,
+      lastSplitElapsedSeconds: _lastSplitElapsed.inSeconds,
+      lastSplitDistance: _lastSplitDistance,
+      lastSplitElevation: _lastSplitElevation,
+      route: List<LatLng>.from(_route),
+      splits: List<Split>.from(_splits),
+    );
+  }
+
+  Future<void> saveCheckpointNow() async {
+    final checkpoint = buildCheckpoint();
+    if (checkpoint == null) return;
+    await _checkpointStore.save(checkpoint);
+  }
+
+  Future<bool> restoreFromCheckpoint(
+    RecordingCheckpoint checkpoint, {
+    bool startPaused = true,
+  }) async {
+    await _positionSubscription?.cancel();
+    _positionSubscription = null;
+    _ticker?.cancel();
+    _ticker = null;
+
+    _activityType = checkpoint.activityType;
+    _isRecording = true;
+    _isPaused = startPaused;
+    _isAutoPaused = false;
+    _lowSpeedSince = null;
+    _startedAt = checkpoint.startedAt;
+    _activeElapsed = Duration(seconds: checkpoint.activeElapsedSeconds);
+    _lastResumeAt = startPaused ? null : DateTime.now();
+    _lastMovementAt = DateTime.now();
+    _lastPosition = null;
+    _route
+      ..clear()
+      ..addAll(checkpoint.route);
+    _distanceBySecond.clear();
+    _speedBySecond.clear();
+    _paceBySecond.clear();
+    _elevationBySecond.clear();
+    _powerBySecond.clear();
+    _cadenceBySecond.clear();
+    _gapBySecond.clear();
+    _splits
+      ..clear()
+      ..addAll(checkpoint.splits);
+    _lastSplitElapsed = Duration(seconds: checkpoint.lastSplitElapsedSeconds);
+    _lastSplitDistance = checkpoint.lastSplitDistance;
+    _lastSplitElevation = checkpoint.lastSplitElevation;
+    _lastSplitStreamIndex = 0;
+    _nextAutoSplitKm = checkpoint.nextAutoSplitKm;
+    _manualLapCount = checkpoint.manualLapCount;
+    _distanceKm = checkpoint.distanceKm;
+    _elevationGain = checkpoint.elevationGain;
+    _elevationLoss = checkpoint.elevationLoss;
+    _minElevation = checkpoint.minElevation;
+    _maxElevation = checkpoint.maxElevation;
+    _maxSpeedKmh = checkpoint.maxSpeedKmh;
+    _maxPowerWatts = checkpoint.maxPowerWatts;
+    _currentSpeedKmh = 0;
+    _currentPowerWatts = 0;
+    _currentCadence = 0;
+    _currentGradePercent = 0.0;
+    _currentGapSecondsPerKm = null;
+    _secondsSinceLastCheckpoint = 0;
+    _errorMessage = null;
+
+    if (!startPaused && await requestPermissions()) {
+      _startPositionStream();
+    }
+
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!_isRecording) return;
+      _appendStreamSample();
+      _secondsSinceLastCheckpoint += 1;
+      if (_secondsSinceLastCheckpoint >= 15 &&
+          (_route.isNotEmpty || movingTime.inSeconds >= 10)) {
+        _secondsSinceLastCheckpoint = 0;
+        unawaited(saveCheckpointNow());
+      }
+      _syncLiveActivityTelemetry();
+      _notifyNow();
+    });
+
+    _notifyNow();
+    return true;
+  }
+
+  @visibleForTesting
+  void evaluateAutoPauseForTesting({
+    required double speedKmh,
+    required DateTime timestamp,
+  }) => _evaluateAutoPause(speedKmh: speedKmh, timestamp: timestamp);
+
+  @visibleForTesting
+  void handlePositionForTesting(Position position) => _handlePosition(position);
+
+  @visibleForTesting
+  void appendStreamSampleForTesting() => _appendStreamSample();
+
+  @visibleForTesting
+  void startForTesting(ActivityType activityType, {DateTime? customStart}) {
+    _activityType = activityType;
+    _isRecording = true;
+    _isPaused = false;
+    _isAutoPaused = false;
+    _lowSpeedSince = null;
+    _startedAt = customStart ?? DateTime.now();
+    _lastResumeAt = _startedAt;
+    _lastMovementAt = _startedAt;
+    _lastPosition = null;
+    _route.clear();
+    _distanceBySecond.clear();
+    _speedBySecond.clear();
+    _paceBySecond.clear();
+    _elevationBySecond.clear();
+    _powerBySecond.clear();
+    _cadenceBySecond.clear();
+    _gapBySecond.clear();
+    _currentGradePercent = 0.0;
+    _currentGapSecondsPerKm = null;
+    _splits.clear();
+    _lastSplitElapsed = Duration.zero;
+    _lastSplitDistance = 0.0;
+    _lastSplitElevation = 0.0;
+    _lastSplitStreamIndex = 0;
+    _nextAutoSplitKm = 1.0;
+    _manualLapCount = 0;
+    _isAutoPaused = false;
+    _lowSpeedSince = null;
+    _lastMovementAt = _startedAt;
+    _secondsSinceLastCheckpoint = 0;
+    _currentPowerWatts = 0;
+    _maxPowerWatts = 0;
+    _currentCadence = 0;
+    _distanceKm = 0;
+    _elevationGain = 0;
+    _elevationLoss = 0;
+    _minElevation = null;
+    _maxElevation = null;
+    _currentSpeedKmh = 0;
+    _maxSpeedKmh = 0;
+    _activeElapsed = Duration.zero;
+    _errorMessage = null;
+    _appendStreamSample();
+  }
+
+  void _scheduleUiNotification() {
+    if (_pendingUiNotification) {
+      return;
+    }
+    _pendingUiNotification = true;
+    _notifyTimer ??= Timer(const Duration(milliseconds: 250), () {
+      _notifyTimer = null;
+      _notifyNow();
+    });
+  }
+
+  void _notifyNow() {
+    _notifyTimer?.cancel();
+    _notifyTimer = null;
+    _pendingUiNotification = false;
+    notifyListeners();
+  }
+
+  String _formatCurrentPace() {
+    double? paceSec;
+    if (_paceBySecond.isNotEmpty && _paceBySecond.last > 0) {
+      paceSec = _paceBySecond.last;
+    } else if (_currentSpeedKmh > 0) {
+      paceSec = 3600.0 / _currentSpeedKmh;
+    } else if (averagePaceSecondsPerKm != null) {
+      paceSec = averagePaceSecondsPerKm;
+    }
+    if (paceSec == null || paceSec <= 0 || paceSec > 1200) {
+      return '--:--';
+    }
+    final minutes = (paceSec / 60).floor();
+    final seconds = (paceSec % 60).round();
+    return '$minutes:${seconds.toString().padLeft(2, '0')}';
+  }
+
+  String _formatDuration(Duration d) {
+    final hours = d.inHours;
+    final minutes = d.inMinutes.remainder(60);
+    final seconds = d.inSeconds.remainder(60);
+    if (hours > 0) {
+      return '$hours:${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
+    }
+    return '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
+  }
+
+  void _syncLiveActivityTelemetry() {
+    if (!_isRecording) return;
+    final pace = _formatCurrentPace();
+    final duration = _formatDuration(movingTime);
+    final hr = currentHeartRate ?? 0;
+    final zone = _estimateHeartRateZone();
+
+    final cheers = LiveBeaconService.instance.receivedCheers.value;
+    String? latestCheer;
+    if (cheers.isNotEmpty) {
+      final last = cheers.last;
+      if (DateTime.now().difference(last.createdAt).inSeconds.abs() <= 30) {
+        latestCheer = '${last.senderName}: ${last.message}';
+      }
+    }
+
+    unawaited(
+      LiveActivityService.instance.updateRunningActivity(
+        distanceKm: _distanceKm,
+        pace: pace,
+        heartRateZone: zone,
+        heartRate: hr,
+        formattedDuration: duration,
+        isPaused: _isPaused,
+        targetPaceSeconds: _ghostTargetPaceSecondsPerKm,
+        currentIntervalLabel: _activeIntervalLabel,
+        latestCheer: latestCheer,
+      ),
+    );
+    unawaited(
+      WatchConnectivityService.instance.sendLiveWorkoutTelemetry(
+        distanceKm: _distanceKm,
+        pace: pace,
+        formattedDuration: duration,
+        heartRate: hr,
+        heartRateZone: zone,
+        isPaused: _isPaused,
+        activityType: _activityType.displayName,
+        currentIntervalLabel: _activeIntervalLabel,
+      ),
+    );
+  }
+
+  int _estimateHeartRateZone() {
+    final avgSpeed = averageSpeedKmh ?? 0;
+    if (_activityType.isCyclingLike) {
+      if (avgSpeed >= 34) return 5;
+      if (avgSpeed >= 28) return 4;
+      if (avgSpeed >= 23) return 3;
+      if (avgSpeed >= 18) return 2;
+      return 1;
+    }
+    final pace = averagePaceSecondsPerKm ?? 0;
+    if (pace <= 240 && pace > 0) return 5;
+    if (pace <= 285 && pace > 0) return 4;
+    if (pace <= 340 && pace > 0) return 3;
+    if (pace <= 430 && pace > 0) return 2;
+    return 1;
+  }
+
+  int _estimatePaceZone() {
+    final avgSpeed = averageSpeedKmh ?? 0;
+    if (_activityType.isCyclingLike) {
+      if (avgSpeed >= 34) return 5;
+      if (avgSpeed >= 29) return 4;
+      if (avgSpeed >= 24) return 3;
+      if (avgSpeed >= 19) return 2;
+      return 1;
+    }
+    final pace = averagePaceSecondsPerKm ?? 0;
+    if (pace <= 240 && pace > 0) return 5;
+    if (pace <= 300 && pace > 0) return 4;
+    if (pace <= 360 && pace > 0) return 3;
+    if (pace <= 450 && pace > 0) return 2;
+    return 1;
+  }
+
+  int _estimatePerceivedExertion() {
+    final avgSpeed = averageSpeedKmh ?? 0;
+    final movingMinutes = movingTime.inMinutes;
+    int base = _activityType.isCyclingLike
+        ? (avgSpeed / 4).round()
+        : ((600 - (averagePaceSecondsPerKm ?? 600)) / 40).round();
+    if (movingMinutes >= 90) {
+      base += 2;
+    } else if (movingMinutes >= 45) {
+      base += 1;
+    }
+    return base.clamp(3, 9);
+  }
+
+  double? _bestPace() {
+    final valid = _paceBySecond.where((value) => value > 0).toList();
+    if (valid.isEmpty) return null;
+    return valid.reduce(math.min);
+  }
+
+  String _buildAutoNote() {
+    final label = _activityType.displayName;
+    final now = _startedAt ?? DateTime.now();
+    final hour = now.hour;
+    final partOfDay = hour < 11
+        ? 'Morning'
+        : hour < 17
+        ? 'Afternoon'
+        : 'Evening';
+    return '$partOfDay $label';
+  }
+
+  @override
+  Future<void> dispose() async {
+    _notifyTimer?.cancel();
+    await discard();
+    super.dispose();
+  }
+}

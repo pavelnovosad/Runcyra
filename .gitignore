@@ -1,0 +1,274 @@
+# Miscellaneous
+*.class
+*.lock
+*.log
+*.pyc
+*.swp
+*.hive
+runcyra_secure_box.hive
+.buildlog/
+.agents/
+skills/
+skills-lock.json
+/Library/
+/ProjectSettings/
+/Temp/
+/UserSettings/
+/scratch/
+
+
+
+# Flutter repo-specific
+/bin/cache/
+/bin/internal/bootstrap.bat
+/bin/internal/bootstrap.sh
+/bin/mingit/
+/dev/benchmarks/mega_gallery/
+/dev/bots/.recipe_deps
+/dev/bots/android_tools/
+/dev/devicelab/ABresults*.json
+/dev/docs/doc/
+/dev/docs/flutter.docs.zip
+/dev/docs/lib/
+/dev/docs/pubspec.yaml
+/dev/integration_tests/**/xcuserdata
+/dev/integration_tests/**/Pods
+/packages/flutter/coverage/
+version
+analysis_benchmark.json
+
+# packages file containing multi-root paths
+.packages.generated
+
+# Flutter/Dart/Pub related
+**/doc/api/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+**/generated_plugin_registrant.dart
+.packages
+.pub-preload-cache/
+.pub/
+build/
+flutter_*.png
+linked_*.ds
+unlinked.ds
+unlinked_spec.ds
+
+# Android related
+**/android/**/gradle-wrapper.jar
+.gradle/
+**/android/captures/
+**/android/gradlew
+**/android/gradlew.bat
+**/android/local.properties
+**/android/**/GeneratedPluginRegistrant.java
+**/android/key.properties
+*.jks
+
+# iOS/XCode related
+**/ios/**/*.mode1v3
+**/ios/**/*.mode2v3
+**/ios/**/*.moved-aside
+**/ios/**/*.pbxuser
+**/ios/**/*.perspectivev3
+**/ios/**/*sync/
+**/ios/**/.sconsign.dblite
+**/ios/**/.tags*
+**/ios/**/.vagrant/
+**/ios/**/DerivedData/
+**/ios/**/Icon?
+**/ios/**/Pods/
+**/ios/**/.symlinks/
+**/ios/**/profile
+**/ios/**/xcuserdata
+**/ios/.generated/
+**/ios/Flutter/.last_build_id
+**/ios/Flutter/App.framework
+**/ios/Flutter/Flutter.framework
+**/ios/Flutter/Flutter.podspec
+**/ios/Flutter/Generated.xcconfig
+**/ios/Flutter/ephemeral
+**/ios/Flutter/app.flx
+**/ios/Flutter/app.zip
+**/ios/Flutter/flutter_assets/
+**/ios/Flutter/flutter_export_environment.sh
+**/ios/ServiceDefinitions.json
+**/ios/Runner/GeneratedPluginRegistrant.*
+
+# macOS
+**/Flutter/ephemeral/
+**/Pods/
+**/macos/Flutter/GeneratedPluginRegistrant.swift
+**/macos/Flutter/ephemeral
+**/xcuserdata/
+
+# Windows
+**/windows/flutter/generated_plugin_registrant.cc
+**/windows/flutter/generated_plugin_registrant.h
+**/windows/flutter/generated_plugins.cmake
+
+# Linux
+**/linux/flutter/generated_plugin_registrant.cc
+**/linux/flutter/generated_plugin_registrant.h
+**/linux/flutter/generated_plugins.cmake
+
+# Coverage
+coverage/
+
+# Symbols
+app.*.symbols
+
+# Node.js
+**/node_modules/
+node_modules/
+
+# Environment Variables
+.env
+**/.env
+**/.env.*
+
+# OS Files
+.DS_Store
+**/.DS_Store
+
+# =========================
+# Unity (unity/ subproject)
+# =========================
+# Generated / regenerable folders — must never be committed.
+unity/[Ll]ibrary/
+unity/[Tt]emp/
+unity/[Oo]bj/
+unity/[Bb]uild/
+unity/[Bb]uilds/
+unity/[Ll]ogs/
+unity/[Uu]ser[Ss]ettings/
+unity/[Mm]emoryCaptures/
+unity/[Rr]ecordings/
+unity/.vsconfig
+
+# Unity player builds & cache (Excluded for repository cleanliness)
+ios/UnityLibrary/
+ios/UnityBuildDerived/
+unity/*.csproj
+unity/*.unityproj
+unity/*.sln
+unity/*.suo
+unity/*.user
+unity/*.userprefs
+unity/*.pidb
+unity/*.booproj
+unity/*.svd
+unity/.idea/
+
+# Unity crash reports / asset import worker logs
+unity/sysinfo.txt
+unity/crashlytics-build.properties
+unity/*.apk
+unity/*.aab
+unity/*.unitypackage
+
+# Exceptions to above rules.
+!**/ios/**/default.mode1v3
+!**/ios/**/default.mode2v3
+!**/ios/**/default.pbxuser
+!**/ios/**/default.perspectivev3
+!/packages/flutter_tools/test/data/dart_dependencies_test/**/.packages
+!/dev/ci/**/Gemfile.lock
+# Terraform state and deployment artifacts.
+# The Lambda deployment zip carried the live HMAC secret in plaintext while a
+# scrub pass rewrote only the .py beside it — text-only redaction keeps missing
+# packaged artifacts, so they must never be tracked in the first place.
+*.tfstate
+*.tfstate.*
+.terraform/
+infrastructure/aws-terraform/lambda.zip
+
+# Production secrets & local envs
+.env.production
+.env.local
+
+# Unity test runs & crash dumps
+unity/TestResults*.xml
+unity/mono_crash*
+unity/csc_args.rsp
+unity/csc_editor_args.rsp
+
+# Flutter assets directory should never track Unity meta files
+assets/**/*.meta
+assets/*.meta
+
+# Local test & audit artifacts
+work/
+unity/work/
+unity/*-test-results.xml
+unity/test-results.xml
+unity/all_scripts.txt
+unity/unity/
+
+# Raw 3D and Blender working directories
+blender_*/
+mblab_assets/
+stadium_v2/
+renders/
+concept_art/
+FBX/
+
+# Blender scratch scripts, models, and test renders
+*.blend
+*.blend1
+/*.png
+build_*.py
+render_*.py
+test_*.py
+test_*.png
+apply_*.py
+addon.py
+finalize_*.py
+fix_v*.py
+perfect_realism_polish.py
+rebuild_all_master_campus_buildings_photoreal_3d.py
+generate_full_photoreal_stadium_ecosystem.py
+campus_aaaa_realism/
+campus_ultra_photoreal/
+futuristic_athletics_stadium/
+athlete_assets/
+textures/
+hdri/
+stress_test_m2_results.json
+empirical_stress_challenge_results.json
+test-results*
+test-results*.*
+
+# Local dart-define secret files
+dart_define.prod.json
+dart_define.local.json
+.env.rotated.local
+.secrets-replacements.local
+
+# Unity Editor working artifacts & screenshots
+unity/UserSettings/
+unity/Assets/Screenshots/
+unity/Assets/Screenshots.meta
+unity/Assets/Art/Campus/
+unity/Assets/Art/Campus.meta
+
+# Local crashlogs & analyzer dumps
+tmp_crashlogs/
+analyze.txt
+
+# Local Supabase CLI cache
+supabase/.temp/
+
+# Orphaned scratch workspaces, status dumps & backup scripts
+.codex_spreadsheet_work/
+git_status_full.txt
+scripts/*.bak*
+blender_store/
+outputs/
+
+
+
+
+
+

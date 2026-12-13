@@ -1,0 +1,5393 @@
+// ignore_for_file: unused_element
+
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:collection/collection.dart';
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../../models/training_plan.dart';
+import '../../models/training_session.dart';
+import '../../services/haptic_service.dart';
+import '../../services/training/adaptive_plan_companion_service.dart';
+import '../../services/training/training_plan_service.dart';
+import '../../services/training/training_service.dart';
+import '../../localization/app_strings.dart';
+import '../../widgets/cyra/cyra.dart';
+import '../map/map_screen.dart';
+import '../map/mapy_route_planner_screen.dart';
+import '../../models/user_profile.dart';
+import '../../services/push_notification_handler.dart';
+
+part 'training_plan_insights_part.dart';
+part 'training_plan_painters_part.dart';
+
+class _CoachWorkspaceInputs {
+  final CoachAthleteProfile profile;
+  final CoachConnectedSnapshot snapshot;
+  final CoachWeek rollingWeek;
+  final WeeklyPlan? rollingPlan;
+  final CoachDailyCheckIn? dailyCheckIn;
+  final CoachTodayRecommendation recommendation;
+  final CoachWeekExecutionSummary? weekSummary;
+
+  const _CoachWorkspaceInputs({
+    required this.profile,
+    required this.snapshot,
+    required this.rollingWeek,
+    required this.rollingPlan,
+    required this.dailyCheckIn,
+    required this.recommendation,
+    required this.weekSummary,
+  });
+}
+
+class TrainingPlanScreen extends StatefulWidget {
+  const TrainingPlanScreen({super.key});
+
+  @override
+  State<TrainingPlanScreen> createState() => _TrainingPlanScreenState();
+}
+
+class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
+  void _setPlanState(VoidCallback fn) => setState(fn);
+
+  final TrainingPlanService _planService = TrainingPlanService();
+  final TrainingService _trainingService = TrainingService();
+  final PageController _coachDeckController = PageController(
+    viewportFraction: 0.82,
+  );
+  final PageController _coachWorkoutDeckController = PageController(
+    viewportFraction: 0.82,
+  );
+
+  CoachAthleteProfile? _profile;
+  CoachPlanBlueprint? _coachPlan;
+  CoachConnectedSnapshot? _connectedSnapshot;
+  WeeklyPlan? _syncedWeek;
+  List<WeeklyPlan> _historicalPlans = const [];
+  final Set<String> _expandedBlueprintSections = {'Athlete setup'};
+  CoachDailyCheckIn? _dailyCheckIn;
+  CoachTodayRecommendation? _coachTodayRecommendation;
+  CoachWeekExecutionSummary? _weekExecutionSummary;
+  List<String> _coachDebrief = const [];
+  CoachRaceStrategy? _raceStrategy;
+  CoachSeasonRoadmap? _seasonRoadmap;
+  CoachNutritionIntervention? _nutritionIntervention;
+  CoachRecoveryProtocol? _recoveryProtocol;
+  CoachTransparencySnapshot? _transparencySnapshot;
+  List<CoachFallbackOption> _fallbackOptions = const [];
+  List<CoachRiskAlert> _riskAlerts = const [];
+  List<CoachPriorityItem> _priorityStack = const [];
+  CoachProgressSnapshot? _progressSnapshot;
+  CoachExecutionRobustness? _executionRobustness;
+  List<CoachHabitItem> _habitPlan = const [];
+  List<CoachMicroLesson> _microLessons = const [];
+  List<CoachSuccessMarker> _successMarkers = const [];
+  List<CoachDecisionWindow> _decisionWindows = const [];
+  CoachTomorrowPreview? _tomorrowPreview;
+  List<CoachScenarioRule> _scenarioRules = const [];
+  CoachTrendSnapshot? _trendSnapshot;
+  CoachDataAudit? _dataAudit;
+  List<CoachLoggingPriority> _loggingPriorities = const [];
+  CoachReplanWatch? _replanWatch;
+  List<CoachAdaptationOpportunity> _adaptationOpportunities = const [];
+  CoachPlanStability? _planStability;
+  CoachWeeklyStrategyMemo? _weeklyStrategyMemo;
+  List<CoachPhaseGuardrail> _phaseGuardrails = const [];
+  CoachRaceReadinessSnapshot? _raceReadinessSnapshot;
+  CoachFreshnessBudget? _freshnessBudget;
+  List<CoachKeySessionMapEntry> _keySessionMap = const [];
+  CoachLoadDistributionSnapshot? _loadDistributionSnapshot;
+  CoachConfidencePulse? _confidencePulse;
+  CoachRecoveryLadder? _recoveryLadder;
+  CoachSupportPressureSnapshot? _supportPressureSnapshot;
+  List<CoachFrictionMapItem> _frictionMap = const [];
+  CoachConsistencyRescueSnapshot? _consistencyRescueSnapshot;
+  List<CoachAutopilotCue> _autopilotCues = const [];
+  CoachBlockMomentumSnapshot? _blockMomentumSnapshot;
+  List<CoachBenchmarkGap> _benchmarkGaps = const [];
+  List<CoachNextBestAction> _nextBestActions = const [];
+  CoachDecisionDebtSnapshot? _decisionDebtSnapshot;
+  List<CoachSessionCostItem> _sessionCostMap = const [];
+  CoachTaperShield? _taperShield;
+  CoachComplianceForecast? _complianceForecast;
+  List<CoachSignalBlindSpot> _signalBlindSpots = const [];
+  CoachOperatingMode? _operatingMode;
+  CoachAdaptationScorecard? _adaptationScorecard;
+  CoachMicroCycleVerdict? _microCycleVerdict;
+  CoachStressBalanceSnapshot? _stressBalanceSnapshot;
+  CoachFocusLadder? _focusLadder;
+  List<CoachReadinessWindow> _readinessWindows = const [];
+  CoachBlockNarrative? _blockNarrative;
+  CoachStimulusCoverage? _stimulusCoverage;
+  CoachDurabilityWatch? _durabilityWatch;
+  CoachContradictionCheck? _contradictionCheck;
+  CoachRecoveryConfidence? _recoveryConfidence;
+  CoachExecutionSimplicity? _executionSimplicity;
+  CoachEventProximityPressure? _eventProximityPressure;
+  CoachPhaseExitCriteria? _phaseExitCriteria;
+  CoachLoadHonestyCheck? _loadHonestyCheck;
+  CoachTrustSummary? _trustSummary;
+  CoachFailureModeRadar? _failureModeRadar;
+  CoachRaceExecutionConfidence? _raceExecutionConfidence;
+  CoachDecisionDigest? _decisionDigest;
+  CoachResourceAllocation? _resourceAllocation;
+  CoachWeekVolatility? _weekVolatility;
+  CoachTrainingIdentity? _trainingIdentity;
+  CoachMinimumEffectiveWeek? _minimumEffectiveWeek;
+  CoachReadinessDecayRisk? _readinessDecayRisk;
+  CoachStrategicPatience? _strategicPatience;
+  CoachReplanConfidence? _replanConfidence;
+  CoachPhaseFit? _phaseFit;
+  CoachSupportBottleneck? _supportBottleneck;
+  CoachCostOfAggression? _costOfAggression;
+  CoachConsistencyEconomics? _consistencyEconomics;
+  CoachGoalPressureAlignment? _goalPressureAlignment;
+  PlanLifeModeState _lifeModeState = PlanLifeModeState.normal();
+  PaceInsightRecommendation? _paceInsight;
+  _CoachWorkspaceInputs? _secondaryCoachInputs;
+  bool _secondaryModelsComputed = false;
+  bool _isLoading = true;
+  int _workspaceLoadGeneration = 0;
+  int _coachWorkoutDeckBucketIndex = 1;
+  int _coachWorkoutDeckCurrentIndex = 0;
+  int _selectedCoachStackIndex = 0;
+  int _currentTab = 0;
+  DateTime? _selectedTimelineDate;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCoachWorkspace();
+  }
+
+  @override
+  void dispose() {
+    _coachDeckController.dispose();
+    _coachWorkoutDeckController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadCoachWorkspace({bool silent = false}) async {
+    final generation = ++_workspaceLoadGeneration;
+    if (mounted && !silent) {
+      setState(() => _isLoading = true);
+    }
+    final anchorWeekStart = _mondayOf(DateTime.now());
+    final profileFuture = _planService.getCoachProfile();
+    final recentSessionsFuture = _recentSessions();
+    final historicalPlansFuture = _planService.getAllWeeklyPlans();
+    final lifeModeStateFuture = AdaptivePlanCompanionService.instance
+        .getLifeMode();
+
+    final recentSessions = await recentSessionsFuture;
+    final snapshotFuture = _planService.buildConnectedSnapshot(recentSessions);
+    final profile = await profileFuture;
+    final historicalPlans = await historicalPlansFuture;
+    final snapshot = await snapshotFuture;
+    final lifeModeState = await lifeModeStateFuture;
+    final syncedWeek = historicalPlans
+        .where((plan) => _sameDay(plan.weekStartDate, anchorWeekStart))
+        .firstOrNull;
+
+    if (!mounted || generation != _workspaceLoadGeneration) return;
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted || generation != _workspaceLoadGeneration) return;
+
+    final rawCoachPlan = _planService.buildCoachPlan(
+      profile: profile,
+      recentSessions: recentSessions,
+      weeklyPlans: historicalPlans,
+      snapshot: snapshot,
+      weekStart: anchorWeekStart,
+    );
+    final coachPlan = AdaptivePlanCompanionService.instance
+        .applyLifeModeToCoachPlan(rawCoachPlan, lifeModeState);
+    final anchorCoachWeek = _planService.coachWeekForDate(
+      coachPlan,
+      DateTime.now(),
+    );
+    final focusDate = _focusDateForWeek(
+      anchorCoachWeek ?? coachPlan.weeks.first,
+    );
+    final rollingWeek = _planService.buildRollingCoachWeek(
+      coachPlan: coachPlan,
+      focusDate: focusDate,
+      fallbackWeek: anchorCoachWeek,
+    );
+    final dailyCheckIn = await _planService.getCoachCheckIn(focusDate);
+    final coachTodayRecommendation = _planService.buildCoachTodayRecommendation(
+      profile: coachPlan.profile,
+      snapshot: snapshot,
+      coachWeek: rollingWeek,
+      focusDate: focusDate,
+      checkIn: dailyCheckIn,
+    );
+    final rollingPlan = _planService.buildRollingExecutionPlan(
+      rollingWeek: rollingWeek,
+      historicalPlans: historicalPlans,
+    );
+    final weekExecutionSummary = _planService.buildWeekExecutionSummary(
+      rollingPlan,
+    );
+    final secondaryInputs = _CoachWorkspaceInputs(
+      profile: profile,
+      snapshot: snapshot,
+      rollingWeek: rollingWeek,
+      rollingPlan: rollingPlan,
+      dailyCheckIn: dailyCheckIn,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+    );
+
+    final paceInsight = AdaptivePlanCompanionService.instance
+        .evaluatePaceInsights(recentSessions);
+    final adaptedSyncedWeek = syncedWeek != null
+        ? AdaptivePlanCompanionService.instance.applyLifeModeToWeekPlan(
+            syncedWeek,
+            lifeModeState,
+          )
+        : null;
+
+    if (!mounted || generation != _workspaceLoadGeneration) return;
+    setState(() {
+      _profile = profile;
+      _coachPlan = coachPlan;
+      _connectedSnapshot = snapshot;
+      _syncedWeek = adaptedSyncedWeek;
+      _lifeModeState = lifeModeState;
+      _paceInsight = paceInsight;
+      _historicalPlans = historicalPlans;
+      _dailyCheckIn = dailyCheckIn;
+      _coachTodayRecommendation = coachTodayRecommendation;
+      _weekExecutionSummary = weekExecutionSummary;
+      _secondaryCoachInputs = secondaryInputs;
+      _secondaryModelsComputed = false;
+      if (_currentTab != 0) {
+        _ensureSecondaryCoachModelsComputed();
+      }
+      _isLoading = false;
+    });
+  }
+
+  void _ensureSecondaryCoachModelsComputed() {
+    if (_secondaryModelsComputed) return;
+    final inputs = _secondaryCoachInputs;
+    if (inputs == null) return;
+    _secondaryModelsComputed = true;
+
+    final profile = inputs.profile;
+    final snapshot = inputs.snapshot;
+    final rollingWeek = inputs.rollingWeek;
+    final rollingPlan = inputs.rollingPlan;
+    final dailyCheckIn = inputs.dailyCheckIn;
+    final coachTodayRecommendation = inputs.recommendation;
+    final weekExecutionSummary = inputs.weekSummary;
+
+    final coachDebrief = _planService.buildCoachDebrief(
+      plan: rollingPlan,
+      coachWeek: rollingWeek,
+      snapshot: snapshot,
+    );
+    final raceStrategy = _planService.buildRaceStrategy(
+      profile: profile,
+      snapshot: snapshot,
+      phase: rollingWeek.phase,
+    );
+    final seasonRoadmap = _planService.buildSeasonRoadmap(
+      profile: profile,
+      phase: rollingWeek.phase,
+    );
+    final nutritionIntervention = _planService.buildNutritionIntervention(
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+    );
+    final recoveryProtocol = _planService.buildRecoveryProtocol(
+      recommendation: coachTodayRecommendation,
+      snapshot: snapshot,
+      checkIn: dailyCheckIn,
+    );
+    final transparencySnapshot = _planService.buildTransparencySnapshot(
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      checkIn: dailyCheckIn,
+    );
+    final fallbackOptions = _planService.buildFallbackOptions(
+      recommendation: coachTodayRecommendation,
+      coachWeek: rollingWeek,
+    );
+    final riskAlerts = _planService.buildRiskAlerts(
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+      checkIn: dailyCheckIn,
+    );
+    final priorityStack = _planService.buildPriorityStack(
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+      checkIn: dailyCheckIn,
+    );
+    final progressSnapshot = _planService.buildProgressSnapshot(
+      profile: profile,
+      snapshot: snapshot,
+      coachWeek: rollingWeek,
+      weekSummary: weekExecutionSummary,
+    );
+    final executionRobustness = _planService.buildExecutionRobustness(
+      profile: profile,
+      snapshot: snapshot,
+      coachWeek: rollingWeek,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+    );
+    final habitPlan = _planService.buildHabitPlan(
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+    );
+    final microLessons = _planService.buildMicroLessons(
+      profile: profile,
+      snapshot: snapshot,
+      coachWeek: rollingWeek,
+      recommendation: coachTodayRecommendation,
+    );
+    final successMarkers = _planService.buildSuccessMarkers(
+      snapshot: snapshot,
+      coachWeek: rollingWeek,
+      weekSummary: weekExecutionSummary,
+    );
+    final decisionWindows = _planService.buildDecisionWindows(
+      profile: profile,
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      coachWeek: rollingWeek,
+    );
+    final tomorrowPreview = _planService.buildTomorrowPreview(
+      profile: profile,
+      coachWeek: rollingWeek,
+      recommendation: coachTodayRecommendation,
+      snapshot: snapshot,
+    );
+    final scenarioRules = _planService.buildScenarioRules(
+      recommendation: coachTodayRecommendation,
+      snapshot: snapshot,
+      weekSummary: weekExecutionSummary,
+    );
+    final trendSnapshot = _planService.buildTrendSnapshot(
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+    );
+    final dataAudit = _planService.buildDataAudit(
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+      checkIn: dailyCheckIn,
+    );
+    final loggingPriorities = _planService.buildLoggingPriorities(
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      audit: dataAudit,
+      weekSummary: weekExecutionSummary,
+      checkIn: dailyCheckIn,
+    );
+    final replanWatch = _planService.buildReplanWatch(
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      coachWeek: rollingWeek,
+      weekSummary: weekExecutionSummary,
+      checkIn: dailyCheckIn,
+    );
+    final adaptationOpportunities = _planService.buildAdaptationOpportunities(
+      profile: profile,
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+    );
+    final planStability = _planService.buildPlanStability(
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+      replanWatch: replanWatch,
+    );
+    final weeklyStrategyMemo = _planService.buildWeeklyStrategyMemo(
+      profile: profile,
+      snapshot: snapshot,
+      coachWeek: rollingWeek,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+    );
+    final phaseGuardrails = _planService.buildPhaseGuardrails(
+      profile: profile,
+      snapshot: snapshot,
+      coachWeek: rollingWeek,
+      recommendation: coachTodayRecommendation,
+    );
+    final raceReadinessSnapshot = _planService.buildRaceReadinessSnapshot(
+      profile: profile,
+      snapshot: snapshot,
+      coachWeek: rollingWeek,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+    );
+    final freshnessBudget = _planService.buildFreshnessBudget(
+      snapshot: snapshot,
+      coachWeek: rollingWeek,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+    );
+    final keySessionMap = _planService.buildKeySessionMap(
+      coachWeek: rollingWeek,
+    );
+    final loadDistributionSnapshot = _planService.buildLoadDistributionSnapshot(
+      snapshot: snapshot,
+      coachWeek: rollingWeek,
+      recommendation: coachTodayRecommendation,
+    );
+    final confidencePulse = _planService.buildConfidencePulse(
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+      checkIn: dailyCheckIn,
+    );
+    final recoveryLadder = _planService.buildRecoveryLadder(
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      coachWeek: rollingWeek,
+      weekSummary: weekExecutionSummary,
+    );
+    final supportPressureSnapshot = _planService.buildSupportPressureSnapshot(
+      snapshot: snapshot,
+      weekSummary: weekExecutionSummary,
+      checkIn: dailyCheckIn,
+    );
+    final frictionMap = _planService.buildFrictionMap(
+      profile: profile,
+      snapshot: snapshot,
+      coachWeek: rollingWeek,
+      weekSummary: weekExecutionSummary,
+    );
+    final consistencyRescueSnapshot = _planService
+        .buildConsistencyRescueSnapshot(
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+        );
+    final autopilotCues = _planService.buildAutopilotCues(
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      coachWeek: rollingWeek,
+    );
+    final blockMomentumSnapshot = _planService.buildBlockMomentumSnapshot(
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+      checkIn: dailyCheckIn,
+    );
+    final benchmarkGaps = _planService.buildBenchmarkGaps(
+      snapshot: snapshot,
+      weekSummary: weekExecutionSummary,
+      checkIn: dailyCheckIn,
+    );
+    final nextBestActions = _planService.buildNextBestActions(
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+      momentum: blockMomentumSnapshot,
+      checkIn: dailyCheckIn,
+    );
+    final decisionDebtSnapshot = _planService.buildDecisionDebtSnapshot(
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+      checkIn: dailyCheckIn,
+    );
+    final sessionCostMap = _planService.buildSessionCostMap(
+      coachWeek: rollingWeek,
+      recommendation: coachTodayRecommendation,
+    );
+    final taperShield = _planService.buildTaperShield(
+      coachWeek: rollingWeek,
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+    );
+    final complianceForecast = _planService.buildComplianceForecast(
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+      checkIn: dailyCheckIn,
+    );
+    final signalBlindSpots = _planService.buildSignalBlindSpots(
+      snapshot: snapshot,
+      weekSummary: weekExecutionSummary,
+      checkIn: dailyCheckIn,
+    );
+    final operatingMode = _planService.buildOperatingMode(
+      coachWeek: rollingWeek,
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+    );
+    final adaptationScorecard = _planService.buildAdaptationScorecard(
+      coachWeek: rollingWeek,
+      snapshot: snapshot,
+      weekSummary: weekExecutionSummary,
+    );
+    final microCycleVerdict = _planService.buildMicroCycleVerdict(
+      coachWeek: rollingWeek,
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+    );
+    final stressBalanceSnapshot = _planService.buildStressBalanceSnapshot(
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+    );
+    final focusLadder = _planService.buildFocusLadder(
+      coachWeek: rollingWeek,
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+    );
+    final readinessWindows = _planService.buildReadinessWindows(
+      coachWeek: rollingWeek,
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+    );
+    final blockNarrative = _planService.buildBlockNarrative(
+      profile: profile,
+      coachWeek: rollingWeek,
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+    );
+    final stimulusCoverage = _planService.buildStimulusCoverage(
+      coachWeek: rollingWeek,
+      snapshot: snapshot,
+      weekSummary: weekExecutionSummary,
+    );
+    final durabilityWatch = _planService.buildDurabilityWatch(
+      coachWeek: rollingWeek,
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+      checkIn: dailyCheckIn,
+    );
+    final contradictionCheck = _planService.buildContradictionCheck(
+      coachWeek: rollingWeek,
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+      operatingMode: operatingMode,
+    );
+    final recoveryConfidence = _planService.buildRecoveryConfidence(
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+      checkIn: dailyCheckIn,
+    );
+    final executionSimplicity = _planService.buildExecutionSimplicity(
+      coachWeek: rollingWeek,
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+    );
+    final eventProximityPressure = _planService.buildEventProximityPressure(
+      profile: profile,
+      coachWeek: rollingWeek,
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+    );
+    final phaseExitCriteria = _planService.buildPhaseExitCriteria(
+      coachWeek: rollingWeek,
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+    );
+    final loadHonestyCheck = _planService.buildLoadHonestyCheck(
+      coachWeek: rollingWeek,
+      snapshot: snapshot,
+      weekSummary: weekExecutionSummary,
+    );
+    final trustSummary = _planService.buildTrustSummary(
+      snapshot: snapshot,
+      transparency: transparencySnapshot,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+      checkIn: dailyCheckIn,
+    );
+    final failureModeRadar = _planService.buildFailureModeRadar(
+      coachWeek: rollingWeek,
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+      checkIn: dailyCheckIn,
+    );
+    final raceExecutionConfidence = _planService.buildRaceExecutionConfidence(
+      profile: profile,
+      coachWeek: rollingWeek,
+      snapshot: snapshot,
+      weekSummary: weekExecutionSummary,
+      checkIn: dailyCheckIn,
+    );
+    final decisionDigest = _planService.buildDecisionDigest(
+      coachWeek: rollingWeek,
+      recommendation: coachTodayRecommendation,
+      operatingMode: operatingMode,
+      topPriority: priorityStack.firstOrNull,
+      weekSummary: weekExecutionSummary,
+    );
+    final resourceAllocation = _planService.buildResourceAllocation(
+      coachWeek: rollingWeek,
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+    );
+    final weekVolatility = _planService.buildWeekVolatility(
+      coachWeek: rollingWeek,
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+      checkIn: dailyCheckIn,
+    );
+    final trainingIdentity = _planService.buildTrainingIdentity(
+      profile: profile,
+      coachWeek: rollingWeek,
+      snapshot: snapshot,
+      weekSummary: weekExecutionSummary,
+    );
+    final minimumEffectiveWeek = _planService.buildMinimumEffectiveWeek(
+      coachWeek: rollingWeek,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+    );
+    final readinessDecayRisk = _planService.buildReadinessDecayRisk(
+      coachWeek: rollingWeek,
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+      checkIn: dailyCheckIn,
+    );
+    final strategicPatience = _planService.buildStrategicPatience(
+      coachWeek: rollingWeek,
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+    );
+    final replanConfidence = _planService.buildReplanConfidence(
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+      replanWatch: replanWatch,
+      checkIn: dailyCheckIn,
+    );
+    final phaseFit = _planService.buildPhaseFit(
+      coachWeek: rollingWeek,
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+    );
+    final supportBottleneck = _planService.buildSupportBottleneck(
+      snapshot: snapshot,
+      weekSummary: weekExecutionSummary,
+      checkIn: dailyCheckIn,
+    );
+    final costOfAggression = _planService.buildCostOfAggression(
+      coachWeek: rollingWeek,
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+      weekSummary: weekExecutionSummary,
+    );
+    final consistencyEconomics = _planService.buildConsistencyEconomics(
+      snapshot: snapshot,
+      weekSummary: weekExecutionSummary,
+      recommendation: coachTodayRecommendation,
+    );
+    final goalPressureAlignment = _planService.buildGoalPressureAlignment(
+      profile: profile,
+      coachWeek: rollingWeek,
+      snapshot: snapshot,
+      recommendation: coachTodayRecommendation,
+    );
+
+    _coachDebrief = coachDebrief;
+    _raceStrategy = raceStrategy;
+    _seasonRoadmap = seasonRoadmap;
+    _nutritionIntervention = nutritionIntervention;
+    _recoveryProtocol = recoveryProtocol;
+    _transparencySnapshot = transparencySnapshot;
+    _fallbackOptions = fallbackOptions;
+    _riskAlerts = riskAlerts;
+    _priorityStack = priorityStack;
+    _progressSnapshot = progressSnapshot;
+    _executionRobustness = executionRobustness;
+    _habitPlan = habitPlan;
+    _microLessons = microLessons;
+    _successMarkers = successMarkers;
+    _decisionWindows = decisionWindows;
+    _tomorrowPreview = tomorrowPreview;
+    _scenarioRules = scenarioRules;
+    _trendSnapshot = trendSnapshot;
+    _dataAudit = dataAudit;
+    _loggingPriorities = loggingPriorities;
+    _replanWatch = replanWatch;
+    _adaptationOpportunities = adaptationOpportunities;
+    _planStability = planStability;
+    _weeklyStrategyMemo = weeklyStrategyMemo;
+    _phaseGuardrails = phaseGuardrails;
+    _raceReadinessSnapshot = raceReadinessSnapshot;
+    _freshnessBudget = freshnessBudget;
+    _keySessionMap = keySessionMap;
+    _loadDistributionSnapshot = loadDistributionSnapshot;
+    _confidencePulse = confidencePulse;
+    _recoveryLadder = recoveryLadder;
+    _supportPressureSnapshot = supportPressureSnapshot;
+    _frictionMap = frictionMap;
+    _consistencyRescueSnapshot = consistencyRescueSnapshot;
+    _autopilotCues = autopilotCues;
+    _blockMomentumSnapshot = blockMomentumSnapshot;
+    _benchmarkGaps = benchmarkGaps;
+    _nextBestActions = nextBestActions;
+    _decisionDebtSnapshot = decisionDebtSnapshot;
+    _sessionCostMap = sessionCostMap;
+    _taperShield = taperShield;
+    _complianceForecast = complianceForecast;
+    _signalBlindSpots = signalBlindSpots;
+    _operatingMode = operatingMode;
+    _adaptationScorecard = adaptationScorecard;
+    _microCycleVerdict = microCycleVerdict;
+    _stressBalanceSnapshot = stressBalanceSnapshot;
+    _focusLadder = focusLadder;
+    _readinessWindows = readinessWindows;
+    _blockNarrative = blockNarrative;
+    _stimulusCoverage = stimulusCoverage;
+    _durabilityWatch = durabilityWatch;
+    _contradictionCheck = contradictionCheck;
+    _recoveryConfidence = recoveryConfidence;
+    _executionSimplicity = executionSimplicity;
+    _eventProximityPressure = eventProximityPressure;
+    _phaseExitCriteria = phaseExitCriteria;
+    _loadHonestyCheck = loadHonestyCheck;
+    _trustSummary = trustSummary;
+    _failureModeRadar = failureModeRadar;
+    _raceExecutionConfidence = raceExecutionConfidence;
+    _decisionDigest = decisionDigest;
+    _resourceAllocation = resourceAllocation;
+    _weekVolatility = weekVolatility;
+    _trainingIdentity = trainingIdentity;
+    _minimumEffectiveWeek = minimumEffectiveWeek;
+    _readinessDecayRisk = readinessDecayRisk;
+    _strategicPatience = strategicPatience;
+    _replanConfidence = replanConfidence;
+    _phaseFit = phaseFit;
+    _supportBottleneck = supportBottleneck;
+    _costOfAggression = costOfAggression;
+    _consistencyEconomics = consistencyEconomics;
+    _goalPressureAlignment = goalPressureAlignment;
+  }
+
+  Future<List<TrainingSession>> _recentSessions() async {
+    final sessions = await _trainingService.getAllTrainingSessions();
+    final cutoff = DateTime.now().subtract(const Duration(days: 42));
+    return sessions
+        .where((session) => session.dateTime.isAfter(cutoff))
+        .toList();
+  }
+
+  Future<void> _updateProfile(CoachAthleteProfile profile) async {
+    await _planService.saveCoachProfile(profile);
+    if (!mounted) return;
+    setState(() => _profile = profile);
+    await _loadCoachWorkspace(silent: true);
+
+    // Notify that the AI coach adapted the plan
+    await PushNotificationHandler.instance.notifyPlanAdapted(
+      'profil sportovce aktualizován',
+    );
+  }
+
+  Future<void> _generateCoachWeek() async {
+    await _loadCoachWorkspace();
+    if (!mounted) return;
+
+    // Schedule training plan notifications
+    final todayRec = _coachTodayRecommendation;
+    if (todayRec != null) {
+      await PushNotificationHandler.instance.scheduleTrainingReminder(
+        todayRec.headline,
+        7,
+        0, // default morning reminder
+      );
+    }
+    await PushNotificationHandler.instance.scheduleWeeklySummary();
+    if (!mounted) return;
+    HapticService.success();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Coach rebuilt the week from your availability and data.'.tr(),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _exportCurrentWeek() async {
+    final profile = _profile;
+    final coachPlan = _coachPlan;
+    if (profile == null || coachPlan == null) return;
+
+    final focusDate = _coachTodayRecommendation?.focusDate ?? DateTime.now();
+    final rollingDays = _planService.buildRollingCoachDays(
+      coachPlan: coachPlan,
+      focusDate: focusDate,
+    );
+    final impactedWeekStarts =
+        rollingDays.map((day) => _mondayOf(day.date)).toSet().toList()..sort();
+
+    for (final weekStart in impactedWeekStarts) {
+      final coachWeek = coachPlan.weeks.firstWhere(
+        (week) => _sameDay(week.startDate, weekStart),
+        orElse: () => coachPlan.weeks.first,
+      );
+      await _planService.exportCoachWeek(
+        profile: profile,
+        coachWeek: coachWeek,
+      );
+    }
+    await _loadCoachWorkspace();
+
+    if (!mounted) return;
+    HapticService.success();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          impactedWeekStarts.length > 1
+              ? 'Coach horizon exported into the training calendar.'.tr()
+              : 'Coach week exported into the training calendar.'.tr(),
+        ),
+      ),
+    );
+  }
+
+  void _moveWeek(int delta) {
+    _loadCoachWorkspace();
+  }
+
+  DateTime _focusDateForWeek(CoachWeek week) {
+    final today = DateTime.now();
+    final normalizedToday = DateTime(today.year, today.month, today.day);
+    for (final day in week.days) {
+      if (_sameDay(day.date, normalizedToday)) return normalizedToday;
+    }
+    final future = week.days.where((day) => day.date.isAfter(normalizedToday));
+    if (future.isNotEmpty) return future.first.date;
+    return week.days.first.date;
+  }
+
+  Widget _buildSegmentedTabSelector() {
+    const tabs = ['Dnes', 'Výhled', 'Analýza'];
+
+    return Container(
+      decoration: const BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: Color(0xFFE5E5EA), width: 0.5),
+        ),
+      ),
+      child: Row(
+        children: List.generate(tabs.length, (index) {
+          final isSelected = _currentTab == index;
+          return Expanded(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                HapticService.selection();
+                setState(() {
+                  _currentTab = index;
+                  if (_currentTab != 0) {
+                    _ensureSecondaryCoachModelsComputed();
+                  }
+                });
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 11),
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: isSelected
+                          ? const Color(0xFF111111)
+                          : Colors.transparent,
+                      width: 2,
+                    ),
+                  ),
+                ),
+                child: Text(
+                  tabs[index],
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: isSelected
+                        ? const Color(0xFF111111)
+                        : const Color(0xFF8E8E93),
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+            ),
+          );
+        }),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_isLoading || _profile == null || _coachPlan == null) {
+      return const Scaffold(
+        backgroundColor: Colors.transparent,
+        body: Center(
+          child: CircularProgressIndicator(color: AppTheme.blueAccent),
+        ),
+      );
+    }
+
+    final profile = _profile!;
+    final coachPlan = _coachPlan!;
+    final focusDate = _coachTodayRecommendation?.focusDate ?? DateTime.now();
+    final connectedSnapshot = _connectedSnapshot;
+    final currentWeek =
+        _planService.coachWeekForDate(coachPlan, focusDate) ??
+        coachPlan.weeks.first;
+    final rollingDays = _planService.buildRollingCoachDays(
+      coachPlan: coachPlan,
+      focusDate: focusDate,
+    );
+    final horizonRange = rollingDays.isEmpty
+        ? ''
+        : '${DateFormat('d. MMM', 'cs').format(rollingDays.first.date)} – ${DateFormat('d. MMM', 'cs').format(rollingDays.last.date)}';
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF2F2F7),
+      body: RefreshIndicator(
+        onRefresh: _loadCoachWorkspace,
+        color: AppTheme.blueAccent,
+        backgroundColor: Colors.white,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1120),
+            child: ListView(
+              key: const PageStorageKey('training_plan_list_view'),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+              children: [
+                _buildHero(profile, coachPlan, horizonRange),
+                const SizedBox(height: 12),
+                _buildLifeModeAndPaceInsightsStrip(),
+                const SizedBox(height: 14),
+                _buildInteractiveWeekTimeline(coachPlan, focusDate),
+                const SizedBox(height: 14),
+                _buildSegmentedTabSelector(),
+                const SizedBox(height: 18),
+                if (_currentTab == 0) ...[
+                  _buildCommandStrip(
+                    profile: profile,
+                    currentWeek: currentWeek,
+                    snapshot: connectedSnapshot,
+                  ),
+                  const SizedBox(height: 18),
+                  _buildCoachSwipeDeck(coachPlan, focusDate),
+                  const SizedBox(height: 18),
+                  if (connectedSnapshot != null) ...[
+                    _buildConnectedData(connectedSnapshot),
+                    const SizedBox(height: 18),
+                  ],
+                  _buildDailyCoachCall(coachPlan),
+                ] else if (_currentTab == 1) ...[
+                  _buildCoachWeekOutlook(coachPlan, focusDate),
+                  const SizedBox(height: 18),
+                  _buildWeekExecutionSummary(),
+                ] else if (_currentTab == 2) ...[
+                  _buildInsights(coachPlan),
+                  const SizedBox(height: 18),
+                  _buildProfileStudio(profile),
+                  const SizedBox(height: 18),
+                  _buildCoachStackSelector(),
+                  ..._buildFullCoachStack(coachPlan, currentWeek),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCoachStackSelector() {
+    final groups = [
+      (
+        title: 'Signal intelligence'.tr(),
+        icon: Icons.sensors_rounded,
+        accent: const Color(0xFF5AC8FA),
+      ),
+      (
+        title: 'Week control'.tr(),
+        icon: Icons.view_timeline_rounded,
+        accent: const Color(0xFFFFD166),
+      ),
+      (
+        title: 'Readiness cockpit'.tr(),
+        icon: Icons.monitor_heart_rounded,
+        accent: const Color(0xFF22C55E),
+      ),
+      (
+        title: 'Decision engine'.tr(),
+        icon: Icons.psychology_alt_rounded,
+        accent: const Color(0xFFA855F7),
+      ),
+      (
+        title: 'Athlete behavior'.tr(),
+        icon: Icons.bolt_rounded,
+        accent: const Color(0xFFFF7A45),
+      ),
+      (
+        title: 'Performance room'.tr(),
+        icon: Icons.emoji_events_rounded,
+        accent: const Color(0xFF38BDF8),
+      ),
+    ];
+
+    return SizedBox(
+      height: 60,
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        itemCount: groups.length,
+        itemBuilder: (context, index) {
+          final group = groups[index];
+          final isSelected = _selectedCoachStackIndex == index;
+          return Padding(
+            padding: EdgeInsets.only(
+              left: index == 0 ? 0 : 8,
+              right: index == groups.length - 1 ? 0 : 8,
+              top: 4,
+              bottom: 4,
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: () {
+                  HapticService.selection();
+                  setState(() => _selectedCoachStackIndex = index);
+                },
+                borderRadius: BorderRadius.circular(20),
+                child: Ink(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? group.accent.withValues(alpha: 0.14)
+                        : Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: isSelected
+                          ? group.accent
+                          : Colors.black.withValues(alpha: 0.07),
+                      width: isSelected ? 1.5 : 0.8,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: isSelected
+                            ? group.accent.withValues(alpha: 0.14)
+                            : Colors.black.withValues(alpha: 0.04),
+                        blurRadius: 8,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        group.icon,
+                        color: isSelected ? group.accent : AppTheme.shellMuted,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        group.title,
+                        style: TextStyle(
+                          color: isSelected
+                              ? AppTheme.shellText
+                              : AppTheme.shellMuted,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  List<Widget> _buildFullCoachStack(
+    CoachPlanBlueprint coachPlan,
+    CoachWeek currentWeek,
+  ) {
+    final output = <Widget>[];
+
+    if (_selectedCoachStackIndex == 0) {
+      output.addAll(
+        _buildCoachGroup(
+          title: 'Signal intelligence'.tr(),
+          subtitle: 'Live data quality, trend direction, logging priorities.',
+          icon: Icons.sensors_rounded,
+          accent: const Color(0xFF5AC8FA),
+          sections: _visibleCoachSections([
+            _buildTrendSnapshot(),
+            _buildDataAudit(),
+            _buildLoggingPriorities(),
+          ]),
+        ),
+      );
+    }
+    if (_selectedCoachStackIndex == 1) {
+      output.addAll(
+        _buildCoachGroup(
+          title: 'Week control'.tr(),
+          subtitle:
+              'Replan logic, phase discipline, volatility and guardrails.',
+          icon: Icons.view_timeline_rounded,
+          accent: const Color(0xFFFFD166),
+          sections: _visibleCoachSections([
+            _buildReplanWatch(),
+            _buildReplanConfidence(),
+            _buildWeeklyStrategyMemo(),
+            _buildMicroCycleVerdict(),
+            _buildPhaseExitCriteria(),
+            _buildBlockNarrative(),
+            _buildBlockMomentumSnapshot(),
+            _buildWeekVolatility(),
+            _buildPlanStability(),
+            _buildPhaseGuardrails(),
+            _buildPhaseFit(),
+          ]),
+        ),
+      );
+    }
+    if (_selectedCoachStackIndex == 2) {
+      output.addAll(
+        _buildCoachGroup(
+          title: 'Readiness cockpit'.tr(),
+          subtitle: 'Recovery, fatigue, freshness and the cost of pushing.',
+          icon: Icons.monitor_heart_rounded,
+          accent: const Color(0xFF22C55E),
+          sections: _visibleCoachSections([
+            _buildReadinessDecayRisk(),
+            _buildStressBalanceSnapshot(),
+            _buildLoadHonestyCheck(),
+            _buildDurabilityWatch(),
+            _buildRecoveryConfidence(),
+            _buildReadinessWindows(),
+            _buildRaceReadinessSnapshot(),
+            _buildConfidencePulse(),
+            _buildFreshnessBudget(),
+            _buildRecoveryLadder(),
+            _buildRecoveryProtocol(),
+          ]),
+        ),
+      );
+    }
+    if (_selectedCoachStackIndex == 3) {
+      output.addAll(
+        _buildCoachGroup(
+          title: 'Decision engine'.tr(),
+          subtitle: 'Priorities, risks, next moves and trust checks.',
+          icon: Icons.psychology_alt_rounded,
+          accent: const Color(0xFFA855F7),
+          sections: _visibleCoachSections([
+            _buildDecisionDebtSnapshot(),
+            _buildComplianceForecast(),
+            _buildSessionCostMap(),
+            _buildMinimumEffectiveWeek(),
+            _buildSupportPressureSnapshot(),
+            _buildSupportBottleneck(),
+            _buildCostOfAggression(),
+            _buildKeySessionMap(),
+            _buildLoadDistributionSnapshot(),
+            _buildAdaptationOpportunities(),
+            _buildPriorityStack(),
+            _buildRiskAlerts(),
+            _buildDecisionDigest(),
+            _buildResourceAllocation(),
+            _buildConsistencyEconomics(),
+            _buildNextBestActions(),
+            _buildOperatingMode(),
+            _buildContradictionCheck(),
+            _buildTrustSummary(),
+            _buildStrategicPatience(),
+            _buildFailureModeRadar(),
+          ]),
+        ),
+      );
+    }
+    if (_selectedCoachStackIndex == 4) {
+      output.addAll(
+        _buildCoachGroup(
+          title: 'Athlete behavior'.tr(),
+          subtitle: 'Habits, friction, cues and success markers.',
+          icon: Icons.bolt_rounded,
+          accent: const Color(0xFFFF7A45),
+          sections: _visibleCoachSections([
+            _buildExecutionSimplicity(),
+            _buildFocusLadder(),
+            _buildCoachTransparency(),
+            _buildTaperShield(),
+            _buildFrictionMap(),
+            _buildConsistencyRescueSnapshot(),
+            _buildAutopilotCues(),
+            _buildBenchmarkGaps(),
+            _buildSignalBlindSpots(),
+            _buildStimulusCoverage(),
+            _buildTrainingIdentity(),
+            _buildGoalPressureAlignment(),
+            _buildEventProximityPressure(),
+            _buildAdaptationScorecard(),
+            _buildExecutionRobustness(),
+            _buildSuccessMarkers(),
+            _buildDecisionWindows(),
+            _buildTomorrowPreview(),
+            _buildScenarioRules(),
+            _buildFallbackOptions(),
+            _buildNutritionIntervention(),
+            _buildProgressSnapshot(),
+            _buildHabitPlan(),
+          ]),
+        ),
+      );
+    }
+    if (_selectedCoachStackIndex == 5) {
+      output.addAll(
+        _buildCoachGroup(
+          title: 'Performance room'.tr(),
+          subtitle: 'Race plan, weekly architecture, sessions and roadmap.',
+          icon: Icons.emoji_events_rounded,
+          accent: const Color(0xFF38BDF8),
+          sections: _visibleCoachSections([
+            _buildRaceExecutionConfidence(),
+            _buildRaceStrategySection(),
+            _buildSeasonRoadmapSection(),
+            _buildMicroLessons(),
+            _buildArchitecture(currentWeek),
+            _buildSchedule(currentWeek),
+            _buildKnowledge(coachPlan),
+            _buildCoachDebriefSection(),
+            _buildRoadmap(coachPlan.weeks),
+            _buildProCoachRoadmap(coachPlan),
+          ]),
+        ),
+      );
+    }
+
+    return output;
+  }
+
+  List<Widget> _visibleCoachSections(List<Widget> sections) {
+    return sections
+        .where((section) => section is! SizedBox)
+        .toList(growable: false);
+  }
+
+  List<Widget> _buildCoachGroup({
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Color accent,
+    required List<Widget> sections,
+  }) {
+    if (sections.isEmpty) return const [];
+    return [
+      const SizedBox(height: 24),
+      _coachStageTitle(
+        title: title,
+        subtitle: subtitle.tr(),
+        icon: icon,
+        accent: accent,
+        count: sections.length,
+      ),
+      for (final section in sections) ...[const SizedBox(height: 12), section],
+    ];
+  }
+
+  Widget _buildCommandStrip({
+    required CoachAthleteProfile profile,
+    required CoachWeek currentWeek,
+    required CoachConnectedSnapshot? snapshot,
+  }) {
+    final recommendation = _coachTodayRecommendation;
+    final execution = _weekExecutionSummary;
+    final readiness =
+        recommendation?.effectiveReadiness ?? snapshot?.readinessScore;
+    final fatigue = recommendation?.effectiveFatigue ?? snapshot?.fatigueScore;
+    final totalTraining =
+        currentWeek.runningKmTarget + (currentWeek.cyclingHoursTarget * 8);
+
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: Colors.black.withValues(alpha: 0.06),
+          width: 0.8,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 680;
+          final tileWidth = compact
+              ? constraints.maxWidth
+              : (constraints.maxWidth - 36) / 4;
+          return Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              _commandStripTile(
+                width: tileWidth,
+                icon: Icons.monitor_heart_rounded,
+                label: 'Readiness',
+                value: readiness == null ? '--' : '$readiness%',
+                detail: fatigue == null
+                    ? 'Live signal pending'
+                    : 'Fatigue $fatigue%',
+                accent: const Color(0xFF22C55E),
+                progress: readiness == null ? null : readiness / 100,
+              ),
+              _commandStripTile(
+                width: tileWidth,
+                icon: Icons.view_week_rounded,
+                label: 'Architecture',
+                value: currentWeek.phase.displayName,
+                detail:
+                    '${currentWeek.runningKmTarget.toStringAsFixed(0)} km run • ${currentWeek.cyclingHoursTarget.toStringAsFixed(1)} h bike',
+                accent: _phaseColor(currentWeek.phase),
+                progress: (totalTraining / 120).clamp(0.0, 1.0),
+              ),
+              _commandStripTile(
+                width: tileWidth,
+                icon: Icons.task_alt_rounded,
+                label: 'Execution',
+                value: execution == null
+                    ? 'Not synced'
+                    : '${execution.executionScore}%',
+                detail: execution == null
+                    ? 'Export to unlock scoring'
+                    : '${(execution.completionRate * 100).round()}% complete',
+                accent: const Color(0xFFFFD166),
+                progress: execution == null
+                    ? null
+                    : execution.executionScore / 100,
+              ),
+              _commandStripTile(
+                width: tileWidth,
+                icon: Icons.auto_awesome_rounded,
+                label: 'Coach mode',
+                value: profile.intensityModel.displayName,
+                detail:
+                    '${profile.level.displayName} • ${profile.goal.displayName}',
+                accent: const Color(0xFFFF7A45),
+                progress: profile.injurySensitive ? 0.62 : 0.84,
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _commandStripTile({
+    required double width,
+    required IconData icon,
+    required String label,
+    required String value,
+    required String detail,
+    required Color accent,
+    double? progress,
+  }) {
+    return SizedBox(
+      width: width,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 132),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppTheme.shellBackground,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: Colors.black.withValues(alpha: 0.06),
+            width: 0.8,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, color: accent, size: 19),
+                ),
+                const Spacer(),
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: accent,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              label.toUpperCase(),
+              style: const TextStyle(
+                color: AppTheme.shellMuted,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              value,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppTheme.shellText,
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                height: 1.08,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              detail,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppTheme.shellMuted,
+                fontSize: 12,
+                height: 1.32,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            if (progress != null) ...[
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(999),
+                child: LinearProgressIndicator(
+                  value: progress.clamp(0.0, 1.0),
+                  minHeight: 6,
+                  color: accent,
+                  backgroundColor: AppTheme.shellSurfaceAlt,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _coachStageTitle({
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Color accent,
+    required int count,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: Colors.black.withValues(alpha: 0.06),
+          width: 0.8,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(icon, color: accent, size: 22),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: AppTheme.shellText,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    color: AppTheme.shellMuted,
+                    height: 1.35,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+            decoration: BoxDecoration(
+              color: AppTheme.shellBackground,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
+            ),
+            child: Text(
+              '{n} module|{n} modules|{n} modules'.trPlural(count),
+              style: const TextStyle(
+                color: AppTheme.shellMuted,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInteractiveWeekTimeline(
+    CoachPlanBlueprint coachPlan,
+    DateTime focusDate,
+  ) {
+    final now = DateTime.now();
+    final selectedDate = _selectedTimelineDate ?? focusDate;
+    final visibleDays = _planService.buildRollingCoachDays(
+      coachPlan: coachPlan,
+      focusDate: focusDate,
+    );
+
+    final selectedDay =
+        visibleDays.firstWhereOrNull((d) => _sameDay(d.date, selectedDate)) ??
+        (visibleDays.isNotEmpty ? visibleDays.first : null);
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE5E5EA), width: 0.8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Týdenní přehled',
+                style: TextStyle(
+                  color: Color(0xFF111111),
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.2,
+                ),
+              ),
+              Text(
+                '${visibleDays.length} dní',
+                style: const TextStyle(
+                  color: Color(0xFF6C6C70),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: visibleDays.take(7).map((day) {
+              final isSelected = _sameDay(day.date, selectedDate);
+              final isToday = _sameDay(day.date, now);
+              final hasWorkout = day.workouts.isNotEmpty;
+              final dayKm = day.workouts.fold<double>(
+                0.0,
+                (sum, w) => sum + (w.distanceKm ?? 0.0),
+              );
+
+              const czechDays = ['PO', 'ÚT', 'ST', 'ČT', 'PÁ', 'SO', 'NE'];
+              final dayIndex = (day.date.weekday - 1) % 7;
+              final dayName = czechDays[dayIndex];
+
+              return Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: GestureDetector(
+                    onTap: () {
+                      HapticService.selection();
+                      setState(() {
+                        _selectedTimelineDate = day.date;
+                      });
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? const Color(0xFF111111)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        children: [
+                          Text(
+                            dayName,
+                            style: TextStyle(
+                              color: isSelected
+                                  ? Colors.white70
+                                  : (isToday
+                                        ? const Color(0xFFFF5E3A)
+                                        : const Color(0xFF8E8E93)),
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${day.date.day}',
+                            style: TextStyle(
+                              color: isSelected
+                                  ? Colors.white
+                                  : const Color(0xFF111111),
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: const [
+                                ui.FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Container(
+                            width: 5,
+                            height: 5,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: isSelected
+                                  ? (hasWorkout
+                                        ? const Color(0xFFFF5E3A)
+                                        : Colors.white38)
+                                  : (hasWorkout
+                                        ? (dayKm >= 15
+                                              ? const Color(0xFFFF5E3A)
+                                              : const Color(0xFF248A3D))
+                                        : const Color(0xFFD1D1D6)),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            hasWorkout ? '${dayKm.toStringAsFixed(0)}k' : '—',
+                            style: TextStyle(
+                              color: isSelected
+                                  ? Colors.white70
+                                  : (hasWorkout
+                                        ? const Color(0xFF6C6C70)
+                                        : const Color(0xFFAEAEB2)),
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              fontFeatures: const [
+                                ui.FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+          if (selectedDay != null) ...[
+            const SizedBox(height: 14),
+            const Divider(height: 1, thickness: 0.5, color: Color(0xFFE5E5EA)),
+            Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: Row(
+                children: [
+                  Icon(
+                    selectedDay.workouts.isNotEmpty
+                        ? ((selectedDay.workouts.first.sport
+                                      .toLowerCase()
+                                      .contains('cycl') ||
+                                  selectedDay.workouts.first.sport
+                                      .toLowerCase()
+                                      .contains('bike') ||
+                                  selectedDay.workouts.first.sport
+                                      .toLowerCase()
+                                      .contains('ride'))
+                              ? Icons.directions_bike_rounded
+                              : Icons.directions_run_rounded)
+                        : Icons.nightlight_round,
+                    color: const Color(0xFF111111),
+                    size: 20,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          selectedDay.workouts.isNotEmpty
+                              ? _czechWorkoutTitle(
+                                  selectedDay.workouts.first.title.isNotEmpty
+                                      ? selectedDay.workouts.first.title
+                                      : selectedDay.title,
+                                )
+                              : 'Den volna a regenerace',
+                          style: const TextStyle(
+                            color: Color(0xFF111111),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.2,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          selectedDay.workouts.isNotEmpty
+                              ? '${selectedDay.workouts.first.distanceKm != null ? '${selectedDay.workouts.first.distanceKm!.toStringAsFixed(1)} km · ' : ''}${selectedDay.workouts.first.duration.inMinutes} min · ${_czechIntensityLabel(selectedDay.workouts.first.intensityLabel)}'
+                              : 'Aktivní odpočinek, spánek a regenerace',
+                          style: const TextStyle(
+                            color: Color(0xFF6C6C70),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (selectedDay.workouts.isNotEmpty) ...[
+                    const SizedBox(width: 12),
+                    Text(
+                      selectedDay.workouts.first.distanceKm != null
+                          ? '${selectedDay.workouts.first.distanceKm!.toStringAsFixed(0)} km'
+                          : '${selectedDay.workouts.first.duration.inMinutes} min',
+                      style: const TextStyle(
+                        color: Color(0xFF111111),
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHero(
+    CoachAthleteProfile profile,
+    CoachPlanBlueprint coachPlan,
+    String horizonRange,
+  ) {
+    final sessionTarget = _weeklySessionTarget(profile);
+    final activeDays = WeekDay.values
+        .where((day) => _availabilityForProfile(profile, day).parts.isNotEmpty)
+        .length;
+    final primaryTarget = _primaryTargetEvent(profile);
+    final targetLabel = primaryTarget == null
+        ? 'Bez cílového závodu'
+        : '${primaryTarget.name} · ${DateFormat('d. MMM', 'cs').format(primaryTarget.date)}';
+    final runKmTarget = coachPlan.weeks.isNotEmpty
+        ? coachPlan.weeks.first.runningKmTarget.toStringAsFixed(0)
+        : '0';
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE5E5EA), width: 0.8),
+      ),
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    Text(
+                      _czechPhaseLabel(coachPlan.currentPhase).toUpperCase(),
+                      style: const TextStyle(
+                        color: Color(0xFFFF5E3A),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                    if (horizonRange.isNotEmpty) ...[
+                      const Text(
+                        '·',
+                        style: TextStyle(
+                          color: Color(0xFFAEAEB2),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        horizonRange,
+                        style: const TextStyle(
+                          color: Color(0xFF6C6C70),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (_syncedWeek != null)
+                const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.check_rounded,
+                      size: 14,
+                      color: Color(0xFF248A3D),
+                    ),
+                    SizedBox(width: 4),
+                    Text(
+                      'Synchronizováno',
+                      style: TextStyle(
+                        color: Color(0xFF248A3D),
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            _czechGoalLabel(profile.goal),
+            style: const TextStyle(
+              color: Color(0xFF111111),
+              fontSize: 28,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.6,
+              height: 1.08,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '${_czechDisciplineLabel(profile.discipline)} · $targetLabel',
+            style: const TextStyle(
+              color: Color(0xFF6C6C70),
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 18),
+          const Divider(height: 1, thickness: 0.5, color: Color(0xFFE5E5EA)),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: IntrinsicHeight(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '$runKmTarget km',
+                          style: const TextStyle(
+                            color: Color(0xFF111111),
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            fontFeatures: [ui.FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        const Text(
+                          'Běh / týden',
+                          style: TextStyle(
+                            color: Color(0xFF6C6C70),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    width: 0.5,
+                    height: 32,
+                    margin: const EdgeInsets.symmetric(horizontal: 12),
+                    color: const Color(0xFFE5E5EA),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '$sessionTarget',
+                          style: const TextStyle(
+                            color: Color(0xFF111111),
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            fontFeatures: [ui.FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        const Text(
+                          'Tréninků',
+                          style: TextStyle(
+                            color: Color(0xFF6C6C70),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    width: 0.5,
+                    height: 32,
+                    margin: const EdgeInsets.symmetric(horizontal: 12),
+                    color: const Color(0xFFE5E5EA),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '$activeDays',
+                          style: const TextStyle(
+                            color: Color(0xFF111111),
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            fontFeatures: [ui.FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        const Text(
+                          'Aktivní dny',
+                          style: TextStyle(
+                            color: Color(0xFF6C6C70),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const Divider(height: 1, thickness: 0.5, color: Color(0xFFE5E5EA)),
+          const SizedBox(height: 12),
+          Text(
+            'Model: ${_czechModelLabel(profile.intensityModel)} · Připravenost ${coachPlan.snapshot.readinessScore}/100',
+            style: const TextStyle(
+              color: Color(0xFF6C6C70),
+              fontSize: 12.5,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: _exportCurrentWeek,
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF111111),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(
+                  vertical: 14,
+                  horizontal: 18,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              icon: const Icon(Icons.upload_outlined, size: 18),
+              label: const Text(
+                'Exportovat týden do kalendáře',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWeekNavigator(String weekRange) {
+    return _surface(
+      color: Colors.white,
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Current coach horizon'.tr(),
+                      style: const TextStyle(
+                        color: AppTheme.shellMuted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.2,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      weekRange,
+                      style: const TextStyle(
+                        color: AppTheme.shellText,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.7,
+                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              _navButton(
+                Icons.chevron_left_rounded,
+                'Previous week'.tr(),
+                () => _moveWeek(-1),
+              ),
+              const SizedBox(width: 8),
+              _navButton(
+                Icons.chevron_right_rounded,
+                'Next week'.tr(),
+                () => _moveWeek(1),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: AppTheme.shellBackground,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Row(
+              children: [
+                Icon(
+                  Icons.tips_and_updates_outlined,
+                  color: AppTheme.blueAccent,
+                  size: 18,
+                ),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Coach plánuje celý týden, ale po dokončených a odreviewovaných session umí přestavět i další dny.',
+                    style: TextStyle(
+                      color: AppTheme.shellMuted,
+                      fontSize: 12.5,
+                      height: 1.35,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _navButton(IconData icon, String label, VoidCallback onTap) {
+    return Semantics(
+      container: true,
+      button: true,
+      label: label,
+      child: InkWell(
+        onTap: () {
+          HapticService.selection();
+          onTap();
+        },
+        borderRadius: BorderRadius.circular(16),
+        child: Ink(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: const Color(0xFFF1E7D8),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFE2D5C2)),
+          ),
+          child: Icon(icon, size: 28, color: const Color(0xFF06364D)),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInsights(CoachPlanBlueprint coachPlan) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: EdgeInsets.only(left: 4, bottom: 10),
+          child: Text(
+            'Coach signal'.tr(),
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.4,
+            ),
+          ),
+        ),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: coachPlan.insights.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: 1.2,
+          ),
+          itemBuilder: (context, index) {
+            final insight = coachPlan.insights[index];
+            return _surface(
+              color: Colors.white,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    insight.label.toUpperCase(),
+                    style: const TextStyle(
+                      color: Color(0xFF7B776C),
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.7,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    insight.value,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.8,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    insight.detail,
+                    style: const TextStyle(
+                      color: Color(0xFF42626C),
+                      fontSize: 12.5,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildConnectedData(CoachConnectedSnapshot snapshot) {
+    return _surface(
+      color: const Color(0xFFFFFBF3),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Connected data'.tr(),
+                  style: TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: snapshot.hasSyncedData
+                      ? const Color(0xFFB7E4C7)
+                      : const Color(0xFFEAFBFF),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  snapshot.hasSyncedData ? 'Synced' : 'Local only',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 11,
+                    color: Color(0xFF06364D),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            snapshot.summary,
+            style: const TextStyle(color: Color(0xFF42626C), height: 1.42),
+          ),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _miniTag(snapshot.primarySource),
+              _miniTag('Detected ${snapshot.detectedDiscipline.displayName}'),
+              _miniTag('Recent sessions ${snapshot.recentSessions}'),
+              _miniTag('Consistency ${snapshot.consistencyDays} days'),
+              _miniTag('Max HR ${snapshot.maxHeartRate} bpm'),
+              if (snapshot.runningCriticalPower != null)
+                _miniTag('Run CP ${snapshot.runningCriticalPower} W'),
+              if (snapshot.lastReplanReason != null)
+                _miniTag('Auto-replan: ${snapshot.lastReplanReason}'),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: _connectedMetric(
+                  'Readiness',
+                  '${snapshot.readinessScore}%',
+                  'Recovered enough to absorb quality',
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _connectedMetric(
+                  'Fatigue',
+                  '${snapshot.fatigueScore}%',
+                  'Current stress and freshness cost',
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _connectedMetric(
+                  'Threshold pace',
+                  snapshot.thresholdPaceSeconds == null
+                      ? '--'
+                      : _formatPace(snapshot.thresholdPaceSeconds!),
+                  'Detected from running history',
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _connectedMetric(
+                  'Bike FTP',
+                  snapshot.cyclingFtp == null
+                      ? '--'
+                      : '${snapshot.cyclingFtp} W',
+                  snapshot.hasPowerData
+                      ? 'Estimated from power data'
+                      : 'Needs rides with power',
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _connectedMetric(
+                  'Run volume',
+                  '${snapshot.recentRunKm.toStringAsFixed(1)} km / 28d',
+                  'Used to scale safe weekly progression',
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _connectedMetric(
+                  'Bike volume',
+                  '${snapshot.recentRideHours.toStringAsFixed(1)} h / 28d',
+                  'Used to calibrate aerobic support',
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _connectedMetric(
+                  'Nutrition',
+                  '${snapshot.nutritionScore}%',
+                  'Protein ${snapshot.proteinTargetHitPercent.toStringAsFixed(0)}% • Carbs ${snapshot.carbTargetHitPercent.toStringAsFixed(0)}%',
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _connectedMetric(
+                  'Hydration',
+                  '${snapshot.hydrationScore}%',
+                  '${snapshot.hydrationTargetHitPercent.toStringAsFixed(0)}% of target today',
+                ),
+              ),
+            ],
+          ),
+          if (snapshot.predictedRace != null &&
+              snapshot.predictedRaceTime != null &&
+              snapshot.goalPace != null) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: _connectedMetric(
+                    'Race prediction',
+                    '${snapshot.predictedRaceTime}',
+                    snapshot.predictedRace!,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _connectedMetric(
+                    'Goal pace',
+                    snapshot.goalPace!,
+                    'Current recommended benchmark pace',
+                  ),
+                ),
+              ],
+            ),
+          ],
+          if (snapshot.lastDataChangeAt != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              'Last auto-replan trigger: ${DateFormat('d MMM, HH:mm').format(snapshot.lastDataChangeAt!)}',
+              style: const TextStyle(
+                color: Color(0xFF6E675A),
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProfileStudio(CoachAthleteProfile profile) {
+    final sessionTarget = _weeklySessionTarget(profile);
+    final activeDays = WeekDay.values
+        .where((day) => _availabilityForProfile(profile, day).parts.isNotEmpty)
+        .length;
+    final primaryTarget = _primaryTargetEvent(profile);
+    final raceLabel = primaryTarget == null
+        ? 'Bez závodu'
+        : DateFormat('d MMM yyyy').format(primaryTarget.date);
+
+    return _surface(
+      color: Colors.white,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Athlete blueprint'.tr(),
+            style: const TextStyle(
+              color: AppTheme.shellText,
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.5,
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Nastav sportovce, reálnou kapacitu a přesná okna v týdnu. Coach pak z toho postaví smysluplný plán bez zbytečné ruční práce.',
+            style: TextStyle(color: AppTheme.shellMuted, height: 1.4),
+          ),
+          const SizedBox(height: 18),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: AppTheme.shellBackground,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Coach snapshot'.tr(),
+                            style: const TextStyle(
+                              color: AppTheme.blueAccent,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            '${profile.goal.displayName} • ${profile.discipline.displayName}',
+                            style: const TextStyle(
+                              color: AppTheme.shellText,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.6,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Nejdřív řekni coachi kdo jsi, kolik zvládneš a kdy opravdu můžeš trénovat. Zbytek dopočítá za tebe.',
+                            style: TextStyle(
+                              color: AppTheme.shellMuted,
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: Colors.black.withValues(alpha: 0.06),
+                        ),
+                      ),
+                      child: Column(
+                        children: [
+                          const Icon(
+                            Icons.auto_awesome_outlined,
+                            color: AppTheme.blueAccent,
+                            size: 22,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            '$sessionTarget',
+                            style: const TextStyle(
+                              color: AppTheme.shellText,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          Text(
+                            'session slots'.tr(),
+                            style: const TextStyle(
+                              color: AppTheme.shellMuted,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _summaryPill(
+                      profile.level.displayName,
+                      icon: Icons.stacked_line_chart_rounded,
+                    ),
+                    _summaryPill(
+                      '$activeDays aktivních dnů',
+                      icon: Icons.calendar_view_week_rounded,
+                    ),
+                    _summaryPill(raceLabel, icon: Icons.flag_outlined),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          _blueprintSection(
+            title: 'Athlete setup',
+            subtitle:
+                'Vyber jen to podstatné. Coach z toho odvodí správný styl plánování.',
+            icon: Icons.person_outline_rounded,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _sectionLabel('Discipline'),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: CoachDiscipline.values
+                      .map(
+                        (discipline) => _selectionCard(
+                          label: discipline.displayName,
+                          subtitle: switch (discipline) {
+                            CoachDiscipline.running =>
+                              'Běh je hlavní osa plánu',
+                            CoachDiscipline.cycling =>
+                              'Kolo je hlavní osa plánu',
+                            CoachDiscipline.hybrid => 'Kombinace běhu a kola',
+                          },
+                          selected: profile.discipline == discipline,
+                          accent: const Color(0xFF00A7C2),
+                          icon: switch (discipline) {
+                            CoachDiscipline.running =>
+                              Icons.directions_run_rounded,
+                            CoachDiscipline.cycling => Icons.pedal_bike_rounded,
+                            CoachDiscipline.hybrid => Icons.sync_alt_rounded,
+                          },
+                          onTap: () => _updateProfile(
+                            profile.copyWith(discipline: discipline),
+                          ),
+                        ),
+                      )
+                      .toList(),
+                ),
+                const SizedBox(height: 18),
+                _sectionLabel('Goal'),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _goalsFor(profile.discipline)
+                      .map(
+                        (goal) => ChoiceChip(
+                          label: Text(goal.displayName),
+                          selected: profile.goal == goal,
+                          onSelected: (_) =>
+                              _updateProfile(profile.copyWith(goal: goal)),
+                          selectedColor: const Color(0xFFF4A261),
+                          labelStyle: TextStyle(
+                            color: profile.goal == goal
+                                ? const Color(0xFF1E1E1E)
+                                : const Color(0xFF473E33),
+                            fontWeight: FontWeight.w700,
+                          ),
+                          backgroundColor: const Color(0xFFEAFBFF),
+                          side: BorderSide(
+                            color: profile.goal == goal
+                                ? const Color(0xFFF4A261)
+                                : const Color(0xFFD9CCB8),
+                          ),
+                        ),
+                      )
+                      .toList(),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _miniSelectorGroup<CoachLevel>(
+                        title: 'Level',
+                        value: profile.level,
+                        values: CoachLevel.values,
+                        accent: const Color(0xFF00A7C2),
+                        labelBuilder: (item) => item.displayName,
+                        onSelected: (item) =>
+                            _updateProfile(profile.copyWith(level: item)),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _miniSelectorGroup<CoachIntensityModel>(
+                        title: 'Intensity',
+                        value: profile.intensityModel,
+                        values: CoachIntensityModel.values,
+                        accent: const Color(0xFF7C5535),
+                        labelBuilder: (item) => item.displayName,
+                        onSelected: (item) => _updateProfile(
+                          profile.copyWith(intensityModel: item),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                _sectionLabel('Focus areas'),
+                Text(
+                  'Zaklikni jen to, co má být teď opravdu prioritní. Coach tomu přizpůsobí typy tréninků.',
+                  style: TextStyle(
+                    color: Color(0xFF42626C),
+                    fontSize: 12.5,
+                    height: 1.35,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: CoachFocusArea.values
+                      .map(
+                        (focus) => FilterChip(
+                          label: Text(focus.displayName),
+                          selected: profile.focusAreas.contains(focus),
+                          onSelected: (_) => _toggleFocus(profile, focus),
+                          selectedColor: const Color(0xFF07111E),
+                          labelStyle: TextStyle(
+                            color: profile.focusAreas.contains(focus)
+                                ? Colors.white
+                                : const Color(0xFF06364D),
+                            fontWeight: FontWeight.w700,
+                          ),
+                          backgroundColor: const Color(0xFFE9FBFF),
+                        ),
+                      )
+                      .toList(),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          _blueprintSection(
+            title: 'Current capacity',
+            subtitle:
+                'Tady je nejdůležitější realita. Čím přesněji to nastavíš, tím lepší budou session.',
+            icon: Icons.tune_rounded,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    _capacityStat(
+                      label: 'Run days',
+                      value: '${profile.runningDaysPerWeek}x',
+                      accent: const Color(0xFF386641),
+                    ),
+                    _capacityStat(
+                      label: 'Bike days',
+                      value: '${profile.cyclingDaysPerWeek}x',
+                      accent: const Color(0xFF457B9D),
+                    ),
+                    _capacityStat(
+                      label: 'Strength',
+                      value: '${profile.strengthDaysPerWeek}x',
+                      accent: const Color(0xFF6D597A),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                _metricSliderCard(
+                  title: 'Weekly run volume',
+                  valueLabel:
+                      '${profile.currentWeeklyRunKm.toStringAsFixed(0)} km',
+                  helper: 'Dej 0, pokud teď běh nechceš vůbec plánovat.',
+                  value: profile.currentWeeklyRunKm,
+                  min: 0,
+                  max: 120,
+                  accent: const Color(0xFF00A7C2),
+                  onChanged: (value) => setState(() {
+                    _profile = profile.copyWith(currentWeeklyRunKm: value);
+                  }),
+                  onChangeEnd: (value) => _updateProfile(
+                    _profile!.copyWith(currentWeeklyRunKm: value),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                _metricSliderCard(
+                  title: 'Weekly bike volume',
+                  valueLabel:
+                      '${profile.currentWeeklyRideHours.toStringAsFixed(1)} h',
+                  helper: 'Dej 0, pokud plán nechceš stavět na kole.',
+                  value: profile.currentWeeklyRideHours,
+                  min: 0,
+                  max: 14,
+                  accent: const Color(0xFF4D6C8C),
+                  onChanged: (value) => setState(() {
+                    _profile = profile.copyWith(currentWeeklyRideHours: value);
+                  }),
+                  onChangeEnd: (value) => _updateProfile(
+                    _profile!.copyWith(currentWeeklyRideHours: value),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _metricSliderCard(
+                        title: 'Longest run',
+                        valueLabel:
+                            '${profile.longestRunKm.toStringAsFixed(0)} km',
+                        helper: 'Co teď bezpečně uneseš.',
+                        value: profile.longestRunKm,
+                        min: 0,
+                        max: 40,
+                        accent: const Color(0xFF386641),
+                        onChanged: (value) => setState(() {
+                          _profile = profile.copyWith(longestRunKm: value);
+                        }),
+                        onChangeEnd: (value) => _updateProfile(
+                          _profile!.copyWith(longestRunKm: value),
+                        ),
+                        compact: true,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _metricSliderCard(
+                        title: 'Longest ride',
+                        valueLabel:
+                            '${profile.longestRideHours.toStringAsFixed(1)} h',
+                        helper: 'Aktuální bezpečná dlouhá jízda.',
+                        value: profile.longestRideHours,
+                        min: 0,
+                        max: 7,
+                        accent: const Color(0xFF457B9D),
+                        onChanged: (value) => setState(() {
+                          _profile = profile.copyWith(longestRideHours: value);
+                        }),
+                        onChangeEnd: (value) => _updateProfile(
+                          _profile!.copyWith(longestRideHours: value),
+                        ),
+                        compact: true,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _stepperCard(
+                        title: 'Run days',
+                        value: profile.runningDaysPerWeek,
+                        min: 0,
+                        max: 7,
+                        onChanged: (value) => _updateProfile(
+                          profile.copyWith(runningDaysPerWeek: value),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _stepperCard(
+                        title: 'Bike days',
+                        value: profile.cyclingDaysPerWeek,
+                        min: 0,
+                        max: 6,
+                        onChanged: (value) => _updateProfile(
+                          profile.copyWith(cyclingDaysPerWeek: value),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _stepperCard(
+                        title: 'Strength',
+                        value: profile.strengthDaysPerWeek,
+                        min: 0,
+                        max: 4,
+                        onChanged: (value) => _updateProfile(
+                          profile.copyWith(strengthDaysPerWeek: value),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          _blueprintSection(
+            title: 'Weekly rhythm',
+            subtitle:
+                'Zaklikej jen reálná okna. Každé vybrané okno je jeden konkrétní coach session slot.',
+            icon: Icons.schedule_rounded,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEAFBFF),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '$sessionTarget plánovaných session slotů',
+                              style: const TextStyle(
+                                color: Color(0xFF06364D),
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Coach vyplní každý vybraný slot konkrétním tréninkem pro tu část dne.',
+                              style: TextStyle(
+                                color: Color(0xFF42626C),
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF06364D),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Text(
+                          '$activeDays aktivních dnů',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                ...WeekDay.values.map(
+                  (day) => Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: _availabilityRow(
+                      day: day,
+                      availability: _availabilityForProfile(profile, day),
+                      onToggle: (part) =>
+                          _toggleAvailabilityPart(profile, day, part),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          _blueprintSection(
+            title: 'Protection and target',
+            subtitle:
+                'Tady nastavíš věci, které nejvíc mění bezpečnost a kvalitu posledních dnů před cílem.',
+            icon: Icons.flag_circle_outlined,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEAFBFF),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: SwitchListTile(
+                    value: profile.injurySensitive,
+                    onChanged: (value) => _updateProfile(
+                      profile.copyWith(injurySensitive: value),
+                    ),
+                    title: Text(
+                      'Injury-sensitive mode'.tr(),
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: Text(
+                      'Coach bude opatrnější s progresí, doubles i náhradami tréninků.',
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 2,
+                    ),
+                    activeThumbColor: const Color(0xFF06364D),
+                    activeTrackColor: const Color(0xFF9BC8AD),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Builder(
+                  builder: (context) {
+                    final events = _sortedTargetEvents(profile);
+                    final primaryTarget = _primaryTargetEvent(profile);
+                    return Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEAFBFF),
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              color: const Color(
+                                0xFF06364D,
+                              ).withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: const Icon(
+                              Icons.flag_outlined,
+                              color: Color(0xFF06364D),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  primaryTarget?.name ?? 'Target race day',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  primaryTarget == null
+                                      ? 'Zatím není nastavený den závodu.'
+                                      : 'Priority race: ${DateFormat('EEE, d MMM yyyy').format(primaryTarget.date)}',
+                                  style: const TextStyle(
+                                    color: Color(0xFF42626C),
+                                    height: 1.35,
+                                  ),
+                                ),
+                                if (events.isNotEmpty) ...[
+                                  const SizedBox(height: 10),
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 8,
+                                    children: List.generate(events.length, (
+                                      index,
+                                    ) {
+                                      final event = events[index];
+                                      return InkWell(
+                                        borderRadius: BorderRadius.circular(
+                                          999,
+                                        ),
+                                        onTap: () => _showTargetEventEditor(
+                                          profile,
+                                          existing: event,
+                                          index: profile.targetEvents.indexOf(
+                                            event,
+                                          ),
+                                        ),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 8,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: event.isPriority
+                                                ? const Color(0xFF06364D)
+                                                : Colors.white,
+                                            borderRadius: BorderRadius.circular(
+                                              999,
+                                            ),
+                                            border: Border.all(
+                                              color: event.isPriority
+                                                  ? const Color(0xFF06364D)
+                                                  : const Color(0xFFBDEAF5),
+                                            ),
+                                          ),
+                                          child: Text(
+                                            '${DateFormat('d MMM').format(event.date)} · ${event.disciplineLabel ?? event.name} • ${event.tier.name.toUpperCase()}',
+                                            style: TextStyle(
+                                              color: event.isPriority
+                                                  ? Colors.white
+                                                  : const Color(0xFF06364D),
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    }),
+                                  ),
+                                ],
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Coach podle toho doladí taper, poslední dny před závodem i přesný warm-up a race-day script.',
+                                  style: const TextStyle(
+                                    color: Color(0xFF42626C),
+                                    height: 1.35,
+                                  ),
+                                ),
+                                if (primaryTarget?.notes != null &&
+                                    primaryTarget!.notes!
+                                        .trim()
+                                        .isNotEmpty) ...[
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    primaryTarget.notes!,
+                                    style: const TextStyle(
+                                      color: Color(0xFF315866),
+                                      height: 1.35,
+                                      fontStyle: FontStyle.italic,
+                                    ),
+                                  ),
+                                ],
+                                const SizedBox(height: 8),
+                                Text(
+                                  '{venue} • {surface} • travel {days} d'
+                                      .trWith({
+                                        'venue':
+                                            primaryTarget?.venue.displayName ??
+                                            CoachEventVenue.outdoor.displayName,
+                                        'surface':
+                                            primaryTarget
+                                                ?.surface
+                                                .displayName ??
+                                            CoachEventSurface.track.displayName,
+                                        'days':
+                                            primaryTarget?.travelDaysBefore ??
+                                            0,
+                                      }),
+                                  style: const TextStyle(
+                                    color: Color(0xFF6C6559),
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.35,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          FilledButton(
+                            onPressed: () => _showTargetEventEditor(profile),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: const Color(0xFF06364D),
+                              foregroundColor: Colors.white,
+                            ),
+                            child: Text(
+                              events.isEmpty ? 'Přidat' : 'Přidat další',
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          _blueprintSection(
+            title: 'Route planning & maps'.tr(),
+            subtitle:
+                'Naplánuj si trasu s umělou inteligencí nebo se podívej na mapu dobytí.',
+            icon: Icons.map_outlined,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ListTile(
+                  leading: const Icon(
+                    Icons.auto_awesome_rounded,
+                    color: Color(0xFF06364D),
+                  ),
+                  title: const Text(
+                    'Plánovač tras',
+                    style: TextStyle(
+                      color: Color(0xFF06364D),
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  subtitle: const Text(
+                    'Naplánuj trasu na mapě a ulož ji pro živou navigaci',
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () async {
+                    showDialog(
+                      context: context,
+                      barrierDismissible: false,
+                      builder: (context) =>
+                          const Center(child: CircularProgressIndicator()),
+                    );
+                    try {
+                      final profileService = UserProfileService();
+                      final profile = await profileService.getProfile();
+                      if (!mounted) return;
+                      Navigator.pop(context); // Dismiss loading dialog
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              MapyRoutePlannerScreen(profile: profile),
+                        ),
+                      );
+                    } catch (e) {
+                      if (!mounted) return;
+                      Navigator.pop(context); // Dismiss loading
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Chyba při načítání profilu: $e'),
+                        ),
+                      );
+                    }
+                  },
+                ),
+                const Divider(color: Color(0xFFBDEAF5)),
+                ListTile(
+                  leading: const Icon(
+                    Icons.map_outlined,
+                    color: Color(0xFF06364D),
+                  ),
+                  title: Text(
+                    'Map Conquest'.tr(),
+                    style: const TextStyle(
+                      color: Color(0xFF06364D),
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  subtitle: Text('Zobrazit aktivní území a zabrané segmenty'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const MapScreen(),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: () {
+                    HapticService.selection();
+                    _generateCoachWeek();
+                  },
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF06364D),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                  icon: const Icon(Icons.auto_awesome_outlined, size: 18),
+                  label: Text(
+                    'Vygenerovat coach week'.tr(),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    HapticService.selection();
+                    _exportCurrentWeek();
+                  },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF06364D),
+                    side: const BorderSide(color: Color(0xFF06364D)),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                  icon: const Icon(Icons.calendar_month_outlined, size: 18),
+                  label: Text(
+                    'Sync do kalendáře',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Po vygenerování coach rozepíše dnešek i dalších 6 dnů přesně podle zadaných slotů, cíle a historických aktivit.',
+            style: TextStyle(
+              color: Color(0xFF6C6559),
+              fontSize: 12.5,
+              height: 1.35,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCoachSwipeDeck(
+    CoachPlanBlueprint coachPlan,
+    DateTime focusDate,
+  ) {
+    final allItems = _coachDeckItems(coachPlan, focusDate);
+    if (allItems.isEmpty) return const SizedBox.shrink();
+
+    final buckets = _coachDeckBuckets();
+    final safeBucketIndex = math.max(
+      0,
+      math.min(_coachWorkoutDeckBucketIndex, buckets.length - 1),
+    );
+    final bucket = buckets[safeBucketIndex];
+    final filteredItems = _filterCoachDeckItems(allItems, bucket);
+    final items = filteredItems.isEmpty ? allItems : filteredItems;
+    final activeIndex = math.max(
+      0,
+      math.min(_coachWorkoutDeckCurrentIndex, items.length - 1),
+    );
+    final activeItem = items[activeIndex];
+    final accent = _coachWorkoutCardAccent(activeItem.slot.workout, bucket);
+
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 18),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            const Color(0xFF06111F).withValues(alpha: 0.96),
+            Color.alphaBlend(
+              accent.withValues(alpha: 0.20),
+              const Color(0xFF10203A),
+            ),
+            const Color(0xFF2A123B).withValues(alpha: 0.92),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(34),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+        boxShadow: [
+          BoxShadow(
+            color: accent.withValues(alpha: 0.18),
+            blurRadius: 34,
+            offset: const Offset(-8, -4),
+          ),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.42),
+            blurRadius: 42,
+            offset: const Offset(0, 24),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: CustomPaint(painter: _CoachDeckStagePainter(accent: accent)),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [accent, Colors.white],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(19),
+                      boxShadow: [
+                        BoxShadow(
+                          color: accent.withValues(alpha: 0.35),
+                          blurRadius: 18,
+                          offset: const Offset(0, 9),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.style_rounded,
+                      color: Color(0xFF06111F),
+                      size: 26,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Coach picks'.tr(),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 23,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -0.7,
+                            height: 1.02,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Swipe through the workouts the coach thinks matter most right now.'
+                              .tr(),
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.70),
+                            height: 1.38,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  _coachDeckCountPill(items.length, accent),
+                ],
+              ),
+              const SizedBox(height: 16),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                child: Row(
+                  children: [
+                    for (var i = 0; i < buckets.length; i++) ...[
+                      _coachDeckBucketPill(
+                        bucket: buckets[i],
+                        selected: i == safeBucketIndex,
+                        onTap: () => _selectCoachDeckBucket(i),
+                      ),
+                      if (i != buckets.length - 1) const SizedBox(width: 10),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              _coachDeckMessage(bucket, activeItem, accent),
+              const SizedBox(height: 18),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final compact = constraints.maxWidth < 520;
+                  final deckHeight = compact ? 462.0 : 432.0;
+                  return SizedBox(
+                    height: deckHeight,
+                    child: PageView.builder(
+                      controller: _coachWorkoutDeckController,
+                      clipBehavior: Clip.none,
+                      physics: const BouncingScrollPhysics(),
+                      itemCount: items.length,
+                      onPageChanged: (index) {
+                        setState(() => _coachWorkoutDeckCurrentIndex = index);
+                      },
+                      itemBuilder: (context, index) {
+                        return AnimatedBuilder(
+                          animation: _coachWorkoutDeckController,
+                          builder: (context, child) {
+                            var page = _coachWorkoutDeckCurrentIndex.toDouble();
+                            if (_coachWorkoutDeckController.hasClients) {
+                              page = _coachWorkoutDeckController.page ?? page;
+                            }
+                            final distance = (page - index)
+                                .clamp(-1.0, 1.0)
+                                .toDouble();
+                            final scale = 1 - (distance.abs() * 0.075);
+                            final translateY = distance.abs() * 20;
+                            return Transform.translate(
+                              offset: Offset(0, translateY),
+                              child: Transform(
+                                alignment: Alignment.center,
+                                transform: Matrix4.identity()
+                                  ..setEntry(3, 2, 0.0012)
+                                  ..rotateY(distance * -0.08)
+                                  ..rotateZ(distance * 0.018)
+                                  ..multiply(
+                                    Matrix4.diagonal3Values(scale, scale, 1),
+                                  ),
+                                child: child,
+                              ),
+                            );
+                          },
+                          child: _coachDeckLayeredCard(
+                            item: items[index],
+                            bucket: bucket,
+                            nextItems: items,
+                            index: index,
+                          ),
+                        );
+                      },
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 12),
+              _coachDeckDots(items.length, activeIndex, accent),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  FilledButton.icon(
+                    onPressed: () => _openDailyCheckIn(
+                      focusDate:
+                          _coachTodayRecommendation?.focusDate ?? focusDate,
+                      existing: _dailyCheckIn,
+                    ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: accent,
+                      foregroundColor: const Color(0xFF06111F),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 13,
+                      ),
+                    ),
+                    icon: const Icon(Icons.monitor_heart_rounded, size: 18),
+                    label: Text(
+                      _dailyCheckIn == null
+                          ? 'Sharpen readiness'.tr()
+                          : 'Update readiness'.tr(),
+                      style: const TextStyle(fontWeight: FontWeight.w900),
+                    ),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _exportCurrentWeek,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: BorderSide(
+                        color: Colors.white.withValues(alpha: 0.28),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 13,
+                      ),
+                    ),
+                    icon: const Icon(Icons.calendar_month_rounded, size: 18),
+                    label: Text(
+                      'Send to calendar'.tr(),
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<_CoachWorkoutDeckItem> _coachDeckItems(
+    CoachPlanBlueprint coachPlan,
+    DateTime focusDate,
+  ) {
+    final rollingDays = _planService.buildRollingCoachDays(
+      coachPlan: coachPlan,
+      focusDate: focusDate,
+    );
+    final items = <_CoachWorkoutDeckItem>[];
+    for (var dayIndex = 0; dayIndex < rollingDays.length; dayIndex++) {
+      final day = rollingDays[dayIndex];
+      final slots = _slotsForDay(day);
+      for (final slot in slots) {
+        if (slot.workout.type == TrainingType.rest) continue;
+        items.add(
+          _CoachWorkoutDeckItem(
+            day: day,
+            slot: slot,
+            dayIndex: dayIndex,
+            isFocusDay: _sameDay(day.date, focusDate),
+          ),
+        );
+      }
+    }
+    return items.take(12).toList(growable: false);
+  }
+
+  List<_CoachWorkoutDeckItem> _filterCoachDeckItems(
+    List<_CoachWorkoutDeckItem> items,
+    _CoachDeckBucket bucket,
+  ) {
+    return items
+        .where((item) {
+          final workout = item.slot.workout;
+          switch (bucket.type) {
+            case _CoachDeckBucketType.easier:
+              return workout.strain == CoachStrain.low ||
+                  workout.type == TrainingType.recovery ||
+                  workout.type == TrainingType.easyRun;
+            case _CoachDeckBucketType.balanced:
+              return workout.strain == CoachStrain.moderate ||
+                  workout.type == TrainingType.strength ||
+                  workout.type == TrainingType.tempoRun ||
+                  workout.type == TrainingType.longRun;
+            case _CoachDeckBucketType.challenge:
+              return workout.strain == CoachStrain.high ||
+                  workout.strain == CoachStrain.peak ||
+                  workout.isKeySession ||
+                  workout.type == TrainingType.intervals ||
+                  workout.type == TrainingType.race;
+            case _CoachDeckBucketType.variety:
+              final sport = workout.sport.toLowerCase();
+              return workout.type == TrainingType.crossTraining ||
+                  workout.type == TrainingType.strength ||
+                  (!sport.contains('run') && !sport.contains('recovery'));
+          }
+        })
+        .toList(growable: false);
+  }
+
+  List<_CoachDeckBucket> _coachDeckBuckets() {
+    return const [
+      _CoachDeckBucket(
+        type: _CoachDeckBucketType.easier,
+        label: 'Easier',
+        subtitle: 'Low stress',
+        message: 'Cleaner recovery options without losing momentum.',
+        icon: Icons.favorite_border_rounded,
+        accent: Color(0xFF5EEAD4),
+      ),
+      _CoachDeckBucket(
+        type: _CoachDeckBucketType.balanced,
+        label: 'Balanced',
+        subtitle: 'Best fit',
+        message: 'Sessions near your current normal load and rhythm.',
+        icon: Icons.sync_rounded,
+        accent: Color(0xFFA855F7),
+      ),
+      _CoachDeckBucket(
+        type: _CoachDeckBucketType.challenge,
+        label: 'Challenge',
+        subtitle: 'Harder',
+        message: 'Bigger stimulus only when the week can absorb it.',
+        icon: Icons.terrain_rounded,
+        accent: Color(0xFFFF5A1F),
+      ),
+      _CoachDeckBucket(
+        type: _CoachDeckBucketType.variety,
+        label: 'Variety',
+        subtitle: 'Fresh stimulus',
+        message: 'New movement patterns that support running durability.',
+        icon: Icons.shuffle_rounded,
+        accent: Color(0xFF65A30D),
+      ),
+    ];
+  }
+
+  void _selectCoachDeckBucket(int index) {
+    if (_coachWorkoutDeckBucketIndex == index) return;
+    setState(() {
+      _coachWorkoutDeckBucketIndex = index;
+      _coachWorkoutDeckCurrentIndex = 0;
+    });
+    if (_coachWorkoutDeckController.hasClients) {
+      _coachWorkoutDeckController.animateToPage(
+        0,
+        duration: const Duration(milliseconds: 360),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  Widget _coachDeckCountPill(int count, Color accent) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: accent.withValues(alpha: 0.30)),
+      ),
+      child: Text(
+        '{n} pick|{n} picks|{n} picks'.trPlural(count),
+        style: TextStyle(
+          color: Colors.white.withValues(alpha: 0.88),
+          fontWeight: FontWeight.w900,
+          fontSize: 12,
+        ),
+      ),
+    );
+  }
+
+  Widget _coachDeckBucketPill({
+    required _CoachDeckBucket bucket,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        padding: EdgeInsets.fromLTRB(
+          10,
+          selected ? 9 : 8,
+          14,
+          selected ? 9 : 8,
+        ),
+        decoration: BoxDecoration(
+          color: selected
+              ? bucket.accent
+              : Colors.white.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: selected
+                ? Colors.white.withValues(alpha: 0.24)
+                : Colors.white.withValues(alpha: 0.12),
+          ),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: bucket.accent.withValues(alpha: 0.30),
+                    blurRadius: 20,
+                    offset: const Offset(0, 10),
+                  ),
+                ]
+              : null,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: selected
+                    ? const Color(0xFF06111F).withValues(alpha: 0.12)
+                    : Colors.white.withValues(alpha: 0.08),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                bucket.icon,
+                size: 19,
+                color: selected ? const Color(0xFF06111F) : bucket.accent,
+              ),
+            ),
+            const SizedBox(width: 9),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  bucket.label.tr(),
+                  style: TextStyle(
+                    color: selected
+                        ? const Color(0xFF06111F)
+                        : Colors.white.withValues(alpha: 0.88),
+                    fontWeight: FontWeight.w900,
+                    fontSize: 12.5,
+                  ),
+                ),
+                Text(
+                  bucket.subtitle.tr(),
+                  style: TextStyle(
+                    color: selected
+                        ? const Color(0xFF06111F).withValues(alpha: 0.68)
+                        : Colors.white.withValues(alpha: 0.48),
+                    fontWeight: FontWeight.w700,
+                    fontSize: 10.5,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _coachDeckMessage(
+    _CoachDeckBucket bucket,
+    _CoachWorkoutDeckItem activeItem,
+    Color accent,
+  ) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.09),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(15),
+            ),
+            child: Icon(Icons.campaign_rounded, color: accent, size: 23),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  bucket.message.tr(),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
+                    height: 1.24,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  '${DateFormat('EEE, d MMM').format(activeItem.day.date)} • ${activeItem.slot.partOfDay.displayName} • ${activeItem.slot.workout.sport}'
+                      .tr(),
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.62),
+                    height: 1.35,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _coachDeckLayeredCard({
+    required _CoachWorkoutDeckItem item,
+    required _CoachDeckBucket bucket,
+    required List<_CoachWorkoutDeckItem> nextItems,
+    required int index,
+  }) {
+    final workout = item.slot.workout;
+    final accent = _coachWorkoutCardAccent(workout, bucket);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 12),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            child: GestureDetector(
+              onTap: () {
+                final nextIndex = (index + 1) % nextItems.length;
+                _coachWorkoutDeckController.animateToPage(
+                  nextIndex,
+                  duration: const Duration(milliseconds: 350),
+                  curve: Curves.easeInOutCubic,
+                );
+              },
+              child: _coachDeckWorkoutCard(item: item, bucket: bucket),
+            ),
+          ),
+          Positioned(
+            right: 18,
+            top: 18,
+            child: IgnorePointer(
+              child: Container(
+                width: 78,
+                height: 78,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.16),
+                  ),
+                ),
+                child: Icon(
+                  _workoutTypeIcon(workout.type),
+                  color: Colors.white,
+                  size: 42,
+                ),
+              ),
+            ),
+          ),
+          if (item.isFocusDay)
+            Positioned(
+              left: 18,
+              top: 18,
+              child: IgnorePointer(
+                child: _coachDeckTopBadge(
+                  icon: Icons.near_me_rounded,
+                  label: 'Today',
+                  accent: accent,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _coachDeckWorkoutCard({
+    required _CoachWorkoutDeckItem item,
+    required _CoachDeckBucket bucket,
+  }) {
+    final workout = item.slot.workout;
+    final accent = _coachWorkoutCardAccent(workout, bucket);
+    final deep = Color.alphaBlend(Colors.black.withValues(alpha: 0.58), accent);
+    final body = _coachDeckCardBody(workout);
+    final distanceLabel = workout.distanceKm == null
+        ? workout.sport
+        : '${workout.distanceKm!.toStringAsFixed(1)} km';
+
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            Color.alphaBlend(Colors.white.withValues(alpha: 0.10), accent),
+            accent,
+            deep,
+            const Color(0xFF12051E),
+          ],
+          stops: const [0, 0.34, 0.76, 1],
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+        ),
+        borderRadius: BorderRadius.circular(34),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+        boxShadow: [
+          BoxShadow(
+            color: accent.withValues(alpha: 0.28),
+            blurRadius: 30,
+            offset: const Offset(-8, -2),
+          ),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.40),
+            blurRadius: 36,
+            offset: const Offset(0, 22),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: CustomPaint(painter: _CoachDeckCardPainter(accent: accent)),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  _coachDeckMetric(
+                    label: 'Time',
+                    value: _durationLabel(workout.duration),
+                  ),
+                  const SizedBox(width: 18),
+                  _coachDeckMetric(
+                    label: 'Load',
+                    value: workout.intensityLabel,
+                  ),
+                ],
+              ),
+              const Spacer(),
+              Text(
+                workout.title,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 34,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -1.2,
+                  height: 1.02,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                body,
+                maxLines: 4,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.88),
+                  fontSize: 16,
+                  height: 1.36,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 18),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _coachDeckFooterPill(
+                    icon: Icons.calendar_today_rounded,
+                    label: DateFormat('EEE').format(item.day.date),
+                  ),
+                  _coachDeckFooterPill(
+                    icon: Icons.route_rounded,
+                    label: distanceLabel,
+                  ),
+                  _coachDeckFooterPill(
+                    icon: Icons.stacked_line_chart_rounded,
+                    label: workout.strain.displayName,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _coachDeckMetric({required String label, required String value}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label.tr(),
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.72),
+            fontWeight: FontWeight.w700,
+            fontSize: 12,
+          ),
+        ),
+        const SizedBox(height: 3),
+        Text(
+          value.tr(),
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w900,
+            fontSize: 20,
+            letterSpacing: -0.4,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _coachDeckFooterPill({required IconData icon, required String label}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.13),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: Colors.white, size: 15),
+          const SizedBox(width: 6),
+          Text(
+            label.tr(),
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              fontSize: 11.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _coachDeckTopBadge({
+    required IconData icon,
+    required String label,
+    required Color accent,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(999),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.16),
+            blurRadius: 14,
+            offset: const Offset(0, 7),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: accent, size: 16),
+          const SizedBox(width: 6),
+          Text(
+            label.tr(),
+            style: TextStyle(
+              color: accent,
+              fontWeight: FontWeight.w900,
+              fontSize: 11.5,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _coachDeckDots(int count, int activeIndex, Color accent) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: List.generate(count, (index) {
+        final selected = index == activeIndex;
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          margin: const EdgeInsets.symmetric(horizontal: 4),
+          width: selected ? 22 : 8,
+          height: 8,
+          decoration: BoxDecoration(
+            color: selected ? accent : Colors.black.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(999),
+          ),
+        );
+      }),
+    );
+  }
+
+  String _coachDeckCardBody(CoachWorkout workout) {
+    return _nonEmpty(workout.objective) ??
+        _nonEmpty(workout.executionCue) ??
+        _nonEmpty(workout.structure) ??
+        'A clean coach-picked session for this week.'.tr();
+  }
+
+  Color _coachWorkoutCardAccent(CoachWorkout workout, _CoachDeckBucket bucket) {
+    if (bucket.type == _CoachDeckBucketType.challenge) {
+      return const Color(0xFFFF4B1F);
+    }
+    if (bucket.type == _CoachDeckBucketType.variety) {
+      return const Color(0xFF3F8E12);
+    }
+    switch (workout.type) {
+      case TrainingType.recovery:
+      case TrainingType.easyRun:
+        return const Color(0xFF14B8A6);
+      case TrainingType.tempoRun:
+      case TrainingType.longRun:
+        return const Color(0xFFF59E0B);
+      case TrainingType.intervals:
+      case TrainingType.race:
+        return const Color(0xFFEF4444);
+      case TrainingType.strength:
+        return const Color(0xFFA855F7);
+      case TrainingType.crossTraining:
+        return const Color(0xFF22C55E);
+      case TrainingType.rest:
+        return bucket.accent;
+    }
+  }
+
+  Widget _buildDailyCoachCall(CoachPlanBlueprint coachPlan) {
+    final recommendation = _coachTodayRecommendation;
+    final checkIn = _dailyCheckIn;
+    if (recommendation == null) {
+      return const SizedBox.shrink();
+    }
+    final rollingDays = _planService.buildRollingCoachDays(
+      coachPlan: coachPlan,
+      focusDate: recommendation.focusDate,
+    );
+    final focusDay = rollingDays.firstWhere(
+      (day) => _sameDay(day.date, recommendation.focusDate),
+      orElse: () => rollingDays.first,
+    );
+    final nextDays = rollingDays
+        .where((day) => day.date.isAfter(recommendation.focusDate))
+        .take(3)
+        .toList();
+    final accent = _recommendationColor(recommendation.action);
+    final focusLabel = DateFormat(
+      'EEE, d MMM',
+    ).format(recommendation.focusDate);
+
+    return _surface(
+      color: const Color(0xFFFFFBF3),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Daily coach call'.tr(),
+                  style: TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  recommendation.action.displayName,
+                  style: TextStyle(
+                    color: accent,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 11,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Decision for {date}. The coach is combining training data with your readiness check-in.'
+                .trWith({'date': focusLabel}),
+            style: const TextStyle(color: Color(0xFF42626C), height: 1.4),
+          ),
+          const SizedBox(height: 16),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  accent.withValues(alpha: 0.20),
+                  const Color(0xFFFFFFFF).withValues(alpha: 0.90),
+                  const Color(0xFFE9FBFF).withValues(alpha: 0.68),
+                ],
+                stops: const [0, 0.58, 1],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: accent.withValues(alpha: 0.22)),
+              boxShadow: [
+                BoxShadow(
+                  color: accent.withValues(alpha: 0.16),
+                  blurRadius: 24,
+                  offset: const Offset(0, 14),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  recommendation.headline,
+                  style: TextStyle(
+                    color: accent,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.35,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  recommendation.summary,
+                  style: const TextStyle(
+                    color: Color(0xFF514B40),
+                    height: 1.45,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    _coachSignalChip(
+                      icon: Icons.bolt_rounded,
+                      label: 'Readiness',
+                      value: '${recommendation.effectiveReadiness}%',
+                      accent: accent,
+                    ),
+                    _coachSignalChip(
+                      icon: Icons.waterfall_chart_rounded,
+                      label: 'Fatigue',
+                      value: '${recommendation.effectiveFatigue}%',
+                      accent: accent,
+                    ),
+                    _coachSignalChip(
+                      icon: Icons.today_outlined,
+                      label: 'Today',
+                      value: focusDay.title,
+                      accent: accent,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: _connectedMetric(
+                  'Effective readiness',
+                  '${recommendation.effectiveReadiness}%',
+                  'Baseline plus today\'s subjective signal',
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _connectedMetric(
+                  'Effective fatigue',
+                  '${recommendation.effectiveFatigue}%',
+                  'The cost the coach thinks you are carrying into today',
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          _sectionLabel('Today\'s sessions'),
+          if (focusDay.slots.isEmpty && focusDay.workouts.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEAFBFF),
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Text(
+                'No hard work planned today. Keep movement easy and let recovery do the real work.'
+                    .tr(),
+                style: TextStyle(color: Color(0xFF315866), height: 1.38),
+              ),
+            )
+          else
+            ..._slotsForDay(focusDay).map(
+              (slot) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _buildCoachCallSessionCard(slot),
+              ),
+            ),
+          const SizedBox(height: 6),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF4EBDD),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFFE3D2BA)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'What to do'.tr(),
+                  style: TextStyle(
+                    color: Color(0xFF06364D),
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                ...recommendation.adjustments.map(
+                  (item) => Padding(
+                    padding: const EdgeInsets.only(bottom: 9),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: 22,
+                          height: 22,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 14,
+                            color: accent,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            item,
+                            style: const TextStyle(
+                              color: Color(0xFF315866),
+                              height: 1.35,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: recommendation.athleteSignals.map(_miniTag).toList(),
+          ),
+          if (nextDays.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            _sectionLabel('If today goes well, next comes'),
+            ...nextDays.map(
+              (day) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: _buildNextDayPreviewRow(day),
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: () => _openDailyCheckIn(
+                    focusDate: recommendation.focusDate,
+                    existing: checkIn,
+                  ),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF06364D),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                  icon: const Icon(Icons.monitor_heart_outlined, size: 18),
+                  label: Text(
+                    checkIn == null ? 'Log readiness' : 'Update readiness',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCoachWeekOutlook(
+    CoachPlanBlueprint coachPlan,
+    DateTime focusDate,
+  ) {
+    final recommendation = _coachTodayRecommendation;
+    final visibleDays = _planService.buildRollingCoachDays(
+      coachPlan: coachPlan,
+      focusDate: focusDate,
+    );
+
+    return _surface(
+      color: const Color(0xFFFFFBF3),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Coach week outlook'.tr(),
+                  style: TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF06364D).withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  '{n} day|{n} days|{n} days'.trPlural(visibleDays.length),
+                  style: const TextStyle(
+                    color: Color(0xFF06364D),
+                    fontWeight: FontWeight.w800,
+                    fontSize: 11,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'What today should look like, and how the next 6 days are likely to evolve if you follow the coach cleanly.'
+                .tr(),
+            style: TextStyle(color: Color(0xFF42626C), height: 1.42),
+          ),
+          const SizedBox(height: 16),
+          ...visibleDays.map(
+            (day) => Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _buildOutlookDayCard(
+                day: day,
+                recommendation: recommendation,
+                focusDate: recommendation?.focusDate ?? focusDate,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOutlookDayCard({
+    required CoachDayPlan day,
+    required CoachTodayRecommendation? recommendation,
+    required DateTime? focusDate,
+  }) {
+    final isFocusDay = focusDate != null && _sameDay(day.date, focusDate);
+    final isToday = _sameDay(day.date, DateTime.now());
+    final label = isToday
+        ? 'Today'
+        : _sameDay(day.date, DateTime.now().add(const Duration(days: 1)))
+        ? 'Tomorrow'
+        : DateFormat('EEE').format(day.date);
+    final likelyPath = isFocusDay && recommendation != null
+        ? recommendation.summary
+        : _weekOutlookPath(day);
+    final slots = day.slots.isEmpty
+        ? day.workouts
+              .map(
+                (workout) => CoachWorkoutSlot(
+                  partOfDay: CoachDayPart.afternoon,
+                  workout: workout,
+                ),
+              )
+              .toList()
+        : day.slots;
+    final accent = isFocusDay
+        ? _recommendationColor(
+            recommendation?.action ?? CoachRecommendationAction.execute,
+          )
+        : _strainColor(day.strain);
+    final missionTitle = isFocusDay && recommendation != null
+        ? recommendation.headline
+        : day.title;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            Colors.white.withValues(alpha: 0.92),
+            const Color(0xFFE9FBFF).withValues(alpha: 0.72),
+            accent.withValues(alpha: 0.12),
+          ],
+          stops: const [0, 0.56, 1],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: accent.withValues(alpha: 0.20)),
+        boxShadow: [
+          BoxShadow(
+            color: accent.withValues(alpha: 0.13),
+            blurRadius: 26,
+            offset: const Offset(0, 14),
+          ),
+          BoxShadow(
+            color: Colors.white.withValues(alpha: 0.72),
+            blurRadius: 0,
+            offset: const Offset(0, 1),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  accent.withValues(alpha: 0.20),
+                  const Color(0xFFFFFFFF).withValues(alpha: 0.94),
+                  const Color(0xFFFFF3D8).withValues(alpha: 0.62),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: accent.withValues(alpha: 0.18)),
+              boxShadow: [
+                BoxShadow(
+                  color: accent.withValues(alpha: 0.10),
+                  blurRadius: 18,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _headerPill(
+                      '$label • ${DateFormat('d MMM').format(day.date)}',
+                      bg: accent.withValues(alpha: 0.14),
+                      fg: accent,
+                    ),
+                    _headerPill(
+                      day.strain.displayName,
+                      bg: Colors.white.withValues(alpha: 0.82),
+                      fg: const Color(0xFF365046),
+                    ),
+                    if (slots.isNotEmpty)
+                      _headerPill(
+                        '${slots.length} session${slots.length == 1 ? '' : 's'}',
+                        bg: Colors.white.withValues(alpha: 0.82),
+                        fg: const Color(0xFF365046),
+                      ),
+                    if (isFocusDay)
+                      _headerPill(
+                        'Coach focus'.tr(),
+                        bg: accent,
+                        fg: Colors.white,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  missionTitle,
+                  style: const TextStyle(
+                    color: Color(0xFF06364D),
+                    fontWeight: FontWeight.w900,
+                    fontSize: 19,
+                    letterSpacing: -0.45,
+                    height: 1.06,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  day.subtitle,
+                  style: const TextStyle(
+                    color: Color(0xFF42626C),
+                    height: 1.4,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                _dayMissionPanel(
+                  accent: accent,
+                  path: likelyPath,
+                  checkpointCount: day.checkpoints.length,
+                ),
+              ],
+            ),
+          ),
+          if (slots.isEmpty) ...[
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.75),
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Text(
+                'Rest or very light movement. Keep the day clean and let freshness come back.'
+                    .tr(),
+                style: TextStyle(color: Color(0xFF42626C), height: 1.4),
+              ),
+            ),
+          ] else ...[
+            const SizedBox(height: 14),
+            _dayTimeline(slots: slots, accent: accent),
+          ],
+          if (day.checkpoints.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            _coachCheckpointPanel(day.checkpoints.take(3).toList(), accent),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _dayMissionPanel({
+    required Color accent,
+    required String path,
+    required int checkpointCount,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            Colors.white.withValues(alpha: 0.94),
+            accent.withValues(alpha: 0.07),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: accent.withValues(alpha: 0.13)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  accent.withValues(alpha: 0.20),
+                  Colors.white.withValues(alpha: 0.92),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(Icons.flag_circle_rounded, color: accent, size: 22),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Day mission'.tr(),
+                  style: const TextStyle(
+                    color: Color(0xFF06364D),
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12.5,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  path,
+                  style: const TextStyle(
+                    color: Color(0xFF315866),
+                    height: 1.4,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (checkpointCount > 0) ...[
+            const SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Text(
+                '$checkpointCount ${'checks'.tr()}',
+                style: TextStyle(
+                  color: accent,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 11.5,
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _dayTimeline({
+    required List<CoachWorkoutSlot> slots,
+    required Color accent,
+  }) {
+    return Column(
+      children: [
+        for (var i = 0; i < slots.length; i++)
+          Padding(
+            padding: EdgeInsets.only(bottom: i == slots.length - 1 ? 0 : 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 20,
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: accent,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      if (i != slots.length - 1)
+                        Container(
+                          width: 2,
+                          height: 26,
+                          margin: const EdgeInsets.symmetric(vertical: 4),
+                          color: accent.withValues(alpha: 0.22),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(child: _buildOutlookSessionCard(slots[i])),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _coachCheckpointPanel(List<String> checkpoints, Color accent) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            Colors.white.withValues(alpha: 0.92),
+            accent.withValues(alpha: 0.06),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: accent.withValues(alpha: 0.12)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.checklist_rounded, color: accent, size: 18),
+              const SizedBox(width: 8),
+              Text(
+                'Coach checkpoints'.tr(),
+                style: const TextStyle(
+                  color: Color(0xFF06364D),
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ...checkpoints.map(
+            (item) => Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 18,
+                    height: 18,
+                    margin: const EdgeInsets.only(top: 1),
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Icon(Icons.done_rounded, size: 12, color: accent),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      item,
+                      style: const TextStyle(
+                        color: Color(0xFF42626C),
+                        height: 1.38,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOutlookSessionCard(CoachWorkoutSlot slot) {
+    final workout = slot.workout;
+    final color = _trainingColor(workout.type);
+    final targetRange = _workoutTargetRange(workout);
+    final sections = _workoutStructureSections(workout);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            Colors.white.withValues(alpha: 0.94),
+            color.withValues(alpha: 0.08),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: color.withValues(alpha: 0.22)),
+        boxShadow: [
+          BoxShadow(
+            color: color.withValues(alpha: 0.10),
+            blurRadius: 18,
+            offset: const Offset(0, 9),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _sessionHeaderPanel(slot: slot, color: color, compact: true),
+          if (targetRange != null) ...[
+            const SizedBox(height: 12),
+            _targetRangeCard(
+              label: 'Target range',
+              value: targetRange,
+              color: color,
+            ),
+          ],
+          const SizedBox(height: 12),
+          _sessionBreakdownCard(
+            sections: sections,
+            color: color,
+            objective: workout.objective,
+            cue: workout.executionCue,
+            fueling: workout.fueling,
+            fallback: workout.fallback,
+            compact: true,
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<CoachWorkoutSlot> _slotsForDay(CoachDayPlan day) {
+    if (day.slots.isNotEmpty) return day.slots;
+    return day.workouts
+        .map(
+          (workout) => CoachWorkoutSlot(
+            partOfDay: CoachDayPart.afternoon,
+            workout: workout,
+          ),
+        )
+        .toList();
+  }
+
+  Widget _buildCoachCallSessionCard(CoachWorkoutSlot slot) {
+    final workout = slot.workout;
+    final color = _trainingColor(workout.type);
+    final targetRange = _workoutTargetRange(workout);
+    final sections = _workoutStructureSections(workout);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            color.withValues(alpha: 0.16),
+            const Color(0xFFFFFFFF).withValues(alpha: 0.90),
+            const Color(0xFFE9FBFF).withValues(alpha: 0.68),
+          ],
+          stops: const [0, 0.56, 1],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: color.withValues(alpha: 0.24)),
+        boxShadow: [
+          BoxShadow(
+            color: color.withValues(alpha: 0.14),
+            blurRadius: 22,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _sessionHeaderPanel(slot: slot, color: color, compact: false),
+          if (targetRange != null) ...[
+            const SizedBox(height: 12),
+            _targetRangeCard(
+              label: 'Target range',
+              value: targetRange,
+              color: color,
+            ),
+          ],
+          const SizedBox(height: 12),
+          _sessionBreakdownCard(
+            sections: sections,
+            color: color,
+            objective: workout.objective,
+            cue: workout.executionCue,
+            fueling: workout.fueling,
+            fallback: workout.fallback,
+            compact: false,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNextDayPreviewRow(CoachDayPlan day) {
+    final slots = _slotsForDay(day);
+    final summary = slots.isEmpty
+        ? 'Recovery or no training window.'
+        : slots
+              .map(
+                (slot) => '${slot.partOfDay.shortLabel} ${slot.workout.title}',
+              )
+              .join(' • ');
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF3EBDE),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFE3D5C1)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: _strainColor(day.strain).withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              DateFormat('EEE').format(day.date),
+              style: TextStyle(
+                color: _strainColor(day.strain),
+                fontWeight: FontWeight.w800,
+                fontSize: 11,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  day.title,
+                  style: const TextStyle(
+                    color: Color(0xFF06364D),
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  summary,
+                  style: const TextStyle(
+                    color: Color(0xFF315866),
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _coachSignalChip({
+    required IconData icon,
+    required String label,
+    required String value,
+    required Color accent,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            Colors.white.withValues(alpha: 0.92),
+            accent.withValues(alpha: 0.10),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: accent.withValues(alpha: 0.18)),
+        boxShadow: [
+          BoxShadow(
+            color: accent.withValues(alpha: 0.12),
+            blurRadius: 16,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: accent),
+          const SizedBox(width: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(
+                  color: Color(0xFF6B6558),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                value,
+                style: const TextStyle(
+                  color: Color(0xFF06364D),
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _weekOutlookPath(CoachDayPlan day) {
+    final workouts = day.slots.isEmpty
+        ? day.workouts
+        : day.slots.map((slot) => slot.workout).toList();
+    if (workouts.isEmpty) {
+      return 'Let the day stay light so the body can absorb the block.';
+    }
+    if (workouts.any((workout) => workout.isKeySession)) {
+      return 'This is one of the important days of the week, so arrive calm and keep the execution clean.';
+    }
+    if (day.strain == CoachStrain.low || day.strain == CoachStrain.off) {
+      return 'Use this day to rebuild freshness and keep the next hard day feeling available.';
+    }
+    return 'Keep the day controlled so it supports the week instead of quietly draining it.';
+  }
+
+  static DateTime _mondayOf(DateTime date) => DateTime(
+    date.year,
+    date.month,
+    date.day,
+  ).subtract(Duration(days: date.weekday - 1));
+
+  Future<void> _selectLifeMode(PlanLifeMode mode) async {
+    HapticService.selection();
+    final nextState = PlanLifeModeState(mode: mode, startedAt: DateTime.now());
+    await AdaptivePlanCompanionService.instance.setLifeMode(nextState);
+    if (!mounted) return;
+    await _loadCoachWorkspace(silent: true);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          mode == PlanLifeMode.normal
+              ? 'Standardní tréninkový plán byl obnoven.'
+              : 'Režim "${mode.czechLabel}" byl aktivován.',
+        ),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  Widget _buildLifeModeAndPaceInsightsStrip() {
+    final insight = _paceInsight;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFE5E5EA), width: 0.8),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Text(
+                    'Režim plánu',
+                    style: TextStyle(
+                      color: Color(0xFF111111),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    _lifeModeState.mode.czechLabel,
+                    style: const TextStyle(
+                      color: Color(0xFFFF5E3A),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: PlanLifeMode.values.map((mode) {
+                    final selected = _lifeModeState.mode == mode;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(mode.czechLabel),
+                        selected: selected,
+                        showCheckmark: false,
+                        selectedColor: const Color(0xFF111111),
+                        backgroundColor: const Color(0xFFF2F2F7),
+                        labelStyle: TextStyle(
+                          color: selected
+                              ? Colors.white
+                              : const Color(0xFF6C6C70),
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        side: BorderSide(
+                          color: selected
+                              ? const Color(0xFF111111)
+                              : const Color(0xFFE5E5EA),
+                          width: 0.6,
+                        ),
+                        onSelected: (_) => _selectLifeMode(mode),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+              if (_lifeModeState.mode != PlanLifeMode.normal) ...[
+                const SizedBox(height: 8),
+                Text(
+                  _lifeModeState.mode.czechDescription,
+                  style: const TextStyle(
+                    color: Color(0xFF6C6C70),
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (insight != null && insight.shouldAdjust) ...[
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE5E5EA), width: 0.8),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.speed_rounded,
+                  color: Color(0xFFFF5E3A),
+                  size: 18,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        insight.headlineCzech,
+                        style: const TextStyle(
+                          color: Color(0xFF111111),
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        insight.reasonCzech,
+                        style: const TextStyle(
+                          color: Color(0xFF6C6C70),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  String _czechWorkoutTitle(String raw) {
+    final trimmed = raw.trim();
+    switch (trimmed.toLowerCase()) {
+      case 'cadence support spin':
+        return 'Kadence na kole';
+      case 'easy run':
+        return 'Lehký běh';
+      case 'recovery run':
+        return 'Regenerační běh';
+      case 'tempo run':
+        return 'Tempový běh';
+      case 'long run':
+        return 'Dlouhý běh';
+      case 'intervals':
+      case 'interval run':
+        return 'Intervalový trénink';
+      case 'strength':
+      case 'strength session':
+        return 'Silový trénink';
+      case 'easy ride':
+      case 'endurance ride':
+        return 'Vytrvalostní jízda';
+      default:
+        return trimmed.tr();
+    }
+  }
+
+  String _czechIntensityLabel(String raw) {
+    final trimmed = raw.trim();
+    switch (trimmed.toLowerCase()) {
+      case 'z1-z2 / easy endurance':
+        return 'Z1–Z2 · Lehká vytrvalost';
+      case 'easy endurance':
+        return 'Lehká vytrvalost';
+      case 'moderate aerobic':
+        return 'Střední aerobní';
+      case 'threshold':
+      case 'tempo':
+        return 'Prahové tempo';
+      case 'vo2 max':
+      case 'high intensity':
+        return 'Vysoká intenzita';
+      case 'recovery':
+        return 'Regenerace';
+      default:
+        return trimmed.tr();
+    }
+  }
+
+  String _czechPhaseLabel(CoachPhase phase) {
+    switch (phase) {
+      case CoachPhase.reset:
+        return 'Obnovná fáze';
+      case CoachPhase.base:
+        return 'Základní fáze';
+      case CoachPhase.build:
+        return 'Rozvojová fáze';
+      case CoachPhase.peak:
+        return 'Vrcholná fáze';
+      case CoachPhase.taper:
+        return 'Ladění formy';
+      case CoachPhase.race:
+        return 'Závodní fáze';
+      case CoachPhase.transition:
+        return 'Přechodná fáze';
+    }
+  }
+
+  String _czechDisciplineLabel(CoachDiscipline discipline) {
+    switch (discipline) {
+      case CoachDiscipline.running:
+        return 'Běh';
+      case CoachDiscipline.cycling:
+        return 'Cyklistika';
+      case CoachDiscipline.hybrid:
+        return 'Běh + kolo';
+    }
+  }
+
+  String _czechGoalLabel(CoachGoal goal) {
+    switch (goal) {
+      case CoachGoal.consistency:
+        return 'Konzistence';
+      case CoachGoal.specialist400m:
+        return '400 m';
+      case CoachGoal.specialist800m:
+        return '800 m';
+      case CoachGoal.specialist1500m:
+        return '1500 m';
+      case CoachGoal.specialist3000m:
+        return '3000 m';
+      case CoachGoal.first5k:
+        return 'Prvních 5 km';
+      case CoachGoal.faster5k:
+        return 'Rychlejších 5 km';
+      case CoachGoal.faster10k:
+        return 'Rychlejších 10 km';
+      case CoachGoal.halfMarathon:
+        return 'Půlmaraton';
+      case CoachGoal.marathon:
+        return 'Maraton';
+      case CoachGoal.ultra:
+        return 'Ultra vzdálenost';
+      case CoachGoal.bikeBase:
+        return 'Cyklistický základ';
+      case CoachGoal.granFondo:
+        return 'Gran Fondo';
+      case CoachGoal.climbingBlock:
+        return 'Vrchařský blok';
+      case CoachGoal.duathlon:
+        return 'Duatlon';
+      case CoachGoal.returnToSport:
+        return 'Návrat ke sportu';
+    }
+  }
+
+  String _czechModelLabel(CoachIntensityModel model) {
+    switch (model) {
+      case CoachIntensityModel.conservative:
+        return 'Konzervativní';
+      case CoachIntensityModel.polarized:
+        return 'Polarizovaný';
+      case CoachIntensityModel.pyramidal:
+        return 'Pyramidový';
+      case CoachIntensityModel.thresholdFocused:
+        return 'Prahový';
+    }
+  }
+}

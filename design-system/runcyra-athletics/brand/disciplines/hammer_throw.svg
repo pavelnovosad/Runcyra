@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="glow_hammer_throw" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#D97706" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="grad_hammer_throw" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#D97706" />
+    </linearGradient>
+  </defs>
+
+  <!-- Obsidian Tile Surface -->
+  <rect width="60" height="60" x="2" y="2" rx="14" fill="#070B19" stroke="rgba(255, 255, 255, 0.08)" stroke-width="1" />
+  <!-- Category Ambient Glow -->
+  <circle cx="32" cy="32" r="24" fill="url(#glow_hammer_throw)" />
+
+  <!-- Center Artwork -->
+  <g stroke-linecap="round" stroke-linejoin="round">
+    
+    <!-- Centrifugal Orbital Rotation Ring -->
+    <circle cx="28" cy="34" r="16" fill="none" stroke="rgba(245,158,11,0.25)" stroke-width="1.5" stroke-dasharray="5 4" />
+    <!-- Triangular Handle Grip -->
+    <polygon points="18,44 22,46 19,48" fill="#F8FAFC" stroke="#64748B" stroke-width="1.5" />
+    <!-- High-Tensile Steel Wire Cable -->
+    <line x1="20" y1="46" x2="42" y2="22" stroke="url(#grad_hammer_throw)" stroke-width="2" />
+    <!-- Solid Hammer Ball -->
+    <circle cx="43" cy="21" r="5.5" fill="url(#grad_hammer_throw)" stroke="#FDE047" stroke-width="1.5" />
+    <circle cx="41" cy="19" r="1.5" fill="#FFFFFF" opacity="0.8" />
+    <!-- Centrifugal Velocity Vector -->
+    <path d="M 46 16 L 52 14 L 49 20" fill="none" stroke="#FBBF24" stroke-width="1.8" />
+
+  </g>
+
+  <!-- Telemetry Badge / Accent Dot -->
+  <circle cx="52" cy="12" r="2.5" fill="#F59E0B" />
+</svg>

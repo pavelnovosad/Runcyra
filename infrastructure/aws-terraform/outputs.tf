@@ -1,0 +1,41 @@
+output "vpc_id" {
+  value       = aws_vpc.main.id
+  description = "The ID of the generated production VPC"
+}
+
+output "ecs_cluster_name" {
+  value       = aws_ecs_cluster.main.name
+  description = "The name of the production ECS cluster"
+}
+
+output "dynamodb_table_name" {
+  value       = aws_dynamodb_table.athlete_profiles.name
+  description = "The name of the DynamoDB user profile table"
+}
+
+output "aws_sync_endpoint" {
+  value       = aws_apigatewayv2_api.http_api.api_endpoint
+  description = "The serverless REST API base URL for syncing user progress and leaderboards"
+}
+
+
+output "redis_primary_endpoint" {
+  value       = aws_elasticache_cluster.redis.cache_nodes[0].address
+  description = "The connection endpoint for the Redis leaderboards cluster"
+}
+
+output "cloudfront_cdn_domain" {
+  value       = aws_cloudfront_distribution.cdn.domain_name
+  description = "The global CloudFront CDN domain name for Unity asset bundles"
+}
+
+output "rds_endpoint" {
+  value       = aws_db_instance.postgres.endpoint
+  description = "The connection endpoint for the RDS PostgreSQL database"
+}
+
+output "rds_hostname" {
+  value       = aws_db_instance.postgres.address
+  description = "The database hostname/address for the RDS PostgreSQL database"
+}
+

@@ -1,0 +1,890 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+import '../../models/user_profile.dart';
+import '../../models/user_zones.dart';
+import '../../services/training/training_load_model.dart';
+import '../../services/training/training_service.dart';
+import '../../widgets/app_cinematic_background.dart';
+import '../../widgets/cyra/cyra.dart';
+import '../../services/haptic_service.dart';
+import '../../localization/app_strings.dart';
+
+class SupercompensationTaperScreen extends StatefulWidget {
+  const SupercompensationTaperScreen({super.key});
+
+  @override
+  State<SupercompensationTaperScreen> createState() =>
+      _SupercompensationTaperScreenState();
+}
+
+class _SupercompensationTaperScreenState
+    extends State<SupercompensationTaperScreen> {
+  final TrainingService _trainingService = TrainingService();
+
+  /// Whether the starting fitness/fatigue came from the athlete's own log.
+  ///
+  /// Without this the taper plan was projected from placeholder numbers, so
+  /// the "you are 100% ready" verdict described a fictional athlete.
+  TrainingLoadSnapshot? _loadSnapshot;
+  bool _isLoadingSnapshot = true;
+  bool _startValuesOverridden = false;
+
+  // Inputs
+  double _daysUntilRace = 10.0; // days until race (1 to 21)
+  double _currentCtl = 65.0; // current fitness (20 to 120)
+  double _currentAtl = 85.0; // current fatigue (20 to 150)
+  int _selectedStrategy = 0; // 0 = Exponential, 1 = Linear, 2 = Step
+
+  // Calculations
+  double _projectedTsb = 0.0;
+  double _projectedCtl = 0.0;
+  double _projectedAtl = 0.0;
+  String _tsbZone = 'Superkompenzace';
+  String _aiAdvice = '';
+  Color _tsbColor = _neonGold;
+
+  // Aesthetics
+  static const Color _neonCyan = Color(0xFF38BDF8); // CTL / Fitness
+  static const Color _neonPink = Color(0xFFFF2A85); // ATL / Fatigue
+  static const Color _neonGold = Color(
+    0xFFFFD700,
+  ); // TSB / Form / Supercompensation
+  static const Color _textWhite = Color(0xFFE2E8F0);
+  static const Color _textMuted = Color(0xFF94A3B8);
+
+  @override
+  void initState() {
+    super.initState();
+    _recalculateTaperMetrics();
+    _loadStartingState();
+  }
+
+  Future<void> _loadStartingState() async {
+    try {
+      final sessions = await _trainingService.getAllTrainingSessions();
+      UserZoneConfig zoneConfig;
+      try {
+        final profile = await UserProfileService().getProfile();
+        zoneConfig = profile.zoneConfig;
+      } catch (_) {
+        zoneConfig = UserZoneConfig.withDefaults();
+      }
+
+      final snapshot = TrainingLoadModel.build(
+        sessions: sessions,
+        zoneConfig: zoneConfig,
+      );
+
+      if (!mounted) return;
+      setState(() {
+        _loadSnapshot = snapshot;
+        _isLoadingSnapshot = false;
+        if (snapshot.hasAnyData && !_startValuesOverridden) {
+          _currentCtl = snapshot.ctl.clamp(20.0, 120.0);
+          _currentAtl = snapshot.atl.clamp(20.0, 150.0);
+        }
+      });
+      _recalculateTaperMetrics();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isLoadingSnapshot = false);
+    }
+  }
+
+  /// One line telling the athlete whether the projection starts from real data.
+  String _startingStateProvenance() {
+    if (_isLoadingSnapshot) return 'Načítám tvoji aktuální kondici a únavu…';
+
+    final snapshot = _loadSnapshot;
+    if (snapshot == null || !snapshot.hasAnyData) {
+      return 'Zatím nemám tvoje tréninky, takže výchozí CTL/ATL si musíš nastavit ručně — projekce je pak čistě modelová.';
+    }
+    if (_startValuesOverridden) {
+      return 'Výchozí hodnoty jsi upravil ručně. Tvoje skutečné: CTL ${snapshot.ctl.toStringAsFixed(1)}, ATL ${snapshot.atl.toStringAsFixed(1)}.';
+    }
+    if (!snapshot.isFitnessReliable) {
+      return 'Načteno z tvých ${snapshot.sessionCount} tréninků, ale historie je zatím krátká (${snapshot.historyDays} dní) — CTL je proto podhodnocené.';
+    }
+    return 'Načteno z tvého tréninkového deníku: CTL ${snapshot.ctl.toStringAsFixed(1)}, ATL ${snapshot.atl.toStringAsFixed(1)}.';
+  }
+
+  void _recalculateTaperMetrics() {
+    setState(() {
+      final days = _daysUntilRace.toInt();
+
+      // Banister decay coefficients (typical athletic constants: fitness decay tau1=15 days, fatigue decay tau2=7 days)
+      const double tau1 = 15.0; // Fitness decay constant
+      const double tau2 = 7.0; // Fatigue decay constant
+
+      double ctl = _currentCtl;
+      double atl = _currentAtl;
+
+      // Project CTL and ATL over the days based on chosen strategy
+      for (int i = 1; i <= days; i++) {
+        // Daily training load multiplier depending on strategy
+        double dailyLoadFactor = 1.0;
+        final double ratio = i / days;
+
+        if (_selectedStrategy == 0) {
+          // Exponential fast taper: drop load quickly early on, keeping intensity
+          dailyLoadFactor = 0.15 + 0.85 * math.pow(2.718, -3.0 * ratio);
+        } else if (_selectedStrategy == 1) {
+          // Linear taper: steady straight decrease
+          dailyLoadFactor = 1.0 - 0.70 * ratio;
+        } else {
+          // Step taper: sudden drop to 40% volume and hold
+          dailyLoadFactor = 0.40;
+        }
+
+        // Project next day load (relative to base CTL)
+        final double projectedDayLoad = _currentCtl * dailyLoadFactor;
+
+        // Banister recursive formula
+        ctl =
+            ctl * math.pow(2.718, -1.0 / tau1) +
+            projectedDayLoad * (1.0 - math.pow(2.718, -1.0 / tau1));
+        atl =
+            atl * math.pow(2.718, -1.0 / tau2) +
+            projectedDayLoad * (1.0 - math.pow(2.718, -1.0 / tau2));
+      }
+
+      _projectedCtl = ctl;
+      _projectedAtl = atl;
+      _projectedTsb = ctl - atl;
+
+      // Classify TSB (Training Stress Balance)
+      if (_projectedTsb < 0.0) {
+        _tsbZone = 'Zóna přetížení / Únavy';
+        _tsbColor = _neonPink;
+        _aiAdvice =
+            'Pozor! Váš odpočinek (tapering) je příliš krátký nebo intenzivní. V den závodu budete startovat s nahromaděnou svalovou únavou, což omezí plnou neuromuskulární rekrutaci. Doporučujeme snížit celkový objem tréninku o dalších 20 %.';
+      } else if (_projectedTsb < 15.0) {
+        _tsbZone = 'Zóna přechodné regenerace';
+        _tsbColor = _neonCyan;
+        _aiAdvice =
+            'Vaše únava sice klesá, ale forma ještě nedosáhla optimálního vrcholu. Jste na dobré cestě, ale pro maximální výkon zvažte o něco delší spánek a snížení delších běhů na maximum 30 minut.';
+      } else if (_projectedTsb <= 25.0) {
+        _tsbZone = 'ZÓNA SUPERKOMPENZACE';
+        _tsbColor = _neonGold;
+        _aiAdvice =
+            'Geniální! Našli jste naprosto dokonalou rovnováhu. Vaše únava klesla téměř na minimum při maximálním zachování kondice. Svalové buňky jsou plně nasyceny glykogenem a připraveny k výbušnému odrazu. Jste 100% připraveni podat životní výkon!';
+      } else if (_projectedTsb <= 30.0) {
+        _tsbZone = 'Zóna zvýšené čerstvosti';
+        _tsbColor = _neonCyan;
+        _aiAdvice =
+            'Jste extrémně odpočatí, ale vaše svalová tonizace a napětí (muscle tone) začínají lehce ochabovat. Doporučujeme zařadit 2–3 krátké rovinky (strides) v závodním tempu k probuzení rychlých svalových vláken.';
+      } else {
+        _tsbZone = 'Zóna ztráty kondice (Detraining)';
+        _tsbColor = _neonPink;
+        _aiAdvice =
+            'Příliš dlouhý nebo absolutní odpočinek. Vaše kondice (CTL) klesla natolik, že ztrácíte aerobní enzymy a kardiovaskulární efektivitu. V den závodu se sice budete cítit čerství, ale brzy vám dojde dech. Rychle zařaďte lehký tempový běh!';
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AppSectionScaffold(
+      variant: AppBackgroundVariant.energy,
+      title: Text(
+        'AI Supercompensation'.tr(),
+        style: const TextStyle(
+          color: _textWhite,
+          fontWeight: FontWeight.w900,
+          fontSize: 20,
+          letterSpacing: 0.5,
+        ),
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Header description
+              Text(
+                'BANISTER TAPER & SUPERCOMPENSATION MODEL'.tr(),
+                style: TextStyle(
+                  color: _neonGold,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.5,
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Matematický propočet vyladění běžecké formy. Banisterův model modeluje vztah mezi kondicí (CTL), únavou (ATL) a výslednou formou (TSB) pro nalezení ideálního dne superkompenzace.',
+                style: TextStyle(color: _textMuted, fontSize: 12, height: 1.45),
+              ),
+              const SizedBox(height: 16),
+
+              // 1. Banister Curves Graphic Card
+              CyraCard(
+                elevation: CyraElevation.e2,
+                glow: _tsbColor.withValues(alpha: 0.12),
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _tsbZone.toUpperCase(),
+                                style: TextStyle(
+                                  color: _tsbColor,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 0.8,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Projektovaná forma v den závodu: TSB ${_projectedTsb.toStringAsFixed(1)}',
+                                style: const TextStyle(
+                                  color: _textWhite,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  fontFeatures: [
+                                    ui.FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        CyraBadge(
+                          label: _selectedStrategy == 0
+                              ? 'EXPONENTIAL TAPER'.tr()
+                              : (_selectedStrategy == 1
+                                    ? 'LINEAR TAPER'.tr()
+                                    : 'STEP TAPER'.tr()),
+                          accent: _tsbColor,
+                          variant: CyraBadgeVariant.subtle,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+
+                    // Banister Curves Painter
+                    SizedBox(
+                      height: 160,
+                      width: double.infinity,
+                      child: CustomPaint(
+                        painter: _BanisterCurvesPainter(
+                          daysUntilRace: _daysUntilRace,
+                          currentCtl: _currentCtl,
+                          currentAtl: _currentAtl,
+                          strategy: _selectedStrategy,
+                          colorCyan: _neonCyan,
+                          colorPink: _neonPink,
+                          colorGold: _neonGold,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+
+                    // Horizontal Color Legend
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(
+                            color: _neonCyan,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Kondice (CTL)'.tr(),
+                          style: TextStyle(color: _textMuted, fontSize: 9),
+                        ),
+                        const SizedBox(width: 12),
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(
+                            color: _neonPink,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Text(
+                          'Únava (ATL)',
+                          style: TextStyle(color: _textMuted, fontSize: 9),
+                        ),
+                        const SizedBox(width: 12),
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(
+                            color: _neonGold,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Forma (TSB)'.tr(),
+                          style: TextStyle(color: _textMuted, fontSize: 9),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // 2. Tapering Strategy Selector
+              CyraCard(
+                elevation: CyraElevation.e1,
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'STRATEGIE TAPERINGU (VYLAĎOVÁNÍ):',
+                      style: TextStyle(
+                        color: _textWhite,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildStrategyButton(
+                            0,
+                            'EXPONENTIAL\n(Scientific)',
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: _buildStrategyButton(1, 'LINEAR\n(Classic)'),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: _buildStrategyButton(2, 'STEP\n(Drop)'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // 3. Input Sliders
+              CyraCard(
+                elevation: CyraElevation.e1,
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'DAYS UNTIL RACE'.tr(),
+                          style: const TextStyle(
+                            color: _textWhite,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Text(
+                          '${_daysUntilRace.toInt()} dnů',
+                          style: const TextStyle(
+                            color: _neonGold,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w900,
+                            fontFeatures: [ui.FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                    Slider.adaptive(
+                      activeColor: _neonGold,
+                      inactiveColor: Colors.white.withValues(alpha: 0.05),
+                      min: 1.0,
+                      max: 21.0,
+                      divisions: 20,
+                      value: _daysUntilRace,
+                      onChanged: (val) {
+                        setState(() {
+                          _daysUntilRace = val;
+                          _recalculateTaperMetrics();
+                        });
+                      },
+                    ),
+                    const Divider(color: Colors.white10),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'CURRENT FITNESS (CTL)'.tr(),
+                          style: const TextStyle(
+                            color: _textWhite,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Text(
+                          '${_currentCtl.toInt()} TSS/d',
+                          style: const TextStyle(
+                            color: _neonCyan,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w900,
+                            fontFeatures: [ui.FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                    Slider.adaptive(
+                      activeColor: _neonCyan,
+                      inactiveColor: Colors.white.withValues(alpha: 0.05),
+                      min: 20.0,
+                      max: 120.0,
+                      divisions: 100,
+                      value: _currentCtl,
+                      onChanged: (val) {
+                        setState(() {
+                          _currentCtl = val;
+                          _startValuesOverridden = true;
+                          _recalculateTaperMetrics();
+                        });
+                      },
+                    ),
+                    const Divider(color: Colors.white10),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'CURRENT FATIGUE (ATL)'.tr(),
+                          style: const TextStyle(
+                            color: _textWhite,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Text(
+                          '${_currentAtl.toInt()} TSS/d',
+                          style: const TextStyle(
+                            color: _neonPink,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w900,
+                            fontFeatures: [ui.FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                    Slider.adaptive(
+                      activeColor: _neonPink,
+                      inactiveColor: Colors.white.withValues(alpha: 0.05),
+                      min: 20.0,
+                      max: 150.0,
+                      divisions: 130,
+                      value: _currentAtl,
+                      onChanged: (val) {
+                        setState(() {
+                          _currentAtl = val;
+                          _startValuesOverridden = true;
+                          _recalculateTaperMetrics();
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _startingStateProvenance(),
+                      style: const TextStyle(
+                        color: _textMuted,
+                        fontSize: 10,
+                        height: 1.4,
+                      ),
+                    ),
+                    if (_startValuesOverridden &&
+                        (_loadSnapshot?.hasAnyData ?? false))
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton(
+                          onPressed: () {
+                            HapticService.selection();
+                            final snapshot = _loadSnapshot;
+                            if (snapshot == null) return;
+                            setState(() {
+                              _startValuesOverridden = false;
+                              _currentCtl = snapshot.ctl.clamp(20.0, 120.0);
+                              _currentAtl = snapshot.atl.clamp(20.0, 150.0);
+                              _recalculateTaperMetrics();
+                            });
+                          },
+                          child: Text(
+                            'Reset to my actual data'.tr(),
+                            style: const TextStyle(
+                              color: _neonCyan,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // 4. Biomarker metrics panel
+              Text(
+                'PROJECTED FITNESS BIOMETRICS'.tr(),
+                style: const TextStyle(
+                  color: _neonGold,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.5,
+                ),
+              ),
+              const SizedBox(height: 8),
+              CyraCard(
+                elevation: CyraElevation.e2,
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  children: [
+                    _buildMetricRow(
+                      title: 'Projektovaná forma (TSB)',
+                      value: '${_projectedTsb.toStringAsFixed(1)} TSB',
+                      color: _tsbColor,
+                      subtitle: 'Vaše čistá svalová čerstvost',
+                    ),
+                    const Divider(color: Colors.white10),
+                    _buildMetricRow(
+                      title: 'Projektovaná kondice (CTL)',
+                      value: '${_projectedCtl.toStringAsFixed(1)} ctl',
+                      color: _neonCyan,
+                      subtitle: 'Zbývající aerobní kapacita',
+                    ),
+                    const Divider(color: Colors.white10),
+                    _buildMetricRow(
+                      title: 'Projektovaná únava (ATL)',
+                      value: '${_projectedAtl.toStringAsFixed(1)} atl',
+                      color: _neonPink,
+                      subtitle: 'Odbouraný metabolický stres',
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // 5. Detailed AI Strategy
+              Text(
+                'AI TAPERING RECOMMENDATIONS'.tr(),
+                style: const TextStyle(
+                  color: _neonGold,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.5,
+                ),
+              ),
+              const SizedBox(height: 8),
+              CyraCard(
+                elevation: CyraElevation.e2,
+                glow: _neonGold.withValues(alpha: 0.1),
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.auto_awesome_rounded,
+                          color: _neonGold,
+                          size: 20,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'ANALYSIS AND RECOMMENDED PROTOCOL'.tr(),
+                          style: const TextStyle(
+                            color: _neonGold,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      _aiAdvice,
+                      style: const TextStyle(
+                        color: _textWhite,
+                        fontSize: 11,
+                        height: 1.45,
+                      ),
+                    ),
+                    const Divider(color: Colors.white10, height: 24),
+                    Text(
+                      'METODIKA PRO TAPER:'.tr(),
+                      style: TextStyle(
+                        color: _neonCyan,
+                        fontSize: 9,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Zkracujte objem (běžecké kilometry) o 40–60 %, ale zachovejte intenzitu (rychlost)! Vědecké studie ukazují, že běh v závodním tempu při nízkém objemu udržuje svalový tonus bez kumulace únavy.',
+                      style: TextStyle(
+                        color: _textMuted,
+                        fontSize: 11,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStrategyButton(int index, String label) {
+    final isSelected = _selectedStrategy == index;
+    return GestureDetector(
+      onTap: () {
+        HapticService.selection();
+        setState(() {
+          _selectedStrategy = index;
+          _recalculateTaperMetrics();
+        });
+      },
+      child: Container(
+        height: 50,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: isSelected
+              ? _neonGold.withValues(alpha: 0.15)
+              : Colors.white.withValues(alpha: 0.03),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isSelected
+                ? _neonGold.withValues(alpha: 0.4)
+                : Colors.white10,
+          ),
+        ),
+        child: Text(
+          label.tr(),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: isSelected ? _neonGold : _textMuted,
+            fontSize: 9,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMetricRow({
+    required String title,
+    required String value,
+    required Color color,
+    required String subtitle,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6.0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title.tr(),
+                  style: const TextStyle(
+                    color: _textWhite,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle.tr(),
+                  style: const TextStyle(color: _textMuted, fontSize: 8),
+                ),
+              ],
+            ),
+          ),
+          Text(
+            value.tr(),
+            style: TextStyle(
+              color: color,
+              fontSize: 13,
+              fontWeight: FontWeight.w900,
+              fontFeatures: const [ui.FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BanisterCurvesPainter extends CustomPainter {
+  final double daysUntilRace;
+  final double currentCtl;
+  final double currentAtl;
+  final int strategy;
+  final Color colorCyan; // CTL
+  final Color colorPink; // ATL
+  final Color colorGold; // TSB
+
+  _BanisterCurvesPainter({
+    required this.daysUntilRace,
+    required this.currentCtl,
+    required this.currentAtl,
+    required this.strategy,
+    required this.colorCyan,
+    required this.colorPink,
+    required this.colorGold,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final width = size.width;
+    final height = size.height;
+
+    // Axis lines
+    final axisPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.05)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+
+    canvas.drawLine(
+      Offset(0, height * 0.6),
+      Offset(width, height * 0.6),
+      axisPaint,
+    );
+
+    final int days = daysUntilRace.toInt();
+    const double tau1 = 15.0;
+    const double tau2 = 7.0;
+
+    // Calculate curve points over 21 projected days
+    final ctlPoints = <Offset>[];
+    final atlPoints = <Offset>[];
+    final tsbPoints = <Offset>[];
+
+    double ctl = currentCtl;
+    double atl = currentAtl;
+
+    for (int i = 0; i <= 21; i++) {
+      final double x = (i / 21) * width;
+
+      if (i > 0) {
+        // Project daily load factor
+        double dailyLoadFactor = 1.0;
+        final double ratio = i / 21;
+
+        if (strategy == 0) {
+          dailyLoadFactor = 0.15 + 0.85 * math.pow(2.718, -3.0 * ratio);
+        } else if (strategy == 1) {
+          dailyLoadFactor = 1.0 - 0.70 * ratio;
+        } else {
+          dailyLoadFactor = 0.40;
+        }
+
+        final double projectedDayLoad = currentCtl * dailyLoadFactor;
+
+        ctl =
+            ctl * math.pow(2.718, -1.0 / tau1) +
+            projectedDayLoad * (1.0 - math.pow(2.718, -1.0 / tau1));
+        atl =
+            atl * math.pow(2.718, -1.0 / tau2) +
+            projectedDayLoad * (1.0 - math.pow(2.718, -1.0 / tau2));
+      }
+
+      final double tsb = ctl - atl;
+
+      // Map CTL to height (range 0 to 120)
+      final double ctlY = height * (1.0 - (ctl / 150.0).clamp(0.0, 1.0) * 0.8);
+      // Map ATL to height (range 0 to 150)
+      final double atlY = height * (1.0 - (atl / 180.0).clamp(0.0, 1.0) * 0.8);
+      // Map TSB to height (range -60 to 60, zero line is at 60% height)
+      final double tsbY =
+          height * 0.6 - (tsb / 60.0).clamp(-1.0, 1.0) * height * 0.45;
+
+      ctlPoints.add(Offset(x, ctlY));
+      atlPoints.add(Offset(x, atlY));
+      tsbPoints.add(Offset(x, tsbY));
+    }
+
+    // Draw lines
+    final Paint linePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0;
+
+    // 1. Fitness / CTL (Cyan)
+    final ctlPath = Path()..moveTo(ctlPoints.first.dx, ctlPoints.first.dy);
+    for (var pt in ctlPoints) {
+      ctlPath.lineTo(pt.dx, pt.dy);
+    }
+    linePaint.color = colorCyan.withValues(alpha: 0.7);
+    canvas.drawPath(ctlPath, linePaint);
+
+    // 2. Fatigue / ATL (Pink)
+    final atlPath = Path()..moveTo(atlPoints.first.dx, atlPoints.first.dy);
+    for (var pt in atlPoints) {
+      atlPath.lineTo(pt.dx, pt.dy);
+    }
+    linePaint.color = colorPink.withValues(alpha: 0.7);
+    canvas.drawPath(atlPath, linePaint);
+
+    // 3. Form / TSB (Gold)
+    final tsbPath = Path()..moveTo(tsbPoints.first.dx, tsbPoints.first.dy);
+    for (var pt in tsbPoints) {
+      tsbPath.lineTo(pt.dx, pt.dy);
+    }
+    linePaint.color = colorGold;
+    linePaint.strokeWidth = 2.5;
+    canvas.drawPath(tsbPath, linePaint);
+
+    // Highlight projected day indicator
+    final double indicatorX = (daysUntilRace / 21) * width;
+
+    final Paint indicatorPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.2)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+    canvas.drawLine(
+      Offset(indicatorX, 0),
+      Offset(indicatorX, height),
+      indicatorPaint,
+    );
+
+    // Golden dot in intersection of Form (TSB)
+    final int idx = days.clamp(0, 21);
+    final targetOffset = tsbPoints[idx];
+
+    final dotOuterPaint = Paint()
+      ..color = colorGold.withValues(alpha: 0.4)
+      ..style = PaintingStyle.fill;
+    canvas.drawCircle(targetOffset, 8.0, dotOuterPaint);
+
+    final dotInnerPaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.fill;
+    canvas.drawCircle(targetOffset, 3.0, dotInnerPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _BanisterCurvesPainter oldDelegate) => true;
+}

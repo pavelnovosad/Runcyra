@@ -1,0 +1,216 @@
+# Uncomment this line to define a global platform for your project
+platform :ios, '15.5'
+
+# CocoaPods analytics sends network stats synchronously affecting flutter build latency.
+ENV['COCOAPODS_DISABLE_STATS'] = 'true'
+
+# Rename FileUtils in file_picker to avoid ObjC class conflict with OSAnalytics.framework
+pre_install do |installer|
+  file_picker_dir = File.join(
+    __dir__, '.symlinks', 'plugins', 'file_picker', 'ios', 'file_picker', 'Sources', 'file_picker'
+  )
+  next unless Dir.exist?(file_picker_dir)
+  files = Dir[File.join(file_picker_dir, '**', '*.{h,m}')]
+  files.each do |f|
+    content = File.read(f, encoding: 'UTF-8')
+    original_content = content.dup
+    
+    # Temporarily hide filename references
+    content = content.gsub('#import "FileUtils.h"', '#import "TEMP_FileUtils.h"')
+    content = content.gsub('#import <file_picker/FileUtils.h>', '#import <file_picker/TEMP_FileUtils.h>')
+    content = content.gsub('//  FileUtils.h', '//  TEMP_FileUtils.h')
+    content = content.gsub('//  FileUtils.m', '//  TEMP_FileUtils.m')
+    
+    # Rename class and type usages
+    content = content.gsub(/\bFileUtils\b/, 'FPFileUtils')
+    
+    # Restore filename references
+    content = content.gsub('TEMP_FileUtils.h', 'FileUtils.h')
+    content = content.gsub('TEMP_FileUtils.m', 'FileUtils.m')
+    
+    File.write(f, content, encoding: 'UTF-8') if content != original_content
+  end
+end
+
+project 'Runner', {
+  'Debug' => :debug,
+  'Profile' => :release,
+  'Release' => :release,
+}
+
+def flutter_root
+  generated_xcode_build_settings_path = File.expand_path(File.join('..', 'Flutter', 'Generated.xcconfig'), __FILE__)
+  unless File.exist?(generated_xcode_build_settings_path)
+    raise "#{generated_xcode_build_settings_path} must exist. If you're running pod install manually, make sure flutter pub get is executed first"
+  end
+
+  File.foreach(generated_xcode_build_settings_path) do |line|
+    matches = line.match(/FLUTTER_ROOT\=(.*)/)
+    return matches[1].strip if matches
+  end
+  raise "FLUTTER_ROOT not found in #{generated_xcode_build_settings_path}. Try deleting Generated.xcconfig, then run flutter pub get"
+end
+
+require File.expand_path(File.join('packages', 'flutter_tools', 'bin', 'podhelper'), flutter_root)
+
+flutter_ios_podfile_setup
+
+target 'Runner' do
+  use_frameworks!
+  inhibit_all_warnings!
+
+  flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
+  target 'RunnerTests' do
+    inherit! :search_paths
+  end
+end
+
+post_install do |installer|
+  # Disable Xcode 16's explicit module builds for Runner to prevent race condition
+  # where Runner's Swift compilation starts before pod frameworks (flutter_unity_widget_2) exist.
+  runner_project = installer.aggregate_targets.first&.user_project
+  if runner_project
+    runner_project.targets.each do |target|
+      target.build_configurations.each do |config|
+        config.build_settings['SWIFT_ENABLE_EXPLICIT_MODULES'] = 'NO'
+        other_ldflags = config.build_settings['OTHER_LDFLAGS'] || ['$(inherited)']
+        other_ldflags = [other_ldflags] if other_ldflags.is_a?(String)
+        config.build_settings['OTHER_LDFLAGS'] = (other_ldflags + ['-Xlinker', '-w']).uniq
+      end
+    end
+    runner_project.save
+  end
+
+  installer.pods_project.targets.each do |target|
+    flutter_additional_ios_build_settings(target)
+    target.build_configurations.each do |config|
+      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.5'
+      config.build_settings['FLUTTER_ROOT'] = flutter_root
+      config.build_settings['LM_FILTER_WARNINGS'] = 'YES'
+      config.build_settings['DISABLE_MANUAL_TARGET_ORDER_BUILD_WARNING'] = 'YES'
+      config.build_settings['GCC_WARN_INHIBIT_ALL_WARNINGS'] = 'YES'
+      other_ldflags = config.build_settings['OTHER_LDFLAGS'] || ['$(inherited)']
+      other_ldflags = [other_ldflags] if other_ldflags.is_a?(String)
+      config.build_settings['OTHER_LDFLAGS'] = (other_ldflags + ['-weak_framework', 'AppIntents', '-Xlinker', '-w']).uniq
+      other_cflags = config.build_settings['OTHER_CFLAGS'] || ['$(inherited)']
+      other_cflags = [other_cflags] if other_cflags.is_a?(String)
+      config.build_settings['OTHER_CFLAGS'] = (other_cflags + ['-Wno-incomplete-umbrella', '-Wno-deprecated-declarations', '-Wno-deprecated-implementations', '-Wno-duplicate-decl-specifier']).uniq
+      other_swift_flags = config.build_settings['OTHER_SWIFT_FLAGS'] || ['$(inherited)']
+      other_swift_flags = [other_swift_flags] if other_swift_flags.is_a?(String)
+      config.build_settings['OTHER_SWIFT_FLAGS'] = (other_swift_flags + ['-Xcc', '-Wno-incomplete-umbrella', '-suppress-warnings']).uniq
+    end
+  end
+
+  # Fix PurchasesHybridCommon ambiguous SubscriptionPeriod on Xcode 16+
+  phc_file = File.join(
+    installer.sandbox.root.to_s,
+    'PurchasesHybridCommon', 'ios', 'PurchasesHybridCommon', 'PurchasesHybridCommon',
+    'StoreProduct+HybridAdditions.swift'
+  )
+  if File.exist?(phc_file)
+    File.chmod(0o644, phc_file)
+    content = File.read(phc_file)
+    content.gsub!('subscriptionPeriod: SubscriptionPeriod)', 'subscriptionPeriod: RevenueCat.SubscriptionPeriod)')
+    content.gsub!('subscriptionPeriodUnit: SubscriptionPeriod.Unit)', 'subscriptionPeriodUnit: RevenueCat.SubscriptionPeriod.Unit)')
+    File.write(phc_file, content)
+  end
+
+  google_mobile_ads_xib = File.join(
+    __dir__,
+    '.symlinks',
+    'plugins',
+    'google_mobile_ads',
+    'ios',
+    'google_mobile_ads',
+    'Sources',
+    'google_mobile_ads',
+    'Resources',
+    'GADTFullScreenTemplateView.xib'
+  )
+  if File.exist?(google_mobile_ads_xib)
+    xib_contents = File.read(google_mobile_ads_xib)
+    xib_contents.gsub!(
+      %Q(<label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Body that is really really long and can take up to two lines or sometimes even more." textAlignment="natural" lineBreakMode="tailTruncation" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontForContentSizeCategory="YES" adjustsFontSizeToFit="NO" id="Zvt-Hz-Es8">\n                    <rect key="frame" x="20" y="44" width="304" height="33.666666666666657"/>\n                    <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>\n                    <fontDescription key="fontDescription" type="system" pointSize="14"/>),
+      %Q(<label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Body that is really really long and can take up to two lines or sometimes even more." textAlignment="natural" lineBreakMode="tailTruncation" numberOfLines="0" baselineAdjustment="alignBaselines" adjustsFontForContentSizeCategory="YES" adjustsFontSizeToFit="NO" id="Zvt-Hz-Es8">\n                    <rect key="frame" x="20" y="44" width="304" height="33.666666666666657"/>\n                    <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMaxY="YES"/>\n                    <fontDescription key="fontDescription" style="UICTFontTextStyleBody"/>)
+    )
+    xib_contents.gsub!(
+      %Q(<label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Ad" textAlignment="center" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontForContentSizeCategory="YES" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="3p6-ul-eji">\n                    <rect key="frame" x="377" y="776" width="28" height="21"/>\n                    <constraints>\n                        <constraint firstAttribute="width" constant="28" id="6tj-d1-qhF"/>\n                        <constraint firstAttribute="height" constant="21" id="krY-mN-sW9"/>\n                    </constraints>\n                    <fontDescription key="fontDescription" type="system" pointSize="17"/>),
+      %Q(<label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="Ad" textAlignment="center" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontForContentSizeCategory="YES" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="3p6-ul-eji">\n                    <rect key="frame" x="377" y="776" width="28" height="21"/>\n                    <constraints>\n                        <constraint firstAttribute="width" constant="28" id="6tj-d1-qhF"/>\n                        <constraint firstAttribute="height" constant="21" id="krY-mN-sW9"/>\n                    </constraints>\n                    <fontDescription key="fontDescription" style="UICTFontTextStyleCaption1"/>)
+    )
+    File.write(google_mobile_ads_xib, xib_contents)
+  end
+
+  runner_project = installer.aggregate_targets.first.user_project
+  runner_target = runner_project.targets.find { |t| t.name == 'Runner' }
+  if runner_target
+    phase = runner_target.shell_script_build_phases.find { |p| p.name == 'Embed UnityFramework' } || 
+            runner_target.new_shell_script_build_phase('Embed UnityFramework')
+    phase.shell_script = <<-'SCRIPT'
+set -e
+if [[ "${SDK_NAME:-}" =~ "simulator" ]]; then
+  echo "Simulator build: skipping UnityFramework"
+  exit 0
+fi
+UNITY_FRAMEWORK_SRC="${PROJECT_DIR}/UnityLibrary/UnityFramework.framework"
+FRAMEWORKS_DIR="${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}"
+UNITY_FRAMEWORK_DST="${FRAMEWORKS_DIR}/UnityFramework.framework"
+
+# Ensure Frameworks directory exists
+mkdir -p "$FRAMEWORKS_DIR"
+
+# Copy UnityFramework
+if [ -d "$UNITY_FRAMEWORK_SRC" ]; then
+  rm -rf "$UNITY_FRAMEWORK_DST"
+  cp -R "$UNITY_FRAMEWORK_SRC" "$UNITY_FRAMEWORK_DST"
+fi
+
+# Strip the embedded copy in Release.
+#
+# The Unity export ships unstripped: ~850k external symbols, 301 MB. Stripping
+# the copy inside the .app takes about 110 MB off the build with no functional
+# change, and deliberately leaves the source binary alone -- it is not tracked
+# in git, so it is the only place crash symbolication can still get symbols.
+#
+# Gated on the binary's own symbol count rather than on whether the copy just
+# ran, so an already-embedded unstripped framework gets fixed too. Must stay
+# ahead of the re-sign below: modifying a binary invalidates its signature.
+UNITY_DST_BIN="$UNITY_FRAMEWORK_DST/UnityFramework"
+if [ "${CONFIGURATION}" != "Debug" ] && [ -f "$UNITY_DST_BIN" ]; then
+  UNITY_SYMS=$(nm "$UNITY_DST_BIN" 2>/dev/null | wc -l | tr -d ' ')
+  if [ "${UNITY_SYMS:-0}" -gt 100000 ]; then
+    echo "Stripping embedded UnityFramework (${UNITY_SYMS} symbols)..."
+    strip -S -x "$UNITY_DST_BIN" || echo "warning: strip failed, shipping unstripped"
+  fi
+fi
+
+# Re-sign frameworks we modify or that Flutter/native assets embed ad-hoc
+if [ "${CODE_SIGNING_ALLOWED}" = "YES" ]; then
+  SIGN_IDENTITY="${EXPANDED_CODE_SIGN_IDENTITY:-${CODE_SIGN_IDENTITY:--}}"
+  for framework in "$UNITY_FRAMEWORK_DST" "${FRAMEWORKS_DIR}/objective_c.framework"; do
+    if [ -d "$framework" ]; then
+      echo "Signing $framework..."
+      /usr/bin/codesign --force --sign "${SIGN_IDENTITY}" --timestamp=none --preserve-metadata=identifier,entitlements,flags --deep "$framework"
+    fi
+  done
+fi
+SCRIPT
+    phase.run_only_for_deployment_postprocessing = '0'
+  end
+  if runner_target
+    phase = runner_target.shell_script_build_phases.find { |p| p.name == 'Embed Unity Data' } || 
+            runner_target.new_shell_script_build_phase('Embed Unity Data')
+    phase.shell_script = <<-'SCRIPT'
+set -e
+UNITY_DATA_SRC="${PROJECT_DIR}/UnityLibrary/Data"
+APP_DATA_DST="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/Data"
+if [ ! -d "$UNITY_DATA_SRC" ]; then
+  echo "Unity Data folder not found, skipping"
+  exit 0
+fi
+rm -rf "$APP_DATA_DST"
+mkdir -p "$(dirname "$APP_DATA_DST")"
+cp -R "$UNITY_DATA_SRC" "$APP_DATA_DST"
+SCRIPT
+    phase.run_only_for_deployment_postprocessing = '0'
+  end
+end

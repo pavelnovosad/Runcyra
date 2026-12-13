@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 0}
+  m_Name: Equipment_spikes_wet_grip
+  m_EditorClassIdentifier: Assembly-CSharp::EquipmentData
+  itemId: spikes_wet_grip
+  displayName: Wet Grip Spikes
+  category: spikes
+  rarity: rare
+  kitColor: {r: 0.2, g: 0.6, b: 0.96, a: 1}
+  timeBonusSeconds: -0.04
+  distanceBonusMetres: 0
+  startBonus: 0.01
+  topSpeedBonus: 0
+  fatigueResistanceBonus: 0.01
+  reactionStabilityBonus: 0.02
+  wetGripBonus: 0.05
+  cosmeticOnly: 0

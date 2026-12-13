@@ -1,0 +1,294 @@
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+
+import '../../services/haptic_service.dart';
+
+/// Modal guide explaining stadium controls, World Athletics rules, and offline mechanics.
+class StadiumGuideDialog extends StatelessWidget {
+  const StadiumGuideDialog({super.key});
+
+  static Future<void> show(BuildContext context) async {
+    HapticService.selection();
+    return showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      builder: (context) => const StadiumGuideDialog(),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 500, maxHeight: 660),
+            decoration: BoxDecoration(
+              color: const Color(0xFF161618).withValues(alpha: 0.95),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.10),
+                width: 0.5,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.5),
+                  blurRadius: 36,
+                  spreadRadius: 2,
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Minimalist Header
+                Container(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 16, 16),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(
+                        color: Colors.white.withValues(alpha: 0.08),
+                        width: 0.5,
+                      ),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(9),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.06),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.08),
+                            width: 0.5,
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.stadium_rounded,
+                          color: Color(0xFFFF9F0A),
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'RUNCYRA STADION',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              'Pravidla a ovládání 3D arény',
+                              style: TextStyle(
+                                color: const Color(0xFF94A3B8),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Zavřít',
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          color: Colors.white60,
+                          size: 20,
+                        ),
+                        onPressed: () {
+                          HapticService.light();
+                          Navigator.of(context).pop();
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Content
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildSectionCard(
+                          icon: Icons.directions_run_rounded,
+                          accentColor: const Color(0xFF38BDF8),
+                          title: 'Sprinty a hladké běhy (60m – 400m)',
+                          bullets: [
+                            'Rytmické poklepávání (Dual-Tap): Střídejte pravý a levý prst pro udržení optimální frekvence a délky kroku.',
+                            'Pravidlo TR16 (Startovní bloky): Reakční čas pod 100 ms je automaticky vyhodnocen jako ulitý start.',
+                            'Aerodynamika dresu: Rychlost nad 10 m/s aktivuje CFD simulaci odporu vzduchu a větrných poryvů.',
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        _buildSectionCard(
+                          icon: Icons.arrow_upward_rounded,
+                          accentColor: const Color(0xFFA855F7),
+                          title: 'Skokanské disciplíny (Dálka, Výška, Tyč)',
+                          bullets: [
+                            'Dálka a trojskok: Přesný náběh bez přešlapu plastelíny na odrazovém břevně a plynulý dopad do písku.',
+                            'Výška a tyč: Pravidlo 3 pokusů na každé výšce s reálnou fyzikou shození laťky při dotyku.',
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        _buildSectionCard(
+                          icon: Icons.sports_volleyball_rounded,
+                          accentColor: const Color(0xFFFF9F0A),
+                          title: 'Vrhací disciplíny (Oštěp, Koule, Disk)',
+                          bullets: [
+                            'Balistický odhod: Optimální úhel vypuštění (34°–36° pro oštěp, 38°–40° pro kouli).',
+                            'Ověření výseče: Dopad mimo certifikovanou bílou výseč nebo přešlap kruhu je okamžitý přešlap.',
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        _buildSectionCard(
+                          icon: Icons.offline_bolt_rounded,
+                          accentColor: const Color(0xFF34C759),
+                          title: '100% Offline podpora',
+                          bullets: [
+                            'Všechny osobní rekordy (PB), body i tretry jsou uloženy lokálně ve vašem zařízení.',
+                            'Hra funguje spolehlivě bez nutnosti internetového připojení.',
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // Footer button
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      top: BorderSide(
+                        color: Colors.white.withValues(alpha: 0.08),
+                        width: 0.5,
+                      ),
+                    ),
+                  ),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 46,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        HapticService.selection();
+                        Navigator.of(context).pop();
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: const Color(0xFF07090E),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        elevation: 0,
+                      ),
+                      child: const Text(
+                        'ROZUMÍM, JÍT HRÁT',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSectionCard({
+    required IconData icon,
+    required Color accentColor,
+    required String title,
+    required List<String> bullets,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.035),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.06),
+          width: 0.5,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 26,
+                height: 26,
+                decoration: BoxDecoration(
+                  color: accentColor.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(icon, color: accentColor, size: 15),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          ...bullets.map(
+            (b) => Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    margin: const EdgeInsets.only(top: 6, right: 8),
+                    width: 4,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: accentColor.withValues(alpha: 0.8),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      b,
+                      style: const TextStyle(
+                        color: Color(0xFF94A3B8),
+                        fontSize: 12,
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

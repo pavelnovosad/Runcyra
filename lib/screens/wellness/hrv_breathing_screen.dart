@@ -1,0 +1,493 @@
+import 'dart:async';
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import '../../localization/app_strings.dart';
+import '../../widgets/app_cinematic_background.dart';
+import '../../widgets/cyra/cyra.dart';
+
+class HrvBreathingScreen extends StatefulWidget {
+  const HrvBreathingScreen({super.key, this.onSessionCompleted});
+
+  final void Function(double hrvIndex, double stressReduced)?
+  onSessionCompleted;
+
+  @override
+  State<HrvBreathingScreen> createState() => _HrvBreathingScreenState();
+}
+
+class _HrvBreathingScreenState extends State<HrvBreathingScreen>
+    with TickerProviderStateMixin {
+  Timer? _timer;
+
+  // Box breathing states: 'Welcome' | 'NÁDECH' | 'ZADRŽ DECH' | 'VÝDECH' | 'ZADRŽ DECH (PO VÝDECHU)'
+  String _breathPhase = 'NÁDECH';
+  int _secondsInPhase = 0;
+  static const int _phaseDuration = 5; // 5s inhale, 5s hold, etc.
+
+  // Physiological simulated telemetry
+  int _currentHeartRate = 72;
+  double _accumulatedStressReduction = 0.0;
+  double _hrvIndex = 62.4; // ms (higher is better)
+
+  // Animations
+  late AnimationController _bubbleController;
+  late Animation<double> _bubbleScale;
+  late AnimationController _waveController;
+
+  // Aesthetics
+  static const Color _neonCyan = Color(0xFF5AC8FA);
+  static const Color _neonPurple = Color(0xFFBD00FF);
+  static const Color _textWhite = Color(0xFFE2E8F0);
+  static const Color _textMuted = Color(0xFF94A3B8);
+
+  @override
+  void initState() {
+    super.initState();
+
+    // Setup bubble expanding/contracting animations
+    _bubbleController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: _phaseDuration),
+    );
+
+    _bubbleScale = Tween<double>(begin: 0.4, end: 1.0).animate(
+      CurvedAnimation(parent: _bubbleController, curve: Curves.easeInOut),
+    );
+
+    // Continuous wave animation loop
+    _waveController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 4),
+    );
+
+    _startBreathingCycle();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _waveController.stop();
+      _waveController.value = 0.0;
+    } else if (!_waveController.isAnimating) {
+      _waveController.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _bubbleController.dispose();
+    _waveController.dispose();
+    super.dispose();
+  }
+
+  void _startBreathingCycle() {
+    _bubbleController.forward(); // start first inhale
+
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) return;
+
+      setState(() {
+        _secondsInPhase++;
+
+        if (_secondsInPhase >= _phaseDuration) {
+          _secondsInPhase = 0;
+          _transitionToNextPhase();
+        }
+
+        // Simulating Respiratory Sinus Arrhythmia (HRV breathing response)
+        if (_breathPhase == 'NÁDECH') {
+          // Heart rate rises during inhalation
+          _currentHeartRate = math.min(84, _currentHeartRate + 2);
+          _accumulatedStressReduction += 0.4;
+          _hrvIndex += 0.2;
+        } else if (_breathPhase == 'VÝDECH') {
+          // Heart rate drops during exhalation (vagus nerve stimulation)
+          _currentHeartRate = math.max(60, _currentHeartRate - 3);
+          _accumulatedStressReduction += 0.8;
+          _hrvIndex += 0.3;
+        } else {
+          // Stable during breath hold
+          _currentHeartRate = _currentHeartRate > 70
+              ? _currentHeartRate - 1
+              : _currentHeartRate + 1;
+          _accumulatedStressReduction += 0.2;
+        }
+      });
+    });
+  }
+
+  void _transitionToNextPhase() {
+    if (_breathPhase == 'NÁDECH') {
+      _breathPhase = 'ZADRŽ DECH';
+      // Hold high: keep scale at max (1.0)
+      _bubbleController.value = 1.0;
+    } else if (_breathPhase == 'ZADRŽ DECH' && _bubbleScale.value > 0.9) {
+      _breathPhase = 'VÝDECH';
+      _bubbleController.reverse(); // contract bubble
+    } else if (_breathPhase == 'VÝDECH') {
+      _breathPhase = 'ZADRŽ DECH '; // hold after exhale
+      _bubbleController.value = 0.4; // keep scale at min (0.4)
+    } else {
+      _breathPhase = 'NÁDECH';
+      _bubbleController.forward(); // expand bubble
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AppSectionScaffold(
+      variant: AppBackgroundVariant.cardio,
+      hueShift: 0.33,
+      title: Text(
+        'HRV Biofeedback Coach'.tr(),
+        style: const TextStyle(
+          color: _textWhite,
+          fontWeight: FontWeight.w900,
+          fontSize: 20,
+          letterSpacing: 0.5,
+        ),
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 12.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Top Coach Intro block
+              const Text(
+                'RESPIRATORNÍ HRV BIOFEEDBACK',
+                style: TextStyle(
+                  color: _neonCyan,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.5,
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Synchronizované dýchání 5s-5s stimuluje vagový nerv, okamžitě zvyšuje HRV index a optimalizuje regeneraci.',
+                style: TextStyle(color: _textMuted, fontSize: 12, height: 1.4),
+              ),
+              const SizedBox(height: 32),
+
+              // Breathing Bubble Center stage
+              Center(
+                child: AnimatedBuilder(
+                  animation: _bubbleScale,
+                  builder: (context, child) {
+                    final scale = _bubbleScale.value;
+                    return Container(
+                      width: 220,
+                      height: 220,
+                      alignment: Alignment.center,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          // Radiant outer glassmorphic rings
+                          Container(
+                            width: 220 * scale,
+                            height: 220 * scale,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: RadialGradient(
+                                colors: [
+                                  _neonCyan.withValues(alpha: 0.20),
+                                  _neonPurple.withValues(alpha: 0.05),
+                                  Colors.transparent,
+                                ],
+                              ),
+                            ),
+                          ),
+                          // Core breathing circle
+                          Container(
+                            width: 140 * scale,
+                            height: 140 * scale,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: _neonCyan.withValues(alpha: 0.5),
+                                width: 1.5,
+                              ),
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [
+                                  _neonCyan.withValues(alpha: 0.6),
+                                  _neonPurple.withValues(alpha: 0.4),
+                                ],
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: _neonCyan.withValues(alpha: 0.25),
+                                  blurRadius: 20,
+                                  spreadRadius: 2,
+                                ),
+                              ],
+                            ),
+                            alignment: Alignment.center,
+                            child: Padding(
+                              padding: const EdgeInsets.all(8.0),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Text(
+                                      _breathPhase,
+                                      style: TextStyle(
+                                        color: _textWhite,
+                                        fontSize: scale < 0.65 ? 12 : 16,
+                                        fontWeight: FontWeight.w900,
+                                        letterSpacing: 0.5,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      '${_phaseDuration - _secondsInPhase}s',
+                                      style: AppType.metricMedium(
+                                        color: _neonCyan,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 32),
+              AnimatedBuilder(
+                animation: _waveController,
+                builder: (context, child) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: const [
+                          Text(
+                            'LIVE RESPIRATORNÍ ARYTMIE (RSA)',
+                            style: TextStyle(
+                              color: _textWhite,
+                              fontSize: 9,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                          Text(
+                            'AKTIVNÍ VAGOVÁ STIMULACE',
+                            style: TextStyle(
+                              color: _neonCyan,
+                              fontSize: 8,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        height: 65,
+                        width: double.infinity,
+                        child: CustomPaint(
+                          painter: _LiveHrvWavePainter(
+                            animationValue: _waveController.value,
+                            bubbleScale: _bubbleScale.value,
+                            heartRate: _currentHeartRate,
+                            neonCyan: _neonCyan,
+                            neonPurple: _neonPurple,
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+              const SizedBox(height: 32),
+
+              // Live HRV recovery stat deck
+              CyraCard(
+                radius: 20,
+                padding: const EdgeInsets.all(18),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    _buildFeedbackStat(
+                      'Srdeční tep',
+                      '$_currentHeartRate bpm',
+                      Icons.favorite_border,
+                    ),
+                    _buildFeedbackStat(
+                      'HRV Index',
+                      '${_hrvIndex.toStringAsFixed(1)} ms',
+                      Icons.query_stats,
+                    ),
+                    _buildFeedbackStat(
+                      'Snížení stresu',
+                      '${_accumulatedStressReduction.toStringAsFixed(0)}%',
+                      Icons.spa_outlined,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+
+              // End biofeedback cycle button
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: _neonCyan,
+                  backgroundColor: Colors.white.withValues(alpha: 0.03),
+                  minimumSize: const Size.fromHeight(56),
+                  side: const BorderSide(color: _neonCyan, width: 1.5),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  shadowColor: _neonCyan.withValues(alpha: 0.25),
+                  elevation: 6,
+                ),
+                onPressed: () {
+                  widget.onSessionCompleted?.call(
+                    _hrvIndex,
+                    _accumulatedStressReduction,
+                  );
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      backgroundColor: _neonCyan,
+                      content: Text(
+                        '🧘 Dechová terapie uložena. HRV stabilizováno na ${_hrvIndex.toStringAsFixed(1)} ms.',
+                        style: const TextStyle(
+                          color: Color(0xFF04070C),
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  );
+                  Navigator.of(context).pop();
+                },
+                child: const Text(
+                  'DOKONČIT RELAXACI',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFeedbackStat(String label, String value, IconData icon) {
+    return Column(
+      children: [
+        Icon(icon, color: _neonCyan, size: 20),
+        const SizedBox(height: 8),
+        Text(
+          label,
+          style: const TextStyle(
+            color: _textMuted,
+            fontSize: 10,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(value, style: AppType.metricSmall(color: _textWhite)),
+      ],
+    );
+  }
+}
+
+// ── LIVE HRV respiratory sinus arrhythmia WAVE PAINTER ────────────────────────
+class _LiveHrvWavePainter extends CustomPainter {
+  final double animationValue;
+  final double bubbleScale;
+  final int heartRate;
+  final Color neonCyan;
+  final Color neonPurple;
+
+  _LiveHrvWavePainter({
+    required this.animationValue,
+    required this.bubbleScale,
+    required this.heartRate,
+    required this.neonCyan,
+    required this.neonPurple,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double width = size.width;
+    final double height = size.height;
+    final double centerY = height / 2;
+
+    // Draw background grid lines
+    final gridPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.03)
+      ..strokeWidth = 1.0;
+
+    for (double x = 0; x < width; x += 30) {
+      canvas.drawLine(Offset(x, 0), Offset(x, height), gridPaint);
+    }
+    for (double y = 0; y < height; y += 20) {
+      canvas.drawLine(Offset(0, y), Offset(width, y), gridPaint);
+    }
+
+    // Wave parameters modulated by bubbleScale
+    // bubbleScale ranges from 0.4 to 1.0
+    final double normalizedScale = (bubbleScale - 0.4) / 0.6; // 0.0 to 1.0
+    final double amplitude = 8.0 + normalizedScale * 14.0;
+    final double frequency = 0.02 + normalizedScale * 0.025;
+    // Shift the vertical center of the wave to represent heart rate changes (higher HR = shifted up)
+    final double baseShift = (1.0 - normalizedScale) * 16.0 - 8.0;
+
+    final path = Path();
+    final double speed = animationValue * 2 * math.pi;
+
+    path.moveTo(0, centerY + baseShift + amplitude * math.sin(-speed));
+
+    for (double x = 1; x < width; x++) {
+      final double y =
+          centerY + baseShift + amplitude * math.sin(x * frequency - speed);
+      path.lineTo(x, y);
+    }
+
+    // Glow effect
+    final glowPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4.0
+      ..color = neonCyan.withValues(alpha: 0.3)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.0);
+    canvas.drawPath(path, glowPaint);
+
+    // Fine line foreground
+    final linePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0
+      ..shader = LinearGradient(
+        colors: [neonCyan, neonPurple],
+      ).createShader(Rect.fromLTRB(0, 0, width, height));
+    canvas.drawPath(path, linePaint);
+
+    // Draw a pulsing heartbeat dot on the wave
+    final double dotX = width * 0.75;
+    final double dotY =
+        centerY + baseShift + amplitude * math.sin(dotX * frequency - speed);
+
+    final dotGlow = Paint()
+      ..color = Colors.white
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.0);
+    canvas.drawCircle(Offset(dotX, dotY), 6, Paint()..color = neonCyan);
+    canvas.drawCircle(Offset(dotX, dotY), 3, dotGlow);
+  }
+
+  @override
+  bool shouldRepaint(covariant _LiveHrvWavePainter oldDelegate) => true;
+}

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
+  <defs>
+    <linearGradient id="icPurple" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#C084FC" />
+      <stop offset="100%" stop-color="#7C3AED" />
+    </linearGradient>
+  </defs>
+  <!-- Vaulting Box on ground -->
+  <polygon points="10,42 16,42 14,40 10,40" fill="#94A3B8" />
+
+  <!-- Bending Carbon Fiber Pole (Extreme flex bow) -->
+  <path d="M 12 41 C 4 30 18 16 32 14" stroke="#39E9FF" stroke-width="3" fill="none" stroke-linecap="round" />
+
+  <!-- Athlete at Inversion Apex -->
+  <circle cx="34" cy="22" r="3.5" fill="url(#icPurple)" />
+  <path d="M 32 18 L 30 10" stroke="url(#icPurple)" stroke-width="3" stroke-linecap="round" />
+  <path d="M 33 19 L 26 14" stroke="url(#icPurple)" stroke-width="2.5" stroke-linecap="round" />
+
+  <!-- Crossbar at 6.25m High Apex -->
+  <line x1="20" y1="8" x2="44" y2="8" stroke="#F8FAFC" stroke-width="2" stroke-linecap="round" />
+</svg>

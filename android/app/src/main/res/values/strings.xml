@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_title">RUNCYRA Readiness</string>
+    <string name="widget_description">Shows your weekly volume, recovery readiness, and quick run launcher.</string>
+    <string name="widget_quick_run">Start Run</string>
+    <string name="widget_default_priority">READY FOR WORKOUT</string>
+    <string name="widget_default_summary">Open RUNCYRA to sync your latest training data.</string>
+    <string name="shortcut_quick_run_short">Start Run</string>
+    <string name="shortcut_quick_run_long">Start a new RUNCYRA run</string>
+</resources>

@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920">
+  <defs>
+    <!-- Background Gradient -->
+    <radialGradient id="splashGlow" cx="50%" cy="42%" r="60%">
+      <stop offset="0%" stop-color="#0F2447" stop-opacity="0.8" />
+      <stop offset="45%" stop-color="#070B19" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#030712" stop-opacity="1" />
+    </radialGradient>
+    <radialGradient id="cyanHalo" cx="50%" cy="42%" r="35%">
+      <stop offset="0%" stop-color="#39E9FF" stop-opacity="0.25" />
+      <stop offset="60%" stop-color="#06B6D4" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="trackPerspective" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="rgba(57, 233, 255, 0.0)" />
+      <stop offset="50%" stop-color="rgba(57, 233, 255, 0.15)" />
+      <stop offset="100%" stop-color="rgba(57, 233, 255, 0.4)" />
+    </linearGradient>
+    <linearGradient id="spCyan" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#39E9FF" />
+      <stop offset="100%" stop-color="#06B6D4" />
+    </linearGradient>
+    <linearGradient id="spCrimson" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF3E55" />
+      <stop offset="100%" stop-color="#E11D48" />
+    </linearGradient>
+    <linearGradient id="spGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FBBF24" />
+      <stop offset="100%" stop-color="#F59E0B" />
+    </linearGradient>
+  </defs>
+
+  <!-- Deep Obsidian Cosmic Backdrop -->
+  <rect width="1080" height="1920" fill="url(#splashGlow)" />
+  <circle cx="540" cy="800" r="600" fill="url(#cyanHalo)" />
+
+  <!-- Stadium Floodlight Beams -->
+  <polygon points="120,0 240,0 480,900 360,900" fill="rgba(57, 233, 255, 0.03)" />
+  <polygon points="960,0 840,0 600,900 720,900" fill="rgba(57, 233, 255, 0.03)" />
+
+  <!-- Receding Perspective Track Grid (3D Stadium Feel) -->
+  <g opacity="0.6">
+    <line x1="540" y1="1020" x2="100" y2="1920" stroke="url(#trackPerspective)" stroke-width="2.5" />
+    <line x1="540" y1="1020" x2="320" y2="1920" stroke="url(#trackPerspective)" stroke-width="2" />
+    <line x1="540" y1="1020" x2="540" y2="1920" stroke="url(#trackPerspective)" stroke-width="2.5" />
+    <line x1="540" y1="1020" x2="760" y2="1920" stroke="url(#trackPerspective)" stroke-width="2" />
+    <line x1="540" y1="1020" x2="980" y2="1920" stroke="url(#trackPerspective)" stroke-width="2.5" />
+
+    <!-- Transverse Track Curve Lines -->
+    <ellipse cx="540" cy="1120" rx="220" ry="28" fill="none" stroke="rgba(57, 233, 255, 0.08)" stroke-width="1.5" />
+    <ellipse cx="540" cy="1280" rx="380" ry="46" fill="none" stroke="rgba(57, 233, 255, 0.12)" stroke-width="1.5" />
+    <ellipse cx="540" cy="1500" rx="560" ry="68" fill="none" stroke="rgba(57, 233, 255, 0.16)" stroke-width="2" />
+    <ellipse cx="540" cy="1780" rx="780" ry="94" fill="none" stroke="rgba(57, 233, 255, 0.22)" stroke-width="2" />
+  </g>
+
+  <!-- Orbital Energy Rings around Emblem -->
+  <ellipse cx="540" cy="740" rx="340" ry="340" fill="none" stroke="rgba(57, 233, 255, 0.15)" stroke-width="1.5" stroke-dasharray="14 10" />
+  <ellipse cx="540" cy="740" rx="380" ry="380" fill="none" stroke="rgba(255, 62, 85, 0.12)" stroke-width="1.5" stroke-dasharray="8 12" />
+
+  <!-- Center Colossal Monogram Emblem (Scale: 1.1) -->
+  <g transform="translate(258, 460) scale(1.1)">
+    <!-- Cyan Wings -->
+    <path d="M 120 380 L 200 380 L 260 260 L 180 260 Z" fill="url(#spCyan)" opacity="0.35" />
+    <path d="M 160 380 L 240 380 L 300 260 L 220 260 Z" fill="url(#spCyan)" opacity="0.8" />
+    <!-- White R Body -->
+    <path d="M 190 380 L 260 240 L 210 240 L 240 180 L 310 180 C 370 180 410 215 390 270 C 375 315 330 335 285 335 L 260 380 Z" fill="#FFFFFF" />
+    <!-- Crimson Kick Vector -->
+    <path d="M 238 276 L 312 276 L 396 392 L 328 392 L 260 300 Z" fill="url(#spCrimson)" />
+    <!-- Gold Apex Diamond -->
+    <polygon points="350,110 366,134 390,138 372,156 376,180 350,166 324,180 328,156 310,138 334,134" fill="url(#spGold)" />
+  </g>
+
+  <!-- Title Lockup -->
+  <g transform="translate(540, 1080)" text-anchor="middle">
+    <text font-family="'Barlow Condensed', 'Arial Black', sans-serif" font-weight="900" font-size="112" letter-spacing="6">
+      <tspan fill="#F8FAFC">RUN</tspan><tspan fill="#39E9FF">CYRA</tspan>
+    </text>
+    <text font-family="'Outfit', -apple-system, sans-serif" font-weight="700" font-size="24" fill="#94A3B8" letter-spacing="12" y="54">
+      ATHLETICS &amp; PERFORMANCE
+    </text>
+  </g>
+
+  <!-- Bottom Privacy & Telemetry Pill Badge -->
+  <g transform="translate(540, 1800)">
+    <rect x="-260" y="-30" width="520" height="60" rx="30" fill="rgba(7, 11, 25, 0.9)" stroke="rgba(255, 255, 255, 0.12)" stroke-width="1.5" />
+    <circle cx="-220" cy="0" r="5" fill="#39E9FF" />
+    <text text-anchor="middle" font-family="'Outfit', sans-serif" font-weight="600" font-size="16" fill="#F8FAFC" letter-spacing="4" y="6">
+      3D TELEMETRY • LOCAL-FIRST • 100% PRIVATE
+    </text>
+    <circle cx="220" cy="0" r="5" fill="#39E9FF" />
+  </g>
+</svg>

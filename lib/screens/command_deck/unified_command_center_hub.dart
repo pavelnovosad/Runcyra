@@ -1,0 +1,756 @@
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+import '../../services/screen_registry.dart';
+import '../../localization/app_strings.dart';
+import '../../services/haptic_service.dart';
+
+/// Professional Minimalist Unified Command Center Hub.
+/// Maps and organizes all 114+ diagnostic modules and controllers
+/// into 6 clean, structured Apple-style hubs with category filtering.
+class UnifiedCommandCenterHub extends StatefulWidget {
+  final List<AppScreenItem> allCards;
+  final List<String> pinnedCardIds;
+  final Function(String) onCardTap;
+  final Function(String) onCardLongPress;
+
+  const UnifiedCommandCenterHub({
+    super.key,
+    required this.allCards,
+    required this.pinnedCardIds,
+    required this.onCardTap,
+    required this.onCardLongPress,
+  });
+
+  @override
+  State<UnifiedCommandCenterHub> createState() =>
+      _UnifiedCommandCenterHubState();
+}
+
+class _UnifiedCommandCenterHubState extends State<UnifiedCommandCenterHub> {
+  final Set<int> _expandedHubIndexes = <int>{0}; // Training expanded by default
+  int _selectedCategoryFilter = 0; // 0 = All
+  late Map<String, AppScreenItem> _cardMap;
+
+  @override
+  void initState() {
+    super.initState();
+    _cardMap = {for (final card in widget.allCards) card.onTapName: card};
+  }
+
+  @override
+  void didUpdateWidget(UnifiedCommandCenterHub oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.allCards != widget.allCards) {
+      _cardMap = {for (final card in widget.allCards) card.onTapName: card};
+    }
+  }
+
+  static const List<({String label, int count, Color color})> _categoryTabs = [
+    (label: 'Všechny moduly', count: 114, color: Color(0xFF1C1C1E)),
+    (label: 'Trénink & Výkon', count: 13, color: Color(0xFFFF9F0A)),
+    (label: 'Výživa & Metabolismus', count: 10, color: Color(0xFF30D158)),
+    (label: 'Zdraví & Labs', count: 13, color: Color(0xFF0A84FF)),
+    (label: 'Hra & Kariéra', count: 17, color: Color(0xFFFFD60A)),
+    (label: 'Komunita & Zprávy', count: 8, color: Color(0xFF5856D6)),
+    (label: 'Autopilot OS', count: 53, color: Color(0xFF30B0C7)),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Section Header
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Text(
+                    'Sjednocené centrum modulů',
+                    style: TextStyle(
+                      color: Color(0xFF1C1C1E),
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.4,
+                    ),
+                  ),
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: const Color(0xFFE5E5EA),
+                        width: 0.8,
+                      ),
+                    ),
+                    child: Text(
+                      '${widget.allCards.length} modulů',
+                      style: const TextStyle(
+                        color: Color(0xFF6E6E73),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 3),
+              const Text(
+                'Přístup ke všem diagnostickým simulacím, adaptivním profilům a systémovým řídicím jednotkám.',
+                style: TextStyle(
+                  color: Color(0xFF6E6E73),
+                  fontSize: 12,
+                  height: 1.35,
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        // Horizontal Category Tabs
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          child: Row(
+            children: List.generate(_categoryTabs.length, (index) {
+              final tab = _categoryTabs[index];
+              final isSelected = _selectedCategoryFilter == index;
+
+              return Padding(
+                padding: const EdgeInsets.only(right: 8, bottom: 12),
+                child: InkWell(
+                  onTap: () {
+                    HapticService.selection();
+                    setState(() {
+                      _selectedCategoryFilter = index;
+                      if (index > 0) {
+                        _expandedHubIndexes.add(index - 1);
+                      }
+                    });
+                  },
+                  borderRadius: BorderRadius.circular(20),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? const Color(0xFF1C1C1E)
+                          : Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: isSelected
+                            ? const Color(0xFF1C1C1E)
+                            : const Color(0xFFE5E5EA),
+                        width: 0.8,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (index > 0) ...[
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              color: isSelected ? Colors.white : tab.color,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                        ],
+                        Text(
+                          tab.label,
+                          style: TextStyle(
+                            color: isSelected
+                                ? Colors.white
+                                : const Color(0xFF1C1C1E),
+                            fontSize: 12,
+                            fontWeight: isSelected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5.5,
+                            vertical: 1.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? Colors.white.withValues(alpha: 0.16)
+                                : const Color(0xFFF2F2F7),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '${tab.count}',
+                            style: TextStyle(
+                              color: isSelected
+                                  ? Colors.white
+                                  : const Color(0xFF6E6E73),
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: const [
+                                ui.FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+        ),
+
+        // Hub 0: Trénink & Sportovní výkon (13 modulů)
+        if (_shouldShowHub(0))
+          _buildHubAccordion(
+            index: 0,
+            title: 'Trénink & Sportovní výkon',
+            subtitle: 'Plány, záznam, zátěž, VDOT predikce, zóny a pacing',
+            itemCount: 13,
+            icon: Icons.fitness_center_rounded,
+            accent: const Color(0xFFFF9F0A),
+            builder: (context) => Column(
+              children: [
+                _buildSubGroup('Záznam & Plány tréninku', [
+                  _buildHubCardById('_openTrainingPlan'),
+                  _buildHubCardById('_openActivityRecorder'),
+                  _buildHubCardById('_openManualSessionEntry'),
+                  _buildHubCardById('_openTrainingCalendar'),
+                ]),
+                _buildSubGroup('Analytika zátěže & Autopilot', [
+                  _buildHubCardById('_openZoneCalibration'),
+                  _buildHubCardById('_openAiAutopilot'),
+                  _buildHubCardById('_openChronicLoad'),
+                  _buildHubCardById('_openCardioDrift'),
+                  _buildHubCardById('_openSupercompensationTaper'),
+                ]),
+                _buildSubGroup('Pacing & Trasy', [
+                  _buildHubCardById('_openRacePredictor'),
+                  _buildHubCardById('_openAltitudeAcclimatization'),
+                  _buildHubCardById('_openInteractivePacing'),
+                  _buildHubCardById('_openShoewiseRoutePlanner'),
+                ]),
+              ],
+            ),
+          ),
+
+        // Hub 1: Výživa & Metabolismus (10 modulů)
+        if (_shouldShowHub(1))
+          _buildHubAccordion(
+            index: 1,
+            title: 'Výživa & Metabolismus',
+            subtitle:
+                'Dashboard, kuchařka, čárové kódy, CGM glukometr, hydratace',
+            itemCount: 10,
+            icon: Icons.restaurant_rounded,
+            accent: const Color(0xFF30D158),
+            builder: (context) => Column(
+              children: [
+                _buildSubGroup('Řízení výživy & Recepty', [
+                  _buildHubCardById('_openNutrition'),
+                  _buildHubCardById('_openNutritionCategorySelector'),
+                  _buildHubCardById('_openCookbook'),
+                ]),
+                _buildSubGroup('Vlastní suroviny & Skenování', [
+                  _buildHubCardById('_openCustomFoodBuilder'),
+                  _buildHubCardById('_openRecipeBuilder'),
+                  _buildHubCardById('_openBarcodeScanner'),
+                ]),
+                _buildSubGroup('Metabolická telemetrie & Hydratace', [
+                  _buildHubCardById('_openCgmGlucose'),
+                  _buildHubCardById('_openHydrationOptimizer'),
+                  _buildHubCardById('_openIntakeRecommendation'),
+                  _buildHubCardById('_openNutritionTips'),
+                ]),
+              ],
+            ),
+          ),
+
+        // Hub 2: Zdraví, Spánek & Labs (11 modulů)
+        if (_shouldShowHub(2))
+          _buildHubAccordion(
+            index: 2,
+            title: 'Zdraví, Spánek & Labs',
+            subtitle: 'Scientific Labs, spánkové fáze, HRV, laktát, DNA',
+            itemCount: 11,
+            icon: Icons.biotech_rounded,
+            accent: const Color(0xFF0A84FF),
+            builder: (context) => Column(
+              children: [
+                _buildSubGroup('Spánek & Regenerace', [
+                  _buildHubCardById('_openSleep'),
+                  _buildHubCardById('_openHrvTrendAnalysis'),
+                  _buildHubCardById('_openWellnessDetail'),
+                ]),
+                _buildSubGroup('Vědecké simulace & Anatomie', [
+                  _buildHubCardById('_openScientificLabs'),
+                  _buildHubCardById('_openBiometricResonanceCore'),
+                  _buildHubCardById('_openGymAnatomyAtlas'),
+                ]),
+                _buildSubGroup('Biochemie & Metabolické zkoušky', [
+                  _buildHubCardById('_openDnaGenotype'),
+                  _buildHubCardById('_openLactateCortisol'),
+                  _buildHubCardById('_openMuscleOxygenSimulator'),
+                  _buildHubCardById('_openMetabolicZones'),
+                  _buildHubCardById('_openSweatSodium'),
+                ]),
+              ],
+            ),
+          ),
+
+        // Hub 3: Herní režim, Kariéra & Virtuální svět (17 modulů)
+        if (_shouldShowHub(3))
+          _buildHubAccordion(
+            index: 3,
+            title: 'Hra, Kariéra & Virtuální svět',
+            subtitle: '3D kampus, kariéra, P2P duely, cechovní raidy, výzvy',
+            itemCount: 17,
+            icon: Icons.sports_esports_rounded,
+            accent: const Color(0xFFFFD60A),
+            builder: (context) => Column(
+              children: [
+                _buildSubGroup('Virtuální svět & Kariéra', [
+                  _buildHubCardById('_openGameWorld'),
+                  _buildHubCardById('_openCareerHub'),
+                  _buildHubCardById('_openGameShop'),
+                  _buildHubCardById('_openSponsorScreen'),
+                  _buildHubCardById('_openSeasonCalendar'),
+                ]),
+                _buildSubGroup('P2P Duely & Cechovní aréna', [
+                  _buildHubCardById('_openP2PWagerDuels'),
+                  _buildHubCardById('_openEkgGuildRaid'),
+                  _buildHubCardById('_openArDistrictConquest'),
+                  _buildHubCardById('_openAiShadowDuel'),
+                  _buildHubCardById('_openGuildFortress'),
+                ]),
+                _buildSubGroup('Výzvy, Dovednosti & Statistiky', [
+                  _buildHubCardById('_openChallenges'),
+                  _buildHubCardById('_openTalentTree'),
+                  _buildHubCardById('_openGameTraining'),
+                  _buildHubCardById('_openPhysioRehab'),
+                  _buildHubCardById('_openRhythmRunner'),
+                  _buildHubCardById('_openGameStats'),
+                  _buildHubCardById('_openAchievementsScreen'),
+                ]),
+              ],
+            ),
+          ),
+
+        // Hub 4: Sociální sítě & Komunita (8 modulů)
+        if (_shouldShowHub(4))
+          _buildHubAccordion(
+            index: 4,
+            title: 'Sociální sítě & Komunita',
+            subtitle:
+                'Feed, klubové zprávy, Bio-Aura, story creator, watchlist',
+            itemCount: 8,
+            icon: Icons.share_rounded,
+            accent: const Color(0xFF5856D6),
+            builder: (context) => Column(
+              children: [
+                _buildSubGroup('Komunita & Cechovní život', [
+                  _buildHubCardById('_openSocialFeed'),
+                  _buildHubCardById('_openCommunity'),
+                  _buildHubCardById('_openWeeklyAuraShare'),
+                  _buildHubCardById('_openActivityStoryOverlay'),
+                  _buildHubCardById('_openSocialHub'),
+                ]),
+                _buildSubGroup('Závody & Zpravodajství', [
+                  _buildHubCardById('_openRelayRace'),
+                  _buildHubCardById('_openCombinedEvents'),
+                  _buildHubCardById('_openNewsroom'),
+                  _buildHubCardById('_openNewsWatchlist'),
+                ]),
+              ],
+            ),
+          ),
+
+        // Hub 5: Adaptivní řízení, Autopilot & OS (14 modulů)
+        if (_shouldShowHub(5))
+          _buildHubAccordion(
+            index: 5,
+            title: 'Adaptivní řízení, Autopilot & OS',
+            subtitle:
+                'Signály, protokoly, revalidace, intervenční fronty, alert routing',
+            itemCount: 14,
+            icon: Icons.settings_input_component_rounded,
+            accent: const Color(0xFF30B0C7),
+            builder: (context) => Column(
+              children: [
+                _buildSubGroup('Biometrické signály & Data', [
+                  _buildHubCardById('_openSignals'),
+                  _buildHubCardById('_openHealthRecords'),
+                ]),
+                _buildSubGroup('Rozhodovací mechanismy & Pravidla', [
+                  _buildHubCardById('_openProtocols'),
+                ]),
+                _buildSubGroup('Adaptivní plánování & Kalendář', [
+                  _buildHubCardById('_openWeeklyOs'),
+                  _buildHubCardById('_openWeeklyAutopilot'),
+                  _buildHubCardById('_openDayPlanner'),
+                  _buildHubCardById('_openClientPlanExport'),
+                  _buildHubCardById('_openCoachWeek'),
+                ]),
+                _buildSubGroup('Důvěra & Zpětná vazba', [
+                  _buildHubCardById('_openReviewInbox'),
+                ]),
+                _buildSubGroup('Experimenty & Intervence', [
+                  _buildHubCardById('_openPlanLoop'),
+                ]),
+                _buildSubGroup('Výstrahy & Globální nastavení', [
+                  _buildHubCardById('_openAlertRouting'),
+                  _buildHubCardById('_openAdaptiveAlerts'),
+                  _buildHubCardById('_openSetup'),
+                  _buildHubCardById('_openResources'),
+                ]),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  bool _shouldShowHub(int hubIndex) {
+    if (_selectedCategoryFilter == 0) return true;
+    return _selectedCategoryFilter == hubIndex + 1;
+  }
+
+  Widget _buildHubAccordion({
+    required int index,
+    required String title,
+    required String subtitle,
+    required int itemCount,
+    required IconData icon,
+    required Color accent,
+    required WidgetBuilder builder,
+  }) {
+    final isExpanded = _expandedHubIndexes.contains(index);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFFE5E5EA), width: 0.8),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Column(
+          children: [
+            InkWell(
+              onTap: () {
+                HapticService.selection();
+                setState(() {
+                  if (isExpanded) {
+                    _expandedHubIndexes.remove(index);
+                  } else {
+                    _expandedHubIndexes.add(index);
+                  }
+                });
+              },
+              borderRadius: BorderRadius.circular(18),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: accent.withValues(alpha: 0.25),
+                          width: 0.5,
+                        ),
+                      ),
+                      child: Icon(icon, color: accent, size: 20),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                title,
+                                style: const TextStyle(
+                                  color: Color(0xFF1C1C1E),
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: -0.3,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 1.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: accent.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(5),
+                                ),
+                                child: Text(
+                                  '$itemCount',
+                                  style: TextStyle(
+                                    color: accent,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            subtitle,
+                            style: const TextStyle(
+                              color: Color(0xFF6E6E73),
+                              fontSize: 11.5,
+                              height: 1.2,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    AnimatedRotation(
+                      turns: isExpanded ? 0.5 : 0.0,
+                      duration: const Duration(milliseconds: 200),
+                      curve: Curves.easeOutCubic,
+                      child: const Icon(
+                        Icons.keyboard_arrow_down_rounded,
+                        color: Color(0xFF6E6E73),
+                        size: 20,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            AnimatedSize(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              child: isExpanded
+                  ? Container(
+                      width: double.infinity,
+                      decoration: const BoxDecoration(
+                        border: Border(
+                          top: BorderSide(color: Color(0xFFE5E5EA), width: 0.8),
+                        ),
+                      ),
+                      padding: const EdgeInsets.fromLTRB(14, 8, 14, 14),
+                      child: builder(context),
+                    )
+                  : const SizedBox(width: double.infinity, height: 0),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSubGroup(String groupTitle, List<Widget> items) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4, top: 12, bottom: 8),
+          child: Text(
+            groupTitle.toUpperCase(),
+            style: const TextStyle(
+              color: Color(0xFF6E6E73),
+              fontSize: 10,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.0,
+            ),
+          ),
+        ),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = constraints.maxWidth >= 600 ? 2 : 1;
+            final width = (constraints.maxWidth - 10 * (columns - 1)) / columns;
+
+            return Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: items
+                  .map((item) => SizedBox(width: width, child: item))
+                  .toList(),
+            );
+          },
+        ),
+        const SizedBox(height: 6),
+      ],
+    );
+  }
+
+  Widget _buildHubCardById(String cardId) {
+    final card =
+        _cardMap[cardId] ??
+        AppScreenItem(
+          title: 'Unknown Module',
+          subtitle: 'Could not resolve screen builder.',
+          icon: Icons.error_outline_rounded,
+          accent: Colors.red,
+          builder: (context, _) => const SizedBox.shrink(),
+          onTapName: cardId,
+        );
+
+    final isPinned = widget.pinnedCardIds.contains(cardId);
+
+    return _HubModuleCard(
+      card: card,
+      isPinned: isPinned,
+      onTap: () => widget.onCardTap(cardId),
+      onTogglePin: () => widget.onCardLongPress(cardId),
+    );
+  }
+}
+
+/// Tactile Executive Module Card with Concentric Geometry & Micro-Feedback
+class _HubModuleCard extends StatefulWidget {
+  final AppScreenItem card;
+  final bool isPinned;
+  final VoidCallback onTap;
+  final VoidCallback onTogglePin;
+
+  const _HubModuleCard({
+    required this.card,
+    required this.isPinned,
+    required this.onTap,
+    required this.onTogglePin,
+  });
+
+  @override
+  State<_HubModuleCard> createState() => _HubModuleCardState();
+}
+
+class _HubModuleCardState extends State<_HubModuleCard> {
+  bool _isPressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final card = widget.card;
+    final isPinned = widget.isPinned;
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (_) {
+        HapticService.selection();
+        setState(() => _isPressed = true);
+      },
+      onTapUp: (_) => setState(() => _isPressed = false),
+      onTapCancel: () => setState(() => _isPressed = false),
+      onTap: widget.onTap,
+      onLongPress: () {
+        HapticService.medium();
+        widget.onTogglePin();
+      },
+      child: AnimatedScale(
+        scale: _isPressed ? 0.97 : 1.0,
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOutCubic,
+        child: Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFFF2F2F7),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: isPinned
+                  ? card.accent.withValues(alpha: 0.45)
+                  : const Color(0xFFE5E5EA),
+              width: isPinned ? 1.0 : 0.8,
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              children: [
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: card.accent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  child: Icon(card.icon, color: card.accent, size: 17),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        card.title.tr(context),
+                        style: const TextStyle(
+                          color: Color(0xFF1C1C1E),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.2,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 1.5),
+                      Text(
+                        card.subtitle.tr(context),
+                        style: const TextStyle(
+                          color: Color(0xFF6E6E73),
+                          fontSize: 11,
+                          letterSpacing: -0.1,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  icon: Icon(
+                    isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+                    color: isPinned ? card.accent : const Color(0xFF8E8E93),
+                    size: 16,
+                  ),
+                  onPressed: () {
+                    HapticService.selection();
+                    widget.onTogglePin();
+                  },
+                  tooltip: isPinned ? 'Odepnout' : 'Připnout na začátek',
+                  constraints: const BoxConstraints(),
+                  padding: const EdgeInsets.all(6),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

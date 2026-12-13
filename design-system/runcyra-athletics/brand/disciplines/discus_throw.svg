@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="glow_discus_throw" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#D97706" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="grad_discus_throw" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#D97706" />
+    </linearGradient>
+  </defs>
+
+  <!-- Obsidian Tile Surface -->
+  <rect width="60" height="60" x="2" y="2" rx="14" fill="#070B19" stroke="rgba(255, 255, 255, 0.08)" stroke-width="1" />
+  <!-- Category Ambient Glow -->
+  <circle cx="32" cy="32" r="24" fill="url(#glow_discus_throw)" />
+
+  <!-- Center Artwork -->
+  <g stroke-linecap="round" stroke-linejoin="round">
+    
+    <!-- Throwing Cage / Spin Orbit Arcs (1.5 turns) -->
+    <ellipse cx="32" cy="34" rx="20" ry="10" fill="none" stroke="rgba(245,158,11,0.25)" stroke-width="1.5" stroke-dasharray="4 3" />
+    <ellipse cx="32" cy="34" rx="14" ry="7" fill="none" stroke="rgba(245,158,11,0.4)" stroke-width="1.5" />
+    <!-- Lens-shaped Discus in Flight at 35 deg angle -->
+    <g transform="translate(32, 28) rotate(-28)">
+      <ellipse cx="0" cy="0" rx="14" ry="4.5" fill="url(#grad_discus_throw)" stroke="#FDE047" stroke-width="1.5" />
+      <circle cx="0" cy="0" r="2" fill="#F8FAFC" />
+    </g>
+    <!-- Release Speed Streaks -->
+    <line x1="42" y1="20" x2="52" y2="14" stroke="#FBBF24" stroke-width="2" />
+    <line x1="44" y1="26" x2="54" y2="20" stroke="#FBBF24" stroke-width="1.5" />
+
+  </g>
+
+  <!-- Telemetry Badge / Accent Dot -->
+  <circle cx="52" cy="12" r="2.5" fill="#F59E0B" />
+</svg>

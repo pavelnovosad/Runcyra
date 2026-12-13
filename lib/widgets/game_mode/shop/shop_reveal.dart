@@ -1,0 +1,159 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import '../../../models/equipment_catalog.dart';
+import 'athlete_mannequin.dart';
+import 'equipment_item_art.dart';
+import 'shop_cards.dart';
+
+// ── Odhalení po nákupu ───────────────────────────────────────────────────────
+/// Krátká oslava po nákupu — kus vyjede z výbuchu jisker v barvě vzácnosti.
+class PurchaseRevealOverlay extends StatefulWidget {
+  const PurchaseRevealOverlay({
+    super.key,
+    required this.item,
+    required this.onFinished,
+    this.title,
+    this.mannequinIds,
+  });
+
+  final EquipItem item;
+  final VoidCallback onFinished;
+
+  /// Vlastní nadpis místo názvu kusu — používá se u kompletů.
+  final String? title;
+
+  /// Když je vyplněné, místo jednoho kusu se ukáže oblečená figurína.
+  final Set<String>? mannequinIds;
+
+  @override
+  State<PurchaseRevealOverlay> createState() => _PurchaseRevealOverlayState();
+}
+
+class _PurchaseRevealOverlayState extends State<PurchaseRevealOverlay>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1500),
+  )..forward().whenComplete(widget.onFinished);
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rarity = kRarityColour[widget.item.rarity] ?? ShopTokens.cyan;
+    return IgnorePointer(
+      child: AnimatedBuilder(
+        animation: _ctrl,
+        builder: (context, _) {
+          final t = _ctrl.value;
+          final fade = t < 0.75 ? 1.0 : (1 - (t - 0.75) / 0.25);
+          final pop = Curves.easeOutBack.transform((t / 0.45).clamp(0.0, 1.0));
+          return Opacity(
+            opacity: fade.clamp(0.0, 1.0),
+            child: Container(
+              color: Colors.black.withValues(alpha: 0.55 * fade),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: _SparkPainter(progress: t, colour: rarity),
+                    ),
+                  ),
+                  Transform.scale(
+                    scale: 0.6 + pop * 0.4,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(
+                          width: 190,
+                          height: 190,
+                          child: widget.mannequinIds == null
+                              ? EquipmentItemArt(item: widget.item, sheen: t)
+                              : AthleteMannequin(
+                                  equippedIds: widget.mannequinIds!,
+                                ),
+                        ),
+                        const SizedBox(height: 6),
+                        RarityBadge(rarity: widget.item.rarity),
+                        const SizedBox(height: 10),
+                        Text(
+                          widget.title ?? widget.item.name,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: ShopTokens.text,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        const Text(
+                          'PŘIDÁNO DO VÝBAVY',
+                          style: TextStyle(
+                            color: ShopTokens.sub,
+                            fontSize: 11,
+                            letterSpacing: 1.6,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _SparkPainter extends CustomPainter {
+  _SparkPainter({required this.progress, required this.colour});
+
+  final double progress;
+  final Color colour;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centre = Offset(size.width / 2, size.height / 2);
+    final eased = Curves.easeOutCubic.transform(progress.clamp(0.0, 1.0));
+    final fade = (1 - progress).clamp(0.0, 1.0);
+    final paint = Paint()
+      ..blendMode = BlendMode.plus
+      ..strokeCap = StrokeCap.round;
+
+    const count = 26;
+    for (var i = 0; i < count; i++) {
+      final angle = i * math.pi * 2 / count + i * 0.13;
+      final reach = (140 + (i % 5) * 34) * eased;
+      final start =
+          centre + Offset(math.cos(angle), math.sin(angle)) * (reach * 0.82);
+      final end = centre + Offset(math.cos(angle), math.sin(angle)) * reach;
+      paint
+        ..color = colour.withValues(alpha: 0.5 * fade)
+        ..strokeWidth = 2.5 * fade + 0.5;
+      canvas.drawLine(start, end, paint);
+    }
+
+    canvas.drawCircle(
+      centre,
+      190 * eased,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = colour.withValues(alpha: 0.35 * fade),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SparkPainter old) =>
+      old.progress != progress || old.colour != colour;
+}

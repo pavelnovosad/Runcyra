@@ -1,0 +1,12 @@
+node_modules
+test
+*.test.js
+.git
+coverage
+*.log
+*.md
+stability_audit_report.json
+.env
+.env.*
+*.pem
+*.key

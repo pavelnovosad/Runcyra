@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_title">RUNCYRA Preparación</string>
+    <string name="widget_description">Muestra tu volumen semanal, recuperación y acceso rápido para correr.</string>
+    <string name="widget_quick_run">Iniciar carrera</string>
+    <string name="widget_default_priority">LISTO PARA ENTRENAR</string>
+    <string name="widget_default_summary">Abre RUNCYRA para sincronizar tus datos de entrenamiento.</string>
+    <string name="shortcut_quick_run_short">Iniciar carrera</string>
+    <string name="shortcut_quick_run_long">Iniciar una nueva carrera en RUNCYRA</string>
+</resources>

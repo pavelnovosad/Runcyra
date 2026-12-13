@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="glow_marathon" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#059669" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="grad_marathon" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34D399" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+  </defs>
+
+  <!-- Obsidian Tile Surface -->
+  <rect width="60" height="60" x="2" y="2" rx="14" fill="#070B19" stroke="rgba(255, 255, 255, 0.08)" stroke-width="1" />
+  <!-- Category Ambient Glow -->
+  <circle cx="32" cy="32" r="24" fill="url(#glow_marathon)" />
+
+  <!-- Center Artwork -->
+  <g stroke-linecap="round" stroke-linejoin="round">
+    
+    <!-- Horizon Line & Rising Sun / Gold Badge -->
+    <line x1="12" y1="36" x2="52" y2="36" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" />
+    <circle cx="32" cy="22" r="7" fill="none" stroke="#F59E0B" stroke-width="2" />
+    <polygon points="32,18 34,22 32,26 30,22" fill="#F59E0B" />
+    <!-- Winding road ribbon vanishing to horizon -->
+    <path d="M 28 36 L 16 52 M 36 36 L 48 52" stroke="url(#grad_marathon)" stroke-width="2.2" />
+    <line x1="32" y1="38" x2="32" y2="44" stroke="#F8FAFC" stroke-width="1.5" stroke-dasharray="2 2" />
+    <line x1="32" y1="46" x2="32" y2="52" stroke="#F8FAFC" stroke-width="1.5" stroke-dasharray="2 2" />
+    <!-- Laurel Victory Leaf Sprig -->
+    <path d="M 16 26 C 18 22 22 24 22 26 C 22 28 18 29 16 26 Z" fill="#34D399" opacity="0.8" />
+    <path d="M 48 26 C 46 22 42 24 42 26 C 42 28 46 29 48 26 Z" fill="#34D399" opacity="0.8" />
+
+  </g>
+
+  <!-- Telemetry Badge / Accent Dot -->
+  <circle cx="52" cy="12" r="2.5" fill="#34D399" />
+</svg>

@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920">
+<defs>
+<linearGradient id="obsidianSky2" x1="0%" y1="0%" x2="0%" y2="100%">
+<stop offset="0%" stop-color="#030712" />
+<stop offset="35%" stop-color="#070B19" />
+<stop offset="75%" stop-color="#0A1124" />
+<stop offset="100%" stop-color="#030712" />
+</linearGradient>
+<linearGradient id="trackGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+<stop offset="0%" stop-color="rgba(57,233,255,0.18)" />
+<stop offset="100%" stop-color="rgba(52,211,153,0.02)" />
+</linearGradient>
+<filter id="neonGlow2" x="-20%" y="-20%" width="140%" height="140%">
+<feGaussianBlur stdDeviation="8" result="b" />
+<feComposite in="SourceGraphic" in2="b" operator="over" />
+</filter>
+</defs>
+<rect width="1080" height="1920" fill="url(#obsidianSky2)" />
+<rect x="36" y="36" width="1008" height="1848" rx="44" fill="none" stroke="rgba(52,211,153,0.2)" stroke-width="2" />
+<g transform="translate(90, 200)">
+<rect width="64" height="64" rx="16" fill="#070B19" stroke="#34D399" stroke-width="2" />
+<polygon points="18,18 46,18 28,46 46,46" fill="none" stroke="#34D399" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+<text x="84" y="36" font-family="'Barlow Condensed'" font-weight="900" font-size="28" letter-spacing="3" fill="#F8FAFC">RUNCYRA</text>
+<text x="84" y="56" font-family="'Outfit'" font-weight="600" font-size="14" letter-spacing="4" fill="#94A3B8">TRAINING LOG</text>
+<rect x="660" y="8" width="240" height="48" rx="24" fill="#070B19" stroke="rgba(52,211,153,0.4)" stroke-width="1.5" />
+<circle cx="688" cy="32" r="6" fill="#34D399" />
+<text x="706" y="38" font-family="'Barlow Condensed'" font-weight="700" font-size="18" letter-spacing="2" fill="#34D399">SPEED ENDURANCE</text>
+</g>
+<g transform="translate(90, 310)">
+<text x="0" y="40" font-family="'Outfit'" font-weight="700" font-size="34" letter-spacing="0.5" fill="#F8FAFC">4 x 400M LACTIC POWER</text>
+<text x="0" y="72" font-family="'Barlow Condensed'" font-weight="700" font-size="20" letter-spacing="2" fill="#94A3B8">TRACK INTERVALS • Z4 THRESHOLD</text>
+</g>
+<g transform="translate(90, 440)">
+<rect width="280" height="190" rx="22" fill="#070B19" stroke="rgba(255,255,255,0.08)" stroke-width="1.5" />
+<text x="28" y="48" font-family="'Outfit'" font-weight="600" font-size="16" letter-spacing="2" fill="#94A3B8">DISTANCE</text>
+<text x="28" y="125" font-family="'Barlow Condensed'" font-weight="900" font-size="72" fill="#39E9FF" filter="url(#neonGlow2)">12.4</text>
+<text x="180" y="125" font-family="'Barlow Condensed'" font-weight="700" font-size="32" fill="#39E9FF">KM</text>
+<text x="28" y="160" font-family="'Barlow Condensed'" font-weight="700" font-size="16" fill="#94A3B8">31 TRACK LAPS</text>
+<g transform="translate(310, 0)">
+<rect width="280" height="190" rx="22" fill="#070B19" stroke="rgba(255,255,255,0.08)" stroke-width="1.5" />
+<text x="28" y="48" font-family="'Outfit'" font-weight="600" font-size="16" letter-spacing="2" fill="#94A3B8">TIME</text>
+<text x="28" y="125" font-family="'Barlow Condensed'" font-weight="900" font-size="72" fill="#F8FAFC">48:20</text>
+<text x="28" y="160" font-family="'Barlow Condensed'" font-weight="700" font-size="16" fill="#34D399">ELAPSED ACTIVE</text>
+</g>
+<g transform="translate(620, 0)">
+<rect width="280" height="190" rx="22" fill="#070B19" stroke="rgba(255,255,255,0.08)" stroke-width="1.5" />
+<text x="28" y="48" font-family="'Outfit'" font-weight="600" font-size="16" letter-spacing="2" fill="#94A3B8">AVG PACE</text>
+<text x="28" y="125" font-family="'Barlow Condensed'" font-weight="900" font-size="72" fill="#34D399" filter="url(#neonGlow2)">03:54</text>
+<text x="200" y="125" font-family="'Barlow Condensed'" font-weight="700" font-size="28" fill="#34D399">/KM</text>
+<text x="28" y="160" font-family="'Barlow Condensed'" font-weight="700" font-size="16" fill="#94A3B8">PEAK 02:48</text>
+</g>
+</g>
+<g transform="translate(90, 680)">
+<rect width="900" height="420" rx="28" fill="#070B19" stroke="rgba(255,255,255,0.1)" stroke-width="2" />
+<path d="M 4 4 L 896 4 L 896 416 L 4 416 Z" fill="url(#trackGrad)" rx="24" />
+<g transform="translate(450, 190)" stroke-width="2.5" fill="none">
+<ellipse cx="0" cy="0" rx="260" ry="100" stroke="rgba(255,255,255,0.1)" />
+<ellipse cx="0" cy="0" rx="200" ry="60" stroke="#34D399" filter="url(#neonGlow2)" />
+<path d="M -200 0 A 200 60 0 0 1 200 0" stroke="#FF4D6A" stroke-width="4" />
+<circle cx="-200" cy="0" r="7" fill="#FF4D6A" />
+<circle cx="200" cy="0" r="7" fill="#39E9FF" />
+</g>
+<g transform="translate(40, 340)" font-family="'Barlow Condensed'" font-size="20" font-weight="800" fill="#39E9FF">
+<text x="0" y="0" font-size="16" font-weight="700" letter-spacing="2" fill="#94A3B8">INTERVAL SPLITS:</text>
+<text x="140" y="0">#1 54.2s</text>
+<text x="260" y="0">#2 55.0s</text>
+<text x="380" y="0">#3 54.8s</text>
+<text x="500" y="0" font-weight="900" fill="#F59E0B">#4 53.6s (PB)</text>
+</g>
+</g>
+<g transform="translate(90, 1140)">
+<rect width="280" height="150" rx="20" fill="#070B19" stroke="rgba(255,255,255,0.08)" stroke-width="1.5" />
+<text x="28" y="44" font-family="'Outfit'" font-weight="600" font-size="15" letter-spacing="1.5" fill="#94A3B8">CADENCE</text>
+<text x="28" y="96" font-family="'Barlow Condensed'" font-weight="800" font-size="44" fill="#39E9FF">198 SPM</text>
+<text x="28" y="124" font-family="'Barlow Condensed'" font-weight="700" font-size="15" fill="#39E9FF">PEAK FLYING 212</text>
+<g transform="translate(310, 0)">
+<rect width="280" height="150" rx="20" fill="#070B19" stroke="rgba(255,255,255,0.08)" stroke-width="1.5" />
+<text x="28" y="44" font-family="'Outfit'" font-weight="600" font-size="15" letter-spacing="1.5" fill="#94A3B8">AVG HEART RATE</text>
+<text x="28" y="96" font-family="'Barlow Condensed'" font-weight="800" font-size="44" fill="#FF4D6A">174 BPM</text>
+<text x="28" y="124" font-family="'Barlow Condensed'" font-weight="700" font-size="15" fill="#FF4D6A">ZONE 4 (88% MAX)</text>
+</g>
+<g transform="translate(620, 0)">
+<rect width="280" height="150" rx="20" fill="#070B19" stroke="rgba(255,255,255,0.08)" stroke-width="1.5" />
+<text x="28" y="44" font-family="'Outfit'" font-weight="600" font-size="15" letter-spacing="1.5" fill="#94A3B8">RECOVERY SCORE</text>
+<text x="28" y="96" font-family="'Barlow Condensed'" font-weight="800" font-size="44" fill="#34D399">88%</text>
+<text x="28" y="124" font-family="'Barlow Condensed'" font-weight="700" font-size="15" fill="#34D399">REST DAY NEXT</text>
+</g>
+</g>
+<g transform="translate(90, 1330)">
+<rect width="900" height="110" rx="22" fill="#070B19" stroke="rgba(255,255,255,0.08)" stroke-width="1.5" />
+<circle cx="64" cy="55" r="32" fill="#1E293B" stroke="#34D399" stroke-width="2" />
+<text x="64" y="64" text-anchor="middle" font-family="'Barlow Condensed'" font-weight="800" font-size="24" fill="#34D399">RC</text>
+<text x="120" y="48" font-family="'Outfit'" font-weight="700" font-size="22" fill="#F8FAFC">ALEXANDER VANCE</text>
+<text x="120" y="76" font-family="'Outfit'" font-weight="500" font-size="15" fill="#94A3B8">CAMPUS TRACK • METRO ATHLETICS CLUB</text>
+</g>
+<g transform="translate(90, 1500)">
+<rect width="900" height="160" rx="24" fill="#070B19" stroke="rgba(52,211,153,0.25)" stroke-width="1.5" />
+<g transform="translate(36, 32)">
+<rect width="96" height="96" rx="10" fill="#FFFFFF" />
+<rect x="10" y="10" width="24" height="24" fill="#030712" />
+<rect x="62" y="10" width="24" height="24" fill="#030712" />
+<rect x="10" y="62" width="24" height="24" fill="#030712" />
+<circle cx="48" cy="48" r="8" fill="#34D399" />
+</g>
+<text x="160" y="58" font-family="'Outfit'" font-weight="700" font-size="20" fill="#F8FAFC">EXPLORE SESSION SPLITS &amp; CADENCE HUD</text>
+<text x="160" y="90" font-family="'Barlow Condensed'" font-weight="600" font-size="18" letter-spacing="1" fill="#34D399">runcyra://share/act-1024</text>
+<text x="160" y="118" font-family="'Outfit'" font-weight="500" font-size="13" letter-spacing="2" fill="#64748B">LOCAL VAULT STANDALONE • 100% PRIVATE</text>
+</g>
+</svg>

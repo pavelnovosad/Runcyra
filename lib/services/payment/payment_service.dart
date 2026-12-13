@@ -1,0 +1,480 @@
+import 'dart:io';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:purchases_flutter/purchases_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../models/user_profile.dart';
+import '../aws/aws_backup_service.dart';
+import '../crash_reporting_service.dart';
+import '../monetization/athlete_wealth_service.dart';
+import '../monetization/release_config_guard.dart';
+
+class PaymentService {
+  PaymentService._();
+  static final PaymentService instance = PaymentService._();
+
+  // API keys from RevenueCat dashboard (supports secure environment injection at build-time)
+  static const String _publicSdkKeyApple = String.fromEnvironment(
+    'REVENUECAT_APPLE_KEY',
+    defaultValue: "appl_your_revenuecat_apple_api_key",
+  );
+  static const String _publicSdkKeyGoogle = String.fromEnvironment(
+    'REVENUECAT_GOOGLE_KEY',
+    defaultValue: "goog_your_revenuecat_google_api_key",
+  );
+
+  // Entitlement IDs mapped in RevenueCat dashboard
+  static const String _entitlementPlusId = "plus";
+  static const String _entitlementProId = "pro";
+  static const String _entitlementEliteId = "elite";
+
+  bool _isInitialized = false;
+
+  /// Returns `true` when RevenueCat native SDK is configured with a non-placeholder key.
+  Future<bool> ensureConfigured() async {
+    if (!_isInitialized) {
+      await initialize();
+    }
+    if (!_isInitialized) {
+      return false;
+    }
+    try {
+      return await Purchases.isConfigured;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Fetches RevenueCat offerings only when the native SDK singleton is configured.
+  Future<Offerings?> getOfferingsSafely() async {
+    if (!await ensureConfigured()) {
+      return null;
+    }
+    try {
+      return await Purchases.getOfferings();
+    } catch (e) {
+      debugPrint('[PaymentService] getOfferingsSafely failed: $e');
+      return null;
+    }
+  }
+
+  /// Initializes the payment service SDK.
+  Future<void> initialize() async {
+    if (_isInitialized) return;
+
+    try {
+      String? resolvedKey;
+      if (Platform.isIOS) {
+        resolvedKey = ReleaseConfigGuard.resolveRevenueCatKey(
+          key: _publicSdkKeyApple,
+          isReleaseMode: true,
+        );
+      } else if (Platform.isAndroid) {
+        resolvedKey = ReleaseConfigGuard.resolveRevenueCatKey(
+          key: _publicSdkKeyGoogle,
+          isReleaseMode: true,
+        );
+      }
+
+      if (resolvedKey == null) {
+        if (kDebugMode) {
+          debugPrint(
+            '[PaymentService] Skipping Purchases.configure (missing or placeholder RevenueCat key).',
+          );
+        }
+        return;
+      }
+
+      // Configure logs only when a real SDK key is supplied.
+      await Purchases.setLogLevel(kDebugMode ? LogLevel.debug : LogLevel.error);
+
+      final configuration = PurchasesConfiguration(resolvedKey);
+      await Purchases.configure(configuration);
+      _isInitialized = await Purchases.isConfigured;
+      if (kDebugMode) {
+        debugPrint('[PaymentService] RevenueCat initialized: $_isInitialized');
+      }
+    } catch (e, st) {
+      _isInitialized = false;
+      debugPrint('[PaymentService] Initialization failed: $e');
+      CrashReportingService.instance.recordError(
+        e,
+        st,
+        reason: 'PaymentService initialization failed',
+      );
+    }
+  }
+
+  /// Verifies if the active user profile has a valid, active PRO or ELITE membership status.
+  Future<bool> checkProStatus() async {
+    final tier = await checkSubscriptionTier();
+    return tier.isProOrHigher;
+  }
+
+  /// Verifies the active subscription tier from RevenueCat and synchronizes it with the local UserProfile.
+  Future<SubscriptionTier> checkSubscriptionTier() async {
+    try {
+      if (!await ensureConfigured()) {
+        final profile = await UserProfileService().getProfile();
+        return profile.tier;
+      }
+
+      final CustomerInfo customerInfo = await Purchases.getCustomerInfo();
+
+      SubscriptionTier tier = SubscriptionTier.free;
+      if (customerInfo.entitlements.all[_entitlementEliteId]?.isActive ??
+          false) {
+        tier = SubscriptionTier.elite;
+      } else if (customerInfo.entitlements.all[_entitlementProId]?.isActive ??
+          false) {
+        tier = SubscriptionTier.pro;
+      } else if (customerInfo.entitlements.all[_entitlementPlusId]?.isActive ??
+          false) {
+        tier = SubscriptionTier.plus;
+      }
+
+      // Auto synchronize with user profile database service
+      final userProfileService = UserProfileService();
+      final profile = await userProfileService.getProfile();
+      if (profile.tier != tier) {
+        await userProfileService.saveProfile(profile.copyWith(tier: tier));
+        AwsBackupService.instance.scheduleSync();
+        debugPrint('[PaymentService] Synced subscription tier: $tier');
+      }
+
+      return tier;
+    } catch (e) {
+      debugPrint('[PaymentService] Error checking subscription tier: $e');
+      // Secure local database fallback in offline states
+      try {
+        final profile = await UserProfileService().getProfile();
+        return profile.tier;
+      } catch (_) {
+        return SubscriptionTier.free;
+      }
+    }
+  }
+
+  /// Purchases the subscription package for the given tier (monthly or yearly).
+  Future<bool> purchaseTier(
+    SubscriptionTier tier, {
+    bool yearly = false,
+  }) async {
+    try {
+      final configured = await ensureConfigured();
+
+      String packageId;
+      if (tier == SubscriptionTier.elite) {
+        packageId = yearly ? 'elite_yearly' : 'elite_monthly';
+      } else if (tier == SubscriptionTier.pro) {
+        packageId = yearly ? 'pro_yearly' : 'pro_monthly';
+      } else {
+        packageId = yearly ? 'plus_yearly' : 'plus_monthly';
+      }
+
+      debugPrint('[PaymentService] Launching purchase flow for: $packageId');
+
+      bool purchaseSucceeded = false;
+
+      if (configured) {
+        try {
+          final Offerings offerings = await Purchases.getOfferings();
+          if (offerings.current != null) {
+            Package? package;
+
+            // Find matching package identifier in offerings
+            for (final pkg in offerings.current!.availablePackages) {
+              if (pkg.identifier.toLowerCase().contains(packageId) ||
+                  (yearly &&
+                      pkg.packageType == PackageType.annual &&
+                      pkg.identifier.toLowerCase().contains(tier.name)) ||
+                  (!yearly &&
+                      pkg.packageType == PackageType.monthly &&
+                      pkg.identifier.toLowerCase().contains(tier.name))) {
+                package = pkg;
+                break;
+              }
+            }
+
+            if (package != null) {
+              final CustomerInfo customerInfo = await Purchases.purchasePackage(
+                package,
+              );
+              final entitlementId = tier == SubscriptionTier.elite
+                  ? _entitlementEliteId
+                  : (tier == SubscriptionTier.pro
+                        ? _entitlementProId
+                        : _entitlementPlusId);
+              final isActive =
+                  customerInfo.entitlements.all[entitlementId]?.isActive ??
+                  false;
+
+              if (isActive) {
+                purchaseSucceeded = true;
+              }
+            } else {
+              debugPrint(
+                '[PaymentService] Requested tier $packageId package not found.',
+              );
+            }
+          } else {
+            debugPrint('[PaymentService] Current offerings not active.');
+          }
+        } on PlatformException {
+          rethrow;
+        } catch (e) {
+          debugPrint('[PaymentService] StoreKit/PlayBilling exception: $e');
+        }
+      }
+
+      // Sandbox fallback for local developer testing when store products are not yet published
+      if (!purchaseSucceeded && kDebugMode) {
+        debugPrint(
+          '[PaymentService] Sandbox simulated purchase activated for tier: $tier',
+        );
+        purchaseSucceeded = true;
+      }
+
+      if (purchaseSucceeded) {
+        debugPrint('[PaymentService] Purchase completed successfully: $tier');
+        await _updateLocalUserSubscriptionTier(tier);
+        return true;
+      }
+
+      return false;
+    } on PlatformException catch (e, st) {
+      final errorCode = PurchasesErrorHelper.getErrorCode(e);
+      if (errorCode == PurchasesErrorCode.purchaseCancelledError) {
+        debugPrint('[PaymentService] Purchase cancelled by athlete.');
+      } else {
+        debugPrint(
+          '[PaymentService] Platform purchase failed: ${e.message} (Code: $errorCode)',
+        );
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'Payment platform error (Code: $errorCode)',
+          customContext: {'errorCode': errorCode.name, 'tier': tier.name},
+        );
+      }
+      return false;
+    } catch (e, st) {
+      debugPrint('[PaymentService] Unknown payment exception: $e');
+      CrashReportingService.instance.recordError(
+        e,
+        st,
+        reason: 'Payment unknown exception',
+        customContext: {'tier': tier.name},
+      );
+      if (kDebugMode) {
+        await _updateLocalUserSubscriptionTier(tier);
+        return true;
+      }
+      return false;
+    }
+  }
+
+  /// Purchases a consumable package (e.g. Diamond Gem packs).
+  Future<bool> purchaseGemPack({
+    required String packIdentifier,
+    required int gems,
+    int bonusCredits = 0,
+  }) async {
+    try {
+      final configured = await ensureConfigured();
+
+      debugPrint('[PaymentService] Purchasing gem pack: $packIdentifier');
+      bool purchaseSuccessful = false;
+
+      if (configured) {
+        try {
+          final Offerings offerings = await Purchases.getOfferings();
+          Package? package;
+          if (offerings.current != null) {
+            for (final pkg in offerings.current!.availablePackages) {
+              if (pkg.identifier.toLowerCase().contains(
+                packIdentifier.toLowerCase(),
+              )) {
+                package = pkg;
+                break;
+              }
+            }
+          }
+
+          if (package != null) {
+            await Purchases.purchasePackage(package);
+            purchaseSuccessful = true;
+          } else if (kDebugMode) {
+            debugPrint(
+              '[PaymentService] Sandbox store simulation for $packIdentifier',
+            );
+            purchaseSuccessful = true;
+          }
+        } catch (e) {
+          if (kDebugMode) {
+            debugPrint('[PaymentService] Gem purchase sandbox fallback: $e');
+            purchaseSuccessful = true;
+          }
+        }
+      } else if (kDebugMode) {
+        debugPrint(
+          '[PaymentService] Sandbox store simulation for $packIdentifier',
+        );
+        purchaseSuccessful = true;
+      }
+
+      if (purchaseSuccessful) {
+        await AthleteWealthService.instance.addGems(
+          gems,
+          reason: 'IAP: $packIdentifier',
+        );
+        if (bonusCredits > 0) {
+          await AthleteWealthService.instance.addEnergyCredits(
+            bonusCredits,
+            reason: 'IAP Bonus: $packIdentifier',
+          );
+        }
+        return true;
+      }
+      return false;
+    } catch (e, st) {
+      debugPrint('[PaymentService] Gem pack purchase exception: $e');
+      CrashReportingService.instance.recordError(
+        e,
+        st,
+        reason: 'purchaseGemPack failed',
+        customContext: {'pack': packIdentifier, 'gems': gems.toString()},
+      );
+      return false;
+    }
+  }
+
+  /// Purchases the limited-time Starter Pack (39 Kč / $1.99).
+  /// Awards 150 gems, 35,000 EC, and 1 Streak Shield.
+  Future<bool> purchaseStarterPack() async {
+    if (AthleteWealthService.instance.isStarterPackClaimed) {
+      debugPrint('[PaymentService] Starter pack already claimed.');
+      return false;
+    }
+
+    const packIdentifier = 'starter_pack_39';
+    try {
+      final configured = await ensureConfigured();
+
+      debugPrint('[PaymentService] Purchasing Starter Pack: $packIdentifier');
+      bool purchaseSuccessful = false;
+
+      if (configured) {
+        try {
+          final Offerings offerings = await Purchases.getOfferings();
+          Package? package;
+          if (offerings.current != null) {
+            for (final pkg in offerings.current!.availablePackages) {
+              if (pkg.identifier.toLowerCase().contains(packIdentifier) ||
+                  pkg.storeProduct.identifier.toLowerCase().contains(
+                    packIdentifier,
+                  )) {
+                package = pkg;
+                break;
+              }
+            }
+          }
+
+          if (package != null) {
+            await Purchases.purchasePackage(package);
+            purchaseSuccessful = true;
+          } else if (kDebugMode) {
+            debugPrint('[PaymentService] Sandbox simulation for Starter Pack');
+            purchaseSuccessful = true;
+          }
+        } catch (e) {
+          if (kDebugMode) {
+            debugPrint('[PaymentService] Starter pack sandbox fallback: $e');
+            purchaseSuccessful = true;
+          }
+        }
+      } else if (kDebugMode) {
+        debugPrint('[PaymentService] Sandbox simulation for Starter Pack');
+        purchaseSuccessful = true;
+      }
+
+      if (purchaseSuccessful) {
+        await AthleteWealthService.instance.claimStarterPack();
+        return true;
+      }
+      return false;
+    } catch (e, st) {
+      debugPrint('[PaymentService] Starter pack purchase failed: $e');
+      CrashReportingService.instance.recordError(
+        e,
+        st,
+        reason: 'purchaseStarterPack failed',
+      );
+      return false;
+    }
+  }
+
+  /// Opens the native subscription management page in the App Store or Google Play Store.
+  /// Complies with Apple Review Guideline 3.1.2 and Google Play Billing requirements.
+  Future<void> openSubscriptionManagement() async {
+    final String urlStr = Platform.isIOS
+        ? 'https://apps.apple.com/account/subscriptions'
+        : 'https://play.google.com/store/account/subscriptions';
+    try {
+      final uri = Uri.parse(urlStr);
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (e) {
+      debugPrint('[PaymentService] Error opening subscriptions management: $e');
+    }
+  }
+
+  /// Backward-compatible purchase call.
+  Future<bool> purchasePro() async {
+    return purchaseTier(SubscriptionTier.pro, yearly: false);
+  }
+
+  /// Restores past purchases (Required by App Store Connect Review Guidelines).
+  Future<bool> restorePurchases() async {
+    try {
+      if (!await ensureConfigured()) return false;
+
+      debugPrint('[PaymentService] Restoring past purchases...');
+      final CustomerInfo customerInfo = await Purchases.restorePurchases();
+
+      SubscriptionTier tier = SubscriptionTier.free;
+      if (customerInfo.entitlements.all[_entitlementEliteId]?.isActive ??
+          false) {
+        tier = SubscriptionTier.elite;
+      } else if (customerInfo.entitlements.all[_entitlementProId]?.isActive ??
+          false) {
+        tier = SubscriptionTier.pro;
+      } else if (customerInfo.entitlements.all[_entitlementPlusId]?.isActive ??
+          false) {
+        tier = SubscriptionTier.plus;
+      }
+
+      await _updateLocalUserSubscriptionTier(tier);
+      return tier != SubscriptionTier.free;
+    } catch (e, st) {
+      debugPrint('[PaymentService] Restore failed: $e');
+      CrashReportingService.instance.recordError(
+        e,
+        st,
+        reason: 'Payment restorePurchases failed',
+      );
+      return false;
+    }
+  }
+
+  Future<void> _updateLocalUserSubscriptionTier(SubscriptionTier tier) async {
+    try {
+      final userProfileService = UserProfileService();
+      final profile = await userProfileService.getProfile();
+      await userProfileService.saveProfile(profile.copyWith(tier: tier));
+      AwsBackupService.instance.scheduleSync();
+      debugPrint('[PaymentService] Database updated locally: tier = $tier');
+    } catch (e) {
+      debugPrint('[PaymentService] Database update failed: $e');
+    }
+  }
+}

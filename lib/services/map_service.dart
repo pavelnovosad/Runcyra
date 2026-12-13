@@ -1,0 +1,303 @@
+import 'dart:convert';
+import 'package:latlong2/latlong.dart' as ll;
+import 'package:shared_preferences/shared_preferences.dart';
+import '../models/map_area.dart';
+import '../models/training_session.dart';
+import 'aws/aws_backup_service.dart';
+import 'training/training_service.dart';
+import 'crash_reporting_service.dart';
+
+class MapService {
+  static const String _mapAreasKey = 'map_areas';
+  static const String _gpsRoutesKey = 'gps_routes';
+  static List<GpsRoute>? _routesCache;
+  static List<MapArea>? _areasCache;
+
+  static void clearCache() {
+    _routesCache = null;
+    _areasCache = null;
+  }
+
+  final TrainingService _trainingService = TrainingService();
+
+  Future<SharedPreferences> _prefs() {
+    return SharedPreferences.getInstance();
+  }
+
+  /// Get all GPS routes from training sessions
+  Future<List<GpsRoute>> getAllRoutes() async {
+    final cached = _routesCache;
+    if (cached != null) {
+      return List<GpsRoute>.from(cached, growable: false);
+    }
+
+    try {
+      final prefs = await _prefs();
+      final routesJson = prefs.getStringList(_gpsRoutesKey) ?? [];
+      final routes = <GpsRoute>[];
+      for (final jsonStr in routesJson) {
+        try {
+          routes.add(GpsRoute.fromJson(jsonDecode(jsonStr)));
+        } catch (e, st) {
+          CrashReportingService.instance.recordError(
+            e,
+            st,
+            reason: 'MapService failed to parse GpsRoute JSON',
+          );
+        }
+      }
+      _routesCache = routes;
+      return List<GpsRoute>.from(routes, growable: false);
+    } catch (e, st) {
+      CrashReportingService.instance.recordError(
+        e,
+        st,
+        reason: 'MapService getAllRoutes failed',
+      );
+      return [];
+    }
+  }
+
+  /// Get all map areas
+  Future<List<MapArea>> getAllAreas() async {
+    final cached = _areasCache;
+    if (cached != null) {
+      return List<MapArea>.from(cached, growable: false);
+    }
+
+    try {
+      final prefs = await _prefs();
+      final areasJson = prefs.getStringList(_mapAreasKey) ?? [];
+      final areas = <MapArea>[];
+      for (final jsonStr in areasJson) {
+        try {
+          areas.add(MapArea.fromJson(jsonDecode(jsonStr)));
+        } catch (e, st) {
+          CrashReportingService.instance.recordError(
+            e,
+            st,
+            reason: 'MapService failed to parse MapArea JSON',
+          );
+        }
+      }
+      _areasCache = areas;
+      return List<MapArea>.from(areas, growable: false);
+    } catch (e, st) {
+      CrashReportingService.instance.recordError(
+        e,
+        st,
+        reason: 'MapService getAllAreas failed',
+      );
+      return [];
+    }
+  }
+
+  /// Save all GPS routes
+  Future<void> saveRoutes(List<GpsRoute> routes) async {
+    final prefs = await _prefs();
+    final routesJson = routes.map((r) => jsonEncode(r.toJson())).toList();
+    await prefs.setStringList(_gpsRoutesKey, routesJson);
+    _routesCache = List<GpsRoute>.from(routes, growable: false);
+    AwsBackupService.instance.scheduleSync();
+  }
+
+  /// Extract routes from training sessions
+  Future<void> syncRoutesFromSessions() async {
+    final sessions = await _trainingService.getAllTrainingSessions();
+    final routes = <GpsRoute>[];
+
+    for (final session in sessions) {
+      if (session.route != null && session.route!.isNotEmpty) {
+        final latlongPoints = session.route!
+            .map((p) => ll.LatLng(p.latitude, p.longitude))
+            .toList();
+
+        routes.add(
+          GpsRoute(
+            id: session.id,
+            points: latlongPoints,
+            isClosedLoop: _isClosedLoop(latlongPoints),
+            recordedAt: session.dateTime,
+            sessionId: session.id,
+            trainingType: null,
+            activityType: session.activityType.storageKey,
+          ),
+        );
+      }
+    }
+
+    await saveRoutes(routes);
+  }
+
+  bool _isClosedLoop(List<ll.LatLng> route, {double toleranceMeters = 50}) {
+    if (route.length < 3) return false;
+    final first = route.first;
+    final last = route.last;
+    final distance = const ll.Distance();
+    final dist = distance.as(ll.LengthUnit.Meter, first, last);
+    return dist < toleranceMeters;
+  }
+
+  /// Detect closed areas from routes
+  Future<List<MapArea>> detectAreas() async {
+    final routes = await getAllRoutes();
+    final areas = <MapArea>[];
+
+    for (final route in routes) {
+      if (route.isClosedLoop && route.points.length >= 3) {
+        final area = MapArea(
+          id: 'area_${route.id}',
+          boundary: route.points,
+          areaKm2: GeometryUtils.calculatePolygonArea(route.points),
+          createdAt: DateTime.now(),
+          color: TrainingTypeColors.getColor(route.trainingType),
+        );
+        areas.add(area);
+      } else if (route.points.length >= 4) {
+        final intersections = GeometryUtils.findSelfIntersections(route.points);
+        if (intersections.isNotEmpty) {
+          final area = MapArea(
+            id: 'area_self_${route.id}',
+            boundary: _getConvexHull(intersections),
+            areaKm2: 0,
+            createdAt: DateTime.now(),
+            color: TrainingTypeColors.getColor(route.trainingType),
+          );
+          areas.add(area);
+        }
+      }
+    }
+
+    final intersectingAreas = _detectIntersectingAreas(routes);
+    areas.addAll(intersectingAreas);
+
+    return areas;
+  }
+
+  HexTerritory buildHexTerritory(
+    List<GpsRoute> routes, {
+    List<double> levelSizesMeters = const [60, 300, 1500],
+  }) {
+    return HexGridUtils.buildTerritory(
+      routes,
+      levelSizesMeters: levelSizesMeters,
+    );
+  }
+
+  List<ll.LatLng> _getConvexHull(List<ll.LatLng> points) {
+    if (points.length < 3) return points;
+
+    final sorted = List<ll.LatLng>.from(points)
+      ..sort((a, b) => a.longitude.compareTo(b.longitude));
+
+    final hull = <ll.LatLng>[];
+
+    for (final p in sorted) {
+      while (hull.length >= 2 &&
+          _cross(hull[hull.length - 2], hull[hull.length - 1], p) <= 0) {
+        hull.removeLast();
+      }
+      hull.add(p);
+    }
+
+    int lowerLength = hull.length;
+    for (int i = sorted.length - 2; i >= 0; i--) {
+      while (hull.length > lowerLength &&
+          _cross(hull[hull.length - 2], hull[hull.length - 1], sorted[i]) <=
+              0) {
+        hull.removeLast();
+      }
+      hull.add(sorted[i]);
+    }
+
+    hull.removeLast();
+    return hull;
+  }
+
+  double _cross(ll.LatLng o, ll.LatLng a, ll.LatLng b) {
+    return (a.longitude - o.longitude) * (b.latitude - o.latitude) -
+        (a.latitude - o.latitude) * (b.longitude - o.longitude);
+  }
+
+  List<MapArea> _detectIntersectingAreas(List<GpsRoute> routes) {
+    final areas = <MapArea>[];
+    final processed = <String>{};
+
+    for (int i = 0; i < routes.length; i++) {
+      for (int j = i + 1; j < routes.length; j++) {
+        final route1 = routes[i];
+        final route2 = routes[j];
+
+        final intersectionPoints = <ll.LatLng>[];
+        for (int a = 0; a < route1.points.length - 1; a++) {
+          for (int b = 0; b < route2.points.length - 1; b++) {
+            if (GeometryUtils.segmentsIntersect(
+              route1.points[a],
+              route1.points[a + 1],
+              route2.points[b],
+              route2.points[b + 1],
+            )) {
+              intersectionPoints.add(
+                _midpoint(route1.points[a], route2.points[b]),
+              );
+            }
+          }
+        }
+
+        if (intersectionPoints.length >= 3) {
+          final key = '${route1.id}_${route2.id}';
+          if (!processed.contains(key)) {
+            processed.add(key);
+            areas.add(
+              MapArea(
+                id: 'area_intersect_$key',
+                boundary: _getConvexHull(intersectionPoints),
+                areaKm2: 0,
+                createdAt: DateTime.now(),
+                color: TrainingTypeColors.getColor(route1.trainingType),
+              ),
+            );
+          }
+        }
+      }
+    }
+
+    return areas;
+  }
+
+  ll.LatLng _midpoint(ll.LatLng a, ll.LatLng b) {
+    return ll.LatLng(
+      (a.latitude + b.latitude) / 2,
+      (a.longitude + b.longitude) / 2,
+    );
+  }
+
+  /// Save detected areas
+  Future<void> saveAreas(List<MapArea> areas) async {
+    final prefs = await _prefs();
+    final areasJson = areas.map((a) => jsonEncode(a.toJson())).toList();
+    await prefs.setStringList(_mapAreasKey, areasJson);
+    _areasCache = List<MapArea>.from(areas, growable: false);
+    AwsBackupService.instance.scheduleSync();
+  }
+
+  /// Get routes for a specific session
+  Future<GpsRoute?> getRouteForSession(String sessionId) async {
+    final routes = await getAllRoutes();
+    try {
+      return routes.firstWhere((r) => r.sessionId == sessionId);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Clear all data
+  Future<void> clearAll() async {
+    final prefs = await _prefs();
+    await prefs.remove(_mapAreasKey);
+    await prefs.remove(_gpsRoutesKey);
+    _areasCache = const <MapArea>[];
+    _routesCache = const <GpsRoute>[];
+    AwsBackupService.instance.scheduleSync();
+  }
+}

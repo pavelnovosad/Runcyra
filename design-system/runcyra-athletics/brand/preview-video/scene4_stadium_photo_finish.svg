@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920">
+  <defs>
+    <radialGradient id="sc4Bg" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#0F2447" />
+      <stop offset="45%" stop-color="#070B19" />
+      <stop offset="100%" stop-color="#030712" />
+    </radialGradient>
+
+    <linearGradient id="sc4SlitScanGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#39E9FF" stop-opacity="0.8" />
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.9" />
+      <stop offset="100%" stop-color="#39E9FF" stop-opacity="0.8" />
+    </linearGradient>
+
+    <filter id="sc4LaserGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="0" stdDeviation="12" flood-color="#39E9FF" flood-opacity="0.8" />
+    </filter>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect width="1080" height="1920" fill="url(#sc4Bg)" />
+
+  <!-- Top Timecode -->
+  <g transform="translate(60, 90)">
+    <rect width="210" height="40" rx="20" fill="rgba(255, 255, 255, 0.06)" stroke="rgba(57, 233, 255, 0.3)" stroke-width="1" />
+    <circle cx="24" cy="20" r="6" fill="#39E9FF" />
+    <text x="42" y="26" font-family="'Outfit', sans-serif" font-size="14" font-weight="700" letter-spacing="2" fill="#F8FAFC">
+      SCENE 04 // 00:15.0
+    </text>
+  </g>
+
+  <!-- 3D Olympic Stadium Canopy & Floodlights Visual -->
+  <g transform="translate(140, 180)">
+    <!-- Stage Canvas -->
+    <rect width="800" height="780" rx="36" fill="#070B19" stroke="rgba(57, 233, 255, 0.3)" stroke-width="2" />
+    
+    <!-- Midnight Sky & Stadium Floodlights -->
+    <path d="M 40 380 Q 400 120 760 380" fill="none" stroke="rgba(57, 233, 255, 0.25)" stroke-width="4" stroke-dasharray="16 12" />
+    <circle cx="160" cy="180" r="16" fill="#39E9FF" filter="drop-shadow(0 0 20px #39E9FF)" />
+    <circle cx="640" cy="180" r="16" fill="#39E9FF" filter="drop-shadow(0 0 20px #39E9FF)" />
+    <!-- Floodlight Beams -->
+    <polygon points="160,180 80,680 400,680" fill="rgba(57, 233, 255, 0.06)" />
+    <polygon points="640,180 400,680 720,680" fill="rgba(57, 233, 255, 0.06)" />
+
+    <!-- 3D Perspective Tartan Track Surface -->
+    <polygon points="100,480 700,480 780,720 20,720" fill="#1E293B" />
+    <line x1="400" y1="480" x2="400" y2="720" stroke="#39E9FF" stroke-width="3" />
+    <line x1="300" y1="480" x2="210" y2="720" stroke="rgba(255, 255, 255, 0.25)" stroke-width="2" />
+    <line x1="500" y1="480" x2="590" y2="720" stroke="rgba(255, 255, 255, 0.25)" stroke-width="2" />
+
+    <!-- 2000 FPS Slit-Scan Vertical Finish Line Wire (Laser Beam) -->
+    <line x1="400" y1="280" x2="400" y2="740" stroke="url(#sc4SlitScanGrad)" stroke-width="6" filter="url(#sc4LaserGlow)" />
+    <circle cx="400" cy="280" r="8" fill="#FFFFFF" />
+    <circle cx="400" cy="740" r="8" fill="#FFFFFF" />
+
+    <!-- Sprinter Silhouette Breaking Finish Wire -->
+    <g transform="translate(370, 480)">
+      <!-- Head/Torso dipping forward at 45 deg -->
+      <circle cx="35" cy="40" r="14" fill="#FFFFFF" />
+      <!-- Torso -->
+      <line x1="35" y1="54" x2="20" y2="110" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" />
+      <!-- Lead Arm reaching forward across wire -->
+      <line x1="30" y1="70" x2="70" y2="60" stroke="#39E9FF" stroke-width="5" stroke-linecap="round" />
+      <!-- Trail Leg -->
+      <line x1="20" y1="110" x2="-25" y2="150" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" />
+    </g>
+
+    <!-- World Athletics Video Referee Badge -->
+    <g transform="translate(40, 50)">
+      <rect width="320" height="42" rx="21" fill="rgba(255, 255, 255, 0.08)" stroke="#39E9FF" stroke-width="1.5" />
+      <circle cx="24" cy="21" r="7" fill="#34D399" />
+      <text x="42" y="27" font-family="'Outfit', sans-serif" font-size="13" font-weight="800" letter-spacing="2" fill="#F8FAFC">
+        WORLD ATHLETICS CERTIFIED // JURY
+      </text>
+    </g>
+    <g transform="translate(480, 50)">
+      <rect width="280" height="42" rx="21" fill="rgba(255, 255, 255, 0.08)" stroke="rgba(255, 255, 255, 0.15)" stroke-width="1" />
+      <text x="140" y="27" text-anchor="middle" font-family="'Barlow Condensed', sans-serif" font-size="16" font-weight="700" letter-spacing="2" fill="#39E9FF">
+        SLIT-SCAN RATE: 2000 FPS
+      </text>
+    </g>
+  </g>
+
+  <!-- Official Photo-Finish Verdict Telemetry Card -->
+  <g transform="translate(140, 1000)">
+    <rect width="800" height="300" rx="32" fill="#070B19" stroke="rgba(255, 255, 255, 0.1)" stroke-width="2" />
+    
+    <g transform="translate(50, 45)">
+      <text font-family="'Outfit', sans-serif" font-size="14" font-weight="800" letter-spacing="3" fill="#94A3B8">
+        OFFICIAL 100M FINAL RESULTS // LANE 4
+      </text>
+      <text x="700" text-anchor="end" font-family="'Barlow Condensed', sans-serif" font-size="22" font-weight="800" fill="#F59E0B">
+        ★ GOLD MEDAL VERDICT
+      </text>
+    </g>
+
+    <text x="400" y="160" text-anchor="middle" font-family="'Barlow Condensed', sans-serif" font-size="110" font-weight="900" letter-spacing="3" fill="#F8FAFC">
+      00:09.<tspan fill="#39E9FF">582</tspan>
+    </text>
+
+    <!-- Environmental & Reaction Time Pills -->
+    <g transform="translate(50, 210)">
+      <!-- Wind gauge -->
+      <rect width="210" height="44" rx="22" fill="#1E293B" />
+      <text x="105" y="28" text-anchor="middle" font-family="'Barlow Condensed', sans-serif" font-size="18" font-weight="800" fill="#34D399">
+        WIND: +1.4 M/S [LEGAL]
+      </text>
+      <!-- Reaction time -->
+      <rect x="230" width="220" height="44" rx="22" fill="#1E293B" />
+      <text x="340" y="28" text-anchor="middle" font-family="'Barlow Condensed', sans-serif" font-size="18" font-weight="800" fill="#39E9FF">
+        RT: 0.118s [TRANSDUCER]
+      </text>
+      <!-- Delta -->
+      <rect x="470" width="230" height="44" rx="22" fill="rgba(255, 62, 85, 0.2)" stroke="#FF3E55" stroke-width="1" />
+      <text x="585" y="28" text-anchor="middle" font-family="'Barlow Condensed', sans-serif" font-size="18" font-weight="800" fill="#FF3E55">
+        PB DELTA: -0.48s
+      </text>
+    </g>
+  </g>
+
+  <!-- Storyboard Caption Banner -->
+  <g transform="translate(140, 1460)">
+    <rect width="800" height="150" rx="24" fill="rgba(7, 11, 25, 0.90)" stroke="rgba(57, 233, 255, 0.3)" stroke-width="1.5" />
+    <text x="400" y="55" text-anchor="middle" font-family="'Barlow Condensed', sans-serif" font-size="34" font-weight="800" letter-spacing="4" fill="#39E9FF">
+      PHOTOREAL 3D STADIUM // 2000 FPS PHOTO-FINISH
+    </text>
+    <text x="400" y="98" text-anchor="middle" font-family="'Outfit', sans-serif" font-size="18" font-weight="600" letter-spacing="2" fill="#F8FAFC">
+      Sub-Millisecond Slit-Scan Gate, Certified Wind Gauges &amp; Video Referee
+    </text>
+    <text x="400" y="128" text-anchor="middle" font-family="'Outfit', sans-serif" font-size="13" font-weight="500" letter-spacing="1" fill="#64748B">
+      [CZ: Fotorealistický 3D stadion, 2000 FPS cílová kamera a video rozhodčí]
+    </text>
+  </g>
+
+  <!-- Bottom Timeline Progress (~15.0s / 30s) -->
+  <line x1="80" y1="1840" x2="1000" y2="1840" stroke="rgba(255, 255, 255, 0.1)" stroke-width="4" stroke-linecap="round" />
+  <line x1="80" y1="1840" x2="540" y2="1840" stroke="#39E9FF" stroke-width="4" stroke-linecap="round" />
+  <circle cx="540" cy="1840" r="7" fill="#39E9FF" />
+</svg>

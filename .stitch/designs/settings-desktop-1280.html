@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RunCyra Settings & Support — 1280px Clean Apple HIG</title>
+  <style>
+    :root { --bg:#F2F2F7; --card:#FFFFFF; --ink:#1C1C1E; --muted:#48484A; --border:rgba(0,0,0,0.06); --blue:#0056CC; --green:#166534; --red:#B91C1C; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Outfit",sans-serif; background:var(--bg); color:var(--ink); }
+    .shell { max-width:1280px; margin:0 auto; padding:24px 28px 40px; display:grid; grid-template-columns:232px 1fr; gap:24px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:18px; padding:18px 20px; box-shadow:0 4px 12px rgba(0,0,0,0.04); }
+    .nav-item { padding:10px 12px; border-radius:12px; font-size:14px; font-weight:600; color:var(--muted); }
+    .nav-item.active { background:rgba(0,86,204,0.1); color:var(--blue); }
+    .grid { display:grid; grid-template-columns:repeat(12,1fr); gap:16px; }
+    .span-6 { grid-column:span 6; }
+    .row { display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--border); }
+    .row:last-child { border-bottom:none; }
+    .pill { padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; background:rgba(22,101,52,0.1); color:var(--green); }
+    .btn { background:var(--blue); color:#FFFFFF; border:none; border-radius:10px; padding:9px 14px; font-size:13px; font-weight:600; cursor:pointer; }
+    .btn.secondary { background:#F2F2F7; color:var(--blue); }
+    .btn.danger { background:rgba(185,28,28,0.1); color:var(--red); }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="card" aria-label="Primary navigation">
+      <strong style="display:block;font-size:18px;padding:4px 10px 16px;">RunCyra</strong>
+      <div class="nav-item">Dnes</div>
+      <div class="nav-item">Trénink</div>
+      <div class="nav-item">Centrum nápovědy</div>
+      <div class="nav-item active">Nastavení</div>
+    </aside>
+    <main class="grid">
+      <section class="card span-6">
+        <h2 style="font-size:18px;margin-bottom:8px;">Profil & Cloudová záloha</h2>
+        <div class="row"><span>Cloudový účet</span><span class="pill">Záloha aktivní</span></div>
+        <div class="row"><span>Poslední chyba synchronizace</span><span>Žádná</span></div>
+        <div class="row">
+          <button class="btn" type="button">Synchronizovat nyní</button>
+          <button class="btn secondary" type="button">Obnovit ze zálohy</button>
+        </div>
+      </section>
+      <section class="card span-6">
+        <h2 style="font-size:18px;margin-bottom:8px;">Soukromí, GDPR & Podpora</h2>
+        <div class="row"><span>Biometrický Privacy Shield</span><input type="checkbox" checked aria-label="Biometrický zámek" /></div>
+        <div class="row"><span>Centrum nápovědy & FAQ</span><button class="btn secondary" type="button">Nahlásit chybu</button></div>
+        <div class="row"><span>Trvalé smazání účtu (GDPR)</span><button class="btn danger" type="button">Smazat účet</button></div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Redirecting...</title>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('code');
+    const state = params.get('state');
+    const error = params.get('error');
+
+    if (error) {
+      document.body.innerHTML = '<p>Strava authorization failed: ' + error + '</p>';
+    } else if (code) {
+      const callback = new URL('runcyra://strava-callback');
+      callback.searchParams.set('code', code);
+      if (state) {
+        callback.searchParams.set('state', state);
+      }
+      window.location.replace(callback.toString());
+    } else {
+      document.body.innerHTML = '<p>Missing authorization code from Strava.</p>';
+    }
+  </script>
+</head>
+<body>
+  Connecting to RUNCYRA...
+</body>
+</html>

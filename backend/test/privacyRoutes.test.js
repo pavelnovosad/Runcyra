@@ -1,0 +1,164 @@
+'use strict';
+
+process.env.NODE_ENV = 'test';
+process.env.JWT_SECRET = process.env.JWT_SECRET || 'ci-test-secret-at-least-32-characters-long';
+
+const assert = require('assert').strict;
+const http = require('http');
+
+const { createApp } = require('../src/app');
+const TokenService = require('../src/services/tokenService');
+const StravaService = require('../src/services/stravaService');
+
+async function requestJson(baseUrl, method, path, token) {
+  return new Promise((resolve, reject) => {
+    const req = http.request(
+      `${baseUrl}${path}`,
+      {
+        method,
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      },
+      (res) => {
+        let raw = '';
+        res.on('data', (chunk) => {
+          raw += chunk;
+        });
+        res.on('end', () => {
+          let json = null;
+          try {
+            json = raw ? JSON.parse(raw) : null;
+          } catch (_) {}
+          resolve({ status: res.statusCode, body: json });
+        });
+      }
+    );
+    req.on('error', reject);
+    req.end();
+  });
+}
+
+async function run() {
+  const executedSql = [];
+  const deauthorizedTokens = [];
+  let released = false;
+  let simulateNutritionError = false;
+  let simulateProfileError = false;
+
+  const originalDeauthorize = StravaService.deauthorize;
+  StravaService.deauthorize = async (accessToken) => {
+    deauthorizedTokens.push(accessToken);
+  };
+
+  const mockClient = {
+    query: async (sql) => {
+      executedSql.push(sql);
+      return { rows: [] };
+    },
+    release: () => {
+      released = true;
+    },
+  };
+
+  const mockDb = {
+    getClient: async () => mockClient,
+    query: async (sql, params = []) => {
+      const userId = params[0];
+      if (sql.includes('SELECT access_token FROM strava_connections')) {
+        return { rows: [{ access_token: 'strava-tok-user-a' }] };
+      }
+      if (sql.includes('FROM users')) {
+        if (simulateProfileError) {
+          const err = new Error('users connection failure');
+          err.code = '08006';
+          throw err;
+        }
+        return { rows: [{ id: userId, email: 'runner@example.com', created_at: '2026-01-01T00:00:00Z' }] };
+      }
+      if (sql.includes('FROM nutrition_analysis')) {
+        if (simulateNutritionError) {
+          const err = new Error('temporary read error');
+          err.code = '57014';
+          throw err;
+        }
+        return { rows: [{ id: 'na1', date: '2026-01-02', nutrition_score: 91 }] };
+      }
+      if (sql.includes('FROM chat_sessions')) {
+        return { rows: [{ id: 'cs1', title: 'Marathon build' }] };
+      }
+      if (sql.includes('FROM user_metrics')) {
+        return { rows: [{ id: 'um1', vo2max: 58.2 }] };
+      }
+      if (sql.includes('FROM user_achievements')) {
+        return { rows: [{ id: 'ua1', badge_id: 'sub3_club' }] };
+      }
+      if (sql.includes('FROM live_beacons')) {
+        return { rows: [{ token: 'b123', is_active: false }] };
+      }
+      return { rows: [] };
+    },
+  };
+
+  const app = createApp(mockDb);
+  const server = http.createServer(app);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const addr = server.address();
+  const baseUrl = `http://127.0.0.1:${addr.port}`;
+
+  try {
+    // Test 1: DELETE /api/privacy/me executes transactional deletion via db.getClient(),
+    // includes audit_logs, triggers Strava deauthorize, and revokes ALL tokens for the user.
+    const tokenA1 = TokenService.generateToken('user-gdpr-a');
+    const tokenA2 = TokenService.generateToken('user-gdpr-a');
+
+    const delRes = await requestJson(baseUrl, 'DELETE', '/api/v1/privacy/me', tokenA1);
+    assert.equal(delRes.status, 200);
+    assert.equal(delRes.body?.success, true);
+    assert.equal(released, true, 'Expected db.getClient() client to be released');
+    assert.ok(executedSql.includes('BEGIN'), 'Expected transactional BEGIN');
+    assert.ok(executedSql.includes('COMMIT'), 'Expected transactional COMMIT');
+    assert.ok(
+      executedSql.some((s) => s.includes('DELETE FROM audit_logs WHERE user_id = $1')),
+      'Expected audit_logs deletion during GDPR erasure'
+    );
+    assert.deepEqual(deauthorizedTokens, ['strava-tok-user-a']);
+
+    // Test 2: Second concurrent JWT of the erased user is immediately rejected
+    const revokedCheck = await requestJson(baseUrl, 'GET', '/api/v1/privacy/me', tokenA2);
+    assert.equal(revokedCheck.status, 401);
+
+    // Test 3: GET /api/v1/privacy/me exports extended tables & surfaces non-42P01 partialErrors
+    const tokenB = TokenService.generateToken('user-gdpr-b');
+    simulateNutritionError = true;
+    const exportPartial = await requestJson(baseUrl, 'GET', '/api/v1/privacy/me', tokenB);
+    assert.equal(exportPartial.status, 200);
+    assert.equal(exportPartial.body?.profile?.id, 'user-gdpr-b');
+    assert.equal(exportPartial.body?.userMetrics?.vo2max, 58.2);
+    assert.equal(exportPartial.body?.chatSessions?.length, 1);
+    assert.equal(exportPartial.body?.achievements?.length, 1);
+    assert.equal(exportPartial.body?.liveBeacons?.length, 1);
+    assert.deepEqual(exportPartial.body?.partialErrors, ['nutritionAnalysis']);
+
+    // Test 4: Core profile query failure (non-42P01) returns HTTP 500 rather than silent null export
+    simulateNutritionError = false;
+    simulateProfileError = true;
+    const tokenC = TokenService.generateToken('user-gdpr-c');
+    const profileErrRes = await requestJson(baseUrl, 'GET', '/api/v1/privacy/me', tokenC);
+    assert.equal(profileErrRes.status, 500);
+
+    console.log('privacyRoutes.test.js: all 4 assertions passed.');
+  } finally {
+    StravaService.deauthorize = originalDeauthorize;
+    await new Promise((resolve) => server.close(resolve));
+  }
+}
+
+run()
+  .then(() => {
+    process.exit(0);
+  })
+  .catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });

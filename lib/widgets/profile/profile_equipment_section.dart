@@ -1,0 +1,3351 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../../localization/app_strings.dart';
+import '../../models/equipment_intelligence_models.dart';
+import '../../models/user_profile.dart';
+import '../whoop/shoe_cushioning_whoop_ring.dart';
+import '../../screens/wellness/virtual_gear_analyzer_screen.dart';
+import '../../screens/wellness/shoe_insole_telemetry_screen.dart';
+
+/// Overhauled, high-performance, and visually stunning Equipment & Shoes section.
+///
+/// Features:
+/// - Instant brand selection & 1-tap popular shoe presets (Vaporfly, Alphafly, Novablast, etc.)
+/// - Full lifecycle management: Add, Edit, Delete, Retire, Reactivate, and Calibrate km
+/// - Automatic role, plate, and wear detection with manual override
+/// - Integrated WHOOP-grade foam cushioning decay & carbon plate stiffness telemetry
+/// - Segmented category filtering (Road, Spikes, Bike, Retired) and smart sorting
+/// - Direct navigation to Virtual Gear Analyzer and Shoe Insole Telemetry
+class ProfileEquipmentSection extends StatefulWidget {
+  final UserProfile profile;
+  final EquipmentIntelligenceSnapshot equipmentSnapshot;
+  final Map<String, EquipmentUsageSummary> equipmentStats;
+  final VoidCallback onReloadProfile;
+  final VoidCallback onOpenGameShop;
+
+  const ProfileEquipmentSection({
+    super.key,
+    required this.profile,
+    required this.equipmentSnapshot,
+    required this.equipmentStats,
+    required this.onReloadProfile,
+    required this.onOpenGameShop,
+  });
+
+  @override
+  State<ProfileEquipmentSection> createState() =>
+      _ProfileEquipmentSectionState();
+}
+
+class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
+  final UserProfileService _profileService = UserProfileService();
+
+  // Filter & Search states
+  String _selectedFilter =
+      'all'; // 'all', 'shoes', 'spikes', 'bikes', 'retired'
+  String _selectedSort =
+      'distance_desc'; // 'distance_desc', 'distance_asc', 'health', 'recent', 'name'
+  String _searchQuery = '';
+  final TextEditingController _searchController = TextEditingController();
+
+  // Rotation & Intelligence Guidelines toggle
+  bool _showRotationGuidelines = false;
+
+  // Expanded items for deep telemetry details
+  final Set<String> _expandedEquipmentIds = {};
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final allEquipment = widget.profile.equipment;
+    final activeEquipment = allEquipment.where((e) => !e.isRetired).toList();
+    final retiredEquipment = allEquipment.where((e) => e.isRetired).toList();
+
+    if (allEquipment.isEmpty) {
+      return _buildEmptyLockerCard();
+    }
+
+    // Filter list according to tab
+    List<EquipmentItem> displayedList;
+    switch (_selectedFilter) {
+      case 'shoes':
+        displayedList = activeEquipment
+            .where((e) => e.category == EquipmentCategory.runningShoes)
+            .toList();
+        break;
+      case 'spikes':
+        displayedList = activeEquipment
+            .where((e) => e.category == EquipmentCategory.spikes)
+            .toList();
+        break;
+      case 'bikes':
+        displayedList = activeEquipment
+            .where((e) => e.category == EquipmentCategory.bike)
+            .toList();
+        break;
+      case 'retired':
+        displayedList = List.from(retiredEquipment);
+        break;
+      case 'all':
+      default:
+        displayedList = List.from(activeEquipment);
+        break;
+    }
+
+    // Apply text search
+    if (_searchQuery.trim().isNotEmpty) {
+      final q = _searchQuery.trim().toLowerCase();
+      displayedList = displayedList.where((item) {
+        final nameMatch = item.name.toLowerCase().contains(q);
+        final brandMatch =
+            item.brand?.displayName.toLowerCase().contains(q) ?? false;
+        final notesMatch = item.notes?.toLowerCase().contains(q) ?? false;
+        return nameMatch || brandMatch || notesMatch;
+      }).toList();
+    }
+
+    // Apply sorting
+    displayedList.sort((a, b) {
+      final statsA = _getUsageSummary(a);
+      final statsB = _getUsageSummary(b);
+
+      switch (_selectedSort) {
+        case 'distance_asc':
+          return statsA.displayDistanceKm.compareTo(statsB.displayDistanceKm);
+        case 'health':
+          return statsB.cushioningIntegrity.compareTo(
+            statsA.cushioningIntegrity,
+          );
+        case 'recent':
+          final dateA = statsA.lastUsedAt ?? a.addedAt;
+          final dateB = statsB.lastUsedAt ?? b.addedAt;
+          return dateB.compareTo(dateA);
+        case 'name':
+          return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+        case 'distance_desc':
+        default:
+          return statsB.displayDistanceKm.compareTo(statsA.displayDistanceKm);
+      }
+    });
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // 1. Premium Summary & Intelligence Hub
+        _buildLockerOverviewHub(
+          activeEquipment: activeEquipment,
+          retiredEquipment: retiredEquipment,
+        ),
+        const SizedBox(height: 18),
+
+        // 2. Intelligence Signals & Rotation Guidelines
+        _buildIntelligenceAndGuidelinesSection(),
+        const SizedBox(height: 18),
+
+        // 3. Category Filter Tabs & Search / Sort Bar
+        _buildFilterAndSortBar(
+          activeEquipment: activeEquipment,
+          retiredEquipment: retiredEquipment,
+        ),
+        const SizedBox(height: 16),
+
+        // 4. Equipment List
+        if (displayedList.isEmpty)
+          _buildNoFilteredResults()
+        else
+          ...displayedList.map(
+            (item) => Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: _buildEquipmentTile(item),
+            ),
+          ),
+
+        const SizedBox(height: 12),
+
+        // 5. Quick Add Button at bottom of list
+        _buildBottomAddButton(),
+      ],
+    );
+  }
+
+  // ===========================================================================
+  // SUMMARY OVERVIEW HUB
+  // ===========================================================================
+
+  Widget _buildLockerOverviewHub({
+    required List<EquipmentItem> activeEquipment,
+    required List<EquipmentItem> retiredEquipment,
+  }) {
+    final totalTrackedDistance =
+        widget.equipmentSnapshot.totalTrackedDistanceKm;
+    final gearInRotation = widget.equipmentSnapshot.gearInRotation;
+    final runningShoesCount = activeEquipment
+        .where(
+          (e) =>
+              e.category == EquipmentCategory.runningShoes ||
+              e.category == EquipmentCategory.spikes,
+        )
+        .length;
+
+    // Calculate average foam health for active shoes
+    double avgCushioning = 1.0;
+    final activeShoes = activeEquipment.where(
+      (e) =>
+          e.category == EquipmentCategory.runningShoes ||
+          e.category == EquipmentCategory.spikes,
+    );
+    if (activeShoes.isNotEmpty) {
+      double sum = 0;
+      for (final shoe in activeShoes) {
+        final stats = _getUsageSummary(shoe);
+        sum += stats.cushioningIntegrity;
+      }
+      avgCushioning = sum / activeShoes.length;
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: Colors.black.withValues(alpha: 0.06),
+          width: 0.8,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF007AFF), Color(0xFF2563EB)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: const Icon(
+                  Icons.inventory_2_rounded,
+                  color: Colors.white,
+                  size: 26,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Equipment & Shoes'.tr(),
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF1C1C1E),
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    const Text(
+                      'Sledování kilometrů, únava pěny a rotace obuvi',
+                      style: TextStyle(
+                        color: Color(0xFF6C6C70),
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+
+          // 4 Main Metric Counters
+          Row(
+            children: [
+              Expanded(
+                child: _buildMetricMiniCard(
+                  label: 'Aktivní páry',
+                  value: '$runningShoesCount',
+                  icon: Icons.directions_run_rounded,
+                  accentColor: const Color(0xFF007AFF),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _buildMetricMiniCard(
+                  label: 'Celkem km',
+                  value: '${totalTrackedDistance.toStringAsFixed(0)} km',
+                  icon: Icons.straighten_rounded,
+                  accentColor: const Color(0xFF34C759),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _buildMetricMiniCard(
+                  label: 'V rotaci',
+                  value: '$gearInRotation párů',
+                  icon: Icons.autorenew_rounded,
+                  accentColor: const Color(0xFFFF9500),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _buildMetricMiniCard(
+                  label: 'Průměrné tlumení',
+                  value: '${(avgCushioning * 100).toStringAsFixed(0)}%',
+                  icon: Icons.speed_rounded,
+                  accentColor: avgCushioning > 0.65
+                      ? const Color(0xFF34C759)
+                      : (avgCushioning > 0.40
+                            ? const Color(0xFFFF9500)
+                            : const Color(0xFFFF3B30)),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+
+          // Action Shortcuts Strip
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              FilledButton.icon(
+                onPressed: _showAddEquipmentSheet,
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF007AFF),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  elevation: 0,
+                ),
+                icon: const Icon(Icons.add_rounded, size: 20),
+                label: const Text(
+                  'Přidat výbavu',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const VirtualGearAnalyzerScreen(),
+                    ),
+                  );
+                },
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF007AFF),
+                  side: BorderSide(
+                    color: const Color(0xFF007AFF).withValues(alpha: 0.35),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                icon: const Icon(Icons.analytics_outlined, size: 18),
+                label: const Text('Virtuální analyzátor'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const ShoeInsoleTelemetryScreen(),
+                    ),
+                  );
+                },
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFFAF52DE),
+                  side: BorderSide(
+                    color: const Color(0xFFAF52DE).withValues(alpha: 0.35),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                icon: const Icon(Icons.shutter_speed_rounded, size: 18),
+                label: const Text('Došlap & stélka'),
+              ),
+              IconButton.outlined(
+                tooltip: 'Zásady střídání obuvi',
+                onPressed: () {
+                  setState(() {
+                    _showRotationGuidelines = !_showRotationGuidelines;
+                  });
+                },
+                icon: Icon(
+                  _showRotationGuidelines
+                      ? Icons.lightbulb_rounded
+                      : Icons.lightbulb_outline_rounded,
+                  color: const Color(0xFFFF9500),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMetricMiniCard({
+    required String label,
+    required String value,
+    required IconData icon,
+    required Color accentColor,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF2F2F7),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.black.withValues(alpha: 0.05)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(7),
+            decoration: BoxDecoration(
+              color: accentColor.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, color: accentColor, size: 17),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label.tr(),
+                  style: const TextStyle(
+                    color: Color(0xFF6C6C70),
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  style: const TextStyle(
+                    color: Color(0xFF1C1C1E),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // INTELLIGENCE & GUIDELINES
+  // ===========================================================================
+
+  Widget _buildIntelligenceAndGuidelinesSection() {
+    final signals = widget.equipmentSnapshot.signals;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (_showRotationGuidelines) ...[
+          Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: const Color(0xFF5856D6).withValues(alpha: 0.25),
+                width: 0.8,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.science_rounded,
+                      color: Color(0xFF5856D6),
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    const Text(
+                      'Zásady vědecké rotace obuvi',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                        color: Color(0xFF1C1C1E),
+                      ),
+                    ),
+                    const Spacer(),
+                    IconButton(
+                      icon: const Icon(
+                        Icons.close,
+                        size: 18,
+                        color: Color(0xFF6C6C70),
+                      ),
+                      onPressed: () =>
+                          setState(() => _showRotationGuidelines = false),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                _buildGuidelineRow(
+                  icon: Icons.shield_outlined,
+                  title: 'Až o 39 % méně zranění',
+                  detail:
+                      'Pravidelné střídání 2+ různých modelů bot mění rozložení zátěže na plantární fascii, kolena a achilovky.',
+                ),
+                const SizedBox(height: 10),
+                _buildGuidelineRow(
+                  icon: Icons.hourglass_empty_rounded,
+                  title: 'Dekomprese pěny (regenerace 24–48 h)',
+                  detail:
+                      'Pěny PEBAX a EVA potřebují po tréninku čas na dekompresi buněk. Tím botám prodloužíte efektivní životnost až o 150 km.',
+                ),
+                const SizedBox(height: 10),
+                _buildGuidelineRow(
+                  icon: Icons.bolt_outlined,
+                  title: 'Karbonové boty šetřete na závody',
+                  detail:
+                      'Tuhé karbonové desky kladou extrémní nároky na lýtka a chodidla. Na klusy používejte pohodlné objemovky bez plátu.',
+                ),
+              ],
+            ),
+          ),
+        ],
+
+        // Signals list
+        if (signals.isNotEmpty) ...[
+          ...signals.take(3).map((signal) {
+            final accent = _getSignalAccent(signal.tone);
+            final icon = _getSignalIcon(signal.tone);
+            return Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: accent.withValues(alpha: 0.25),
+                  width: 0.8,
+                ),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(icon, color: accent, size: 18),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          signal.title.tr(),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                            color: Color(0xFF1C1C1E),
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          signal.detail.tr(),
+                          style: const TextStyle(
+                            color: Color(0xFF6C6C70),
+                            fontSize: 11.5,
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildGuidelineRow({
+    required IconData icon,
+    required String title,
+    required String detail,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: const Color(0xFF5856D6), size: 16),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                  color: Color(0xFF1C1C1E),
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                detail,
+                style: const TextStyle(
+                  color: Color(0xFF6C6C70),
+                  fontSize: 11,
+                  height: 1.35,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Color _getSignalAccent(EquipmentIntelligenceSignalTone tone) {
+    switch (tone) {
+      case EquipmentIntelligenceSignalTone.stable:
+        return const Color(0xFF10B981);
+      case EquipmentIntelligenceSignalTone.opportunity:
+        return const Color(0xFF38BDF8);
+      case EquipmentIntelligenceSignalTone.warning:
+        return const Color(0xFFF59E0B);
+    }
+  }
+
+  IconData _getSignalIcon(EquipmentIntelligenceSignalTone tone) {
+    switch (tone) {
+      case EquipmentIntelligenceSignalTone.stable:
+        return Icons.verified_rounded;
+      case EquipmentIntelligenceSignalTone.opportunity:
+        return Icons.auto_graph_rounded;
+      case EquipmentIntelligenceSignalTone.warning:
+        return Icons.warning_amber_rounded;
+    }
+  }
+
+  // ===========================================================================
+  // FILTER, SEARCH & SORT BAR
+  // ===========================================================================
+
+  Widget _buildFilterAndSortBar({
+    required List<EquipmentItem> activeEquipment,
+    required List<EquipmentItem> retiredEquipment,
+  }) {
+    final shoesCount = activeEquipment
+        .where((e) => e.category == EquipmentCategory.runningShoes)
+        .length;
+    final spikesCount = activeEquipment
+        .where((e) => e.category == EquipmentCategory.spikes)
+        .length;
+    final bikesCount = activeEquipment
+        .where((e) => e.category == EquipmentCategory.bike)
+        .length;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Category Pill Buttons (Horizontal Scroll)
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          child: Row(
+            children: [
+              _buildFilterChip('all', 'Všechny (${activeEquipment.length})'),
+              const SizedBox(width: 8),
+              if (shoesCount > 0 || _selectedFilter == 'shoes') ...[
+                _buildFilterChip('shoes', '👟 Běžecké ($shoesCount)'),
+                const SizedBox(width: 8),
+              ],
+              if (spikesCount > 0 || _selectedFilter == 'spikes') ...[
+                _buildFilterChip('spikes', '⚡ Tretry ($spikesCount)'),
+                const SizedBox(width: 8),
+              ],
+              if (bikesCount > 0 || _selectedFilter == 'bikes') ...[
+                _buildFilterChip('bikes', '🚲 Kola ($bikesCount)'),
+                const SizedBox(width: 8),
+              ],
+              if (retiredEquipment.isNotEmpty || _selectedFilter == 'retired')
+                _buildFilterChip(
+                  'retired',
+                  '📦 Vyřazené (${retiredEquipment.length})',
+                  isMuted: true,
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // Search Field and Sort Action Row
+        Row(
+          children: [
+            Expanded(
+              child: Container(
+                height: 40,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: Colors.black.withValues(alpha: 0.06),
+                  ),
+                ),
+                child: TextField(
+                  controller: _searchController,
+                  style: const TextStyle(
+                    color: Color(0xFF1C1C1E),
+                    fontSize: 13,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'Hledat model, značku, poznámku...',
+                    hintStyle: const TextStyle(
+                      color: Color(0xFF8E8E93),
+                      fontSize: 12.5,
+                    ),
+                    prefixIcon: const Icon(
+                      Icons.search_rounded,
+                      size: 18,
+                      color: Color(0xFF8E8E93),
+                    ),
+                    suffixIcon: _searchQuery.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear, size: 16),
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _searchQuery = '');
+                            },
+                          )
+                        : null,
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                  ),
+                  onChanged: (val) {
+                    setState(() => _searchQuery = val);
+                  },
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            PopupMenuButton<String>(
+              initialValue: _selectedSort,
+              icon: Container(
+                padding: const EdgeInsets.all(9),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: Colors.black.withValues(alpha: 0.06),
+                  ),
+                ),
+                child: const Icon(
+                  Icons.sort_rounded,
+                  color: Color(0xFF007AFF),
+                  size: 20,
+                ),
+              ),
+              color: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+                side: BorderSide(color: Colors.black.withValues(alpha: 0.06)),
+              ),
+              onSelected: (val) => setState(() => _selectedSort = val),
+              itemBuilder: (context) => [
+                const PopupMenuItem(
+                  value: 'distance_desc',
+                  child: Text('Nejvyšší nájezd (km ↓)'),
+                ),
+                const PopupMenuItem(
+                  value: 'distance_asc',
+                  child: Text('Nejnižší nájezd (km ↑)'),
+                ),
+                const PopupMenuItem(
+                  value: 'health',
+                  child: Text('Stav tlumení / pěny'),
+                ),
+                const PopupMenuItem(
+                  value: 'recent',
+                  child: Text('Nedávno použité'),
+                ),
+                const PopupMenuItem(
+                  value: 'name',
+                  child: Text('Abecedně (A–Z)'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildFilterChip(
+    String filterId,
+    String label, {
+    bool isMuted = false,
+  }) {
+    final isSelected = _selectedFilter == filterId;
+    return InkWell(
+      onTap: () => setState(() => _selectedFilter = filterId),
+      borderRadius: BorderRadius.circular(20),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected ? const Color(0xFF007AFF) : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isSelected
+                ? const Color(0xFF007AFF)
+                : Colors.black.withValues(alpha: 0.06),
+            width: isSelected ? 1.2 : 0.8,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: isSelected
+                ? Colors.white
+                : (isMuted ? const Color(0xFF8E8E93) : const Color(0xFF1C1C1E)),
+            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
+            fontSize: 12.5,
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // EQUIPMENT TILE CARD
+  // ===========================================================================
+
+  Widget _buildEquipmentTile(EquipmentItem item) {
+    final stats = _getUsageSummary(item);
+    final isExpanded = _expandedEquipmentIds.contains(item.id);
+    final brandDesign = _getBrandDesign(item.brand);
+
+    // Mileage & progress calculation
+    final maxDist = item.effectiveMaxDistanceKm;
+    final displayKm = stats.displayDistanceKm;
+    final wearRatio = (displayKm / maxDist).clamp(0.0, 1.5);
+    final remainingKm = math.max(0.0, maxDist - displayKm);
+
+    // Progress bar color based on wear
+    final Color progressColor;
+    if (wearRatio >= 1.0) {
+      progressColor = const Color(0xFFFF3B30);
+    } else if (wearRatio >= 0.80) {
+      progressColor = const Color(0xFFFF9500);
+    } else if (wearRatio >= 0.50) {
+      progressColor = const Color(0xFF007AFF);
+    } else {
+      progressColor = const Color(0xFF34C759);
+    }
+
+    final isPlated = item.isCarbonPlated == true || stats.isCarbonPlated;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: item.isDefault
+              ? const Color(0xFFFF9500).withValues(alpha: 0.45)
+              : Colors.black.withValues(alpha: 0.06),
+          width: item.isDefault ? 1.4 : 0.8,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header Row
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 12, 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Branded Avatar
+                _buildBrandBadgeAvatar(item, brandDesign),
+                const SizedBox(width: 14),
+
+                // Name & Brand & Badges
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Model name
+                      Text(
+                        item.name,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF1C1C1E),
+                          letterSpacing: -0.2,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+
+                      // Brand & Subtitle
+                      Text(
+                        item.brand?.displayName ?? 'Vlastní model',
+                        style: const TextStyle(
+                          color: Color(0xFF6C6C70),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+
+                      // Badges Wrap
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          // Role Badge
+                          _buildBadgePill(
+                            label: item.roleDisplayName,
+                            color: brandDesign.accentColor,
+                            icon: item.category == EquipmentCategory.bike
+                                ? Icons.directions_bike_rounded
+                                : (item.category == EquipmentCategory.spikes
+                                      ? Icons.bolt_rounded
+                                      : Icons.directions_run_rounded),
+                          ),
+
+                          // Carbon Plate Badge
+                          if (isPlated)
+                            _buildBadgePill(
+                              label: '⚡ Karbon',
+                              color: const Color(0xFF38BDF8),
+                              isSubtle: true,
+                            ),
+
+                          // 1-Tap Default Toggle
+                          if (!item.isRetired)
+                            GestureDetector(
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                if (item.isDefault) {
+                                  _removeDefault(item);
+                                } else {
+                                  _setDefault(item);
+                                }
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: item.isDefault
+                                      ? const Color(
+                                          0xFFFF9500,
+                                        ).withValues(alpha: 0.16)
+                                      : const Color(0xFFF2F2F7),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: item.isDefault
+                                        ? const Color(0xFFFF9500)
+                                        : Colors.black.withValues(alpha: 0.08),
+                                    width: item.isDefault ? 1.0 : 0.8,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      item.isDefault
+                                          ? Icons.star_rounded
+                                          : Icons.star_border_rounded,
+                                      size: 13,
+                                      color: const Color(0xFFFF9500),
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      item.isDefault
+                                          ? 'Výchozí'
+                                          : 'Nastavit výchozí',
+                                      style: const TextStyle(
+                                        color: Color(0xFFD97706),
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+
+                          // Retired Badge
+                          if (item.isRetired)
+                            _buildBadgePill(
+                              label: 'Vyřazeno',
+                              color: const Color(0xFF6C6C70),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Actions Menu Button
+                PopupMenuButton<String>(
+                  icon: const Icon(
+                    Icons.more_vert_rounded,
+                    color: Color(0xFF6C6C70),
+                  ),
+                  color: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(
+                      color: Colors.black.withValues(alpha: 0.08),
+                    ),
+                  ),
+                  onSelected: (action) {
+                    switch (action) {
+                      case 'quick_km':
+                        _showQuickAddDistanceSheet(item);
+                        break;
+                      case 'edit':
+                        _showEditEquipmentSheet(item);
+                        break;
+                      case 'toggle_default':
+                        if (item.isDefault) {
+                          _removeDefault(item);
+                        } else {
+                          _setDefault(item);
+                        }
+                        break;
+                      case 'retire':
+                        _retireItem(item);
+                        break;
+                      case 'reactivate':
+                        _reactivateItem(item);
+                        break;
+                      case 'delete':
+                        _confirmDelete(item);
+                        break;
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: 'quick_km',
+                      child: Row(
+                        children: const [
+                          Icon(
+                            Icons.add_road_rounded,
+                            size: 18,
+                            color: Color(0xFF007AFF),
+                          ),
+                          SizedBox(width: 10),
+                          Text('Přidat kilometry (+ km)'),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'edit',
+                      child: Row(
+                        children: const [
+                          Icon(
+                            Icons.edit_rounded,
+                            size: 18,
+                            color: Color(0xFF6C6C70),
+                          ),
+                          SizedBox(width: 10),
+                          Text('Upravit parametry'),
+                        ],
+                      ),
+                    ),
+                    if (!item.isRetired)
+                      PopupMenuItem(
+                        value: 'toggle_default',
+                        child: Row(
+                          children: [
+                            Icon(
+                              item.isDefault
+                                  ? Icons.star_border_rounded
+                                  : Icons.star_rounded,
+                              size: 18,
+                              color: Colors.amber,
+                            ),
+                            const SizedBox(width: 10),
+                            Text(
+                              item.isDefault
+                                  ? 'Zrušit výchozí'
+                                  : 'Nastavit jako výchozí',
+                            ),
+                          ],
+                        ),
+                      ),
+                    if (!item.isRetired)
+                      PopupMenuItem(
+                        value: 'retire',
+                        child: Row(
+                          children: const [
+                            Icon(
+                              Icons.archive_outlined,
+                              size: 18,
+                              color: Colors.orange,
+                            ),
+                            SizedBox(width: 10),
+                            Text('Vyřadit do archivu'),
+                          ],
+                        ),
+                      )
+                    else
+                      PopupMenuItem(
+                        value: 'reactivate',
+                        child: Row(
+                          children: const [
+                            Icon(
+                              Icons.unarchive_rounded,
+                              size: 18,
+                              color: Color(0xFF10B981),
+                            ),
+                            SizedBox(width: 10),
+                            Text('Obnovit do aktivních'),
+                          ],
+                        ),
+                      ),
+                    const PopupMenuDivider(),
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Row(
+                        children: const [
+                          Icon(
+                            Icons.delete_outline_rounded,
+                            size: 18,
+                            color: Color(0xFFEF4444),
+                          ),
+                          SizedBox(width: 10),
+                          Text(
+                            'Smazat výbavu',
+                            style: TextStyle(color: Color(0xFFEF4444)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          // Mileage Progress Section
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      '${displayKm.toStringAsFixed(1)} km',
+                      style: const TextStyle(
+                        color: Color(0xFF1C1C1E),
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    Text(
+                      wearRatio >= 1.0
+                          ? 'Doporučeno vyřadit (${(wearRatio * 100).toStringAsFixed(0)} %)'
+                          : 'Zbývá ${remainingKm.toStringAsFixed(0)} km (cca ${(remainingKm / 35.0).clamp(0.5, 52).toStringAsFixed(1)} týdnů)',
+                      style: TextStyle(
+                        color: wearRatio >= 1.0
+                            ? const Color(0xFFFF3B30)
+                            : const Color(0xFF6C6C70),
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: const [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 7),
+
+                // Smooth Progress Bar
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(999),
+                  child: LinearProgressIndicator(
+                    value: wearRatio.clamp(0.0, 1.0),
+                    minHeight: 7,
+                    backgroundColor: const Color(0xFFE5E5EA),
+                    valueColor: AlwaysStoppedAnimation<Color>(progressColor),
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // 4-Phase Lifecycle Track
+                if (item.category == EquipmentCategory.runningShoes ||
+                    item.category == EquipmentCategory.spikes)
+                  _buildLifespanTrack(displayKm: displayKm, maxDist: maxDist),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          // Foam & Carbon Plate Telemetry Panel
+          if (item.category == EquipmentCategory.runningShoes ||
+              item.category == EquipmentCategory.spikes) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF2F2F7),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: Colors.black.withValues(alpha: 0.05),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    ShoeCushioningWhoopRing(
+                      cushioningIntegrity: stats.cushioningIntegrity,
+                      effectiveDistanceKm: stats.effectiveDistanceKm,
+                      size: 68,
+                      shoeName: item.name,
+                      showBadge: false,
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Text(
+                                'KONDICE TLUMENÍ PĚNY',
+                                style: TextStyle(
+                                  color: Color(0xFF6C6C70),
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.6,
+                                ),
+                              ),
+                              const Spacer(),
+                              Text(
+                                '${(stats.cushioningIntegrity * 100).toStringAsFixed(0)}%',
+                                style: TextStyle(
+                                  color: progressColor,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            stats.effectiveDistanceKm > 750 ||
+                                    stats.cushioningIntegrity < 0.40
+                                ? 'Pěna je prochozená. Hrozí přetížení šlach a okostice.'
+                                : (stats.effectiveDistanceKm >= 450 ||
+                                          stats.cushioningIntegrity < 0.65
+                                      ? 'Lehká únava pěny. Doporučujeme střídat s dalším párem.'
+                                      : 'Špičková absorpce nárazů a plná reaktivita.'),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: Color(0xFF1C1C1E),
+                              height: 1.3,
+                            ),
+                          ),
+                          if (isPlated &&
+                              stats.carbonPlateIntegrity != null) ...[
+                            const SizedBox(height: 5),
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.bolt_rounded,
+                                  size: 13,
+                                  color: Color(0xFF007AFF),
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  'Pružnost karbonového plátu: ${(stats.carbonPlateIntegrity! * 100).toStringAsFixed(0)}%',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: Color(0xFF007AFF),
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+
+          // Expandable Activity Breakdown & Specs
+          if (isExpanded) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Physical Specs (if entered)
+                  if (item.weightGrams != null ||
+                      item.heelToeDropMm != null ||
+                      item.notes != null) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF2F2F7),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Wrap(
+                        spacing: 12,
+                        runSpacing: 6,
+                        children: [
+                          if (item.weightGrams != null)
+                            _buildSpecChip(
+                              Icons.scale_rounded,
+                              '${item.weightGrams!.toStringAsFixed(0)} g',
+                            ),
+                          if (item.heelToeDropMm != null)
+                            _buildSpecChip(
+                              Icons.height_rounded,
+                              'Drop ${item.heelToeDropMm!.toStringAsFixed(0)} mm',
+                            ),
+                          if (item.notes != null && item.notes!.isNotEmpty)
+                            _buildSpecChip(
+                              Icons.note_alt_outlined,
+                              item.notes!,
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+
+                  // Activity breakdown
+                  if (stats.activityBreakdown.isNotEmpty) ...[
+                    const Text(
+                      'ROZLOŽENÍ DLE AKTIVIT',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF6C6C70),
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: stats.activityBreakdown.map((e) {
+                        return Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF2F2F7),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '${e.label}: ${e.distanceKm.toStringAsFixed(1)} km',
+                            style: const TextStyle(
+                              color: Color(0xFF1C1C1E),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+
+          const SizedBox(height: 12),
+
+          // Bottom Quick Actions Bar
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF2F2F7),
+              borderRadius: const BorderRadius.vertical(
+                bottom: Radius.circular(20),
+              ),
+              border: Border(
+                top: BorderSide(color: Colors.black.withValues(alpha: 0.05)),
+              ),
+            ),
+            child: Row(
+              children: [
+                // Quick + Km Button
+                TextButton.icon(
+                  onPressed: () => _showQuickAddDistanceSheet(item),
+                  style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFF007AFF),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  icon: const Icon(Icons.add_rounded, size: 16),
+                  label: const Text(
+                    '+ km',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+
+                const SizedBox(width: 4),
+
+                // Set / Remove default quick button
+                if (!item.isRetired)
+                  TextButton.icon(
+                    onPressed: () {
+                      if (item.isDefault) {
+                        _removeDefault(item);
+                      } else {
+                        _setDefault(item);
+                      }
+                    },
+                    style: TextButton.styleFrom(
+                      foregroundColor: item.isDefault
+                          ? const Color(0xFFD97706)
+                          : const Color(0xFF6C6C70),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 6,
+                      ),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    icon: Icon(
+                      item.isDefault
+                          ? Icons.star_rounded
+                          : Icons.star_border_rounded,
+                      size: 16,
+                    ),
+                    label: Text(
+                      item.isDefault ? 'Výchozí' : 'Nastavit výchozí',
+                      style: const TextStyle(fontSize: 11),
+                    ),
+                  ),
+
+                const Spacer(),
+
+                // Expand / Collapse Details Button
+                IconButton(
+                  icon: Icon(
+                    isExpanded
+                        ? Icons.keyboard_arrow_up_rounded
+                        : Icons.keyboard_arrow_down_rounded,
+                    color: const Color(0xFF6C6C70),
+                    size: 20,
+                  ),
+                  onPressed: () {
+                    setState(() {
+                      if (isExpanded) {
+                        _expandedEquipmentIds.remove(item.id);
+                      } else {
+                        _expandedEquipmentIds.add(item.id);
+                      }
+                    });
+                  },
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBrandBadgeAvatar(EquipmentItem item, _BrandDesignInfo design) {
+    return Container(
+      width: 54,
+      height: 54,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: design.gradientColors,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: design.accentColor.withValues(alpha: 0.35),
+          width: 1.0,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: design.accentColor.withValues(alpha: 0.15),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              design.shortCode,
+              style: TextStyle(
+                color: design.accentColor,
+                fontWeight: FontWeight.w900,
+                fontSize: design.shortCode.length > 4 ? 9.5 : 12,
+                letterSpacing: 0.5,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Icon(
+              item.category == EquipmentCategory.bike
+                  ? Icons.directions_bike_rounded
+                  : (item.category == EquipmentCategory.spikes
+                        ? Icons.bolt_rounded
+                        : Icons.directions_run_rounded),
+              color: Colors.white.withValues(alpha: 0.75),
+              size: 14,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBadgePill({
+    required String label,
+    required Color color,
+    IconData? icon,
+    bool isSubtle = false,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: isSubtle ? 0.12 : 0.18),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: color.withValues(alpha: isSubtle ? 0.25 : 0.40),
+          width: 0.6,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 12, color: color),
+            const SizedBox(width: 4),
+          ],
+          Text(
+            label,
+            style: TextStyle(
+              color: color,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSpecChip(IconData icon, String text) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: const Color(0xFF6C6C70)),
+        const SizedBox(width: 4),
+        Text(
+          text,
+          style: const TextStyle(
+            color: Color(0xFF1C1C1E),
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLifespanTrack({
+    required double displayKm,
+    required double maxDist,
+  }) {
+    final p1 = maxDist * 0.3; // Záběh
+    final p2 = maxDist * 0.8; // Optimální
+    final p3 = maxDist; // Opotřebení
+
+    int activePhase = 0;
+    if (displayKm >= p3) {
+      activePhase = 3; // Důchod
+    } else if (displayKm >= p2) {
+      activePhase = 2; // Opotřebení
+    } else if (displayKm >= p1) {
+      activePhase = 1; // Optimální
+    } else {
+      activePhase = 0; // Záběh
+    }
+
+    return Row(
+      children: [
+        _buildLifespanPill(
+          'Záběh',
+          '0–${p1.toStringAsFixed(0)}',
+          activePhase == 0,
+          const Color(0xFF007AFF),
+        ),
+        const SizedBox(width: 4),
+        _buildLifespanPill(
+          'Optimální',
+          '${p1.toStringAsFixed(0)}–${p2.toStringAsFixed(0)}',
+          activePhase == 1,
+          const Color(0xFF34C759),
+        ),
+        const SizedBox(width: 4),
+        _buildLifespanPill(
+          'Opotřebení',
+          '${p2.toStringAsFixed(0)}–${p3.toStringAsFixed(0)}',
+          activePhase == 2,
+          const Color(0xFFFF9500),
+        ),
+        const SizedBox(width: 4),
+        _buildLifespanPill(
+          'Důchod',
+          '${p3.toStringAsFixed(0)}+',
+          activePhase == 3,
+          const Color(0xFFFF3B30),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLifespanPill(
+    String label,
+    String range,
+    bool isActive,
+    Color color,
+  ) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        decoration: BoxDecoration(
+          color: isActive
+              ? color.withValues(alpha: 0.14)
+              : const Color(0xFFF2F2F7),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(
+            color: isActive ? color : Colors.black.withValues(alpha: 0.05),
+            width: isActive ? 1.0 : 0.5,
+          ),
+        ),
+        child: Column(
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                color: isActive ? color : const Color(0xFF6C6C70),
+                fontSize: 9.5,
+                fontWeight: isActive ? FontWeight.w800 : FontWeight.w500,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            Text(
+              range,
+              style: TextStyle(
+                color: isActive
+                    ? const Color(0xFF1C1C1E)
+                    : const Color(0xFF8E8E93),
+                fontSize: 8.5,
+                fontFeatures: const [ui.FontFeature.tabularFigures()],
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNoFilteredResults() {
+    return Container(
+      padding: const EdgeInsets.all(28),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
+      ),
+      child: Column(
+        children: [
+          const Icon(
+            Icons.search_off_rounded,
+            color: Color(0xFFAEAEB2),
+            size: 36,
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'Žádná výbava neodpovídá filtru',
+            style: TextStyle(
+              color: Color(0xFF1C1C1E),
+              fontWeight: FontWeight.w600,
+              fontSize: 14,
+            ),
+          ),
+          const SizedBox(height: 6),
+          TextButton(
+            onPressed: () {
+              setState(() {
+                _selectedFilter = 'all';
+                _searchQuery = '';
+                _searchController.clear();
+              });
+            },
+            child: const Text('Zrušit filtry'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBottomAddButton() {
+    return InkWell(
+      onTap: _showAddEquipmentSheet,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: const Color(0xFF007AFF).withValues(alpha: 0.25),
+            style: BorderStyle.solid,
+          ),
+        ),
+        child: const Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.add_circle_outline_rounded,
+              color: Color(0xFF007AFF),
+              size: 20,
+            ),
+            SizedBox(width: 8),
+            Text(
+              'Přidat další boty nebo výbavu',
+              style: TextStyle(
+                color: Color(0xFF007AFF),
+                fontWeight: FontWeight.w700,
+                fontSize: 14,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // EMPTY STATE CARD
+  // ===========================================================================
+
+  Widget _buildEmptyLockerCard() {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          children: [
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: const Color(0xFF007AFF).withValues(alpha: 0.10),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.directions_run_rounded,
+                color: Color(0xFF007AFF),
+                size: 32,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Build your equipment locker'.tr(),
+              style: const TextStyle(
+                color: Color(0xFF1C1C1E),
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Přidejte své běžecké boty a kola. Aplikace bude automaticky sledovat nájezd kilometrů, únavu tlumící pěny a navrhovat optimální rotaci pro ochranu kloubů a šlach.',
+              style: TextStyle(
+                color: Color(0xFF6C6C70),
+                height: 1.45,
+                fontSize: 13,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 20),
+            FilledButton.icon(
+              onPressed: _showAddEquipmentSheet,
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF007AFF),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 14,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              icon: const Icon(Icons.add_circle_outline_rounded),
+              label: const Text(
+                'Přidat první boty',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // ADD & EDIT MODAL SHEETS (WORLD-CLASS DESIGN)
+  // ===========================================================================
+
+  void _showAddEquipmentSheet() {
+    _openEquipmentFormSheet(itemToEdit: null);
+  }
+
+  void _showEditEquipmentSheet(EquipmentItem item) {
+    _openEquipmentFormSheet(itemToEdit: item);
+  }
+
+  void _openEquipmentFormSheet({EquipmentItem? itemToEdit}) {
+    final isEditing = itemToEdit != null;
+
+    EquipmentCategory selectedCategory =
+        itemToEdit?.category ?? EquipmentCategory.runningShoes;
+    EquipmentBrand? selectedBrand = itemToEdit?.brand;
+
+    final nameController = TextEditingController(text: itemToEdit?.name ?? '');
+    final initialKmController = TextEditingController(
+      text: itemToEdit != null
+          ? (itemToEdit.initialDistance > 0
+                ? itemToEdit.initialDistance.toStringAsFixed(1)
+                : itemToEdit.totalDistance.toStringAsFixed(1))
+          : '0.0',
+    );
+    final maxKmController = TextEditingController(
+      text:
+          itemToEdit?.maxDistanceKm?.toStringAsFixed(0) ??
+          (selectedCategory == EquipmentCategory.bike
+              ? '5000'
+              : (selectedCategory == EquipmentCategory.spikes ? '250' : '700')),
+    );
+    final weightController = TextEditingController(
+      text: itemToEdit?.weightGrams != null
+          ? itemToEdit!.weightGrams!.toStringAsFixed(0)
+          : '',
+    );
+    final dropController = TextEditingController(
+      text: itemToEdit?.heelToeDropMm != null
+          ? itemToEdit!.heelToeDropMm!.toStringAsFixed(0)
+          : '',
+    );
+    final notesController = TextEditingController(
+      text: itemToEdit?.notes ?? '',
+    );
+
+    bool isCarbon = itemToEdit?.isCarbonPlated ?? false;
+    String selectedRole = itemToEdit?.shoeRole ?? 'daily';
+    bool setAsDefault = itemToEdit?.isDefault ?? false;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setModalState) {
+          final brands = selectedCategory == EquipmentCategory.bike
+              ? EquipmentBrand.getBikeBrands()
+              : EquipmentBrand.getRunningBrands();
+
+          final brandDesign = _getBrandDesign(selectedBrand);
+
+          void applyPresetModel(String modelName) {
+            nameController.text = modelName;
+            final lower = modelName.toLowerCase();
+
+            // Auto-detect carbon plate
+            final hasCarbon =
+                lower.contains('vaporfly') ||
+                lower.contains('alphafly') ||
+                lower.contains('adios pro') ||
+                lower.contains('metaspeed') ||
+                lower.contains('endorphin pro') ||
+                lower.contains('sc elite') ||
+                lower.contains('rocket x') ||
+                lower.contains('cielo') ||
+                lower.contains('prime x') ||
+                lower.contains('rebellion pro');
+
+            if (hasCarbon) {
+              isCarbon = true;
+              selectedRole = 'race';
+              maxKmController.text = '350';
+            } else if (lower.contains('speed') ||
+                lower.contains('tempo') ||
+                lower.contains('mach') ||
+                lower.contains('boston') ||
+                lower.contains('rebel') ||
+                lower.contains('magic speed')) {
+              isCarbon = false;
+              selectedRole = 'tempo';
+              maxKmController.text = '600';
+            } else if (lower.contains('spike') ||
+                lower.contains('maxfly') ||
+                lower.contains('superfly') ||
+                lower.contains('prime sp')) {
+              selectedCategory = EquipmentCategory.spikes;
+              selectedRole = 'track';
+              maxKmController.text = '250';
+            } else {
+              isCarbon = false;
+              selectedRole = 'daily';
+              maxKmController.text = '750';
+            }
+
+            setModalState(() {});
+          }
+
+          return Container(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(sheetContext).size.height * 0.90,
+            ),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF2F2F7),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(28),
+              ),
+              border: Border.all(
+                color: Colors.black.withValues(alpha: 0.06),
+                width: 0.8,
+              ),
+            ),
+            child: Column(
+              children: [
+                // Drag handle
+                Center(
+                  child: Container(
+                    margin: const EdgeInsets.only(top: 10, bottom: 6),
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+
+                // Sheet Header
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 16, 12),
+                  child: Row(
+                    children: [
+                      Icon(
+                        isEditing
+                            ? Icons.edit_rounded
+                            : Icons.add_circle_rounded,
+                        color: const Color(0xFF007AFF),
+                        size: 22,
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        isEditing ? 'Upravit výbavu' : 'Přidat do lockeru',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF1C1C1E),
+                        ),
+                      ),
+                      const Spacer(),
+                      IconButton(
+                        icon: const Icon(Icons.close, color: Color(0xFF1C1C1E)),
+                        onPressed: () => Navigator.pop(sheetContext),
+                      ),
+                    ],
+                  ),
+                ),
+                Divider(height: 1, color: Colors.black.withValues(alpha: 0.08)),
+
+                // Scrollable Form Body
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // 1. Category Switcher
+                        _buildFormLabel('KATEGORIE VÝBAVY'),
+                        Row(
+                          children: [
+                            _buildCategoryOption(
+                              title: 'Běžecká obuv',
+                              icon: Icons.directions_run_rounded,
+                              isSelected:
+                                  selectedCategory ==
+                                  EquipmentCategory.runningShoes,
+                              onTap: () {
+                                setModalState(() {
+                                  selectedCategory =
+                                      EquipmentCategory.runningShoes;
+                                  maxKmController.text = '700';
+                                });
+                              },
+                            ),
+                            const SizedBox(width: 8),
+                            _buildCategoryOption(
+                              title: 'Tretry',
+                              icon: Icons.bolt_rounded,
+                              isSelected:
+                                  selectedCategory == EquipmentCategory.spikes,
+                              onTap: () {
+                                setModalState(() {
+                                  selectedCategory = EquipmentCategory.spikes;
+                                  maxKmController.text = '250';
+                                  selectedRole = 'track';
+                                });
+                              },
+                            ),
+                            const SizedBox(width: 8),
+                            _buildCategoryOption(
+                              title: 'Kolo',
+                              icon: Icons.directions_bike_rounded,
+                              isSelected:
+                                  selectedCategory == EquipmentCategory.bike,
+                              onTap: () {
+                                setModalState(() {
+                                  selectedCategory = EquipmentCategory.bike;
+                                  maxKmController.text = '5000';
+                                });
+                              },
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+
+                        // 2. Brand Selector
+                        _buildFormLabel('ZNAČKA'),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          physics: const BouncingScrollPhysics(),
+                          child: Row(
+                            children: brands.map((brand) {
+                              final isBrandSelected = selectedBrand == brand;
+                              final design = _getBrandDesign(brand);
+                              return Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: ChoiceChip(
+                                  label: Text(brand.displayName),
+                                  selected: isBrandSelected,
+                                  onSelected: (selected) {
+                                    setModalState(() {
+                                      selectedBrand = selected ? brand : null;
+                                    });
+                                  },
+                                  selectedColor: design.accentColor.withValues(
+                                    alpha: 0.16,
+                                  ),
+                                  backgroundColor: Colors.white,
+                                  labelStyle: TextStyle(
+                                    color: isBrandSelected
+                                        ? const Color(0xFF1C1C1E)
+                                        : const Color(0xFF48484A),
+                                    fontWeight: isBrandSelected
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
+                                    fontSize: 12,
+                                  ),
+                                  side: BorderSide(
+                                    color: isBrandSelected
+                                        ? design.accentColor
+                                        : Colors.black.withValues(alpha: 0.10),
+                                  ),
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+
+                        // 3. Quick Popular Models for selected brand
+                        if (brandDesign.popularModels.isNotEmpty) ...[
+                          Row(
+                            children: [
+                              _buildFormLabel(
+                                'POPULÁRNÍ MODELY (1-TAP VYPLNĚNÍ)',
+                              ),
+                              const Spacer(),
+                              const Text(
+                                'Klikněte pro předvyplnění',
+                                style: TextStyle(
+                                  color: Color(0xFF6C6C70),
+                                  fontSize: 10,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: brandDesign.popularModels.map((model) {
+                              return ActionChip(
+                                label: Text(model),
+                                onPressed: () => applyPresetModel(model),
+                                backgroundColor: const Color(
+                                  0xFF007AFF,
+                                ).withValues(alpha: 0.10),
+                                side: BorderSide(
+                                  color: const Color(
+                                    0xFF007AFF,
+                                  ).withValues(alpha: 0.25),
+                                ),
+                                labelStyle: const TextStyle(
+                                  color: Color(0xFF007AFF),
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                          const SizedBox(height: 18),
+                        ],
+
+                        // 4. Model Name Input
+                        _buildFormLabel('NÁZEV MODELU *'),
+                        TextField(
+                          controller: nameController,
+                          style: const TextStyle(color: Color(0xFF1C1C1E)),
+                          decoration: InputDecoration(
+                            hintText: selectedBrand != null
+                                ? 'např. Vaporfly 3'
+                                : 'např. Nike Vaporfly 3',
+                            hintStyle: const TextStyle(
+                              color: Color(0xFF8E8E93),
+                            ),
+                            filled: true,
+                            fillColor: Colors.white,
+                            prefixIcon: const Icon(
+                              Icons.directions_run_rounded,
+                              color: Color(0xFF007AFF),
+                              size: 20,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide(
+                                color: Colors.black.withValues(alpha: 0.10),
+                              ),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide(
+                                color: Colors.black.withValues(alpha: 0.10),
+                              ),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: const BorderSide(
+                                color: Color(0xFF007AFF),
+                                width: 1.2,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+
+                        // 5. Shoe Role / Rotation Purpose
+                        if (selectedCategory != EquipmentCategory.bike) ...[
+                          _buildFormLabel('ÚČEL V ROTACI OBUVI'),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              _buildRoleChoice(
+                                'daily',
+                                '🏃 Denní objem',
+                                selectedRole,
+                                (r) => setModalState(() => selectedRole = r),
+                              ),
+                              _buildRoleChoice(
+                                'race',
+                                '⚡ Závodní',
+                                selectedRole,
+                                (r) => setModalState(() => selectedRole = r),
+                              ),
+                              _buildRoleChoice(
+                                'tempo',
+                                '🚀 Tempo & Intervaly',
+                                selectedRole,
+                                (r) => setModalState(() => selectedRole = r),
+                              ),
+                              _buildRoleChoice(
+                                'recovery',
+                                '🛡️ Regenerace',
+                                selectedRole,
+                                (r) => setModalState(() => selectedRole = r),
+                              ),
+                              _buildRoleChoice(
+                                'trail',
+                                '🌲 Trail',
+                                selectedRole,
+                                (r) => setModalState(() => selectedRole = r),
+                              ),
+                              _buildRoleChoice(
+                                'track',
+                                '⏱️ Dráha',
+                                selectedRole,
+                                (r) => setModalState(() => selectedRole = r),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 18),
+
+                          // Carbon Plate Switch
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: isCarbon
+                                    ? const Color(
+                                        0xFF007AFF,
+                                      ).withValues(alpha: 0.45)
+                                    : Colors.black.withValues(alpha: 0.08),
+                              ),
+                            ),
+                            child: SwitchListTile(
+                              title: const Text(
+                                'Karbonový plát (Carbon Plate)',
+                                style: TextStyle(
+                                  color: Color(0xFF1C1C1E),
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14,
+                                ),
+                              ),
+                              subtitle: const Text(
+                                'Závodní tuhá deska s rychlou odezvou a specifickým limitem životnosti (cca 350 km).',
+                                style: TextStyle(
+                                  color: Color(0xFF6C6C70),
+                                  fontSize: 11.5,
+                                ),
+                              ),
+                              value: isCarbon,
+                              activeThumbColor: const Color(0xFF007AFF),
+                              contentPadding: EdgeInsets.zero,
+                              onChanged: (val) {
+                                setModalState(() {
+                                  isCarbon = val;
+                                  if (val && maxKmController.text == '700') {
+                                    maxKmController.text = '350';
+                                  }
+                                });
+                              },
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                        ],
+
+                        // 6. Mileage & Target Lifespan
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _buildFormLabel('POČÁTEČNÍ STAV (KM)'),
+                                  TextField(
+                                    controller: initialKmController,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                          decimal: true,
+                                        ),
+                                    style: const TextStyle(
+                                      color: Color(0xFF1C1C1E),
+                                    ),
+                                    decoration: InputDecoration(
+                                      hintText: '0.0',
+                                      hintStyle: const TextStyle(
+                                        color: Color(0xFF8E8E93),
+                                      ),
+                                      suffixText: 'km',
+                                      suffixStyle: const TextStyle(
+                                        color: Color(0xFF6C6C70),
+                                      ),
+                                      filled: true,
+                                      fillColor: Colors.white,
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                        borderSide: BorderSide(
+                                          color: Colors.black.withValues(
+                                            alpha: 0.10,
+                                          ),
+                                        ),
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                        borderSide: BorderSide(
+                                          color: Colors.black.withValues(
+                                            alpha: 0.10,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _buildFormLabel('CÍLOVÝ LIMIT (KM)'),
+                                  TextField(
+                                    controller: maxKmController,
+                                    keyboardType: TextInputType.number,
+                                    style: const TextStyle(
+                                      color: Color(0xFF1C1C1E),
+                                    ),
+                                    decoration: InputDecoration(
+                                      hintText: '700',
+                                      hintStyle: const TextStyle(
+                                        color: Color(0xFF8E8E93),
+                                      ),
+                                      suffixText: 'km',
+                                      suffixStyle: const TextStyle(
+                                        color: Color(0xFF6C6C70),
+                                      ),
+                                      filled: true,
+                                      fillColor: Colors.white,
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                        borderSide: BorderSide(
+                                          color: Colors.black.withValues(
+                                            alpha: 0.10,
+                                          ),
+                                        ),
+                                      ),
+                                      enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                        borderSide: BorderSide(
+                                          color: Colors.black.withValues(
+                                            alpha: 0.10,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+
+                        // 7. Optional Physical Specs (Weight & Drop)
+                        if (selectedCategory != EquipmentCategory.bike) ...[
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    _buildFormLabel('HMOTNOST (VOLITELNÉ)'),
+                                    TextField(
+                                      controller: weightController,
+                                      keyboardType: TextInputType.number,
+                                      style: const TextStyle(
+                                        color: Color(0xFF1C1C1E),
+                                      ),
+                                      decoration: InputDecoration(
+                                        hintText: 'např. 210',
+                                        hintStyle: const TextStyle(
+                                          color: Color(0xFF8E8E93),
+                                        ),
+                                        suffixText: 'g',
+                                        suffixStyle: const TextStyle(
+                                          color: Color(0xFF6C6C70),
+                                        ),
+                                        filled: true,
+                                        fillColor: Colors.white,
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            14,
+                                          ),
+                                          borderSide: BorderSide(
+                                            color: Colors.black.withValues(
+                                              alpha: 0.10,
+                                            ),
+                                          ),
+                                        ),
+                                        enabledBorder: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            14,
+                                          ),
+                                          borderSide: BorderSide(
+                                            color: Colors.black.withValues(
+                                              alpha: 0.10,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    _buildFormLabel('DROP PATA-ŠPIČKA'),
+                                    TextField(
+                                      controller: dropController,
+                                      keyboardType: TextInputType.number,
+                                      style: const TextStyle(
+                                        color: Color(0xFF1C1C1E),
+                                      ),
+                                      decoration: InputDecoration(
+                                        hintText: 'např. 8',
+                                        hintStyle: const TextStyle(
+                                          color: Color(0xFF8E8E93),
+                                        ),
+                                        suffixText: 'mm',
+                                        suffixStyle: const TextStyle(
+                                          color: Color(0xFF6C6C70),
+                                        ),
+                                        filled: true,
+                                        fillColor: Colors.white,
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            14,
+                                          ),
+                                          borderSide: BorderSide(
+                                            color: Colors.black.withValues(
+                                              alpha: 0.10,
+                                            ),
+                                          ),
+                                        ),
+                                        enabledBorder: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            14,
+                                          ),
+                                          borderSide: BorderSide(
+                                            color: Colors.black.withValues(
+                                              alpha: 0.10,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 18),
+                        ],
+
+                        // 8. Notes / Nickname
+                        _buildFormLabel('POZNÁMKA / PŘEZDÍVKA'),
+                        TextField(
+                          controller: notesController,
+                          style: const TextStyle(color: Color(0xFF1C1C1E)),
+                          decoration: InputDecoration(
+                            hintText:
+                                'např. Závodní speciál na podzimní maraton',
+                            hintStyle: const TextStyle(
+                              color: Color(0xFF8E8E93),
+                            ),
+                            filled: true,
+                            fillColor: Colors.white,
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide(
+                                color: Colors.black.withValues(alpha: 0.10),
+                              ),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide(
+                                color: Colors.black.withValues(alpha: 0.10),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+
+                        // 9. Default Switch
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: setAsDefault
+                                  ? Colors.amber.withValues(alpha: 0.5)
+                                  : Colors.black.withValues(alpha: 0.08),
+                            ),
+                          ),
+                          child: SwitchListTile(
+                            title: Row(
+                              children: const [
+                                Icon(
+                                  Icons.star_rounded,
+                                  color: Colors.amber,
+                                  size: 20,
+                                ),
+                                SizedBox(width: 8),
+                                Text(
+                                  'Nastavit jako výchozí výbavu',
+                                  style: TextStyle(
+                                    color: Color(0xFF1C1C1E),
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            subtitle: const Text(
+                              'Bude automaticky přiřazena k nově zaznamenaným aktivitám.',
+                              style: TextStyle(
+                                color: Color(0xFF6C6C70),
+                                fontSize: 11.5,
+                              ),
+                            ),
+                            value: setAsDefault,
+                            activeThumbColor: Colors.amber,
+                            contentPadding: EdgeInsets.zero,
+                            onChanged: (val) =>
+                                setModalState(() => setAsDefault = val),
+                          ),
+                        ),
+                        const SizedBox(height: 28),
+
+                        // Submit Button
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton(
+                            onPressed: () async {
+                              final messenger = ScaffoldMessenger.of(context);
+                              final rawName = nameController.text.trim();
+                              if (rawName.isEmpty) {
+                                messenger.showSnackBar(
+                                  const SnackBar(
+                                    content: Text(
+                                      'Zadejte prosím název modelu.',
+                                    ),
+                                    backgroundColor: Colors.redAccent,
+                                  ),
+                                );
+                                return;
+                              }
+
+                              // Cleanly format full name
+                              String fullName = rawName;
+                              if (selectedBrand != null) {
+                                final brandName = selectedBrand!.displayName;
+                                if (!fullName.toLowerCase().startsWith(
+                                  brandName.toLowerCase(),
+                                )) {
+                                  fullName = '$brandName $fullName';
+                                }
+                              }
+
+                              final initialKm =
+                                  double.tryParse(
+                                    initialKmController.text.replaceAll(
+                                      ',',
+                                      '.',
+                                    ),
+                                  ) ??
+                                  0.0;
+                              final maxKm =
+                                  double.tryParse(
+                                    maxKmController.text.replaceAll(',', '.'),
+                                  ) ??
+                                  700.0;
+                              final weight = double.tryParse(
+                                weightController.text.replaceAll(',', '.'),
+                              );
+                              final drop = double.tryParse(
+                                dropController.text.replaceAll(',', '.'),
+                              );
+
+                              final defaultForType = setAsDefault
+                                  ? (selectedCategory == EquipmentCategory.bike
+                                        ? EquipmentDefaultFor.cycling
+                                        : EquipmentDefaultFor.running)
+                                  : EquipmentDefaultFor.none;
+
+                              if (isEditing) {
+                                final updated = itemToEdit.copyWith(
+                                  name: fullName,
+                                  category: selectedCategory,
+                                  brand: selectedBrand,
+                                  initialDistance: initialKm,
+                                  totalDistance: math.max(
+                                    itemToEdit.totalDistance,
+                                    initialKm,
+                                  ),
+                                  maxDistanceKm: maxKm,
+                                  isCarbonPlated: isCarbon,
+                                  weightGrams: weight,
+                                  heelToeDropMm: drop,
+                                  shoeRole: selectedRole,
+                                  notes: notesController.text.trim(),
+                                  isDefault: setAsDefault,
+                                  defaultFor: defaultForType,
+                                );
+                                await _profileService.updateEquipment(updated);
+                                if (setAsDefault) {
+                                  await _profileService.setDefaultEquipment(
+                                    updated.id,
+                                    defaultForType,
+                                  );
+                                } else if (itemToEdit.isDefault &&
+                                    !setAsDefault) {
+                                  await _profileService.removeDefaultEquipment(
+                                    updated.id,
+                                  );
+                                }
+                              } else {
+                                final newItem = EquipmentItem(
+                                  id: DateTime.now().millisecondsSinceEpoch
+                                      .toString(),
+                                  name: fullName,
+                                  category: selectedCategory,
+                                  brand: selectedBrand,
+                                  addedAt: DateTime.now(),
+                                  initialDistance: initialKm,
+                                  totalDistance: initialKm,
+                                  maxDistanceKm: maxKm,
+                                  isCarbonPlated: isCarbon,
+                                  weightGrams: weight,
+                                  heelToeDropMm: drop,
+                                  shoeRole: selectedRole,
+                                  notes: notesController.text.trim(),
+                                  isDefault: setAsDefault,
+                                  defaultFor: defaultForType,
+                                );
+                                await _profileService.addEquipment(newItem);
+                                if (setAsDefault) {
+                                  await _profileService.setDefaultEquipment(
+                                    newItem.id,
+                                    defaultForType,
+                                  );
+                                }
+                              }
+
+                              if (!context.mounted) return;
+                              Navigator.pop(sheetContext);
+                              widget.onReloadProfile();
+                              messenger.showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    isEditing
+                                        ? 'Výbava byla úspěšně upravena.'
+                                        : 'Nová výbava byla přidána do lockeru.',
+                                  ),
+                                  backgroundColor: const Color(0xFF10B981),
+                                ),
+                              );
+                            },
+                            style: FilledButton.styleFrom(
+                              backgroundColor: const Color(0xFF2563EB),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
+                            child: Text(
+                              isEditing ? 'Uložit změny' : 'Přidat do lockeru',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildFormLabel(String label) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Text(
+        label,
+        style: const TextStyle(
+          color: Color(0xFF6C6C70),
+          fontSize: 10.5,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.6,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCategoryOption({
+    required String title,
+    required IconData icon,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(
+            color: isSelected ? const Color(0xFF007AFF) : Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: isSelected
+                  ? const Color(0xFF007AFF)
+                  : Colors.black.withValues(alpha: 0.08),
+              width: isSelected ? 1.2 : 0.8,
+            ),
+          ),
+          child: Column(
+            children: [
+              Icon(
+                icon,
+                color: isSelected ? Colors.white : const Color(0xFF48484A),
+                size: 20,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                title,
+                style: TextStyle(
+                  color: isSelected ? Colors.white : const Color(0xFF1C1C1E),
+                  fontSize: 11,
+                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRoleChoice(
+    String roleId,
+    String label,
+    String currentRole,
+    ValueChanged<String> onSelected,
+  ) {
+    final isSelected = currentRole == roleId;
+    return ChoiceChip(
+      label: Text(label),
+      selected: isSelected,
+      onSelected: (val) => onSelected(roleId),
+      selectedColor: const Color(0xFF007AFF).withValues(alpha: 0.14),
+      backgroundColor: Colors.white,
+      labelStyle: TextStyle(
+        color: isSelected ? const Color(0xFF007AFF) : const Color(0xFF48484A),
+        fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+        fontSize: 11.5,
+      ),
+      side: BorderSide(
+        color: isSelected
+            ? const Color(0xFF007AFF)
+            : Colors.black.withValues(alpha: 0.10),
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // QUICK ADD KM & CALIBRATION SHEET
+  // ===========================================================================
+
+  void _showQuickAddDistanceSheet(EquipmentItem item) {
+    final stats = _getUsageSummary(item);
+    final distanceController = TextEditingController();
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(sheetContext).viewInsets.bottom,
+        ),
+        child: Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF2F2F7),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            border: Border.all(
+              color: Colors.black.withValues(alpha: 0.06),
+              width: 0.8,
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.add_road_rounded, color: Color(0xFF007AFF)),
+                  const SizedBox(width: 10),
+                  Text(
+                    'Přidat kilometry do: ${item.name}',
+                    style: const TextStyle(
+                      color: Color(0xFF1C1C1E),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Aktuální stav: ${stats.displayDistanceKm.toStringAsFixed(1)} km',
+                style: const TextStyle(color: Color(0xFF6C6C70), fontSize: 13),
+              ),
+              const SizedBox(height: 18),
+
+              // Quick Preset Chips
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [5.0, 10.0, 15.0, 21.1, 42.2].map((km) {
+                  return ActionChip(
+                    label: Text('+ $km km'),
+                    backgroundColor: Colors.white,
+                    side: BorderSide(
+                      color: const Color(0xFF007AFF).withValues(alpha: 0.25),
+                    ),
+                    labelStyle: const TextStyle(
+                      color: Color(0xFF007AFF),
+                      fontWeight: FontWeight.w700,
+                    ),
+                    onPressed: () async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      await _profileService.addDistanceToEquipment(item.id, km);
+                      if (!sheetContext.mounted) return;
+                      Navigator.pop(sheetContext);
+                      widget.onReloadProfile();
+                      messenger.showSnackBar(
+                        SnackBar(
+                          content: Text('Přidáno +$km km do ${item.name}.'),
+                          backgroundColor: const Color(0xFF248A3D),
+                        ),
+                      );
+                    },
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 16),
+
+              // Custom Input
+              TextField(
+                controller: distanceController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                style: const TextStyle(color: Color(0xFF1C1C1E)),
+                decoration: InputDecoration(
+                  hintText: 'Nebo zadejte vlastní počet km',
+                  hintStyle: const TextStyle(color: Color(0xFF8E8E93)),
+                  suffixText: 'km',
+                  suffixStyle: const TextStyle(color: Color(0xFF6C6C70)),
+                  filled: true,
+                  fillColor: Colors.white,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(
+                      color: Colors.black.withValues(alpha: 0.10),
+                    ),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(
+                      color: Colors.black.withValues(alpha: 0.10),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.pop(sheetContext),
+                      child: const Text('Zrušit'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () async {
+                        final addKm = double.tryParse(
+                          distanceController.text.replaceAll(',', '.'),
+                        );
+                        if (addKm != null && addKm > 0) {
+                          await _profileService.addDistanceToEquipment(
+                            item.id,
+                            addKm,
+                          );
+                          if (!sheetContext.mounted) return;
+                          Navigator.pop(sheetContext);
+                          widget.onReloadProfile();
+                        }
+                      },
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFF2563EB),
+                      ),
+                      child: const Text('Přičíst km'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // RETIRE, REACTIVATE, DELETE & DEFAULT LOGIC
+  // ===========================================================================
+
+  void _setDefault(EquipmentItem item) async {
+    EquipmentDefaultFor defaultFor;
+    switch (item.category) {
+      case EquipmentCategory.runningShoes:
+      case EquipmentCategory.spikes:
+        defaultFor = EquipmentDefaultFor.running;
+        break;
+      case EquipmentCategory.bike:
+        defaultFor = EquipmentDefaultFor.cycling;
+        break;
+    }
+    await _profileService.setDefaultEquipment(item.id, defaultFor);
+    widget.onReloadProfile();
+  }
+
+  void _removeDefault(EquipmentItem item) async {
+    await _profileService.removeDefaultEquipment(item.id);
+    widget.onReloadProfile();
+  }
+
+  void _retireItem(EquipmentItem item) async {
+    final messenger = ScaffoldMessenger.of(context);
+    await _profileService.retireEquipment(item.id);
+    if (!mounted) return;
+    widget.onReloadProfile();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('${item.name} byla přesunuta do archivu vyřazených.'),
+        action: SnackBarAction(
+          label: 'Zpět',
+          onPressed: () => _reactivateItem(item),
+        ),
+      ),
+    );
+  }
+
+  void _reactivateItem(EquipmentItem item) async {
+    final messenger = ScaffoldMessenger.of(context);
+    await _profileService.reactivateEquipment(item.id);
+    if (!mounted) return;
+    widget.onReloadProfile();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('${item.name} byla obnovena zpět mezi aktivní obuv.'),
+        backgroundColor: const Color(0xFF10B981),
+      ),
+    );
+  }
+
+  void _confirmDelete(EquipmentItem item) {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF1E2330),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: Color(0xFFEF4444), width: 1.0),
+        ),
+        title: Row(
+          children: const [
+            Icon(Icons.warning_amber_rounded, color: Color(0xFFEF4444)),
+            SizedBox(width: 10),
+            Text('Smazat výbavu?', style: TextStyle(color: Colors.white)),
+          ],
+        ),
+        content: Text(
+          'Opravdu chcete trvale smazat model "${item.name}"?\n\nHistorie dříve zaznamenaných tréninků zůstane zachována.',
+          style: const TextStyle(color: Colors.white70, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text(
+              'Zrušit',
+              style: TextStyle(color: Colors.white60),
+            ),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFEF4444),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () async {
+              final messenger = ScaffoldMessenger.of(context);
+              await _profileService.deleteEquipment(item.id);
+              if (!dialogContext.mounted) return;
+              Navigator.pop(dialogContext);
+              widget.onReloadProfile();
+              messenger.showSnackBar(
+                SnackBar(
+                  content: Text('${item.name} byla smazána.'),
+                  backgroundColor: const Color(0xFFEF4444),
+                ),
+              );
+            },
+            child: const Text('Trvale smazat'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ===========================================================================
+  // HELPERS
+  // ===========================================================================
+
+  EquipmentUsageSummary _getUsageSummary(EquipmentItem item) {
+    return widget.equipmentStats[item.id] ??
+        EquipmentUsageSummary(
+          equipmentId: item.id,
+          linkedDistanceKm: 0,
+          displayDistanceKm: math.max(item.totalDistance, item.initialDistance),
+          activityCount: 0,
+          lastUsedAt: null,
+          activityBreakdown: const <EquipmentActivityBreakdownEntry>[],
+        );
+  }
+
+  _BrandDesignInfo _getBrandDesign(EquipmentBrand? brand) {
+    if (brand == null) {
+      return const _BrandDesignInfo(
+        shortCode: 'CUSTOM',
+        gradientColors: [Color(0xFF1E293B), Color(0xFF161618)],
+        accentColor: Color(0xFF94A3B8),
+        popularModels: [],
+      );
+    }
+
+    switch (brand) {
+      case EquipmentBrand.nike:
+        return const _BrandDesignInfo(
+          shortCode: 'NIKE',
+          gradientColors: [Color(0xFF161618), Color(0xFF1E293B)],
+          accentColor: Color(0xFFE2E8F0),
+          popularModels: [
+            'Vaporfly 3',
+            'Alphafly 3',
+            'Pegasus 41',
+            'Invincible 3',
+            'Zoom Fly 6',
+            'Streakfly',
+          ],
+        );
+      case EquipmentBrand.adidas:
+        return const _BrandDesignInfo(
+          shortCode: 'ADI',
+          gradientColors: [Color(0xFF161618), Color(0xFF0284C7)],
+          accentColor: Color(0xFF38BDF8),
+          popularModels: [
+            'Adizero Adios Pro 3',
+            'Boston 12',
+            'Takumi Sen 10',
+            'Adizero SL 2',
+            'Supernova Rise',
+          ],
+        );
+      case EquipmentBrand.asics:
+        return const _BrandDesignInfo(
+          shortCode: 'ASICS',
+          gradientColors: [Color(0xFF1E1B4B), Color(0xFF312E81)],
+          accentColor: Color(0xFF818CF8),
+          popularModels: [
+            'Novablast 4',
+            'Superblast 2',
+            'Metaspeed Sky Paris',
+            'Gel-Kayano 31',
+            'Gel-Nimbus 26',
+          ],
+        );
+      case EquipmentBrand.hoka:
+        return const _BrandDesignInfo(
+          shortCode: 'HOKA',
+          gradientColors: [Color(0xFF0C4A6E), Color(0xFF0284C7)],
+          accentColor: Color(0xFF38BDF8),
+          popularModels: [
+            'Clifton 9',
+            'Mach 6',
+            'Bondi 8',
+            'Rocket X 2',
+            'Cielo X1',
+            'Speedgoat 5',
+          ],
+        );
+      case EquipmentBrand.saucony:
+        return const _BrandDesignInfo(
+          shortCode: 'SAUC',
+          gradientColors: [Color(0xFF451A03), Color(0xFF9A3412)],
+          accentColor: Color(0xFFFB923C),
+          popularModels: [
+            'Endorphin Pro 4',
+            'Endorphin Speed 4',
+            'Triumph 22',
+            'Kinvara 14',
+            'Ride 17',
+          ],
+        );
+      case EquipmentBrand.newBalance:
+        return const _BrandDesignInfo(
+          shortCode: 'NB',
+          gradientColors: [Color(0xFF450A0A), Color(0xFF991B1B)],
+          accentColor: Color(0xFFF87171),
+          popularModels: [
+            'SC Elite v4',
+            'Fresh Foam X 1080v13',
+            'FuelCell Rebel v4',
+            'SC Trainer v2',
+          ],
+        );
+      case EquipmentBrand.onRunning:
+        return const _BrandDesignInfo(
+          shortCode: 'ON',
+          gradientColors: [Color(0xFF18181B), Color(0xFF27272A)],
+          accentColor: Color(0xFFE4E4E7),
+          popularModels: [
+            'Cloudmonster 2',
+            'Cloudsurfer',
+            'Cloudboom Echo 3',
+            'Cloudrunner 2',
+          ],
+        );
+      case EquipmentBrand.brooks:
+        return const _BrandDesignInfo(
+          shortCode: 'BRKS',
+          gradientColors: [Color(0xFF064E3B), Color(0xFF047857)],
+          accentColor: Color(0xFF34D399),
+          popularModels: [
+            'Ghost 16',
+            'Glycerin 21',
+            'Hyperion Max 2',
+            'Hyperion Elite 4',
+          ],
+        );
+      case EquipmentBrand.puma:
+        return const _BrandDesignInfo(
+          shortCode: 'PUMA',
+          gradientColors: [Color(0xFF18181B), Color(0xFF3F3F46)],
+          accentColor: Color(0xFFFACC15),
+          popularModels: [
+            'Deviate Nitro 3',
+            'Velocity Nitro 3',
+            'Fast-R Nitro Elite 2',
+          ],
+        );
+      case EquipmentBrand.mizuno:
+        return const _BrandDesignInfo(
+          shortCode: 'MIZ',
+          gradientColors: [Color(0xFF172554), Color(0xFF1D4ED8)],
+          accentColor: Color(0xFF60A5FA),
+          popularModels: [
+            'Wave Rider 28',
+            'Wave Rebellion Pro 2',
+            'Wave Sky 7',
+          ],
+        );
+      // Bikes
+      case EquipmentBrand.trek:
+        return const _BrandDesignInfo(
+          shortCode: 'TREK',
+          gradientColors: [Color(0xFF450A0A), Color(0xFF7F1D1D)],
+          accentColor: Color(0xFFEF4444),
+          popularModels: [
+            'Madone SLR',
+            'Émonda SLR',
+            'Domane SLR',
+            'Speed Concept',
+          ],
+        );
+      case EquipmentBrand.specialized:
+        return const _BrandDesignInfo(
+          shortCode: 'SPEC',
+          gradientColors: [Color(0xFF18181B), Color(0xFF374151)],
+          accentColor: Color(0xFFEF4444),
+          popularModels: ['Tarmac SL8', 'Aethos', 'Roubaix SL8', 'Shiv TT'],
+        );
+      case EquipmentBrand.canyon:
+        return const _BrandDesignInfo(
+          shortCode: 'CYN',
+          gradientColors: [Color(0xFF18181B), Color(0xFF374151)],
+          accentColor: Color(0xFFFB923C),
+          popularModels: ['Aeroad CFR', 'Ultimate CFR', 'Endurace CFR'],
+        );
+      case EquipmentBrand.giant:
+        return const _BrandDesignInfo(
+          shortCode: 'GIANT',
+          gradientColors: [Color(0xFF064E3B), Color(0xFF0F766E)],
+          accentColor: Color(0xFF2DD4BF),
+          popularModels: [
+            'TCR Advanced SL',
+            'Propel Advanced SL',
+            'Defy Advanced',
+          ],
+        );
+      default:
+        return _BrandDesignInfo(
+          shortCode: brand.displayName.length > 5
+              ? brand.displayName.substring(0, 4).toUpperCase()
+              : brand.displayName.toUpperCase(),
+          gradientColors: [const Color(0xFF1E293B), const Color(0xFF161618)],
+          accentColor: brand.color,
+          popularModels: [],
+        );
+    }
+  }
+}
+
+class _BrandDesignInfo {
+  final String shortCode;
+  final List<Color> gradientColors;
+  final Color accentColor;
+  final List<String> popularModels;
+
+  const _BrandDesignInfo({
+    required this.shortCode,
+    required this.gradientColors,
+    required this.accentColor,
+    required this.popularModels,
+  });
+}

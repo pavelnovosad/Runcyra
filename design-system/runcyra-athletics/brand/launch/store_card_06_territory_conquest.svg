@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1242 2688" width="1242" height="2688">
+  <defs>
+    <radialGradient id="topGlow_06" cx="50%" cy="18%" r="45%">
+      <stop offset="0%" stop-color="#FF3E55" stop-opacity="0.28" />
+      <stop offset="60%" stop-color="#FF3E55" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#030712" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="phoneBorderGrad_06" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.3)" />
+      <stop offset="40%" stop-color="rgba(255,255,255,0.08)" />
+      <stop offset="100%" stop-color="#FF3E55" stop-opacity="0.25" />
+    </linearGradient>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect width="1242" height="2688" fill="#030712" />
+  <circle cx="621" cy="500" r="750" fill="url(#topGlow_06)" />
+
+  <!-- Category Tag -->
+  <g transform="translate(621, 130)" text-anchor="middle">
+    <rect x="-140" y="-22" width="280" height="44" rx="22" fill="rgba(255, 255, 255, 0.05)" stroke="rgba(255, 255, 255, 0.12)" stroke-width="1.5" />
+    <circle cx="-105" cy="0" r="5" fill="#FF3E55" />
+    <text font-family="'Outfit', sans-serif" font-weight="700" font-size="16" fill="#F8FAFC" letter-spacing="3" y="6">
+      06 • CONQUEST MAP
+    </text>
+  </g>
+
+  <!-- Typography Lockup -->
+  <g transform="translate(621, 240)" text-anchor="middle">
+    <text font-family="'Barlow Condensed', 'Arial Black', sans-serif" font-weight="900" font-size="78" fill="#F8FAFC" letter-spacing="3">
+      TERRITORY CONQUEST &amp; ARENA DUELS
+    </text>
+    <text font-family="'Outfit', sans-serif" font-weight="500" font-size="32" fill="#94A3B8" y="62">
+      Conquer local tracks, defend sprint turf &amp; claim Olympic crowns
+    </text>
+  </g>
+
+  <!-- Phone Titanium Chassis -->
+  <g id="device_frame">
+    <rect x="156" y="440" width="930" height="2120" rx="64" fill="#070B19" stroke="url(#phoneBorderGrad_06)" stroke-width="3.5" />
+    <!-- Dynamic Island -->
+    <rect x="506" y="475" width="230" height="44" rx="22" fill="#000000" />
+    <circle cx="690" cy="497" r="5.5" fill="#1E293B" />
+
+    <!-- Screen Interior Wireframe -->
+    <g transform="translate(196, 560)">
+      
+  <!-- GPS Hexagonal Territory Mesh Grid -->
+  <rect width="850" height="520" rx="24" fill="#0F172A" />
+  <!-- Hexagon cells representing conquered sectors -->
+  <polygon points="280,180 340,145 400,180 400,250 340,285 280,250" fill="rgba(255,62,85,0.3)" stroke="#FF3E55" stroke-width="2.5" />
+  <polygon points="400,180 460,145 520,180 520,250 460,285 400,250" fill="rgba(57,233,255,0.4)" stroke="#39E9FF" stroke-width="3" />
+  <polygon points="340,285 400,250 460,285 460,355 400,390 340,355" fill="rgba(245,158,11,0.35)" stroke="#F59E0B" stroke-width="2.5" />
+  <circle cx="460" cy="215" r="16" fill="#F8FAFC" />
+  <polygon points="460,195 465,210 480,210 468,220 472,235 460,225 448,235 452,220 440,210 455,210" fill="#F59E0B" />
+  <!-- Territory Battle Status Card -->
+  <g transform="translate(0, 550)">
+    <rect width="850" height="150" rx="22" fill="#030712" stroke="rgba(255,62,85,0.25)" stroke-width="2" />
+    <circle cx="60" cy="75" r="22" fill="rgba(255,62,85,0.2)" />
+    <text x="110" y="60" font-family="'Outfit', sans-serif" font-weight="700" font-size="22" fill="#F8FAFC">CENTRAL TRACK SECTOR CLAIMED</text>
+    <text x="110" y="95" font-family="'Outfit', sans-serif" font-weight="500" font-size="16" fill="#FF3E55">Crown held by Athlete • 1.2 km sprint territory conquered</text>
+  </g>
+
+    </g>
+  </g>
+
+  <!-- Floating Telemetry Badge 1 (Left Overlap) -->
+  <g transform="translate(90, 1120)">
+    <rect width="450" height="106" rx="24" fill="rgba(7, 11, 25, 0.94)" stroke="rgba(255, 255, 255, 0.16)" stroke-width="2" />
+    <circle cx="38" cy="53" r="8" fill="#FF3E55" />
+    <text x="64" y="42" font-family="'Outfit', sans-serif" font-weight="600" font-size="16" fill="#94A3B8" letter-spacing="2">
+      CONQUERED TURF
+    </text>
+    <text x="64" y="80" font-family="'Barlow Condensed', sans-serif" font-weight="900" font-size="38" fill="#F8FAFC">
+      14.2 <tspan font-size="20" fill="#FF3E55">KM²</tspan>
+    </text>
+  </g>
+
+  <!-- Floating Telemetry Badge 2 (Right Overlap) -->
+  <g transform="translate(702, 1760)">
+    <rect width="450" height="106" rx="24" fill="rgba(7, 11, 25, 0.94)" stroke="rgba(255, 255, 255, 0.16)" stroke-width="2" />
+    <circle cx="38" cy="53" r="8" fill="#FF3E55" />
+    <text x="64" y="42" font-family="'Outfit', sans-serif" font-weight="600" font-size="16" fill="#94A3B8" letter-spacing="2">
+      SECTOR CROWNS HELD
+    </text>
+    <text x="64" y="80" font-family="'Barlow Condensed', sans-serif" font-weight="900" font-size="38" fill="#F8FAFC">
+      8 <tspan font-size="20" fill="#FF3E55">ARENAS</tspan>
+    </text>
+  </g>
+</svg>

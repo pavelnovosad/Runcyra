@@ -1,0 +1,59 @@
+# ==============================================================================
+# RUNCYRA FASTLANE CONFIGURATION: Fastfile
+# Automated release pipeline for Google Play & Apple TestFlight
+# ==============================================================================
+
+default_platform(:all)
+
+platform :all do
+  before_all do
+    # Ensure UTF-8 encoding
+    ENV["LANG"] = "en_US.UTF-8"
+    ENV["LC_ALL"] = "en_US.UTF-8"
+  end
+
+  desc "Run pre-flight security audit and automated test suites"
+  lane :audit do
+    sh("./scripts/build_release.sh")
+  end
+
+  desc "Build Android App Bundle (.aab) with R8 obfuscation enabled"
+  lane :build_android do |options|
+    audit unless options[:skip_audit]
+    sh("flutter build appbundle --release --obfuscate --split-debug-info=build/app/outputs/symbols")
+  end
+
+  desc "Upload Android App Bundle to Google Play Internal Testing"
+  lane :deploy_android_internal do |options|
+    build_android(skip_audit: options[:skip_audit])
+    upload_to_play_store(
+      track: "internal",
+      aab: "build/app/outputs/bundle/release/app-release.aab",
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+
+  desc "Build iOS IPA with Bitcode disabled and symbol maps"
+  lane :build_ios do |options|
+    audit unless options[:skip_audit]
+    sh("flutter build ipa --release --obfuscate --split-debug-info=build/ios/outputs/symbols")
+  end
+
+  desc "Upload iOS build to Apple TestFlight"
+  lane :deploy_ios_testflight do |options|
+    build_ios(skip_audit: options[:skip_audit])
+    upload_to_testflight(
+      skip_waiting_for_build_processing: true,
+      ipa: "build/ios/ipa/athletics_app.ipa"
+    )
+  end
+
+  desc "Execute full release audit across both platforms"
+  lane :release_audit do
+    UI.message("🚀 Running full Runcyra production release verification...")
+    audit
+    UI.success("✅ All security suites, models, and container builds verified!")
+  end
+end

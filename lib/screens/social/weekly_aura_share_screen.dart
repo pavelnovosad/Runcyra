@@ -1,0 +1,1313 @@
+import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+import '../../widgets/app_cinematic_background.dart';
+import '../../widgets/cyra/cyra.dart';
+import '../../localization/app_strings.dart';
+import '../../models/user_profile.dart';
+import '../../models/xp_transaction.dart';
+import '../../services/effects/celebration_service.dart';
+import '../../services/haptic_service.dart';
+
+class WeeklyAuraShareScreen extends StatefulWidget {
+  const WeeklyAuraShareScreen({super.key});
+
+  @override
+  State<WeeklyAuraShareScreen> createState() => _WeeklyAuraShareScreenState();
+}
+
+class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
+    with TickerProviderStateMixin {
+  late AnimationController _rotationController;
+  late AnimationController _pulseController;
+
+  // State inputs
+  int _selectedAuraType =
+      0; // 0 = Aerobic Beast, 1 = Anaerobic Storm, 2 = Mindful Flow, 3 = Territory Sovereign
+  double _rotationSpeed = 1.0; // multiplier: 0.5x to 2.0x
+  double _auraOpacity = 0.25; // 0.15 to 0.40
+
+  bool _isExporting = false;
+  double _exportProgress = 0.0;
+  bool _exportCelebration = false;
+
+  Offset? _touchPosition;
+  bool _showReferralWatermark = true;
+  bool _showSuccessDialog = false;
+
+  // Aesthetics (Apple Fitness+ × WHOOP 4.0 functional palette)
+  static const Color _neonCyan = Color(0xFF0A84FF); // Aerobic
+  static const Color _neonPink = Color(0xFFFF453A); // Anaerobic
+  static const Color _neonGold = Color(0xFFFF9F0A); // Mindful
+  static const Color _neonPurple = Color(0xFFBF5AF2); // Sovereign
+  static const Color _textWhite = Color(0xFFFFFFFF);
+  static const Color _textMuted = Color(0xFF8E8E93);
+
+  final List<Map<String, dynamic>> _auraProfiles = [
+    {
+      'title': 'AEROBNÍ BESTIE',
+      'accent': _neonCyan,
+      'weeklyDistance': '52.4 km',
+      'hrvRecovery': '84 ms (Vynikající)',
+      'cumulativeStrain': '6.4 / 10',
+      'clanPoints': '+250 GET',
+      'desc':
+          'Vaše buňky v tomto týdnu excelovaly! Mitochondriální dýchání běželo na plný plyn a tukový metabolismus v Zóně 2 byl dominantním energetickým substrátem. Budujete nezničitelný vytrvalostní základ.',
+    },
+    {
+      'title': 'ANAEROBNÍ BOUŘE',
+      'accent': _neonPink,
+      'weeklyDistance': '38.2 km',
+      'hrvRecovery': '62 ms (Stabilní)',
+      'cumulativeStrain': '8.2 / 10',
+      'clanPoints': '+380 GET',
+      'desc':
+          'Zažili jste týden absolutního ohně! Vaše svalová oxygenace SmO2 klesala k anaerobnímu vyčerpání v intervalech. Vyvinuli jste brutální svalovou sílu a toleranci na kumulaci laktátu.',
+    },
+    {
+      'title': 'DUŠEVNÍ PRŮTOK',
+      'accent': _neonGold,
+      'weeklyDistance': '24.8 km',
+      'hrvRecovery': '92 ms (Špičkové)',
+      'cumulativeStrain': '4.1 / 10',
+      'clanPoints': '+120 GET',
+      'desc':
+          'Mistrovská rovnováha a hluboké zotavení. Zaměřili jste se na koherentní HRV dechový biofeedback a aktivní regeneraci. Vaše stresová osa HPA je vyvážená a nervová soustava je stoprocentně klidná.',
+    },
+    {
+      'title': 'VLADAŘ ÚZEMÍ',
+      'accent': _neonPurple,
+      'weeklyDistance': '45.1 km',
+      'hrvRecovery': '71 ms (Dobré)',
+      'cumulativeStrain': '7.1 / 10',
+      'clanPoints': '+520 GET',
+      'desc':
+          'Absolutní nadvláda nad klanovými revíry! Dobyli jste 14 nových městských districtů, zvítězili v AR geolokačních bitvách a nasbírali rekordní cechovní body. Stromovka a Letná patří vám!',
+    },
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _rotationController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 5),
+    )..repeat();
+
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 2),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _rotationController.dispose();
+    _pulseController.dispose();
+    super.dispose();
+  }
+
+  void _triggerExport() {
+    HapticService.selection();
+    setState(() {
+      _isExporting = true;
+      _exportProgress = 0.0;
+      _exportCelebration = false;
+    });
+
+    Timer.periodic(const Duration(milliseconds: 60), (timer) async {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+
+      if (_exportProgress < 1.0) {
+        setState(() {
+          _exportProgress += 0.05;
+        });
+      } else {
+        timer.cancel();
+
+        // Award gamified rewards: +50 XP
+        final profileService = UserProfileService();
+        await profileService.addXpTransaction(
+          XpTransaction(
+            id: '${DateTime.now().millisecondsSinceEpoch}_social_share_weekly_aura',
+            amount: 50,
+            title: 'Propagace RunCyra: Týdenní Aura',
+            timestamp: DateTime.now(),
+            type: XpTransactionType.other,
+          ),
+        );
+
+        // Trigger cinematic global particle explosion (confetti)
+        CelebrationService.instance.trigger(CelebrationType.challengeClaim);
+        HapticService.success();
+
+        setState(() {
+          _isExporting = false;
+          _exportCelebration = true;
+          _showSuccessDialog = true;
+        });
+
+        Future.delayed(const Duration(seconds: 3), () {
+          if (mounted) {
+            setState(() {
+              _exportCelebration = false;
+            });
+          }
+        });
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = _auraProfiles[_selectedAuraType];
+    final Color activeColor = profile['accent'] as Color;
+
+    return AppSectionScaffold(
+      variant: AppBackgroundVariant.social,
+      hueShift: 0.75,
+      title: const Text(
+        'Týdenní Bio-Aura',
+        style: TextStyle(
+          color: _textWhite,
+          fontWeight: FontWeight.w900,
+          fontSize: 20,
+          letterSpacing: 0.5,
+        ),
+      ),
+      body: SafeArea(
+        child: Stack(
+          children: [
+            SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16.0,
+                vertical: 8.0,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Header
+                  Text(
+                    'WEEKLY BIOMETRICAL AURA CREATOR (WRAPPED)'.tr(),
+                    style: TextStyle(
+                      color: _neonCyan,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Nechte si vygenerovat vizuální zprávu o vaší týdenní fyziologické osobnosti. Zářící plazmová bio-aura přitáhne na sociálních sítích obrovskou pozornost.',
+                    style: TextStyle(
+                      color: _textMuted,
+                      fontSize: 12,
+                      height: 1.45,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // 1. Live 9:16 wrapped view
+                  Center(
+                    child: CyraCard(
+                      radius: 28,
+                      padding: const EdgeInsets.all(10),
+                      glow: activeColor.withValues(alpha: 0.15),
+                      child: Column(
+                        children: [
+                          // Phone Container 9:16
+                          Container(
+                            width: 250,
+                            height: 444,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(
+                                color: Colors.white10,
+                                width: 2.0,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: activeColor.withValues(alpha: 0.15),
+                                  blurRadius: 20,
+                                  spreadRadius: 2,
+                                ),
+                              ],
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(18),
+                              child: Stack(
+                                children: [
+                                  // Pure cyber dark background
+                                  Positioned.fill(
+                                    child: Container(
+                                      color: const Color(0xFF03050C),
+                                    ),
+                                  ),
+
+                                  // Interactive CustomPainter drawing fluid plasma sphere
+                                  Positioned.fill(
+                                    child: GestureDetector(
+                                      onPanUpdate: (details) {
+                                        setState(() {
+                                          _touchPosition =
+                                              details.localPosition;
+                                        });
+                                      },
+                                      onPanEnd: (_) {
+                                        Future.delayed(
+                                          const Duration(milliseconds: 800),
+                                          () {
+                                            if (mounted) {
+                                              setState(() {
+                                                _touchPosition = null;
+                                              });
+                                            }
+                                          },
+                                        );
+                                      },
+                                      onTapDown: (details) {
+                                        setState(() {
+                                          _touchPosition =
+                                              details.localPosition;
+                                        });
+                                        Future.delayed(
+                                          const Duration(milliseconds: 800),
+                                          () {
+                                            if (mounted) {
+                                              setState(() {
+                                                _touchPosition = null;
+                                              });
+                                            }
+                                          },
+                                        );
+                                      },
+                                      child: AnimatedBuilder(
+                                        animation: Listenable.merge([
+                                          _rotationController,
+                                          _pulseController,
+                                        ]),
+                                        builder: (context, child) {
+                                          return CustomPaint(
+                                            painter: _WeeklyAuraPainter(
+                                              rotationValue:
+                                                  _rotationController.value,
+                                              pulseValue:
+                                                  _pulseController.value,
+                                              auraType: _selectedAuraType,
+                                              rotationSpeed: _rotationSpeed,
+                                              auraOpacity: _auraOpacity,
+                                              activeColor: activeColor,
+                                              weeklyDistance:
+                                                  profile['weeklyDistance']
+                                                      as String,
+                                              hrvRecovery:
+                                                  profile['hrvRecovery']
+                                                      as String,
+                                              cumulativeStrain:
+                                                  profile['cumulativeStrain']
+                                                      as String,
+                                              clanPoints:
+                                                  profile['clanPoints']
+                                                      as String,
+                                              touchPosition: _touchPosition,
+                                              showReferralWatermark:
+                                                  _showReferralWatermark,
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                    ),
+                                  ),
+
+                                  // Export Progress overlay
+                                  if (_isExporting)
+                                    Positioned.fill(
+                                      child: Container(
+                                        color: Colors.black.withValues(
+                                          alpha: 0.8,
+                                        ),
+                                        child: Center(
+                                          child: Column(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: [
+                                              SizedBox(
+                                                width: 48,
+                                                height: 48,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                      value: _exportProgress,
+                                                      color: activeColor,
+                                                      strokeWidth: 4.0,
+                                                    ),
+                                              ),
+                                              const SizedBox(height: 16),
+                                              Text(
+                                                'EXPORTUJI BIOMETRICKOU AURU: {percent}%'
+                                                    .trWith({
+                                                      'percent':
+                                                          (_exportProgress *
+                                                                  100)
+                                                              .toStringAsFixed(
+                                                                0,
+                                                              ),
+                                                    }),
+                                                style: TextStyle(
+                                                  color: activeColor,
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.bold,
+                                                  letterSpacing: 1.0,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+
+                                  // Export Celebration
+                                  if (_exportCelebration)
+                                    Positioned(
+                                      top: 50,
+                                      left: 20,
+                                      right: 20,
+                                      child: CyraCard(
+                                        radius: 12,
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 8,
+                                          horizontal: 12,
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            const Icon(
+                                              Icons.verified_rounded,
+                                              color: Colors.green,
+                                              size: 18,
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Expanded(
+                                              child: Text(
+                                                'Aura uložena pro Instagram!',
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 10,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'PULZUJÍCÍ PLAZMOVÁ AURA (SPOTIFY WRAPPED STYLE)',
+                            style: TextStyle(
+                              color: _textMuted,
+                              fontSize: 8,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 1.0,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // 2. Select Aura Type Buttons
+                  CyraCard(
+                    radius: 24,
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'TÝDENNÍ PHYSIOLOGICAL IDENTITY:',
+                          style: TextStyle(
+                            color: _textWhite,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _buildAuraButton(0, 'BESTIE', _neonCyan),
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: _buildAuraButton(1, 'BOUŘE', _neonPink),
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: _buildAuraButton(2, 'PRŮTOK', _neonGold),
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: _buildAuraButton(3, 'VLADAŘ', _neonPurple),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // 3. AI Czech Biofeedback comment card
+                  CyraCard(
+                    radius: 24,
+                    padding: const EdgeInsets.all(18),
+                    glow: activeColor.withValues(alpha: 0.12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.auto_awesome_rounded,
+                              color: activeColor,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              'TÝDENNÍ SHRNUTÍ AURY (CZ)',
+                              style: TextStyle(
+                                color: activeColor,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          profile['desc'] as String,
+                          style: const TextStyle(
+                            color: _textWhite,
+                            fontSize: 11,
+                            height: 1.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // 4. Customization Sliders (Speed, Opacity)
+                  CyraCard(
+                    radius: 24,
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'RYCHLOST PULZOVÁNÍ PLAZMY',
+                              style: TextStyle(
+                                color: _textWhite,
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            Text(
+                              '${_rotationSpeed.toStringAsFixed(1)}x',
+                              style: TextStyle(
+                                color: activeColor,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                fontFeatures: [ui.FontFeature.tabularFigures()],
+                              ),
+                            ),
+                          ],
+                        ),
+                        Slider.adaptive(
+                          activeColor: activeColor,
+                          inactiveColor: Colors.white.withValues(alpha: 0.05),
+                          min: 0.5,
+                          max: 2.0,
+                          divisions: 3,
+                          value: _rotationSpeed,
+                          onChanged: (val) {
+                            setState(() {
+                              _rotationSpeed = val;
+                              _rotationController.duration = Duration(
+                                milliseconds: (5000 / _rotationSpeed).toInt(),
+                              );
+                            });
+                          },
+                        ),
+                        const Divider(color: Colors.white10),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'INTENZITA ZÁŘE AURY',
+                              style: TextStyle(
+                                color: _textWhite,
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            Text(
+                              '${(_auraOpacity * 100).toStringAsFixed(0)} %',
+                              style: TextStyle(
+                                color: activeColor,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                fontFeatures: [ui.FontFeature.tabularFigures()],
+                              ),
+                            ),
+                          ],
+                        ),
+                        Slider.adaptive(
+                          activeColor: activeColor,
+                          inactiveColor: Colors.white.withValues(alpha: 0.05),
+                          min: 0.15,
+                          max: 0.40,
+                          divisions: 5,
+                          value: _auraOpacity,
+                          onChanged: (val) {
+                            setState(() {
+                              _auraOpacity = val;
+                            });
+                          },
+                        ),
+                        const Divider(color: Colors.white10),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'VIROVÝ VODOZNAK A REFERRAL QR',
+                              style: TextStyle(
+                                color: _textWhite,
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            Switch.adaptive(
+                              value: _showReferralWatermark,
+                              activeThumbColor: activeColor,
+                              activeTrackColor: activeColor.withValues(
+                                alpha: 0.5,
+                              ),
+                              inactiveThumbColor: _textMuted,
+                              inactiveTrackColor: Colors.white.withValues(
+                                alpha: 0.05,
+                              ),
+                              onChanged: (val) {
+                                setState(() {
+                                  _showReferralWatermark = val;
+                                });
+                              },
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+
+                  // 5. Shared Promo Button
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: activeColor,
+                      foregroundColor: const Color(0xFF04060A),
+                      minimumSize: const Size.fromHeight(56),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      elevation: 10,
+                      shadowColor: activeColor.withValues(alpha: 0.4),
+                    ),
+                    onPressed: _isExporting ? null : _triggerExport,
+                    icon: const Icon(Icons.star_rounded, size: 20),
+                    label: const Text(
+                      'SDÍLET BIO-AURU NA INSTAGRAM STORIES',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 36),
+                ],
+              ),
+            ),
+
+            // Spectacular Glassmorphic Cyber-Neon Reward Success Modal Dialog
+            if (_showSuccessDialog)
+              Positioned.fill(
+                child: Container(
+                  color: Colors.black.withValues(alpha: 0.85),
+                  child: Center(
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 24),
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF070A13).withValues(alpha: 0.95),
+                        borderRadius: BorderRadius.circular(28),
+                        border: Border.all(
+                          color: activeColor.withValues(alpha: 0.4),
+                          width: 2.0,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: activeColor.withValues(alpha: 0.25),
+                            blurRadius: 30,
+                            spreadRadius: 2,
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Neon Glowing Star/XP badge
+                          Container(
+                            width: 72,
+                            height: 72,
+                            decoration: BoxDecoration(
+                              color: activeColor.withValues(alpha: 0.15),
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: activeColor,
+                                width: 2.0,
+                              ),
+                            ),
+                            child: Icon(
+                              Icons.auto_awesome_rounded,
+                              color: activeColor,
+                              size: 36,
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          Text(
+                            'BIO-AURA VYVEZENA DO MATRICE!'.tr(),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 1.0,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Děkujeme za propagaci a sdílení na sociálních sítích. Vaše buňky byly posíleny energetickým impulzem!',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: _textMuted,
+                              fontSize: 11,
+                              height: 1.5,
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          // Rewards items
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 12,
+                              horizontal: 16,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.03),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.05),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceAround,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.bolt_rounded,
+                                      color: Color(0xFFFFD700),
+                                      size: 20,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      '+50 XP',
+                                      style: TextStyle(
+                                        color: activeColor,
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                Container(
+                                  width: 1,
+                                  height: 24,
+                                  color: Colors.white10,
+                                ),
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Icons.military_tech_rounded,
+                                      color: Color(0xFF5AC8FA),
+                                      size: 20,
+                                    ),
+                                    SizedBox(width: 6),
+                                    Text(
+                                      '+100 GET'.tr(),
+                                      style: TextStyle(
+                                        color: Color(0xFF5AC8FA),
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          // Close button
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: activeColor,
+                              foregroundColor: const Color(0xFF04060A),
+                              minimumSize: const Size.fromHeight(50),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
+                            onPressed: () {
+                              HapticService.selection();
+                              setState(() {
+                                _showSuccessDialog = false;
+                              });
+                            },
+                            child: const Text(
+                              'ZAVŘÍT MATRIX',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAuraButton(int index, String label, Color color) {
+    final isSelected = _selectedAuraType == index;
+    return GestureDetector(
+      onTap: () {
+        HapticService.selection();
+        setState(() {
+          _selectedAuraType = index;
+        });
+      },
+      child: Container(
+        height: 40,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: isSelected
+              ? color.withValues(alpha: 0.15)
+              : Colors.white.withValues(alpha: 0.03),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: isSelected ? color.withValues(alpha: 0.4) : Colors.white10,
+          ),
+        ),
+        child: Text(
+          label.tr(),
+          style: TextStyle(
+            color: isSelected ? color : _textMuted,
+            fontSize: 9,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ── FLUID PLASMA BIO-AURA 9:16 PAINTER ──
+
+class _WeeklyAuraPainter extends CustomPainter {
+  final double rotationValue;
+  final double pulseValue;
+  final int auraType;
+  final double rotationSpeed;
+  final double auraOpacity;
+  final Color activeColor;
+
+  // Weekly Stats HUD
+  final String weeklyDistance;
+  final String hrvRecovery;
+  final String cumulativeStrain;
+  final String clanPoints;
+
+  // Interactive additions
+  final Offset? touchPosition;
+  final bool showReferralWatermark;
+
+  _WeeklyAuraPainter({
+    required this.rotationValue,
+    required this.pulseValue,
+    required this.auraType,
+    required this.rotationSpeed,
+    required this.auraOpacity,
+    required this.activeColor,
+    required this.weeklyDistance,
+    required this.hrvRecovery,
+    required this.cumulativeStrain,
+    required this.clanPoints,
+    this.touchPosition,
+    required this.showReferralWatermark,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final width = size.width;
+    final height = size.height;
+    final center = Offset(width * 0.5, height * 0.44);
+
+    // 0. Draw interactive touch ripples
+    final touch = touchPosition;
+    if (touch != null) {
+      final Paint ripplePaint = Paint()
+        ..color = activeColor.withValues(alpha: 0.3)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.0
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.0);
+      canvas.drawCircle(touch, 15.0 + pulseValue * 10.0, ripplePaint);
+
+      ripplePaint.strokeWidth = 1.0;
+      ripplePaint.color = Colors.white.withValues(alpha: 0.2);
+      canvas.drawCircle(touch, 8.0 + pulseValue * 5.0, ripplePaint);
+
+      // Paint glowing bio-dot at touch
+      canvas.drawCircle(
+        touch,
+        3.0,
+        Paint()
+          ..color = activeColor
+          ..style = PaintingStyle.fill,
+      );
+    }
+
+    // 0.1 Draw elegant referral watermark at the top right if enabled
+    if (showReferralWatermark) {
+      final watermarkText = TextPainter(
+        text: TextSpan(
+          text: 'RUNCYRA CELLULAR OS v2.0',
+          style: TextStyle(
+            color: activeColor.withValues(alpha: 0.65),
+            fontSize: 5,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 0.5,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      watermarkText.paint(canvas, Offset(width - watermarkText.width - 16, 24));
+
+      // Small futuristic HUD indicator icons (tiny battery/signal bars)
+      final paintIcon = Paint()
+        ..color = activeColor.withValues(alpha: 0.45)
+        ..style = PaintingStyle.fill;
+      canvas.drawRect(Rect.fromLTWH(width - 32, 33, 4, 2.5), paintIcon);
+      canvas.drawRect(Rect.fromLTWH(width - 26, 33, 4, 2.5), paintIcon);
+      canvas.drawRect(
+        Rect.fromLTWH(width - 20, 31, 4, 4.5),
+        Paint()
+          ..color = Colors.white.withValues(alpha: 0.6)
+          ..style = PaintingStyle.fill,
+      );
+    }
+
+    // 1. Draw Spotify-Wrapped HUD logo top
+    final logoText = TextPainter(
+      text: TextSpan(
+        text: 'RUNCYRA WRAPPED',
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: 10,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 2.0,
+          shadows: [
+            Shadow(color: activeColor.withValues(alpha: 0.5), blurRadius: 4.0),
+          ],
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    logoText.paint(canvas, Offset((width - logoText.width) * 0.5, 24));
+
+    final weekText = TextPainter(
+      text: const TextSpan(
+        text: 'WEEKLY BIOMETRICAL PROFILE',
+        style: TextStyle(
+          color: Colors.white54,
+          fontSize: 5,
+          fontWeight: FontWeight.bold,
+          letterSpacing: 1.5,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    weekText.paint(canvas, Offset((width - weekText.width) * 0.5, 36));
+
+    // 2. Vykreslení pulzující tekuté Bio-Aury (Fluid Plasma Sphere)
+    final double baseRadius = 55.0 + pulseValue * 6.0;
+
+    // Draw plasma noise waves using a multipoint trigonometric polygon
+    final Path plasmaPath = Path();
+    final int pointsCount = 60;
+    final double angleStep = (math.pi * 2) / pointsCount;
+
+    final double phaseRotation = rotationValue * math.pi * 2;
+
+    for (int i = 0; i <= pointsCount; i++) {
+      final double angle = i * angleStep;
+
+      // Multi-frequency trigonometric noise for fluid waves
+      final double wave1 = math.sin(angle * 3.0 + phaseRotation) * 6.0;
+      final double wave2 = math.cos(angle * 5.0 - phaseRotation * 1.5) * 3.5;
+      final double wave3 = math.sin(angle * 8.0 + phaseRotation * 2.0) * 1.5;
+
+      final double radius = baseRadius + wave1 + wave2 + wave3;
+      final double x = center.dx + math.cos(angle) * radius;
+      final double y = center.dy + math.sin(angle) * radius;
+
+      if (i == 0) {
+        plasmaPath.moveTo(x, y);
+      } else {
+        plasmaPath.lineTo(x, y);
+      }
+    }
+    plasmaPath.close();
+
+    // Glow effects (Wide blur)
+    final Paint glowPaint = Paint()
+      ..color = activeColor.withValues(alpha: auraOpacity)
+      ..style = PaintingStyle.fill
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 16.0);
+    canvas.drawPath(plasmaPath, glowPaint);
+
+    glowPaint.maskFilter = const MaskFilter.blur(BlurStyle.normal, 8.0);
+    glowPaint.color = activeColor.withValues(alpha: auraOpacity * 1.5);
+    canvas.drawPath(plasmaPath, glowPaint);
+
+    // Sharp glowing foreground border
+    final Paint borderPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.9)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0;
+    canvas.drawPath(plasmaPath, borderPaint);
+
+    // Rotating DNA strand inside plasma center
+    final Paint dnaPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.25)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+
+    final double dnaWidth = baseRadius * 0.7;
+    for (double dx = -dnaWidth; dx <= dnaWidth; dx += 8.0) {
+      final double phase = (dx / dnaWidth) * math.pi * 1.5 + phaseRotation;
+      final double dy1 = centerYOffset(center.dy, phase, 12.0);
+      final double dy2 = centerYOffset(center.dy, -phase, 12.0);
+
+      canvas.drawLine(
+        Offset(center.dx + dx, dy1),
+        Offset(center.dx + dx, dy2),
+        dnaPaint,
+      );
+      canvas.drawCircle(
+        Offset(center.dx + dx, dy1),
+        2.0,
+        Paint()
+          ..color = activeColor
+          ..style = PaintingStyle.fill,
+      );
+      canvas.drawCircle(
+        Offset(center.dx + dx, dy2),
+        2.0,
+        Paint()
+          ..color = Colors.white
+          ..style = PaintingStyle.fill,
+      );
+    }
+
+    // 3. Spotify-Wrapped diagnostic cards underneath
+    final cardRect = Rect.fromLTRB(
+      width * 0.08,
+      height * 0.64,
+      width * 0.92,
+      height * 0.88,
+    );
+    final cardRRect = RRect.fromRectAndRadius(
+      cardRect,
+      const Radius.circular(16),
+    );
+
+    final cardBg = Paint()
+      ..color = Colors.black.withValues(alpha: 0.5)
+      ..style = PaintingStyle.fill;
+    canvas.drawRRect(cardRRect, cardBg);
+
+    final cardBorder = Paint()
+      ..color = activeColor.withValues(alpha: 0.3)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+    canvas.drawRRect(cardRRect, cardBorder);
+
+    // Overlay weekly metrics text
+    _drawStatRow(
+      canvas,
+      'TÝDENNÍ OBJEM',
+      weeklyDistance,
+      cardRect.top + 16,
+      cardRect.left + 16,
+      activeColor,
+    );
+    _drawStatRow(
+      canvas,
+      'CUMULATIVE STRAIN',
+      cumulativeStrain,
+      cardRect.top + 34,
+      cardRect.left + 16,
+      Colors.white,
+    );
+    _drawStatRow(
+      canvas,
+      'HRV BASELINE',
+      hrvRecovery,
+      cardRect.top + 52,
+      cardRect.left + 16,
+      Colors.white,
+    );
+    _drawStatRow(
+      canvas,
+      'CECHOVNÍ KONTRIBUCE',
+      clanPoints,
+      cardRect.top + 70,
+      cardRect.left + 16,
+      activeColor,
+    );
+
+    // 3.1 Draw geolocational invite QR Stamp inside card if enabled
+    if (showReferralWatermark) {
+      final qrRect = Rect.fromLTWH(
+        cardRect.right - 44,
+        cardRect.bottom - 44,
+        28,
+        28,
+      );
+      final qrPaint = Paint()
+        ..color = activeColor.withValues(alpha: 0.15)
+        ..style = PaintingStyle.fill;
+      canvas.drawRect(qrRect, qrPaint);
+
+      final qrBorder = Paint()
+        ..color = activeColor.withValues(alpha: 0.5)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.0;
+      canvas.drawRect(qrRect, qrBorder);
+
+      // Draw standard cyber-neon QR anchor blocks in three corners
+      final anchorPaint = Paint()
+        ..color = activeColor
+        ..style = PaintingStyle.fill;
+      canvas.drawRect(
+        Rect.fromLTWH(qrRect.left + 2, qrRect.top + 2, 6, 6),
+        anchorPaint,
+      );
+      canvas.drawRect(
+        Rect.fromLTWH(qrRect.right - 8, qrRect.top + 2, 6, 6),
+        anchorPaint,
+      );
+      canvas.drawRect(
+        Rect.fromLTWH(qrRect.left + 2, qrRect.bottom - 8, 6, 6),
+        anchorPaint,
+      );
+
+      // Tiny cyber data dots representing referral link bytes
+      canvas.drawRect(
+        Rect.fromLTWH(qrRect.left + 11, qrRect.top + 5, 2, 2),
+        anchorPaint,
+      );
+      canvas.drawRect(
+        Rect.fromLTWH(qrRect.left + 5, qrRect.top + 11, 2, 2),
+        anchorPaint,
+      );
+      canvas.drawRect(
+        Rect.fromLTWH(qrRect.left + 14, qrRect.top + 14, 4, 2),
+        anchorPaint,
+      );
+      canvas.drawRect(
+        Rect.fromLTWH(qrRect.left + 11, qrRect.top + 18, 2, 4),
+        anchorPaint,
+      );
+      canvas.drawRect(
+        Rect.fromLTWH(qrRect.left + 18, qrRect.top + 18, 4, 4),
+        anchorPaint,
+      );
+
+      // Label under QR
+      final qrLabel = TextPainter(
+        text: TextSpan(
+          text: 'SCAN TO JOIN',
+          style: TextStyle(
+            color: activeColor.withValues(alpha: 0.6),
+            fontSize: 3.5,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 0.2,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      qrLabel.paint(
+        canvas,
+        Offset(cardRect.right - qrLabel.width - 6, cardRect.bottom - 13),
+      );
+    }
+
+    // 4. Personalized Title Overlay
+    final profileName = _auraTitleText(auraType);
+    final profilePainter = TextPainter(
+      text: TextSpan(
+        text: profileName,
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: 13,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 0.5,
+          shadows: [
+            Shadow(color: activeColor.withValues(alpha: 0.6), blurRadius: 6.0),
+          ],
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    profilePainter.paint(
+      canvas,
+      Offset((width - profilePainter.width) * 0.5, height * 0.16),
+    );
+
+    final bioText = TextPainter(
+      text: TextSpan(
+        text: _auraSubTitleText(auraType),
+        style: const TextStyle(
+          color: Colors.white70,
+          fontSize: 6,
+          fontWeight: FontWeight.bold,
+          letterSpacing: 0.8,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    bioText.paint(canvas, Offset((width - bioText.width) * 0.5, height * 0.20));
+
+    // 5. Swipe up instructions
+    final swipeText = TextPainter(
+      text: TextSpan(
+        text: 'SWIPE UP TO DECODE CELLULAR ENERGY',
+        style: TextStyle(
+          color: Colors.white.withValues(alpha: 0.4),
+          fontSize: 5,
+          fontWeight: FontWeight.bold,
+          letterSpacing: 1.5,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    swipeText.paint(
+      canvas,
+      Offset((width - swipeText.width) * 0.5, height - 24),
+    );
+  }
+
+  double centerYOffset(double base, double phase, double amplitude) {
+    return base + math.sin(phase) * amplitude;
+  }
+
+  void _drawStatRow(
+    Canvas canvas,
+    String label,
+    String value,
+    double y,
+    double x,
+    Color valColor,
+  ) {
+    final labelTp = TextPainter(
+      text: TextSpan(
+        text: label,
+        style: const TextStyle(
+          color: Color(0xFF94A3B8),
+          fontSize: 6,
+          fontWeight: FontWeight.bold,
+          letterSpacing: 0.5,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    labelTp.paint(canvas, Offset(x, y));
+
+    final valTp = TextPainter(
+      text: TextSpan(
+        text: value,
+        style: TextStyle(
+          color: valColor,
+          fontSize: 7,
+          fontWeight: FontWeight.w900,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    valTp.paint(canvas, Offset(x + 120, y));
+  }
+
+  String _auraTitleText(int type) {
+    switch (type) {
+      case 0:
+        return 'AEROBNÍ BESTIE';
+      case 1:
+        return 'ANAEROBNÍ BOUŘE';
+      case 2:
+        return 'DUŠEVNÍ PRŮTOK';
+      default:
+        return 'VLADAŘ ÚZEMÍ';
+    }
+  }
+
+  String _auraSubTitleText(int type) {
+    switch (type) {
+      case 0:
+        return 'MITOCHONDRIÁLNÍ EFEKTIVITA ZÓNY 2';
+      case 1:
+        return 'MAXIMÁLNÍ SVALOVÝ LAKTÁTOVÝ OHEŇ';
+      case 2:
+        return 'VYVÁŽENÁ STRESOVÁ SYMPATICKÁ OSA';
+      default:
+        return 'CECHOVNÍ NADVLÁDA A DOBYTÉ ČTVRTI';
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _WeeklyAuraPainter oldDelegate) => true;
+}

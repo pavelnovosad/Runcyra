@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RunCyra — Social & Marketing Banner Showcase</title>
+
+  <!-- Google Fonts: Outfit + Barlow Condensed -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --color-shell-bg: #030712;
+      --color-shell-surface: #070B19;
+      --color-cyan: #39E9FF;
+      --color-crimson: #FF3E55;
+      --color-gold: #F59E0B;
+      --color-muted: #94A3B8;
+      --font-body: 'Outfit', sans-serif;
+      --font-athletic: 'Barlow Condensed', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--color-shell-bg);
+      color: #F8FAFC;
+      font-family: var(--font-body);
+      padding: 40px 24px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 48px;
+      text-align: center;
+    }
+    .badge {
+      display: inline-block;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-family: var(--font-athletic);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      background: rgba(57, 233, 255, 0.12);
+      border: 1px solid rgba(57, 233, 255, 0.35);
+      color: var(--color-cyan);
+      margin-bottom: 16px;
+    }
+    h1 {
+      font-size: 42px;
+      font-weight: 800;
+      letter-spacing: -1px;
+      margin-bottom: 8px;
+    }
+    p.lead {
+      color: var(--color-muted);
+      font-size: 16px;
+    }
+
+    .banner-card {
+      background: #0B1224;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 24px;
+      padding: 24px;
+      margin-bottom: 48px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.4);
+    }
+    .banner-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 16px;
+    }
+    .banner-title {
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .banner-dims {
+      font-family: var(--font-athletic);
+      font-size: 15px;
+      color: var(--color-cyan);
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    /* Banner 1: Twitter / X Header (1500 x 500 Aspect Ratio 3:1) */
+    .x-header-canvas {
+      width: 100%;
+      aspect-ratio: 3 / 1;
+      background: 
+        radial-gradient(circle at 80% 30%, rgba(57, 233, 255, 0.22) 0%, transparent 50%),
+        radial-gradient(circle at 20% 80%, rgba(255, 62, 85, 0.18) 0%, transparent 45%),
+        linear-gradient(135deg, #070B19 0%, #030712 100%);
+      border-radius: 16px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      padding: 0 8%;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .track-grid {
+      position: absolute;
+      inset: 0;
+      background-image: 
+        linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+    }
+    .x-content {
+      position: relative;
+      z-index: 2;
+      max-width: 650px;
+    }
+    .x-brand {
+      font-family: var(--font-athletic);
+      font-size: clamp(32px, 5vw, 68px);
+      font-weight: 900;
+      line-height: 0.95;
+      letter-spacing: 2px;
+    }
+    .x-brand span { color: var(--color-cyan); }
+    .x-tagline {
+      font-size: clamp(12px, 1.4vw, 18px);
+      color: var(--color-muted);
+      margin-top: 10px;
+      letter-spacing: 1px;
+    }
+    .x-telemetry-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 18px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(57, 233, 255, 0.4);
+      padding: 8px 18px;
+      border-radius: 12px;
+      backdrop-filter: blur(12px);
+    }
+
+    /* Banner 2: LinkedIn Banner (1584 x 396 Aspect Ratio 4:1) */
+    .linkedin-canvas {
+      width: 100%;
+      aspect-ratio: 4 / 1;
+      background: 
+        radial-gradient(circle at 15% 50%, rgba(57, 233, 255, 0.16) 0%, transparent 40%),
+        radial-gradient(circle at 85% 50%, rgba(245, 158, 11, 0.14) 0%, transparent 40%),
+        linear-gradient(90deg, #050914 0%, #081020 50%, #030712 100%);
+      border-radius: 16px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 6%;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    /* Banner 3: Instagram Post / Square Ad (1080 x 1080 Aspect Ratio 1:1) */
+    .ig-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 480px));
+      gap: 24px;
+      justify-content: center;
+    }
+    .ig-post-canvas {
+      aspect-ratio: 1 / 1;
+      background: 
+        radial-gradient(circle at 50% 20%, rgba(57, 233, 255, 0.2) 0%, transparent 50%),
+        radial-gradient(circle at 50% 80%, rgba(255, 62, 85, 0.18) 0%, transparent 55%),
+        #070B19;
+      border-radius: 20px;
+      position: relative;
+      overflow: hidden;
+      padding: 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .ig-metric-hero {
+      font-family: var(--font-athletic);
+      font-size: 72px;
+      font-weight: 900;
+      color: #fff;
+      line-height: 0.9;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <div class="badge">BANNER &amp; ART DIRECTION SUITE</div>
+      <h1>RunCyra Brand Assets &amp; Social Banners</h1>
+      <p class="lead">Art direction specifications per <code>ckm:banner-design</code> standard for multi-platform distribution.</p>
+    </header>
+
+    <!-- 1. Twitter / X Header -->
+    <div class="banner-card">
+      <div class="banner-header">
+        <div class="banner-title">Twitter / X Header</div>
+        <div class="banner-dims">1500 × 500 px (3:1)</div>
+      </div>
+
+      <div class="x-header-canvas">
+        <div class="track-grid"></div>
+        <div class="x-content">
+          <div class="x-brand">RUN<span>CYRA</span></div>
+          <div class="x-tagline">THE OPERATING SYSTEM FOR ELITE ATHLETICS &amp; WORLD RECORD PERFORMANCE</div>
+          <div class="x-telemetry-badge">
+            <span style="color: var(--color-cyan); font-weight: 700;">LIVE TELEMETRY:</span>
+            <span style="font-family: var(--font-athletic); font-size: 20px; font-weight: 800;">09.58s BOLT PACER</span>
+            <span style="color: var(--color-gold); font-weight: 700;">★ OLYMPIC GRADE</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. LinkedIn Banner -->
+    <div class="banner-card">
+      <div class="banner-header">
+        <div class="banner-title">LinkedIn Company &amp; Founder Header</div>
+        <div class="banner-dims">1584 × 396 px (4:1)</div>
+      </div>
+
+      <div class="linkedin-canvas">
+        <div class="track-grid"></div>
+        <div>
+          <div style="font-family: var(--font-athletic); font-size: 42px; font-weight: 900;">
+            RUNCYRA <span style="color: var(--color-cyan);">BIOMECHANICS</span>
+          </div>
+          <div style="font-size: 14px; color: var(--color-muted); margin-top: 4px;">
+            Bridging Olympic Sports Science, 3D Physics Simulation &amp; Real-World Biometrics.
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 16px;">
+          <div style="text-align: center; background: rgba(255,255,255,0.04); padding: 12px 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08);">
+            <div style="font-family: var(--font-athletic); font-size: 26px; font-weight: 800; color: var(--color-cyan);">1/1000s</div>
+            <div style="font-size: 11px; color: var(--color-muted);">Slit-Scan Precision</div>
+          </div>
+          <div style="text-align: center; background: rgba(255,255,255,0.04); padding: 12px 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08);">
+            <div style="font-family: var(--font-athletic); font-size: 26px; font-weight: 800; color: var(--color-gold);">100%</div>
+            <div style="font-size: 11px; color: var(--color-muted);">WA TR Compliant</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Instagram Square Post -->
+    <div class="banner-card">
+      <div class="banner-header">
+        <div class="banner-title">Instagram Feed &amp; Feature Spotlight</div>
+        <div class="banner-dims">1080 × 1080 px (1:1)</div>
+      </div>
+
+      <div class="ig-grid">
+        <div class="ig-post-canvas">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div style="font-family: var(--font-athletic); font-size: 22px; font-weight: 800; letter-spacing: 1px;">
+              RUN<span style="color: var(--color-cyan);">CYRA</span>
+            </div>
+            <div style="background: rgba(57,233,255,0.15); border: 1px solid rgba(57,233,255,0.4); padding: 4px 12px; border-radius: 999px; font-family: var(--font-athletic); font-size: 12px; font-weight: 700; color: var(--color-cyan);">
+              DISCIPLINE FOCUS
+            </div>
+          </div>
+
+          <div>
+            <div style="font-size: 13px; color: var(--color-cyan); font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;">
+              100M OLYMPIC FINAL
+            </div>
+            <div class="ig-metric-hero">
+              09.58<span style="font-size: 32px; color: var(--color-cyan);">s</span>
+            </div>
+            <div style="font-size: 15px; color: var(--color-muted); margin-top: 8px;">
+              Top Speed: 44.72 km/h • 41 Strides • 82ms Ground Contact Time.
+            </div>
+          </div>
+
+          <div style="background: rgba(255,255,255,0.05); padding: 14px 20px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.08); display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 13px; font-weight: 600;">Download on iOS &amp; Android</span>
+            <span style="color: var(--color-cyan); font-weight: 700;">runcyra.com &rarr;</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

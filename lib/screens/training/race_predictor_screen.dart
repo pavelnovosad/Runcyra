@@ -1,0 +1,1302 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import '../../services/haptic_service.dart';
+import '../../services/training/race_benchmark_service.dart';
+import '../../services/training/race_pacing_strategizer_service.dart';
+import '../../widgets/app_cinematic_background.dart';
+import '../../localization/app_strings.dart';
+import 'activity_recording_screen.dart';
+
+class RacePredictorScreen extends StatefulWidget {
+  const RacePredictorScreen({super.key});
+
+  @override
+  State<RacePredictorScreen> createState() => _RacePredictorScreenState();
+}
+
+class _RacePredictorScreenState extends State<RacePredictorScreen> {
+  final RaceBenchmarkService _benchmarkService = RaceBenchmarkService();
+
+  RaceBenchmark? _resolvedBenchmark;
+  bool _isResolvingBenchmark = true;
+  bool _benchmarkOverriddenByUser = false;
+
+  // Inputs
+  double _benchmark5kMinutes = 24.0;
+  double _temperatureC = 20.0;
+  double _altitudeMeters = 0.0;
+
+  // Calculations
+  double _vdot = 40.0;
+  double _climatePenaltyFactor = 1.0;
+
+  // Training Paces (baseline in seconds per km)
+  double _easyPaceSec = 380.0;
+  double _marathonPaceSec = 330.0;
+  double _thresholdPaceSec = 300.0;
+  double _intervalPaceSec = 270.0;
+  double _repetitionPaceSec = 250.0;
+
+  // Race predictions (baseline times in seconds)
+  double _time1500mSec = 360.0;
+  double _time3kSec = 780.0;
+  double _time5kSec = 1440.0;
+  double _time10kSec = 3000.0;
+  double _timeHalfSec = 6700.0;
+  double _timeMarathonSec = 14200.0;
+
+  // Apple Design Palette
+  static const Color _cardBg = Color(0xFF141416);
+  static const Color _cardSubtle = Color(0xFF1C1C1E);
+  static const Color _accentBlue = Color(0xFF38BDF8);
+  static const Color _accentGreen = Color(0xFF10B981);
+  static const Color _accentAmber = Color(0xFFF59E0B);
+  static const Color _accentCoral = Color(0xFFFB7185);
+
+  @override
+  void initState() {
+    super.initState();
+    _recalculatePaces();
+    _resolveBenchmark();
+  }
+
+  Future<void> _resolveBenchmark() async {
+    try {
+      final benchmark = await _benchmarkService.resolve();
+      if (!mounted) return;
+      setState(() {
+        _resolvedBenchmark = benchmark;
+        _isResolvingBenchmark = false;
+        if (benchmark != null && !_benchmarkOverriddenByUser) {
+          _benchmark5kMinutes = benchmark.fiveKMinutes.clamp(15.0, 40.0);
+        }
+      });
+      _recalculatePaces();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isResolvingBenchmark = false);
+    }
+  }
+
+  String _benchmarkProvenance() {
+    if (_isResolvingBenchmark) return 'Načítám tvůj referenční výkon…';
+
+    final benchmark = _resolvedBenchmark;
+    if (benchmark == null) {
+      return 'Zatím nemám tvůj měřený běh na 5 km ani odhad VO2max — nastav referenční čas ručně.';
+    }
+
+    final dateLabel = benchmark.date == null
+        ? null
+        : DateFormat('d. M. yyyy').format(benchmark.date!);
+
+    final origin = switch (benchmark.source) {
+      RaceBenchmarkSource.race => 'z tvého závodu',
+      RaceBenchmarkSource.measuredEffort =>
+        'z nejrychlejšího 5km úseku tvého tréninku',
+      RaceBenchmarkSource.vo2maxEstimate => 'odhadnuto z tvého VO2max',
+    };
+
+    final suffix = _benchmarkOverriddenByUser
+        ? ' Posunul jsi hodnotu ručně, predikce počítá s tvým nastavením.'
+        : '';
+
+    final measuredValue =
+        '${benchmark.fiveKMinutes.floor()}:${((benchmark.fiveKMinutes - benchmark.fiveKMinutes.floor()) * 60).round().toString().padLeft(2, '0')}';
+
+    return 'Předvyplněno $origin${dateLabel != null ? ' ($dateLabel)' : ''}: $measuredValue na 5 km.$suffix';
+  }
+
+  void _recalculatePaces() {
+    setState(() {
+      final double min5k = _benchmark5kMinutes;
+      final double temp = _temperatureC;
+      final double alt = _altitudeMeters;
+
+      // 1. Calculate VDOT index based on Jack Daniels formulas (approximation)
+      _vdot = 85.89 - 1.91 * min5k + 0.012 * math.pow(min5k, 2);
+      _vdot = _vdot.clamp(25.0, 85.0);
+
+      // 2. Calculate Environmental Penalty Factor (USATF approximation)
+      double heatFactor = 1.0;
+      if (temp > 15.0) {
+        heatFactor += (temp - 15.0) * 0.0035;
+        if (temp > 28.0) {
+          heatFactor += (temp - 28.0) * 0.006;
+        }
+      }
+
+      double altitudeFactor = 1.0;
+      if (alt > 0.0) {
+        altitudeFactor += (alt / 1000.0) * 0.016;
+        if (alt > 1500.0) {
+          altitudeFactor += ((alt - 1500.0) / 1000.0) * 0.024;
+        }
+      }
+
+      _climatePenaltyFactor = heatFactor * altitudeFactor;
+
+      // 3. Calculate baseline paces (seconds per km) based on VDOT
+      _easyPaceSec = 620.0 - (_vdot - 30.0) * 8.5;
+      _marathonPaceSec = 520.0 - (_vdot - 30.0) * 7.5;
+      _thresholdPaceSec = 470.0 - (_vdot - 30.0) * 6.8;
+      _intervalPaceSec = 420.0 - (_vdot - 30.0) * 6.2;
+      _repetitionPaceSec = 390.0 - (_vdot - 30.0) * 5.8;
+
+      // Clamp baseline paces to physiological ranges
+      _easyPaceSec = _easyPaceSec.clamp(200.0, 600.0);
+      _marathonPaceSec = _marathonPaceSec.clamp(170.0, 520.0);
+      _thresholdPaceSec = _thresholdPaceSec.clamp(150.0, 470.0);
+      _intervalPaceSec = _intervalPaceSec.clamp(130.0, 420.0);
+      _repetitionPaceSec = _repetitionPaceSec.clamp(110.0, 390.0);
+
+      // 4. Calculate baseline race predictions (Riegel formula: T2 = T1 * (D2/D1)^1.06)
+      final double t5k = min5k * 60.0;
+      _time1500mSec = t5k * math.pow(1.5 / 5.0, 1.06);
+      _time3kSec = t5k * math.pow(3.0 / 5.0, 1.06);
+      _time5kSec = t5k;
+      _time10kSec = t5k * math.pow(10.0 / 5.0, 1.06);
+      _timeHalfSec = t5k * math.pow(21.0975 / 5.0, 1.06);
+      _timeMarathonSec = t5k * math.pow(42.195 / 5.0, 1.06);
+    });
+  }
+
+  String _formatDuration(double totalSeconds) {
+    final int hours = (totalSeconds / 3600).floor();
+    final int minutes = ((totalSeconds % 3600) / 60).floor();
+    final int seconds = (totalSeconds % 60).round();
+
+    if (hours > 0) {
+      return '$hours:${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
+    } else {
+      return '$minutes:${seconds.toString().padLeft(2, '0')}';
+    }
+  }
+
+  String _formatPace(double secondsPerKm) {
+    final int minutes = (secondsPerKm / 60).floor();
+    final int seconds = (secondsPerKm % 60).round();
+    return '$minutes:${seconds.toString().padLeft(2, '0')} /km';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final double adjustedPenaltyPct = (_climatePenaltyFactor - 1.0) * 100.0;
+
+    return AppSectionScaffold(
+      variant: AppBackgroundVariant.training,
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Running Calculator & Zones'.tr(),
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+              fontSize: 17,
+              letterSpacing: -0.4,
+            ),
+          ),
+          Text(
+            'Jack Daniels VDOT & klimatická korekce',
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.5),
+              fontSize: 11,
+              fontWeight: FontWeight.w400,
+            ),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 10.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // 1. Shift Curve Graph Card
+              _buildAppleCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'ENVIRONMENTÁLNÍ KOREKCE TEMPA',
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 3.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: adjustedPenaltyPct < 0.5
+                                ? _accentGreen.withValues(alpha: 0.12)
+                                : _accentCoral.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(7),
+                            border: Border.all(
+                              color: adjustedPenaltyPct < 0.5
+                                  ? _accentGreen.withValues(alpha: 0.25)
+                                  : _accentCoral.withValues(alpha: 0.25),
+                              width: 0.5,
+                            ),
+                          ),
+                          child: Text(
+                            adjustedPenaltyPct < 0.5
+                                ? 'OPTIMÁLNÍ KLIMA'
+                                : '+${adjustedPenaltyPct.toStringAsFixed(1)}% KOREKCE',
+                            style: TextStyle(
+                              color: adjustedPenaltyPct < 0.5
+                                  ? _accentGreen
+                                  : _accentCoral,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.3,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+
+                    // Environmental Pace Shift Painter
+                    Container(
+                      height: 140,
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF101012),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.06),
+                          width: 0.5,
+                        ),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: CustomPaint(
+                          painter: _EnvironmentalPaceShiftPainter(
+                            penaltyFactor: _climatePenaltyFactor,
+                            colorBlue: _accentBlue,
+                            colorCoral: _accentCoral,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        _buildLegendItem('Baseline tempo', _accentBlue),
+                        const SizedBox(width: 14),
+                        _buildLegendItem('Klimatický posun', _accentCoral),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              // 2. Input sliders
+              _buildAppleCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Referenční čas na 5 km',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          '${_benchmark5kMinutes.floor()}:${((_benchmark5kMinutes - _benchmark5kMinutes.floor()) * 60).toInt().toString().padLeft(2, '0')} min',
+                          style: const TextStyle(
+                            color: _accentBlue,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: [ui.FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    _buildCustomSlider(
+                      value: _benchmark5kMinutes,
+                      min: 15.0,
+                      max: 40.0,
+                      activeColor: _accentBlue,
+                      onChanged: (val) {
+                        setState(() {
+                          _benchmark5kMinutes = val;
+                          _benchmarkOverriddenByUser = true;
+                          _recalculatePaces();
+                        });
+                      },
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Text(
+                        _benchmarkProvenance(),
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.5),
+                          fontSize: 11,
+                          height: 1.35,
+                        ),
+                      ),
+                    ),
+                    if (_resolvedBenchmark != null &&
+                        _benchmarkOverriddenByUser)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton(
+                          onPressed: () {
+                            HapticService.selection();
+                            setState(() {
+                              _benchmarkOverriddenByUser = false;
+                              _benchmark5kMinutes = _resolvedBenchmark!
+                                  .fiveKMinutes
+                                  .clamp(15.0, 40.0);
+                              _recalculatePaces();
+                            });
+                          },
+                          child: const Text(
+                            'Obnovit můj naměřený výkon',
+                            style: TextStyle(color: _accentBlue, fontSize: 11),
+                          ),
+                        ),
+                      ),
+                    const Divider(color: Colors.white10, height: 20),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Teplota vzduchu (°C)',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          '${_temperatureC.toStringAsFixed(0)} °C',
+                          style: const TextStyle(
+                            color: _accentCoral,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: [ui.FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    _buildCustomSlider(
+                      value: _temperatureC,
+                      min: 10.0,
+                      max: 40.0,
+                      activeColor: _accentCoral,
+                      onChanged: (val) {
+                        setState(() {
+                          _temperatureC = val;
+                          _recalculatePaces();
+                        });
+                      },
+                    ),
+                    const Divider(color: Colors.white10, height: 20),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Nadmořská výška (m)',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          '${_altitudeMeters.toStringAsFixed(0)} m',
+                          style: const TextStyle(
+                            color: _accentAmber,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: [ui.FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    _buildCustomSlider(
+                      value: _altitudeMeters,
+                      min: 0.0,
+                      max: 3000.0,
+                      activeColor: _accentAmber,
+                      onChanged: (val) {
+                        setState(() {
+                          _altitudeMeters = val;
+                          _recalculatePaces();
+                        });
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              // VDOT indicator
+              _buildAppleCard(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'JACK DANIELS VDOT INDEX',
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.5,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          'Vysoká korelace s laboratorním VO2max',
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.5),
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Text(
+                      _vdot.toStringAsFixed(1),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 34,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.5,
+                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              // 3. Jack Daniels Training paces table
+              _buildAppleCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'TRÉNINKOVÁ TEMPA A ZÓNY',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _buildPaceRow(
+                      'Easy Pace (Regenerační běhy)',
+                      _easyPaceSec,
+                      _easyPaceSec * _climatePenaltyFactor,
+                      _accentGreen,
+                    ),
+                    const Divider(color: Colors.white10, height: 16),
+                    _buildPaceRow(
+                      'Marathon Pace (Maratonské tempo)',
+                      _marathonPaceSec,
+                      _marathonPaceSec * _climatePenaltyFactor,
+                      _accentBlue,
+                    ),
+                    const Divider(color: Colors.white10, height: 16),
+                    _buildPaceRow(
+                      'Threshold Pace (Tempový práh)',
+                      _thresholdPaceSec,
+                      _thresholdPaceSec * _climatePenaltyFactor,
+                      _accentAmber,
+                    ),
+                    const Divider(color: Colors.white10, height: 16),
+                    _buildPaceRow(
+                      'Interval Pace (VO2max intervaly)',
+                      _intervalPaceSec,
+                      _intervalPaceSec * _climatePenaltyFactor,
+                      _accentCoral,
+                    ),
+                    const Divider(color: Colors.white10, height: 16),
+                    _buildPaceRow(
+                      'Repetition (Neuromuskulární rychlost)',
+                      _repetitionPaceSec,
+                      _repetitionPaceSec * _climatePenaltyFactor,
+                      Colors.white,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              // 4. Riegel Race predictions table
+              _buildAppleCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'PREDIKCE ZÁVODNÍCH ČASŮ (RIEGEL)',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _buildPredictionRow(
+                      '1500 metrů',
+                      1.5,
+                      _time1500mSec,
+                      _time1500mSec * _climatePenaltyFactor,
+                    ),
+                    const Divider(color: Colors.white10, height: 16),
+                    _buildPredictionRow(
+                      '3 000 metrů (3K)',
+                      3.0,
+                      _time3kSec,
+                      _time3kSec * _climatePenaltyFactor,
+                    ),
+                    const Divider(color: Colors.white10, height: 16),
+                    _buildPredictionRow(
+                      '5 000 metrů (5K)',
+                      5.0,
+                      _time5kSec,
+                      _time5kSec * _climatePenaltyFactor,
+                    ),
+                    const Divider(color: Colors.white10, height: 16),
+                    _buildPredictionRow(
+                      '10 kilometrů (10K)',
+                      10.0,
+                      _time10kSec,
+                      _time10kSec * _climatePenaltyFactor,
+                    ),
+                    const Divider(color: Colors.white10, height: 16),
+                    _buildPredictionRow(
+                      'Půlmaraton',
+                      21.0975,
+                      _timeHalfSec,
+                      _timeHalfSec * _climatePenaltyFactor,
+                    ),
+                    const Divider(color: Colors.white10, height: 16),
+                    _buildPredictionRow(
+                      'Maraton',
+                      42.195,
+                      _timeMarathonSec,
+                      _timeMarathonSec * _climatePenaltyFactor,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              // 5. Climate Recommendation Card
+              _buildAppleCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.thermostat_rounded,
+                          color: adjustedPenaltyPct < 0.5
+                              ? _accentGreen
+                              : _accentAmber,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 8),
+                        const Text(
+                          'KLIMATICKÉ DOPORUČENÍ KOUČE',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.4,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      _temperatureC > 25.0 || _altitudeMeters > 800.0
+                          ? 'Pozor na vysoký klimatický stres! Běh v teplotě ${_temperatureC.toStringAsFixed(0)} °C a výšce ${_altitudeMeters.toStringAsFixed(0)} m vyžaduje posun svalových i kardiovaskulárních prahů o +${adjustedPenaltyPct.toStringAsFixed(1)} % (korekční faktor: ${_climatePenaltyFactor.toStringAsFixed(3)}x). Pokud bys v těchto podmínkách běžel své standardní prahové tempo (${_formatPace(_thresholdPaceSec)}), zátěž pro srdce by odpovídala intervalovému VO2max úsilí, což povede k rychlému zakyselení a přetížení. Pro zachování správného tréninkového přínosu uprav své tempové prahy na doporučených ${_formatPace(_thresholdPaceSec * _climatePenaltyFactor)}.'
+                          : 'Optimální klimatické podmínky pro trénink. Teplota ${_temperatureC.toStringAsFixed(0)} °C a minimální nadmořská výška ti umožňují plně využít baseline tempo zón bez penalizace. Užívej si maximální dodávku kyslíku do svalů a plnou oběhovou stabilitu.',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.75),
+                        fontSize: 12,
+                        height: 1.45,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAppleCard({required Widget child, EdgeInsetsGeometry? padding}) {
+    return Container(
+      decoration: BoxDecoration(
+        color: _cardBg,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.08),
+          width: 0.8,
+        ),
+      ),
+      padding: padding ?? const EdgeInsets.all(16),
+      child: child,
+    );
+  }
+
+  Widget _buildLegendItem(String label, Color color) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.5),
+            fontSize: 10.5,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCustomSlider({
+    required double value,
+    required double min,
+    required double max,
+    required Color activeColor,
+    required ValueChanged<double> onChanged,
+  }) {
+    return SliderTheme(
+      data: SliderThemeData(
+        trackHeight: 4,
+        activeTrackColor: activeColor,
+        inactiveTrackColor: Colors.white.withValues(alpha: 0.08),
+        thumbColor: Colors.white,
+        overlayColor: activeColor.withValues(alpha: 0.15),
+        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+        overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
+      ),
+      child: Slider(min: min, max: max, value: value, onChanged: onChanged),
+    );
+  }
+
+  Widget _buildPaceRow(
+    String title,
+    double baselinePace,
+    double adjustedPace,
+    Color color,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4.0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Optimální: ${_formatPace(baselinePace)}',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.45),
+                    fontSize: 11,
+                    fontFeatures: const [ui.FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              _formatPace(adjustedPace),
+              style: TextStyle(
+                color: color,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [ui.FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPredictionRow(
+    String distanceLabel,
+    double distanceKm,
+    double baselineTime,
+    double adjustedTime,
+  ) {
+    return InkWell(
+      onTap: () => _openTacticalRaceStrategizer(
+        distanceKm: distanceKm,
+        distanceLabel: distanceLabel,
+        adjustedTimeSec: adjustedTime,
+      ),
+      borderRadius: BorderRadius.circular(10),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5.0, horizontal: 2.0),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    distanceLabel,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Optimální: ${_formatDuration(baselineTime)}',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.45),
+                      fontSize: 11,
+                      fontFeatures: const [ui.FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Row(
+              children: [
+                Text(
+                  _formatDuration(adjustedTime),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: [ui.FontFeature.tabularFigures()],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Icon(
+                  Icons.arrow_forward_ios_rounded,
+                  color: Colors.white.withValues(alpha: 0.3),
+                  size: 11,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openTacticalRaceStrategizer({
+    required double distanceKm,
+    required String distanceLabel,
+    required double adjustedTimeSec,
+  }) {
+    HapticService.selection();
+    final strategizer = const RacePacingStrategizerService();
+    var selectedStrategy = RacePacingStrategyType.evenPacing;
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            final targetDuration = Duration(seconds: adjustedTimeSec.round());
+            final plan = strategizer.generatePlan(
+              raceDistanceKm: distanceKm,
+              targetTime: targetDuration,
+              strategy: selectedStrategy,
+            );
+
+            return Container(
+              height: MediaQuery.of(context).size.height * 0.88,
+              decoration: const BoxDecoration(
+                color: _cardBg,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                border: Border(
+                  top: BorderSide(color: Colors.white12, width: 0.5),
+                ),
+              ),
+              child: SafeArea(
+                top: false,
+                child: Column(
+                  children: [
+                    // Handle & Header
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 12, 10),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'TAKTIKA ZÁVODU & GHOST RUNNER',
+                                style: TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                distanceLabel,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                          IconButton(
+                            tooltip: 'Close tactics'.tr(),
+                            icon: const Icon(
+                              Icons.close_rounded,
+                              color: Colors.white60,
+                            ),
+                            onPressed: () {
+                              HapticService.selection();
+                              Navigator.of(context).pop();
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Divider(color: Colors.white10, height: 1),
+
+                    Expanded(
+                      child: ListView(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        children: [
+                          // Strategy pills
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: RacePacingStrategyType.values.map((
+                                type,
+                              ) {
+                                final isSelected = selectedStrategy == type;
+                                return Padding(
+                                  padding: const EdgeInsets.only(right: 8),
+                                  child: ChoiceChip(
+                                    label: Text(switch (type) {
+                                      RacePacingStrategyType.evenPacing =>
+                                        'Rovnoměrné',
+                                      RacePacingStrategyType.negativeSplit =>
+                                        'Negativní split',
+                                      RacePacingStrategyType.gradeAdjusted =>
+                                        'Profil trati',
+                                    }),
+                                    selected: isSelected,
+                                    selectedColor: Colors.white,
+                                    backgroundColor: _cardSubtle,
+                                    labelStyle: TextStyle(
+                                      color: isSelected
+                                          ? Colors.black
+                                          : Colors.white70,
+                                      fontSize: 11,
+                                      fontWeight: isSelected
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                    ),
+                                    onSelected: (val) {
+                                      if (val) {
+                                        HapticService.selection();
+                                        setModalState(
+                                          () => selectedStrategy = type,
+                                        );
+                                      }
+                                    },
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+
+                          // Strategy Description
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: _cardSubtle,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.06),
+                                width: 0.5,
+                              ),
+                            ),
+                            child: Text(
+                              plan.strategyType.description,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.8),
+                                fontSize: 11.5,
+                                height: 1.4,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+
+                          // Target summary
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: _cardSubtle,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.06),
+                                width: 0.5,
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceAround,
+                              children: [
+                                _buildStatMetric(
+                                  label: 'CÍLOVÝ ČAS',
+                                  value: _formatDuration(adjustedTimeSec),
+                                  color: Colors.white,
+                                ),
+                                _buildStatMetric(
+                                  label: 'PRŮMĚRNÉ TEMPO',
+                                  value: _formatPace(
+                                    plan.averagePaceSecondsPerKm,
+                                  ),
+                                  color: _accentBlue,
+                                ),
+                                _buildStatMetric(
+                                  label: 'SPLITY',
+                                  value: '${plan.splits.length} km',
+                                  color: _accentGreen,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+
+                          // Kilometer Splits List
+                          const Text(
+                            'KILOMETROVÝ ROZPIS',
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+
+                          for (final split in plan.splits)
+                            Container(
+                              margin: const EdgeInsets.only(bottom: 6),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _cardSubtle,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.05),
+                                  width: 0.5,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 44,
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.08,
+                                      ),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      'km ${split.kmNumber}',
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
+                                        fontFeatures: [
+                                          ui.FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Text(
+                                    split.formattedPace,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                      fontFeatures: [
+                                        ui.FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  Text(
+                                    'Z${split.targetHeartRateZone}',
+                                    style: TextStyle(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.5,
+                                      ),
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Text(
+                                    split.formattedCumulativeTime,
+                                    style: const TextStyle(
+                                      color: _accentBlue,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      fontFeatures: [
+                                        ui.FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          const SizedBox(height: 16),
+                        ],
+                      ),
+                    ),
+
+                    // Launch Ghost Runner button
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                      child: SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            HapticService.success();
+                            Navigator.of(context).pop();
+                            final targetPaceMinPerKm =
+                                plan.averagePaceSecondsPerKm / 60.0;
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => ActivityRecordingScreen(
+                                  initialTargetPace: targetPaceMinPerKm,
+                                ),
+                              ),
+                            );
+                          },
+                          icon: const Icon(
+                            Icons.directions_run_rounded,
+                            color: Colors.black,
+                            size: 18,
+                          ),
+                          label: Text(
+                            'Spustit Ghost Runner (${_formatPace(plan.averagePaceSecondsPerKm)})',
+                            style: const TextStyle(
+                              color: Colors.black,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: [ui.FontFeature.tabularFigures()],
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            elevation: 0,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildStatMetric({
+    required String label,
+    required String value,
+    required Color color,
+  }) {
+    return Column(
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.5),
+            fontSize: 9,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 3),
+        Text(
+          value,
+          style: TextStyle(
+            color: color,
+            fontSize: 14,
+            fontWeight: FontWeight.w800,
+            fontFeatures: const [ui.FontFeature.tabularFigures()],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _EnvironmentalPaceShiftPainter extends CustomPainter {
+  final double penaltyFactor;
+  final Color colorBlue;
+  final Color colorCoral;
+
+  _EnvironmentalPaceShiftPainter({
+    required this.penaltyFactor,
+    required this.colorBlue,
+    required this.colorCoral,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final width = size.width;
+    final height = size.height;
+
+    // Grid lines
+    final gridPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.05)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.5;
+
+    for (double y = height * 0.25; y < height; y += height * 0.25) {
+      canvas.drawLine(Offset(0, y), Offset(width, y), gridPaint);
+    }
+
+    // 1. Draw baseline pace curve (Blue)
+    final baselinePath = Path();
+    baselinePath.moveTo(0, height * 0.25);
+    for (double x = 0; x <= width; x++) {
+      final double relativeX = x / width;
+      final double y =
+          height * 0.25 + (relativeX * relativeX) * (height * 0.60);
+      baselinePath.lineTo(x, y);
+    }
+    final baselinePaint = Paint()
+      ..color = colorBlue
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0;
+    canvas.drawPath(baselinePath, baselinePaint);
+
+    // 2. Draw shifted pace curve (Coral)
+    final shiftedPath = Path();
+    shiftedPath.moveTo(0, height * 0.25 * penaltyFactor);
+    for (double x = 0; x <= width; x++) {
+      final double relativeX = x / width;
+      final double base =
+          height * 0.25 + (relativeX * relativeX) * (height * 0.60);
+      final double y = base * penaltyFactor;
+      shiftedPath.lineTo(x, y.clamp(0.0, height));
+    }
+    final shiftedPaint = Paint()
+      ..color = colorCoral
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0;
+    canvas.drawPath(shiftedPath, shiftedPaint);
+
+    // Shaded gap between curves
+    final gapPath = Path();
+    gapPath.moveTo(0, height * 0.25);
+    for (double x = 0; x <= width; x++) {
+      final double relativeX = x / width;
+      final double y =
+          height * 0.25 + (relativeX * relativeX) * (height * 0.60);
+      gapPath.lineTo(x, y);
+    }
+    for (double x = width; x >= 0; x--) {
+      final double relativeX = x / width;
+      final double base =
+          height * 0.25 + (relativeX * relativeX) * (height * 0.60);
+      final double y = base * penaltyFactor;
+      gapPath.lineTo(x, y.clamp(0.0, height));
+    }
+    gapPath.close();
+
+    final gapPaint = Paint()
+      ..color = colorCoral.withValues(alpha: 0.12)
+      ..style = PaintingStyle.fill;
+    canvas.drawPath(gapPath, gapPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _EnvironmentalPaceShiftPainter oldDelegate) {
+    return oldDelegate.penaltyFactor != penaltyFactor ||
+        oldDelegate.colorBlue != colorBlue ||
+        oldDelegate.colorCoral != colorCoral;
+  }
+}

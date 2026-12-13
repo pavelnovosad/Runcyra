@@ -1,0 +1,192 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+
+import '../crash_reporting_service.dart';
+
+/// Live state of a Bluetooth Low Energy (BLE) chest-strap / optical heart rate monitor.
+@immutable
+class BleHrSensorState {
+  final bool isScanning;
+  final bool isConnected;
+  final String? deviceName;
+  final int? heartRateBpm;
+  final int? batteryPercent;
+  final int? rrIntervalMs;
+  final String statusMessage;
+
+  const BleHrSensorState({
+    this.isScanning = false,
+    this.isConnected = false,
+    this.deviceName,
+    this.heartRateBpm,
+    this.batteryPercent,
+    this.rrIntervalMs,
+    this.statusMessage = 'Odpojeno',
+  });
+
+  BleHrSensorState copyWith({
+    bool? isScanning,
+    bool? isConnected,
+    String? deviceName,
+    int? heartRateBpm,
+    int? batteryPercent,
+    int? rrIntervalMs,
+    String? statusMessage,
+    bool clearDevice = false,
+  }) {
+    return BleHrSensorState(
+      isScanning: isScanning ?? this.isScanning,
+      isConnected: isConnected ?? this.isConnected,
+      deviceName: clearDevice ? null : (deviceName ?? this.deviceName),
+      heartRateBpm: clearDevice ? null : (heartRateBpm ?? this.heartRateBpm),
+      batteryPercent: clearDevice
+          ? null
+          : (batteryPercent ?? this.batteryPercent),
+      rrIntervalMs: clearDevice ? null : (rrIntervalMs ?? this.rrIntervalMs),
+      statusMessage: statusMessage ?? this.statusMessage,
+    );
+  }
+}
+
+/// Manages direct BLE Heart Rate Profile (0x180D) connections (Polar H10, Garmin HRM, etc.)
+/// over the `runcyra/ble_hr` native MethodChannel with safe fallback when offline/simulator.
+class BleHeartRateService {
+  BleHeartRateService._({MethodChannel? channel})
+    : _channel = channel ?? const MethodChannel('runcyra/ble_hr');
+
+  static final BleHeartRateService instance = BleHeartRateService._();
+
+  @visibleForTesting
+  static BleHeartRateService createForTesting(MethodChannel channel) {
+    return BleHeartRateService._(channel: channel);
+  }
+
+  final MethodChannel _channel;
+  bool _handlerRegistered = false;
+
+  final ValueNotifier<BleHrSensorState> state = ValueNotifier<BleHrSensorState>(
+    const BleHrSensorState(),
+  );
+
+  void ensureListening() {
+    if (_handlerRegistered) return;
+    try {
+      _channel.setMethodCallHandler(_onMethodCall);
+      _handlerRegistered = true;
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'ble_hr_handler_registration_failed',
+        ),
+      );
+    }
+  }
+
+  Future<void> _onMethodCall(MethodCall call) async {
+    if (call.method == 'onHeartRateSample' && call.arguments is Map) {
+      final map = Map<Object?, Object?>.from(call.arguments as Map);
+      final bpm = (map['bpm'] as num?)?.toInt();
+      final rr = (map['rrMs'] as num?)?.toInt();
+      final bat = (map['battery'] as num?)?.toInt();
+      final name = map['deviceName']?.toString();
+      if (bpm != null && bpm > 25 && bpm < 240) {
+        state.value = state.value.copyWith(
+          isConnected: true,
+          isScanning: false,
+          deviceName: name ?? state.value.deviceName ?? 'BLE HR Senzor',
+          heartRateBpm: bpm,
+          rrIntervalMs: rr,
+          batteryPercent: bat,
+          statusMessage: 'Připojeno (${name ?? 'HR pás'})',
+        );
+      }
+    }
+  }
+
+  Future<bool> scanAndConnect() async {
+    ensureListening();
+    state.value = state.value.copyWith(
+      isScanning: true,
+      statusMessage: 'Hledám BLE HR pás (Polar/Garmin)...',
+    );
+    try {
+      final result = await _channel.invokeMapMethod<Object?, Object?>(
+        'scanAndConnect',
+      );
+      final connected = result?['connected'] == true;
+      final name = result?['deviceName']?.toString();
+      if (connected) {
+        state.value = state.value.copyWith(
+          isScanning: false,
+          isConnected: true,
+          deviceName: name ?? 'BLE HR Senzor',
+          statusMessage: 'Připojeno (${name ?? 'BLE HR'})',
+        );
+        return true;
+      }
+      state.value = state.value.copyWith(
+        isScanning: false,
+        isConnected: false,
+        statusMessage: 'Žádný BLE pás nenalezen',
+      );
+      return false;
+    } on MissingPluginException {
+      state.value = state.value.copyWith(
+        isScanning: false,
+        isConnected: false,
+        statusMessage: 'BLE vyžaduje fyzický telefon s Bluetooth',
+      );
+      return false;
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'ble_hr_scan_connect_failed',
+        ),
+      );
+      state.value = state.value.copyWith(
+        isScanning: false,
+        isConnected: false,
+        statusMessage: 'Chyba BLE připojení',
+      );
+      return false;
+    }
+  }
+
+  Future<void> disconnect() async {
+    try {
+      await _channel.invokeMethod<void>('disconnect');
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'ble_hr_disconnect_failed',
+        ),
+      );
+    }
+    state.value = const BleHrSensorState(statusMessage: 'Odpojeno');
+  }
+
+  @visibleForTesting
+  void simulateHeartRateForTesting(
+    int bpm, {
+    String deviceName = 'Polar H10',
+    int? rrIntervalMs = 410,
+  }) {
+    state.value = BleHrSensorState(
+      isScanning: false,
+      isConnected: true,
+      deviceName: deviceName,
+      heartRateBpm: bpm,
+      rrIntervalMs: rrIntervalMs,
+      batteryPercent: 92,
+      statusMessage: 'Připojeno ($deviceName)',
+    );
+  }
+}

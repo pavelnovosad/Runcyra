@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="glow_triple_jump" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FF31E3" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#A855F7" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="grad_triple_jump" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF31E3" />
+      <stop offset="100%" stop-color="#A855F7" />
+    </linearGradient>
+  </defs>
+
+  <!-- Obsidian Tile Surface -->
+  <rect width="60" height="60" x="2" y="2" rx="14" fill="#070B19" stroke="rgba(255, 255, 255, 0.08)" stroke-width="1" />
+  <!-- Category Ambient Glow -->
+  <circle cx="32" cy="32" r="24" fill="url(#glow_triple_jump)" />
+
+  <!-- Center Artwork -->
+  <g stroke-linecap="round" stroke-linejoin="round">
+    
+    <!-- Runway & Pit -->
+    <line x1="8" y1="48" x2="56" y2="48" stroke="rgba(255,255,255,0.2)" stroke-width="1.5" />
+    <!-- Three Bounding Trajectory Arcs: Hop (1), Step (2), Jump (3) -->
+    <path d="M 12 48 Q 20 32 26 48" fill="none" stroke="url(#grad_triple_jump)" stroke-width="2.2" />
+    <path d="M 26 48 Q 34 34 40 48" fill="none" stroke="url(#grad_triple_jump)" stroke-width="2.2" />
+    <path d="M 40 48 Q 48 24 54 48" fill="none" stroke="#F8FAFC" stroke-width="2.4" />
+    <!-- Jumper at phase 2 (Step) -->
+    <circle cx="34" cy="22" r="2.8" fill="#F8FAFC" />
+    <path d="M 34 25 L 34 32" stroke="#F8FAFC" stroke-width="2" />
+    <path d="M 34 32 L 39 36 L 40 46" stroke="#FF31E3" stroke-width="2" fill="none" />
+    <!-- Phase boundary ticks -->
+    <circle cx="26" cy="48" r="1.8" fill="#FF31E3" />
+    <circle cx="40" cy="48" r="1.8" fill="#FF31E3" />
+
+  </g>
+
+  <!-- Telemetry Badge / Accent Dot -->
+  <circle cx="52" cy="12" r="2.5" fill="#FF31E3" />
+</svg>

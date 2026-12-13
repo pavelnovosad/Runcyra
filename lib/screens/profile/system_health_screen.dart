@@ -1,0 +1,1037 @@
+import '../../services/crash_reporting_service.dart';
+import 'dart:async';
+import 'package:flutter/material.dart';
+import '../../localization/app_strings.dart';
+import '../../services/api/api_client.dart';
+import '../../services/haptic_service.dart';
+import '../../widgets/app_cinematic_background.dart';
+import '../../widgets/cyra/cyra_card.dart';
+import '../../services/native/metrickit_telemetry_service.dart';
+import 'analytics_dashboard_screen.dart';
+
+class SystemHealthScreen extends StatefulWidget {
+  const SystemHealthScreen({super.key});
+
+  @override
+  State<SystemHealthScreen> createState() => _SystemHealthScreenState();
+}
+
+class _SystemHealthScreenState extends State<SystemHealthScreen> {
+  final ApiClient _apiClient = ApiClient();
+  bool _isLoading = true;
+  Timer? _refreshTimer;
+
+  // MetricKit native iOS outbox summary
+  MetricKitSummary _metricKitSummary = const MetricKitSummary.unsupported();
+  bool _isClearingMetricKit = false;
+
+  // Telemetry State
+  bool _dbConnected = false;
+  bool _isDegradedSimulation = false;
+  String _systemVersion = '2.0.0';
+  String _timestamp = '';
+
+  // Stats Table Counts
+  Map<String, int> _tableCounts = {
+    'users': 0,
+    'activities': 0,
+    'syncJobs': 0,
+    'featureUsage': 0,
+    'nutritionLogs': 0,
+    'leaderboard': 0,
+  };
+
+  // Sync Queue Stats
+  int _syncQueueLength = 0;
+  int _activeJobs = 0;
+  String _syncStatus = 'idle';
+
+  // Request History
+  List<dynamic> _requestHistory = [];
+
+  // Theme Accent Colors (Apple Fitness+ × WHOOP 4.0 Palette)
+  static const Color _neonGreen = Color(0xFF30D158);
+  static const Color _neonPink = Color(0xFFFF453A);
+  static const Color _neonCyan = Color(0xFF0A84FF);
+  static const Color _neonGold = Color(0xFFFF9F0A);
+  static const Color _textMuted = Color(0xFF8E8E93);
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchTelemetryData();
+    // Auto-refresh stats every 4 seconds for real-time dashboard feeling
+    _refreshTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (mounted) {
+        _fetchTelemetryData(silent: true);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    _apiClient.dispose();
+    super.dispose();
+  }
+
+  Future<void> _clearMetricKitOutbox() async {
+    if (_isClearingMetricKit) return;
+    setState(() => _isClearingMetricKit = true);
+    try {
+      await HapticService.selection();
+      await MetricKitTelemetryService.instance.clearOutbox();
+      final refreshed = await MetricKitTelemetryService.instance.getSummary();
+      if (!mounted) return;
+      setState(() => _metricKitSummary = refreshed);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('MetricKit outbox cleared'.tr())));
+    } finally {
+      if (mounted) {
+        setState(() => _isClearingMetricKit = false);
+      }
+    }
+  }
+
+  Future<void> _fetchTelemetryData({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _isLoading = true;
+      });
+    }
+
+    try {
+      final metricKitSummary = await MetricKitTelemetryService.instance
+          .getSummary();
+      if (mounted) {
+        setState(() {
+          _metricKitSummary = metricKitSummary;
+        });
+      }
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'system_health_screen_error',
+        ),
+      );
+    }
+
+    try {
+      // 1. Health check status
+      final healthRes = await _apiClient.get('/health', requiresAuth: false);
+      if (healthRes != null) {
+        _dbConnected = healthRes['services']?['database'] == 'connected';
+        _systemVersion = healthRes['version'] ?? '2.0.0';
+        _timestamp = healthRes['timestamp'] ?? '';
+      }
+
+      // 2. Fetch Developer Statistics
+      final statsRes = await _apiClient.get(
+        '/api/v1/dev/control/stats',
+        requiresAuth: false,
+      );
+      if (statsRes != null) {
+        _isDegradedSimulation = statsRes['degraded'] ?? false;
+        final counts = statsRes['tableCounts'];
+        if (counts != null) {
+          _tableCounts = {
+            'users': counts['users'] ?? 0,
+            'activities': counts['activities'] ?? 0,
+            'syncJobs': counts['syncJobs'] ?? 0,
+            'featureUsage': counts['featureUsage'] ?? 0,
+            'nutritionLogs': counts['nutritionLogs'] ?? 0,
+            'leaderboard': counts['leaderboard'] ?? 0,
+          };
+        }
+      }
+
+      // 3. Fetch Sync Queue Status
+      final syncRes = await _apiClient.get(
+        '/api/v1/dev/control/inspect-sync',
+        requiresAuth: false,
+      );
+      if (syncRes != null) {
+        _syncQueueLength = syncRes['syncQueueLength'] ?? 0;
+        _activeJobs = syncRes['activeJobs'] is int ? syncRes['activeJobs'] : 0;
+        _syncStatus = syncRes['status'] ?? 'idle';
+      }
+
+      // 4. Fetch Request History Buffer
+      final historyRes = await _apiClient.get(
+        '/api/v1/dev/control/request-history',
+        requiresAuth: false,
+      );
+      if (historyRes != null && historyRes is List) {
+        _requestHistory = List.from(historyRes.reversed); // latest first
+      }
+
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _dbConnected = false;
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _toggleDegradedSimulation(bool value) async {
+    HapticService.medium();
+    setState(() {
+      _isDegradedSimulation = value;
+    });
+
+    try {
+      await _apiClient.post(
+        '/api/v1/dev/control/force-degrade',
+        body: {'enable': value},
+        requiresAuth: false,
+      );
+      _fetchTelemetryData(silent: true);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Failed to set degradation simulation: {error}'.trWith({
+              'error': e,
+            }),
+          ),
+          backgroundColor: _neonPink,
+        ),
+      );
+    }
+  }
+
+  Future<void> _replayRequest(String requestId) async {
+    HapticService.heavy();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Replaying API Request...'.tr()),
+        duration: Duration(milliseconds: 600),
+      ),
+    );
+
+    try {
+      final res = await _apiClient.post(
+        '/api/v1/dev/control/replay-request',
+        body: {'requestId': requestId},
+        requiresAuth: false,
+      );
+
+      if (res != null && mounted) {
+        final code = res['statusCode'] ?? 500;
+        final success = code >= 200 && code < 300;
+
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            backgroundColor: const Color(0xFF161618),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(24),
+              side: BorderSide(
+                color: success
+                    ? _neonGreen.withValues(alpha: 0.2)
+                    : _neonPink.withValues(alpha: 0.2),
+              ),
+            ),
+            title: Row(
+              children: [
+                Icon(
+                  success ? Icons.check_circle_rounded : Icons.error_rounded,
+                  color: success ? _neonGreen : _neonPink,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'REPLAY RESULT: {code}'.trWith({'code': code}),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+              ],
+            ),
+            content: Container(
+              constraints: const BoxConstraints(maxHeight: 250),
+              width: double.maxFinite,
+              child: SingleChildScrollView(
+                child: Text(
+                  res['data'] != null
+                      ? res['data'].toString()
+                      : 'No response content returned.',
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontFamily: 'monospace',
+                    fontSize: 11,
+                  ),
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text('CLOSE'.tr(), style: TextStyle(color: _neonCyan)),
+              ),
+            ],
+          ),
+        );
+      }
+      _fetchTelemetryData(silent: true);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Replay failed: {error}'.trWith({'error': e})),
+          backgroundColor: _neonPink,
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AppSectionScaffold(
+      variant: AppBackgroundVariant.gear,
+      hueShift: 0.14,
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Cyber Custom Header
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16.0,
+                vertical: 8.0,
+              ),
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: 'Back'.tr(),
+                    icon: const Icon(
+                      Icons.arrow_back_ios_new,
+                      color: Colors.white,
+                      size: 20,
+                    ),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                  Expanded(
+                    child: Text(
+                      'CYBER DECK: SYSTEM HEALTH'.tr(),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.5,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Refresh'.tr(),
+                    icon: const Icon(
+                      Icons.refresh_rounded,
+                      color: _neonCyan,
+                      size: 22,
+                    ),
+                    onPressed: () => _fetchTelemetryData(),
+                  ),
+                ],
+              ),
+            ),
+
+            Expanded(
+              child: _isLoading
+                  ? const Center(
+                      child: CircularProgressIndicator(color: _neonCyan),
+                    )
+                  : SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16.0,
+                        vertical: 8.0,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // 1. Core Health Diagnostics Panel
+                          _buildCoreDiagnosticsPanel(),
+                          const SizedBox(height: 16),
+
+                          // MetricKit iOS Outbox Diagnostics
+                          _buildMetricKitPanel(),
+                          const SizedBox(height: 16),
+
+                          // NEW: Analytics & Decision Metrics Navigation Card
+                          _buildAnalyticsMetricsCard(),
+                          const SizedBox(height: 16),
+
+                          // 2. Postgres Tables Monitoring
+                          _buildDatabaseMetricsPanel(),
+                          const SizedBox(height: 16),
+
+                          // 3. Sync Queue Stats
+                          _buildSyncQueuePanel(),
+                          const SizedBox(height: 16),
+
+                          // 4. Live API Tracing Buffer
+                          _buildTelemetryBufferPanel(),
+                          const SizedBox(height: 16),
+                        ],
+                      ),
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMetricKitPanel() {
+    final summary = _metricKitSummary;
+    final hasAnyData =
+        summary.metricReportCount > 0 || summary.diagnosticReportCount > 0;
+    final badgeColor = summary.hasDiagnostics
+        ? _neonPink
+        : (summary.isSupported ? _neonGreen : _textMuted);
+
+    return CyraCard(
+      radius: 24,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  'APPLE METRICKIT DIAGNOSTICS'.tr(),
+                  style: const TextStyle(
+                    color: _neonCyan,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: badgeColor.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  summary.isSupported ? 'ACTIVE' : 'UNAVAILABLE',
+                  style: TextStyle(
+                    color: badgeColor,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              _buildMetricKitCell(
+                'Metrics',
+                '${summary.metricReportCount}',
+                _neonCyan,
+              ),
+              _buildMetricKitCell(
+                'Crashes',
+                '${summary.crashDiagnosticCount}',
+                _neonPink,
+              ),
+              _buildMetricKitCell(
+                'Hangs',
+                '${summary.hangDiagnosticCount}',
+                _neonGold,
+              ),
+              _buildMetricKitCell(
+                'CPU / Disk',
+                '${summary.cpuExceptionCount + summary.diskWriteExceptionCount}',
+                _textMuted,
+              ),
+            ],
+          ),
+          if (summary.lastReceivedAt != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              'Last report: ${summary.lastReceivedAt!.toIso8601String()}',
+              style: const TextStyle(
+                color: _textMuted,
+                fontSize: 10,
+                fontFamily: 'monospace',
+              ),
+            ),
+          ],
+          if (hasAnyData) ...[
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: _isClearingMetricKit ? null : _clearMetricKitOutbox,
+                icon: _isClearingMetricKit
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.cleaning_services_rounded, size: 16),
+                label: Text('Clear Outbox'.tr()),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMetricKitCell(String label, String value, Color accent) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            value,
+            style: TextStyle(
+              color: accent,
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              fontFamily: 'monospace',
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(label, style: const TextStyle(color: _textMuted, fontSize: 10)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCoreDiagnosticsPanel() {
+    final statusColor = _dbConnected ? _neonGreen : _neonPink;
+    return CyraCard(
+      radius: 24,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'CORE SYSTEM CONNECTIVITY'.tr(),
+                    style: TextStyle(
+                      color: _neonCyan,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: statusColor,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        _dbConnected
+                            ? 'DATABASE STATUS: ONLINE'
+                            : 'DATABASE STATUS: DISCONNECTED',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.white12,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  'v$_systemVersion',
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 10,
+                    fontFamily: 'monospace',
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const Divider(color: Colors.white10, height: 24),
+
+          // Switch to simulate database outage / degraded mode
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Simulate DB Outage (Degraded Mode)'.tr(),
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Toggles client-side and server-side fallback resilience mechanisms.'
+                          .tr(),
+                      style: TextStyle(
+                        color: Colors.grey.shade500,
+                        fontSize: 10,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Switch(
+                value: _isDegradedSimulation,
+                activeThumbColor: _neonPink,
+                activeTrackColor: _neonPink.withValues(alpha: 0.2),
+                inactiveThumbColor: Colors.grey.shade400,
+                inactiveTrackColor: Colors.white12,
+                onChanged: _toggleDegradedSimulation,
+              ),
+            ],
+          ),
+
+          if (_timestamp.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Server Time: {time}'.trWith({
+                'time': _timestamp.substring(0, 19).replaceAll("T", " "),
+              }),
+              style: const TextStyle(
+                color: _textMuted,
+                fontSize: 9,
+                fontFamily: 'monospace',
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDatabaseMetricsPanel() {
+    return CyraCard(
+      radius: 24,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'POSTGRES DATA METRICS'.tr(),
+            style: TextStyle(
+              color: _neonCyan,
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 0.5,
+            ),
+          ),
+          const SizedBox(height: 12),
+          GridView.count(
+            crossAxisCount: 3,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            childAspectRatio: 1.25,
+            children: [
+              _buildMetricTile(
+                'USERS',
+                _tableCounts['users']!,
+                Icons.people_outline,
+              ),
+              _buildMetricTile(
+                'ACTIVITIES',
+                _tableCounts['activities']!,
+                Icons.directions_run_outlined,
+              ),
+              _buildMetricTile(
+                'SYNC JOBS',
+                _tableCounts['syncJobs']!,
+                Icons.sync_problem_outlined,
+              ),
+              _buildMetricTile(
+                'FEATURE USE',
+                _tableCounts['featureUsage']!,
+                Icons.insights_outlined,
+              ),
+              _buildMetricTile(
+                'MEALS LOG',
+                _tableCounts['nutritionLogs']!,
+                Icons.restaurant_menu_outlined,
+              ),
+              _buildMetricTile(
+                'RANKINGS',
+                _tableCounts['leaderboard']!,
+                Icons.emoji_events_outlined,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMetricTile(String label, int val, IconData icon) {
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: const Color(0xFF161618).withValues(alpha: 0.4),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.03)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(icon, size: 16, color: _textMuted),
+          const SizedBox(height: 4),
+          Text(
+            val.toString(),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 15,
+              fontWeight: FontWeight.w900,
+              fontFamily: 'monospace',
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: const TextStyle(
+              color: _textMuted,
+              fontSize: 7,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSyncQueuePanel() {
+    final statusColor = _syncStatus == 'processing' ? _neonGold : _neonCyan;
+    return CyraCard(
+      radius: 24,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'BACKGROUND SYNC QUEUE MONITOR'.tr(),
+                style: TextStyle(
+                  color: _neonCyan,
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.5,
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: statusColor.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: statusColor.withValues(alpha: 0.2)),
+                ),
+                child: Text(
+                  _syncStatus.toUpperCase(),
+                  style: TextStyle(
+                    color: statusColor,
+                    fontSize: 8,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: _buildSyncStatCard(
+                  'QUEUE LENGTH',
+                  _syncQueueLength.toString(),
+                  'Total items in Postgres queue',
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildSyncStatCard(
+                  'ACTIVE JOBS',
+                  _activeJobs.toString(),
+                  'Concurrent running sync routines',
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSyncStatCard(String label, String value, String desc) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF161618).withValues(alpha: 0.4),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.03)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              color: _textMuted,
+              fontSize: 8,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            value,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 20,
+              fontWeight: FontWeight.w900,
+              fontFamily: 'monospace',
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(desc, style: const TextStyle(color: _textMuted, fontSize: 7)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTelemetryBufferPanel() {
+    return CyraCard(
+      radius: 24,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'LIVE API TRACING BUFFER (CIRCULAR LOG)'.tr(),
+                style: TextStyle(
+                  color: _neonCyan,
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.5,
+                ),
+              ),
+              Text(
+                '{count} IN BUFFER'.trWith({'count': _requestHistory.length}),
+                style: const TextStyle(
+                  color: _textMuted,
+                  fontSize: 8,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (_requestHistory.isEmpty)
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: 24.0),
+              child: Center(
+                child: Text(
+                  'No POST request traces captured in circular buffer yet.'
+                      .tr(),
+                  style: TextStyle(
+                    color: _textMuted,
+                    fontSize: 11,
+                    fontStyle: FontStyle.italic,
+                  ),
+                ),
+              ),
+            )
+          else
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: _requestHistory.length > 10
+                  ? 10
+                  : _requestHistory.length, // Show up to 10 latest trace lines
+              separatorBuilder: (_, index) =>
+                  const Divider(color: Colors.white10, height: 16),
+              itemBuilder: (context, index) {
+                final req = _requestHistory[index];
+                final String method = req['method'] ?? 'POST';
+                final String path = req['path'] ?? '/';
+                final String timestamp = req['timestamp'] ?? '';
+                final String formattedTime =
+                    timestamp.isNotEmpty && timestamp.contains('T')
+                    ? timestamp.split('T')[1].substring(0, 8)
+                    : '';
+
+                return Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _neonCyan.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                          color: _neonCyan.withValues(alpha: 0.3),
+                        ),
+                      ),
+                      child: Text(
+                        method,
+                        style: const TextStyle(
+                          color: _neonCyan,
+                          fontSize: 8,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            path,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              fontFamily: 'monospace',
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Time: {time}'.trWith({'time': formattedTime}),
+                            style: const TextStyle(
+                              color: _textMuted,
+                              fontSize: 8,
+                              fontFamily: 'monospace',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(
+                        Icons.play_circle_outline_rounded,
+                        color: _neonGreen,
+                        size: 20,
+                      ),
+                      onPressed: () => _replayRequest(req['id']),
+                      tooltip: 'Replay request',
+                    ),
+                  ],
+                );
+              },
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAnalyticsMetricsCard() {
+    return CyraCard(
+      radius: 24,
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: _neonCyan.withValues(alpha: 0.1),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.bar_chart_rounded,
+              color: _neonCyan,
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'ANALYTICS & PRODUCT HEALTH'.tr(),
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Inspect feature popularity, live latency budgets, and health scores.'
+                      .tr(),
+                  style: TextStyle(color: Colors.grey.shade500, fontSize: 10),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            tooltip: 'Forward'.tr(),
+            icon: const Icon(
+              Icons.arrow_forward_ios_rounded,
+              color: _neonCyan,
+              size: 18,
+            ),
+            onPressed: () {
+              HapticService.selection();
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const AnalyticsDashboardScreen(),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}

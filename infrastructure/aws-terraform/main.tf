@@ -1,0 +1,604 @@
+provider "aws" {
+  region = var.aws_region
+}
+
+# --- VPC & Networking Setup ---
+resource "aws_vpc" "main" {
+  cidr_block           = "10.0.0.0/16"
+  enable_dns_hostnames = true
+  enable_dns_support   = true
+
+  tags = {
+    Name        = "runcyra-vpc"
+    Environment = "production"
+  }
+}
+
+resource "aws_subnet" "public" {
+  count                   = 2
+  vpc_id                  = aws_vpc.main.id
+  cidr_block              = "10.0.${count.index}.0/24"
+  availability_zone       = var.availability_zones[count.index]
+  map_public_ip_on_launch = true
+
+  tags = {
+    Name = "runcyra-public-subnet-${count.index}"
+  }
+}
+
+resource "aws_subnet" "private" {
+  count             = 2
+  vpc_id            = aws_vpc.main.id
+  cidr_block        = "10.0.${count.index + 10}.0/24"
+  availability_zone = var.availability_zones[count.index]
+
+  tags = {
+    Name = "runcyra-private-subnet-${count.index}"
+  }
+}
+
+resource "aws_internet_gateway" "igw" {
+  vpc_id = aws_vpc.main.id
+
+  tags = {
+    Name = "runcyra-igw"
+  }
+}
+
+resource "aws_eip" "nat" {
+  domain = "vpc"
+}
+
+resource "aws_nat_gateway" "nat" {
+  allocation_id = aws_eip.nat.id
+  subnet_id     = aws_subnet.public[0].id
+
+  tags = {
+    Name = "runcyra-nat-gw"
+  }
+}
+
+resource "aws_route_table" "public" {
+  vpc_id = aws_vpc.main.id
+
+  route {
+    cidr_block = "0.0.0.0/0"
+    gateway_id = aws_internet_gateway.igw.id
+  }
+
+  tags = {
+    Name = "runcyra-public-rt"
+  }
+}
+
+resource "aws_route_table" "private" {
+  vpc_id = aws_vpc.main.id
+
+  route {
+    cidr_block     = "0.0.0.0/0"
+    nat_gateway_id = aws_nat_gateway.nat.id
+  }
+
+  tags = {
+    Name = "runcyra-private-rt"
+  }
+}
+
+resource "aws_route_table_association" "public" {
+  count          = 2
+  subnet_id      = aws_subnet.public[count.index].id
+  route_table_id = aws_route_table.public.id
+}
+
+resource "aws_route_table_association" "private" {
+  count          = 2
+  subnet_id      = aws_subnet.private[count.index].id
+  route_table_id = aws_route_table.private.id
+}
+
+
+# --- ECS Fargate Cluster & Go Ingestion Service ---
+resource "aws_ecs_cluster" "main" {
+  name = "runcyra-production-cluster"
+}
+
+resource "aws_iam_role" "ecs_execution_role" {
+  name = "runcyra-ecs-execution-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Action = "sts:AssumeRole"
+        Effect = "Allow"
+        Principal = {
+          Service = "ecs-tasks.amazonaws.com"
+        }
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "ecs_execution" {
+  role       = aws_iam_role.ecs_execution_role.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
+}
+
+resource "aws_iam_role" "ecs_task_role" {
+  name = "runcyra-ecs-task-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Action = "sts:AssumeRole"
+        Effect = "Allow"
+        Principal = {
+          Service = "ecs-tasks.amazonaws.com"
+        }
+      }
+    ]
+  })
+}
+
+# Grant Task Role permissions to write to DynamoDB and Kinesis
+resource "aws_iam_policy" "ecs_task_permissions" {
+  name = "runcyra-ecs-task-permissions-policy"
+
+  # DynamoDB access is scoped to the two tables this stack actually defines.
+  # The GSI ARNs are included because a query against an index is
+  # authorised against the index ARN, not the table's.
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "dynamodb:PutItem",
+          "dynamodb:GetItem",
+          "dynamodb:UpdateItem"
+        ]
+        Resource = [
+          aws_dynamodb_table.athlete_profiles.arn,
+          "${aws_dynamodb_table.athlete_profiles.arn}/index/*",
+          aws_dynamodb_table.strava_auth_codes.arn,
+          "${aws_dynamodb_table.strava_auth_codes.arn}/index/*"
+        ]
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "ecs_task_custom" {
+  role       = aws_iam_role.ecs_task_role.name
+  policy_arn = aws_iam_policy.ecs_task_permissions.arn
+}
+
+# --- DynamoDB Global Tables (Profiles & Game States) ---
+resource "aws_dynamodb_table" "athlete_profiles" {
+  name           = "runcyra_athlete_profiles"
+  billing_mode   = "PAY_PER_REQUEST"
+  hash_key       = "user_id"
+
+  attribute {
+    name = "user_id"
+    type = "S"
+  }
+
+  attribute {
+    name = "season"
+    type = "N"
+  }
+
+  attribute {
+    name = "fans"
+    type = "N"
+  }
+
+  global_secondary_index {
+    name               = "LeaderboardIndex"
+    hash_key           = "season"
+    range_key          = "fans"
+    projection_type    = "INCLUDE"
+    non_key_attributes = ["display_name", "prestige", "career_level", "is_pro"]
+  }
+
+  point_in_time_recovery {
+    enabled = true
+  }
+
+  tags = {
+    Environment = "production"
+  }
+}
+
+# --- AWS Serverless Integration (Lambda & API Gateway) ---
+
+resource "aws_iam_role" "lambda_role" {
+  name = "runcyra-lambda-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Action = "sts:AssumeRole"
+        Effect = "Allow"
+        Principal = {
+          Service = "lambda.amazonaws.com"
+        }
+      }
+    ]
+  })
+}
+
+resource "aws_iam_policy" "lambda_policy" {
+  name = "runcyra-lambda-policy"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "dynamodb:PutItem",
+          "dynamodb:GetItem",
+          "dynamodb:UpdateItem",
+          "dynamodb:DeleteItem",
+          "dynamodb:Scan",
+          "dynamodb:Query"
+        ]
+        Resource = [
+          aws_dynamodb_table.athlete_profiles.arn,
+          "${aws_dynamodb_table.athlete_profiles.arn}/*",
+          aws_dynamodb_table.strava_auth_codes.arn,
+          "${aws_dynamodb_table.strava_auth_codes.arn}/*"
+        ]
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "logs:CreateLogGroup",
+          "logs:CreateLogStream",
+          "logs:PutLogEvents"
+        ]
+        Resource = "arn:aws:logs:*:*:*"
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "lambda_policy_attach" {
+  role       = aws_iam_role.lambda_role.name
+  policy_arn = aws_iam_policy.lambda_policy.arn
+}
+
+resource "aws_iam_role_policy_attachment" "lambda_vpc_access" {
+  role       = aws_iam_role.lambda_role.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole"
+}
+
+# --- VPC Security Groups for Lambda and Redis ---
+resource "aws_security_group" "lambda_sg" {
+  name        = "runcyra-lambda-sg"
+  description = "Allow Lambda outbound connections"
+  vpc_id      = aws_vpc.main.id
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = {
+    Name = "runcyra-lambda-sg"
+  }
+}
+
+resource "aws_security_group" "redis_sg" {
+  name        = "runcyra-redis-sg"
+  description = "Allow inbound Redis connections from Lambda"
+  vpc_id      = aws_vpc.main.id
+
+  ingress {
+    from_port       = 6379
+    to_port         = 6379
+    protocol        = "tcp"
+    security_groups = [aws_security_group.lambda_sg.id]
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = {
+    Name = "runcyra-redis-sg"
+  }
+}
+
+# --- AWS ElastiCache Redis Cluster ---
+resource "aws_elasticache_subnet_group" "redis" {
+  name       = "runcyra-redis-subnet-group"
+  subnet_ids = aws_subnet.private[*].id
+}
+
+resource "aws_elasticache_cluster" "redis" {
+  cluster_id           = "runcyra-redis"
+  engine               = "redis"
+  node_type            = "cache.t4g.micro"
+  num_cache_nodes      = 1
+  parameter_group_name = "default.redis7"
+  engine_version       = "7.0"
+  port                 = 6379
+  subnet_group_name    = aws_elasticache_subnet_group.redis.name
+  security_group_ids   = [aws_security_group.redis_sg.id]
+
+  tags = {
+    Environment = "production"
+  }
+}
+
+resource "aws_lambda_function" "serverless_api" {
+  filename      = "lambda.zip"
+  function_name = "runcyra-serverless-api"
+  role          = aws_iam_role.lambda_role.arn
+  handler       = "lambda_function.lambda_handler"
+  runtime       = "python3.12"
+  memory_size   = 512
+  timeout       = 15
+
+  source_code_hash = filebase64sha256("lambda.zip")
+
+  vpc_config {
+    subnet_ids         = aws_subnet.private[*].id
+    security_group_ids = [aws_security_group.lambda_sg.id]
+  }
+
+  environment {
+    variables = {
+      DYNAMODB_TABLE      = aws_dynamodb_table.athlete_profiles.name
+      STRAVA_AUTH_TABLE   = aws_dynamodb_table.strava_auth_codes.name
+      STRAVA_CLIENT_ID    = "227167"
+      STRAVA_CLIENT_SECRET = var.strava_client_secret
+      REDIS_HOST          = aws_elasticache_cluster.redis.cache_nodes[0].address
+      REDIS_PORT          = "6379"
+      REVENUECAT_API_KEY  = var.revenuecat_api_key
+      HMAC_SECRET_KEY     = var.hmac_secret_key
+      SESSION_SECRET      = var.session_secret
+      GOOGLE_CLIENT_IDS   = var.google_client_ids
+    }
+  }
+}
+
+resource "aws_apigatewayv2_api" "http_api" {
+  name          = "runcyra-http-api"
+  protocol_type = "HTTP"
+  cors_configuration {
+    allow_headers = ["content-type", "x-amz-date", "authorization", "x-api-key", "x-amz-security-token", "x-signature"]
+    allow_methods = ["GET", "POST", "OPTIONS"]
+    allow_origins = ["https://athletics-ivory.vercel.app", "https://runcyra.com"]
+    max_age       = 300
+  }
+}
+
+resource "aws_apigatewayv2_integration" "lambda_integration" {
+  api_id             = aws_apigatewayv2_api.http_api.id
+  integration_type   = "AWS_PROXY"
+  integration_uri    = aws_lambda_function.serverless_api.arn
+  integration_method = "POST"
+  payload_format_version = "2.0"
+}
+
+resource "aws_apigatewayv2_stage" "api_stage" {
+  api_id      = aws_apigatewayv2_api.http_api.id
+  name        = "$default"
+  auto_deploy = true
+}
+
+resource "aws_apigatewayv2_route" "any_route" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "ANY /{proxy+}"
+  target    = "integrations/${aws_apigatewayv2_integration.lambda_integration.id}"
+}
+
+resource "aws_lambda_permission" "apigw_permission" {
+  statement_id  = "AllowAPIGatewayInvoke"
+  action        = "lambda:InvokeFunction"
+  function_name = aws_lambda_function.serverless_api.function_name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_apigatewayv2_api.http_api.execution_arn}/*/*"
+}
+
+# --- VPC Endpoint for DynamoDB (Gateway) ---
+resource "aws_vpc_endpoint" "dynamodb" {
+  vpc_id            = aws_vpc.main.id
+  service_name      = "com.amazonaws.${var.aws_region}.dynamodb"
+  vpc_endpoint_type = "Gateway"
+
+  route_table_ids = [
+    aws_route_table.public.id,
+    aws_route_table.private.id
+  ]
+
+  tags = {
+    Name        = "runcyra-dynamodb-endpoint"
+    Environment = "production"
+  }
+}
+
+# --- S3 Bucket for Unity Dynamic Asset Bundles ---
+resource "aws_s3_bucket" "unity_assets" {
+  bucket        = "runcyra-unity-assets-production-2026"
+  force_destroy = true
+
+  tags = {
+    Name        = "runcyra-unity-assets"
+    Environment = "production"
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "unity_assets_privacy" {
+  bucket = aws_s3_bucket.unity_assets.id
+
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_cloudfront_origin_access_control" "oac" {
+  name                              = "runcyra-cloudfront-oac"
+  description                       = "CloudFront Access Control for S3 bucket"
+  origin_access_control_origin_type = "s3"
+  signing_behavior                  = "always"
+  signing_protocol                  = "sigv4"
+}
+
+# --- CloudFront CDN Distribution ---
+resource "aws_cloudfront_distribution" "cdn" {
+  origin {
+    domain_name              = aws_s3_bucket.unity_assets.bucket_regional_domain_name
+    origin_id                = "S3-UnityAssets"
+    origin_access_control_id = aws_cloudfront_origin_access_control.oac.id
+  }
+
+  enabled             = true
+  is_ipv6_enabled     = true
+  comment             = "Runcyra Unity 3D Asset Bundles CDN"
+
+  default_cache_behavior {
+    allowed_methods  = ["GET", "HEAD", "OPTIONS"]
+    cached_methods   = ["GET", "HEAD"]
+    target_origin_id = "S3-UnityAssets"
+
+    # AWS Managed CachingOptimized policy
+    cache_policy_id        = "658327ea-f89d-4fab-a63d-7e88639e58f6"
+    viewer_protocol_policy = "redirect-to-https"
+    compress               = true
+  }
+
+  restrictions {
+    geo_restriction {
+      restriction_type = "none"
+    }
+  }
+
+  viewer_certificate {
+    cloudfront_default_certificate = true
+  }
+
+  tags = {
+    Environment = "production"
+  }
+}
+
+# Policy allowing CloudFront to access the private S3 bucket
+resource "aws_s3_bucket_policy" "unity_assets_policy" {
+  bucket = aws_s3_bucket.unity_assets.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid       = "AllowCloudFrontServicePrincipalReadOnly"
+        Effect    = "Allow"
+        Principal = {
+          Service = "cloudfront.amazonaws.com"
+        }
+        Action   = "s3:GetObject"
+        Resource = "${aws_s3_bucket.unity_assets.arn}/*"
+        Condition = {
+          StringEquals = {
+            "AWS:SourceArn" = aws_cloudfront_distribution.cdn.arn
+          }
+        }
+      }
+    ]
+  })
+}
+
+# --- AWS DynamoDB Table for Strava Auth Codes ---
+resource "aws_dynamodb_table" "strava_auth_codes" {
+  name         = "runcyra_strava_auth_codes"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "state"
+
+  attribute {
+    name = "state"
+    type = "S"
+  }
+
+  point_in_time_recovery {
+    enabled = true
+  }
+
+  tags = {
+    Environment = "production"
+    Purpose     = "strava-oauth"
+  }
+}
+
+# --- AWS RDS PostgreSQL Database Setup ---
+resource "aws_db_subnet_group" "postgres" {
+  name       = "runcyra-postgres-subnet-group"
+  subnet_ids = aws_subnet.private[*].id
+
+  tags = {
+    Name = "runcyra-postgres-subnet-group"
+  }
+}
+
+resource "aws_security_group" "rds_sg" {
+  name        = "runcyra-rds-sg"
+  description = "Allow inbound PostgreSQL connections from ECS and Lambda"
+  vpc_id      = aws_vpc.main.id
+
+  ingress {
+    from_port       = 5432
+    to_port         = 5432
+    protocol        = "tcp"
+    security_groups = [
+      aws_security_group.lambda_sg.id
+    ]
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = {
+    Name = "runcyra-rds-sg"
+  }
+}
+
+resource "aws_db_instance" "postgres" {
+  identifier             = "runcyra-postgres-production"
+  engine                 = "postgres"
+  engine_version         = "15.4"
+  instance_class         = "db.t4g.micro"
+  allocated_storage      = 20
+  max_allocated_storage  = 100
+  storage_type           = "gp3"
+  db_name                = "athletics"
+  username               = var.db_username
+  password               = var.db_password
+  db_subnet_group_name   = aws_db_subnet_group.postgres.name
+  vpc_security_group_ids = [aws_security_group.rds_sg.id]
+  storage_encrypted      = true
+  backup_retention_period = 7
+  skip_final_snapshot    = true
+
+  tags = {
+    Name        = "runcyra-postgres-db"
+    Environment = "production"
+  }
+}
+
+
+
+

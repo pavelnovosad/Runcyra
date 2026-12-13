@@ -1,0 +1,140 @@
+{
+  "name": "projects/800580698834251629",
+  "projectId": "800580698834251629",
+  "workspaceId": "716b6049-c794-470b-9d3d-3f75ea5f3627",
+  "title": "RunCyra Athletics",
+  "repository": "pavelnovosad/Runcyra",
+  "githubRepositoryId": "aecd85e5-8783-49d3-9c49-5e8e4cc1d378",
+  "visibility": "PRIVATE",
+  "createTime": "2026-12-11T20:29:23.343972Z",
+  "updateTime": "2026-12-11T20:29:23.343972Z",
+  "projectType": "PROJECT_DESIGN",
+  "origin": "MCP",
+  "deviceType": "RESPONSIVE",
+  "supportedViewports": {
+    "mobile": 390,
+    "desktop": 1280
+  },
+  "designTheme": {
+    "paradigm": "CLEAN_APPLE_HIG",
+    "colorMode": "LIGHT",
+    "font": "SF_PRO_AND_OUTFIT",
+    "roundness": "ROUND_TWENTY",
+    "customColor": "#FF5E3A",
+    "canvasBackground": "#F2F2F7",
+    "cardSurface": "#FFFFFF",
+    "primaryAccent": "#007AFF"
+  },
+  "designSystem": "assets/d2bba8896fdc42ca9a400b42605c6ff2",
+  "screens": {
+    "today": {
+      "id": "5d9bec84e0714e22b17cb7200fe16697",
+      "sourceScreen": "projects/800580698834251629/screens/5d9bec84e0714e22b17cb7200fe16697",
+      "htmlFile": "projects/800580698834251629/files/af08ded5ad2b4d44983f9a4e41620475",
+      "screenshotFile": "projects/800580698834251629/files/ed19497ece0545f8aeb584f1f883ae0c",
+      "width": 780,
+      "height": 1832
+    },
+    "training": {
+      "id": "ea963bd4a81b40658879d8fcbee60e6d",
+      "sourceScreen": "projects/800580698834251629/screens/ea963bd4a81b40658879d8fcbee60e6d",
+      "htmlFile": "projects/800580698834251629/files/a3b49d13612e4e738fde04aab3dac7ec",
+      "screenshotFile": "projects/800580698834251629/files/c5b5a85aac2648a9ba67349aa19f45a2",
+      "width": 780,
+      "height": 2874
+    },
+    "nutrition": {
+      "id": "c243972a5af6495c83dd7b353ad673b8",
+      "sourceScreen": "projects/800580698834251629/screens/c243972a5af6495c83dd7b353ad673b8",
+      "htmlFile": "projects/800580698834251629/files/79bfb1f4cc334772a48b24ba4abf91e1",
+      "screenshotFile": "projects/800580698834251629/files/a8f66c75b9c54697a7c353b146edd18a",
+      "width": 780,
+      "height": 2580
+    },
+    "personal-bests": {
+      "id": "52a2b4a48f6242acb9d04e89f26d1f7d",
+      "sourceScreen": "projects/800580698834251629/screens/52a2b4a48f6242acb9d04e89f26d1f7d",
+      "htmlFile": "projects/800580698834251629/files/85a1e96671484b9dabbf394a0713ad21",
+      "screenshotFile": "projects/800580698834251629/files/080f6e383cf64b30b36cc05ed70cd208",
+      "width": 780,
+      "height": 2070
+    },
+    "map": {
+      "id": "5df8c961725b439eb7d3c854df8da921",
+      "sourceScreen": "projects/800580698834251629/screens/5df8c961725b439eb7d3c854df8da921",
+      "htmlFile": "projects/800580698834251629/files/1b54d8bc112640e99a91665494f1f38c",
+      "screenshotFile": "projects/800580698834251629/files/01e492b7a3fa45a4800daa0c730c1050",
+      "width": 780,
+      "height": 2016
+    },
+    "wellness": {
+      "id": "ed13738283ed4067b131600d845360e7",
+      "sourceScreen": "projects/800580698834251629/screens/ed13738283ed4067b131600d845360e7",
+      "htmlFile": "projects/800580698834251629/files/2a6ea6470b974b6c94c4c0b18f22e2c1",
+      "screenshotFile": "projects/800580698834251629/files/3a3bfe857b8e4835977f2629a2562281",
+      "width": 780,
+      "height": 2148
+    },
+    "rankings": {
+      "id": "5a3d6995c5ae444fbbf2d412ad143ad3",
+      "sourceScreen": "projects/800580698834251629/screens/5a3d6995c5ae444fbbf2d412ad143ad3",
+      "htmlFile": "projects/800580698834251629/files/f62c66dff4824d4989c092e088f5e169",
+      "screenshotFile": "projects/800580698834251629/files/343209f2867644e1a365d3af925f41e9",
+      "width": 780,
+      "height": 2938
+    }
+  },
+  "desktopScreens": {
+    "today": {
+      "file": ".stitch/designs/today-desktop-1280.html",
+      "width": 1280,
+      "height": 900,
+      "deviceType": "DESKTOP"
+    },
+    "training": {
+      "file": ".stitch/designs/training-desktop-1280.html",
+      "width": 1280,
+      "height": 900,
+      "deviceType": "DESKTOP"
+    },
+    "nutrition": {
+      "file": ".stitch/designs/nutrition-desktop-1280.html",
+      "width": 1280,
+      "height": 900,
+      "deviceType": "DESKTOP"
+    },
+    "map": {
+      "file": ".stitch/designs/map-desktop-1280.html",
+      "width": 1280,
+      "height": 900,
+      "deviceType": "DESKTOP"
+    },
+    "wellness": {
+      "file": ".stitch/designs/wellness-desktop-1280.html",
+      "width": 1280,
+      "height": 900,
+      "deviceType": "DESKTOP"
+    },
+    "rankings": {
+      "file": ".stitch/designs/rankings-desktop-1280.html",
+      "width": 1280,
+      "height": 900,
+      "deviceType": "DESKTOP"
+    },
+    "personal-bests": {
+      "file": ".stitch/designs/personal-bests-desktop-1280.html",
+      "width": 1280,
+      "height": 900,
+      "deviceType": "DESKTOP"
+    },
+    "settings": {
+      "file": ".stitch/designs/settings-desktop-1280.html",
+      "width": 1280,
+      "height": 900,
+      "deviceType": "DESKTOP"
+    }
+  },
+  "metadata": {
+    "userRole": "OWNER"
+  }
+}

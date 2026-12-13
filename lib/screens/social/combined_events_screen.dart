@@ -1,0 +1,1111 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../../localization/app_strings.dart';
+import '../../models/game_mode_athlete.dart';
+import '../../models/user_profile.dart';
+import '../../services/game_mode/unity_bridge.dart';
+import '../../services/game_mode_service.dart';
+import '../../services/haptic_service.dart';
+import '../../widgets/app_cinematic_background.dart';
+import '../../widgets/cyra/cyra.dart';
+
+class CombinedEventsScreen extends StatefulWidget {
+  final GameModeAthlete athlete;
+
+  const CombinedEventsScreen({super.key, required this.athlete});
+
+  @override
+  State<CombinedEventsScreen> createState() => _CombinedEventsScreenState();
+}
+
+class _CombinedEventsScreenState extends State<CombinedEventsScreen>
+    with SingleTickerProviderStateMixin {
+  // Unity Bridge state
+  StreamSubscription<Map<String, dynamic>>? _bridgeSubscription;
+
+  bool _active = false;
+  bool _complete = false;
+  String _eventLabel = '';
+  String _measure =
+      'TrackSeconds'; // TrackSeconds | JumpCentimetres | ThrowMetres
+  int _eventIndex = 0;
+  int _eventCount = 10;
+  int _totalScore = 0;
+  int _projectedScore = 0;
+  int _rank = 1;
+
+  List<Map<String, dynamic>> _standings = [];
+
+  bool _waitingForBridgeResponse = false;
+
+  // Lobby Config state
+  int _rivalCount = 7;
+  bool _configHeptathlon = false;
+
+  // Minigame UI & Animation State
+  late AnimationController _animationController;
+  bool _isMinigameInteractive = true;
+  String _timingFeedback = '';
+  Color _feedbackColor = Colors.white;
+
+  // Wind / Altitude indicators for aerodynamic feel
+  double _currentWind = 0.0;
+  final double _currentAltitude = 380.0; // static track altitude
+
+  @override
+  void initState() {
+    super.initState();
+
+    _animationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
+
+    // Subscribe to incoming Unity messages
+    _bridgeSubscription = UnityBridge.instance.stream.listen((msg) {
+      final type = msg['type'] as String? ?? '';
+      if (type == 'combined_event_update') {
+        if (!mounted) return;
+        setState(() {
+          _active = msg['active'] as bool? ?? false;
+          _complete = msg['complete'] as bool? ?? false;
+          _eventLabel = msg['eventLabel'] as String? ?? '';
+          _measure = msg['measure'] as String? ?? 'TrackSeconds';
+          _eventIndex = (msg['eventIndex'] as num?)?.toInt() ?? 0;
+          _eventCount = (msg['eventCount'] as num?)?.toInt() ?? 10;
+          _totalScore = (msg['total'] as num?)?.toInt() ?? 0;
+          _projectedScore = (msg['projected'] as num?)?.toInt() ?? 0;
+          _rank = (msg['rank'] as num?)?.toInt() ?? 1;
+
+          final rawStandings = msg['standings'];
+          if (rawStandings is List) {
+            _standings = rawStandings.map((e) {
+              if (e is Map<String, dynamic>) {
+                return e;
+              }
+              return <String, dynamic>{};
+            }).toList();
+          }
+
+          _waitingForBridgeResponse = false;
+        });
+
+        // Reset wind values and minigame interactive flag
+        if (_active && !_complete) {
+          setState(() {
+            _isMinigameInteractive = true;
+            _timingFeedback = '';
+            // Generate randomized wind condition for the next event: -2.0m/s to +2.0m/s
+            _currentWind = (math.Random().nextDouble() - 0.5) * 4.0;
+          });
+          _animationController.reset();
+          _animationController.repeat(reverse: true);
+        }
+      }
+    });
+
+    _animationController.repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _bridgeSubscription?.cancel();
+    _animationController.dispose();
+    super.dispose();
+  }
+
+  // ── Actions ────────────────────────────────────────────────────────────────
+  void _startEvent() async {
+    setState(() {
+      _waitingForBridgeResponse = true;
+      _timingFeedback = '';
+    });
+    HapticService.heavy();
+
+    final payload = {
+      'seed': math.Random().nextInt(10000),
+      'heptathlon': _configHeptathlon,
+      'rivalCount': _rivalCount,
+      'targetScore': _configHeptathlon ? 6000 : 7500,
+    };
+
+    await UnityBridge.instance.postToGameObject(
+      'WorldBridge',
+      'StartCombinedEvent',
+      jsonEncode(payload),
+    );
+  }
+
+  void _submitAttempt() async {
+    if (!_isMinigameInteractive || _waitingForBridgeResponse) return;
+
+    // Stop pointer animation
+    _animationController.stop();
+    final stopValue = _animationController.value;
+
+    // Proximity to target center (0.5)
+    final distance = (stopValue - 0.5).abs();
+    double quality = 0.0;
+    String feedbackText = '';
+    Color feedbackColor = Colors.white;
+
+    if (distance <= 0.05) {
+      quality = 1.0;
+      feedbackText = 'Perfect Attempt!'.tr(context);
+      feedbackColor = const Color(0xFF10B981); // Emerald Green
+      HapticService.success();
+      unawaited(SystemSound.play(SystemSoundType.click));
+    } else if (distance <= 0.20) {
+      quality = 1.0 - ((distance - 0.05) / 0.15) * 0.35;
+      feedbackText = 'Good Attempt'.tr(context);
+      feedbackColor = const Color(0xFF38BDF8); // Sky Blue
+      HapticService.light();
+    } else if (distance <= 0.40) {
+      quality = 0.65 - ((distance - 0.20) / 0.20) * 0.50;
+      feedbackText = 'Poor Attempt'.tr(context);
+      feedbackColor = const Color(0xFFF59E0B); // Amber Yellow
+      HapticService.medium();
+    } else {
+      quality = 0.05; // Foul / no points
+      feedbackText = 'Foul!'.tr(context);
+      feedbackColor = const Color(0xFFEF4444); // Crimson Red
+      HapticService.heavy();
+    }
+
+    setState(() {
+      _isMinigameInteractive = false;
+      _timingFeedback = feedbackText;
+      _feedbackColor = feedbackColor;
+    });
+
+    // Send the attempt to Unity after showing feedback
+    Timer(const Duration(milliseconds: 1000), () async {
+      if (!mounted) return;
+      setState(() {
+        _waitingForBridgeResponse = true;
+      });
+
+      // Check if it's Long Jump or a Track Event vs a standard Field Event
+      final isLongJump = _eventLabel.toLowerCase() == 'long jump';
+      final isTrack = _measure == 'TrackSeconds';
+
+      if (isLongJump) {
+        // Compute Long Jump centimeters performance on Flutter side
+        double resultMetres = 0.0;
+        if (quality > 0.08) {
+          final double statFactor =
+              (widget.athlete.speed * 0.5 +
+                  widget.athlete.technique * 0.35 +
+                  widget.athlete.power * 0.15) /
+              100.0;
+          final double perfFactor = (statFactor * 0.6 + quality * 0.4).clamp(
+            0.0,
+            1.0,
+          );
+          resultMetres = 4.0 + (8.95 - 4.0) * perfFactor;
+          // Round to cm precision
+          resultMetres = (resultMetres * 100).roundToDouble() / 100;
+        }
+
+        final double resultCentimetres = resultMetres * 100;
+        final payload = {'seconds': resultCentimetres};
+
+        await UnityBridge.instance.postToGameObject(
+          'WorldBridge',
+          'SubmitCombinedTrackResult',
+          jsonEncode(payload),
+        );
+      } else if (isTrack) {
+        // Track Event: compute performance seconds
+        double seconds = 0.0;
+        double baselineB = 18.0;
+        double bestTime = 9.5;
+
+        switch (_eventLabel) {
+          case '100 m':
+            baselineB = 18.0;
+            bestTime = 9.5;
+            break;
+          case '400 m':
+            baselineB = 82.0;
+            bestTime = 43.0;
+            break;
+          case '110 m Hurdles':
+            baselineB = 28.5;
+            bestTime = 12.5;
+            break;
+          case '1500 m':
+            baselineB = 480.0;
+            bestTime = 200.0;
+            break;
+          case '100 m Hurdles':
+            baselineB = 26.7;
+            bestTime = 12.0;
+            break;
+          case '200 m':
+            baselineB = 42.5;
+            bestTime = 20.0;
+            break;
+          case '800 m':
+            baselineB = 254.0;
+            bestTime = 110.0;
+            break;
+        }
+
+        if (quality <= 0.08) {
+          seconds =
+              baselineB + 1.0; // slower than baseline, results in 0 points
+        } else {
+          final double statFactor =
+              (widget.athlete.speed * 0.4 +
+                  widget.athlete.endurance * 0.4 +
+                  widget.athlete.reaction * 0.2) /
+              100.0;
+          final double perfFactor = (statFactor * 0.6 + quality * 0.4).clamp(
+            0.0,
+            1.0,
+          );
+          seconds = baselineB - (baselineB - bestTime) * perfFactor;
+          seconds = (seconds * 100).roundToDouble() / 100;
+        }
+
+        final payload = {'seconds': seconds};
+
+        await UnityBridge.instance.postToGameObject(
+          'WorldBridge',
+          'SubmitCombinedTrackResult',
+          jsonEncode(payload),
+        );
+      } else {
+        // Field Event (Shot Put, Discus, Javelin, High Jump, Pole Vault)
+        String cSharpEventKey = 'ShotPut';
+        switch (_eventLabel) {
+          case 'Shot Put':
+            cSharpEventKey = 'ShotPut';
+            break;
+          case 'Discus':
+            cSharpEventKey = 'Discus';
+            break;
+          case 'Javelin':
+            cSharpEventKey = 'Javelin';
+            break;
+          case 'High Jump':
+            cSharpEventKey = 'HighJump';
+            break;
+          case 'Pole Vault':
+            cSharpEventKey = 'PoleVault';
+            break;
+        }
+
+        final payload = {
+          'fieldEvent': cSharpEventKey,
+          'inputQuality': quality,
+          'wind': _currentWind,
+          'altitude': _currentAltitude,
+        };
+
+        await UnityBridge.instance.postToGameObject(
+          'WorldBridge',
+          'SubmitCombinedFieldResult',
+          jsonEncode(payload),
+        );
+      }
+    });
+  }
+
+  void _finishCombinedEvent() async {
+    setState(() {
+      _waitingForBridgeResponse = true;
+    });
+    HapticService.medium();
+
+    await UnityBridge.instance.postToGameObject(
+      'WorldBridge',
+      'FinishCombinedEvent', // Clears the save session in Unity C# bridge
+      '{}',
+    );
+    if (mounted) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  // ── Render Views ───────────────────────────────────────────────────────────
+  @override
+  Widget build(BuildContext context) {
+    Widget content;
+
+    if (_waitingForBridgeResponse) {
+      content = const Center(
+        child: CircularProgressIndicator(
+          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF9E00)),
+        ),
+      );
+    } else if (!_active) {
+      content = _buildLobbyView();
+    } else if (!_complete) {
+      content = _buildMinigameView();
+    } else {
+      content = _buildLeaderboardView();
+    }
+
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: AppCinematicBackground(
+        variant: AppBackgroundVariant.social,
+        hueShift: 0.12, // Warm gold-orange feel
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: Column(
+                children: [
+                  _buildHeader(),
+                  Expanded(child: content),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    return SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        child: Row(
+          children: [
+            IconButton(
+              tooltip: 'Back'.tr(),
+              icon: const Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: Colors.white,
+              ),
+              onPressed: () {
+                HapticService.selection();
+                if (_active && !_complete) {
+                  _finishCombinedEvent();
+                } else {
+                  Navigator.of(context).pop();
+                }
+              },
+            ),
+            const SizedBox(width: 8),
+            Text(
+              'Combined Events'.tr(context).toUpperCase(),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 0.8,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLobbyView() {
+    return Padding(
+      padding: const EdgeInsets.all(24.0),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CyraCard(
+            radius: 24,
+            padding: const EdgeInsets.all(24),
+            glow: const Color(0xFFFF9E00).withValues(alpha: 0.2),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.emoji_events_rounded,
+                      color: Color(0xFFFF9E00),
+                      size: 28,
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      'Combined Events'.tr(context),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  'Test your versatility in the ultimate track & field multi-event competition.'
+                      .tr(),
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.7),
+                    fontSize: 14,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Text(
+                  'COMPETITION TYPE'.tr(),
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.0,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () {
+                          if (_configHeptathlon) {
+                            HapticService.selection();
+                            setState(() => _configHeptathlon = false);
+                          }
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          decoration: BoxDecoration(
+                            color: !_configHeptathlon
+                                ? const Color(
+                                    0xFFFF9E00,
+                                  ).withValues(alpha: 0.15)
+                                : Colors.white12,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: !_configHeptathlon
+                                  ? const Color(0xFFFF9E00)
+                                  : Colors.transparent,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: Center(
+                            child: Text(
+                              'Decathlon'.tr(context),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () {
+                          if (!_configHeptathlon) {
+                            HapticService.selection();
+                            setState(() => _configHeptathlon = true);
+                          }
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          decoration: BoxDecoration(
+                            color: _configHeptathlon
+                                ? const Color(
+                                    0xFFFF9E00,
+                                  ).withValues(alpha: 0.15)
+                                : Colors.white12,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: _configHeptathlon
+                                  ? const Color(0xFFFF9E00)
+                                  : Colors.transparent,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: Center(
+                            child: Text(
+                              'Heptathlon'.tr(context),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
+                Text(
+                  'Rivals'.tr(context),
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Slider(
+                        value: _rivalCount.toDouble(),
+                        min: 1,
+                        max: 12,
+                        divisions: 11,
+                        activeColor: const Color(0xFFFF9E00),
+                        inactiveColor: Colors.white12,
+                        label: '$_rivalCount',
+                        onChanged: (val) {
+                          final newCount = val.round();
+                          if (newCount != _rivalCount) {
+                            HapticService.selection();
+                            setState(() {
+                              _rivalCount = newCount;
+                            });
+                          }
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      '$_rivalCount',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 32),
+          ElevatedButton.icon(
+            onPressed: _startEvent,
+            icon: const Icon(Icons.play_arrow_rounded),
+            label: Text('Start Combined Event'.tr(context)),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFFF9E00),
+              foregroundColor: Colors.black,
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              textStyle: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.6,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMinigameView() {
+    return Padding(
+      padding: const EdgeInsets.all(24.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                '${'Current Event'.tr(context)} ${_eventIndex + 1} / $_eventCount'
+                    .toUpperCase(),
+                style: const TextStyle(
+                  color: Color(0xFFFF9E00),
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.0,
+                  fontFeatures: [ui.FontFeature.tabularFigures()],
+                ),
+              ),
+              Text(
+                'RANK: #{rank}'.trWith({'rank': _rank}).toUpperCase(),
+                style: const TextStyle(
+                  color: Colors.white70,
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  fontFeatures: [ui.FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            _eventLabel.tr(context).toUpperCase(),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 24,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 16),
+          CyraCard(
+            radius: 20,
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _buildMetricCol('Total Score'.tr(context), '$_totalScore'),
+                _buildMetricCol(
+                  'Projected Score'.tr(context),
+                  '$_projectedScore',
+                ),
+              ],
+            ),
+          ),
+          const Spacer(),
+          // Wind & aerodynamic visual indicators
+          if (_measure == 'ThrowMetres') ...[
+            Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.black26,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.air_rounded,
+                      color: Color(0xFF38BDF8),
+                      size: 16,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Wind: {value} m/s'.trWith({
+                        'value': _currentWind.toStringAsFixed(1),
+                      }, context),
+                      style: const TextStyle(
+                        color: Color(0xFF38BDF8),
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
+          SizedBox(
+            height: 140,
+            child: AnimatedBuilder(
+              animation: _animationController,
+              builder: (context, child) {
+                return CustomPaint(
+                  painter: _CombinedGaugePainter(
+                    pointerValue: _animationController.value,
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 14),
+          Center(
+            child: SizedBox(
+              height: 36,
+              child: Text(
+                _timingFeedback,
+                style: TextStyle(
+                  color: _feedbackColor,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
+                  shadows: [
+                    Shadow(
+                      color: _feedbackColor.withValues(alpha: 0.4),
+                      blurRadius: 8,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const Spacer(),
+          ElevatedButton(
+            onPressed: _isMinigameInteractive && !_waitingForBridgeResponse
+                ? _submitAttempt
+                : null,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFFF9E00),
+              foregroundColor: Colors.black,
+              padding: const EdgeInsets.symmetric(vertical: 18),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              disabledBackgroundColor: Colors.white12,
+            ),
+            child: Text(
+              _measure == 'TrackSeconds'
+                  ? 'Submit Performance'.tr(context).toUpperCase()
+                  : 'Submit Attempt'.tr(context).toUpperCase(),
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w900,
+                letterSpacing: 1.0,
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLeaderboardView() {
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CyraCard(
+            radius: 24,
+            padding: const EdgeInsets.all(22),
+            glow: const Color(0xFFFFD122).withValues(alpha: 0.2),
+            child: Column(
+              children: [
+                const Icon(
+                  Icons.emoji_events_rounded,
+                  color: Color(0xFFFFD122),
+                  size: 48,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'FINISHED'.tr(context),
+                  style: const TextStyle(
+                    color: Color(0xFFFF9E00),
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 1.0,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Column(
+                      children: [
+                        Text(
+                          'Place'.tr(context).toUpperCase(),
+                          style: const TextStyle(
+                            color: Colors.white38,
+                            fontSize: 10,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '#$_rank',
+                          style: AppType.metricLarge(color: Colors.white)
+                              .copyWith(
+                                fontFeatures: const [
+                                  ui.FontFeature.tabularFigures(),
+                                ],
+                              ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(width: 60),
+                    Column(
+                      children: [
+                        Text(
+                          'Total Score'.tr(context).toUpperCase(),
+                          style: const TextStyle(
+                            color: Colors.white38,
+                            fontSize: 10,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '$_totalScore',
+                          style:
+                              AppType.metricLarge(
+                                color: const Color(0xFFFF9E00),
+                              ).copyWith(
+                                fontFeatures: const [
+                                  ui.FontFeature.tabularFigures(),
+                                ],
+                              ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          Text(
+            'Standings'.tr(context).toUpperCase(),
+            style: const TextStyle(
+              color: Colors.white38,
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 1.0,
+            ),
+          ),
+          const SizedBox(height: 8),
+          CyraCard(
+            radius: 20,
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              children: _standings.map((e) {
+                final isPlayer = e['isPlayer'] as bool? ?? false;
+                final competitorName = e['name'] as String? ?? 'Athlete';
+                final points = (e['points'] as num?)?.toInt() ?? 0;
+                final rank = (e['rank'] as num?)?.toInt() ?? 1;
+
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 10,
+                    horizontal: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isPlayer ? Colors.white12 : Colors.transparent,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 32,
+                        child: Text(
+                          '$rank',
+                          style: TextStyle(
+                            color: isPlayer
+                                ? const Color(0xFFFF9E00)
+                                : Colors.white70,
+                            fontWeight: FontWeight.bold,
+                            fontFeatures: [ui.FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          competitorName,
+                          style: TextStyle(
+                            color: isPlayer ? Colors.white : Colors.white70,
+                            fontWeight: isPlayer
+                                ? FontWeight.w900
+                                : FontWeight.normal,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '{n} pt|{n} pts|{n} pts'.trPlural(points),
+                        style: TextStyle(
+                          color: isPlayer
+                              ? const Color(0xFFFF9E00)
+                              : Colors.white54,
+                          fontWeight: FontWeight.bold,
+                          fontFeatures: [ui.FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+          const SizedBox(height: 32),
+          ElevatedButton(
+            onPressed: _finishCombinedEvent,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFFF9E00),
+              foregroundColor: Colors.black,
+              padding: const EdgeInsets.symmetric(vertical: 18),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+            child: Text(
+              'Dismiss'.tr(context).toUpperCase(),
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 0.8,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMetricCol(String label, String value) {
+    return Column(
+      children: [
+        Text(
+          label.toUpperCase(),
+          style: const TextStyle(
+            color: Colors.white38,
+            fontSize: 10,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          value,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 20,
+            fontWeight: FontWeight.w900,
+            fontFeatures: [ui.FontFeature.tabularFigures()],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CombinedGaugePainter extends CustomPainter {
+  final double pointerValue;
+
+  _CombinedGaugePainter({required this.pointerValue});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final width = size.width;
+    const trackHeight = 12.0;
+
+    // 1. Draw gauge background track
+    final trackRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(0, center.dy - trackHeight / 2, width, trackHeight),
+      const Radius.circular(6),
+    );
+    final trackPaint = Paint()..color = Colors.white12;
+    canvas.drawRRect(trackRect, trackPaint);
+
+    // 2. Draw warning yellow zone (0.3 to 0.7)
+    final yellowRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(
+        width * 0.3,
+        center.dy - trackHeight / 2,
+        width * 0.4,
+        trackHeight,
+      ),
+      const Radius.circular(6),
+    );
+    final yellowPaint = Paint()
+      ..color = const Color(0xFFFFB300).withValues(alpha: 0.24);
+    canvas.drawRRect(yellowRect, yellowPaint);
+
+    // 3. Draw perfect green zone (0.45 to 0.55)
+    final greenRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(
+        width * 0.45,
+        center.dy - trackHeight / 2,
+        width * 0.1,
+        trackHeight,
+      ),
+      const Radius.circular(6),
+    );
+    final greenPaint = Paint()
+      ..color = const Color(0xFF10B981).withValues(alpha: 0.48);
+    canvas.drawRRect(greenRect, greenPaint);
+
+    // 4. Draw center line target
+    final centerLinePaint = Paint()
+      ..color = Colors.white24
+      ..strokeWidth = 2.0;
+    canvas.drawLine(
+      Offset(width * 0.5, center.dy - 12),
+      Offset(width * 0.5, center.dy + 12),
+      centerLinePaint,
+    );
+
+    // 5. Draw animated pointer indicator
+    final pointerX = width * pointerValue;
+    final pointerPaint = Paint()
+      ..color = Colors.white
+      ..strokeWidth = 3.5;
+
+    // Draw pointer glow
+    final glowPaint = Paint()
+      ..color = const Color(0xFFFF9E00).withValues(alpha: 0.45)
+      ..strokeWidth = 9.0
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
+
+    canvas.drawLine(
+      Offset(pointerX, center.dy - 20),
+      Offset(pointerX, center.dy + 20),
+      glowPaint,
+    );
+    canvas.drawLine(
+      Offset(pointerX, center.dy - 20),
+      Offset(pointerX, center.dy + 20),
+      pointerPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _CombinedGaugePainter oldDelegate) {
+    return oldDelegate.pointerValue != pointerValue;
+  }
+}
+
+class CombinedEventsScreenLoader extends StatefulWidget {
+  const CombinedEventsScreenLoader({super.key});
+
+  @override
+  State<CombinedEventsScreenLoader> createState() =>
+      _CombinedEventsScreenLoaderState();
+}
+
+class _CombinedEventsScreenLoaderState
+    extends State<CombinedEventsScreenLoader> {
+  bool _loading = true;
+  late GameModeAthlete _athlete;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final profile = await UserProfileService().getProfile();
+    final athlete = await GameModeService().getAthlete(
+      profileName: profile.name,
+    );
+    if (mounted) {
+      setState(() {
+        _athlete = athlete;
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) {
+      return const Scaffold(
+        backgroundColor: Color(0xFFF2F2F7),
+        body: Center(
+          child: CircularProgressIndicator(
+            valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF9E00)),
+          ),
+        ),
+      );
+    }
+    return CombinedEventsScreen(athlete: _athlete);
+  }
+}

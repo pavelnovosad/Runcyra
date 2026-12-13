@@ -1,0 +1,1142 @@
+import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+import '../../localization/app_strings.dart';
+import '../../widgets/app_cinematic_background.dart';
+import '../../widgets/cyra/cyra.dart';
+
+class SensorFusionScreen extends StatefulWidget {
+  const SensorFusionScreen({super.key});
+
+  @override
+  State<SensorFusionScreen> createState() => _SensorFusionScreenState();
+}
+
+class _SensorFusionScreenState extends State<SensorFusionScreen> {
+  // Configured Priorities
+  String _heartRatePriority = 'POLAR'; // POLAR, GARMIN
+  String _powerPriority = 'STRYD'; // STRYD, GARMIN_CALC
+  String _gpsPriority = 'GARMIN_GPS'; // GARMIN_GPS, STRAVA_GPS
+
+  // Metrics
+  double _dataFidelityIndex = 98.6; // %
+  bool _simulateAnomaly = false;
+  String _anomalyLog = 'VŠECHNY KANÁLY STABILNÍ - BEZ ANOMÁLIÍ';
+
+  // Animation phase for data constellation streams
+  double _streamPhase = 0.0;
+  Timer? _streamTimer;
+
+  // Sensory Hub state variables
+  bool _sweatConnected = false;
+  bool _cgmConnected = false;
+  bool _moxyConnected = false;
+  bool _isScanning = false;
+  String? _scanningDeviceType; // 'SWEAT' | 'CGM' | 'MOXY'
+  double _scanProgress = 0.0;
+  Timer? _scanTimer;
+
+  // Live Telemetry stream variables
+  double _liveGlucose = 5.6;
+  double _liveSweatRate = 0.8;
+  double _liveSodiumLoss = 850.0;
+  double _liveSmO2 = 64.0;
+  final List<double> _glucoseHistory = [
+    5.4,
+    5.5,
+    5.6,
+    5.5,
+    5.7,
+    5.8,
+    5.6,
+    5.5,
+    5.6,
+    5.7,
+  ];
+  Timer? _liveDataTimer;
+
+  // Aesthetics
+  static const Color _neonCyan = Color(0xFF5AC8FA);
+  static const Color _neonPurple = Color(0xFFBD00FF);
+  static const Color _neonGold = Color(0xFFFFD700);
+  static const Color _neonPink = Color(0xFFFF2A85);
+  static const Color _textWhite = Color(0xFFE2E8F0);
+  static const Color _textMuted = Color(0xFF94A3B8);
+
+  @override
+  void initState() {
+    super.initState();
+    _streamTimer = Timer.periodic(const Duration(milliseconds: 40), (timer) {
+      if (!mounted) return;
+      setState(() {
+        _streamPhase += 0.04;
+        if (_streamPhase >= math.pi * 2) {
+          _streamPhase = 0.0;
+        }
+      });
+    });
+
+    _liveDataTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) return;
+      setState(() {
+        final rand = math.Random();
+        if (_cgmConnected) {
+          _liveGlucose = (_liveGlucose + (rand.nextDouble() * 0.2 - 0.1)).clamp(
+            4.2,
+            8.5,
+          );
+          _glucoseHistory.removeAt(0);
+          _glucoseHistory.add(_liveGlucose);
+        }
+        if (_sweatConnected) {
+          _liveSweatRate = (_liveSweatRate + (rand.nextDouble() * 0.08 - 0.04))
+              .clamp(0.4, 2.2);
+          _liveSodiumLoss =
+              (_liveSodiumLoss + (rand.nextDouble() * 20.0 - 10.0)).clamp(
+                600.0,
+                1500.0,
+              );
+        }
+        if (_moxyConnected) {
+          _liveSmO2 = (_liveSmO2 + (rand.nextDouble() * 2.0 - 1.0)).clamp(
+            40.0,
+            85.0,
+          );
+        }
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _streamTimer?.cancel();
+    _scanTimer?.cancel();
+    _liveDataTimer?.cancel();
+    super.dispose();
+  }
+
+  void _startBleScan(String deviceType) {
+    if (_isScanning) return;
+    setState(() {
+      _isScanning = true;
+      _scanningDeviceType = deviceType;
+      _scanProgress = 0.0;
+    });
+
+    _scanTimer = Timer.periodic(const Duration(milliseconds: 150), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      setState(() {
+        _scanProgress += 0.05;
+        if (_scanProgress >= 1.0) {
+          _scanProgress = 1.0;
+          _isScanning = false;
+          timer.cancel();
+
+          if (_scanningDeviceType == 'SWEAT') {
+            _sweatConnected = true;
+          } else if (_scanningDeviceType == 'CGM') {
+            _cgmConnected = true;
+          } else if (_scanningDeviceType == 'MOXY') {
+            _moxyConnected = true;
+          }
+          _recalculateFidelity();
+
+          // No BLE stack is wired up: this "pairing" is a demo of what the
+          // screen will look like once one is. Naming a real, purchasable
+          // medical device here made an invented reading look like that
+          // device's output.
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Demo režim: ${_scanningDeviceType == "SWEAT" ? "potní senzor" : (_scanningDeviceType == "CGM" ? "glukózový senzor" : "senzor svalového kyslíku")} — simulovaná data, žádné zařízení není připojené.',
+              ),
+              backgroundColor: _neonGold,
+            ),
+          );
+        }
+      });
+    });
+  }
+
+  void _disconnectDevice(String deviceType) {
+    setState(() {
+      if (deviceType == 'SWEAT') {
+        _sweatConnected = false;
+      } else if (deviceType == 'CGM') {
+        _cgmConnected = false;
+      } else if (deviceType == 'MOXY') {
+        _moxyConnected = false;
+      }
+      _recalculateFidelity();
+    });
+  }
+
+  void _recalculateFidelity() {
+    setState(() {
+      double base = 99.0;
+      if (_simulateAnomaly) {
+        base -= 14.5;
+        _anomalyLog =
+            'DETEKOVÁN SYSTÉMOVÝ ROZDÍL: Optický snímač Garmin vykazuje zpoždění HRV o 18 ms oproti EKG pásu Polar. Hluk optiky filtrován.';
+      } else {
+        _anomalyLog =
+            'VŠECHNY KANÁLY STABILNÍ. Polar H10 EKG priorita zajišťuje milisekundovou přesnost RR intervalů.';
+      }
+
+      // Fine adjustments based on priorities (EKG + Footpod are higher fidelity)
+      if (_heartRatePriority == 'GARMIN') base -= 1.2;
+      if (_powerPriority == 'GARMIN_CALC') base -= 2.4;
+
+      // Biochem hardware additions! Connect sensors increases fidelity and adds data streams
+      if (_sweatConnected) base += 0.5;
+      if (_cgmConnected) base += 0.4;
+      if (_moxyConnected) base += 0.5;
+
+      _dataFidelityIndex = base.clamp(60.0, 100.0);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AppSectionScaffold(
+      variant: AppBackgroundVariant.gear,
+      hueShift: 0.57,
+      title: const Text(
+        'Biometrická Fúze Senzorů',
+        style: TextStyle(
+          color: _textWhite,
+          fontWeight: FontWeight.w900,
+          fontSize: 20,
+          letterSpacing: 0.5,
+        ),
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Header description
+              Text(
+                'MULTI-SOURCE SENSOR FUSION ENGINE'.tr(),
+                style: const TextStyle(
+                  color: _neonCyan,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.5,
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Řídící panel pro konsolidaci dat z hodinek a externích čidel. Odstraňuje duplicity, filtruje biomechanický šum z optických senzorů a slučuje signály do jednoho precizního toku.',
+                style: TextStyle(color: _textMuted, fontSize: 12, height: 1.45),
+              ),
+              const SizedBox(height: 12),
+              // The app has no BLE stack yet, so nothing on this screen is a
+              // real device reading. Saying so once, at the top, is the only
+              // honest way to keep the preview.
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: _neonGold.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: _neonGold.withValues(alpha: 0.3)),
+                ),
+                child: const Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.science_outlined, color: _neonGold, size: 18),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'NÁHLED FUNKCE — všechna čísla na této obrazovce jsou simulovaná. '
+                        'Párování přes BLE zatím není implementované, takže se nic nepřipojuje '
+                        'k žádnému skutečnému senzoru a hodnoty neodpovídají tvému tělu.',
+                        style: TextStyle(
+                          color: _textWhite,
+                          fontSize: 11,
+                          height: 1.45,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // 1. Constellation Map Card
+              _buildGlassmorphicCard(
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'SOUHVĚZDÍ AKTIVNÍCH DATATOČŮ',
+                          style: TextStyle(
+                            color: _textWhite,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _dataFidelityIndex > 90
+                                ? _neonCyan.withValues(alpha: 0.1)
+                                : _neonPink.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: _dataFidelityIndex > 90
+                                  ? _neonCyan.withValues(alpha: 0.3)
+                                  : _neonPink.withValues(alpha: 0.3),
+                            ),
+                          ),
+                          child: Text(
+                            'FIDELITY INDEX: {value}%'.trWith({
+                              'value': _dataFidelityIndex.toStringAsFixed(1),
+                            }),
+                            style: TextStyle(
+                              color: _dataFidelityIndex > 90
+                                  ? _neonCyan
+                                  : _neonPink,
+                              fontSize: 8,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+
+                    // Sensor Constellation Painter
+                    SizedBox(
+                      height: 200,
+                      width: double.infinity,
+                      child: CustomPaint(
+                        painter: _SensorConstellationPainter(
+                          streamPhase: _streamPhase,
+                          heartRateSource: _heartRatePriority,
+                          powerSource: _powerPriority,
+                          gpsSource: _gpsPriority,
+                          colorCyan: _neonCyan,
+                          colorPurple: _neonPurple,
+                          colorGold: _neonGold,
+                          colorPink: _neonPink,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // 2. Priority settings selector
+              _buildGlassmorphicCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'KONFIGURACE METODIKY SLUČOVÁNÍ (PRIORITY)',
+                      style: TextStyle(
+                        color: _textWhite,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Heart Rate priority
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Snímání srdečního tepu',
+                          style: TextStyle(
+                            color: _textWhite,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        DropdownButton<String>(
+                          value: _heartRatePriority,
+                          dropdownColor: const Color(0xFF0D121F),
+                          underline: const SizedBox(),
+                          style: const TextStyle(
+                            color: _neonCyan,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          items: const [
+                            DropdownMenuItem(
+                              value: 'POLAR',
+                              child: Text('Polar H10 (EKG hrudní pás)'),
+                            ),
+                            DropdownMenuItem(
+                              value: 'GARMIN',
+                              child: Text('Garmin Watch (Optické čidlo)'),
+                            ),
+                          ],
+                          onChanged: (val) {
+                            if (val != null) {
+                              setState(() {
+                                _heartRatePriority = val;
+                                _recalculateFidelity();
+                              });
+                            }
+                          },
+                        ),
+                      ],
+                    ),
+                    const Divider(color: Colors.white10),
+
+                    // Power priority
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Výpočet běžeckého výkonu (W)',
+                          style: TextStyle(
+                            color: _textWhite,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        DropdownButton<String>(
+                          value: _powerPriority,
+                          dropdownColor: const Color(0xFF0D121F),
+                          underline: const SizedBox(),
+                          style: const TextStyle(
+                            color: _neonPurple,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          items: [
+                            DropdownMenuItem(
+                              value: 'STRYD',
+                              child: Text('Stryd Footpod (Akcelerometr)'.tr()),
+                            ),
+                            DropdownMenuItem(
+                              value: 'GARMIN_CALC',
+                              child: Text('Garmin OS (Výpočet z tlaku)'),
+                            ),
+                          ],
+                          onChanged: (val) {
+                            if (val != null) {
+                              setState(() {
+                                _powerPriority = val;
+                                _recalculateFidelity();
+                              });
+                            }
+                          },
+                        ),
+                      ],
+                    ),
+                    const Divider(color: Colors.white10),
+
+                    // GPS priority
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Záznam trasy a nadm. výšky',
+                          style: TextStyle(
+                            color: _textWhite,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        DropdownButton<String>(
+                          value: _gpsPriority,
+                          dropdownColor: const Color(0xFF0D121F),
+                          underline: const SizedBox(),
+                          style: const TextStyle(
+                            color: _neonGold,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          items: [
+                            DropdownMenuItem(
+                              value: 'GARMIN_GPS',
+                              child: Text('Garmin (Multi-Band GNSS)'.tr()),
+                            ),
+                            DropdownMenuItem(
+                              value: 'STRAVA_GPS',
+                              child: Text('Strava App (Telefon GPS)'.tr()),
+                            ),
+                          ],
+                          onChanged: (val) {
+                            if (val != null) {
+                              setState(() {
+                                _gpsPriority = val;
+                                _recalculateFidelity();
+                              });
+                            }
+                          },
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Biochem BLE Hardware Connector Card
+              _buildGlassmorphicCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: const [
+                        Icon(
+                          Icons.bluetooth_searching_rounded,
+                          color: _neonCyan,
+                          size: 20,
+                        ),
+                        SizedBox(width: 8),
+                        Text(
+                          'KONSOLIDACE BIOCHEMICKÉHO HARDWARU (BLE)',
+                          style: TextStyle(
+                            color: _textWhite,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    if (_isScanning) ...[
+                      Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.25),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: _neonCyan.withValues(alpha: 0.2),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const SizedBox(
+                                  width: 14,
+                                  height: 14,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: _neonCyan,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Text(
+                                  'Simuluji párování: ${_scanningDeviceType == "SWEAT" ? "potní senzor" : (_scanningDeviceType == "CGM" ? "glukózový senzor" : "senzor svalového kyslíku")}…',
+                                  style: const TextStyle(
+                                    color: _neonCyan,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            LinearProgressIndicator(
+                              value: _scanProgress,
+                              color: _neonCyan,
+                              backgroundColor: Colors.white10,
+                              minHeight: 4,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                    _buildDeviceConnectionRow(
+                      name: 'FlowBio Sweat Patch',
+                      desc: 'Měření Na+ elektrolytů & Sweat-Rate',
+                      connected: _sweatConnected,
+                      typeCode: 'SWEAT',
+                      color: _neonCyan,
+                    ),
+                    const Divider(color: Colors.white10, height: 20),
+                    _buildDeviceConnectionRow(
+                      name: 'Abbott Lingo CGM',
+                      desc: 'Kontinuální monitoring glukózy (CGM)',
+                      connected: _cgmConnected,
+                      typeCode: 'CGM',
+                      color: _neonPurple,
+                    ),
+                    const Divider(color: Colors.white10, height: 20),
+                    _buildDeviceConnectionRow(
+                      name: 'Moxy NIRS Sensor',
+                      desc: 'Saturace svalového kyslíku (SmO2)',
+                      connected: _moxyConnected,
+                      typeCode: 'MOXY',
+                      color: _neonGold,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Live Biochem Telemetry Dashboard Card
+              if (_sweatConnected || _cgmConnected || _moxyConnected) ...[
+                _buildGlassmorphicCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: const [
+                              Icon(
+                                Icons.sensors_rounded,
+                                color: _neonPink,
+                                size: 20,
+                              ),
+                              SizedBox(width: 8),
+                              Text(
+                                'SIMULOVANÁ FYZIOLOGICKÁ TELEMETRIE',
+                                style: TextStyle(
+                                  color: _textWhite,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 0.8,
+                                ),
+                              ),
+                            ],
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _neonGold.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              'DEMO'.tr(),
+                              style: const TextStyle(
+                                color: _neonGold,
+                                fontSize: 8,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 12,
+                        children: [
+                          if (_sweatConnected) ...[
+                            _buildLiveTelemetryBox(
+                              title: 'Potní ztráta (simulace)',
+                              value:
+                                  '${_liveSweatRate.toStringAsFixed(2)} l/hod',
+                              color: _neonCyan,
+                              desc:
+                                  'Koncentrace Na+: ${_liveSodiumLoss.toStringAsFixed(0)} mg/l',
+                              indicator: LinearProgressIndicator(
+                                value: (_liveSweatRate / 2.5).clamp(0.0, 1.0),
+                                color: _neonCyan,
+                                backgroundColor: Colors.white10,
+                                minHeight: 4,
+                              ),
+                            ),
+                          ],
+                          if (_cgmConnected) ...[
+                            _buildLiveTelemetryBox(
+                              title: 'Glykémie (simulace)',
+                              value:
+                                  '${_liveGlucose.toStringAsFixed(1)} mmol/l',
+                              color: _neonPurple,
+                              desc: 'Ukázkový průběh, ne tvoje glykémie',
+                              indicator: SizedBox(
+                                height: 20,
+                                width: double.infinity,
+                                child: CustomPaint(
+                                  painter: _GlucoseSparklinePainter(
+                                    _glucoseHistory,
+                                    _neonPurple,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                          if (_moxyConnected) ...[
+                            _buildLiveTelemetryBox(
+                              title: 'Svalový kyslík SmO2 (simulace)',
+                              value: '${_liveSmO2.toStringAsFixed(1)} %',
+                              color: _neonGold,
+                              desc: 'Svalový kyslíkový tok stabilní',
+                              indicator: LinearProgressIndicator(
+                                value: (_liveSmO2 / 100.0).clamp(0.0, 1.0),
+                                color: _neonGold,
+                                backgroundColor: Colors.white10,
+                                minHeight: 4,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
+
+              // 3. Anomaly simulation switch and log
+              _buildGlassmorphicCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'SIMULACE BĚŽECKÉ ANOMÁLIE',
+                          style: TextStyle(
+                            color: _textWhite,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Switch.adaptive(
+                          value: _simulateAnomaly,
+                          activeThumbColor: _neonPink,
+                          activeTrackColor: _neonPink.withValues(alpha: 0.5),
+                          onChanged: (val) {
+                            setState(() {
+                              _simulateAnomaly = val;
+                              _recalculateFidelity();
+                            });
+                          },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.3),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: _simulateAnomaly
+                              ? _neonPink.withValues(alpha: 0.2)
+                              : Colors.white10,
+                        ),
+                      ),
+                      child: Text(
+                        _anomalyLog,
+                        style: TextStyle(
+                          color: _simulateAnomaly ? _neonPink : _textMuted,
+                          fontSize: 10,
+                          height: 1.4,
+                          fontFamily: 'monospace',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // 4. Expert Biometric review
+              _buildGlassmorphicCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: const [
+                        Icon(Icons.radar_rounded, color: _neonCyan, size: 20),
+                        SizedBox(width: 8),
+                        Text(
+                          'AI BIOMETRICKÝ POSUDEK FIDELITY (CZ)',
+                          style: TextStyle(
+                            color: _neonCyan,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      _dataFidelityIndex > 95
+                          ? 'Modelový scénář: hrudní pás s přímým EKG měřením spolu s akcelerometrem dává nejpřesnější RR intervaly i běžecký výkon. Takhle by vypadala kvalita datového toku, kdyby tahle sestava byla skutečně připojená.'
+                          : 'Modelový scénář: optický zápěstní senzor přináší v měření vysokofrekvenčního HRV znatelnou chybu z mechanických otřesů ruky. Pro přesnější analýzu se hodí externí čidla — až bude párování implementované.',
+                      style: const TextStyle(
+                        color: _textMuted,
+                        fontSize: 11,
+                        height: 1.45,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGlassmorphicCard({required Widget child}) {
+    return CyraCard(
+      radius: 24,
+      glow: _neonCyan.withValues(alpha: 0.08),
+      padding: const EdgeInsets.all(18),
+      child: child,
+    );
+  }
+
+  Widget _buildDeviceConnectionRow({
+    required String name,
+    required String desc,
+    required bool connected,
+    required String typeCode,
+    required Color color,
+  }) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                name,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                desc,
+                style: const TextStyle(color: _textMuted, fontSize: 10),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: connected
+                    ? color.withValues(alpha: 0.1)
+                    : Colors.white.withValues(alpha: 0.03),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(
+                  color: connected
+                      ? color.withValues(alpha: 0.3)
+                      : Colors.white10,
+                ),
+              ),
+              child: Text(
+                connected ? 'PŘIPOJENO' : 'ODPOJENO',
+                style: TextStyle(
+                  color: connected ? color : _textMuted,
+                  fontSize: 8,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            ElevatedButton(
+              onPressed: _isScanning
+                  ? null
+                  : (connected
+                        ? () => _disconnectDevice(typeCode)
+                        : () => _startBleScan(typeCode)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: connected
+                    ? color.withValues(alpha: 0.1)
+                    : color,
+                foregroundColor: connected ? color : const Color(0xFF05070B),
+                elevation: 0,
+                minimumSize: const Size(80, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  side: BorderSide(color: color),
+                ),
+              ),
+              child: Text(
+                connected ? 'ODPOJIT' : 'PŘIPOJIT',
+                style: const TextStyle(
+                  fontSize: 9,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLiveTelemetryBox({
+    required String title,
+    required String value,
+    required Color color,
+    required String desc,
+    required Widget indicator,
+  }) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final boxWidth = (constraints.maxWidth / 2 - 6).clamp(140.0, 300.0);
+        return Container(
+          width: boxWidth,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.02),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.04)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title.toUpperCase(),
+                style: const TextStyle(
+                  color: _textMuted,
+                  fontSize: 8,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                value,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w900,
+                  fontFeatures: const [ui.FontFeature.tabularFigures()],
+                ),
+              ),
+              const SizedBox(height: 8),
+              indicator,
+              const SizedBox(height: 6),
+              Text(
+                desc,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.6),
+                  fontSize: 9,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _GlucoseSparklinePainter extends CustomPainter {
+  final List<double> data;
+  final Color color;
+
+  _GlucoseSparklinePainter(this.data, this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (data.length < 2) return;
+    final path = Path();
+    final double dx = size.width / (data.length - 1);
+    final double minVal = data.reduce(math.min);
+    final double maxVal = data.reduce(math.max);
+    final double range = maxVal - minVal == 0 ? 1.0 : maxVal - minVal;
+
+    final double firstY =
+        size.height - ((data[0] - minVal) / range * size.height);
+    path.moveTo(0, firstY);
+
+    for (int i = 1; i < data.length; i++) {
+      final double x = i * dx;
+      final double y = size.height - ((data[i] - minVal) / range * size.height);
+      path.lineTo(x, y);
+    }
+
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0;
+
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _GlucoseSparklinePainter oldDelegate) => true;
+}
+
+class _SensorConstellationPainter extends CustomPainter {
+  final double streamPhase;
+  final String heartRateSource;
+  final String powerSource;
+  final String gpsSource;
+  final Color colorCyan;
+  final Color colorPurple;
+  final Color colorGold;
+  final Color colorPink;
+
+  _SensorConstellationPainter({
+    required this.streamPhase,
+    required this.heartRateSource,
+    required this.powerSource,
+    required this.gpsSource,
+    required this.colorCyan,
+    required this.colorPurple,
+    required this.colorGold,
+    required this.colorPink,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final width = size.width;
+    final height = size.height;
+
+    // Core node (RunCyra Fusion Engine) in center
+    final coreOffset = Offset(width / 2, height / 2);
+
+    // Sensor satellites
+    final Map<String, Offset> satellites = {
+      'GARMIN': Offset(width * 0.2, height * 0.25),
+      'POLAR': Offset(width * 0.8, height * 0.25),
+      'STRYD': Offset(width * 0.25, height * 0.75),
+      'WHOOP': Offset(width * 0.75, height * 0.75),
+    };
+
+    // Draw grid connection lines
+    final gridPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.03)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+
+    for (var offset in satellites.values) {
+      canvas.drawLine(offset, coreOffset, gridPaint);
+    }
+
+    // Draw connection waves representing data streams
+    for (var entry in satellites.entries) {
+      final double distance = (entry.value - coreOffset).distance;
+      final double angle = math.atan2(
+        coreOffset.dy - entry.value.dy,
+        coreOffset.dx - entry.value.dx,
+      );
+
+      // Determine stream color based on priority
+      Color streamColor = Colors.white24;
+      if (entry.key == 'POLAR' && heartRateSource == 'POLAR') {
+        streamColor = colorCyan;
+      }
+      if (entry.key == 'GARMIN' &&
+          (heartRateSource == 'GARMIN' || gpsSource == 'GARMIN_GPS')) {
+        streamColor = colorGold;
+      }
+      if (entry.key == 'STRYD' && powerSource == 'STRYD') {
+        streamColor = colorPurple;
+      }
+      if (entry.key == 'WHOOP') streamColor = colorPink;
+
+      final double pulseOffset = streamPhase * 25.0;
+      final int dashes = (distance / 12.0).toInt();
+
+      for (int i = 0; i < dashes; i++) {
+        final double ratio = (i * 12.0 + (pulseOffset % 12.0)) / distance;
+        if (ratio <= 1.0) {
+          final Offset dashOffset = Offset(
+            entry.value.dx + ratio * distance * math.cos(angle),
+            entry.value.dy + ratio * distance * math.sin(angle),
+          );
+
+          final streamPaint = Paint()
+            ..color = streamColor.withValues(alpha: 0.6)
+            ..style = PaintingStyle.fill;
+          canvas.drawCircle(dashOffset, 2.5, streamPaint);
+        }
+      }
+    }
+
+    // Draw satellites cards
+    satellites.forEach((name, offset) {
+      final nodePaint = Paint()
+        ..color = _cardBgColor(name)
+        ..style = PaintingStyle.fill;
+
+      final nodeBorder = Paint()
+        ..color = _nodeColor(name)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.0;
+
+      canvas.drawCircle(offset, 18.0, nodePaint);
+      canvas.drawCircle(offset, 18.0, nodeBorder);
+
+      // Glowing dot inside
+      final dotPaint = Paint()
+        ..color = _nodeColor(name)
+        ..style = PaintingStyle.fill;
+      canvas.drawCircle(offset, 4.0, dotPaint);
+    });
+
+    // Draw central Fusion Core
+    final corePaint = Paint()
+      ..color = colorCyan.withValues(alpha: 0.15)
+      ..style = PaintingStyle.fill;
+
+    final coreBorder = Paint()
+      ..color = colorCyan
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.0;
+
+    final coreGlow = Paint()
+      ..color = colorCyan.withValues(alpha: 0.25)
+      ..style = PaintingStyle.fill
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8.0);
+
+    canvas.drawCircle(coreOffset, 26.0, coreGlow);
+    canvas.drawCircle(coreOffset, 22.0, corePaint);
+    canvas.drawCircle(coreOffset, 22.0, coreBorder);
+
+    // Dynamic inner core pulsing ring
+    final double pulseRad = 10.0 + (math.sin(streamPhase * 3) * 3.0);
+    final pulsePaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.fill;
+    canvas.drawCircle(coreOffset, pulseRad, pulsePaint);
+  }
+
+  Color _nodeColor(String name) {
+    if (name == 'POLAR') return colorCyan;
+    if (name == 'GARMIN') return colorGold;
+    if (name == 'STRYD') return colorPurple;
+    return colorPink;
+  }
+
+  Color _cardBgColor(String name) {
+    return const Color(0xFF0D121F);
+  }
+
+  @override
+  bool shouldRepaint(covariant _SensorConstellationPainter oldDelegate) => true;
+}

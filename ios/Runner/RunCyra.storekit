@@ -1,0 +1,267 @@
+{
+  "identifier" : "F4D000902B8F4E0000000090",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+
+  ],
+  "settings" : {
+    "_applicationInternalID" : "6740000001",
+    "_developerTeamID" : "8R3H3UVGRP",
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : [
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Load Products"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Purchase"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Verification"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "App Store Sync"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Subscription Status"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "App Transaction"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Manage Subscriptions Sheet"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Refund Request Sheet"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Offer Code Redeem Sheet"
+      }
+    ]
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "21500001",
+      "localizations" : [
+        {
+          "description" : "RUNCYRA membership tiers unlocking ad-free training, satellite maps, biomechanics, and AI coaching.",
+          "displayName" : "RunCyra Membership",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "Členství RUNCYRA odemyká trénink bez reklam, satelitní mapy, biomechaniku a neomezeného AI trenéra.",
+          "displayName" : "RunCyra Členství",
+          "locale" : "cs"
+        }
+      ],
+      "name" : "RunCyra Membership",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "4.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6740000101",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Ad-free training and double XP boost (monthly).",
+              "displayName" : "RUNCYRA Plus Monthly",
+              "locale" : "en_US"
+            },
+            {
+              "description" : "Trénink bez reklam a dvojnásobný XP boost (měsíčně).",
+              "displayName" : "RUNCYRA Plus Měsíčně",
+              "locale" : "cs"
+            }
+          ],
+          "productID" : "plus_monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Plus Monthly",
+          "subscriptionGroupID" : "21500001",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "39.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6740000102",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Ad-free training and double XP boost (annual).",
+              "displayName" : "RUNCYRA Plus Yearly",
+              "locale" : "en_US"
+            },
+            {
+              "description" : "Trénink bez reklam a dvojnásobný XP boost (ročně).",
+              "displayName" : "RUNCYRA Plus Ročně",
+              "locale" : "cs"
+            }
+          ],
+          "productID" : "plus_yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Plus Yearly",
+          "subscriptionGroupID" : "21500001",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "9.99",
+          "familyShareable" : false,
+          "groupNumber" : 2,
+          "internalID" : "6740000103",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Advanced analytics, satellite maps, and 100% ad-free (monthly).",
+              "displayName" : "RUNCYRA Pro Monthly",
+              "locale" : "en_US"
+            },
+            {
+              "description" : "Pokročilé metriky, satelitní mapy a 100% bez reklam (měsíčně).",
+              "displayName" : "RUNCYRA Pro Měsíčně",
+              "locale" : "cs"
+            }
+          ],
+          "productID" : "pro_monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Pro Monthly",
+          "subscriptionGroupID" : "21500001",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "79.99",
+          "familyShareable" : false,
+          "groupNumber" : 2,
+          "internalID" : "6740000104",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Advanced analytics, satellite maps, and 100% ad-free (annual).",
+              "displayName" : "RUNCYRA Pro Yearly",
+              "locale" : "en_US"
+            },
+            {
+              "description" : "Pokročilé metriky, satelitní mapy a 100% bez reklam (ročně).",
+              "displayName" : "RUNCYRA Pro Ročně",
+              "locale" : "cs"
+            }
+          ],
+          "productID" : "pro_yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Pro Yearly",
+          "subscriptionGroupID" : "21500001",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "19.99",
+          "familyShareable" : false,
+          "groupNumber" : 3,
+          "internalID" : "6740000105",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Full sports science lab, bioenergetics, and AI coach (monthly).",
+              "displayName" : "RUNCYRA Elite Monthly",
+              "locale" : "en_US"
+            },
+            {
+              "description" : "Kompletní laboratoř, bioenergetika a neomezený AI kouč (měsíčně).",
+              "displayName" : "RUNCYRA Elite Měsíčně",
+              "locale" : "cs"
+            }
+          ],
+          "productID" : "elite_monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Elite Monthly",
+          "subscriptionGroupID" : "21500001",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "149.99",
+          "familyShareable" : false,
+          "groupNumber" : 3,
+          "internalID" : "6740000106",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Full sports science lab, bioenergetics, and AI coach (annual).",
+              "displayName" : "RUNCYRA Elite Yearly",
+              "locale" : "en_US"
+            },
+            {
+              "description" : "Kompletní laboratoř, bioenergetika a neomezený AI kouč (ročně).",
+              "displayName" : "RUNCYRA Elite Ročně",
+              "locale" : "cs"
+            }
+          ],
+          "productID" : "elite_yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Elite Yearly",
+          "subscriptionGroupID" : "21500001",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}

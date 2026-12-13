@@ -1,0 +1,198 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
+import '../../models/user_profile.dart';
+import '../payment/payment_service.dart';
+import '../ads/rewarded_ad_service.dart';
+import '../ads/interstitial_ad_service.dart';
+import 'athlete_wealth_service.dart';
+import '../privacy/tracking_transparency_service.dart';
+import '../../widgets/premium/pro_paywall_sheet.dart';
+
+/// Central monetization orchestrator for the Runcyra platform.
+/// Handles subscriptions, virtual currency, in-app purchases, and adaptive AdMob ads.
+class MonetizationService {
+  MonetizationService._internal();
+  static final MonetizationService instance = MonetizationService._internal();
+
+  final PaymentService _paymentService = PaymentService.instance;
+  final AthleteWealthService _wealthService = AthleteWealthService.instance;
+  final RewardedAdService _rewardedAdService = RewardedAdService.instance;
+  final InterstitialAdService _interstitialAdService =
+      InterstitialAdService.instance;
+
+  final ValueNotifier<SubscriptionTier> subscriptionTierNotifier =
+      ValueNotifier<SubscriptionTier>(SubscriptionTier.free);
+
+  SubscriptionTier get currentTier => subscriptionTierNotifier.value;
+  bool get isElite => currentTier.isElite;
+  bool get isPro => currentTier.isProOrHigher;
+  bool get isPlus => currentTier == SubscriptionTier.plus;
+  bool get isAdFree => currentTier.isPaid;
+
+  bool _initialized = false;
+
+  /// Initializes all monetization sub-systems in one place.
+  Future<void> initialize() async {
+    if (_initialized) return;
+
+    try {
+      // 1. Request ATT before initializing Mobile Ads SDK on iOS
+      try {
+        await TrackingTransparencyService.instance
+            .requestAuthorizationIfNeeded();
+        await MobileAds.instance.initialize();
+      } catch (e) {
+        debugPrint('[MonetizationService] MobileAds init ignored: $e');
+      }
+
+      // 2. Initialize RevenueCat Payments & Wealth
+      await _wealthService.initialize();
+      await _paymentService.initialize();
+
+      // 3. Resolve active subscription tier
+      final tier = await _paymentService.checkSubscriptionTier();
+      subscriptionTierNotifier.value = tier;
+
+      // 4. Preload ads for free athletes
+      if (!isAdFree) {
+        unawaited(_rewardedAdService.loadAd());
+        unawaited(_interstitialAdService.loadAd());
+      }
+
+      _initialized = true;
+      debugPrint(
+        '[MonetizationService] Initialized with tier: $tier (Ad-free: $isAdFree)',
+      );
+    } catch (e) {
+      debugPrint('[MonetizationService] Initialization error: $e');
+    }
+  }
+
+  /// Refreshes user subscription entitlement from the payment gateway.
+  Future<SubscriptionTier> refreshSubscriptionStatus() async {
+    try {
+      final tier = await _paymentService.checkSubscriptionTier();
+      subscriptionTierNotifier.value = tier;
+      return tier;
+    } catch (e) {
+      debugPrint('[MonetizationService] Refresh subscription error: $e');
+      return currentTier;
+    }
+  }
+
+  /// Launches the purchase flow for a subscription tier.
+  Future<bool> purchaseTier(
+    SubscriptionTier tier, {
+    bool yearly = false,
+  }) async {
+    final success = await _paymentService.purchaseTier(tier, yearly: yearly);
+    if (success) {
+      subscriptionTierNotifier.value = tier;
+    }
+    return success;
+  }
+
+  /// Purchases a consumable Diamond Gem pack.
+  Future<bool> purchaseGemPack({
+    required String packId,
+    required int gems,
+    int bonusCredits = 0,
+  }) async {
+    return _paymentService.purchaseGemPack(
+      packIdentifier: packId,
+      gems: gems,
+      bonusCredits: bonusCredits,
+    );
+  }
+
+  /// Purchases the limited-time Starter Pack (39 Kč).
+  Future<bool> purchaseStarterPack() async {
+    return _paymentService.purchaseStarterPack();
+  }
+
+  /// Checks if the athlete has already claimed the one-time Starter Pack.
+  bool get isStarterPackClaimed => _wealthService.isStarterPackClaimed;
+
+  /// Returns current count of Streak Shields (Mrazáky sérií).
+  int get streakShields => _wealthService.streakShields;
+
+  /// Purchases 1 Streak Shield for 25 Diamond Gems.
+  Future<bool> buyStreakShieldWithGems() async {
+    return _wealthService.buyStreakShieldWithGems();
+  }
+
+  /// Opens the native subscription portal in App Store or Google Play.
+  Future<void> openSubscriptionManagement() async {
+    return _paymentService.openSubscriptionManagement();
+  }
+
+  /// Restores past purchases and synchronizes entitlements.
+  Future<bool> restorePurchases() async {
+    final success = await _paymentService.restorePurchases();
+    final tier = await _paymentService.checkSubscriptionTier();
+    subscriptionTierNotifier.value = tier;
+    return success;
+  }
+
+  /// Presents the conversion-optimized Pro Paywall bottom sheet modal.
+  Future<void> showPaywall(
+    BuildContext context, {
+    String? sourceFeature,
+    VoidCallback? onPurchased,
+  }) async {
+    debugPrint('[MonetizationService] Showing paywall for: $sourceFeature');
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => ProPaywallSheet(
+        onPurchaseCompleted: () {
+          refreshSubscriptionStatus();
+          if (onPurchased != null) onPurchased();
+        },
+      ),
+    );
+  }
+
+  /// Attempts to display an interstitial ad after finishing a workout, race, or milestone.
+  /// Automatically suppressed for PLUS, PRO, and ELITE subscribers.
+  Future<bool> maybeShowInterstitialAd({
+    required String eventName,
+    BuildContext? context,
+  }) async {
+    if (isAdFree) return false;
+    return _interstitialAdService.showIfEligible(
+      triggerName: eventName,
+      context: context,
+    );
+  }
+
+  /// Plays a rewarded video ad to grant the athlete a bonus (gems, credits, extra AI coach question).
+  Future<bool> showRewardedAdForBonus({
+    required BuildContext context,
+    required String rewardType,
+    required VoidCallback onRewardEarned,
+  }) async {
+    final success = await _rewardedAdService.showRewardedAd(
+      onRewardEarned: () async {
+        await _wealthService.grantRewardedAdBonus(rewardType);
+        onRewardEarned();
+      },
+    );
+
+    if (!success) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Video reklama není momentálně k dispozici. Zkus to prosím za chvíli.',
+            ),
+          ),
+        );
+      }
+      return false;
+    }
+    return true;
+  }
+}

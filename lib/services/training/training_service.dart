@@ -1,0 +1,1143 @@
+import '../crash_reporting_service.dart';
+import 'dart:async';
+import 'dart:convert';
+import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../models/training_session.dart';
+import '../../models/user_profile.dart';
+import '../../models/user_zones.dart';
+import '../../models/wellness_snapshot.dart';
+import '../../models/biometrics_models.dart';
+import '../../models/pending_sync_transaction.dart';
+import '../../utils/calorie_calculator.dart';
+import '../game_mode/unity_sync_queue_service.dart';
+import 'training_plan_service.dart';
+import '../aws/aws_backup_service.dart';
+import '../security/secure_storage_service.dart';
+import '../aws/aws_config.dart';
+import '../xp_service.dart';
+import '../wellness/wellness_service.dart';
+import '../wellness/biometrics_analyzer_service.dart';
+import 'split_derivation_service.dart';
+import 'training_load_model.dart';
+import 'vo2max_estimation_service.dart';
+import '../native/widgetkit_sync_service.dart';
+
+List<TrainingSession> _decodeTrainingSessionsInBackground(
+  List<String> sessionsJson,
+) {
+  final sessions =
+      sessionsJson
+          .map((jsonStr) => TrainingSession.fromJson(jsonDecode(jsonStr)))
+          .toList(growable: false)
+        ..sort((a, b) => b.dateTime.compareTo(a.dateTime));
+  return sessions;
+}
+
+class SportsIntelligenceAnalysis {
+  final double acuteLoad;
+  final double chronicLoad;
+  final double acwr;
+  final bool isOverloaded;
+  final String overloadStatusLabel;
+  final bool isStagnating;
+  final String stagnationReason;
+  final double nextDayReadiness;
+  final List<String> readinessDrivers;
+  final String weeklySummaryReport;
+  final String monthlySummaryReport;
+
+  const SportsIntelligenceAnalysis({
+    required this.acuteLoad,
+    required this.chronicLoad,
+    required this.acwr,
+    required this.isOverloaded,
+    required this.overloadStatusLabel,
+    required this.isStagnating,
+    required this.stagnationReason,
+    required this.nextDayReadiness,
+    required this.readinessDrivers,
+    required this.weeklySummaryReport,
+    required this.monthlySummaryReport,
+  });
+}
+
+class TrainingService {
+  static const String _trainingSessionsKey = 'training_sessions';
+  static const String _userIdKey = 'user_id';
+  static Future<List<TrainingSession>>? _sessionsLoadFuture;
+  static Future<void>? _equipmentSyncFuture;
+  static List<TrainingSession>? _sessionsCache;
+  static bool _sessionsCacheSynced = false;
+  static int _sessionsCacheVersion = 0;
+
+  static const SplitDerivationService _splitDerivation =
+      SplitDerivationService();
+
+  static void clearCache() {
+    _sessionsCache = null;
+    _sessionsCacheSynced = false;
+  }
+
+  Future<void> clearSessions() async {
+    _sessionsCache = [];
+    _sessionsCacheSynced = true;
+    _sessionsCacheVersion++;
+    await _saveRawSessionsJson([]);
+  }
+
+  // In a real app, this would connect to Firebase or other backend
+  // For now, using local storage with optional cloud sync placeholder
+
+  Future<SharedPreferences> _prefs() {
+    return SharedPreferences.getInstance();
+  }
+
+  Future<List<TrainingSession>> _decodeSessions(
+    List<String> sessionsJson,
+  ) async {
+    if (sessionsJson.length >= 40) {
+      return compute(_decodeTrainingSessionsInBackground, sessionsJson);
+    }
+    return _decodeTrainingSessionsInBackground(sessionsJson);
+  }
+
+  List<TrainingSession> _copySessions(List<TrainingSession> sessions) {
+    return List<TrainingSession>.from(sessions, growable: false);
+  }
+
+  void _updateSessionsCache(
+    List<TrainingSession> sessions, {
+    required bool synced,
+  }) {
+    _sessionsCache = _copySessions(sessions)
+      ..sort((a, b) => b.dateTime.compareTo(a.dateTime));
+    _sessionsCacheSynced = synced;
+    _sessionsCacheVersion++;
+  }
+
+  Future<List<String>> _loadRawSessionsJson() async {
+    final secureStorage = SecureStorageService.instance;
+    List<String>? sessionsJson = secureStorage.getStringList(
+      _trainingSessionsKey,
+    );
+    if (sessionsJson != null && sessionsJson.isNotEmpty) {
+      return sessionsJson;
+    }
+    final prefs = await _prefs();
+    final legacy = prefs.getStringList(_trainingSessionsKey);
+    if (legacy != null && legacy.isNotEmpty) {
+      if (secureStorage.isHealthy) {
+        await secureStorage.put(_trainingSessionsKey, legacy);
+        await prefs.remove(_trainingSessionsKey);
+      }
+      return legacy;
+    }
+    return [];
+  }
+
+  Future<void> _saveRawSessionsJson(List<String> sessionsJson) async {
+    final secureStorage = SecureStorageService.instance;
+    final prefs = await _prefs();
+    if (secureStorage.isHealthy) {
+      await secureStorage.put(_trainingSessionsKey, sessionsJson);
+      if (prefs.containsKey(_trainingSessionsKey)) {
+        await prefs.remove(_trainingSessionsKey);
+      }
+    } else {
+      await prefs.setStringList(_trainingSessionsKey, sessionsJson);
+    }
+  }
+
+  Future<List<TrainingSession>> _loadSessionsFromStorage() async {
+    final sessionsJson = await _loadRawSessionsJson();
+    return _decodeSessions(sessionsJson);
+  }
+
+  Future<void> _persistTrainingSession(
+    TrainingSession session, {
+    String? replaceSessionId,
+    bool awardXp = true,
+  }) async {
+    final sessions = _sessionsCache == null
+        ? List<TrainingSession>.from(await _loadSessionsFromStorage())
+        : List<TrainingSession>.from(_sessionsCache!);
+    final normalizedSession = await _normalizeForPersistence(session);
+
+    final existingIndex = sessions.indexWhere((existing) {
+      if (replaceSessionId != null && existing.id == replaceSessionId) {
+        return true;
+      }
+      return existing.id == normalizedSession.id;
+    });
+
+    bool isNewSession = false;
+    if (existingIndex >= 0) {
+      sessions[existingIndex] = normalizedSession;
+    } else {
+      sessions.add(normalizedSession);
+      isNewSession = true;
+    }
+
+    sessions.sort((a, b) => b.dateTime.compareTo(a.dateTime));
+    final sessionsJson = sessions
+        .map((item) => jsonEncode(item.toJson()))
+        .toList(growable: false);
+    await _saveRawSessionsJson(sessionsJson);
+    AwsBackupService.instance.scheduleSync();
+    _updateSessionsCache(sessions, synced: false);
+    await _syncEquipmentState(sessions);
+
+    // Queue transaction for Unity Game mode sync
+    try {
+      final calories = CalorieCalculator.estimate(normalizedSession);
+      final signaturePayload =
+          '${normalizedSession.id}:$calories:${normalizedSession.distance}:${normalizedSession.dateTime.toIso8601String()}';
+
+      final keyBytes = utf8.encode(AwsConfig.hmacSecretKey);
+      final payloadBytes = utf8.encode(signaturePayload);
+      final hmacSha256 = Hmac(sha256, keyBytes);
+      final digest = hmacSha256.convert(payloadBytes);
+      final signature = digest.toString();
+
+      final transaction = PendingSyncTransaction(
+        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        workoutId: normalizedSession.id,
+        calories: calories,
+        distance: normalizedSession.distance,
+        timestamp: DateTime.now(),
+        isProcessed: false,
+        hmacSignature: signature,
+      );
+      await UnitySyncQueueService.instance.addTransaction(transaction);
+    } catch (e) {
+      debugPrint(
+        '[TrainingService] Failed to queue Unity sync transaction: $e',
+      );
+    }
+
+    if (awardXp && isNewSession) {
+      final profileService = UserProfileService();
+      final xpService = XpService(profileService, this);
+      await xpService.processNewWorkout(normalizedSession);
+    }
+  }
+
+  /// Everything that must be true of a session before it is written to disk.
+  ///
+  /// Splits are derived here so that recorded and manually enriched sessions
+  /// get the same lap table as imported ones — the splits table, the
+  /// fastest/slowest kilometre and the VO2max estimator all read from it.
+  Future<TrainingSession> _normalizeForPersistence(
+    TrainingSession session,
+  ) async {
+    final withEquipment = await _attachDefaultEquipmentIfNeeded(session);
+    return _splitDerivation.enrich(withEquipment);
+  }
+
+  Future<TrainingSession> _attachDefaultEquipmentIfNeeded(
+    TrainingSession session,
+  ) async {
+    if (session.equipmentId != null || session.distance <= 0) {
+      return session;
+    }
+
+    if (!session.activityType.isRunningLike &&
+        !session.activityType.isCyclingLike) {
+      return session;
+    }
+
+    final profileService = UserProfileService();
+    final defaultEquipment = await profileService
+        .getDefaultEquipmentForActivityAsync(session.activityType);
+    if (defaultEquipment == null) {
+      return session;
+    }
+
+    if (!_isSessionWithinEquipmentWindow(session, defaultEquipment)) {
+      return session;
+    }
+
+    return session.copyWith(equipmentId: defaultEquipment.id);
+  }
+
+  bool _isSessionWithinEquipmentWindow(
+    TrainingSession session,
+    EquipmentItem equipment,
+  ) {
+    if (session.dateTime.isBefore(equipment.addedAt)) {
+      return false;
+    }
+
+    final retiredAt = equipment.retiredAt;
+    if (retiredAt != null && session.dateTime.isAfter(retiredAt)) {
+      return false;
+    }
+
+    return true;
+  }
+
+  Future<List<TrainingSession>> _repairEquipmentAssignments(
+    List<TrainingSession> sessions,
+  ) async {
+    if (sessions.isEmpty) {
+      return sessions;
+    }
+
+    final profileService = UserProfileService();
+    final runningDefault = await profileService
+        .getDefaultEquipmentForActivityAsync(ActivityType.running);
+    final cyclingDefault = await profileService
+        .getDefaultEquipmentForActivityAsync(ActivityType.cycling);
+
+    return sessions
+        .map((session) {
+          if (session.equipmentId != null || session.distance <= 0) {
+            return session;
+          }
+
+          if (session.activityType.isRunningLike &&
+              runningDefault != null &&
+              _isSessionWithinEquipmentWindow(session, runningDefault)) {
+            return session.copyWith(equipmentId: runningDefault.id);
+          }
+
+          if (session.activityType.isCyclingLike &&
+              cyclingDefault != null &&
+              _isSessionWithinEquipmentWindow(session, cyclingDefault)) {
+            return session.copyWith(equipmentId: cyclingDefault.id);
+          }
+
+          return session;
+        })
+        .toList(growable: false);
+  }
+
+  Future<void> _syncEquipmentState(
+    List<TrainingSession> sessions, {
+    int? expectedCacheVersion,
+  }) async {
+    final profileService = UserProfileService();
+    final repairedSessions = await _repairEquipmentAssignments(sessions);
+    if (expectedCacheVersion != null &&
+        expectedCacheVersion != _sessionsCacheVersion) {
+      return;
+    }
+
+    final repairedJson = repairedSessions
+        .map((session) => jsonEncode(session.toJson()))
+        .toList(growable: false);
+    var sessionsChanged = repairedSessions.length != sessions.length;
+    if (!sessionsChanged) {
+      for (var index = 0; index < sessions.length; index++) {
+        if (!identical(repairedSessions[index], sessions[index])) {
+          sessionsChanged = true;
+          break;
+        }
+      }
+    }
+    if (sessionsChanged) {
+      if (expectedCacheVersion != null &&
+          expectedCacheVersion != _sessionsCacheVersion) {
+        return;
+      }
+      await _saveRawSessionsJson(repairedJson);
+    }
+
+    final profile = await profileService.getProfile();
+    final equipmentById = {for (final item in profile.equipment) item.id: item};
+    final distanceByEquipmentId = <String, double>{};
+    for (final session in repairedSessions) {
+      final equipmentId = session.equipmentId;
+      if (equipmentId == null) {
+        continue;
+      }
+      final equipment = equipmentById[equipmentId];
+      if (equipment == null ||
+          !_isSessionWithinEquipmentWindow(session, equipment)) {
+        continue;
+      }
+      distanceByEquipmentId.update(
+        equipmentId,
+        (value) => value + session.distance,
+        ifAbsent: () => session.distance,
+      );
+    }
+
+    var hasEquipmentChanges = false;
+    final updatedEquipment = profile.equipment
+        .map((item) {
+          final linkedDistance = distanceByEquipmentId[item.id] ?? 0;
+          if ((item.totalDistance - linkedDistance).abs() < 0.01) {
+            return item;
+          }
+          hasEquipmentChanges = true;
+          return item.copyWith(totalDistance: linkedDistance);
+        })
+        .toList(growable: false);
+
+    if (hasEquipmentChanges) {
+      if (expectedCacheVersion != null &&
+          expectedCacheVersion != _sessionsCacheVersion) {
+        return;
+      }
+      await profileService.saveProfile(
+        profile.copyWith(equipment: updatedEquipment),
+      );
+    }
+
+    _updateSessionsCache(repairedSessions, synced: true);
+  }
+
+  void _scheduleEquipmentSyncIfNeeded() {
+    if (_sessionsCacheSynced || _sessionsCache == null) {
+      return;
+    }
+
+    final expectedVersion = _sessionsCacheVersion;
+    final sessionsSnapshot = _copySessions(_sessionsCache!);
+    _equipmentSyncFuture ??= _syncEquipmentState(
+      sessionsSnapshot,
+      expectedCacheVersion: expectedVersion,
+    ).whenComplete(() => _equipmentSyncFuture = null);
+    unawaited(_equipmentSyncFuture);
+  }
+
+  /// Save training session locally and enqueue encrypted cloud backup sync.
+  Future<void> saveTrainingSession(TrainingSession session) async {
+    await saveTrainingSessionWithCoachSync(session);
+    if (AwsBackupService.instance.isAvailable) {
+      unawaited(
+        AwsBackupService.instance.flushPendingSync(reason: 'session_saved'),
+      );
+    }
+  }
+
+  Future<void> saveTrainingSessionWithCoachSync(
+    TrainingSession session, {
+    bool refreshCoach = true,
+  }) async {
+    await _persistTrainingSession(session);
+    final coachService = TrainingPlanService();
+    if (refreshCoach) {
+      await coachService.autoRefreshCurrentCoachWeek(
+        reason: 'New training session saved',
+      );
+    } else {
+      await coachService.markCoachDataChanged('New training session saved');
+    }
+    unawaited(WidgetKitSyncService.instance.syncAfterSessionSave());
+  }
+
+  Future<void> saveTrainingSessionsBatchWithCoachSync(
+    List<TrainingSession> sessions, {
+    bool refreshCoach = true,
+    String reason = 'Training sessions imported',
+  }) async {
+    if (sessions.isEmpty) {
+      return;
+    }
+
+    final currentSessions = _sessionsCache == null
+        ? await _loadSessionsFromStorage()
+        : _copySessions(_sessionsCache!);
+    final sessionsById = <String, TrainingSession>{
+      for (final session in currentSessions) session.id: session,
+    };
+    final newSessions = <TrainingSession>[];
+
+    for (final session in sessions) {
+      final normalizedSession = await _normalizeForPersistence(session);
+      final existing = sessionsById[normalizedSession.id];
+      if (existing == null) {
+        newSessions.add(normalizedSession);
+      }
+      sessionsById[normalizedSession.id] = normalizedSession;
+    }
+
+    final updatedSessions = sessionsById.values.toList(growable: false)
+      ..sort((a, b) => b.dateTime.compareTo(a.dateTime));
+    final sessionsJson = updatedSessions
+        .map((item) => jsonEncode(item.toJson()))
+        .toList(growable: false);
+
+    await _saveRawSessionsJson(sessionsJson);
+    AwsBackupService.instance.scheduleSync();
+    _updateSessionsCache(updatedSessions, synced: false);
+    await _syncEquipmentState(updatedSessions);
+
+    if (newSessions.isNotEmpty) {
+      final profileService = UserProfileService();
+      final xpService = XpService(profileService, this);
+      for (final session in newSessions) {
+        await xpService.processNewWorkout(session);
+      }
+    }
+
+    final coachService = TrainingPlanService();
+    if (refreshCoach) {
+      await coachService.autoRefreshCurrentCoachWeek(reason: reason);
+    } else {
+      await coachService.markCoachDataChanged(reason);
+    }
+    unawaited(WidgetKitSyncService.instance.syncAfterSessionSave());
+  }
+
+  Future<void> replaceTrainingSession(
+    String oldSessionId,
+    TrainingSession session,
+  ) async {
+    await replaceTrainingSessionWithCoachSync(oldSessionId, session);
+  }
+
+  Future<void> replaceTrainingSessionWithCoachSync(
+    String oldSessionId,
+    TrainingSession session, {
+    bool refreshCoach = true,
+  }) async {
+    await _persistTrainingSession(
+      session,
+      replaceSessionId: oldSessionId,
+      awardXp: false,
+    );
+    final coachService = TrainingPlanService();
+    if (refreshCoach) {
+      await coachService.autoRefreshCurrentCoachWeek(
+        reason: 'Training session updated',
+      );
+    } else {
+      await coachService.markCoachDataChanged('Training session updated');
+    }
+  }
+
+  /// Get all training sessions
+  Future<List<TrainingSession>> getAllTrainingSessions() async {
+    if (_sessionsCache == null) {
+      _sessionsLoadFuture ??= _loadSessionsFromStorage();
+      final loadedSessions = await _sessionsLoadFuture!.whenComplete(() {
+        _sessionsLoadFuture = null;
+      });
+      _updateSessionsCache(loadedSessions, synced: false);
+    }
+
+    _scheduleEquipmentSyncIfNeeded();
+
+    return _copySessions(_sessionsCache!);
+  }
+
+  Future<List<TrainingSession>> _getSessionsInRange(
+    DateTime startInclusive,
+    DateTime endExclusive,
+  ) async {
+    final allSessions = await getAllTrainingSessions();
+    final result = <TrainingSession>[];
+    for (final session in allSessions) {
+      final date = session.dateTime;
+      if (!date.isBefore(endExclusive)) {
+        continue;
+      }
+      if (date.isBefore(startInclusive)) {
+        break;
+      }
+      result.add(session);
+    }
+    return result;
+  }
+
+  /// Get training sessions for a specific date
+  Future<List<TrainingSession>> getSessionsForDate(DateTime date) async {
+    final start = DateTime(date.year, date.month, date.day);
+    return _getSessionsInRange(start, start.add(const Duration(days: 1)));
+  }
+
+  /// Get training sessions for a specific week (starting Monday)
+  Future<List<TrainingSession>> getSessionsForWeek(DateTime startOfWeek) async {
+    final start = DateTime(
+      startOfWeek.year,
+      startOfWeek.month,
+      startOfWeek.day,
+    );
+    return _getSessionsInRange(start, start.add(const Duration(days: 7)));
+  }
+
+  /// Get training sessions for a specific month
+  Future<List<TrainingSession>> getSessionsForMonth(int year, int month) async {
+    final start = DateTime(year, month);
+    return _getSessionsInRange(start, DateTime(year, month + 1));
+  }
+
+  /// Get training sessions for a specific year
+  Future<List<TrainingSession>> getSessionsForYear(int year) async {
+    return _getSessionsInRange(DateTime(year), DateTime(year + 1));
+  }
+
+  /// Delete a training session
+  Future<void> deleteTrainingSession(String sessionId) async {
+    await deleteTrainingSessionWithCoachSync(sessionId);
+  }
+
+  Future<void> deleteTrainingSessionWithCoachSync(
+    String sessionId, {
+    bool refreshCoach = true,
+  }) async {
+    final sessions = _sessionsCache == null
+        ? await _loadSessionsFromStorage()
+        : _copySessions(_sessionsCache!);
+    final remainingSessions = sessions
+        .where((session) => session.id != sessionId)
+        .toList(growable: false);
+    final filteredSessions = remainingSessions
+        .map((session) => jsonEncode(session.toJson()))
+        .toList(growable: false);
+
+    await _saveRawSessionsJson(filteredSessions);
+    AwsBackupService.instance.scheduleSync();
+    _updateSessionsCache(remainingSessions, synced: false);
+    await _syncEquipmentState(remainingSessions);
+    final coachService = TrainingPlanService();
+    if (refreshCoach) {
+      await coachService.autoRefreshCurrentCoachWeek(
+        reason: 'Training session deleted',
+      );
+    } else {
+      await coachService.markCoachDataChanged('Training session deleted');
+    }
+
+    if (AwsBackupService.instance.isAvailable) {
+      unawaited(
+        AwsBackupService.instance.flushPendingSync(reason: 'session_deleted'),
+      );
+    }
+  }
+
+  /// Get a specific training session by ID
+  Future<TrainingSession?> getTrainingSession(String sessionId) async {
+    final allSessions = await getAllTrainingSessions();
+    try {
+      return allSessions.firstWhere((s) => s.id == sessionId);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /// Get training statistics for dashboard
+  Future<Map<String, dynamic>> getTrainingStats() async {
+    final sessions = await getAllTrainingSessions();
+
+    if (sessions.isEmpty) {
+      return {
+        'totalSessions': 0,
+        'totalDistance': 0.0,
+        'totalDuration': Duration.zero,
+        'avgDistance': 0.0,
+        'avgDuration': Duration.zero,
+        'favoriteHRZone': 1,
+        'favoritePaceZone': 1,
+      };
+    }
+
+    final totalDistance = sessions.fold(
+      0.0,
+      (sum, session) => sum + session.distance,
+    );
+    final totalDuration = sessions.fold(
+      Duration.zero,
+      (sum, session) => sum + session.duration,
+    );
+
+    // Find most frequent HR zone and pace zone
+    final hrZoneCounts = <int, int>{};
+    final paceZoneCounts = <int, int>{};
+
+    for (final session in sessions) {
+      hrZoneCounts[session.heartRateZone] =
+          (hrZoneCounts[session.heartRateZone] ?? 0) + 1;
+      paceZoneCounts[session.paceZone] =
+          (paceZoneCounts[session.paceZone] ?? 0) + 1;
+    }
+
+    final favoriteHRZone = hrZoneCounts.isNotEmpty
+        ? hrZoneCounts.entries.reduce((a, b) => a.value > b.value ? a : b).key
+        : 1;
+
+    final favoritePaceZone = paceZoneCounts.isNotEmpty
+        ? paceZoneCounts.entries.reduce((a, b) => a.value > b.value ? a : b).key
+        : 1;
+
+    return {
+      'totalSessions': sessions.length,
+      'totalDistance': totalDistance,
+      'totalDuration': totalDuration,
+      'avgDistance': totalDistance / sessions.length,
+      'avgDuration': sessions.isEmpty
+          ? Duration.zero
+          : Duration(
+              microseconds: totalDuration.inMicroseconds ~/ sessions.length,
+            ),
+      'favoriteHRZone': favoriteHRZone,
+      'favoritePaceZone': favoritePaceZone,
+    };
+  }
+
+  // User authentication placeholder
+  Future<String?> getUserId() async {
+    final prefs = await _prefs();
+    return prefs.getString(_userIdKey);
+  }
+
+  Future<void> setUserId(String userId) async {
+    final prefs = await _prefs();
+    await prefs.setString(_userIdKey, userId);
+    AwsBackupService.instance.scheduleSync();
+    if (AwsBackupService.instance.isAvailable) {
+      unawaited(
+        AwsBackupService.instance.flushPendingSync(reason: 'user_login_sync'),
+      );
+    }
+  }
+
+  /// Compute a complete sports intelligence report.
+  Future<SportsIntelligenceAnalysis> analyzeSportsIntelligence() async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final allSessions = await getAllTrainingSessions();
+
+    final profileService = UserProfileService();
+    final profile = await profileService.getProfile();
+    final zoneConfig = profile.zoneConfig;
+
+    // 1. Calculate acute and chronic training workloads.
+    //
+    // Shared with the Load Diagnostics and Chronic Load screens through
+    // TrainingLoadModel so the athlete sees one set of numbers, not one per
+    // surface.
+    final loadSnapshot = TrainingLoadModel.build(
+      sessions: allSessions,
+      referenceDate: now,
+      zoneConfig: zoneConfig,
+    );
+
+    // Reported as weekly totals, which is how the narrative reports read them.
+    final double acuteLoad = loadSnapshot.acuteDailyAverage * 7;
+    final double chronicLoad = loadSnapshot.chronicDailyAverage * 7;
+    final double acwr = double.parse(loadSnapshot.acwr.toStringAsFixed(2));
+
+    final bool isOverloaded = loadSnapshot.isAcwrReliable && acwr > 1.5;
+    String overloadStatusLabel;
+    if (!loadSnapshot.isAcwrReliable) {
+      overloadStatusLabel = 'Not enough data';
+    } else {
+      switch (TrainingLoadModel.statusForAcwr(acwr)) {
+        case TrainingLoadStatus.undertraining:
+          overloadStatusLabel = 'Undertraining';
+        case TrainingLoadStatus.optimal:
+          overloadStatusLabel = 'Sweet Spot';
+        case TrainingLoadStatus.overreaching:
+          overloadStatusLabel = 'Warning (Overreach)';
+        case TrainingLoadStatus.danger:
+          overloadStatusLabel = 'Overload (Danger)';
+        case TrainingLoadStatus.unknown:
+          overloadStatusLabel = 'Not enough data';
+      }
+    }
+
+    // 2. Evaluate Stagnation (21 days)
+    final days21Cutoff = today.subtract(const Duration(days: 21));
+
+    double load21Sum = 0.0;
+    for (final load in loadSnapshot.sessionLoads) {
+      if (load.date.isAfter(days21Cutoff)) {
+        load21Sum += load.tss;
+      }
+    }
+    final double avgWeeklyLoad21 = load21Sum / 3.0;
+    final bool isWorkloadHigh = avgWeeklyLoad21 >= 100.0;
+
+    bool isStagnating = false;
+    String stagnationReason = 'Adaptace probíhá optimálně.';
+
+    // Try VO2max trend first
+    final vo2Summary = Vo2MaxEstimationService().buildSummary(
+      activities: allSessions,
+      referenceDate: now,
+      range: Vo2TrendRange.month,
+      profile: profile,
+    );
+
+    if (vo2Summary.points.length >= 2 && isWorkloadHigh) {
+      final cutoff21Points = vo2Summary.points
+          .where((p) => p.date.isAfter(days21Cutoff))
+          .toList();
+      if (cutoff21Points.length >= 2) {
+        final firstPoint = cutoff21Points.first.vo2max;
+        final lastPoint = cutoff21Points.last.vo2max;
+        final deltaVo2 = lastPoint - firstPoint;
+        if (deltaVo2.abs() < 0.3) {
+          isStagnating = true;
+          stagnationReason =
+              'Indexy VO2max zůstávají ploché (${lastPoint.toStringAsFixed(1)} ml/kg/min) za posledních 21 dní navzdory vysokému tréninkovému objemu (${avgWeeklyLoad21.toStringAsFixed(0)} TSS/týden). Hrozí stagnace kondice z důvodu jednotvárnosti tréninku.';
+        }
+      }
+    }
+
+    // Fallback: Pace Efficiency
+    if (!isStagnating && isWorkloadHigh) {
+      final week3Cutoff = today.subtract(const Duration(days: 7));
+      final week1Start = today.subtract(const Duration(days: 21));
+      final week1End = today.subtract(const Duration(days: 14));
+
+      final week1Runs = allSessions
+          .where(
+            (s) =>
+                s.dateTime.isAfter(week1Start) &&
+                s.dateTime.isBefore(week1End) &&
+                s.activityType.isRunningLike &&
+                s.averageHeartRate != null &&
+                s.averageHeartRate! > 0 &&
+                s.averagePace != null &&
+                s.averagePace! > 0,
+          )
+          .toList();
+
+      final week3Runs = allSessions
+          .where(
+            (s) =>
+                s.dateTime.isAfter(week3Cutoff) &&
+                s.activityType.isRunningLike &&
+                s.averageHeartRate != null &&
+                s.averageHeartRate! > 0 &&
+                s.averagePace != null &&
+                s.averagePace! > 0,
+          )
+          .toList();
+
+      if (week1Runs.isNotEmpty && week3Runs.isNotEmpty) {
+        double calcAvgEfficiency(List<TrainingSession> runs) {
+          double sumEff = 0.0;
+          for (final run in runs) {
+            final double speedKmh = 60.0 / run.averagePace!;
+            sumEff += speedKmh / run.averageHeartRate!;
+          }
+          return sumEff / runs.length;
+        }
+
+        final double effWeek1 = calcAvgEfficiency(week1Runs);
+        final double effWeek3 = calcAvgEfficiency(week3Runs);
+        final double deltaPct = effWeek3 > 0
+            ? (effWeek3 - effWeek1) / effWeek1
+            : 0.0;
+
+        if (deltaPct <= 0.015) {
+          isStagnating = true;
+          stagnationReason =
+              'Poměr rychlosti a tepové frekvence (Pace Efficiency) vykazuje nulové zlepšení (${(deltaPct * 100).toStringAsFixed(1)}%) za 21 dní při průměrném zatížení ${avgWeeklyLoad21.toStringAsFixed(0)} TSS/týden. Doporučujeme zařadit polarizovanou intenzitu.';
+        }
+      }
+    }
+
+    if (!isWorkloadHigh) {
+      stagnationReason =
+          'Nízký tréninkový objem (${avgWeeklyLoad21.toStringAsFixed(0)} TSS/týden). Pro objektivní posouzení stagnace navište konzistentní týdenní zátěž.';
+    }
+
+    // 3. Predict Next-day Readiness
+    double readiness = 85.0;
+    final List<String> drivers = [];
+
+    // ACWR
+    //
+    // The chronic window is a fixed 28 days, so an athlete with a shorter
+    // history divides by zero-padded days and the ratio is mechanically
+    // inflated — one hard session in week one used to read as ACWR 4.0 and
+    // cost 25 readiness points under the heading "critical overload".
+    // Only let the ratio move the score once it is actually meaningful.
+    if (!loadSnapshot.isAcwrReliable) {
+      drivers.add(
+        '+0: Index zatížení (ACWR) potřebuje 4 týdny záznamu — zatím jich máš ${loadSnapshot.historyDays} a ${loadSnapshot.activeDaysLast28} aktivních dní za poslední 4 týdny',
+      );
+    } else if (acwr >= 0.8 && acwr <= 1.3) {
+      readiness += 5.0;
+      drivers.add(
+        '+5: Tréninková zátěž v ideální zóně stimulace (ACWR: $acwr)',
+      );
+    } else if (acwr > 1.3 && acwr <= 1.5) {
+      readiness -= 12.0;
+      drivers.add(
+        '-12: Rychlé navýšení tréninkového objemu v zóně varování (ACWR: $acwr)',
+      );
+    } else if (acwr > 1.5) {
+      readiness -= 25.0;
+      drivers.add('-25: Kritické přetížení organismu (ACWR: $acwr > 1.5)');
+    } else {
+      readiness -= 5.0;
+      drivers.add('-5: Nedostatečná zátěž / podtrénování (ACWR: $acwr < 0.8)');
+    }
+
+    double? lastSleepMinutes;
+    HrvStatus hrvStatus = HrvStatus.learning;
+    try {
+      final WellnessSnapshot wellness = await WellnessService.instance
+          .getSnapshot();
+      if (wellness.dailySummaries.isNotEmpty) {
+        final lastSummary = wellness.dailySummaries.last;
+        lastSleepMinutes = lastSummary.sleepMinutes;
+
+        final pastHrvs = wellness.dailySummaries
+            .map((s) => s.hrv)
+            .whereType<double>()
+            .toList();
+        final band = BiometricsAnalyzerService.instance
+            .calculateHrvBaselineBand(pastHrvs);
+        if (lastSummary.hrv != null) {
+          hrvStatus = BiometricsAnalyzerService.instance
+              .evaluateHrvStatus(lastSummary.hrv!, band)
+              .status;
+        }
+      }
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'training_service_error',
+        ),
+      );
+    }
+
+    // Sleep
+    if (lastSleepMinutes != null) {
+      final double hours = lastSleepMinutes / 60.0;
+      if (hours < 6.0) {
+        readiness -= 20.0;
+        drivers.add(
+          '-20: Extrémní spánková deprivace (${hours.toStringAsFixed(1)} hod)',
+        );
+      } else if (hours < 7.0) {
+        readiness -= 10.0;
+        drivers.add(
+          '-10: Podprůměrná délka spánku (${hours.toStringAsFixed(1)} hod)',
+        );
+      } else if (hours >= 8.0) {
+        readiness += 5.0;
+        drivers.add(
+          '+5: Vynikající regenerační spánek (${hours.toStringAsFixed(1)} hod)',
+        );
+      } else {
+        drivers.add(
+          '+0: Dostatečná délka spánku (${hours.toStringAsFixed(1)} hod)',
+        );
+      }
+    } else {
+      drivers.add('+0: Chybějící data o spánku');
+    }
+
+    // HRV
+    if (hrvStatus == HrvStatus.suppressed) {
+      readiness -= 15.0;
+      drivers.add('-15: Potlačená variabilita srdečního tepu (vysoký stres)');
+    } else if (hrvStatus == HrvStatus.saturated) {
+      readiness -= 8.0;
+      drivers.add('-8: Přesycení parasympatiku (nervový šok)');
+    } else if (hrvStatus == HrvStatus.optimal) {
+      readiness += 5.0;
+      drivers.add(
+        '+5: Optimální stav autonomního nervového systému (HRV v normě)',
+      );
+    } else {
+      drivers.add('+0: Kalibrace biometrické baseline (HRV)');
+    }
+
+    // Subjective fatigue
+    final days3Cutoff = today.subtract(const Duration(days: 3));
+    final recentSessions = allSessions
+        .where((s) => s.dateTime.isAfter(days3Cutoff))
+        .toList();
+    if (recentSessions.isNotEmpty) {
+      final double avgRpe =
+          recentSessions
+              .map((s) => s.perceivedExertion)
+              .reduce((a, b) => a + b) /
+          recentSessions.length;
+      if (avgRpe > 7.0) {
+        readiness -= 15.0;
+        drivers.add(
+          '-15: Vysoká subjektivní únava z posledních tréninků (RPE: ${avgRpe.toStringAsFixed(1)}/10)',
+        );
+      } else if (avgRpe > 5.0) {
+        readiness -= 5.0;
+        drivers.add(
+          '-5: Mírná svalová únava (RPE: ${avgRpe.toStringAsFixed(1)}/10)',
+        );
+      } else {
+        readiness += 3.0;
+        drivers.add('+3: Nízká subjektivní zátěž v posledních dnech');
+      }
+    }
+
+    final double finalReadiness = readiness.clamp(0.0, 100.0);
+
+    final weeklyReport = _generateWeeklyReportText(
+      acuteLoad: acuteLoad,
+      chronicLoad: chronicLoad,
+      acwr: acwr,
+      isAcwrReliable: loadSnapshot.isAcwrReliable,
+      historyDays: loadSnapshot.historyDays,
+      isOverloaded: isOverloaded,
+      isStagnating: isStagnating,
+      stagnationReason: stagnationReason,
+      readiness: finalReadiness,
+      avgWeeklyLoad21: avgWeeklyLoad21,
+    );
+
+    final monthlyReport = _generateMonthlyReportText(
+      allSessions: allSessions,
+      zoneConfig: zoneConfig,
+      vo2Summary: vo2Summary,
+      acwr: acwr,
+      isStagnating: isStagnating,
+      stagnationReason: stagnationReason,
+    );
+
+    return SportsIntelligenceAnalysis(
+      acuteLoad: double.parse(acuteLoad.toStringAsFixed(1)),
+      chronicLoad: double.parse(chronicLoad.toStringAsFixed(1)),
+      acwr: acwr,
+      isOverloaded: isOverloaded,
+      overloadStatusLabel: overloadStatusLabel,
+      isStagnating: isStagnating,
+      stagnationReason: stagnationReason,
+      nextDayReadiness: double.parse(finalReadiness.toStringAsFixed(1)),
+      readinessDrivers: drivers,
+      weeklySummaryReport: weeklyReport,
+      monthlySummaryReport: monthlyReport,
+    );
+  }
+
+  String _generateWeeklyReportText({
+    required double acuteLoad,
+    required double chronicLoad,
+    required double acwr,
+    required bool isAcwrReliable,
+    required int historyDays,
+    required bool isOverloaded,
+    required bool isStagnating,
+    required String stagnationReason,
+    required double readiness,
+    required double avgWeeklyLoad21,
+  }) {
+    final buffer = StringBuffer();
+    buffer.writeln('📊 TÝDENNÍ ATHLETIC INTELLIGENCE REPORT');
+    buffer.writeln('---------------------------------------');
+    // Never quote the ratio while the 28-day denominator is padded with days
+    // before the athlete started logging — it reads as a verdict, not a gap.
+    if (isAcwrReliable) {
+      buffer.writeln(
+        'Tento týden jste zaznamenali tréninkový objem ${acuteLoad.toStringAsFixed(1)} TSS (Acute Workload). Vzhledem k dlouhodobému průměru ${chronicLoad.toStringAsFixed(1)} TSS (Chronic Workload) je váš index zatížení ACWR roven $acwr.',
+      );
+    } else {
+      buffer.writeln(
+        'Tento týden jste zaznamenali tréninkový objem ${acuteLoad.toStringAsFixed(1)} TSS (Acute Workload). Index zatížení ACWR zatím nepočítáme — porovnává poslední týden se čtyřtýdenním základem a ten máte teprve $historyDays dní dlouhý.',
+      );
+    }
+    buffer.writeln();
+
+    if (!isAcwrReliable) {
+      buffer.writeln(
+        '📆 ZÁKLAD SE TEPRVE STAVÍ: Po čtyřech týdnech pravidelného záznamu začne index zatížení dávat smysl a report vám řekne, jestli rampa roste bezpečně.',
+      );
+    } else if (isOverloaded) {
+      buffer.writeln(
+        '⚠️ VAROVÁNÍ PŘETÍŽENÍ: Tvůj index zatížení ($acwr) je v červené zóně. Došlo k příliš rychlému nárůstu zátěže za posledních 7 dní. Výrazně doporučujeme snížit objem a intenzitu tréninků, jinak hrozí svalové zranění nebo vyhoření.',
+      );
+    } else if (acwr >= 0.8 && acwr <= 1.3) {
+      buffer.writeln(
+        '✅ SWEET SPOT: Trénujete v optimální zóně rozvoje (ACWR: $acwr). Dlouhodobá kondice roste bezpečně a tělo se stíhá adaptovat.',
+      );
+    } else if (acwr < 0.8) {
+      buffer.writeln(
+        '📉 PODTRÉNOVÁNÍ: Zátěž klesla pod optimální úroveň. Pokud plánujete běžecký posun, je potřeba tréninky zintenzivnit nebo zvýšit týdenní kilometráž, ale postupně.',
+      );
+    } else {
+      buffer.writeln(
+        '⚠️ ZVÝŠENÉ RIZIKO: Zatížení stoupá rychleji (ACWR: $acwr). Dbejte na regeneraci, strečink a dostatek proteinů.',
+      );
+    }
+    buffer.writeln();
+
+    buffer.writeln('🛡️ ADAPTACE A STAGNACE:');
+    buffer.writeln(stagnationReason);
+    buffer.writeln();
+
+    buffer.writeln('🔋 KONDICE K ZÍTŘKU:');
+    buffer.writeln(
+      'Tvoje predikovaná připravenost k zítřejšímu výkonu je ${readiness.toStringAsFixed(0)}/100. Tato hodnota zohledňuje tvůj zátěžový index, kvalitu spánku z minulé noci, ranní stav HRV a akumulovanou únavu z předešlých 3 dnů.',
+    );
+    return buffer.toString();
+  }
+
+  String _generateMonthlyReportText({
+    required List<TrainingSession> allSessions,
+    required UserZoneConfig zoneConfig,
+    required Vo2TrendSummary vo2Summary,
+    required double acwr,
+    required bool isStagnating,
+    required String stagnationReason,
+  }) {
+    final buffer = StringBuffer();
+    final now = DateTime.now();
+    final startOfMonth = DateTime(now.year, now.month, 1);
+    final monthSessions = allSessions
+        .where((s) => s.dateTime.isAfter(startOfMonth))
+        .toList();
+
+    final double totalDistance = monthSessions.fold(
+      0.0,
+      (sum, s) => sum + s.distance,
+    );
+    final int runCount = monthSessions
+        .where((s) => s.activityType.isRunningLike)
+        .length;
+
+    buffer.writeln('📅 MĚSÍČNÍ SUMÁŘ CYKLU');
+    buffer.writeln('--------------------');
+    buffer.writeln(
+      'Za aktuální měsíc jste odběhali $runCount tréninků o celkovém objemu ${totalDistance.toStringAsFixed(1)} km.',
+    );
+    buffer.writeln();
+
+    buffer.writeln('📈 ESTIMACE VO2MAX A VÝKONNOSTI:');
+    if (vo2Summary.currentVo2max != null) {
+      buffer.writeln(
+        'Aktuální VO2max se drží na hodnotě ${vo2Summary.currentVo2max!.toStringAsFixed(1)} ml/kg/min.',
+      );
+      if (vo2Summary.delta != null) {
+        final sign = vo2Summary.delta! >= 0 ? '+' : '';
+        buffer.writeln(
+          'Změna za sledované období: $sign${vo2Summary.delta!.toStringAsFixed(1)} ml/kg/min.',
+        );
+      }
+    } else {
+      buffer.writeln(
+        'Pro přesný výpočet VO2max křivky chybí běhy v zónách 3-5 s měřením srdečního tepu.',
+      );
+    }
+    buffer.writeln();
+
+    buffer.writeln('🚦 FYZIOLOGICKÁ DOPORUČENÍ:');
+    if (isStagnating) {
+      buffer.writeln(
+        'Tvůj pokrok se zastavil. Přidej polarizovanou intenzitu: 80% tréninků velmi lehkých (Aerobní zóna 1-2) a 20% vysoce intenzivních (Threshold/Intervaly). Monotónní tréninky ve středním pásmu (Tempo) vedou k únavě bez rozvoje.',
+      );
+    } else if (acwr > 1.5) {
+      buffer.writeln(
+        'Tělo vyžaduje deload týden. Sniž týdenní kilometráž o 40% a vyřaď veškeré rychlostní tréninky. Zaměř se na kvalitu spánku a mobilitu.',
+      );
+    } else {
+      buffer.writeln(
+        'Pokračuj v nastaveném tréninkovém schématu. Zátěž roste optimálně, tvůj aerodynamický motor (VO2max) se adaptuje správně.',
+      );
+    }
+    return buffer.toString();
+  }
+}

@@ -1,0 +1,1586 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../../models/training/structured_interval_models.dart';
+import '../../models/training/training_plan_scan_models.dart';
+import '../../models/training_plan.dart';
+import '../../services/haptic_service.dart';
+import '../../services/training/export/watch_export_bridge.dart';
+import '../../services/training/parsers/training_plan_parser.dart';
+import '../../services/training/training_plan_service.dart';
+import '../../theme/app_theme.dart';
+
+/// Review, edit, and confirmation screen for scanned coach plans.
+/// Allows full inline modification of days, training types, distances, durations,
+/// inspecting/editing raw OCR text with live re-parsing, and direct watch sync export.
+class TrainingPlanReviewScreen extends StatefulWidget {
+  final ScannedTrainingPlan initialPlan;
+  final Function(ScannedTrainingPlan)? onPlanSaved;
+
+  const TrainingPlanReviewScreen({
+    super.key,
+    required this.initialPlan,
+    this.onPlanSaved,
+  });
+
+  @override
+  State<TrainingPlanReviewScreen> createState() =>
+      _TrainingPlanReviewScreenState();
+}
+
+class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
+  late ScannedTrainingPlan _plan;
+  final WatchExportBridge _watchBridge = const WatchExportBridge();
+  final TrainingPlanService _planService = TrainingPlanService();
+  final TrainingPlanParser _parser = TrainingPlanParser();
+
+  bool _isSaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _plan = widget.initialPlan;
+  }
+
+  void _exportWorkoutToWatch(StructuredIntervalWorkout workout) {
+    HapticService.selection();
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) =>
+          _WatchExportModal(workout: workout, watchBridge: _watchBridge),
+    );
+  }
+
+  Future<void> _savePlanToCalendar() async {
+    HapticService.success();
+    setState(() => _isSaving = true);
+
+    try {
+      // 1. Direct persistence to TrainingPlanService
+      await _planService.saveScannedPlan(_plan);
+
+      // 2. Notify parent callback
+      widget.onPlanSaved?.call(_plan);
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              const Icon(
+                Icons.check_circle_rounded,
+                color: AppTheme.cyanAccent,
+                size: 22,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Plán "${_plan.title}" byl úspěšně zařazen do kalendáře (${_plan.days.length} naplánovaných tréninků)',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          backgroundColor: AppTheme.shellSurfaceAlt,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+
+      Navigator.of(context).pop(_plan);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Chyba při ukládání plánu: $e'),
+          backgroundColor: AppTheme.danger,
+        ),
+      );
+    }
+  }
+
+  void _showEditDayModal(int dayIndex) {
+    HapticService.medium();
+    final day = _plan.days[dayIndex];
+
+    final titleController = TextEditingController(text: day.title);
+    final descController = TextEditingController(text: day.description);
+    double distanceKm = day.targetDistanceKm ?? 0.0;
+    int durationMinutes = day.targetDurationMinutes ?? 0;
+    TrainingType selectedType = day.trainingType;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setModalState) {
+          return Container(
+            padding: EdgeInsets.only(
+              top: 16,
+              left: 20,
+              right: 20,
+              bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+            ),
+            decoration: const BoxDecoration(
+              color: AppTheme.shellSurface,
+              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              border: Border(top: BorderSide(color: AppTheme.shellBorder)),
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: AppTheme.shellMuted.withValues(alpha: 0.4),
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Text(
+                        'Upravit ${day.dayName} (${DateFormat('d. M.').format(day.date)})',
+                        style: const TextStyle(
+                          color: AppTheme.shellText,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const Spacer(),
+                      IconButton(
+                        icon: const Icon(
+                          Icons.delete_outline_rounded,
+                          color: AppTheme.danger,
+                          size: 22,
+                        ),
+                        tooltip: 'Smazat tento den',
+                        onPressed: () {
+                          HapticService.light();
+                          Navigator.of(ctx).pop();
+                          _removeDay(dayIndex);
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+
+                  // Training Type selector chips
+                  const Text(
+                    'TYP TRÉNINKU:',
+                    style: TextStyle(
+                      color: AppTheme.shellMuted,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _buildTypeChip(
+                        type: TrainingType.easyRun,
+                        label: 'Volný běh',
+                        isSelected: selectedType == TrainingType.easyRun,
+                        onTap: () => setModalState(
+                          () => selectedType = TrainingType.easyRun,
+                        ),
+                      ),
+                      _buildTypeChip(
+                        type: TrainingType.intervals,
+                        label: 'Intervaly',
+                        isSelected: selectedType == TrainingType.intervals,
+                        onTap: () => setModalState(
+                          () => selectedType = TrainingType.intervals,
+                        ),
+                      ),
+                      _buildTypeChip(
+                        type: TrainingType.tempoRun,
+                        label: 'Tempo',
+                        isSelected: selectedType == TrainingType.tempoRun,
+                        onTap: () => setModalState(
+                          () => selectedType = TrainingType.tempoRun,
+                        ),
+                      ),
+                      _buildTypeChip(
+                        type: TrainingType.longRun,
+                        label: 'Dlouhý běh',
+                        isSelected: selectedType == TrainingType.longRun,
+                        onTap: () => setModalState(
+                          () => selectedType = TrainingType.longRun,
+                        ),
+                      ),
+                      _buildTypeChip(
+                        type: TrainingType.strength,
+                        label: 'Posilovna',
+                        isSelected: selectedType == TrainingType.strength,
+                        onTap: () => setModalState(
+                          () => selectedType = TrainingType.strength,
+                        ),
+                      ),
+                      _buildTypeChip(
+                        type: TrainingType.rest,
+                        label: 'Volno',
+                        isSelected: selectedType == TrainingType.rest,
+                        onTap: () => setModalState(
+                          () => selectedType = TrainingType.rest,
+                        ),
+                      ),
+                      _buildTypeChip(
+                        type: TrainingType.race,
+                        label: 'Závod',
+                        isSelected: selectedType == TrainingType.race,
+                        onTap: () => setModalState(
+                          () => selectedType = TrainingType.race,
+                        ),
+                      ),
+                      _buildTypeChip(
+                        type: TrainingType.recovery,
+                        label: 'Regenerace',
+                        isSelected: selectedType == TrainingType.recovery,
+                        onTap: () => setModalState(
+                          () => selectedType = TrainingType.recovery,
+                        ),
+                      ),
+                      _buildTypeChip(
+                        type: TrainingType.crossTraining,
+                        label: 'Cross-training',
+                        isSelected: selectedType == TrainingType.crossTraining,
+                        onTap: () => setModalState(
+                          () => selectedType = TrainingType.crossTraining,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Title field
+                  TextField(
+                    controller: titleController,
+                    style: const TextStyle(
+                      color: AppTheme.shellText,
+                      fontSize: 14,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: 'Název tréninku',
+                      labelStyle: const TextStyle(color: AppTheme.shellMuted),
+                      filled: true,
+                      fillColor: AppTheme.shellBackground,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Distance and Duration steppers (if not rest day)
+                  if (selectedType != TrainingType.rest) ...[
+                    Row(
+                      children: [
+                        // Distance (km)
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Vzdálenost (km)',
+                                style: TextStyle(
+                                  color: AppTheme.shellMuted,
+                                  fontSize: 11,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.shellBackground,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: AppTheme.shellBorder,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    IconButton(
+                                      tooltip: 'Snížit vzdálenost',
+                                      icon: const Icon(
+                                        Icons.remove,
+                                        size: 18,
+                                        color: AppTheme.shellMuted,
+                                      ),
+                                      onPressed: () {
+                                        setModalState(() {
+                                          distanceKm = (distanceKm - 1.0).clamp(
+                                            0.0,
+                                            100.0,
+                                          );
+                                        });
+                                      },
+                                    ),
+                                    Text(
+                                      '${distanceKm.toStringAsFixed(1)} km',
+                                      style: const TextStyle(
+                                        color: AppTheme.cyanAccent,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: 'Zvýšit vzdálenost',
+                                      icon: const Icon(
+                                        Icons.add,
+                                        size: 18,
+                                        color: AppTheme.shellMuted,
+                                      ),
+                                      onPressed: () {
+                                        setModalState(() {
+                                          distanceKm = (distanceKm + 1.0).clamp(
+                                            0.0,
+                                            100.0,
+                                          );
+                                        });
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        // Duration (min)
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Čas (minut)',
+                                style: TextStyle(
+                                  color: AppTheme.shellMuted,
+                                  fontSize: 11,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.shellBackground,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: AppTheme.shellBorder,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    IconButton(
+                                      tooltip: 'Snížit délku',
+                                      icon: const Icon(
+                                        Icons.remove,
+                                        size: 18,
+                                        color: AppTheme.shellMuted,
+                                      ),
+                                      onPressed: () {
+                                        setModalState(() {
+                                          durationMinutes =
+                                              (durationMinutes - 5).clamp(
+                                                0,
+                                                360,
+                                              );
+                                        });
+                                      },
+                                    ),
+                                    Text(
+                                      '$durationMinutes min',
+                                      style: const TextStyle(
+                                        color: AppTheme.blueAccent,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: 'Zvýšit délku',
+                                      icon: const Icon(
+                                        Icons.add,
+                                        size: 18,
+                                        color: AppTheme.shellMuted,
+                                      ),
+                                      onPressed: () {
+                                        setModalState(() {
+                                          durationMinutes =
+                                              (durationMinutes + 5).clamp(
+                                                0,
+                                                360,
+                                              );
+                                        });
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+
+                  // Description
+                  TextField(
+                    controller: descController,
+                    maxLines: 3,
+                    style: const TextStyle(
+                      color: AppTheme.shellText,
+                      fontSize: 13,
+                    ),
+                    decoration: InputDecoration(
+                      labelText: 'Poznámka / Popis tréninku',
+                      labelStyle: const TextStyle(color: AppTheme.shellMuted),
+                      filled: true,
+                      fillColor: AppTheme.shellBackground,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+
+                  // Confirm button
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.cyanAccent,
+                      foregroundColor: Colors.black,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: () {
+                      HapticService.selection();
+                      final updatedDay = day.copyWith(
+                        title: titleController.text.trim().isNotEmpty
+                            ? titleController.text.trim()
+                            : day.title,
+                        description: descController.text.trim(),
+                        trainingType: selectedType,
+                        targetDistanceKm: selectedType == TrainingType.rest
+                            ? 0.0
+                            : distanceKm,
+                        targetDurationMinutes: selectedType == TrainingType.rest
+                            ? 0
+                            : durationMinutes,
+                      );
+
+                      final newDays = List<PlannedTrainingDay>.from(_plan.days);
+                      newDays[dayIndex] = updatedDay;
+
+                      setState(() {
+                        _plan = _plan.copyWith(days: newDays);
+                      });
+
+                      Navigator.of(ctx).pop();
+                    },
+                    child: const Text(
+                      'Uložit úpravy dne',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildTypeChip({
+    required TrainingType type,
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: isSelected ? AppTheme.cyanAccent : AppTheme.shellBackground,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isSelected ? AppTheme.cyanAccent : AppTheme.shellBorder,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: isSelected ? Colors.black : AppTheme.shellText,
+            fontSize: 11,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _removeDay(int index) {
+    HapticService.light();
+    final newDays = List<PlannedTrainingDay>.from(_plan.days)..removeAt(index);
+    setState(() {
+      _plan = _plan.copyWith(days: newDays);
+    });
+  }
+
+  void _addNewDay() {
+    HapticService.selection();
+    final nextDate = _plan.days.isNotEmpty
+        ? _plan.days.last.date.add(const Duration(days: 1))
+        : DateTime.now();
+
+    final newDay = PlannedTrainingDay(
+      id: 'day_${DateTime.now().microsecondsSinceEpoch}',
+      date: nextDate,
+      dayName: _getCzechDayName(nextDate.weekday),
+      trainingType: TrainingType.easyRun,
+      title: 'Nový běžecký trénink',
+      description: '8 km volný běh',
+      targetDistanceKm: 8.0,
+      targetDurationMinutes: 45,
+    );
+
+    final newDays = List<PlannedTrainingDay>.from(_plan.days)..add(newDay);
+    setState(() {
+      _plan = _plan.copyWith(days: newDays);
+    });
+
+    _showEditDayModal(newDays.length - 1);
+  }
+
+  String _getCzechDayName(int weekday) {
+    switch (weekday) {
+      case DateTime.monday:
+        return 'Pondělí';
+      case DateTime.tuesday:
+        return 'Úterý';
+      case DateTime.wednesday:
+        return 'Středa';
+      case DateTime.thursday:
+        return 'Čtvrtek';
+      case DateTime.friday:
+        return 'Pátek';
+      case DateTime.saturday:
+        return 'Sobota';
+      case DateTime.sunday:
+      default:
+        return 'Neděle';
+    }
+  }
+
+  void _showRawOcrEditModal() {
+    HapticService.medium();
+    final textController = TextEditingController(text: _plan.rawOcrText);
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        padding: EdgeInsets.only(
+          top: 16,
+          left: 20,
+          right: 20,
+          bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+        ),
+        decoration: const BoxDecoration(
+          color: AppTheme.shellSurface,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          border: Border(top: BorderSide(color: AppTheme.shellBorder)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppTheme.shellMuted.withValues(alpha: 0.4),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Původní rozpoznaný text plánu',
+              style: TextStyle(
+                color: AppTheme.shellText,
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Můžete opravit chyby v textu z fotky a nechat plán znovu přepočítat.',
+              style: TextStyle(color: AppTheme.shellMuted, fontSize: 12),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: textController,
+              maxLines: 9,
+              style: const TextStyle(
+                color: AppTheme.shellText,
+                fontSize: 13,
+                fontFamily: 'monospace',
+              ),
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: AppTheme.shellBackground,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.cyanAccent,
+                foregroundColor: Colors.black,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: const Text(
+                'Znovu analyzovat a přepočítat',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              onPressed: () {
+                final updatedRaw = textController.text.trim();
+                if (updatedRaw.isEmpty) return;
+
+                final reParsed = _parser.parse(
+                  updatedRaw,
+                  specialization: _plan.specialization,
+                  startDate: _plan.startDate,
+                  planTitle: _plan.title,
+                );
+
+                setState(() {
+                  _plan = reParsed;
+                });
+
+                Navigator.of(ctx).pop();
+                HapticService.success();
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showEditPlanTitleDialog() {
+    final titleController = TextEditingController(text: _plan.title);
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.shellSurface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        title: const Text(
+          'Přejmenovat plán',
+          style: TextStyle(
+            color: AppTheme.shellText,
+            fontSize: 17,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        content: TextField(
+          controller: titleController,
+          autofocus: true,
+          style: const TextStyle(color: AppTheme.shellText),
+          decoration: InputDecoration(
+            filled: true,
+            fillColor: AppTheme.shellBackground,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text(
+              'Zrušit',
+              style: TextStyle(color: AppTheme.shellMuted),
+            ),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.cyanAccent,
+              foregroundColor: Colors.black,
+            ),
+            onPressed: () {
+              final newTitle = titleController.text.trim();
+              if (newTitle.isNotEmpty) {
+                setState(() {
+                  _plan = _plan.copyWith(title: newTitle);
+                });
+              }
+              Navigator.of(ctx).pop();
+            },
+            child: const Text('Uložit'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppTheme.shellBackground,
+      appBar: AppBar(
+        backgroundColor: AppTheme.shellSurface,
+        elevation: 0,
+        leading: IconButton(
+          tooltip: 'Zpět',
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            color: AppTheme.shellText,
+            size: 20,
+          ),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        title: GestureDetector(
+          onTap: _showEditPlanTitleDialog,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      _plan.title,
+                      style: const TextStyle(
+                        color: AppTheme.shellText,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  const Icon(
+                    Icons.edit_outlined,
+                    size: 14,
+                    color: AppTheme.shellMuted,
+                  ),
+                ],
+              ),
+              Text(
+                'Zaměření: ${_plan.specialization.displayName}',
+                style: const TextStyle(
+                  color: AppTheme.cyanAccent,
+                  fontSize: 11,
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(
+              Icons.text_snippet_outlined,
+              color: AppTheme.cyanAccent,
+              size: 22,
+            ),
+            tooltip: 'Zobrazit původní text',
+            onPressed: _showRawOcrEditModal,
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 16,
+                ),
+                children: [
+                  // Plan Overview KPI Cards
+                  _buildSummaryCards(),
+                  const SizedBox(height: 20),
+
+                  // Calendar Timeline Header
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'HARMONOGRAM TÝDNE (KLEPNUTÍM UPRAVTE)',
+                        style: TextStyle(
+                          color: AppTheme.shellMuted,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.6,
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppTheme.cyanAccent.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          _plan.specialization.shortTag,
+                          style: const TextStyle(
+                            color: AppTheme.cyanAccent,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Days List
+                  ...List.generate(_plan.days.length, (idx) {
+                    final day = _plan.days[idx];
+                    return _buildDayCard(day, idx);
+                  }),
+
+                  const SizedBox(height: 8),
+
+                  // Add Day Button
+                  OutlinedButton.icon(
+                    onPressed: _addNewDay,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppTheme.cyanAccent,
+                      side: BorderSide(
+                        color: AppTheme.cyanAccent.withValues(alpha: 0.4),
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    icon: const Icon(
+                      Icons.add_circle_outline_rounded,
+                      size: 18,
+                    ),
+                    label: const Text(
+                      '+ Přidat další den do plánu',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+
+                  const SizedBox(height: 20),
+                ],
+              ),
+            ),
+
+            // Bottom Save Action Bar
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: const BoxDecoration(
+                color: AppTheme.shellSurface,
+                border: Border(top: BorderSide(color: AppTheme.shellBorder)),
+              ),
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.cyanAccent,
+                  foregroundColor: Colors.black,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                onPressed: _isSaving ? null : _savePlanToCalendar,
+                child: _isSaving
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.black,
+                        ),
+                      )
+                    : const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.event_available_rounded, size: 20),
+                          SizedBox(width: 8),
+                          Text(
+                            'Uložit do tréninkového kalendáře',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSummaryCards() {
+    return Row(
+      children: [
+        Expanded(
+          child: _buildMetricTile(
+            label: 'BĚH CELKEM',
+            value: '${_plan.totalRunningKm.toStringAsFixed(1)} km',
+            color: AppTheme.cyanAccent,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _buildMetricTile(
+            label: 'BĚŽECKÉ DNY',
+            value: '${_plan.runningSessionsCount}x',
+            color: AppTheme.blueAccent,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _buildMetricTile(
+            label: 'POSILOVNA',
+            value: '${_plan.strengthSessionsCount}x',
+            color: AppTheme.orangeAccent,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: _buildMetricTile(
+            label: 'VOLNO',
+            value: '${_plan.restDaysCount}x',
+            color: AppTheme.greenAccent,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMetricTile({
+    required String label,
+    required String value,
+    required Color color,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppTheme.shellSurface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppTheme.shellBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              color: AppTheme.shellMuted,
+              fontSize: 8.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.3,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: TextStyle(
+              color: color,
+              fontSize: 15,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDayCard(PlannedTrainingDay day, int index) {
+    final dateFormat = DateFormat('d. M.');
+    final isRest = day.isRestDay;
+    final isInterval = day.isIntervalDay;
+    final isStrength = day.isStrengthDay;
+    final isRace = day.trainingType == TrainingType.race;
+    final isCross = day.trainingType == TrainingType.crossTraining;
+
+    Color badgeColor = AppTheme.cyanAccent;
+    IconData typeIcon = Icons.directions_run_rounded;
+    String typeLabel = 'Běh';
+
+    if (isRest) {
+      badgeColor = AppTheme.greenAccent;
+      typeIcon = Icons.nightlight_round;
+      typeLabel = 'Volno';
+    } else if (isStrength) {
+      badgeColor = AppTheme.orangeAccent;
+      typeIcon = Icons.fitness_center_rounded;
+      typeLabel = 'Posilovna';
+    } else if (isRace) {
+      badgeColor = Colors.amber;
+      typeIcon = Icons.emoji_events_rounded;
+      typeLabel = 'Závod';
+    } else if (isCross) {
+      badgeColor = Colors.purpleAccent;
+      typeIcon = Icons.pedal_bike_rounded;
+      typeLabel = 'Cross';
+    } else if (isInterval) {
+      badgeColor = AppTheme.magentaAccent;
+      typeIcon = Icons.bolt_rounded;
+      typeLabel = 'Intervaly';
+    }
+
+    return InkWell(
+      onTap: () => _showEditDayModal(index),
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppTheme.shellSurface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: isInterval
+                ? AppTheme.magentaAccent.withValues(alpha: 0.35)
+                : AppTheme.shellBorder,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Day Header
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTheme.shellSurfaceAlt,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    '${day.dayName} ${dateFormat.format(day.date)}',
+                    style: const TextStyle(
+                      color: AppTheme.shellText,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: badgeColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(typeIcon, size: 14, color: badgeColor),
+                      const SizedBox(width: 4),
+                      Text(
+                        typeLabel,
+                        style: TextStyle(
+                          color: badgeColor,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                const Icon(
+                  Icons.edit_outlined,
+                  size: 16,
+                  color: AppTheme.shellMuted,
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+
+            // Title & Description
+            Text(
+              day.title,
+              style: const TextStyle(
+                color: AppTheme.shellText,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            if (day.description.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                day.description,
+                style: const TextStyle(
+                  color: AppTheme.shellMuted,
+                  fontSize: 12,
+                  height: 1.3,
+                ),
+              ),
+            ],
+
+            if (day.targetDistanceKm != null && day.targetDistanceKm! > 0) ...[
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  const Icon(
+                    Icons.straighten_rounded,
+                    size: 14,
+                    color: AppTheme.cyanAccent,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    'Cíl: ${day.targetDistanceKm!.toStringAsFixed(1)} km',
+                    style: const TextStyle(
+                      color: AppTheme.cyanAccent,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  if (day.targetDurationMinutes != null &&
+                      day.targetDurationMinutes! > 0) ...[
+                    const SizedBox(width: 12),
+                    const Icon(
+                      Icons.schedule_rounded,
+                      size: 14,
+                      color: AppTheme.blueAccent,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '~${day.targetDurationMinutes} min',
+                      style: const TextStyle(
+                        color: AppTheme.blueAccent,
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+
+            // Structured Interval Details if present
+            if (day.structuredWorkout != null) ...[
+              const SizedBox(height: 12),
+              _buildIntervalDetailCard(day.structuredWorkout!),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildIntervalDetailCard(StructuredIntervalWorkout workout) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppTheme.shellBackground,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: AppTheme.magentaAccent.withValues(alpha: 0.25),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.timer_outlined,
+                size: 16,
+                color: AppTheme.magentaAccent,
+              ),
+              const SizedBox(width: 6),
+              const Text(
+                'Strukturované fáze intervalu:',
+                style: TextStyle(
+                  color: AppTheme.magentaAccent,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const Spacer(),
+              // One-tap Watch Sync Pill Button
+              GestureDetector(
+                onTap: () => _exportWorkoutToWatch(workout),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTheme.cyanAccent.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: AppTheme.cyanAccent.withValues(alpha: 0.4),
+                    ),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.watch_rounded,
+                        size: 14,
+                        color: AppTheme.cyanAccent,
+                      ),
+                      SizedBox(width: 4),
+                      Text(
+                        'Do hodinek',
+                        style: TextStyle(
+                          color: AppTheme.cyanAccent,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+
+          // Steps list (Warmup, Repeat, Cooldown)
+          if (workout.warmup != null)
+            _buildStepRow(
+              icon: Icons.flag_outlined,
+              label: 'Rozklus',
+              value: workout.warmup!.displayGoal,
+              target: workout.warmup!.target.formattedDescription,
+              color: AppTheme.cyanAccent,
+            ),
+
+          for (final block in workout.repeatBlocks) _buildRepeatRow(block),
+
+          if (workout.cooldown != null)
+            _buildStepRow(
+              icon: Icons.sports_score_rounded,
+              label: 'Výklus',
+              value: workout.cooldown!.displayGoal,
+              target: workout.cooldown!.target.formattedDescription,
+              color: AppTheme.blueAccent,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStepRow({
+    required IconData icon,
+    required String label,
+    required String value,
+    required String target,
+    required Color color,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: 8),
+          Text(
+            label,
+            style: const TextStyle(color: AppTheme.shellMuted, fontSize: 12),
+          ),
+          const Spacer(),
+          Text(
+            value,
+            style: const TextStyle(
+              color: AppTheme.shellText,
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            '($target)',
+            style: TextStyle(
+              color: color,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRepeatRow(RepeatBlock block) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: AppTheme.magentaAccent.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.repeat_rounded,
+              size: 16,
+              color: AppTheme.magentaAccent,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              '${block.repeatCount}x',
+              style: const TextStyle(
+                color: AppTheme.magentaAccent,
+                fontSize: 13,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                block.summary,
+                style: const TextStyle(
+                  color: AppTheme.shellText,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Modal for exporting a structured interval workout to sports watches (Garmin/Coros FIT or Apple Watch).
+class _WatchExportModal extends StatefulWidget {
+  final StructuredIntervalWorkout workout;
+  final WatchExportBridge watchBridge;
+
+  const _WatchExportModal({required this.workout, required this.watchBridge});
+
+  @override
+  State<_WatchExportModal> createState() => _WatchExportModalState();
+}
+
+class _WatchExportModalState extends State<_WatchExportModal> {
+  bool _isExporting = false;
+
+  Future<void> _export(WatchEcosystem ecosystem) async {
+    HapticService.medium();
+    setState(() {
+      _isExporting = true;
+    });
+
+    try {
+      await widget.watchBridge.exportAndShareWorkout(
+        widget.workout,
+        ecosystem: ecosystem,
+      );
+      if (!mounted) return;
+      Navigator.of(context).pop();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isExporting = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Chyba při exportu: $e'),
+          backgroundColor: AppTheme.danger,
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+      decoration: const BoxDecoration(
+        color: AppTheme.shellSurface,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      child: SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppTheme.shellMuted.withValues(alpha: 0.4),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Row(
+              children: [
+                Icon(Icons.watch_rounded, color: AppTheme.cyanAccent, size: 22),
+                SizedBox(width: 10),
+                Text(
+                  'Export intervalů do hodinek',
+                  style: TextStyle(
+                    color: AppTheme.shellText,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Odešli ${widget.workout.name} přímo do Garmin Connect, COROS nebo Apple Watch.',
+              style: const TextStyle(color: AppTheme.shellMuted, fontSize: 12),
+            ),
+            const SizedBox(height: 20),
+
+            if (_isExporting)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: 24),
+                  child: CircularProgressIndicator(color: AppTheme.cyanAccent),
+                ),
+              )
+            else ...[
+              _buildEcosystemTile(
+                ecosystem: WatchEcosystem.garmin,
+                title: 'Garmin (.FIT Workout)',
+                description:
+                    'Pro Forerunner, Fénix, Epix. Otevře se v Garmin Connect.',
+                icon: Icons.speed_rounded,
+                color: AppTheme.cyanAccent,
+              ),
+              const SizedBox(height: 10),
+              _buildEcosystemTile(
+                ecosystem: WatchEcosystem.appleWatch,
+                title: 'Apple Watch (WorkoutKit)',
+                description: 'watchOS 10+ strukturovaný tréninkový soubor.',
+                icon: Icons.apple_rounded,
+                color: Colors.white,
+              ),
+              const SizedBox(height: 10),
+              _buildEcosystemTile(
+                ecosystem: WatchEcosystem.coros,
+                title: 'COROS (.FIT Workout)',
+                description:
+                    'Pro Pace, Apex, Vertix. Synchronizace přes COROS aplikaci.',
+                icon: Icons.navigation_rounded,
+                color: AppTheme.orangeAccent,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEcosystemTile({
+    required WatchEcosystem ecosystem,
+    required String title,
+    required String description,
+    required IconData icon,
+    required Color color,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => _export(ecosystem),
+        borderRadius: BorderRadius.circular(16),
+        child: Ink(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppTheme.shellSurfaceAlt,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppTheme.shellBorder),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, color: color, size: 22),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        color: AppTheme.shellText,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      description,
+                      style: const TextStyle(
+                        color: AppTheme.shellMuted,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.arrow_forward_ios_rounded,
+                size: 14,
+                color: AppTheme.shellMuted,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,1456 @@
+import 'package:flutter/material.dart';
+
+import '../../../models/map/route_planning_models.dart';
+import '../../../services/haptic_service.dart';
+
+/// Sheet displaying Mapy.cz / Mapy.com Itinerary, Stops, Intermediate Legs, and Athletic Tools.
+/// Exactly replicated from authentic screenshots IMG_8081.PNG, IMG_8082.PNG, IMG_8084.PNG.
+class RouteItinerarySheet extends StatelessWidget {
+  final PlannedRoute route;
+  final bool isWeatherEnabled;
+  final ValueChanged<bool> onWeatherToggle;
+  final String weatherViewType; // 'temperature', 'precipitation', 'wind'
+  final ValueChanged<String>? onWeatherViewTypeChanged;
+  final bool isAthletePacingEnabled;
+  final ValueChanged<bool> onAthletePacingToggle;
+  final ValueChanged<List<PlannerStop>> onStopsChanged;
+  final ValueChanged<RouteTransportMode> onTransportModeChanged;
+  final ValueChanged<BikeSubtype> onBikeSubtypeChanged;
+  final ValueChanged<String> onDepartureTimeChanged;
+  final VoidCallback onReverseRoute;
+  final VoidCallback onAddStop;
+  final Function(int index) onInsertStopBetween;
+  final VoidCallback onOpenElevationProfile;
+  final VoidCallback onExportGpx;
+  final VoidCallback onExportFitCourse;
+  final VoidCallback onShoeAdvisor;
+  final VoidCallback onOfflineDownload;
+  final VoidCallback onGenerateLoop;
+  final VoidCallback onLiveTracking;
+  final VoidCallback onNavigate;
+  final VoidCallback onSaveRoute;
+  final VoidCallback onShareRoute;
+  final VoidCallback onCollapse;
+  final int selectedVariantIndex;
+  final ValueChanged<int>? onVariantSelected;
+
+  const RouteItinerarySheet({
+    super.key,
+    required this.route,
+    required this.isWeatherEnabled,
+    required this.onWeatherToggle,
+    this.weatherViewType = 'temperature',
+    this.onWeatherViewTypeChanged,
+    required this.isAthletePacingEnabled,
+    required this.onAthletePacingToggle,
+    required this.onStopsChanged,
+    required this.onTransportModeChanged,
+    required this.onBikeSubtypeChanged,
+    required this.onDepartureTimeChanged,
+    required this.onReverseRoute,
+    required this.onAddStop,
+    required this.onInsertStopBetween,
+    required this.onOpenElevationProfile,
+    required this.onExportGpx,
+    required this.onExportFitCourse,
+    required this.onShoeAdvisor,
+    required this.onOfflineDownload,
+    required this.onGenerateLoop,
+    required this.onLiveTracking,
+    required this.onNavigate,
+    required this.onSaveRoute,
+    required this.onShareRoute,
+    required this.onCollapse,
+    this.selectedVariantIndex = 0,
+    this.onVariantSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x33000000),
+            blurRadius: 20,
+            offset: Offset(0, -4),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Drag handle & Circular Close Button ✕ (IMG_8081.PNG)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 2),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Center(
+                  child: Container(
+                    width: 38,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Tooltip(
+                    message: 'Sbalit itinerář',
+                    child: InkWell(
+                      onTap: () {
+                        HapticService.selection();
+                        onCollapse();
+                      },
+                      borderRadius: BorderRadius.circular(16),
+                      child: Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade100,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.black.withValues(alpha: 0.08),
+                          ),
+                        ),
+                        child: const Center(
+                          child: Icon(
+                            Icons.close_rounded,
+                            size: 18,
+                            color: Colors.black87,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Scrollable Itinerary Body
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
+              physics: const BouncingScrollPhysics(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // 1. Unified Stops Card with Reordering, Intermediate Legs & Leg Insertions (IMG_8081.PNG)
+                  _buildUnifiedStopsCard(context),
+                  const SizedBox(height: 14),
+
+                  // 2. Transport Modes Selector Bar (IMG_8081.PNG)
+                  _buildTransportModesSelector(),
+                  const SizedBox(height: 12),
+
+                  // 3. Dropdowns Row: Subtype & Departure Time
+                  _buildDropdownRow(context),
+                  const SizedBox(height: 14),
+
+                  // 4. Route Variants Row (IMG_8081.PNG)
+                  _buildRouteVariantsRow(),
+                  const SizedBox(height: 14),
+
+                  // 5. Booking Lodging Banner (IMG_8082.PNG)
+                  _buildLodgingBanner(),
+                  const SizedBox(height: 14),
+
+                  // 6. Tools, Weather, Exports, and Athletic Capabilities
+                  _buildToolsAndAthleticSettings(context),
+                ],
+              ),
+            ),
+          ),
+
+          // Fixed Bottom Action Bar: Uložit | Navigovat | Sdílet (IMG_8081.PNG)
+          _buildBottomFixedPanel(context),
+        ],
+      ),
+    );
+  }
+
+  // ── Unified Stops Card (IMG_8081.PNG) ────────────────────────────────────
+
+  Widget _buildUnifiedStopsCard(BuildContext context) {
+    final stops = route.stops;
+    final legs = route.legs;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey.shade300, width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          // List of Stops with Reorderable Handles and Intermediate Legs
+          ReorderableListView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: stops.length,
+            buildDefaultDragHandles: false,
+            onReorder: (oldIndex, newIndex) {
+              HapticService.selection();
+              if (oldIndex < newIndex) newIndex -= 1;
+              final list = List<PlannerStop>.from(stops);
+              final moved = list.removeAt(oldIndex);
+              list.insert(newIndex, moved);
+
+              // Reassign start/destination flags
+              final updated = <PlannerStop>[];
+              for (int i = 0; i < list.length; i++) {
+                final isSt = i == 0;
+                final isDest = i == list.length - 1;
+                final title = isSt
+                    ? 'Start'
+                    : (isDest ? 'Cíl' : 'Bod ${i + 1}');
+                updated.add(
+                  list[i].copyWith(
+                    title: title,
+                    isStart: isSt,
+                    isDestination: isDest,
+                    orderIndex: i,
+                  ),
+                );
+              }
+              onStopsChanged(updated);
+            },
+            itemBuilder: (context, index) {
+              final stop = stops[index];
+              final isLast = index == stops.length - 1;
+
+              return Column(
+                key: ValueKey(stop.id),
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Individual Stop Row
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    child: Row(
+                      children: [
+                        // Drag Handle '= '
+                        ReorderableDragStartListener(
+                          index: index,
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            child: const Icon(
+                              Icons.drag_handle_rounded,
+                              color: Colors.black45,
+                              size: 20,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+
+                        // Stop Pin Badge
+                        _buildStopPinBadge(index, stop),
+                        const SizedBox(width: 12),
+
+                        // Title & Place Name
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                stop.title,
+                                style: const TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                              const SizedBox(height: 1),
+                              Text(
+                                stop.placeName,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: Colors.grey.shade600,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        // Delete button (allowed when more than 2 stops)
+                        if (stops.length > 2)
+                          IconButton(
+                            icon: const Icon(
+                              Icons.delete_outline_rounded,
+                              size: 20,
+                              color: Colors.black38,
+                            ),
+                            onPressed: () {
+                              HapticService.selection();
+                              final updated = List<PlannerStop>.from(stops)
+                                ..removeAt(index);
+                              onStopsChanged(updated);
+                            },
+                            tooltip: 'Smazat zastávku',
+                          ),
+                      ],
+                    ),
+                  ),
+
+                  // Intermediate Leg with '+' Insertion Button (IMG_8081.PNG)
+                  if (!isLast)
+                    _buildIntermediateLegRow(
+                      index: index,
+                      leg: index < legs.length ? legs[index] : null,
+                    ),
+                ],
+              );
+            },
+          ),
+
+          // Divider before card bottom bar
+          Divider(height: 1, color: Colors.grey.shade200),
+
+          // Card Bottom Bar: + Přidat zastávku & ⇅ Swap (IMG_8081.PNG)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                // + Přidat zastávku
+                InkWell(
+                  onTap: () {
+                    HapticService.selection();
+                    onAddStop();
+                  },
+                  borderRadius: BorderRadius.circular(8),
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.add_rounded,
+                          color: Color(0xFF00A300),
+                          size: 20,
+                        ),
+                        SizedBox(width: 6),
+                        Text(
+                          'Přidat zastávku',
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF00A300),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // ⇅ Prohodit Start a Cíl
+                Tooltip(
+                  message: 'Prohodit start a cíl',
+                  child: InkWell(
+                    onTap: () {
+                      HapticService.selection();
+                      onReverseRoute();
+                    },
+                    borderRadius: BorderRadius.circular(8),
+                    child: Container(
+                      padding: const EdgeInsets.all(6),
+                      child: const Icon(
+                        Icons.swap_vert_rounded,
+                        color: Colors.black87,
+                        size: 22,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStopPinBadge(int index, PlannerStop stop) {
+    if (stop.isStart || index == 0) {
+      return Container(
+        width: 26,
+        height: 26,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          shape: BoxShape.circle,
+          border: Border.all(color: const Color(0xFFE53935), width: 2.5),
+        ),
+        child: const Center(
+          child: Text(
+            'A',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w900,
+              color: Color(0xFFE53935),
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (stop.isDestination || index == route.stops.length - 1) {
+      return Container(
+        width: 26,
+        height: 26,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          shape: BoxShape.circle,
+          border: Border.all(color: const Color(0xFFE53935), width: 2.5),
+        ),
+        child: const Center(
+          child: Icon(Icons.flag_rounded, size: 14, color: Color(0xFFE53935)),
+        ),
+      );
+    }
+
+    return Container(
+      width: 26,
+      height: 26,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        shape: BoxShape.circle,
+        border: Border.all(color: const Color(0xFFE53935), width: 2),
+      ),
+      child: Center(
+        child: Text(
+          '${index + 1}',
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w900,
+            color: Color(0xFFE53935),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildIntermediateLegRow({
+    required int index,
+    required RouteLeg? leg,
+  }) {
+    final distText = leg != null ? leg.summaryText : '+ Přidat průchozí bod';
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 4),
+      child: Row(
+        children: [
+          // Dotted connector
+          Container(width: 2, height: 22, color: Colors.grey.shade300),
+          const SizedBox(width: 14),
+
+          // '+' Green Button with leg distance/time
+          InkWell(
+            onTap: () {
+              HapticService.selection();
+              onInsertStopBetween(index);
+            },
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade50,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.grey.shade200),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 16,
+                    height: 16,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF00A300),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Center(
+                      child: Icon(Icons.add, size: 12, color: Colors.white),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    distText,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.grey.shade700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Transport Modes Selector Bar (IMG_8081.PNG) ──────────────────────────
+
+  Widget _buildTransportModesSelector() {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF2F2F7),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        children: RouteTransportMode.values.map((mode) {
+          final isSelected = route.transportMode == mode;
+          return Tooltip(
+            message: mode.label,
+            child: InkWell(
+              onTap: () {
+                HapticService.selection();
+                onTransportModeChanged(mode);
+              },
+              borderRadius: BorderRadius.circular(16),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? const Color(0xFF00A300)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(
+                  mode.icon,
+                  size: 20,
+                  color: isSelected ? Colors.white : Colors.black87,
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  // ── Dropdowns: Subtype & Departure Time ──────────────────────────────────
+
+  Widget _buildDropdownRow(BuildContext context) {
+    return Row(
+      children: [
+        // Subtype Pill: Silniční kolo 🚲 ⌵
+        Expanded(
+          child: InkWell(
+            onTap: () => _showSubtypePicker(context),
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.grey.shade300),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(
+                    child: Text(
+                      '${route.bikeSubtype.label} 🚲',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.black87,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const Icon(
+                    Icons.expand_more_rounded,
+                    size: 18,
+                    color: Colors.black54,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+
+        // Departure Time Pill: Odjezd nyní ⌵
+        Expanded(
+          child: InkWell(
+            onTap: () => _showDepartureTimePicker(context),
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.grey.shade300),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(
+                    child: Text(
+                      route.departureTime,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.black87,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const Icon(
+                    Icons.expand_more_rounded,
+                    size: 18,
+                    color: Colors.black54,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _showSubtypePicker(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Text(
+                  'Typ sportu a kola',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                ),
+              ),
+              const Divider(),
+              ...BikeSubtype.values.map((subtype) {
+                final isSelected = subtype == route.bikeSubtype;
+                return ListTile(
+                  leading: Icon(
+                    subtype.icon,
+                    color: isSelected
+                        ? const Color(0xFF00A300)
+                        : Colors.black87,
+                  ),
+                  title: Text(
+                    subtype.label,
+                    style: TextStyle(
+                      fontWeight: isSelected
+                          ? FontWeight.w800
+                          : FontWeight.w600,
+                      color: isSelected
+                          ? const Color(0xFF00A300)
+                          : Colors.black87,
+                    ),
+                  ),
+                  trailing: isSelected
+                      ? const Icon(
+                          Icons.check_rounded,
+                          color: Color(0xFF00A300),
+                        )
+                      : null,
+                  onTap: () {
+                    HapticService.selection();
+                    Navigator.pop(ctx);
+                    onBikeSubtypeChanged(subtype);
+                  },
+                );
+              }),
+              const SizedBox(height: 12),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showDepartureTimePicker(BuildContext context) {
+    final times = [
+      'Odjezd nyní',
+      'Za 15 min',
+      'Za 30 min',
+      'Za 1 hodinu',
+      'Zítra ráno (8:00)',
+    ];
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Text(
+                  'Čas odjezdu',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                ),
+              ),
+              const Divider(),
+              ...times.map((t) {
+                final isSelected = t == route.departureTime;
+                return ListTile(
+                  title: Text(
+                    t,
+                    style: TextStyle(
+                      fontWeight: isSelected
+                          ? FontWeight.w800
+                          : FontWeight.w600,
+                      color: isSelected
+                          ? const Color(0xFF00A300)
+                          : Colors.black87,
+                    ),
+                  ),
+                  trailing: isSelected
+                      ? const Icon(
+                          Icons.check_rounded,
+                          color: Color(0xFF00A300),
+                        )
+                      : null,
+                  onTap: () {
+                    HapticService.selection();
+                    Navigator.pop(ctx);
+                    onDepartureTimeChanged(t);
+                  },
+                );
+              }),
+              const SizedBox(height: 12),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  // ── Route Variants Row (IMG_8081.PNG) ────────────────────────────────────
+
+  Widget _buildRouteVariantsRow() {
+    // Primary route
+    final v1Time = route.formattedDuration;
+    final v1Dist = route.formattedDistance;
+
+    // Simulated alternatives for realistic Mapy.cz experience
+    final double alt2Dist = route.totalDistanceKm * 1.15;
+    final double alt2Min = route.totalDurationMinutes * 1.18;
+    final String v2Time = alt2Min >= 60
+        ? '${alt2Min ~/ 60}:${(alt2Min % 60).round().toString().padLeft(2, '0')} h'
+        : '${alt2Min.round()} min';
+    final String v2Dist = alt2Dist >= 10
+        ? '${alt2Dist.round()} km'
+        : '${alt2Dist.toStringAsFixed(1).replaceAll('.', ',')} km';
+
+    final double alt3Dist = route.totalDistanceKm * 1.25;
+    final double alt3Min = route.totalDurationMinutes * 1.30;
+    final String v3Time = alt3Min >= 60
+        ? '${alt3Min ~/ 60}:${(alt3Min % 60).round().toString().padLeft(2, '0')} h'
+        : '${alt3Min.round()} min';
+    final String v3Dist = alt3Dist >= 10
+        ? '${alt3Dist.round()} km'
+        : '${alt3Dist.toStringAsFixed(1).replaceAll('.', ',')} km';
+
+    final variants = [
+      {'time': v1Time, 'dist': v1Dist, 'desc': 'Doporučená'},
+      {'time': v2Time, 'dist': v2Dist, 'desc': 'Přes cyklostezku'},
+      {'time': v3Time, 'dist': v3Dist, 'desc': 'Klidnější'},
+    ];
+
+    return SizedBox(
+      height: 64,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        itemCount: variants.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 10),
+        itemBuilder: (context, index) {
+          final isSelected = index == selectedVariantIndex;
+          final v = variants[index];
+
+          return InkWell(
+            onTap: () {
+              HapticService.selection();
+              onVariantSelected?.call(index);
+            },
+            borderRadius: BorderRadius.circular(14),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              width: 130,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? const Color(0xFF0066FF)
+                    : const Color(0xFFF2F2F7),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: isSelected
+                      ? const Color(0xFF0066FF)
+                      : Colors.grey.shade300,
+                  width: isSelected ? 1.5 : 1,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        v['time']!,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w900,
+                          color: isSelected ? Colors.white : Colors.black87,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '| ${v['dist']}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: isSelected ? Colors.white70 : Colors.black54,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    v['desc']!,
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      color: isSelected
+                          ? Colors.white.withValues(alpha: 0.85)
+                          : Colors.grey.shade600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  // ── Lodging Banner (IMG_8082.PNG) ────────────────────────────────────────
+
+  Widget _buildLodgingBanner() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF4F6F9),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(
+              color: const Color(0xFF003580),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: const Center(
+              child: Text(
+                'B.',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 16,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Vyhledat ubytování v cíli',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.black87,
+                  ),
+                ),
+                Text(
+                  'Booking.com hotely a penziony',
+                  style: TextStyle(fontSize: 11, color: Colors.black54),
+                ),
+              ],
+            ),
+          ),
+          const Icon(
+            Icons.arrow_forward_ios_rounded,
+            size: 14,
+            color: Colors.black38,
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Tools, Weather & Athletic Settings (IMG_8082.PNG & IMG_8084.PNG) ─────
+
+  Widget _buildToolsAndAthleticSettings(BuildContext context) {
+    return Column(
+      children: [
+        // 1. Počasí na trase (Expandable weather control from IMG_8084.PNG)
+        Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF9FAFB),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: Colors.grey.shade200),
+          ),
+          child: Column(
+            children: [
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 2,
+                ),
+                leading: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF0288D1).withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.wb_sunny_rounded,
+                    color: Color(0xFF0288D1),
+                    size: 20,
+                  ),
+                ),
+                title: const Text(
+                  'Počasí na trase',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.black87,
+                  ),
+                ),
+                subtitle: Text(
+                  isWeatherEnabled
+                      ? 'Předpověď a směr větru podél trasy zapnuty'
+                      : 'Zobrazit teplotu, srážky a protivítr / zadní vítr',
+                  style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                ),
+                trailing: Switch.adaptive(
+                  value: isWeatherEnabled,
+                  activeTrackColor: const Color(0xFF00A300),
+                  onChanged: (val) {
+                    HapticService.selection();
+                    onWeatherToggle(val);
+                  },
+                ),
+              ),
+
+              // Weather Sub-controls if toggled ON (IMG_8084.PNG)
+              if (isWeatherEnabled) ...[
+                const Divider(height: 1),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                  child: Column(
+                    children: [
+                      // Segmented Bar: [ Teplota ] | [ Srážky ] | [ Vítr ]
+                      Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade200,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          children: [
+                            _buildWeatherSegment(
+                              label: 'Teplota',
+                              id: 'temperature',
+                              icon: Icons.thermostat_rounded,
+                            ),
+                            _buildWeatherSegment(
+                              label: 'Srážky',
+                              id: 'precipitation',
+                              icon: Icons.water_drop_rounded,
+                            ),
+                            _buildWeatherSegment(
+                              label: 'Vítr',
+                              id: 'wind',
+                              icon: Icons.air_rounded,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+
+                      // Departure time display & View on Map button
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Čas odjezdu: Teď',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          InkWell(
+                            onTap: () {
+                              HapticService.selection();
+                              onCollapse(); // Collapses to show map weather bubbles (IMG_8087.PNG)
+                            },
+                            child: const Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 2,
+                              ),
+                              child: Text(
+                                'Zobrazit na mapě →',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF0066FF),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+
+        // 2. Exportovat (GPX / FIT Course - IMG_8082.PNG)
+        _buildActionTile(
+          icon: Icons.file_upload_outlined,
+          iconColor: const Color(0xFF0066FF),
+          title: 'Exportovat',
+          subtitle: 'Uložit nebo sdílet jako GPX soubor či FIT Course',
+          trailing: const Icon(
+            Icons.arrow_forward_ios_rounded,
+            size: 14,
+            color: Colors.black38,
+          ),
+          onTap: () => _showExportSheet(context),
+        ),
+
+        // 3. Výškový profil (Opens State C - IMG_8082.PNG)
+        _buildActionTile(
+          icon: Icons.show_chart_rounded,
+          iconColor: const Color(0xFF00A300),
+          title: 'Výškový profil',
+          subtitle: 'Otevře detailní rozbor převýšení, sklonů a povrchů',
+          trailing: const Icon(
+            Icons.arrow_forward_ios_rounded,
+            size: 14,
+            color: Colors.black38,
+          ),
+          onTap: onOpenElevationProfile,
+        ),
+
+        // 4. Doporučená bota (Shoe Surface Matcher)
+        _buildActionTile(
+          icon: Icons.directions_run_rounded,
+          iconColor: const Color(0xFFAB47BC),
+          title: 'Předpověď opotřebení bot',
+          subtitle:
+              '${route.shoeRecommendation.shoeName} (ušetří ${route.shoeRecommendation.foamSavedPercent.round()}% pěny)',
+          trailing: const Icon(
+            Icons.arrow_forward_ios_rounded,
+            size: 14,
+            color: Colors.black38,
+          ),
+          onTap: onShoeAdvisor,
+        ),
+
+        // 5. Personalizované tempo běžce (VDOT & Minetti)
+        _buildActionTile(
+          icon: Icons.speed_rounded,
+          iconColor: const Color(0xFF26A69A),
+          title: 'Běžcovo tempo (VDOT & Minetti)',
+          subtitle: isAthletePacingEnabled
+              ? 'Tempo upraveno dle sklonů a VDOT: ${route.athletePacing.flatPaceMinPerKm.toStringAsFixed(2)} min/km'
+              : 'Použít profilové VDOT místo obecného turistického času',
+          trailing: Switch.adaptive(
+            value: isAthletePacingEnabled,
+            activeTrackColor: const Color(0xFF00A300),
+            onChanged: (val) {
+              HapticService.selection();
+              onAthletePacingToggle(val);
+            },
+          ),
+        ),
+
+        // 6. Offline stažení koridoru trasy
+        _buildActionTile(
+          icon: Icons.download_rounded,
+          iconColor: const Color(0xFF5C6BC0),
+          title: 'Stáhnout trasu offline',
+          subtitle: 'Uložit dlaždice v koridoru 2 km pro hory bez signálu',
+          trailing: const Icon(
+            Icons.arrow_forward_ios_rounded,
+            size: 14,
+            color: Colors.black38,
+          ),
+          onTap: onOfflineDownload,
+        ),
+
+        // 7. Generátor okruhů („Výlet po okolí“)
+        _buildActionTile(
+          icon: Icons.loop_rounded,
+          iconColor: const Color(0xFFEF5350),
+          title: 'Generátor okruhů („Výlet po okolí“)',
+          subtitle: 'Vygenerovat okruh na míru s měkkým povrchem',
+          trailing: const Icon(
+            Icons.arrow_forward_ios_rounded,
+            size: 14,
+            color: Colors.black38,
+          ),
+          onTap: onGenerateLoop,
+        ),
+
+        // 8. Živé sdílení trasy (Live Tracking Link)
+        _buildActionTile(
+          icon: Icons.radar_rounded,
+          iconColor: const Color(0xFF00ACC1),
+          title: 'Živé sdílení trasy (Live Link)',
+          subtitle: 'Odkaz s živou polohou pro rodinu na Mapy.com',
+          trailing: const Icon(
+            Icons.arrow_forward_ios_rounded,
+            size: 14,
+            color: Colors.black38,
+          ),
+          onTap: onLiveTracking,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildWeatherSegment({
+    required String label,
+    required String id,
+    required IconData icon,
+  }) {
+    final isSelected = weatherViewType == id;
+    return Expanded(
+      child: InkWell(
+        onTap: () {
+          HapticService.selection();
+          onWeatherViewTypeChanged?.call(id);
+        },
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          decoration: BoxDecoration(
+            color: isSelected ? Colors.white : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+            boxShadow: isSelected
+                ? [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.08),
+                      blurRadius: 4,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 14,
+                color: isSelected ? const Color(0xFF0066FF) : Colors.black54,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                  color: isSelected ? const Color(0xFF0066FF) : Colors.black87,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showExportSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Text(
+                  'Možnosti exportu trasy',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                ),
+              ),
+              const Divider(),
+              ListTile(
+                leading: const Icon(
+                  Icons.file_download_rounded,
+                  color: Color(0xFF0066FF),
+                ),
+                title: const Text(
+                  'Exportovat jako GPX',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: const Text(
+                  'Kompatibilní se všemi sportovními aplikacemi a GPS',
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  onExportGpx();
+                },
+              ),
+              ListTile(
+                leading: const Icon(
+                  Icons.watch_rounded,
+                  color: Color(0xFF00A300),
+                ),
+                title: const Text(
+                  'Odeslat do hodinek (Garmin / Apple Watch)',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: const Text(
+                  'Generuje .FIT Course s turn-by-turn vibracemi na křižovatkách',
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  onExportFitCourse();
+                },
+              ),
+              const SizedBox(height: 12),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildActionTile({
+    required IconData icon,
+    required Color iconColor,
+    required String title,
+    required String subtitle,
+    Widget? trailing,
+    VoidCallback? onTap,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF9FAFB),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+        leading: Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: iconColor.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, color: iconColor, size: 20),
+        ),
+        title: Text(
+          title,
+          style: const TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w700,
+            color: Colors.black87,
+          ),
+        ),
+        subtitle: Text(
+          subtitle,
+          style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        trailing: trailing,
+        onTap: () {
+          if (onTap != null) {
+            HapticService.selection();
+            onTap();
+          }
+        },
+      ),
+    );
+  }
+
+  // ── Fixed Bottom Panel (IMG_8081.PNG) ────────────────────────────────────
+
+  Widget _buildBottomFixedPanel(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 10,
+            offset: const Offset(0, -3),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          // ☆ Uložit
+          OutlinedButton.icon(
+            onPressed: () {
+              HapticService.selection();
+              onSaveRoute();
+            },
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Colors.black87,
+              side: BorderSide(color: Colors.grey.shade300),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            icon: const Icon(Icons.star_border_rounded, size: 18),
+            label: const Text(
+              'Uložit',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+          const SizedBox(width: 8),
+
+          // ▲ Navigovat (dominant green)
+          Expanded(
+            child: FilledButton.icon(
+              onPressed: () {
+                HapticService.heavy();
+                onNavigate();
+              },
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF00A300),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                elevation: 2,
+              ),
+              icon: const Icon(Icons.navigation_rounded, size: 18),
+              label: const Text(
+                '▲ Navigovat',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: -0.2,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+
+          // ↥ Sdílet
+          OutlinedButton(
+            onPressed: () {
+              HapticService.selection();
+              onShareRoute();
+            },
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Colors.black87,
+              side: BorderSide(color: Colors.grey.shade300),
+              padding: const EdgeInsets.all(12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            child: const Icon(Icons.ios_share_rounded, size: 18),
+          ),
+        ],
+      ),
+    );
+  }
+}

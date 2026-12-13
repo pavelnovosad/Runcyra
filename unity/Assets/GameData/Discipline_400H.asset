@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 0}
+  m_Name: Discipline_400H
+  m_EditorClassIdentifier: Assembly-CSharp::DisciplineData
+  eventName: 400m Hurdles
+  label: 400H
+  family: hurdles
+  displayDistance: 400
+  trackDistance: 82
+  baseDuration: 49.9
+  strideFrequency: 9.8
+  strideLength: 0.82
+  leanDegrees: 8
+  hurdles: 1
+  hurdleCount: 10
+  isFieldEvent: 0
+  windSensitive: 1
+  supportsWindRecord: 0
+  splitIntervalMeters: 100
+  laneStagger: 6
+  reactionWeight: 1
+  fatigueWeight: 0.35
+  cue: Tall between hurdles
+  phaseTuning:
+    reactionPhase: 0.06
+    drivePhase: 0.18
+    transitionPhase: 0.42
+    maxVelocityPhase: 0.72
+    speedEndurancePhase: 0.9
+    fatigueIntensity: 0.35
+    finishLeanBonus: 0.02
+  aiTuning:
+    laneBiasStrength: 0.015
+    variance: 0.025
+    pressureAmplifier: 0.02
+    falseStartRisk: 0.015
+  inputModel:
+    perfectWindow: 0.075
+    goodWindow: 0.18
+    penaltyBlend: 0.4
+    comboBoostSeconds: 0.22
+    requiresFinishLean: 1
+    hasHurdleInput: 0
+    hasLaneChange: 0
+    hasApproachPhase: 0
+    hasTriplePhases: 0

@@ -1,0 +1,32 @@
+/// Cyra design-system component library.
+///
+/// Import this single file to get the standard premium building blocks:
+/// ```dart
+/// import 'package:<app>/widgets/cyra/cyra.dart';
+/// ```
+library;
+
+export '../../theme/app_elevation.dart';
+export '../../theme/app_motion.dart';
+export '../../theme/app_theme.dart';
+export '../../theme/app_typography.dart';
+export '../app_staggered_entrance.dart';
+export 'cyra_badge.dart';
+export 'cyra_button.dart';
+export 'cyra_card.dart';
+export 'cyra_context_menu.dart';
+export 'cyra_empty_state.dart';
+export 'cyra_grouped_list.dart';
+export 'cyra_input.dart';
+export 'cyra_list_tile.dart';
+export 'cyra_metric_pill.dart';
+export 'cyra_modal.dart';
+export 'cyra_navigation_bar.dart';
+export 'cyra_progress.dart';
+export 'cyra_scaffold.dart';
+export 'cyra_section_header.dart';
+export 'cyra_segmented_control.dart';
+export 'cyra_skeleton.dart';
+export 'cyra_switch.dart';
+export 'iconly_icons.dart';
+export 'juice_metrics.dart';

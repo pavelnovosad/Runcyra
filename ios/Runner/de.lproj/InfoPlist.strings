@@ -1,0 +1,15 @@
+"NSCameraUsageDescription" = "RUNCYRA benötigt Kamerazugriff zum Scannen von Lebensmittel-Barcodes, Trainingsplänen und zum Aufnehmen eines Profilfotos.";
+"NSPhotoLibraryUsageDescription" = "RUNCYRA benötigt Zugriff auf Ihre Fotomediathek, um ein Profilbild auszuwählen und Trainingspläne zu importieren.";
+"NSPhotoLibraryAddUsageDescription" = "RUNCYRA speichert geteilte Infografiken Ihrer Läufe und Ergebnisse direkt in Ihrer Fotomediathek.";
+"NSLocationWhenInUseUsageDescription" = "RUNCYRA verwendet Ihren Standort während der Laufaufzeichnung zur genauen Messung von Strecke, Distanz, Höhenmetern und Tempo.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "RUNCYRA benötigt Standortzugriff im Hintergrund, um Strecke, Zwischenzeiten und Live-Aktivitäten auch bei gesperrtem iPhone zuverlässig aufzuzeichnen.";
+"NSLocationAlwaysUsageDescription" = "RUNCYRA benötigt Standortzugriff im Hintergrund für eine präzise Aufzeichnung von Outdoor-Läufen und Routen auch bei ausgeschaltetem Bildschirm.";
+"NSMotionUsageDescription" = "RUNCYRA nutzt Bewegungssensoren zur Berechnung von Schrittfrequenz, Bodenkontaktzeit und vertikaler Oszillation.";
+"NSBluetoothAlwaysUsageDescription" = "RUNCYRA verbindet sich per Bluetooth mit externen Herzfrequenzgurten und Laufsensoren (Polar, Garmin, Wahoo) für präzise Telemetrie.";
+"NSBluetoothPeripheralUsageDescription" = "RUNCYRA verwendet Bluetooth zum Verbinden von Herzfrequenz- und Trittfrequenzsensoren beim Training.";
+"NSHealthShareUsageDescription" = "RUNCYRA liest Daten aus Apple Health (Herzfrequenz, HRV, Schlaf und Trainings) für Erholungs- und Fitnessanalysen.";
+"NSHealthUpdateUsageDescription" = "RUNCYRA kann ausgewählte Trainings und Gesundheitsdaten nach Ihrer Bestätigung zurück in Apple Health speichern.";
+"NSMicrophoneUsageDescription" = "RUNCYRA verwendet das Mikrofon ausschließlich für Sprachbefehle und Fragen im KI-Trainingscoach.";
+"NSSpeechRecognitionUsageDescription" = "RUNCYRA wandelt Ihre Sprachanfrage in Text um, damit Sie den KI-Coach freihändig steuern können.";
+"NSFaceIDUsageDescription" = "RUNCYRA verwendet Face ID zum Schutz Ihrer persönlichen Gesundheitsdaten, Exporte und sensibler Kontoänderungen.";
+"NSUserTrackingUsageDescription" = "RUNCYRA nutzt diese Berechtigung ausschließlich für relevante Laufangebote und gesponserte Prämien. Ohne Zustimmung bleiben Anzeigen allgemein.";

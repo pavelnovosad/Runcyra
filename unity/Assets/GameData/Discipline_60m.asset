@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 0}
+  m_Name: Discipline_60m
+  m_EditorClassIdentifier: Assembly-CSharp::DisciplineData
+  eventName: 60m
+  label: 60m
+  family: sprint
+  displayDistance: 60
+  trackDistance: 44
+  baseDuration: 7.05
+  strideFrequency: 13
+  strideLength: 1.04
+  leanDegrees: 15
+  hurdles: 0
+  hurdleCount: 0
+  isFieldEvent: 0
+  windSensitive: 1
+  supportsWindRecord: 1
+  splitIntervalMeters: 10
+  laneStagger: 0
+  reactionWeight: 1
+  fatigueWeight: 0.35
+  cue: Explosive drive
+  phaseTuning:
+    reactionPhase: 0.06
+    drivePhase: 0.18
+    transitionPhase: 0.42
+    maxVelocityPhase: 0.72
+    speedEndurancePhase: 0.9
+    fatigueIntensity: 0.35
+    finishLeanBonus: 0.02
+  aiTuning:
+    laneBiasStrength: 0.015
+    variance: 0.025
+    pressureAmplifier: 0.02
+    falseStartRisk: 0.015
+  inputModel:
+    perfectWindow: 0.075
+    goodWindow: 0.18
+    penaltyBlend: 0.4
+    comboBoostSeconds: 0.22
+    requiresFinishLean: 1
+    hasHurdleInput: 0
+    hasLaneChange: 0
+    hasApproachPhase: 0
+    hasTriplePhases: 0

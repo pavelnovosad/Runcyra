@@ -1,0 +1,6351 @@
+import '../../services/crash_reporting_service.dart';
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart' as ll;
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../../models/training_session.dart';
+import '../../models/user_profile.dart';
+import '../../models/user_zones.dart';
+import '../../services/nutrition/smart_hydration_service.dart';
+import '../../services/training/activity_recording_service.dart';
+import '../../services/training/guided_route_tracker.dart';
+import '../../services/training/live_interval_controller.dart';
+import '../../services/training/race_pacing_strategizer_service.dart';
+import '../../services/training/recording_checkpoint_store.dart';
+import '../../services/training/session_heart_rate_backfill_service.dart';
+import '../../services/training/shoe_wear_alert_evaluator.dart';
+import '../../services/training/training_service.dart';
+import '../../services/wellness/platform_health_reader.dart';
+import '../../widgets/map/map_tile_presets.dart';
+import '../../localization/app_strings.dart';
+import '../../models/segment_models.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../services/map/live_segment_service.dart';
+import '../../services/map/saved_routes_service.dart';
+import '../../services/map/territory_capture_service.dart';
+import '../../services/map_service.dart';
+import '../../models/map/territory_models.dart';
+import '../../widgets/map/mini_route_silhouette.dart';
+import '../../widgets/map/segment_finish_celebration_dialog.dart';
+import '../../widgets/map/territory_share_card_modal.dart';
+import '../../services/haptic_service.dart';
+import '../../widgets/cyra/cyra.dart';
+import '../../widgets/training/live_split_hud_banner.dart';
+import '../../models/live/live_models.dart';
+import '../../services/live/live_beacon_service.dart';
+import '../../services/live/live_service.dart';
+import '../../services/sensors/ble_heart_rate_service.dart';
+import '../../services/privacy/privacy_geofence_service.dart';
+import 'tactical_race_pacing_screen.dart';
+import 'biomechanics_lab_screen.dart';
+import 'aero_wind_radar_screen.dart';
+import 'track_oval_tactics_screen.dart';
+import 'training_session_detail_screen.dart';
+import '../../services/audio/ai_pace_audio_coach_service.dart';
+import '../../services/native/watch_connectivity_service.dart';
+
+class ActivityRecordingScreen extends StatefulWidget {
+  static bool isScreenOpen = false;
+  final bool returnSessionOnly;
+  final double? initialTargetPace;
+  final LiveSegment? initialSegmentDuel;
+  final GhostPacerType? initialGhostType;
+  final ActivityType? initialActivityType;
+  final List<LatLng>? initialGuidedRoute;
+  final String? initialGuidedRouteName;
+  final String? initialEquipmentId;
+  final bool openIntervalPickerOnStart;
+  final int? initialCadenceSpm;
+
+  const ActivityRecordingScreen({
+    super.key,
+    this.returnSessionOnly = false,
+    this.initialTargetPace,
+    this.initialSegmentDuel,
+    this.initialGhostType,
+    this.initialActivityType,
+    this.initialGuidedRoute,
+    this.initialGuidedRouteName,
+    this.initialEquipmentId,
+    this.openIntervalPickerOnStart = false,
+    this.initialCadenceSpm,
+  });
+
+  @override
+  State<ActivityRecordingScreen> createState() =>
+      _ActivityRecordingScreenState();
+}
+
+class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
+    with WidgetsBindingObserver {
+  final ActivityRecordingService _recordingService = ActivityRecordingService();
+  final TrainingService _trainingService = TrainingService();
+  static const SessionHeartRateBackfillService _heartRateBackfill =
+      SessionHeartRateBackfillService();
+  static const SmartHydrationService _hydrationService =
+      SmartHydrationService();
+  static const RacePacingStrategizerService _pacingStrategizer =
+      RacePacingStrategizerService();
+
+  static const String _mapDarkModePrefKey = 'recording_map_dark_mode';
+  static const String _autoPausePrefKey = 'recording_auto_pause_enabled';
+
+  ActivityType _selectedType = ActivityType.running;
+  bool _isSaving = false;
+  late final MapController _mapController;
+  final LiveIntervalController _intervalController = LiveIntervalController();
+  bool _followUser = true;
+  bool _showMap = true;
+  bool _isDarkMap = true;
+  bool _autoPauseEnabled = true;
+  bool _isScreenLocked = false;
+  RecordingCheckpoint? _pendingCheckpoint;
+  GuidedRouteTracker? _guidedRouteTracker;
+  GuidedRouteProgress? _guidedRouteProgress;
+  List<EquipmentItem> _availableGear = const <EquipmentItem>[];
+  EquipmentItem? _selectedGear;
+  double? _selectedGhostPace;
+  LiveSegment? _activeSegment;
+  GhostPacerTarget? _activeGhostTarget;
+  LiveSegmentDuelState? _activeSegmentDuel;
+  List<LiveSegment> _allSegments = [];
+  DateTime? _segmentStartTime;
+  double _segmentUserDistanceMeters = 0.0;
+  StreamSubscription<LiveCheerEvent>? _cheerSub;
+  bool _isVoiceCoachEnabled = true;
+  int _announcedSplitsCount = 0;
+  DateTime? _lastPaceCorrectionTime;
+  String? _activeCoachCueMessage;
+  Timer? _coachCueDismissTimer;
+  StreamSubscription<AudioCoachEvent>? _audioCoachSub;
+  LiveSplitBannerData? _activeSplitBanner;
+  Timer? _splitBannerDismissTimer;
+  int _lastSeenSplitsCount = 0;
+  int? _activeMetronomeSpm;
+  StreamSubscription<WatchIncomingCommand>? _watchCommandSub;
+  TerritorySnapshot? _territorySnapshot;
+  LiveLoopPreview _cachedLiveLoopPreview = LiveLoopPreview.empty;
+  int _cachedLiveLoopPointCount = 0;
+  DateTime? _cachedLiveLoopAt;
+  TerritorySnapshot? _cachedLiveLoopSnapshot;
+  List<Polygon> _cachedBaseTerritoryPolygons = const <Polygon>[];
+  TerritorySnapshot? _cachedBaseTerritorySnapshot;
+
+  LiveLoopPreview _getThrottledLiveLoopPreview(
+    List<ll.LatLng> liveRoutePoints,
+    List<CapturedTerritory> rivals,
+  ) {
+    if (!_recordingService.isRecording || liveRoutePoints.length < 4) {
+      _cachedLiveLoopPreview = LiveLoopPreview.empty;
+      _cachedLiveLoopPointCount = 0;
+      _cachedLiveLoopAt = null;
+      _cachedLiveLoopSnapshot = _territorySnapshot;
+      return LiveLoopPreview.empty;
+    }
+
+    final now = DateTime.now();
+    final shouldRecompute =
+        _cachedLiveLoopAt == null ||
+        !identical(_territorySnapshot, _cachedLiveLoopSnapshot) ||
+        (liveRoutePoints.length - _cachedLiveLoopPointCount).abs() >= 3 ||
+        now.difference(_cachedLiveLoopAt!) >= const Duration(seconds: 3);
+
+    if (shouldRecompute) {
+      _cachedLiveLoopPreview = TerritoryCaptureService.instance
+          .evaluateLiveLoop(liveRoutePoints, rivals);
+      _cachedLiveLoopPointCount = liveRoutePoints.length;
+      _cachedLiveLoopAt = now;
+      _cachedLiveLoopSnapshot = _territorySnapshot;
+    }
+
+    return _cachedLiveLoopPreview;
+  }
+
+  List<Polygon> _getBaseTerritoryPolygons() {
+    final snap = _territorySnapshot;
+    if (identical(snap, _cachedBaseTerritorySnapshot)) {
+      return _cachedBaseTerritoryPolygons;
+    }
+    _cachedBaseTerritorySnapshot = snap;
+    if (snap == null) {
+      _cachedBaseTerritoryPolygons = const <Polygon>[];
+      return _cachedBaseTerritoryPolygons;
+    }
+    _cachedBaseTerritoryPolygons = <Polygon>[
+      for (final r in snap.rivalTerritories)
+        if (r.polygon.length >= 3)
+          Polygon(
+            points: r.polygon,
+            color: r.color.withValues(alpha: 0.12),
+            borderColor: r.color.withValues(alpha: 0.55),
+            borderStrokeWidth: 1.5,
+          ),
+      for (final p in snap.playerTerritories)
+        if (p.polygon.length >= 3) ...[
+          Polygon(
+            points: p.polygon,
+            color: Colors.transparent,
+            borderColor: p.color.withValues(alpha: 0.34),
+            borderStrokeWidth: 6.5,
+          ),
+          Polygon(
+            points: p.polygon,
+            color: p.color.withValues(alpha: 0.22),
+            borderColor: p.color.withValues(alpha: 0.90),
+            borderStrokeWidth: 2.0,
+          ),
+        ],
+    ];
+    return _cachedBaseTerritoryPolygons;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    ActivityRecordingScreen.isScreenOpen = true;
+    WidgetsBinding.instance.addObserver(this);
+    _watchCommandSub = WatchConnectivityService.instance.commands.listen(
+      _handleWatchCommand,
+    );
+    if (widget.initialActivityType != null) {
+      _selectedType = widget.initialActivityType!;
+    }
+    if (widget.initialGuidedRoute != null &&
+        widget.initialGuidedRoute!.length >= 2) {
+      final tracker = GuidedRouteTracker(
+        route: widget.initialGuidedRoute!,
+        routeName: widget.initialGuidedRouteName,
+      );
+      if (tracker.isValid) {
+        _guidedRouteTracker = tracker;
+        _guidedRouteProgress = tracker.initialProgress();
+      }
+    }
+    _mapController = MapController();
+    _recordingService.onAutoPauseStateChanged = _handleAutoPauseStateChanged;
+    _intervalController.onCountdownTick = (secondsRemaining, upcoming) {
+      HapticFeedback.selectionClick();
+      _showCoachCue(
+        'Za $secondsRemaining s…',
+        duration: const Duration(milliseconds: 950),
+      );
+      if (_isVoiceCoachEnabled) {
+        unawaited(
+          AiPaceAudioCoachService.instance.speakWithDucking(
+            '$secondsRemaining',
+            eventType: AudioCoachEventType.intervalCountdown,
+            speechDuration: const Duration(milliseconds: 650),
+          ),
+        );
+      }
+    };
+    _intervalController.onDistanceWarning = (metersRemaining) {
+      HapticFeedback.mediumImpact();
+      _showCoachCue(
+        '{meters} m left in interval'.trWith({'meters': '$metersRemaining'}),
+        duration: const Duration(seconds: 2),
+      );
+      if (_isVoiceCoachEnabled) {
+        unawaited(
+          AiPaceAudioCoachService.instance.speakWithDucking(
+            '{meters} meters remaining!'.trWith({'meters': '$metersRemaining'}),
+            eventType: AudioCoachEventType.midIntervalMilestone,
+            speechDuration: const Duration(milliseconds: 1400),
+          ),
+        );
+      }
+    };
+    _recordingService.addListener(_onRecordingServiceUpdate);
+    _cheerSub = LiveBroadcastService.instance.onCheerReceived.listen((cheer) {
+      if (!mounted) return;
+      _showIncomingCheerBanner(cheer);
+    });
+    _audioCoachSub = AiPaceAudioCoachService.instance.events.listen((event) {
+      if (!mounted) return;
+      if (event.type != AudioCoachEventType.duckingStarted &&
+          event.type != AudioCoachEventType.duckingEnded) {
+        setState(() {
+          _activeCoachCueMessage = event.text;
+        });
+        _coachCueDismissTimer?.cancel();
+        _coachCueDismissTimer = Timer(const Duration(seconds: 5), () {
+          if (mounted) setState(() => _activeCoachCueMessage = null);
+        });
+      }
+    });
+    if (widget.initialTargetPace != null) {
+      _selectedGhostPace = widget.initialTargetPace;
+      _recordingService.setGhostTargetPace(widget.initialTargetPace);
+    }
+    if (widget.initialSegmentDuel != null) {
+      _activeSegment = widget.initialSegmentDuel;
+      _activeGhostTarget = LiveSegmentService.instance.createGhostTarget(
+        segment: widget.initialSegmentDuel!,
+        type: widget.initialGhostType ?? GhostPacerType.personalRecordPR,
+      );
+    }
+    unawaited(_loadSegmentsCatalog());
+    unawaited(_loadTerritorySnapshot());
+    unawaited(_loadMapDarkModePreference());
+    unawaited(_loadAutoPausePreference());
+    unawaited(_checkPendingCheckpoint());
+    unawaited(_loadGearCatalog());
+    if (widget.initialCadenceSpm != null && widget.initialCadenceSpm! > 0) {
+      final clamped = widget.initialCadenceSpm!.clamp(140, 220);
+      _activeMetronomeSpm = clamped;
+      AiPaceAudioCoachService.instance.startCadenceMetronome(
+        targetSpm: clamped,
+      );
+    } else if (AiPaceAudioCoachService.instance.isMetronomeRunning) {
+      _activeMetronomeSpm = AiPaceAudioCoachService.instance.currentBpm;
+    }
+    if (widget.openIntervalPickerOnStart) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_recordingService.isRecording) {
+          _showIntervalPresetSheet();
+        }
+      });
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if ((state == AppLifecycleState.paused ||
+            state == AppLifecycleState.inactive ||
+            state == AppLifecycleState.detached) &&
+        _recordingService.isRecording) {
+      unawaited(_recordingService.saveCheckpointNow());
+    }
+  }
+
+  Future<void> _loadTerritorySnapshot() async {
+    try {
+      final snap = await TerritoryCaptureService.instance.loadSnapshot();
+      if (!mounted) return;
+      setState(() => _territorySnapshot = snap);
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'activity_recording_screen_error',
+        ),
+      );
+    }
+  }
+
+  Future<void> _checkPendingCheckpoint() async {
+    final checkpoint = await const RecordingCheckpointStore().load();
+    if (!mounted || checkpoint == null || _recordingService.isRecording) {
+      return;
+    }
+    setState(() => _pendingCheckpoint = checkpoint);
+  }
+
+  Future<void> _restorePendingCheckpoint() async {
+    final checkpoint = _pendingCheckpoint;
+    if (checkpoint == null) return;
+    HapticFeedback.mediumImpact();
+    await _recordingService.restoreFromCheckpoint(
+      checkpoint,
+      startPaused: true,
+    );
+    if (!mounted) return;
+    setState(() {
+      _selectedType = checkpoint.activityType;
+      _pendingCheckpoint = null;
+      _lastSeenSplitsCount = checkpoint.splits.length;
+      _activeSplitBanner = null;
+    });
+    unawaited(_loadGearCatalog(forType: checkpoint.activityType));
+    _showCoachCue(
+      'Resumed unfinished workout ({km} km). Tap Resume.'.trWith({
+        'km': checkpoint.distanceKm.toStringAsFixed(2),
+      }),
+    );
+  }
+
+  Future<void> _discardPendingCheckpoint() async {
+    HapticFeedback.selectionClick();
+    await const RecordingCheckpointStore().clear();
+    if (mounted) {
+      setState(() => _pendingCheckpoint = null);
+    }
+  }
+
+  Future<void> _loadGearCatalog({ActivityType? forType}) async {
+    final targetType = forType ?? _selectedType;
+    if (!targetType.isRunningLike && !targetType.isCyclingLike) {
+      if (mounted) {
+        setState(() {
+          _availableGear = const <EquipmentItem>[];
+          _selectedGear = null;
+        });
+      }
+      return;
+    }
+
+    try {
+      final profileService = UserProfileService();
+      final profile = await profileService.getProfile();
+      final defaultGear = await profileService
+          .getDefaultEquipmentForActivityAsync(targetType);
+      final matching = profile.equipment
+          .where((item) {
+            if (item.isRetired) return false;
+            return targetType.isCyclingLike
+                ? item.category == EquipmentCategory.bike
+                : item.category != EquipmentCategory.bike;
+          })
+          .toList(growable: false);
+
+      EquipmentItem? resolvedSelection;
+      final preferredId = widget.initialEquipmentId;
+      if (_selectedGear == null &&
+          preferredId != null &&
+          matching.any((item) => item.id == preferredId)) {
+        resolvedSelection = matching.firstWhere(
+          (item) => item.id == preferredId,
+        );
+      } else if (defaultGear != null &&
+          matching.any((item) => item.id == defaultGear.id)) {
+        resolvedSelection = matching.firstWhere(
+          (item) => item.id == defaultGear.id,
+        );
+      } else if (_selectedGear != null &&
+          matching.any((item) => item.id == _selectedGear!.id)) {
+        resolvedSelection = matching.firstWhere(
+          (item) => item.id == _selectedGear!.id,
+        );
+      } else if (matching.isNotEmpty) {
+        resolvedSelection = matching.first;
+      }
+
+      if (mounted) {
+        setState(() {
+          _availableGear = matching;
+          _selectedGear = resolvedSelection;
+        });
+      }
+    } catch (_) {
+      // Gracefully skip gear selection when profile storage is unavailable.
+    }
+  }
+
+  Future<void> _loadAutoPausePreference() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getBool(_autoPausePrefKey);
+      final enabled = saved ?? true;
+      _recordingService.setAutoPauseEnabled(enabled);
+      if (mounted && enabled != _autoPauseEnabled) {
+        setState(() => _autoPauseEnabled = enabled);
+      }
+    } catch (_) {
+      _recordingService.setAutoPauseEnabled(true);
+    }
+  }
+
+  Future<void> _toggleAutoPause() async {
+    HapticFeedback.selectionClick();
+    final nextValue = !_autoPauseEnabled;
+    setState(() => _autoPauseEnabled = nextValue);
+    _recordingService.setAutoPauseEnabled(nextValue);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_autoPausePrefKey, nextValue);
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'activity_recording_screen_error',
+        ),
+      );
+    }
+  }
+
+  void _handleAutoPauseStateChanged(bool isAutoPaused) {
+    if (!mounted) return;
+    HapticFeedback.lightImpact();
+    _showCoachCue(
+      isAutoPaused
+          ? 'Auto-Pause active — waiting for movement'.tr()
+          : 'Movement resumed — tracking continues'.tr(),
+      duration: const Duration(seconds: 3),
+    );
+  }
+
+  void _showCoachCue(
+    String message, {
+    Duration duration = const Duration(seconds: 4),
+  }) {
+    if (!mounted) return;
+    setState(() {
+      _activeCoachCueMessage = message;
+    });
+    _coachCueDismissTimer?.cancel();
+    _coachCueDismissTimer = Timer(duration, () {
+      if (mounted) setState(() => _activeCoachCueMessage = null);
+    });
+  }
+
+  void _showLiveSplitBanner(LiveSplitBannerData data) {
+    if (!mounted) return;
+    HapticFeedback.mediumImpact();
+    setState(() => _activeSplitBanner = data);
+    _splitBannerDismissTimer?.cancel();
+    _splitBannerDismissTimer = Timer(const Duration(seconds: 4), () {
+      if (mounted) setState(() => _activeSplitBanner = null);
+    });
+  }
+
+  Future<void> _loadMapDarkModePreference() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedDarkMode = prefs.getBool(_mapDarkModePrefKey);
+      if (savedDarkMode != null && mounted && savedDarkMode != _isDarkMap) {
+        setState(() => _isDarkMap = savedDarkMode);
+      }
+    } catch (_) {
+      // Fall back to default obsidian map styling.
+    }
+  }
+
+  Future<void> _toggleMapDarkMode() async {
+    HapticFeedback.selectionClick();
+    final nextValue = !_isDarkMap;
+    setState(() => _isDarkMap = nextValue);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_mapDarkModePrefKey, nextValue);
+    } catch (_) {
+      // Ignore persistence errors during live toggle.
+    }
+  }
+
+  String _localizedActivityTitle(ActivityType type) {
+    switch (type) {
+      case ActivityType.running:
+        return 'Run'.tr();
+      case ActivityType.trailRunning:
+        return 'Trail Run'.tr();
+      case ActivityType.walking:
+        return 'Walk'.tr();
+      case ActivityType.hiking:
+        return 'Hike'.tr();
+      case ActivityType.cycling:
+        return 'Ride'.tr();
+      case ActivityType.mountainBiking:
+        return 'Mountain Bike'.tr();
+      case ActivityType.swimming:
+        return 'Swim'.tr();
+      case ActivityType.rowing:
+        return 'Rowing'.tr();
+      case ActivityType.elliptical:
+        return 'Elliptical'.tr();
+      case ActivityType.skiing:
+        return 'Skiing'.tr();
+      case ActivityType.snowboarding:
+        return 'Snowboarding'.tr();
+      case ActivityType.skating:
+        return 'Skating'.tr();
+      case ActivityType.soccer:
+        return 'Football'.tr();
+      case ActivityType.strengthTraining:
+        return 'Strength Training'.tr();
+      case ActivityType.yoga:
+        return 'Yoga'.tr();
+      case ActivityType.workout:
+        return 'Workout'.tr();
+      case ActivityType.other:
+        return 'Activity'.tr();
+    }
+  }
+
+  @override
+  void dispose() {
+    ActivityRecordingScreen.isScreenOpen = false;
+    WidgetsBinding.instance.removeObserver(this);
+    _watchCommandSub?.cancel();
+    _cheerSub?.cancel();
+    _audioCoachSub?.cancel();
+    _coachCueDismissTimer?.cancel();
+    _splitBannerDismissTimer?.cancel();
+    AiPaceAudioCoachService.instance.stopCadenceMetronome();
+    _recordingService.onAutoPauseStateChanged = null;
+    _intervalController.onCountdownTick = null;
+    _intervalController.onDistanceWarning = null;
+    unawaited(LiveBroadcastService.instance.stopBroadcast());
+    _recordingService.removeListener(_onRecordingServiceUpdate);
+    _intervalController.dispose();
+    _mapController.dispose();
+    _recordingService.dispose();
+    super.dispose();
+  }
+
+  void _handleWatchCommand(WatchIncomingCommand command) {
+    if (!mounted) return;
+    switch (command.type) {
+      case WatchCommandType.startRun:
+        if (!_recordingService.isRecording && !_isSaving) {
+          unawaited(_startRecording());
+        }
+        break;
+      case WatchCommandType.pause:
+        if (_recordingService.isRecording && !_recordingService.isPaused) {
+          _recordingService.pause();
+        }
+        break;
+      case WatchCommandType.resume:
+        if (_recordingService.isRecording && _recordingService.isPaused) {
+          _recordingService.resume();
+        }
+        break;
+      case WatchCommandType.lap:
+        if (_recordingService.isRecording) {
+          _recordingService.recordManualLap();
+        }
+        break;
+      case WatchCommandType.stopRun:
+        if (_recordingService.isRecording && !_isSaving) {
+          unawaited(_finishRecording());
+        }
+        break;
+      case WatchCommandType.completedWorkout:
+        break;
+    }
+  }
+
+  void _toggleVoiceCoach() {
+    HapticService.selection();
+    setState(() {
+      _isVoiceCoachEnabled = !_isVoiceCoachEnabled;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          _isVoiceCoachEnabled
+              ? 'Voice AI coach enabled (splits & pace cues)'.tr(context)
+              : 'Voice AI coach disabled'.tr(context),
+        ),
+        duration: const Duration(seconds: 2),
+        backgroundColor: _isVoiceCoachEnabled
+            ? const Color(0xFF38BDF8)
+            : const Color(0xFF8E8E93),
+      ),
+    );
+  }
+
+  void _onRecordingServiceUpdate() {
+    if (_followUser && _recordingService.route.isNotEmpty && mounted) {
+      _mapController.move(
+        ll.LatLng(
+          _recordingService.route.last.latitude,
+          _recordingService.route.last.longitude,
+        ),
+        _mapController.camera.zoom,
+      );
+    }
+    if (_recordingService.isRecording && !_recordingService.isPaused) {
+      _handleSegmentTelemetryUpdate();
+      if (_recordingService.route.isNotEmpty) {
+        final lastPos = _recordingService.route.last;
+        final guidedTracker = _guidedRouteTracker;
+        if (guidedTracker != null) {
+          final progress = guidedTracker.updatePosition(
+            lastPos.latitude,
+            lastPos.longitude,
+          );
+          _guidedRouteProgress = progress;
+          if (progress.shouldAlertOffRoute) {
+            HapticFeedback.heavyImpact();
+            _showCoachCue(
+              'Off route ({meters} m). Return to line.'.trWith({
+                'meters': '${progress.distanceToRouteMeters.round()}',
+              }),
+            );
+            if (_isVoiceCoachEnabled) {
+              unawaited(
+                AiPaceAudioCoachService.instance.speakWithDucking(
+                  'Warning, you are off the planned route!'.tr(),
+                  eventType: AudioCoachEventType.customCue,
+                ),
+              );
+            }
+          }
+        }
+        final paceSec = _recordingService.paceBySecond.isNotEmpty
+            ? _recordingService.paceBySecond.last
+            : (_recordingService.currentSpeedKmh > 0
+                  ? (3600.0 / _recordingService.currentSpeedKmh)
+                  : 0.0);
+        LiveBroadcastService.instance.updateTelemetry(
+          latitude: lastPos.latitude,
+          longitude: lastPos.longitude,
+          speedKmh: _recordingService.currentSpeedKmh,
+          paceSecondsPerKm: paceSec,
+          cadence: _recordingService.currentCadence > 0
+              ? _recordingService.currentCadence
+              : null,
+          currentStepName: _selectedType.displayName,
+          totalDistanceMeters: _recordingService.distanceKm * 1000.0,
+          elapsedSeconds: _recordingService.elapsed.inSeconds,
+        );
+        LiveBeaconService.instance.updatePosition(
+          lat: lastPos.latitude,
+          lng: lastPos.longitude,
+          distanceKm: _recordingService.distanceKm,
+          elapsed: _recordingService.elapsed,
+        );
+
+        if (_recordingService.splits.length > _lastSeenSplitsCount) {
+          final newestSplit = _recordingService.splits.last;
+          _lastSeenSplitsCount = _recordingService.splits.length;
+          _showLiveSplitBanner(
+            LiveSplitBannerData.fromSplit(
+              newestSplit,
+              sessionAveragePaceSeconds:
+                  _recordingService.averagePaceSecondsPerKm,
+            ),
+          );
+        }
+
+        // Real-time AI Audio Coach evaluation
+        if (_isVoiceCoachEnabled) {
+          // A) Nový kilometrový split
+          if (_recordingService.splits.length > _announcedSplitsCount) {
+            final split = _recordingService.splits.last;
+            _announcedSplitsCount = _recordingService.splits.length;
+            unawaited(
+              AiPaceAudioCoachService.instance.announceKmSplit(
+                splitKilometer: split.number,
+                splitDurationSeconds: split.time.inSeconds,
+                targetPaceSecondsPerKm:
+                    _selectedGhostPace?.round() ?? split.time.inSeconds,
+                avgHeartRateBpm: split.avgHeartRate?.round(),
+              ),
+            );
+          }
+
+          // B) Taktická korekce tempa
+          final targetPace = _selectedGhostPace;
+          if (targetPace != null &&
+              targetPace > 0 &&
+              paceSec > 150.0 &&
+              paceSec < 600.0) {
+            final now = DateTime.now();
+            if (_lastPaceCorrectionTime == null ||
+                now.difference(_lastPaceCorrectionTime!).inSeconds >= 90) {
+              final diff = (paceSec - targetPace).abs();
+              if (diff >= 6.0) {
+                _lastPaceCorrectionTime = now;
+                unawaited(
+                  AiPaceAudioCoachService.instance.announcePaceCorrection(
+                    currentPaceSecondsPerKm: paceSec,
+                    targetPaceSecondsPerKm: targetPace,
+                  ),
+                );
+              }
+            }
+          }
+        }
+      }
+    }
+    if (_recordingService.isRecording) {
+      final transition = _intervalController.updateProgress(
+        totalDistanceKm: _recordingService.distanceKm,
+        movingElapsed: _recordingService.movingTime,
+        isPaused: _recordingService.isPaused,
+      );
+      _recordingService.setActiveIntervalLabel(
+        _intervalController.hasPreset && !_intervalController.isCompleted
+            ? '${_intervalController.phaseTitle} (${_intervalController.phaseCounterLabel})'
+            : null,
+      );
+      if (transition != null) {
+        HapticFeedback.heavyImpact();
+        if (transition.shouldMarkLap) {
+          _recordingService.recordManualLap(
+            label: 'Rep {index}/{total}'.trWith({
+              'index': '${transition.repetitionIndex}',
+              'total': '${transition.totalRepetitions}',
+            }),
+          );
+        }
+        _showCoachCue(transition.announcementText);
+        if (_isVoiceCoachEnabled) {
+          unawaited(
+            AiPaceAudioCoachService.instance.speakWithDucking(
+              transition.announcementText,
+              eventType: transition.newPhase == IntervalPhase.recovery
+                  ? AudioCoachEventType.intervalEndRecovery
+                  : AudioCoachEventType.intervalStart,
+            ),
+          );
+        }
+      }
+    }
+  }
+
+  Future<void> _loadSegmentsCatalog() async {
+    try {
+      final segs = await LiveSegmentService.instance.getAllSegments();
+      if (mounted) {
+        setState(() => _allSegments = segs);
+      }
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'activity_recording_screen_error',
+        ),
+      );
+    }
+  }
+
+  void _handleSegmentTelemetryUpdate() {
+    if (_recordingService.route.isEmpty) return;
+
+    final userPoint = ll.LatLng(
+      _recordingService.route.last.latitude,
+      _recordingService.route.last.longitude,
+    );
+
+    // If no active segment, check for proximity
+    if (_activeSegment == null) {
+      final approaching = LiveSegmentService.instance.detectApproachingSegment(
+        userPosition: userPoint,
+        allSegments: _allSegments,
+        proximityThresholdMeters: 60.0,
+      );
+
+      if (approaching != null) {
+        HapticService.heavy();
+        setState(() {
+          _activeSegment = approaching;
+          _activeGhostTarget = LiveSegmentService.instance.createGhostTarget(
+            segment: approaching,
+            type: GhostPacerType.personalRecordPR,
+          );
+          _segmentStartTime = DateTime.now();
+          _segmentUserDistanceMeters = 0.0;
+        });
+      }
+    }
+
+    // If currently in a segment duel
+    if (_activeSegment != null && _activeGhostTarget != null) {
+      _segmentStartTime ??= DateTime.now();
+      final elapsed = DateTime.now().difference(_segmentStartTime!);
+
+      // Calculate progress along segment
+      final speedMps = _recordingService.currentSpeedKmh > 0
+          ? (_recordingService.currentSpeedKmh / 3.6)
+          : 3.5;
+      final distDelta = speedMps * 1.0;
+      final userDist = math.min(
+        _activeSegment!.distanceMeters,
+        _segmentUserDistanceMeters + distDelta,
+      );
+      _segmentUserDistanceMeters = userDist;
+
+      final duel = LiveSegmentService.instance.updateDuelTelemetry(
+        segment: _activeSegment!,
+        ghostTarget: _activeGhostTarget!,
+        userMetersCovered: userDist,
+        timeElapsed: elapsed,
+        currentSpeedMps: speedMps,
+        userLocation: userPoint,
+      );
+
+      setState(() {
+        _activeSegmentDuel = duel;
+      });
+
+      if (duel.isFinished) {
+        _handleSegmentFinished(duel);
+      }
+    }
+  }
+
+  Future<void> _handleSegmentFinished(LiveSegmentDuelState duel) async {
+    HapticService.success();
+    if (duel.isNewPr) {
+      await LiveSegmentService.instance.recordNewPr(
+        duel.segment.id,
+        duel.timeElapsed,
+      );
+    }
+    if (!mounted) return;
+    await showDialog(
+      context: context,
+      barrierDismissible: true,
+      builder: (ctx) => SegmentFinishCelebrationDialog(
+        duelState: duel,
+        onClose: () => Navigator.of(ctx).pop(),
+      ),
+    );
+    if (mounted) {
+      setState(() {
+        _activeSegment = null;
+        _activeSegmentDuel = null;
+        _segmentStartTime = null;
+        _segmentUserDistanceMeters = 0.0;
+      });
+    }
+  }
+
+  Future<void> _startRecording() async {
+    _recordingService.setAutoPauseEnabled(_autoPauseEnabled);
+    final success = await _recordingService.start(_selectedType);
+    if (success) {
+      if (mounted) {
+        _splitBannerDismissTimer?.cancel();
+        setState(() {
+          _isScreenLocked = false;
+          _lastSeenSplitsCount = 0;
+          _activeSplitBanner = null;
+        });
+      }
+      if (_intervalController.hasPreset) {
+        _intervalController.start(
+          initialDistanceKm: 0.0,
+          initialElapsed: Duration.zero,
+        );
+        _recordingService.setActiveIntervalLabel(
+          '${_intervalController.phaseTitle} (${_intervalController.phaseCounterLabel})',
+        );
+      }
+      try {
+        final profile = await UserProfileService().getProfile();
+        final userId = profile.name.trim().isNotEmpty
+            ? 'usr_${profile.name.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '_')}'
+            : 'user_${DateTime.now().millisecondsSinceEpoch}';
+        unawaited(
+          LiveBroadcastService.instance.startBroadcast(
+            userId: userId,
+            userName: profile.name.isNotEmpty ? profile.name : 'Runner'.tr(),
+            avatarUrl: profile.photoUrl ?? profile.localPhotoPath,
+            workoutName: _selectedType.displayName,
+          ),
+        );
+      } catch (e) {
+        debugPrint('Error starting live broadcast: $e');
+      }
+      if (_activeSegment != null) {
+        _segmentStartTime = DateTime.now();
+        _segmentUserDistanceMeters = 0.0;
+        _activeGhostTarget ??= LiveSegmentService.instance.createGhostTarget(
+          segment: _activeSegment!,
+          type: widget.initialGhostType ?? GhostPacerType.personalRecordPR,
+        );
+        _handleSegmentTelemetryUpdate();
+      }
+    } else if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _recordingService.errorMessage ?? 'Unable to start recording.',
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  Future<UserZoneConfig?> _resolveZoneConfig() async {
+    try {
+      final profile = await UserProfileService().getProfile();
+      return profile.zoneConfig;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _finishRecording() async {
+    if (_isSaving) return;
+    unawaited(LiveBroadcastService.instance.stopBroadcast());
+    LiveBeaconService.instance.stopBeacon();
+    AiPaceAudioCoachService.instance.stopCadenceMetronome();
+    _splitBannerDismissTimer?.cancel();
+    setState(() {
+      _isSaving = true;
+      _isScreenLocked = false;
+      _lastSeenSplitsCount = 0;
+      _activeSplitBanner = null;
+      _activeMetronomeSpm = null;
+    });
+
+    final recorded = await _recordingService.finish();
+    _recordingService.setActiveIntervalLabel(null);
+    _intervalController.reset();
+    if (recorded == null) {
+      if (mounted) {
+        setState(() => _isSaving = false);
+      }
+      return;
+    }
+
+    // The recorder itself only has GPS. If the athlete's watch or band wrote
+    // heart rate to the platform health store during the same window, pull it
+    // in so zones, training load and VO2max have something real to work with.
+    final rawSession = await _heartRateBackfill.backfill(
+      recorded,
+      zoneConfig: await _resolveZoneConfig(),
+    );
+
+    // Module 1.3: Apply privacy geofencing: mask initial & final 100m of polyline coordinates
+    // for export while keeping total distance and time exact!
+    final safeRoute = rawSession.route != null
+        ? PrivacyGeofenceService.instance
+              .maskPolylineForExport(
+                rawSession.route!
+                    .map((p) => ll.LatLng(p.latitude, p.longitude))
+                    .toList(),
+              )
+              .map((p) => LatLng(latitude: p.latitude, longitude: p.longitude))
+              .toList()
+        : null;
+    var session = safeRoute != null
+        ? rawSession.copyWith(route: safeRoute)
+        : rawSession;
+    if (session.equipmentId == null && _selectedGear != null) {
+      session = session.copyWith(equipmentId: _selectedGear!.id);
+    }
+
+    if (widget.returnSessionOnly) {
+      if (mounted) {
+        Navigator.of(context).pop(session);
+      }
+    } else {
+      await _trainingService.saveTrainingSession(session);
+      try {
+        await MapService().syncRoutesFromSessions();
+        if (session.route != null && session.route!.length >= 4) {
+          final capturePoints = session.route!
+              .map((p) => ll.LatLng(p.latitude, p.longitude))
+              .toList(growable: false);
+          final league = TerritoryLeague.fromActivityType(
+            session.activityType.storageKey,
+          );
+          final captureRes = await TerritoryCaptureService.instance
+              .processRunCapture(
+                routeId: session.id,
+                points: capturePoints,
+                league: league,
+                duration: session.duration,
+                paceSecPerKm:
+                    session.averagePace != null && session.averagePace! > 0
+                    ? session.averagePace!.toDouble()
+                    : null,
+                recordedAt: session.dateTime,
+              );
+          if (mounted && captureRes.rejectedByAntiCheat) {
+            ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+              SnackBar(
+                content: Text(
+                  captureRes.antiCheatReason ??
+                      'Capture rejected by anti-cheat.'.tr(context),
+                ),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          } else if (captureRes.hasChanges && mounted) {
+            final featuredTerritory =
+                captureRes.capturedTerritory ?? captureRes.fortifiedTerritory;
+            if (featuredTerritory != null) {
+              await TerritoryShareCardModal.show(
+                context: context,
+                territory: featuredTerritory,
+                stolenAreaM2: captureRes.stolenAreaM2,
+                affectedRivals: captureRes.affectedRivals,
+                celebrationTitle: captureRes.stolenAreaM2 > 0
+                    ? 'TERRITORY STOLEN FROM RIVAL!'.tr(context)
+                    : (captureRes.wasMergedIntoEmpire
+                          ? 'EMPIRE EXPANDED!'.tr(context)
+                          : 'NEW TERRITORY CAPTURED!'.tr(context)),
+              );
+            } else {
+              ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                SnackBar(
+                  content: Text(captureRes.summaryText),
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+            }
+          }
+        }
+      } catch (e, st) {
+        unawaited(
+          CrashReportingService.instance.recordError(
+            e,
+            st,
+            reason: 'activity_recording_screen_error',
+          ),
+        );
+      }
+      unawaited(PlatformHealthReader.instance.writeWorkoutSession(session));
+      await _notifyShoeWearStatusIfApplicable(session);
+      if (mounted) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => TrainingSessionDetailScreen(session: session),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _notifyShoeWearStatusIfApplicable(
+    TrainingSession session,
+  ) async {
+    if (!mounted || session.distance <= 0) return;
+    try {
+      final profileService = UserProfileService();
+      final profile = await profileService.getProfile();
+      EquipmentItem? assigned;
+      if (session.equipmentId != null) {
+        for (final item in profile.equipment) {
+          if (item.id == session.equipmentId) {
+            assigned = item;
+            break;
+          }
+        }
+      }
+      assigned ??= await profileService.getDefaultEquipmentForActivityAsync(
+        session.activityType,
+      );
+      if (assigned == null || !mounted) return;
+
+      final alert = ShoeWearAlertEvaluator.evaluate(assigned);
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      if (messenger == null) return;
+
+      if (alert.level == ShoeWearAlertLevel.critical100) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text('${alert.headline} • ${alert.detail}'),
+            backgroundColor: const Color(0xFFB91C1C),
+            duration: const Duration(seconds: 5),
+          ),
+        );
+      } else if (alert.level == ShoeWearAlertLevel.warning85) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text('${alert.headline} • ${alert.detail}'),
+            backgroundColor: const Color(0xFFB45309),
+            duration: const Duration(seconds: 4),
+          ),
+        );
+      } else {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              '+{km} km added to {name}'.trWith({
+                'km': session.distance.toStringAsFixed(2),
+                'name': assigned.name,
+              }, context),
+            ),
+            backgroundColor: const Color(0xFF1E1E22),
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
+    } catch (_) {
+      // Ignore post-save gear notification errors.
+    }
+  }
+
+  Future<void> _discardRecording() async {
+    final shouldDiscard = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Discard recording?'.tr()),
+        content: Text(
+          'The current activity will be lost and not saved to training log.'
+              .tr(),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text('Keep'.tr()),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text('Discard'.tr()),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldDiscard == true) {
+      unawaited(LiveBroadcastService.instance.stopBroadcast());
+      AiPaceAudioCoachService.instance.stopCadenceMetronome();
+      _splitBannerDismissTimer?.cancel();
+      _lastSeenSplitsCount = 0;
+      _activeSplitBanner = null;
+      _activeMetronomeSpm = null;
+      _isScreenLocked = false;
+      _intervalController.reset();
+      await _recordingService.discard();
+      if (mounted) {
+        Navigator.of(context).pop(false);
+      }
+    }
+  }
+
+  void _showIncomingCheerBanner(LiveCheerEvent cheer) {
+    ScaffoldMessenger.of(context).clearSnackBars();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        margin: const EdgeInsets.only(top: 20, left: 24, right: 24),
+        duration: const Duration(seconds: 3),
+        content: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: const Color(0xEE1C1C1E),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: const Color(0xFFFF5A36).withValues(alpha: 0.4),
+              width: 1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.4),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Text(cheer.type.emoji, style: const TextStyle(fontSize: 24)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '{name} is cheering you on!'.trWith({
+                        'name': cheer.senderName,
+                      }, context),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      cheer.type.buttonLabel,
+                      style: const TextStyle(
+                        color: Color(0xFFFF7A59),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmAndFinishRecording() async {
+    if (_isSaving) return;
+    HapticFeedback.heavyImpact();
+    // Accidental touch protection: confirm before stopping if meaningful distance/time recorded
+    if (_recordingService.distanceKm > 0.05 ||
+        _recordingService.elapsed.inSeconds > 30) {
+      final shouldFinish = await showModalBottomSheet<bool>(
+        context: context,
+        backgroundColor: const Color(0xFFF2F2F7),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        builder: (ctx) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  'Finish workout?'.tr(ctx),
+                  style: const TextStyle(
+                    color: Color(0xFF1C1C1E),
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.4,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Stops GPS recording and saves the workout to your journal ({km} km, {duration}).'
+                      .trWith({
+                        'km': _recordingService.distanceKm.toStringAsFixed(2),
+                        'duration': _formatDuration(_recordingService.elapsed),
+                      }, ctx),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Color(0xFF6C6C70),
+                    fontSize: 14,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.pop(ctx, true),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFFF3B30),
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: Text(
+                      'Yes, finish & save'.tr(ctx),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: TextButton(
+                    onPressed: () => Navigator.pop(ctx, false),
+                    child: Text(
+                      'Back to workout'.tr(ctx),
+                      style: const TextStyle(
+                        color: Color(0xFF6C6C70),
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      if (shouldFinish != true) return;
+    }
+    _finishRecording();
+  }
+
+  Future<void> _handleBackPress() async {
+    if (_recordingService.isRecording) {
+      final shouldLeave = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: Colors.white,
+          title: Text(
+            'Workout recording in progress'.tr(ctx),
+            style: const TextStyle(color: Color(0xFF1C1C1E)),
+          ),
+          content: Text(
+            'Leave this screen? Recording will continue in the background or you can stop it.'
+                .tr(ctx),
+            style: const TextStyle(color: Color(0xFF6C6C70)),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(
+                'Stay'.tr(ctx),
+                style: const TextStyle(color: Color(0xFF007AFF)),
+              ),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(
+                'Leave screen'.tr(ctx),
+                style: const TextStyle(color: Color(0xFFD97706)),
+              ),
+            ),
+          ],
+        ),
+      );
+      if (shouldLeave == true && mounted) {
+        Navigator.of(context).pop();
+      }
+    } else {
+      Navigator.of(context).pop();
+    }
+  }
+
+  void _showAppleOptionsSheet() {
+    HapticService.selection();
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFFF2F2F7),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                margin: const EdgeInsets.only(top: 8, bottom: 12),
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              ListTile(
+                leading: const Icon(
+                  Icons.water_drop_outlined,
+                  color: Color(0xFF007AFF),
+                ),
+                title: Text(
+                  'Hydration & climate strategy'.tr(ctx),
+                  style: const TextStyle(
+                    color: Color(0xFF1C1C1E),
+                    fontSize: 16,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _openHydrationAdvisor();
+                },
+              ),
+              ListTile(
+                leading: const Icon(
+                  Icons.flag_rounded,
+                  color: Color(0xFF248A3D),
+                ),
+                title: Text(
+                  'Tactical race plan'.tr(ctx),
+                  style: const TextStyle(
+                    color: Color(0xFF1C1C1E),
+                    fontSize: 16,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const TacticalRacePacingScreen(),
+                    ),
+                  );
+                },
+              ),
+              ListTile(
+                leading: const Icon(
+                  Icons.air_rounded,
+                  color: Color(0xFFD97706),
+                ),
+                title: Text(
+                  'Wind aero radar'.tr(ctx),
+                  style: const TextStyle(
+                    color: Color(0xFF1C1C1E),
+                    fontSize: 16,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const AeroWindRadarScreen(),
+                    ),
+                  );
+                },
+              ),
+              ListTile(
+                leading: const Icon(
+                  Icons.directions_run_rounded,
+                  color: Color(0xFFAF52DE),
+                ),
+                title: Text(
+                  'Running dynamics lab'.tr(ctx),
+                  style: const TextStyle(
+                    color: Color(0xFF1C1C1E),
+                    fontSize: 16,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const BiomechanicsLabScreen(),
+                    ),
+                  );
+                },
+              ),
+              ListTile(
+                leading: const Icon(
+                  Icons.stadium_rounded,
+                  color: Color(0xFF007AFF),
+                ),
+                title: Text(
+                  'Track 400m tactics'.tr(ctx),
+                  style: const TextStyle(
+                    color: Color(0xFF1C1C1E),
+                    fontSize: 16,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const TrackOvalTacticsScreen(),
+                    ),
+                  );
+                },
+              ),
+              ListTile(
+                leading: const Icon(
+                  Icons.auto_graph_rounded,
+                  color: Color(0xFFFF5E3A),
+                ),
+                title: Text(
+                  'Race pace strategy'.tr(ctx),
+                  style: const TextStyle(
+                    color: Color(0xFF1C1C1E),
+                    fontSize: 16,
+                  ),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _openRacePacingStrategizer();
+                },
+              ),
+              if (_recordingService.isRecording) ...[
+                Divider(color: Colors.black.withValues(alpha: 0.08)),
+                ListTile(
+                  leading: const Icon(
+                    Icons.delete_outline_rounded,
+                    color: Color(0xFFFF3B30),
+                  ),
+                  title: Text(
+                    'Discard workout recording'.tr(ctx),
+                    style: const TextStyle(
+                      color: Color(0xFFFF3B30),
+                      fontSize: 16,
+                    ),
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _discardRecording();
+                  },
+                ),
+              ],
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  String _formatDuration(Duration duration) {
+    final hours = duration.inHours;
+    final minutes = duration.inMinutes.remainder(60);
+    final seconds = duration.inSeconds.remainder(60);
+    final base =
+        '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
+    return hours > 0 ? '${hours.toString().padLeft(2, '0')}:$base' : base;
+  }
+
+  String _formatPace(double? paceSecondsPerKm) {
+    if (paceSecondsPerKm == null || paceSecondsPerKm <= 0) return '--';
+    final minutes = (paceSecondsPerKm / 60).floor();
+    final seconds = (paceSecondsPerKm % 60).round();
+    return '$minutes:${seconds.toString().padLeft(2, '0')} /km';
+  }
+
+  ll.LatLng _getInitialCenter() {
+    if (_recordingService.route.isNotEmpty) {
+      return ll.LatLng(
+        _recordingService.route.last.latitude,
+        _recordingService.route.last.longitude,
+      );
+    }
+    if (_activeSegment != null) {
+      return _activeSegment!.startPoint;
+    }
+    if (_guidedRouteTracker != null) {
+      final first = _guidedRouteTracker!.route.first;
+      return ll.LatLng(first.latitude, first.longitude);
+    }
+    return const ll.LatLng(50.0755, 14.4378);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _recordingService,
+      builder: (context, _) {
+        final isRecording = _recordingService.isRecording;
+        final isPaused = _recordingService.isPaused;
+        final pace = _formatPace(_recordingService.averagePaceSecondsPerKm);
+        final isCycling = _selectedType.isCyclingLike;
+
+        return Stack(
+          children: [
+            ExcludeFocus(
+              excluding: _isScreenLocked && isRecording,
+              child: Scaffold(
+                backgroundColor: const Color(0xFFF2F2F7),
+                appBar: AppBar(
+                  backgroundColor: const Color(0xFFF2F2F7),
+                  surfaceTintColor: Colors.transparent,
+                  elevation: 0,
+                  centerTitle: true,
+                  leading: IconButton(
+                    tooltip: 'Back'.tr(context),
+                    icon: const Icon(
+                      Icons.arrow_back_ios_new_rounded,
+                      color: Color(0xFF1C1C1E),
+                      size: 20,
+                    ),
+                    onPressed: _handleBackPress,
+                  ),
+                  title: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: (isRecording && !isPaused)
+                              ? const Color(0xFFFF3B30)
+                              : (isPaused
+                                    ? const Color(0xFFFF9500)
+                                    : const Color(0xFF248A3D)),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          _localizedActivityTitle(_selectedType),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Color(0xFF1C1C1E),
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -0.4,
+                          ),
+                        ),
+                      ),
+                      if (isRecording) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isPaused
+                                ? const Color(
+                                    0xFFFFD60A,
+                                  ).withValues(alpha: 0.16)
+                                : const Color(
+                                    0xFFFF453A,
+                                  ).withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: isPaused
+                                  ? const Color(
+                                      0xFFFFD60A,
+                                    ).withValues(alpha: 0.45)
+                                  : const Color(
+                                      0xFFFF453A,
+                                    ).withValues(alpha: 0.5),
+                              width: 0.8,
+                            ),
+                          ),
+                          child: Text(
+                            isPaused ? 'PAUZA' : 'LIVE',
+                            style: TextStyle(
+                              color: isPaused
+                                  ? const Color(0xFFFFD60A)
+                                  : const Color(0xFFFF453A),
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.6,
+                              fontFeatures: const [
+                                ui.FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  actions: [
+                    ValueListenableBuilder<BleHrSensorState>(
+                      valueListenable: BleHeartRateService.instance.state,
+                      builder: (context, hrState, _) {
+                        return IconButton(
+                          icon: Icon(
+                            hrState.isConnected
+                                ? Icons.bluetooth_connected_rounded
+                                : Icons.bluetooth_searching_rounded,
+                            color: hrState.isConnected
+                                ? const Color(0xFFFF453A)
+                                : const Color(0xFF8E8E93),
+                            size: 21,
+                          ),
+                          tooltip: hrState.isConnected
+                              ? '${hrState.deviceName ?? 'BLE HR'}: ${hrState.heartRateBpm ?? '--'} BPM'
+                              : 'Connect HR chest strap (BLE)'.tr(context),
+                          onPressed: () async {
+                            HapticService.selection();
+                            if (hrState.isConnected) {
+                              await BleHeartRateService.instance.disconnect();
+                            } else {
+                              await BleHeartRateService.instance
+                                  .scanAndConnect();
+                            }
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  BleHeartRateService
+                                      .instance
+                                      .state
+                                      .value
+                                      .statusMessage,
+                                ),
+                                duration: const Duration(seconds: 2),
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    ),
+                    ValueListenableBuilder<LiveBeaconSession?>(
+                      valueListenable: LiveBeaconService.instance.activeBeacon,
+                      builder: (context, beacon, _) {
+                        final isOn = beacon != null && beacon.isActive;
+                        return ValueListenableBuilder<LiveBeaconSyncState>(
+                          valueListenable: LiveBeaconService.instance.syncState,
+                          builder: (context, beaconSyncState, _) {
+                            final Color iconColor;
+                            if (!isOn) {
+                              iconColor = const Color(0xFF8E8E93);
+                            } else if (beaconSyncState ==
+                                LiveBeaconSyncState.synced) {
+                              iconColor = const Color(0xFF30D158);
+                            } else {
+                              iconColor = const Color(0xFFFF9F0A);
+                            }
+
+                            final String statusText;
+                            switch (beaconSyncState) {
+                              case LiveBeaconSyncState.synced:
+                                statusText = 'Active & synced'.tr(context);
+                                break;
+                              case LiveBeaconSyncState.syncing:
+                                statusText = 'Syncing location...'.tr(context);
+                                break;
+                              case LiveBeaconSyncState.offline:
+                                statusText = 'Offline – location not sent'.tr(
+                                  context,
+                                );
+                                break;
+                              case LiveBeaconSyncState.error:
+                                statusText = 'Sync error'.tr(context);
+                                break;
+                              case LiveBeaconSyncState.idle:
+                                statusText = 'Ready'.tr(context);
+                                break;
+                            }
+
+                            return IconButton(
+                              icon: Icon(
+                                isOn
+                                    ? Icons.share_location_rounded
+                                    : Icons.location_searching_rounded,
+                                color: iconColor,
+                                size: 22,
+                              ),
+                              tooltip: isOn
+                                  ? 'Live Beacon ({status})'.trWith({
+                                      'status': statusText,
+                                    }, context)
+                                  : 'Enable Live Beacon'.tr(context),
+                              onPressed: () async {
+                                HapticService.selection();
+                                if (isOn) {
+                                  final messenger = ScaffoldMessenger.of(
+                                    context,
+                                  );
+                                  final stoppedMsg = 'Live Beacon stopped.'.tr(
+                                    context,
+                                  );
+                                  await showModalBottomSheet<void>(
+                                    context: context,
+                                    backgroundColor: const Color(0xFFFFFFFF),
+                                    shape: const RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.vertical(
+                                        top: Radius.circular(20),
+                                      ),
+                                    ),
+                                    builder: (sheetCtx) => SafeArea(
+                                      child: Padding(
+                                        padding: const EdgeInsets.fromLTRB(
+                                          20,
+                                          16,
+                                          20,
+                                          20,
+                                        ),
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          children: [
+                                            const Text(
+                                              'Live Safety Beacon',
+                                              style: TextStyle(
+                                                color: Color(0xFF1C1C1E),
+                                                fontSize: 18,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 6),
+                                            Semantics(
+                                              liveRegion: true,
+                                              child: Text(
+                                                statusText,
+                                                style: TextStyle(
+                                                  color: iconColor,
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(height: 16),
+                                            FilledButton.icon(
+                                              onPressed: () async {
+                                                Navigator.pop(sheetCtx);
+                                                final shared =
+                                                    await LiveBeaconService
+                                                        .instance
+                                                        .shareBeaconLink();
+                                                if (!shared &&
+                                                    context.mounted) {
+                                                  messenger.showSnackBar(
+                                                    SnackBar(
+                                                      content: Text(
+                                                        LiveBeaconService
+                                                                .instance
+                                                                .lastSyncError
+                                                                .value ??
+                                                            'Live Beacon se nepodařilo publikovat na server. Odkaz nebyl sdílen.',
+                                                      ),
+                                                      backgroundColor: Color(
+                                                        0xFFB91C1C,
+                                                      ),
+                                                    ),
+                                                  );
+                                                }
+                                              },
+                                              icon: const Icon(
+                                                Icons.ios_share_rounded,
+                                              ),
+                                              label: Text(
+                                                'Share Live Beacon link'.tr(
+                                                  sheetCtx,
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(height: 8),
+                                            OutlinedButton.icon(
+                                              onPressed: () {
+                                                LiveBeaconService.instance
+                                                    .stopBeacon();
+                                                Navigator.pop(sheetCtx);
+                                                messenger.showSnackBar(
+                                                  SnackBar(
+                                                    content: Text(stoppedMsg),
+                                                  ),
+                                                );
+                                              },
+                                              style: OutlinedButton.styleFrom(
+                                                foregroundColor: const Color(
+                                                  0xFFFF3B30,
+                                                ),
+                                              ),
+                                              icon: const Icon(
+                                                Icons.stop_circle_outlined,
+                                              ),
+                                              label: Text(
+                                                'Stop Live Beacon'.tr(sheetCtx),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                } else if (!LiveBeaconService
+                                    .instance
+                                    .isBackendReachable) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        'Live Beacon requires an active backend and internet connection.'
+                                            .tr(context),
+                                      ),
+                                    ),
+                                  );
+                                } else {
+                                  final profile = await UserProfileService()
+                                      .getProfile();
+                                  final rawName = profile.name.trim();
+                                  if (_recordingService.route.isNotEmpty) {
+                                    final start = _recordingService.route.first;
+                                    LiveBeaconService.instance.setHomeGeofence(
+                                      lat: start.latitude,
+                                      lng: start.longitude,
+                                      radiusMeters: 200.0,
+                                    );
+                                  }
+                                  LiveBeaconService.instance.startBeacon(
+                                    athleteName: rawName.isNotEmpty
+                                        ? rawName
+                                        : 'RunCyra Athlete',
+                                    activityType: _selectedType.name,
+                                  );
+                                  final shared = await LiveBeaconService
+                                      .instance
+                                      .shareBeaconLink();
+                                  if (!shared && context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          LiveBeaconService
+                                                  .instance
+                                                  .lastSyncError
+                                                  .value ??
+                                              'Live Beacon se nepodařilo publikovat na server. Odkaz nebyl sdílen.',
+                                        ),
+                                        backgroundColor: const Color(
+                                          0xFFB91C1C,
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                }
+                              },
+                            );
+                          },
+                        );
+                      },
+                    ),
+                    IconButton(
+                      icon: Icon(
+                        _isVoiceCoachEnabled
+                            ? Icons.headphones_rounded
+                            : Icons.headphones_outlined,
+                        color: _isVoiceCoachEnabled
+                            ? const Color(0xFF38BDF8)
+                            : const Color(0xFF8E8E93),
+                        size: 22,
+                      ),
+                      tooltip: _isVoiceCoachEnabled
+                          ? 'Voice AI coach on'.tr(context)
+                          : 'Voice AI coach off'.tr(context),
+                      onPressed: _toggleVoiceCoach,
+                    ),
+                    IconButton(
+                      icon: Icon(
+                        _showMap ? Icons.map_rounded : Icons.map_outlined,
+                        color: _showMap
+                            ? const Color(0xFFFF5E3A)
+                            : const Color(0xFF8E8E93),
+                        size: 22,
+                      ),
+                      tooltip: _showMap
+                          ? 'Hide map'.tr(context)
+                          : 'Show map'.tr(context),
+                      onPressed: () {
+                        HapticService.selection();
+                        setState(() => _showMap = !_showMap);
+                      },
+                    ),
+                    IconButton(
+                      icon: const Icon(
+                        Icons.more_horiz_rounded,
+                        color: Color(0xFF8E8E93),
+                        size: 24,
+                      ),
+                      tooltip: 'Workout options'.tr(context),
+                      onPressed: _showAppleOptionsSheet,
+                    ),
+                  ],
+                ),
+                body: Column(
+                  children: [
+                    if (_activeCoachCueMessage != null)
+                      _buildActiveCoachCueBanner(_activeCoachCueMessage!),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 8,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Recovery prompt if an interrupted session was saved
+                            if (!isRecording && _pendingCheckpoint != null) ...[
+                              _buildCheckpointRecoveryBanner(
+                                _pendingCheckpoint!,
+                              ),
+                              const SizedBox(height: 12),
+                            ],
+
+                            // Activity Selector & Pre-Run Tools (only before starting)
+                            if (!isRecording) ...[
+                              _AppleActivityTypeSelector(
+                                selectedType: _selectedType,
+                                onSelect: (type) {
+                                  setState(() => _selectedType = type);
+                                  unawaited(_loadGearCatalog(forType: type));
+                                },
+                              ),
+                              const SizedBox(height: 12),
+                              const _LiveSharingPrivacySelector(),
+                              const SizedBox(height: 10),
+                              _buildPreRunToolsRow(),
+                              if (_selectedType.isRunningLike ||
+                                  _selectedType.isCyclingLike) ...[
+                                const SizedBox(height: 10),
+                                _buildGearSelectorPill(),
+                              ],
+                              const SizedBox(height: 10),
+                              _buildGuidedRoutePickerPill(),
+                              const SizedBox(height: 16),
+                            ],
+
+                            if (_guidedRouteTracker != null &&
+                                _guidedRouteProgress != null) ...[
+                              _buildGuidedRouteBanner(_guidedRouteProgress!),
+                              const SizedBox(height: 12),
+                            ],
+
+                            // Live Map (if enabled)
+                            if (_showMap) ...[
+                              _buildAppleMapView(),
+                              const SizedBox(height: 16),
+                            ],
+
+                            // Cockpit Hero Distance & Pace Card
+                            _buildCockpitHeroCard(
+                              isRecording,
+                              isPaused,
+                              pace,
+                              isCycling,
+                            ),
+                            if (_intervalController.hasPreset) ...[
+                              const SizedBox(height: 12),
+                              _buildLiveIntervalCard(isRecording),
+                            ],
+                            const SizedBox(height: 12),
+
+                            // Primary 2x2 Metrics Grid
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _MetricCard(
+                                    label: 'TIME'.tr(context),
+                                    value: _formatDuration(
+                                      _recordingService.elapsed,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: _MetricCard(
+                                    label: (isCycling ? 'SPEED' : 'AVG PACE')
+                                        .tr(context),
+                                    value: isCycling
+                                        ? '${(_recordingService.averageSpeedKmh ?? 0).toStringAsFixed(1)} km/h'
+                                        : pace,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _MetricCard(
+                                    label: 'ELEVATION'.tr(context),
+                                    value:
+                                        '+${_recordingService.elevationGain.toStringAsFixed(0)} m',
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: _MetricCard(
+                                    label:
+                                        (isCycling ? 'CADENCE' : 'RUN CADENCE')
+                                            .tr(context),
+                                    value:
+                                        '${_recordingService.currentCadence} ${isCycling ? 'rpm' : 'spm'}',
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+
+                            // Heart Rate & 5-Zone Indicator
+                            _buildHeartRateSection(),
+                            const SizedBox(height: 12),
+
+                            // Pacing Target (Virtual Pacer)
+                            _buildPacingTargetCard(),
+                            const SizedBox(height: 12),
+                            _buildCadenceMetronomeCard(),
+
+                            // Kilometer Splits (Laps)
+                            if (isRecording) ...[
+                              if (_activeSegmentDuel != null) ...[
+                                const SizedBox(height: 12),
+                                Container(
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(
+                                      color: const Color(
+                                        0xFFFF5E3A,
+                                      ).withValues(alpha: 0.35),
+                                      width: 0.8,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.timer_outlined,
+                                        color: Color(0xFFFF5E3A),
+                                        size: 20,
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Text(
+                                          'Segment: ${_activeSegmentDuel!.segment.name}',
+                                          style: const TextStyle(
+                                            color: Color(0xFF1C1C1E),
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: 12),
+                              _buildKilometerSplitsCard(),
+                            ],
+
+                            const SizedBox(height: 24),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                    // Bottom Apple Dock
+                    _buildAppleBottomDock(isRecording, isPaused),
+                  ],
+                ),
+              ),
+            ),
+            Positioned(
+              top: MediaQuery.paddingOf(context).top + kToolbarHeight + 6,
+              left: 16,
+              right: 16,
+              child: IgnorePointer(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 260),
+                  transitionBuilder: (child, animation) => SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0, -0.35),
+                      end: Offset.zero,
+                    ).animate(animation),
+                    child: FadeTransition(opacity: animation, child: child),
+                  ),
+                  child: _activeSplitBanner != null
+                      ? Center(
+                          key: ValueKey<int>(
+                            _activeSplitBanner!.kilometerNumber,
+                          ),
+                          child: LiveSplitHudBanner(data: _activeSplitBanner!),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ),
+            ),
+            if (_isScreenLocked && isRecording)
+              _ScreenLockOverlay(
+                distanceKm: _recordingService.distanceKm,
+                elapsed: _recordingService.elapsed,
+                pace: pace,
+                isAutoPaused: _recordingService.isAutoPaused,
+                onUnlock: () {
+                  HapticFeedback.heavyImpact();
+                  setState(() => _isScreenLocked = false);
+                },
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildCheckpointRecoveryBanner(RecordingCheckpoint checkpoint) {
+    final elapsedStr = _formatDuration(
+      Duration(seconds: checkpoint.activeElapsedSeconds),
+    );
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: const Color(0xFFE86A42).withValues(alpha: 0.45),
+          width: 0.9,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.restore_rounded,
+                color: Color(0xFFE86A42),
+                size: 18,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Interrupted run found'.tr(context),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xFF1C1C1E),
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            '${_localizedActivityTitle(checkpoint.activityType)} • ${checkpoint.distanceKm.toStringAsFixed(2)} km • $elapsedStr',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Color(0xFF6C6C70),
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              fontFeatures: [ui.FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: _restorePendingCheckpoint,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFE86A42),
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: Text(
+                    'Resume'.tr(context),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: _discardPendingCheckpoint,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF48484A),
+                    side: BorderSide(
+                      color: Colors.black.withValues(alpha: 0.14),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  child: Text(
+                    'Discard'.tr(context),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGearSelectorPill() {
+    final isEmpty = _availableGear.isEmpty;
+    final gear = _selectedGear;
+    final isCycling = _selectedType.isCyclingLike;
+    final wearAlert = gear != null
+        ? ShoeWearAlertEvaluator.evaluate(gear)
+        : null;
+    final Color accentColor;
+    if (wearAlert?.level == ShoeWearAlertLevel.critical100) {
+      accentColor = const Color(0xFFFF453A);
+    } else if (wearAlert?.level == ShoeWearAlertLevel.warning85) {
+      accentColor = const Color(0xFFFF9F0A);
+    } else {
+      accentColor = const Color(0xFF38BDF8);
+    }
+
+    final emptyLabel = (isCycling ? 'Add bike' : 'Add active shoes').tr(
+      context,
+    );
+
+    return Semantics(
+      button: true,
+      label: isEmpty
+          ? (isCycling ? 'Add a new bike' : 'Add new running shoes').tr(context)
+          : 'Select active shoes or bike for recording'.tr(context),
+      child: GestureDetector(
+        onTap: isEmpty ? _showQuickAddGearSheet : _showGearPickerSheet,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: gear != null
+                  ? accentColor.withValues(alpha: 0.35)
+                  : (isEmpty
+                        ? const Color(0xFF007AFF).withValues(alpha: 0.25)
+                        : Colors.black.withValues(alpha: 0.06)),
+              width: 0.8,
+            ),
+          ),
+          child: Row(
+            children: [
+              isEmpty
+                  ? const Icon(
+                      Icons.add_circle_outline_rounded,
+                      size: 16,
+                      color: Color(0xFF007AFF),
+                    )
+                  : IconlyIcon(
+                      glyph: isCycling ? IconlyGlyph.route : IconlyGlyph.shoe,
+                      style: IconlyStyle.bulk,
+                      size: 16,
+                      color: accentColor,
+                    ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  isEmpty
+                      ? emptyLabel
+                      : (gear?.name ?? 'No gear selected'.tr(context)),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: isEmpty
+                        ? const Color(0xFF007AFF)
+                        : const Color(0xFF1C1C1E),
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              if (gear != null) ...[
+                const SizedBox(width: 8),
+                Text(
+                  '${gear.totalDistance.toStringAsFixed(0)} / ${gear.effectiveMaxDistanceKm.toStringAsFixed(0)} km',
+                  style: TextStyle(
+                    color: accentColor,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: const [ui.FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+              const SizedBox(width: 4),
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 16,
+                color: Color(0xFF8E8E93),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showGearPickerSheet() {
+    HapticService.selection();
+    final isCycling = _selectedType.isCyclingLike;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFFF2F2F7),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        final selectedId = _selectedGear?.id;
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  (isCycling ? 'Active bike for ride' : 'Active shoes for run')
+                      .tr(ctx),
+                  style: const TextStyle(
+                    color: Color(0xFF1C1C1E),
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  (isCycling
+                          ? 'Distance will be automatically added to the selected bike after saving.'
+                          : 'Distance will be automatically added to the selected shoes after saving.')
+                      .tr(ctx),
+                  style: const TextStyle(
+                    color: Color(0xFF6C6C70),
+                    fontSize: 13,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                for (final item in _availableGear)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: IconlyIcon(
+                      glyph: item.category == EquipmentCategory.bike
+                          ? IconlyGlyph.route
+                          : IconlyGlyph.shoe,
+                      style: IconlyStyle.bulk,
+                      size: 20,
+                      color: const Color(0xFF007AFF),
+                    ),
+                    title: Text(
+                      item.name,
+                      style: const TextStyle(
+                        color: Color(0xFF1C1C1E),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    subtitle: Text(
+                      '${item.totalDistance.toStringAsFixed(0)} / ${item.effectiveMaxDistanceKm.toStringAsFixed(0)} km${item.isDefault ? ' • ${'Default'.tr(ctx)}' : ''}',
+                      style: const TextStyle(
+                        color: Color(0xFF6C6C70),
+                        fontSize: 12,
+                      ),
+                    ),
+                    trailing: selectedId == item.id
+                        ? const Icon(
+                            Icons.check_circle_rounded,
+                            color: Color(0xFF248A3D),
+                          )
+                        : null,
+                    onTap: () {
+                      setState(() => _selectedGear = item);
+                      Navigator.of(ctx).pop();
+                    },
+                  ),
+                Divider(
+                  color: Colors.black.withValues(alpha: 0.08),
+                  height: 20,
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(
+                    Icons.add_circle_outline_rounded,
+                    color: Color(0xFF007AFF),
+                    size: 20,
+                  ),
+                  title: Text(
+                    (isCycling ? 'Add a new bike' : 'Add new shoes').tr(ctx),
+                    style: const TextStyle(
+                      color: Color(0xFF007AFF),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    _showQuickAddGearSheet();
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _showQuickAddGearSheet() async {
+    HapticService.selection();
+    final isCycling = _selectedType.isCyclingLike;
+    final added = await showModalBottomSheet<EquipmentItem>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFFF2F2F7),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => _QuickAddGearSheet(isCycling: isCycling),
+    );
+    if (added != null && mounted) {
+      await _loadGearCatalog(forType: _selectedType);
+      if (!mounted) return;
+      setState(() => _selectedGear = added);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '{name} saved and set for this workout'.trWith({
+              'name': added.name,
+            }, context),
+          ),
+          backgroundColor: const Color(0xFF30D158),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
+  Widget _buildGuidedRoutePickerPill() {
+    final activeTracker = _guidedRouteTracker;
+    final hasActiveRoute = activeTracker != null && activeTracker.isValid;
+    final routeName = (activeTracker?.routeName?.trim().isNotEmpty ?? false)
+        ? activeTracker!.routeName!.trim()
+        : 'Planned route'.tr(context);
+
+    return Semantics(
+      button: true,
+      label: hasActiveRoute
+          ? 'Active guided route {name}'.trWith({'name': routeName}, context)
+          : 'Select saved route or import GPX'.tr(context),
+      child: GestureDetector(
+        onTap: _showSavedRoutesSheet,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: hasActiveRoute
+                  ? const Color(0xFF007AFF).withValues(alpha: 0.45)
+                  : Colors.black.withValues(alpha: 0.06),
+              width: 0.8,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                hasActiveRoute ? Icons.route_rounded : Icons.map_outlined,
+                size: 16,
+                color: hasActiveRoute
+                    ? const Color(0xFF007AFF)
+                    : const Color(0xFF6C6C70),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  hasActiveRoute ? routeName : 'Vybrat trasu / GPX',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: hasActiveRoute
+                        ? const Color(0xFF1C1C1E)
+                        : const Color(0xFF6C6C70),
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              if (hasActiveRoute) ...[
+                const SizedBox(width: 6),
+                Text(
+                  '${activeTracker.totalKm.toStringAsFixed(1)} km',
+                  style: const TextStyle(
+                    color: Color(0xFF38BDF8),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: [ui.FontFeature.tabularFigures()],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                GestureDetector(
+                  onTap: _clearGuidedRoute,
+                  child: const Icon(
+                    Icons.close_rounded,
+                    size: 16,
+                    color: Color(0xFF8E8E93),
+                  ),
+                ),
+              ] else ...[
+                const SizedBox(width: 4),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  size: 16,
+                  color: Color(0xFF8E8E93),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _clearGuidedRoute() {
+    HapticService.selection();
+    setState(() {
+      _guidedRouteTracker = null;
+      _guidedRouteProgress = null;
+    });
+  }
+
+  void _activateSavedRoute(SavedRoute route) {
+    final tracker = GuidedRouteTracker(
+      route: route.points,
+      routeName: route.name,
+    );
+    if (!tracker.isValid) return;
+
+    setState(() {
+      _guidedRouteTracker = tracker;
+      _guidedRouteProgress = tracker.initialProgress();
+      if (route.activityType != _selectedType) {
+        _selectedType = route.activityType;
+      }
+    });
+    unawaited(_loadGearCatalog(forType: route.activityType));
+
+    if (_showMap && route.points.isNotEmpty) {
+      try {
+        _mapController.move(
+          ll.LatLng(route.points.first.latitude, route.points.first.longitude),
+          14.5,
+        );
+      } catch (e, st) {
+        unawaited(
+          CrashReportingService.instance.recordError(
+            e,
+            st,
+            reason: 'activity_recording_screen_error',
+          ),
+        );
+      }
+    }
+    _showCoachCue(
+      'Guided route "{name}" active ({km} km)'.trWith({
+        'name': route.name,
+        'km': tracker.totalKm.toStringAsFixed(1),
+      }),
+    );
+  }
+
+  Future<void> _importGpxAsGuidedRoute() async {
+    HapticService.selection();
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const <String>['gpx'],
+        withData: true,
+      );
+      if (result == null || result.files.isEmpty) return;
+
+      final file = result.files.first;
+      String? xmlContent;
+      if (file.bytes != null) {
+        xmlContent = utf8.decode(file.bytes!, allowMalformed: true);
+      } else if (!kIsWeb && file.path != null) {
+        xmlContent = await File(file.path!).readAsString();
+      }
+      if (xmlContent == null) return;
+
+      final fallbackTitle = file.name.replaceAll(
+        RegExp(r'\.gpx$', caseSensitive: false),
+        '',
+      );
+      final parsed = SavedRoutesService.parseGpxRoute(
+        xmlContent,
+        fallbackName: fallbackTitle,
+        activityType: _selectedType,
+      );
+      if (parsed == null) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'GPX file does not contain a valid route.'.tr(context),
+            ),
+            backgroundColor: const Color(0xFFFF453A),
+          ),
+        );
+        return;
+      }
+
+      final saved = await const SavedRoutesService().save(parsed);
+      if (!mounted) return;
+      _activateSavedRoute(saved);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'GPX import failed: {error}'.trWith({'error': '$e'}, context),
+          ),
+          backgroundColor: const Color(0xFFFF453A),
+        ),
+      );
+    }
+  }
+
+  Future<void> _showSavedRoutesSheet() async {
+    HapticService.selection();
+    const service = SavedRoutesService();
+    var routes = await service.loadAll();
+    if (!mounted) return;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFFF2F2F7),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            return SafeArea(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(ctx).height * 0.72,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Saved Routes & GPX'.tr(ctx),
+                        style: const TextStyle(
+                          color: Color(0xFF1C1C1E),
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Select a route for live map navigation or upload your own GPX.'
+                            .tr(ctx),
+                        style: const TextStyle(
+                          color: Color(0xFF6C6C70),
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFF007AFF),
+                            backgroundColor: Colors.white,
+                            side: BorderSide(
+                              color: const Color(
+                                0xFF007AFF,
+                              ).withValues(alpha: 0.45),
+                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          onPressed: () {
+                            Navigator.of(ctx).pop();
+                            unawaited(_importGpxAsGuidedRoute());
+                          },
+                          icon: const Icon(Icons.upload_file_rounded, size: 18),
+                          label: Text(
+                            'Import GPX file'.tr(ctx),
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      if (routes.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 20),
+                          child: Text(
+                            'No saved routes yet. Save one in Route Planner or upload a GPX file above.'
+                                .tr(ctx),
+                            style: const TextStyle(
+                              color: Color(0xFF6C6C70),
+                              fontSize: 13,
+                              height: 1.4,
+                            ),
+                          ),
+                        )
+                      else
+                        Flexible(
+                          child: ListView.separated(
+                            shrinkWrap: true,
+                            itemCount: routes.length,
+                            separatorBuilder: (_, _) => Divider(
+                              color: Colors.black.withValues(alpha: 0.08),
+                              height: 12,
+                            ),
+                            itemBuilder: (_, index) {
+                              final item = routes[index];
+                              return ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading: MiniRouteSilhouette(
+                                  route: item.points,
+                                  accentColor: const Color(0xFF007AFF),
+                                ),
+                                title: Text(
+                                  item.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Color(0xFF1C1C1E),
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  '${item.distanceKm.toStringAsFixed(1)} km • +${item.elevationGainMeters.round()} m',
+                                  style: const TextStyle(
+                                    color: Color(0xFF6C6C70),
+                                    fontSize: 12,
+                                    fontFeatures: [
+                                      ui.FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                                trailing: PopupMenuButton<String>(
+                                  color: Colors.white,
+                                  icon: const Icon(
+                                    Icons.more_horiz_rounded,
+                                    color: Color(0xFF6C6C70),
+                                    size: 20,
+                                  ),
+                                  onSelected: (action) async {
+                                    if (action == 'rename') {
+                                      final renamed =
+                                          await _promptRenameSavedRoute(
+                                            service,
+                                            item,
+                                          );
+                                      if (renamed != null) {
+                                        routes = await service.loadAll();
+                                        if (ctx.mounted) {
+                                          setSheetState(() {});
+                                        }
+                                      }
+                                    } else if (action == 'export_gpx') {
+                                      await _exportSavedRouteGpx(item);
+                                    } else if (action == 'delete') {
+                                      await service.delete(item.id);
+                                      routes = await service.loadAll();
+                                      if (ctx.mounted) {
+                                        setSheetState(() {});
+                                      }
+                                    }
+                                  },
+                                  itemBuilder: (menuCtx) => [
+                                    PopupMenuItem<String>(
+                                      value: 'rename',
+                                      child: Row(
+                                        children: [
+                                          const Icon(
+                                            Icons.edit_outlined,
+                                            size: 18,
+                                            color: Color(0xFF48484A),
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Text(
+                                            'Rename'.tr(menuCtx),
+                                            style: const TextStyle(
+                                              color: Color(0xFF1C1C1E),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    PopupMenuItem<String>(
+                                      value: 'export_gpx',
+                                      child: Row(
+                                        children: [
+                                          const Icon(
+                                            Icons.ios_share_rounded,
+                                            size: 18,
+                                            color: Color(0xFF007AFF),
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Text(
+                                            'Export GPX'.tr(menuCtx),
+                                            style: const TextStyle(
+                                              color: Color(0xFF1C1C1E),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    PopupMenuItem<String>(
+                                      value: 'delete',
+                                      child: Row(
+                                        children: [
+                                          const Icon(
+                                            Icons.delete_outline_rounded,
+                                            size: 18,
+                                            color: Color(0xFFFF3B30),
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Text(
+                                            'Delete'.tr(menuCtx),
+                                            style: const TextStyle(
+                                              color: Color(0xFFFF3B30),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                onTap: () {
+                                  Navigator.of(ctx).pop();
+                                  _activateSavedRoute(item);
+                                },
+                              );
+                            },
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<SavedRoute?> _promptRenameSavedRoute(
+    SavedRoutesService service,
+    SavedRoute route,
+  ) async {
+    final controller = TextEditingController(text: route.name);
+    try {
+      final newName = await showDialog<String>(
+        context: context,
+        builder: (dialogCtx) => AlertDialog(
+          backgroundColor: Colors.white,
+          title: Text(
+            'Rename route'.tr(dialogCtx),
+            style: const TextStyle(color: Color(0xFF1C1C1E)),
+          ),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            style: const TextStyle(color: Color(0xFF1C1C1E)),
+            decoration: InputDecoration(
+              hintText: 'Route name'.tr(dialogCtx),
+              hintStyle: const TextStyle(color: Color(0xFF8E8E93)),
+              filled: true,
+              fillColor: const Color(0xFFF2F2F7),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(),
+              child: Text(
+                'Cancel'.tr(dialogCtx),
+                style: const TextStyle(color: Color(0xFF6C6C70)),
+              ),
+            ),
+            TextButton(
+              onPressed: () =>
+                  Navigator.of(dialogCtx).pop(controller.text.trim()),
+              child: Text(
+                'Save'.tr(dialogCtx),
+                style: const TextStyle(
+                  color: Color(0xFF38BDF8),
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+      if (newName == null || newName.trim().isEmpty) return null;
+      return service.rename(route.id, newName);
+    } finally {
+      controller.dispose();
+    }
+  }
+
+  Future<void> _exportSavedRouteGpx(SavedRoute route) async {
+    try {
+      final gpxXml = SavedRoutesService.toGpxXml(route);
+      final safeBase = route.name
+          .toLowerCase()
+          .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
+          .replaceAll(RegExp(r'^_+|_+$'), '');
+      final filename = '${safeBase.isEmpty ? 'runcyra_trasa' : safeBase}.gpx';
+      final tempDir = await getTemporaryDirectory();
+      final gpxFile = File('${tempDir.path}/$filename');
+      await gpxFile.writeAsString(gpxXml, flush: true);
+
+      await Share.shareXFiles(
+        <XFile>[XFile(gpxFile.path, mimeType: 'application/gpx+xml')],
+        subject: 'GPX route: {name}'.trWith({'name': route.name}),
+        text: 'Route export {name} ({km} km) from RUNCYRA.'.trWith({
+          'name': route.name,
+          'km': route.distanceKm.toStringAsFixed(1),
+        }),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'GPX export failed: {error}'.trWith({'error': '$e'}, context),
+          ),
+          backgroundColor: const Color(0xFFFF453A),
+        ),
+      );
+    }
+  }
+
+  Widget _buildCadenceMetronomeCard() {
+    const purple = Color(0xFFA855F7);
+    final options = <int?>[null, 175, 180, 185];
+    final activeSpm = _activeMetronomeSpm;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: activeSpm != null
+              ? purple.withValues(alpha: 0.45)
+              : Colors.black.withValues(alpha: 0.06),
+          width: 0.8,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.graphic_eq_rounded, size: 16, color: purple),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'CADENCE METRONOME'.tr(context),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xFF6C6C70),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+              ),
+              Text(
+                activeSpm == null ? 'OFF'.tr(context) : '$activeSpm SPM',
+                style: TextStyle(
+                  color: activeSpm == null ? const Color(0xFF6C6C70) : purple,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: const [ui.FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: options
+                .asMap()
+                .entries
+                .map((entry) {
+                  final spm = entry.value;
+                  final isSelected = activeSpm == spm;
+                  final label = spm == null ? 'Bez' : '$spm';
+                  return Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.only(
+                        right: entry.key < options.length - 1 ? 6 : 0,
+                      ),
+                      child: GestureDetector(
+                        onTap: () {
+                          HapticService.selection();
+                          setState(() => _activeMetronomeSpm = spm);
+                          if (spm == null) {
+                            AiPaceAudioCoachService.instance
+                                .stopCadenceMetronome();
+                          } else {
+                            AiPaceAudioCoachService.instance
+                                .startCadenceMetronome(targetSpm: spm);
+                          }
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? purple.withValues(alpha: 0.14)
+                                : const Color(0xFFF2F2F7),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: isSelected
+                                  ? purple.withValues(alpha: 0.6)
+                                  : Colors.black.withValues(alpha: 0.06),
+                              width: 0.8,
+                            ),
+                          ),
+                          child: Center(
+                            child: Text(
+                              label,
+                              style: TextStyle(
+                                color: isSelected
+                                    ? purple
+                                    : const Color(0xFF6C6C70),
+                                fontSize: 12,
+                                fontWeight: isSelected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                fontFeatures: const [
+                                  ui.FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                })
+                .toList(growable: false),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPreRunToolsRow() {
+    final preset = _intervalController.selectedPreset;
+    return Row(
+      children: [
+        Expanded(
+          child: Semantics(
+            button: true,
+            label: 'Auto-Pause ${_autoPauseEnabled ? "zapnuto" : "vypnuto"}',
+            child: GestureDetector(
+              onTap: () => unawaited(_toggleAutoPause()),
+              behavior: HitTestBehavior.opaque,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: _autoPauseEnabled
+                        ? const Color(0xFF34C759).withValues(alpha: 0.40)
+                        : Colors.black.withValues(alpha: 0.06),
+                    width: 0.8,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      _autoPauseEnabled
+                          ? Icons.pause_circle_filled_rounded
+                          : Icons.pause_circle_outline_rounded,
+                      size: 16,
+                      color: _autoPauseEnabled
+                          ? const Color(0xFF248A3D)
+                          : const Color(0xFF6C6C70),
+                    ),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'Auto-Pause',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Color(0xFF1C1C1E),
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      _autoPauseEnabled ? 'Zap' : 'Vyp',
+                      style: TextStyle(
+                        color: _autoPauseEnabled
+                            ? const Color(0xFF248A3D)
+                            : const Color(0xFF6C6C70),
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Semantics(
+            button: true,
+            label: 'Select interval workout'.tr(context),
+            child: GestureDetector(
+              onTap: _showIntervalPresetSheet,
+              behavior: HitTestBehavior.opaque,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: preset != null
+                        ? const Color(0xFFE86A42).withValues(alpha: 0.45)
+                        : Colors.black.withValues(alpha: 0.06),
+                    width: 0.8,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.timer_outlined,
+                      size: 16,
+                      color: preset != null
+                          ? const Color(0xFFE86A42)
+                          : const Color(0xFF6C6C70),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        preset?.name ?? 'Intervals'.tr(context),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xFF1C1C1E),
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 16,
+                      color: Color(0xFF8E8E93),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLiveIntervalCard(bool isRecording) {
+    return ListenableBuilder(
+      listenable: _intervalController,
+      builder: (context, _) {
+        final preset = _intervalController.selectedPreset;
+        if (preset == null) return const SizedBox.shrink();
+        final accent = _intervalController.phaseAccentColor;
+
+        return TopLitSurface(
+          borderRadius: 20,
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 3.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: accent.withValues(alpha: 0.35),
+                        width: 0.8,
+                      ),
+                    ),
+                    child: Text(
+                      '${_intervalController.phaseTitle} ${_intervalController.phaseCounterLabel}',
+                      style: TextStyle(
+                        color: accent,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      preset.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFF6C6C70),
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  if (isRecording && !_intervalController.isCompleted)
+                    TextButton(
+                      onPressed: () {
+                        HapticFeedback.selectionClick();
+                        final event = _intervalController.skipToNextPhase(
+                          totalDistanceKm: _recordingService.distanceKm,
+                          movingElapsed: _recordingService.movingTime,
+                        );
+                        if (event != null) {
+                          _showCoachCue(event.announcementText);
+                        }
+                      },
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, 28),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                      ),
+                      child: Text(
+                        'Next'.tr(context),
+                        style: const TextStyle(
+                          color: Color(0xFF007AFF),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Flexible(
+                    child: Text(
+                      isRecording
+                          ? _intervalController.remainingLabel
+                          : preset.subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: const Color(0xFF1C1C1E),
+                        fontSize: isRecording ? 28 : 14,
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: const [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                  if (isRecording && preset.targetPaceLabel != null) ...[
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Target {pace}'.trWith({
+                          'pace': '${preset.targetPaceLabel}',
+                        }, context),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xFF6C6C70),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              if (isRecording) ...[
+                const SizedBox(height: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: _intervalController.phaseProgress,
+                    backgroundColor: const Color(0xFFE5E5EA),
+                    valueColor: AlwaysStoppedAnimation<Color>(accent),
+                    minHeight: 6,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showIntervalPresetSheet() {
+    HapticService.selection();
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFFF2F2F7),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        final selected = _intervalController.selectedPreset?.id;
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Interval guide'.tr(ctx),
+                  style: const TextStyle(
+                    color: Color(0xFF1C1C1E),
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Select a structured workout with automatic work and recovery countdown.'
+                      .tr(ctx),
+                  style: const TextStyle(
+                    color: Color(0xFF6C6C70),
+                    fontSize: 13,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(
+                    Icons.directions_run_rounded,
+                    color: Color(0xFF6C6C70),
+                  ),
+                  title: Text(
+                    'Free run (no intervals)'.tr(ctx),
+                    style: const TextStyle(
+                      color: Color(0xFF1C1C1E),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  trailing: selected == null
+                      ? const Icon(
+                          Icons.check_circle_rounded,
+                          color: Color(0xFF248A3D),
+                        )
+                      : null,
+                  onTap: () {
+                    setState(() => _intervalController.selectPreset(null));
+                    Navigator.of(ctx).pop();
+                  },
+                ),
+                for (final preset in IntervalWorkoutPreset.builtInPresets)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(
+                      Icons.timer_outlined,
+                      color: Color(0xFFE86A42),
+                    ),
+                    title: Text(
+                      preset.name,
+                      style: const TextStyle(
+                        color: Color(0xFF1C1C1E),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    subtitle: Text(
+                      preset.subtitle,
+                      style: const TextStyle(
+                        color: Color(0xFF6C6C70),
+                        fontSize: 12,
+                      ),
+                    ),
+                    trailing: selected == preset.id
+                        ? const Icon(
+                            Icons.check_circle_rounded,
+                            color: Color(0xFFE86A42),
+                          )
+                        : null,
+                    onTap: () {
+                      setState(() => _intervalController.selectPreset(preset));
+                      Navigator.of(ctx).pop();
+                    },
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildGuidedRouteBanner(GuidedRouteProgress progress) {
+    final isOffRoute = progress.isOffRoute;
+    final accent = isOffRoute
+        ? const Color(0xFFFF3B30)
+        : const Color(0xFF007AFF);
+    final routeTitle =
+        (_guidedRouteTracker?.routeName?.trim().isNotEmpty ?? false)
+        ? _guidedRouteTracker!.routeName!.trim()
+        : 'Planned route'.tr(context);
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: accent.withValues(alpha: isOffRoute ? 0.65 : 0.32),
+          width: 0.9,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                isOffRoute ? Icons.warning_amber_rounded : Icons.route_rounded,
+                size: 16,
+                color: accent,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  routeTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xFF1C1C1E),
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  isOffRoute
+                      ? 'Off +{m} m'.trWith({
+                          'm': '${progress.distanceToRouteMeters.round()}',
+                        }, context)
+                      : '${(progress.progressFraction * 100).round()} %',
+                  style: TextStyle(
+                    color: accent,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: const [ui.FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: progress.progressFraction,
+              minHeight: 5,
+              backgroundColor: const Color(0xFFE5E5EA),
+              valueColor: AlwaysStoppedAnimation<Color>(accent),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Remaining {rem} km of {tot} km'.trWith({
+              'rem': progress.remainingKm.toStringAsFixed(2),
+              'tot': progress.totalKm.toStringAsFixed(2),
+            }, context),
+            style: const TextStyle(
+              color: Color(0xFF6C6C70),
+              fontSize: 11.5,
+              fontWeight: FontWeight.w500,
+              fontFeatures: [ui.FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAppleMapView() {
+    final liveRoutePoints = _recordingService.route
+        .map((p) => ll.LatLng(p.latitude, p.longitude))
+        .toList(growable: false);
+    final rivals = _territorySnapshot?.rivalTerritories ?? const [];
+    final livePreview = _getThrottledLiveLoopPreview(liveRoutePoints, rivals);
+
+    final basePolygons = _getBaseTerritoryPolygons();
+    final territoryPolygons =
+        (livePreview.isClosable && livePreview.previewPolygon.length >= 3)
+        ? <Polygon>[
+            ...basePolygons,
+            Polygon(
+              points: livePreview.previewPolygon,
+              color:
+                  (livePreview.isClosed
+                          ? const Color(0xFF10B981)
+                          : (livePreview.overlappingRivalNames.isNotEmpty
+                                ? const Color(0xFFEF4444)
+                                : const Color(0xFF38BDF8)))
+                      .withValues(alpha: 0.24),
+              borderColor: livePreview.isClosed
+                  ? const Color(0xFF10B981)
+                  : (livePreview.overlappingRivalNames.isNotEmpty
+                        ? const Color(0xFFEF4444)
+                        : const Color(0xFF38BDF8)),
+              borderStrokeWidth: 2.0,
+            ),
+          ]
+        : basePolygons;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        height: 220,
+        decoration: BoxDecoration(
+          color: const Color(0xFFE5E5EA),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: Colors.black.withValues(alpha: 0.06),
+            width: 0.8,
+          ),
+        ),
+        child: Stack(
+          children: [
+            FlutterMap(
+              mapController: _mapController,
+              options: MapOptions(
+                initialCenter: _getInitialCenter(),
+                initialZoom: 16.0,
+                onPositionChanged: (position, hasGesture) {
+                  if (hasGesture) {
+                    setState(() => _followUser = false);
+                  }
+                },
+              ),
+              children: [
+                MapTilePresets.outdoor(darkMode: _isDarkMap),
+                if (territoryPolygons.isNotEmpty)
+                  PolygonLayer(polygons: territoryPolygons),
+                PolylineLayer(
+                  polylines: [
+                    if (_guidedRouteTracker != null)
+                      Polyline(
+                        points: _guidedRouteTracker!.route
+                            .map((p) => ll.LatLng(p.latitude, p.longitude))
+                            .toList(growable: false),
+                        color: const Color(0xFF38BDF8).withValues(alpha: 0.72),
+                        strokeWidth: 4.5,
+                        borderColor: const Color(
+                          0xFF0A84FF,
+                        ).withValues(alpha: 0.25),
+                        borderStrokeWidth: 2.0,
+                      ),
+                    Polyline(
+                      points: liveRoutePoints,
+                      color: const Color(0xFFFF5E3A),
+                      strokeWidth: 4.5,
+                    ),
+                  ],
+                ),
+                MarkerLayer(
+                  markers: [
+                    if (_guidedRouteTracker != null) ...[
+                      Marker(
+                        point: ll.LatLng(
+                          _guidedRouteTracker!.route.first.latitude,
+                          _guidedRouteTracker!.route.first.longitude,
+                        ),
+                        width: 14,
+                        height: 14,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF30D158),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 2),
+                          ),
+                        ),
+                      ),
+                      Marker(
+                        point: ll.LatLng(
+                          _guidedRouteTracker!.route.last.latitude,
+                          _guidedRouteTracker!.route.last.longitude,
+                        ),
+                        width: 14,
+                        height: 14,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF38BDF8),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 2),
+                          ),
+                        ),
+                      ),
+                    ],
+                    if (_recordingService.route.isNotEmpty)
+                      Marker(
+                        point: ll.LatLng(
+                          _recordingService.route.last.latitude,
+                          _recordingService.route.last.longitude,
+                        ),
+                        width: 24,
+                        height: 24,
+                        child: const _AppleLocationPuck(),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+            if (livePreview.isClosable)
+              Positioned(
+                top: 10,
+                left: 12,
+                right: 12,
+                child: Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.76),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color:
+                            (livePreview.isClosed
+                                    ? const Color(0xFF10B981)
+                                    : (livePreview
+                                              .overlappingRivalNames
+                                              .isNotEmpty
+                                          ? const Color(0xFFEF4444)
+                                          : const Color(0xFF38BDF8)))
+                                .withValues(alpha: 0.75),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          livePreview.isClosed
+                              ? Icons.shield_rounded
+                              : Icons.track_changes_rounded,
+                          size: 13,
+                          color: livePreview.isClosed
+                              ? const Color(0xFF10B981)
+                              : (livePreview.overlappingRivalNames.isNotEmpty
+                                    ? const Color(0xFFEF4444)
+                                    : const Color(0xFF38BDF8)),
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            livePreview.isClosed
+                                ? 'Loop closed • +{area}'.trWith({
+                                    'area': formatTerritoryArea(
+                                      livePreview.estimatedAreaM2,
+                                    ),
+                                  }, context)
+                                : (livePreview.overlappingRivalNames.isNotEmpty
+                                      ? 'Stealing from rival +{area}'.trWith({
+                                          'area': formatTerritoryArea(
+                                            livePreview.estimatedStealM2,
+                                          ),
+                                        }, context)
+                                      : 'To close: {m} m • ~{area}'.trWith({
+                                          'm':
+                                              '${livePreview.distanceToStartMeters.round()}',
+                                          'area': formatTerritoryArea(
+                                            livePreview.estimatedAreaM2,
+                                          ),
+                                        }, context)),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            Positioned(
+              bottom: 56,
+              right: 12,
+              child: Semantics(
+                button: true,
+                label: _isDarkMap
+                    ? 'Switch map to light mode'.tr(context)
+                    : 'Switch map to dark mode'.tr(context),
+                child: GestureDetector(
+                  onTap: () => unawaited(_toggleMapDarkMode()),
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.92),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Colors.black.withValues(alpha: 0.10),
+                      ),
+                    ),
+                    child: Icon(
+                      _isDarkMap
+                          ? Icons.light_mode_rounded
+                          : Icons.dark_mode_rounded,
+                      size: 18,
+                      color: _isDarkMap
+                          ? const Color(0xFFE86A42)
+                          : const Color(0xFF1C1C1E),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              bottom: 12,
+              right: 12,
+              child: Semantics(
+                button: true,
+                label: 'Center map on location'.tr(context),
+                child: GestureDetector(
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    setState(() => _followUser = true);
+                    if (_recordingService.route.isNotEmpty) {
+                      _mapController.move(
+                        ll.LatLng(
+                          _recordingService.route.last.latitude,
+                          _recordingService.route.last.longitude,
+                        ),
+                        16.0,
+                      );
+                    }
+                  },
+                  child: Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.92),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Colors.black.withValues(alpha: 0.10),
+                      ),
+                    ),
+                    child: Icon(
+                      Icons.near_me_rounded,
+                      size: 18,
+                      color: _followUser
+                          ? const Color(0xFFFF5E3A)
+                          : const Color(0xFF1C1C1E),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCockpitHeroCard(
+    bool isRecording,
+    bool isPaused,
+    String pace,
+    bool isCycling,
+  ) {
+    final hasGhost = _recordingService.hasGhostRunner;
+    final isAhead = _recordingService.ghostDeltaSeconds > 0;
+    final deltaSeconds = _recordingService.ghostDeltaSeconds.abs();
+
+    return ValueListenableBuilder<BleHrSensorState>(
+      valueListenable: BleHeartRateService.instance.state,
+      builder: (context, hrState, _) {
+        final int hr = hrState.heartRateBpm ?? 0;
+        return TopLitSurface(
+          borderRadius: 24,
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header: Status pill and live HR 5-zone ribbon
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isRecording
+                            ? (isPaused
+                                  ? const Color(
+                                      0xFFFF9500,
+                                    ).withValues(alpha: 0.15)
+                                  : const Color(
+                                      0xFF34C759,
+                                    ).withValues(alpha: 0.15))
+                            : const Color(0xFFF2F2F7),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: isRecording
+                              ? (isPaused
+                                    ? const Color(
+                                        0xFFFF9500,
+                                      ).withValues(alpha: 0.3)
+                                    : const Color(
+                                        0xFF34C759,
+                                      ).withValues(alpha: 0.3))
+                              : Colors.black.withValues(alpha: 0.06),
+                          width: 0.8,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: isRecording
+                                  ? (isPaused
+                                        ? const Color(0xFFFF9F0A)
+                                        : const Color(0xFF30D158))
+                                  : const Color(0xFF8E8E93),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            isRecording
+                                ? (_recordingService.isAutoPaused
+                                      ? 'AUTO-PAUSE'
+                                      : (isPaused
+                                            ? 'PAUSED'.tr(context)
+                                            : 'RECORDING RUN'.tr(context)))
+                                : 'READY'.tr(context),
+                            style: TextStyle(
+                              color: isRecording
+                                  ? (isPaused
+                                        ? const Color(0xFFFF9F0A)
+                                        : const Color(0xFF30D158))
+                                  : const Color(0xFF8E8E93),
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _buildZoneMiniChip(
+                          'Z1',
+                          const Color(0xFF38BDF8),
+                          hr > 0 && hr < 120,
+                        ),
+                        const SizedBox(width: 3),
+                        _buildZoneMiniChip(
+                          'Z2',
+                          const Color(0xFF30D158),
+                          hr >= 120 && hr < 140,
+                        ),
+                        const SizedBox(width: 3),
+                        _buildZoneMiniChip(
+                          'Z3',
+                          const Color(0xFFFFD60A),
+                          hr >= 140 && hr < 160,
+                        ),
+                        const SizedBox(width: 3),
+                        _buildZoneMiniChip(
+                          'Z4',
+                          const Color(0xFFFF9F0A),
+                          hr >= 160 && hr < 175,
+                        ),
+                        const SizedBox(width: 3),
+                        _buildZoneMiniChip(
+                          'Z5',
+                          const Color(0xFFFF453A),
+                          hr >= 175,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Primary Readout: Distance and Pace side by side in massive tabular figures
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'DISTANCE'.tr(context),
+                          style: const TextStyle(
+                            color: Color(0xFF8E8E93),
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.6,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        DimmedFractionMetric.fromNumber(
+                          _recordingService.distanceKm,
+                          fractionDigits: 2,
+                          unit: ' km',
+                          fontSize: 38,
+                          dimmedScale: 0.56,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    width: 0.8,
+                    height: 48,
+                    color: Colors.black.withValues(alpha: 0.08),
+                    margin: const EdgeInsets.symmetric(horizontal: 10),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          (isCycling ? 'SPEED' : 'PACE').tr(context),
+                          style: const TextStyle(
+                            color: Color(0xFF8E8E93),
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.6,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        isCycling
+                            ? DimmedFractionMetric.fromNumber(
+                                _recordingService.averageSpeedKmh ?? 0,
+                                fractionDigits: 1,
+                                unit: ' km/h',
+                                fontSize: 38,
+                                dimmedScale: 0.56,
+                              )
+                            : DimmedFractionMetric(
+                                integerPart: pace,
+                                fractionOrUnitPart: ' /km',
+                                fontSize: 38,
+                                dimmedScale: 0.56,
+                              ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+
+              if (isRecording &&
+                  !isCycling &&
+                  _recordingService.currentGapSecondsPerKm != null) ...[
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF2F2F7),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: const Color(0xFF007AFF).withValues(alpha: 0.28),
+                      width: 0.8,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        _recordingService.currentGradePercent > 0.5
+                            ? Icons.trending_up_rounded
+                            : (_recordingService.currentGradePercent < -0.5
+                                  ? Icons.trending_down_rounded
+                                  : Icons.trending_flat_rounded),
+                        color: const Color(0xFF007AFF),
+                        size: 14,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        'GAP ${_recordingService.formattedGapPace} /km',
+                        style: const TextStyle(
+                          color: Color(0xFF007AFF),
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: [ui.FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        '({sign}{grade}% grade)'.trWith({
+                          'sign': _recordingService.currentGradePercent >= 0
+                              ? '+'
+                              : '',
+                          'grade': _recordingService.currentGradePercent
+                              .toStringAsFixed(1),
+                        }, context),
+                        style: const TextStyle(
+                          color: Color(0xFF6C6C70),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          fontFeatures: [ui.FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              if (hasGhost) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isAhead
+                        ? const Color(0xFF30D158).withValues(alpha: 0.12)
+                        : const Color(0xFFFF9F0A).withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: isAhead
+                          ? const Color(0xFF30D158).withValues(alpha: 0.3)
+                          : const Color(0xFFFF9F0A).withValues(alpha: 0.3),
+                      width: 0.8,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        isAhead
+                            ? Icons.arrow_upward_rounded
+                            : Icons.arrow_downward_rounded,
+                        color: isAhead
+                            ? const Color(0xFF30D158)
+                            : const Color(0xFFFF9F0A),
+                        size: 14,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        isAhead
+                            ? '{s}s ahead of target pace'.trWith({
+                                's': '$deltaSeconds',
+                              }, context)
+                            : '{s}s behind target pace'.trWith({
+                                's': '$deltaSeconds',
+                              }, context),
+                        style: TextStyle(
+                          color: isAhead
+                              ? const Color(0xFF30D158)
+                              : const Color(0xFFFF9F0A),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: const [ui.FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildZoneMiniChip(String label, Color color, bool isActive) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+      decoration: BoxDecoration(
+        color: isActive ? color : color.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(
+          color: isActive ? color : color.withValues(alpha: 0.25),
+          width: 0.6,
+        ),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: isActive ? Colors.white : color,
+          fontSize: 9.5,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeartRateSection() {
+    return ValueListenableBuilder<BleHrSensorState>(
+      valueListenable: BleHeartRateService.instance.state,
+      builder: (context, hrState, _) {
+        final int hr = hrState.heartRateBpm ?? 0;
+        final hrText = hr > 0 ? '$hr' : '—';
+
+        return TopLitSurface(
+          borderRadius: 20,
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      const IconlySquircleBadge(
+                        glyph: IconlyGlyph.heart,
+                        style: IconlyStyle.bulk,
+                        color: Color(0xFFFF453A),
+                        size: 28,
+                        iconSize: 15,
+                        radius: 9,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'HEART RATE'.tr(context),
+                        style: const TextStyle(
+                          color: Color(0xFF8E8E93),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                  DimmedFractionMetric(
+                    integerPart: hrText,
+                    fractionOrUnitPart: ' BPM',
+                    fontSize: 22,
+                    dimmedScale: 0.56,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  _buildZonePill(
+                    'Z1',
+                    const Color(0xFF5E5CE6),
+                    hr > 0 && hr < 120,
+                  ),
+                  const SizedBox(width: 4),
+                  _buildZonePill(
+                    'Z2',
+                    const Color(0xFF0A84FF),
+                    hr >= 120 && hr < 140,
+                  ),
+                  const SizedBox(width: 4),
+                  _buildZonePill(
+                    'Z3',
+                    const Color(0xFF30D158),
+                    hr >= 140 && hr < 160,
+                  ),
+                  const SizedBox(width: 4),
+                  _buildZonePill(
+                    'Z4',
+                    const Color(0xFFFF9F0A),
+                    hr >= 160 && hr < 175,
+                  ),
+                  const SizedBox(width: 4),
+                  _buildZonePill('Z5', const Color(0xFFFF453A), hr >= 175),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildZonePill(String label, Color color, bool isActive) {
+    return Expanded(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        height: isActive ? 8 : 6,
+        decoration: BoxDecoration(
+          color: isActive ? color : color.withValues(alpha: 0.2),
+          borderRadius: BorderRadius.circular(4),
+          boxShadow: isActive
+              ? [
+                  BoxShadow(
+                    color: color.withValues(alpha: 0.45),
+                    blurRadius: 6,
+                    spreadRadius: 1,
+                  ),
+                ]
+              : null,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPacingTargetCard() {
+    final hasPacer = _recordingService.hasGhostRunner;
+    final isAhead = _recordingService.ghostDeltaSeconds > 0;
+    final deltaColor = isAhead
+        ? const Color(0xFF30D158)
+        : const Color(0xFFFF9F0A);
+
+    return TopLitSurface(
+      borderRadius: 20,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'TARGET PACE (PACER)'.tr(context),
+                style: const TextStyle(
+                  color: Color(0xFF8E8E93),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.5,
+                ),
+              ),
+              if (hasPacer)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: deltaColor.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: deltaColor.withValues(alpha: 0.3),
+                      width: 0.8,
+                    ),
+                  ),
+                  child: Text(
+                    (isAhead ? 'AHEAD' : 'BEHIND').tr(context),
+                    style: TextStyle(
+                      color: deltaColor,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (hasPacer) ...[
+            Text(
+              _recordingService.ghostPacingFeedback,
+              style: const TextStyle(
+                color: Color(0xFF1C1C1E),
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ] else ...[
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  _buildApplePacerChip('Off'.tr(context), null),
+                  _buildApplePacerChip('4:30 /km', 270),
+                  _buildApplePacerChip('4:45 /km', 285),
+                  _buildApplePacerChip('5:00 /km', 300),
+                  _buildApplePacerChip('5:30 /km', 330),
+                  _buildApplePacerChip('6:00 /km', 360),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildApplePacerChip(String label, double? paceSec) {
+    final isSelected = _selectedGhostPace == paceSec;
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: GestureDetector(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          setState(() {
+            _selectedGhostPace = isSelected ? null : paceSec;
+            _recordingService.setGhostTargetPace(_selectedGhostPace);
+          });
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? const Color(0xFFE86A42)
+                : const Color(0xFFF2F2F7),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: isSelected
+                  ? const Color(0xFFE86A42)
+                  : Colors.black.withValues(alpha: 0.06),
+              width: 0.8,
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: isSelected ? Colors.white : const Color(0xFF6C6C70),
+              fontSize: 12,
+              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildKilometerSplitsCard() {
+    final splits = _recordingService.splits;
+    final distance = _recordingService.distanceKm;
+
+    return TopLitSurface(
+      borderRadius: 20,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'SPLITS (KM)'.tr(context),
+                style: const TextStyle(
+                  color: Color(0xFF6C6C70),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.5,
+                ),
+              ),
+              if (splits.isNotEmpty)
+                Text(
+                  '{count} splits'.trWith({
+                    'count': '${splits.length}',
+                  }, context),
+                  style: const TextStyle(
+                    color: Color(0xFF6C6C70),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: [ui.FontFeature.tabularFigures()],
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (splits.isEmpty) ...[
+            Text(
+              'Next 1.0 km split: {m} / 1000 m'.trWith({
+                'm': '${(distance.remainder(1.0) * 1000).toInt()}',
+              }, context),
+              style: const TextStyle(color: Color(0xFF6C6C70), fontSize: 13),
+            ),
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: distance.remainder(1.0),
+                backgroundColor: const Color(0xFFE5E5EA),
+                valueColor: const AlwaysStoppedAnimation<Color>(
+                  Color(0xFFFF5E3A),
+                ),
+                minHeight: 6,
+              ),
+            ),
+          ] else ...[
+            Column(
+              children: splits.reversed.take(5).map((s) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF2F2F7),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: Colors.black.withValues(alpha: 0.06),
+                            width: 0.8,
+                          ),
+                        ),
+                        child: Text(
+                          (s.label != null && s.label!.isNotEmpty)
+                              ? s.label!
+                              : 'KM ${s.number}',
+                          style: const TextStyle(
+                            color: Color(0xFF1C1C1E),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          _formatPace(s.computedPaceSecondsPerKm),
+                          style: const TextStyle(
+                            color: Color(0xFF1C1C1E),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            fontFeatures: [ui.FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                      Text(
+                        _formatDuration(s.time),
+                        style: const TextStyle(
+                          color: Color(0xFF6C6C70),
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          fontFeatures: [ui.FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAppleBottomDock(bool isRecording, bool isPaused) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.94),
+        border: Border(
+          top: BorderSide(
+            color: Colors.black.withValues(alpha: 0.08),
+            width: 0.6,
+          ),
+        ),
+      ),
+      child: SafeArea(
+        top: false,
+        child: !isRecording
+            ? SizedBox(
+                width: double.infinity,
+                height: 54,
+                child: ElevatedButton(
+                  onPressed: () {
+                    HapticFeedback.mediumImpact();
+                    _startRecording();
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFE86A42),
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.play_arrow_rounded, size: 24),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          'Start workout'.tr(context),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.3,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () {
+                            HapticFeedback.selectionClick();
+                            setState(() => _isScreenLocked = true);
+                          },
+                          icon: const Icon(
+                            Icons.lock_outline_rounded,
+                            size: 16,
+                            color: Color(0xFF6C6C70),
+                          ),
+                          label: Text(
+                            'Lock'.tr(context),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFF1C1C1E),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: const Color(0xFFF2F2F7),
+                            side: BorderSide(
+                              color: Colors.black.withValues(alpha: 0.10),
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 9,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () {
+                            HapticFeedback.mediumImpact();
+                            final split = _recordingService.recordManualLap();
+                            if (split != null && mounted) {
+                              _showCoachCue(
+                                'Lap {label} recorded'.trWith({
+                                  'label': '${split.label ?? split.number}',
+                                }, context),
+                                duration: const Duration(seconds: 2),
+                              );
+                            }
+                          },
+                          icon: const Icon(
+                            Icons.flag_rounded,
+                            size: 16,
+                            color: Color(0xFFE86A42),
+                          ),
+                          label: Text(
+                            'Lap (LAP)'.tr(context),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFF1C1C1E),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            side: BorderSide(
+                              color: const Color(
+                                0xFFE86A42,
+                              ).withValues(alpha: 0.45),
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 9,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: SizedBox(
+                          height: 54,
+                          child: ElevatedButton(
+                            onPressed: () {
+                              HapticFeedback.mediumImpact();
+                              if (isPaused) {
+                                _recordingService.resume();
+                              } else {
+                                _recordingService.pause();
+                              }
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: isPaused
+                                  ? const Color(0xFF30D158)
+                                  : const Color(0xFFFF9F0A),
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  isPaused
+                                      ? Icons.play_arrow_rounded
+                                      : Icons.pause_rounded,
+                                  size: 22,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  (isPaused ? 'Resume' : 'Pause').tr(context),
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: -0.2,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _HoldToFinishButton(
+                          onFinish: _confirmAndFinishRecording,
+                          isSaving: _isSaving,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+      ),
+    );
+  }
+
+  void _openHydrationAdvisor() {
+    double tempC = 22.0;
+    double humidity = 55.0;
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFFF2F2F7),
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            final plan = _hydrationService.calculateHydrationPlan(
+              bodyWeightKg: _recordingService.runnerWeightKg,
+              estimatedDuration: _recordingService.isRecording
+                  ? (_recordingService.elapsed.inMinutes > 20
+                        ? _recordingService.elapsed
+                        : const Duration(minutes: 60))
+                  : const Duration(minutes: 60),
+              averageSpeedKmh: math.max(
+                8.0,
+                _recordingService.averageSpeedKmh ?? 10.0,
+              ),
+              ambientTemperatureC: tempC,
+              relativeHumidityPercent: humidity,
+            );
+
+            Color riskColor = const Color(0xFF248A3D);
+            if (plan.heatRisk == HeatIndexRisk.caution) {
+              riskColor = const Color(0xFFD97706);
+            } else if (plan.heatRisk == HeatIndexRisk.extremeCaution) {
+              riskColor = const Color(0xFFEA580C);
+            } else if (plan.heatRisk == HeatIndexRisk.danger) {
+              riskColor = const Color(0xFFD70015);
+            }
+
+            return Padding(
+              padding: EdgeInsets.only(
+                left: 20,
+                right: 20,
+                top: 20,
+                bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.water_drop,
+                              color: Color(0xFF007AFF),
+                              size: 24,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Smart Hydration & Climate'.tr(),
+                              style: const TextStyle(
+                                color: Color(0xFF1C1C1E),
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                        IconButton(
+                          tooltip: 'Close'.tr(context),
+                          icon: const Icon(
+                            Icons.close,
+                            color: Color(0xFF6C6C70),
+                          ),
+                          onPressed: () => Navigator.of(context).pop(),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Ambient: ${tempC.toStringAsFixed(0)}°C',
+                                style: const TextStyle(
+                                  color: Color(0xFF6C6C70),
+                                  fontSize: 12,
+                                ),
+                              ),
+                              Slider(
+                                value: tempC,
+                                min: 5,
+                                max: 42,
+                                activeColor: const Color(0xFFFF5A36),
+                                onChanged: (v) =>
+                                    setModalState(() => tempC = v),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Humidity: ${humidity.toStringAsFixed(0)}%',
+                                style: const TextStyle(
+                                  color: Color(0xFF6C6C70),
+                                  fontSize: 12,
+                                ),
+                              ),
+                              Slider(
+                                value: humidity,
+                                min: 20,
+                                max: 95,
+                                activeColor: const Color(0xFF007AFF),
+                                onChanged: (v) =>
+                                    setModalState(() => humidity = v),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: riskColor.withValues(alpha: 0.12),
+                        border: Border.all(
+                          color: riskColor.withValues(alpha: 0.35),
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.thermostat_outlined,
+                            color: riskColor,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'NOAA Heat Index: ${plan.effectiveTemperatureC.toStringAsFixed(1)}°C (${plan.heatRisk.label})',
+                                  style: TextStyle(
+                                    color: riskColor,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  plan.heatRisk.guidance,
+                                  style: const TextStyle(
+                                    color: Color(0xFF48484A),
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _MetricCard(
+                            label: 'Sweat Rate',
+                            value: '${plan.sweatRateMlPerHour.round()} ml/h',
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _MetricCard(
+                            label: 'Sodium Loss',
+                            value: '${plan.sodiumLossMgPerHour.round()} mg/h',
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _MetricCard(
+                            label: 'Sip Interval',
+                            value:
+                                '${plan.sipVolumeMl.round()} ml / ${plan.drinkingIntervalMinutes}m',
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _MetricCard(
+                            label: 'Carb Target',
+                            value: '${plan.carbsPerHourGrams.round()} g/h',
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Actionable Nutrition Cues'.tr(),
+                      style: const TextStyle(
+                        color: Color(0xFF1C1C1E),
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    ...plan.actionableTips.map(
+                      (tip) => Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              '• ',
+                              style: TextStyle(
+                                color: Color(0xFF007AFF),
+                                fontSize: 14,
+                              ),
+                            ),
+                            Expanded(
+                              child: Text(
+                                tip,
+                                style: const TextStyle(
+                                  color: Color(0xFF48484A),
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _openRacePacingStrategizer() {
+    double distanceKm = 10.0;
+    int targetMinutes = 50;
+    RacePacingStrategyType strategy = RacePacingStrategyType.negativeSplit;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFFF2F2F7),
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            final plan = _pacingStrategizer.generatePlan(
+              raceDistanceKm: distanceKm,
+              targetTime: Duration(minutes: targetMinutes),
+              strategy: strategy,
+            );
+
+            return Padding(
+              padding: EdgeInsets.only(
+                left: 20,
+                right: 20,
+                top: 20,
+                bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.auto_graph,
+                              color: Color(0xFFFF5A36),
+                              size: 24,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Race Pacing Strategizer'.tr(),
+                              style: const TextStyle(
+                                color: Color(0xFF1C1C1E),
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                        IconButton(
+                          tooltip: 'Close'.tr(context),
+                          icon: const Icon(
+                            Icons.close,
+                            color: Color(0xFF6C6C70),
+                          ),
+                          onPressed: () => Navigator.of(context).pop(),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      'Select Distance'.tr(),
+                      style: const TextStyle(
+                        color: Color(0xFF6C6C70),
+                        fontSize: 12,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        _buildDistanceChoice(
+                          label: '5 km',
+                          km: 5.0,
+                          selected: distanceKm == 5.0,
+                          onTap: () => setModalState(() {
+                            distanceKm = 5.0;
+                            targetMinutes = 24;
+                          }),
+                        ),
+                        const SizedBox(width: 8),
+                        _buildDistanceChoice(
+                          label: '10 km',
+                          km: 10.0,
+                          selected: distanceKm == 10.0,
+                          onTap: () => setModalState(() {
+                            distanceKm = 10.0;
+                            targetMinutes = 50;
+                          }),
+                        ),
+                        const SizedBox(width: 8),
+                        _buildDistanceChoice(
+                          label: '21.1 km',
+                          km: 21.0975,
+                          selected: (distanceKm - 21.0975).abs() < 0.1,
+                          onTap: () => setModalState(() {
+                            distanceKm = 21.0975;
+                            targetMinutes = 110;
+                          }),
+                        ),
+                        const SizedBox(width: 8),
+                        _buildDistanceChoice(
+                          label: '42.2 km',
+                          km: 42.195,
+                          selected: (distanceKm - 42.195).abs() < 0.1,
+                          onTap: () => setModalState(() {
+                            distanceKm = 42.195;
+                            targetMinutes = 230;
+                          }),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Target Time'.tr(),
+                          style: const TextStyle(
+                            color: Color(0xFF6C6C70),
+                            fontSize: 12,
+                          ),
+                        ),
+                        Text(
+                          '${(targetMinutes ~/ 60) > 0 ? '${targetMinutes ~/ 60}h ' : ''}${targetMinutes % 60}m',
+                          style: const TextStyle(
+                            color: Color(0xFF1C1C1E),
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Slider(
+                      value: targetMinutes.toDouble(),
+                      min: (distanceKm * 3.0).clamp(12.0, 300.0),
+                      max: (distanceKm * 9.0).clamp(30.0, 420.0),
+                      activeColor: const Color(0xFFFF5A36),
+                      onChanged: (v) =>
+                          setModalState(() => targetMinutes = v.round()),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      'Strategy Blueprint'.tr(),
+                      style: const TextStyle(
+                        color: Color(0xFF6C6C70),
+                        fontSize: 12,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    DropdownButtonFormField<RacePacingStrategyType>(
+                      initialValue: strategy,
+                      dropdownColor: Colors.white,
+                      decoration: InputDecoration(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                            color: Colors.black.withValues(alpha: 0.1),
+                          ),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                            color: Colors.black.withValues(alpha: 0.1),
+                          ),
+                        ),
+                      ),
+                      items: RacePacingStrategyType.values.map((s) {
+                        return DropdownMenuItem(
+                          value: s,
+                          child: Text(
+                            s.title,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                      onChanged: (v) {
+                        if (v != null) setModalState(() => strategy = v);
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      strategy.description,
+                      style: const TextStyle(
+                        color: Colors.white54,
+                        fontSize: 11,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.04),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: Colors.white12),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Avg Pace: ${plan.formattedAveragePace}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              Text(
+                                'Total: ${plan.formattedTargetTime}',
+                                style: const TextStyle(
+                                  color: Color(0xFF5AC8FA),
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            '1st Half: ${plan.firstHalfTime.inMinutes}m ${plan.firstHalfTime.inSeconds % 60}s  •  2nd Half: ${plan.secondHalfTime.inMinutes}m ${plan.secondHalfTime.inSeconds % 60}s',
+                            style: const TextStyle(
+                              color: Colors.white60,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        icon: const Icon(Icons.check_circle_outline),
+                        label: Text(
+                          'Set as Virtual Ghost Pacer (${plan.formattedAveragePace})'
+                              .tr(),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFFF5A36),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        onPressed: () {
+                          setState(() {
+                            _selectedGhostPace = plan.averagePaceSecondsPerKm;
+                            _recordingService.setGhostTargetPace(
+                              plan.averagePaceSecondsPerKm,
+                            );
+                          });
+                          Navigator.of(context).pop();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'Virtual Ghost Pacer locked at ${plan.formattedAveragePace}!'
+                                    .tr(),
+                              ),
+                              backgroundColor: const Color(0xFF10B981),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildDistanceChoice({
+    required String label,
+    required double km,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            color: selected
+                ? const Color(0xFFFF5A36).withValues(alpha: 0.25)
+                : Colors.white10,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: selected ? const Color(0xFFFF5A36) : Colors.transparent,
+              width: 1.5,
+            ),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: TextStyle(
+              color: selected ? Colors.white : Colors.white70,
+              fontSize: 12,
+              fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActiveCoachCueBanner(String message) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: const Color(0xFF007AFF).withValues(alpha: 0.35),
+          width: 0.8,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: const Color(0xFF007AFF).withValues(alpha: 0.12),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.headphones_rounded,
+              color: Color(0xFF007AFF),
+              size: 16,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'VOICE AI COACH'.tr(context),
+                  style: const TextStyle(
+                    color: Color(0xFF007AFF),
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+                Text(
+                  message,
+                  style: const TextStyle(
+                    color: Color(0xFF1C1C1E),
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MetricCard extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _MetricCard({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: Colors.black.withValues(alpha: 0.06),
+          width: 0.8,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label.toUpperCase(),
+            style: const TextStyle(
+              color: Color(0xFF6C6C70),
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.5,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            value,
+            style: const TextStyle(
+              color: Color(0xFF1C1C1E),
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.4,
+              fontFeatures: [ui.FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AppleActivityTypeSelector extends StatelessWidget {
+  final ActivityType selectedType;
+  final ValueChanged<ActivityType> onSelect;
+
+  const _AppleActivityTypeSelector({
+    required this.selectedType,
+    required this.onSelect,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final types = [
+      (ActivityType.running, 'Run'.tr(context), Icons.directions_run_rounded),
+      (ActivityType.trailRunning, 'Trail', Icons.terrain_rounded),
+      (ActivityType.walking, 'Walk'.tr(context), Icons.directions_walk_rounded),
+      (ActivityType.cycling, 'Ride'.tr(context), Icons.directions_bike_rounded),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFE5E5EA),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: Colors.black.withValues(alpha: 0.04),
+          width: 0.8,
+        ),
+      ),
+      child: Row(
+        children: types.map((item) {
+          final isSelected = selectedType == item.$1;
+          return Expanded(
+            child: GestureDetector(
+              onTap: () {
+                HapticFeedback.selectionClick();
+                onSelect(item.$1);
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                decoration: BoxDecoration(
+                  color: isSelected ? Colors.white : Colors.transparent,
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: isSelected
+                      ? [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.08),
+                            blurRadius: 4,
+                            offset: const Offset(0, 1),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      item.$3,
+                      size: 20,
+                      color: isSelected
+                          ? const Color(0xFFFF5E3A)
+                          : const Color(0xFF6C6C70),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      item.$2,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: isSelected
+                            ? FontWeight.w600
+                            : FontWeight.w400,
+                        color: isSelected
+                            ? const Color(0xFF1C1C1E)
+                            : const Color(0xFF6C6C70),
+                      ),
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+}
+
+class _AppleLocationPuck extends StatelessWidget {
+  const _AppleLocationPuck();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: const Color(0xFF0A84FF),
+        border: Border.all(color: Colors.white, width: 2.5),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0A84FF).withValues(alpha: 0.4),
+            blurRadius: 8,
+            spreadRadius: 2,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LiveSharingPrivacySelector extends StatelessWidget {
+  const _LiveSharingPrivacySelector();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: LiveBroadcastService.instance,
+      builder: (context, _) {
+        final current = LiveBroadcastService.instance.privacy;
+
+        return Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: Colors.black.withValues(alpha: 0.06),
+              width: 0.8,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.sensors_rounded,
+                          size: 15,
+                          color: current != LiveSharingPrivacy.off
+                              ? const Color(0xFFFF3E55)
+                              : const Color(0xFF6C6C70),
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            'Live sharing on route'.tr(context),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Color(0xFF1C1C1E),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    current.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: current != LiveSharingPrivacy.off
+                          ? const Color(0xFFFF3E55)
+                          : const Color(0xFF6C6C70),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Container(
+                height: 32,
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE5E5EA),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: LiveSharingPrivacy.values.map((privacy) {
+                    final selected = current == privacy;
+                    return Expanded(
+                      child: GestureDetector(
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          LiveBroadcastService.instance.setPrivacy(privacy);
+                        },
+                        behavior: HitTestBehavior.opaque,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 160),
+                          decoration: BoxDecoration(
+                            color: selected
+                                ? (privacy == LiveSharingPrivacy.off
+                                      ? Colors.white
+                                      : const Color(0xFFFF3E55))
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            privacy.label,
+                            style: TextStyle(
+                              color: selected
+                                  ? (privacy == LiveSharingPrivacy.off
+                                        ? const Color(0xFF1C1C1E)
+                                        : Colors.white)
+                                  : const Color(0xFF6C6C70),
+                              fontSize: 11,
+                              fontWeight: selected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Tactile Hold-To-Finish Button with Progress Fill
+class _HoldToFinishButton extends StatefulWidget {
+  final VoidCallback onFinish;
+  final bool isSaving;
+
+  const _HoldToFinishButton({required this.onFinish, required this.isSaving});
+
+  @override
+  State<_HoldToFinishButton> createState() => _HoldToFinishButtonState();
+}
+
+class _HoldToFinishButtonState extends State<_HoldToFinishButton>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  bool _isHolding = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller =
+        AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 1200),
+        )..addStatusListener((status) {
+          if (status == AnimationStatus.completed) {
+            HapticFeedback.heavyImpact();
+            widget.onFinish();
+          }
+        });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.isSaving) {
+      return Container(
+        height: 54,
+        decoration: BoxDecoration(
+          color: const Color(0xFF2C1010),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: const Center(
+          child: SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: Colors.white,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return GestureDetector(
+      onTapDown: (_) {
+        setState(() => _isHolding = true);
+        HapticFeedback.mediumImpact();
+        _controller.forward();
+      },
+      onTapUp: (_) {
+        setState(() => _isHolding = false);
+        if (_controller.status != AnimationStatus.completed) {
+          _controller.reverse();
+          HapticFeedback.selectionClick();
+        }
+      },
+      onTapCancel: () {
+        setState(() => _isHolding = false);
+        _controller.reverse();
+      },
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, _) {
+          return Container(
+            height: 54,
+            decoration: BoxDecoration(
+              color: const Color(
+                0xFFFF3B30,
+              ).withValues(alpha: 0.12 + (_controller.value * 0.88)),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFFF3B30), width: 1.2),
+            ),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Positioned.fill(
+                  child: FractionallySizedBox(
+                    alignment: Alignment.centerLeft,
+                    widthFactor: _controller.value,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFF3B30),
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                    ),
+                  ),
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      _controller.value > 0.8
+                          ? Icons.check_circle_rounded
+                          : Icons.stop_rounded,
+                      color: _controller.value > 0.45
+                          ? Colors.white
+                          : const Color(0xFFD70015),
+                      size: 22,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      _isHolding
+                          ? 'Hold to finish ({s}s)'.trWith({
+                              's': ((1 - _controller.value) * 1.2)
+                                  .toStringAsFixed(1),
+                            }, context)
+                          : 'Hold to finish'.tr(context),
+                      style: TextStyle(
+                        color: _controller.value > 0.45
+                            ? Colors.white
+                            : const Color(0xFFD70015),
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.2,
+                        fontFeatures: const [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ScreenLockOverlay extends StatefulWidget {
+  const _ScreenLockOverlay({
+    required this.distanceKm,
+    required this.elapsed,
+    required this.pace,
+    required this.isAutoPaused,
+    required this.onUnlock,
+  });
+
+  final double distanceKm;
+  final Duration elapsed;
+  final String pace;
+  final bool isAutoPaused;
+  final VoidCallback onUnlock;
+
+  @override
+  State<_ScreenLockOverlay> createState() => _ScreenLockOverlayState();
+}
+
+class _ScreenLockOverlayState extends State<_ScreenLockOverlay>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _unlockController;
+
+  @override
+  void initState() {
+    super.initState();
+    _unlockController =
+        AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 850),
+        )..addStatusListener((status) {
+          if (status == AnimationStatus.completed) {
+            widget.onUnlock();
+          }
+        });
+  }
+
+  @override
+  void dispose() {
+    _unlockController.dispose();
+    super.dispose();
+  }
+
+  String _formatElapsed(Duration d) {
+    final hours = d.inHours;
+    final mins = d.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final secs = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+    if (hours > 0) return '$hours:$mins:$secs';
+    return '$mins:$secs';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned.fill(
+      child: BlockSemantics(
+        blocking: true,
+        child: FocusScope(
+          autofocus: true,
+          child: Material(
+            color: Colors.black.withValues(alpha: 0.88),
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 28,
+                  vertical: 32,
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF1C1C1F),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.12),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.lock_rounded,
+                                size: 14,
+                                color: widget.isAutoPaused
+                                    ? const Color(0xFFFF9F0A)
+                                    : const Color(0xFF30D158),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                widget.isAutoPaused
+                                    ? 'LOCKED • AUTO-PAUSE'.tr(context)
+                                    : 'SCREEN LOCKED'.tr(context),
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.6,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    Column(
+                      children: [
+                        Text(
+                          '${widget.distanceKm.toStringAsFixed(2)} km',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 44,
+                            fontWeight: FontWeight.w800,
+                            fontFeatures: [ui.FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          '${_formatElapsed(widget.elapsed)}  •  ${widget.pace}',
+                          style: const TextStyle(
+                            color: Color(0xFFAEAEB2),
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                            fontFeatures: [ui.FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                    GestureDetector(
+                      onTapDown: (_) {
+                        HapticFeedback.selectionClick();
+                        _unlockController.forward(from: 0.0);
+                      },
+                      onTapUp: (_) {
+                        if (!_unlockController.isCompleted) {
+                          _unlockController.reverse();
+                        }
+                      },
+                      onTapCancel: () {
+                        if (!_unlockController.isCompleted) {
+                          _unlockController.reverse();
+                        }
+                      },
+                      child: AnimatedBuilder(
+                        animation: _unlockController,
+                        builder: (context, _) {
+                          return Column(
+                            children: [
+                              SizedBox(
+                                width: 82,
+                                height: 82,
+                                child: Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    SizedBox(
+                                      width: 82,
+                                      height: 82,
+                                      child: CircularProgressIndicator(
+                                        value: _unlockController.value,
+                                        strokeWidth: 4,
+                                        backgroundColor: Colors.white
+                                            .withValues(alpha: 0.14),
+                                        valueColor:
+                                            const AlwaysStoppedAnimation<Color>(
+                                              Color(0xFFE86A42),
+                                            ),
+                                      ),
+                                    ),
+                                    Container(
+                                      width: 64,
+                                      height: 64,
+                                      decoration: const BoxDecoration(
+                                        color: Color(0xFF1C1C1F),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: const Icon(
+                                        Icons.lock_open_rounded,
+                                        color: Colors.white,
+                                        size: 26,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                'Hold to unlock'.tr(context),
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickAddGearSheet extends StatefulWidget {
+  const _QuickAddGearSheet({required this.isCycling});
+
+  final bool isCycling;
+
+  @override
+  State<_QuickAddGearSheet> createState() => _QuickAddGearSheetState();
+}
+
+class _QuickAddGearSheetState extends State<_QuickAddGearSheet> {
+  late final TextEditingController _nameController;
+  late final TextEditingController _limitController;
+  bool _setAsDefault = true;
+  bool _isSaving = false;
+  String? _errorText;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController();
+    _limitController = TextEditingController(
+      text: widget.isCycling ? '5000' : '650',
+    );
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _limitController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final trimmedName = _nameController.text.trim();
+    if (trimmedName.isEmpty) {
+      setState(() => _errorText = 'Please enter gear name.'.tr(context));
+      return;
+    }
+
+    final parsedLimit = double.tryParse(_limitController.text.trim());
+    final maxKm = (parsedLimit != null && parsedLimit >= 50)
+        ? parsedLimit
+        : (widget.isCycling ? 5000.0 : 650.0);
+
+    setState(() {
+      _isSaving = true;
+      _errorText = null;
+    });
+
+    final item = EquipmentItem(
+      id: 'gear_${DateTime.now().millisecondsSinceEpoch}',
+      name: trimmedName,
+      category: widget.isCycling
+          ? EquipmentCategory.bike
+          : EquipmentCategory.runningShoes,
+      addedAt: DateTime.now(),
+      isDefault: _setAsDefault,
+      defaultFor: _setAsDefault
+          ? (widget.isCycling
+                ? EquipmentDefaultFor.cycling
+                : EquipmentDefaultFor.running)
+          : EquipmentDefaultFor.none,
+      maxDistanceKm: maxKm,
+    );
+
+    try {
+      await UserProfileService().addEquipment(item);
+      if (mounted) {
+        Navigator.of(context).pop(item);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+          _errorText = 'Failed to save gear: {error}'.trWith({
+            'error': '$e',
+          }, context);
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + bottomInset),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              (widget.isCycling ? 'Add bike' : 'Add running shoes').tr(context),
+              style: const TextStyle(
+                color: Color(0xFF1C1C1E),
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Automatically links to recording and wear tracking.'.tr(context),
+              style: const TextStyle(color: Color(0xFF6C6C70), fontSize: 13),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: _nameController,
+              textCapitalization: TextCapitalization.words,
+              style: const TextStyle(color: Color(0xFF1C1C1E)),
+              decoration: InputDecoration(
+                labelText: (widget.isCycling ? 'Bike name' : 'Shoe model').tr(
+                  context,
+                ),
+                hintText:
+                    (widget.isCycling
+                            ? 'e.g. Canyon Aeroad CF'
+                            : 'e.g. Nike Pegasus 41')
+                        .tr(context),
+                labelStyle: const TextStyle(color: Color(0xFF6C6C70)),
+                hintStyle: const TextStyle(color: Color(0xFF8E8E93)),
+                errorText: _errorText,
+                filled: true,
+                fillColor: Colors.white,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(
+                    color: Colors.black.withValues(alpha: 0.08),
+                  ),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(
+                    color: Colors.black.withValues(alpha: 0.08),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _limitController,
+              keyboardType: TextInputType.number,
+              style: const TextStyle(color: Color(0xFF1C1C1E)),
+              decoration: InputDecoration(
+                labelText: 'Recommended lifespan (km)'.tr(context),
+                labelStyle: const TextStyle(color: Color(0xFF6C6C70)),
+                filled: true,
+                fillColor: Colors.white,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(
+                    color: Colors.black.withValues(alpha: 0.08),
+                  ),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(
+                    color: Colors.black.withValues(alpha: 0.08),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                'Set as default'.tr(context),
+                style: const TextStyle(color: Color(0xFF1C1C1E), fontSize: 14),
+              ),
+              value: _setAsDefault,
+              activeTrackColor: const Color(0xFF007AFF),
+              onChanged: (val) => setState(() => _setAsDefault = val),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF007AFF),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                onPressed: _isSaving ? null : _submit,
+                child: Text(
+                  (_isSaving ? 'Saving...' : 'Save gear').tr(context),
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

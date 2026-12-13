@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900">
+  <defs>
+    <!-- Background Space & Atmosphere -->
+    <radialGradient id="bgGrad" cx="50%" cy="30%" r="85%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="45%" stop-color="#070a14"/>
+      <stop offset="100%" stop-color="#020306"/>
+    </radialGradient>
+
+    <radialGradient id="auroraLeft" cx="20%" cy="40%" r="45%">
+      <stop offset="0%" stop-color="rgba(0, 240, 255, 0.18)"/>
+      <stop offset="100%" stop-color="transparent"/>
+    </radialGradient>
+
+    <radialGradient id="auroraRight" cx="80%" cy="40%" r="45%">
+      <stop offset="0%" stop-color="rgba(255, 0, 122, 0.16)"/>
+      <stop offset="100%" stop-color="transparent"/>
+    </radialGradient>
+
+    <!-- Squircle Platter Clip -->
+    <clipPath id="sqClipShowcase">
+      <path d="M 600 130 C 732 130, 836 234, 836 366 C 836 498, 732 602, 600 602 C 468 602, 364 498, 364 366 C 364 234, 468 130, 600 130 Z"/>
+    </clipPath>
+
+    <!-- Translucent Frosted Quartz Glass Platter -->
+    <linearGradient id="glassPlatter" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="rgba(255, 255, 255, 0.22)"/>
+      <stop offset="30%" stop-color="rgba(255, 255, 255, 0.05)"/>
+      <stop offset="70%" stop-color="rgba(255, 255, 255, 0.01)"/>
+      <stop offset="100%" stop-color="rgba(255, 255, 255, 0.07)"/>
+    </linearGradient>
+
+    <radialGradient id="glassCore" cx="42%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="rgba(0, 240, 255, 0.14)"/>
+      <stop offset="50%" stop-color="rgba(121, 40, 202, 0.07)"/>
+      <stop offset="100%" stop-color="rgba(8, 10, 16, 0.88)"/>
+    </radialGradient>
+
+    <linearGradient id="hairlineRim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="rgba(255, 255, 255, 0.95)"/>
+      <stop offset="25%" stop-color="rgba(255, 255, 255, 0.25)"/>
+      <stop offset="60%" stop-color="rgba(255, 255, 255, 0.04)"/>
+      <stop offset="85%" stop-color="rgba(0, 240, 255, 0.3)"/>
+      <stop offset="100%" stop-color="rgba(255, 255, 255, 0.12)"/>
+    </linearGradient>
+
+    <!-- Seamless Flow Gradient: Electric Cyan -> Azure -> Deep Violet -> Neon Magenta -->
+    <linearGradient id="seamlessFlow" x1="15%" y1="85%" x2="85%" y2="15%">
+      <stop offset="0%" stop-color="#0055ff"/>
+      <stop offset="28%" stop-color="#00c8ff"/>
+      <stop offset="55%" stop-color="#7000ff"/>
+      <stop offset="82%" stop-color="#ff007a"/>
+      <stop offset="100%" stop-color="#ff3366"/>
+    </linearGradient>
+
+    <linearGradient id="seamlessGleam" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="35%" stop-color="rgba(255, 255, 255, 0.95)"/>
+      <stop offset="70%" stop-color="rgba(255, 255, 255, 0.25)"/>
+      <stop offset="100%" stop-color="transparent"/>
+    </linearGradient>
+
+    <filter id="platterShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="30" stdDeviation="35" flood-color="#000000" flood-opacity="0.8"/>
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000000" flood-opacity="0.5"/>
+    </filter>
+
+    <filter id="emblemShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#000000" flood-opacity="0.6"/>
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect width="1200" height="900" fill="url(#bgGrad)"/>
+  <rect width="1200" height="900" fill="url(#auroraLeft)"/>
+  <rect width="1200" height="900" fill="url(#auroraRight)"/>
+
+  <!-- Frosted Glass Platter -->
+  <g filter="url(#platterShadow)">
+    <path d="M 600 130 C 732 130, 836 234, 836 366 C 836 498, 732 602, 600 602 C 468 602, 364 498, 364 366 C 364 234, 468 130, 600 130 Z" 
+          fill="url(#glassCore)"/>
+    <path d="M 600 130 C 732 130, 836 234, 836 366 C 836 498, 732 602, 600 602 C 468 602, 364 498, 364 366 C 364 234, 468 130, 600 130 Z" 
+          fill="url(#glassPlatter)" clip-path="url(#sqClipShowcase)"/>
+    <path d="M 600 130 C 732 130, 836 234, 836 366 C 836 498, 732 602, 600 602 C 468 602, 364 498, 364 366 C 364 234, 468 130, 600 130 Z" 
+          fill="none" stroke="url(#hairlineRim)" stroke-width="2.2"/>
+  </g>
+
+  <!-- The True Single Continuous Line Monogram (R ⇄ Ↄ) -->
+  <g transform="translate(600, 366) scale(1.08) translate(-256, -256)" filter="url(#emblemShadow)">
+    
+    <!-- MASTER CONTINUOUS FLOW: 100% Single Path (Zero Branching / Zero Welds in Middle) -->
+    <path d="M 172 360 
+             V 168 
+             C 172 142, 202 136, 245 136 
+             C 335 136, 392 188, 392 256 
+             C 392 324, 338.41 384.89, 316 358 
+             L 226 250 
+             C 255 250, 288 235, 288 216 
+             C 288 196, 255 182, 226 182 
+             H 172" 
+          fill="none" 
+          stroke="url(#seamlessFlow)" 
+          stroke-width="26" 
+          stroke-linecap="round" 
+          stroke-linejoin="round"/>
+
+    <!-- Specular light gleams (100% identical path) -->
+    <path d="M 172 344 V 168 C 172 142, 202 136, 245 136 C 335 136, 392 188, 392 256 C 392 324, 338.41 384.89, 316 358 L 226 250 C 255 250, 288 235, 288 216 C 288 196, 255 182, 226 182 H 172" 
+          fill="none" stroke="url(#seamlessGleam)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Wordmark -->
+  <g transform="translate(600, 720)">
+    <text text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif" font-size="64" font-weight="600" letter-spacing="-3" fill="#ffffff">
+      <tspan fill="#00f4ff">r</tspan>un<tspan fill="#ff007a">c</tspan>yra
+    </text>
+    <text y="46" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="16" font-weight="600" letter-spacing="4" fill="#86868b">
+      UNBROKEN SINGLE LINE • APPLE iOS 27
+    </text>
+  </g>
+</svg>

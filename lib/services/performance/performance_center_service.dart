@@ -1,0 +1,493 @@
+import 'dart:math' as math;
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../models/nutrition_models.dart';
+import '../../models/performance_center_snapshot.dart';
+import '../../models/user_profile.dart';
+import '../../models/wellness_snapshot.dart';
+import '../nutrition/nutrition_service.dart';
+import '../training/training_load_model.dart';
+import '../training/training_service.dart';
+import '../training/vo2max_estimation_service.dart';
+import '../wellness/wellness_functional_age_service.dart';
+import '../wellness/wellness_service.dart';
+
+class PerformanceCenterService {
+  PerformanceCenterService({
+    WellnessService? wellnessService,
+    TrainingService? trainingService,
+    WellnessFunctionalAgeService? functionalAgeService,
+  }) : _wellnessService = wellnessService ?? WellnessService.instance,
+       _trainingService = trainingService ?? TrainingService(),
+       _functionalAgeService =
+           functionalAgeService ?? const WellnessFunctionalAgeService();
+
+  final WellnessService _wellnessService;
+  final TrainingService _trainingService;
+  final WellnessFunctionalAgeService _functionalAgeService;
+  final Vo2MaxEstimationService _vo2Service = Vo2MaxEstimationService();
+
+  Future<PerformanceCenterSnapshot> build({
+    required UserProfile profile,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    final nutritionService = NutritionService(prefs);
+
+    final wellnessSnapshot = await _wellnessService.getSnapshot();
+    final wellnessSources = await _wellnessService.getSources();
+    final sessions = await _trainingService.getAllTrainingSessions();
+    final mealEntries = await nutritionService.getMealEntries();
+    final hydrationEntries = await nutritionService.getHydrationEntries();
+    final goals = await nutritionService.getGoals();
+
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final todayMeals = mealEntries
+        .where((entry) => _isSameDay(entry.timestamp, today))
+        .toList();
+    final todayHydration = hydrationEntries
+        .where((entry) => _isSameDay(entry.timestamp, today))
+        .toList();
+    final recentJournalPulses = await _buildJournalPulses(
+      referenceDate: today,
+      summaries: wellnessSnapshot.dailySummaries,
+    );
+
+    final functionalAgeInsight = _functionalAgeService.build(
+      profile: profile,
+      snapshot: wellnessSnapshot,
+      sessions: sessions,
+      referenceDate: now,
+      vo2Service: _vo2Service,
+    );
+
+    // Training load comes from the shared model so this screen agrees with the
+    // load diagnostics, the chronic-load curves and the weekly report.
+    final loadSnapshot = TrainingLoadModel.build(
+      sessions: sessions,
+      referenceDate: now,
+      zoneConfig: profile.zoneConfig,
+    );
+
+    final todaysLoad = _sumTss(loadSnapshot, (date) => _isSameDay(date, today));
+    final rollingLoad = _sumTss(
+      loadSnapshot,
+      (date) => date.isAfter(today.subtract(const Duration(days: 7))),
+    );
+
+    // The athlete's own normal *training* day, in the same TSS units as
+    // todaysLoad.
+    //
+    // Everything below used to compare an sRPE-style number against a 0-21
+    // strain target, so a single ordinary session pinned load alignment at its
+    // floor and saturated the body-energy penalty. It has to be a per-training-
+    // day figure, not a per-calendar-day one: CTL averages rest days in, so
+    // scoring a session against it would report every normal training day as
+    // overshooting.
+    final referenceDailyLoad = _referenceTrainingDayLoad(loadSnapshot);
+
+    final calorieGoal = _goalFor(goals, MacroMetric.calories, fallback: 2400);
+    final proteinGoal = _goalFor(goals, MacroMetric.protein, fallback: 160);
+    final carbGoal = _goalFor(goals, MacroMetric.carbs, fallback: 260);
+    final waterGoal = _goalFor(goals, MacroMetric.water, fallback: 3000);
+
+    final calorieCurrent = todayMeals.fold<double>(
+      0,
+      (sum, entry) => sum + entry.calories,
+    );
+    final proteinCurrent = todayMeals.fold<double>(
+      0,
+      (sum, entry) => sum + entry.protein,
+    );
+    final carbCurrent = todayMeals.fold<double>(
+      0,
+      (sum, entry) => sum + entry.carbs,
+    );
+    final hydrationCurrent = todayHydration.fold<double>(
+      0,
+      (sum, entry) => sum + entry.amountMl,
+    );
+
+    final calorieProgress = _goalProgress(calorieCurrent, calorieGoal);
+    final proteinProgress = _goalProgress(proteinCurrent, proteinGoal);
+    final carbProgress = _goalProgress(carbCurrent, carbGoal);
+    final hydrationProgress = _goalProgress(hydrationCurrent, waterGoal);
+
+    final fuelScore = _scoreFromProgresses(<double>[
+      calorieProgress,
+      proteinProgress,
+      carbProgress,
+      hydrationProgress,
+    ]);
+
+    final loadAlignment = _buildLoadAlignment(
+      todaysLoad: todaysLoad,
+      strainTarget: wellnessSnapshot.strainTarget.target,
+      referenceDailyLoad: referenceDailyLoad,
+    );
+
+    final bodyEnergy = _buildBodyEnergy(
+      readiness: wellnessSnapshot.readinessScore,
+      hydrationProgress: hydrationProgress,
+      fuelScore: fuelScore,
+      todaysLoad: todaysLoad,
+      referenceDailyLoad: referenceDailyLoad,
+    );
+
+    final edgeScore =
+        ((wellnessSnapshot.readinessScore * 0.36) +
+                (wellnessSnapshot.confidence.score * 0.22) +
+                (fuelScore * 0.22) +
+                (loadAlignment * 0.20))
+            .round()
+            .clamp(0, 100);
+
+    final metrics = <PerformanceCenterMetric>[
+      PerformanceCenterMetric(
+        label: 'Recovery',
+        value: '${wellnessSnapshot.readinessScore}',
+        unit: '/100',
+        status: wellnessSnapshot.readinessTitle,
+        summary: wellnessSnapshot.recoverySummary,
+        progress: wellnessSnapshot.readinessScore / 100,
+      ),
+      PerformanceCenterMetric(
+        label: 'Body Energy',
+        value: '$bodyEnergy',
+        unit: '/100',
+        status: bodyEnergy >= 75
+            ? 'Primed'
+            : bodyEnergy >= 55
+            ? 'Stable'
+            : 'Fragile',
+        summary:
+            'A blended live signal from recovery, fuel, hydration, and today\'s load instead of sleep data alone.',
+        progress: bodyEnergy / 100,
+      ),
+      PerformanceCenterMetric(
+        label: 'Fuel Readiness',
+        value: '$fuelScore',
+        unit: '/100',
+        status: fuelScore >= 75
+            ? 'On target'
+            : fuelScore >= 55
+            ? 'Close'
+            : 'Needs work',
+        summary:
+            'Combines calories, protein, carbs, and hydration so under-fuelling is obvious before it costs you quality.',
+        progress: fuelScore / 100,
+      ),
+      PerformanceCenterMetric(
+        label: 'Load Match',
+        value: '$loadAlignment',
+        unit: '/100',
+        status: loadAlignment >= 75
+            ? 'Aligned'
+            : loadAlignment >= 55
+            ? 'Watch closely'
+            : 'Off target',
+        summary:
+            'Shows how tightly today\'s load matches the readiness-based target, instead of leaving strain disconnected from action.',
+        progress: loadAlignment / 100,
+      ),
+    ];
+
+    final callouts = _buildCallouts(
+      snapshot: wellnessSnapshot,
+      fuelScore: fuelScore,
+      hydrationProgress: hydrationProgress,
+      proteinProgress: proteinProgress,
+      loadAlignment: loadAlignment,
+      journalPulses: recentJournalPulses,
+    );
+
+    return PerformanceCenterSnapshot(
+      generatedAt: now,
+      edgeScore: edgeScore,
+      edgeLabel: _edgeLabel(edgeScore),
+      edgeSummary: _edgeSummary(
+        edgeScore: edgeScore,
+        bodyEnergy: bodyEnergy,
+        loadAlignment: loadAlignment,
+        fuelScore: fuelScore,
+      ),
+      bodyEnergy: bodyEnergy,
+      loadAlignment: loadAlignment,
+      fuelScore: fuelScore,
+      connectedSources: wellnessSources
+          .where((source) => source.isConnected)
+          .length,
+      metrics: metrics,
+      callouts: callouts,
+      journalPulses: recentJournalPulses,
+      todaysTrainingLoad: todaysLoad,
+      rollingTrainingLoad: rollingLoad,
+      hydrationProgress: hydrationProgress,
+      proteinProgress: proteinProgress,
+      carbProgress: carbProgress,
+      calorieProgress: calorieProgress,
+      wellnessSnapshot: wellnessSnapshot,
+      functionalAgeInsight: functionalAgeInsight,
+    );
+  }
+
+  Future<List<PerformanceCenterJournalPulse>> _buildJournalPulses({
+    required DateTime referenceDate,
+    required List<WellnessDailySummary> summaries,
+  }) async {
+    final result = <PerformanceCenterJournalPulse>[];
+    for (var offset = 0; offset < 7; offset++) {
+      final date = referenceDate.subtract(Duration(days: offset));
+      final annotation = await _wellnessService.loadDayAnnotation(date);
+      if (annotation.tags.isEmpty && annotation.note.trim().isEmpty) {
+        continue;
+      }
+      final readiness = summaries
+          .where((summary) => _isSameDay(summary.date, date))
+          .map((summary) => summary.readinessScore)
+          .cast<int?>()
+          .firstWhere((_) => true, orElse: () => null);
+      result.add(
+        PerformanceCenterJournalPulse(
+          date: date,
+          tags: annotation.tags,
+          note: annotation.note,
+          readinessScore: readiness ?? 0,
+        ),
+      );
+    }
+    return result;
+  }
+
+  List<PerformanceCenterCallout> _buildCallouts({
+    required WellnessSnapshot snapshot,
+    required int fuelScore,
+    required double hydrationProgress,
+    required double proteinProgress,
+    required int loadAlignment,
+    required List<PerformanceCenterJournalPulse> journalPulses,
+  }) {
+    final callouts = <PerformanceCenterCallout>[
+      PerformanceCenterCallout(
+        title: 'Readiness with confidence',
+        body:
+            '${snapshot.readinessTitle}: ${snapshot.morningBrief} Confidence is ${snapshot.confidence.score}/100, so you can see how trustworthy the score is before acting on it.',
+        positive: snapshot.confidence.score >= 65,
+      ),
+      PerformanceCenterCallout(
+        title: 'Sleep need with strain context',
+        body:
+            '${snapshot.sleepNeed.summary} Tonight\'s target is ${_formatMinutes(snapshot.sleepNeed.recommendedMinutes)}, which already includes strain and debt adjustments.',
+        positive: snapshot.sleepNeed.debtAdjustmentMinutes <= 30,
+      ),
+      PerformanceCenterCallout(
+        title: 'Fuel x load triangulation',
+        body: fuelScore >= 70
+            ? 'Fuel support is keeping up with training. Protein is at ${(proteinProgress * 100).round()}% and hydration is at ${(hydrationProgress * 100).round()}% of target.'
+            : 'Recovery is being asked to solve a fuel problem. Tighten calories, carbs, or hydration before you add more load.',
+        positive: fuelScore >= 70,
+      ),
+    ];
+
+    if (snapshot.alerts.isNotEmpty) {
+      final lead = snapshot.alerts.first;
+      callouts.add(
+        PerformanceCenterCallout(
+          title: lead.title,
+          body: lead.body,
+          positive: false,
+        ),
+      );
+    }
+
+    if (loadAlignment < 55) {
+      callouts.add(
+        PerformanceCenterCallout(
+          title: 'Training target drift',
+          body:
+              'Today\'s load is drifting away from the readiness-based target. That makes the app more actionable than a static score because it shows when execution stops matching capacity.',
+          positive: false,
+        ),
+      );
+    }
+
+    if (journalPulses.isNotEmpty) {
+      final latest = journalPulses.first;
+      callouts.add(
+        PerformanceCenterCallout(
+          title: 'Journal context is live',
+          body:
+              'Recent tags like ${latest.tags.take(3).join(', ')} are now visible right next to recovery and fuel signals, so score shifts are easier to trust and explain.',
+          positive: true,
+        ),
+      );
+    }
+
+    return callouts.take(5).toList();
+  }
+
+  int _buildBodyEnergy({
+    required int readiness,
+    required double hydrationProgress,
+    required int fuelScore,
+    required double todaysLoad,
+    required double? referenceDailyLoad,
+  }) {
+    // Charged relative to a normal day: an average session costs about half
+    // the maximum, a double day costs all of it. The old absolute curve hit
+    // its ceiling on any real session, so the number never moved.
+    final loadPenalty = referenceDailyLoad != null && referenceDailyLoad > 0
+        ? math.min(28, (todaysLoad / referenceDailyLoad) * 14)
+        : math.min(28, todaysLoad * 0.28);
+    final hydrationBonus = (hydrationProgress * 12).round();
+    final fuelBonus = ((fuelScore - 50) * 0.18).round();
+    return (readiness + hydrationBonus + fuelBonus - loadPenalty.round()).clamp(
+      0,
+      100,
+    );
+  }
+
+  /// Score used when there is nothing meaningful to align against.
+  ///
+  /// Sits just above the 'Watch closely' boundary so an unknown never renders
+  /// as a negative verdict.
+  static const int _neutralLoadAlignment = 60;
+
+  /// How close today's training is to what today should have asked for.
+  ///
+  /// [strainTarget] is on the 0-21 readiness scale, where roughly 12 means "a
+  /// normal day". It is turned into a TSS target by scaling the athlete's own
+  /// average daily load, so the comparison is finally in one unit.
+  int _buildLoadAlignment({
+    required double todaysLoad,
+    required double strainTarget,
+    required double? referenceDailyLoad,
+  }) {
+    // Without a baseline there is nothing to align against; stay neutral
+    // rather than inventing a verdict.
+    //
+    // The neutral value has to clear the 'Watch closely' threshold used where
+    // this score is rendered, otherwise "we don't know yet" reads as
+    // "off target" and pulls a red recovery action with it.
+    if (referenceDailyLoad == null || referenceDailyLoad <= 0) {
+      return _neutralLoadAlignment;
+    }
+
+    // A day with nothing logged yet is not a misaligned day — it is an
+    // unfinished one. Scoring it against a full day's target would mark every
+    // morning as a failure.
+    if (todaysLoad <= 0) return _neutralLoadAlignment;
+
+    const neutralStrain = 12.0;
+    final targetTss =
+        referenceDailyLoad * (strainTarget / neutralStrain).clamp(0.35, 1.6);
+    if (targetTss <= 0) return 50;
+
+    final ratio = ((todaysLoad - targetTss).abs() / targetTss).clamp(0.0, 1.4);
+    return (100 - (ratio * 72)).round().clamp(20, 100);
+  }
+
+  int _scoreFromProgresses(List<double> progresses) {
+    if (progresses.isEmpty) {
+      return 0;
+    }
+    final average = progresses.reduce((a, b) => a + b) / progresses.length;
+    return (average * 100).round().clamp(0, 100);
+  }
+
+  double _goalFor(
+    List<NutritionGoal> goals,
+    MacroMetric metric, {
+    required double fallback,
+  }) {
+    for (final goal in goals) {
+      if (goal.metric == metric) {
+        return goal.targetValue;
+      }
+    }
+    return fallback;
+  }
+
+  double _goalProgress(double current, double target) {
+    if (target <= 0) {
+      return 0;
+    }
+    final ratio = current / target;
+    if (ratio <= 1) {
+      return ratio.clamp(0.0, 1.0);
+    }
+    final spillPenalty = math.min(0.25, (ratio - 1) * 0.18);
+    return (1 - spillPenalty).clamp(0.0, 1.0);
+  }
+
+  /// Average TSS of the athlete's training days over the last four weeks.
+  ///
+  /// Null when there is no baseline to compare against yet.
+  double? _referenceTrainingDayLoad(TrainingLoadSnapshot snapshot) {
+    if (!snapshot.hasAnyData) return null;
+
+    final activeDays = snapshot.activeDaysLast28;
+    if (activeDays > 0) {
+      final monthlyTotal = snapshot.chronicDailyAverage * 28;
+      if (monthlyTotal > 0) return monthlyTotal / activeDays;
+    }
+
+    // Nothing in the last four weeks; fall back to the long-run daily average
+    // so a returning athlete is not scored against zero.
+    return snapshot.ctl > 0 ? snapshot.ctl : null;
+  }
+
+  /// Total TSS of the sessions whose date matches [predicate].
+  double _sumTss(
+    TrainingLoadSnapshot snapshot,
+    bool Function(DateTime) predicate,
+  ) {
+    var total = 0.0;
+    for (final load in snapshot.sessionLoads) {
+      if (predicate(load.date)) total += load.tss;
+    }
+    return total;
+  }
+
+  String _edgeLabel(int score) {
+    if (score >= 82) {
+      return 'Attack Window';
+    }
+    if (score >= 68) {
+      return 'Build Smart';
+    }
+    if (score >= 55) {
+      return 'Stabilise';
+    }
+    return 'Protect Recovery';
+  }
+
+  String _edgeSummary({
+    required int edgeScore,
+    required int bodyEnergy,
+    required int loadAlignment,
+    required int fuelScore,
+  }) {
+    if (edgeScore >= 82) {
+      return 'Your system is aligned across readiness, fuel, and load. This is the moment to convert good data into decisive quality work.';
+    }
+    if (edgeScore >= 68) {
+      return 'You are in a productive state, but the edge comes from precision: keep body energy near $bodyEnergy, load alignment near $loadAlignment, and fuel above $fuelScore.';
+    }
+    if (edgeScore >= 55) {
+      return 'Today is not about proving fitness. Tight execution will outperform aggression while your signals reconnect.';
+    }
+    return 'Your next gain comes from reducing internal friction, not stacking more work. Reset sleep, hydration, and decision quality first.';
+  }
+
+  String _formatMinutes(int minutes) {
+    final hours = minutes ~/ 60;
+    final remainder = minutes % 60;
+    return '${hours}h ${remainder.toString().padLeft(2, '0')}m';
+  }
+
+  bool _isSameDay(DateTime a, DateTime b) {
+    return a.year == b.year && a.month == b.month && a.day == b.day;
+  }
+}

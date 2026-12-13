@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Pre-commit guardrail for RunCyra Athletics.
+# Enable locally via: git config core.hooksPath .githooks
+
+STAGED_FILES=()
+while IFS= read -r -d '' file; do
+  STAGED_FILES+=("$file")
+done < <(git diff --cached --name-only --diff-filter=ACM -z)
+
+if [ ${#STAGED_FILES[@]} -eq 0 ]; then
+  exit 0
+fi
+
+MAX_BYTES=$((50 * 1024 * 1024))
+SECRET_REGEX='(0xFF050816|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|AIza[0-9A-Za-z_-]{35}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|sk_live_[0-9a-zA-Z]{24,})'
+RETIRED_SHA256='^(5e871e8fbba9f86a3cf6c25b56701090d8d9f76458fdb8ab37451a2bc85d9479|cb96657144fa9e87f206ac1e81fd0f475d85254870520a2339e9b4c509e88bf8|59fefae686f781964b172a060e34b5a9b2e5a1e0ef5f99f45288a310bfbb1f13|6a0ee5507466c387e81e38191bacceee69e469611b0360bf22f8e47cf02c3c8f|6688fd32f39c80647d05757b4cdf0dfefdbcb211b17945825bc6f1dc2ec448df|399ca64b428f9dc6b657a68325f12ae15999c5ef5631f080519c5481d66438c5|eb1d3eb31efce7661c9798000cd458969b0a1378a806890ab4262441602a5f9f|6c80decd2f9a72cf5ae9a65889d1629f94fd1e500d37bb68a87084994a214200)$'
+
+JS_FILES=()
+PY_FILES=()
+DART_FILES=()
+SH_FILES=()
+JSON_FILES=()
+YAML_FILES=()
+
+for file in "${STAGED_FILES[@]}"; do
+  if [ -f "$file" ]; then
+    size=$(wc -c < "$file")
+    if [ "$size" -gt "$MAX_BYTES" ]; then
+      echo "[pre-commit] Blocked oversized file (>50MB): $file ($size bytes)" >&2
+      exit 1
+    fi
+  fi
+
+  case "$file" in
+    .githooks/pre-commit|backend/scripts/lint-js.js|.github/workflows/ci.yml)
+      ;;
+    *)
+      if git diff --cached --unified=0 -- "$file" | grep -E '^\+' | grep -qvE '^\+\+\+' && \
+         git diff --cached --unified=0 -- "$file" | grep -E '^\+' | grep -vE '^\+\+\+' | grep -qE "$SECRET_REGEX"; then
+        echo "[pre-commit] Blocked legacy token, canvas color (0xFF050816), or hardcoded secret in: $file" >&2
+        exit 1
+      fi
+      if command -v python3 >/dev/null 2>&1; then
+        git diff --cached --unified=0 -- "$file" | RETIRED_SHA256="$RETIRED_SHA256" python3 -c '
+import hashlib, os, re, sys
+banned = re.compile(os.environ["RETIRED_SHA256"])
+for line in sys.stdin:
+    if line.startswith("+") and not line.startswith("+++"):
+        for tok in re.findall(r"[A-Za-z0-9_%!.-]{18,}", line):
+            if banned.match(hashlib.sha256(tok.encode()).hexdigest()):
+                sys.stderr.write(f"[pre-commit] Blocked retired credential literal in staged diff.\n")
+                sys.exit(1)
+'
+      fi
+      ;;
+  esac
+
+  case "$file" in
+    backend/*.js|backend/**/*.js)
+      JS_FILES+=("$file")
+      ;;
+    *.py)
+      PY_FILES+=("$file")
+      ;;
+    lib/*.dart|lib/**/*.dart|test/*.dart|test/**/*.dart)
+      DART_FILES+=("$file")
+      ;;
+    *.sh|.githooks/*)
+      SH_FILES+=("$file")
+      ;;
+    *.json)
+      JSON_FILES+=("$file")
+      ;;
+    *.yml|*.yaml)
+      YAML_FILES+=("$file")
+      ;;
+  esac
+done
+
+if [ ${#JS_FILES[@]} -gt 0 ] && command -v node >/dev/null 2>&1; then
+  for js in "${JS_FILES[@]}"; do
+    node --check "$js"
+  done
+fi
+
+if [ ${#PY_FILES[@]} -gt 0 ] && command -v python3 >/dev/null 2>&1; then
+  for py in "${PY_FILES[@]}"; do
+    python3 -m py_compile "$py"
+  done
+fi
+
+if [ ${#SH_FILES[@]} -gt 0 ]; then
+  for sh in "${SH_FILES[@]}"; do
+    bash -n "$sh"
+  done
+fi
+
+if [ ${#JSON_FILES[@]} -gt 0 ] && command -v python3 >/dev/null 2>&1; then
+  for jf in "${JSON_FILES[@]}"; do
+    python3 -m json.tool "$jf" >/dev/null
+  done
+fi
+
+if [ ${#YAML_FILES[@]} -gt 0 ] && command -v python3 >/dev/null 2>&1; then
+  python3 -c '
+import sys
+try:
+    import yaml
+except ImportError:
+    sys.exit(0)
+for path in sys.argv[1:]:
+    with open(path, "r", encoding="utf-8") as fh:
+        yaml.safe_load(fh)
+' "${YAML_FILES[@]}"
+fi
+
+if [ ${#DART_FILES[@]} -gt 0 ] && command -v dart >/dev/null 2>&1; then
+  dart format --output=none --set-exit-if-changed "${DART_FILES[@]}"
+fi

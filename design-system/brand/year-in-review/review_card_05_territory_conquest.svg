@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920">
+  <defs>
+    <!-- Deep Obsidian Radial Background with Electric Magenta / Cyan -->
+    <radialGradient id="yir5Bg" cx="50%" cy="32%" r="70%">
+      <stop offset="0%" stop-color="#1E0B38" />
+      <stop offset="45%" stop-color="#070B19" />
+      <stop offset="100%" stop-color="#030712" />
+    </radialGradient>
+
+    <linearGradient id="yir5Magenta" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF31E3" />
+      <stop offset="100%" stop-color="#3778FF" />
+    </linearGradient>
+
+    <filter id="yir5Glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="16" stdDeviation="24" flood-color="#FF31E3" flood-opacity="0.35" />
+    </filter>
+  </defs>
+
+  <!-- Background Base -->
+  <rect width="1080" height="1920" fill="url(#yir5Bg)" />
+
+  <!-- Story Progress Bars (Card 5 of 7) -->
+  <g transform="translate(60, 60)">
+    <rect x="0" y="0" width="128" height="4" rx="2" fill="rgba(255, 255, 255, 0.4)" />
+    <rect x="138" y="0" width="128" height="4" rx="2" fill="rgba(255, 255, 255, 0.4)" />
+    <rect x="276" y="0" width="128" height="4" rx="2" fill="rgba(255, 255, 255, 0.4)" />
+    <rect x="414" y="0" width="128" height="4" rx="2" fill="rgba(255, 255, 255, 0.4)" />
+    <rect x="552" y="0" width="128" height="4" rx="2" fill="#FF31E3" />
+    <rect x="690" y="0" width="128" height="4" rx="2" fill="rgba(255, 255, 255, 0.2)" />
+    <rect x="828" y="0" width="128" height="4" rx="2" fill="rgba(255, 255, 255, 0.2)" />
+  </g>
+
+  <!-- Story Navigation Brand Header -->
+  <g transform="translate(60, 95)">
+    <polygon points="12,0 26,24 2,24" fill="#FF31E3" />
+    <text x="36" y="19" font-family="'Barlow Condensed', sans-serif" font-size="22" font-weight="900" letter-spacing="3" fill="#F8FAFC">
+      RUNCYRA <tspan fill="#FF31E3">APEX LEDGER</tspan>
+    </text>
+    <rect x="760" y="0" width="200" height="34" rx="17" fill="rgba(255, 255, 255, 0.08)" stroke="rgba(255, 49, 227, 0.3)" stroke-width="1" />
+    <text x="860" y="23" text-anchor="middle" font-family="'Outfit', sans-serif" font-size="13" font-weight="800" letter-spacing="2" fill="#FF31E3">
+      2026 ANNUAL WRAPPED
+    </text>
+  </g>
+
+  <!-- Category Pill -->
+  <g transform="translate(540, 240)" text-anchor="middle">
+    <rect x="-170" y="-22" width="340" height="44" rx="22" fill="rgba(255, 49, 227, 0.15)" stroke="#FF31E3" stroke-width="1.5" />
+    <circle cx="-135" cy="0" r="5" fill="#FF31E3" />
+    <text font-family="'Outfit', sans-serif" font-weight="800" font-size="14" fill="#FF31E3" letter-spacing="3" y="5">
+      CHAPTER 05 // TERRITORY CONQUEST
+    </text>
+  </g>
+
+  <!-- Title Lockup -->
+  <g transform="translate(540, 350)" text-anchor="middle">
+    <text font-family="'Barlow Condensed', sans-serif" font-weight="900" font-size="64" fill="#F8FAFC" letter-spacing="4">
+      YOU REWROTE THE REGIONAL MAP
+    </text>
+    <text font-family="'Outfit', sans-serif" font-weight="500" font-size="20" fill="#94A3B8" y="44">
+      38 competitive stadium sectors captured across Czechia &amp; Europe
+    </text>
+  </g>
+
+  <!-- Hexagonal Territory Conquest Visual Card -->
+  <g transform="translate(140, 450)" filter="url(#yir5Glow)">
+    <rect width="800" height="420" rx="36" fill="#070B19" stroke="url(#yir5Magenta)" stroke-width="2.5" />
+    
+    <!-- Top Stats Cluster -->
+    <g transform="translate(60, 55)">
+      <text font-family="'Outfit', sans-serif" font-size="15" font-weight="800" letter-spacing="3" fill="#94A3B8">
+        SECTORS CLAIMED &amp; DOMINATED
+      </text>
+      <text y="75" font-family="'Barlow Condensed', sans-serif" font-size="96" font-weight="900" fill="#F8FAFC">
+        38 <tspan fill="#FF31E3">SECTORS</tspan>
+      </text>
+    </g>
+    <g transform="translate(460, 55)">
+      <text font-family="'Outfit', sans-serif" font-size="15" font-weight="800" letter-spacing="3" fill="#94A3B8">
+        REGIONAL CROWNS HELD
+      </text>
+      <text y="75" font-family="'Barlow Condensed', sans-serif" font-size="96" font-weight="900" fill="#FBBF24">
+        14 <tspan fill="#F59E0B">CROWNS</tspan>
+      </text>
+    </g>
+
+    <!-- 3D Isometric Hex Turf Mini Grid inside Card -->
+    <g transform="translate(140, 200)" opacity="0.85">
+      <!-- Hex 1 -->
+      <polygon points="100,20 150,50 150,110 100,140 50,110 50,50" fill="rgba(57, 233, 255, 0.25)" stroke="#39E9FF" stroke-width="2" />
+      <text x="100" y="85" text-anchor="middle" font-family="'Barlow Condensed', sans-serif" font-size="18" font-weight="800" fill="#F8FAFC">SEC 01</text>
+      <!-- Hex 2 (Dominated) -->
+      <polygon points="200,80 250,110 250,170 200,200 150,170 150,110" fill="rgba(255, 49, 227, 0.4)" stroke="#FF31E3" stroke-width="3" />
+      <text x="200" y="145" text-anchor="middle" font-family="'Barlow Condensed', sans-serif" font-size="20" font-weight="900" fill="#FFFFFF">ZÁTOPEK ★</text>
+      <!-- Hex 3 -->
+      <polygon points="300,20 350,50 350,110 300,140 250,110 250,50" fill="rgba(52, 211, 153, 0.25)" stroke="#34D399" stroke-width="2" />
+      <text x="300" y="85" text-anchor="middle" font-family="'Barlow Condensed', sans-serif" font-size="18" font-weight="800" fill="#F8FAFC">SEC 07</text>
+      <!-- Hex 4 -->
+      <polygon points="400,80 450,110 450,170 400,200 350,170 350,110" fill="rgba(57, 233, 255, 0.25)" stroke="#39E9FF" stroke-width="2" />
+      <text x="400" y="145" text-anchor="middle" font-family="'Barlow Condensed', sans-serif" font-size="18" font-weight="800" fill="#F8FAFC">SEC 12</text>
+      <!-- Connecting GPS route -->
+      <path d="M 100 80 Q 200 140 300 80 T 400 140" fill="none" stroke="#39E9FF" stroke-width="4" stroke-dasharray="6 4" />
+    </g>
+
+    <line x1="60" y1="345" x2="740" y2="345" stroke="rgba(255, 255, 255, 0.08)" stroke-width="1.5" />
+    <text x="400" y="388" text-anchor="middle" font-family="'Barlow Condensed', sans-serif" font-size="22" font-weight="800" letter-spacing="2" fill="#39E9FF">
+      TOP SEGMENT: EMIL ZÁTOPEK OVAL // 84.2% DOMINANCE SHARE
+    </text>
+  </g>
+
+  <!-- 2-Column Supporting Territory Cards -->
+  <!-- 1. Top Venue Domination -->
+  <g transform="translate(140, 910)">
+    <rect width="385" height="310" rx="28" fill="#070B19" stroke="rgba(255, 255, 255, 0.08)" stroke-width="1.5" />
+    <text x="35" y="45" font-family="'Outfit', sans-serif" font-size="13" font-weight="800" letter-spacing="2" fill="#94A3B8">
+      TOP TRACK VENUE
+    </text>
+    <text x="35" y="85" font-family="'Barlow Condensed', sans-serif" font-size="32" font-weight="900" fill="#F8FAFC">
+      ZÁTOPEK ARENA
+    </text>
+    <text x="35" y="115" font-family="'Outfit', sans-serif" font-size="14" font-weight="600" fill="#39E9FF">
+      Prague 6 • 8-Lane Tartan
+    </text>
+    <line x1="35" y1="145" x2="350" y2="145" stroke="rgba(255, 255, 255, 0.08)" stroke-width="1" />
+    <text x="35" y="185" font-family="'Outfit', sans-serif" font-size="13" font-weight="600" fill="#94A3B8">Laps Completed</text>
+    <text x="350" y="185" text-anchor="end" font-family="'Barlow Condensed', sans-serif" font-size="24" font-weight="900" fill="#F8FAFC">1,420 LAPS</text>
+    <text x="35" y="235" font-family="'Outfit', sans-serif" font-size="13" font-weight="600" fill="#94A3B8">Crown Defense</text>
+    <text x="350" y="235" text-anchor="end" font-family="'Barlow Condensed', sans-serif" font-size="24" font-weight="900" fill="#FBBF24">28 WEEKS #1</text>
+    <text x="35" y="280" font-family="'Outfit', sans-serif" font-size="11" font-weight="500" fill="#64748B">Club: Sovereign Prague</text>
+  </g>
+
+  <!-- 2. Longest GPS Conquest Route -->
+  <g transform="translate(555, 910)">
+    <rect width="385" height="310" rx="28" fill="#070B19" stroke="rgba(255, 255, 255, 0.08)" stroke-width="1.5" />
+    <text x="35" y="45" font-family="'Outfit', sans-serif" font-size="13" font-weight="800" letter-spacing="2" fill="#94A3B8">
+      LONGEST SINGLE RUN
+    </text>
+    <text x="35" y="85" font-family="'Barlow Condensed', sans-serif" font-size="32" font-weight="900" fill="#F8FAFC">
+      METRIC HALF LOOP
+    </text>
+    <text x="35" y="115" font-family="'Outfit', sans-serif" font-size="14" font-weight="600" fill="#34D399">
+      21.42 KM Distance
+    </text>
+    <line x1="35" y1="145" x2="350" y2="145" stroke="rgba(255, 255, 255, 0.08)" stroke-width="1" />
+    <text x="35" y="185" font-family="'Outfit', sans-serif" font-size="13" font-weight="600" fill="#94A3B8">Duration</text>
+    <text x="350" y="185" text-anchor="end" font-family="'Barlow Condensed', sans-serif" font-size="24" font-weight="900" fill="#F8FAFC">01:22:14</text>
+    <text x="35" y="235" font-family="'Outfit', sans-serif" font-size="13" font-weight="600" fill="#94A3B8">Avg Pace</text>
+    <text x="350" y="235" text-anchor="end" font-family="'Barlow Condensed', sans-serif" font-size="24" font-weight="900" fill="#39E9FF">03:50 /KM</text>
+    <text x="35" y="280" font-family="'Outfit', sans-serif" font-size="11" font-weight="500" fill="#64748B">Max Elev: +340m</text>
+  </g>
+
+  <!-- Club Hegemony Banner -->
+  <g transform="translate(140, 1260)">
+    <rect width="800" height="150" rx="28" fill="#070B19" stroke="rgba(255, 49, 227, 0.25)" stroke-width="1.5" />
+    <g transform="translate(45, 40)">
+      <circle cx="20" cy="20" r="14" fill="rgba(255, 49, 227, 0.15)" />
+      <text x="20" y="26" text-anchor="middle" font-family="'Outfit', sans-serif" font-size="16" fill="#FF31E3">⚡</text>
+      <text x="45" y="26" font-family="'Outfit', sans-serif" font-size="15" font-weight="800" letter-spacing="3" fill="#F8FAFC">
+        CLUB RELAY HEGEMONY // 1ST IN PRAGUE METRO LEAGUE
+      </text>
+    </g>
+    <text x="45" y="105" font-family="'Outfit', sans-serif" font-size="14" font-weight="500" fill="#CBD5E1">
+      You contributed 482 points to your club's seasonal championship victory across 4x100m sprint relays and sector defenses.
+    </text>
+  </g>
+
+  <!-- Share Button -->
+  <g transform="translate(140, 1580)">
+    <rect width="800" height="88" rx="44" fill="url(#yir5Magenta)" />
+    <text x="400" y="55" text-anchor="middle" font-family="'Barlow Condensed', sans-serif" font-size="34" font-weight="900" letter-spacing="3" fill="#FFFFFF">
+      SHARE TERRITORY CONQUEST CARD ➔
+    </text>
+  </g>
+
+  <!-- Footer -->
+  <g transform="translate(540, 1720)" text-anchor="middle">
+    <text font-family="'Outfit', sans-serif" font-size="13" font-weight="600" letter-spacing="2" fill="#64748B">
+      DEEP LINK: runcyra://review/2026/territory • 3D RADAR CONQUEST
+    </text>
+    <text font-family="'Outfit', sans-serif" font-size="11" font-weight="500" fill="#475569" y="24">
+      [CZ: Územní nadvláda a dobytí stadionů za rok 2026 • 38 ovládaných sektorů]
+    </text>
+  </g>
+</svg>

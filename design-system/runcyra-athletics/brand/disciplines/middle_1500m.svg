@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="glow_middle_1500m" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#059669" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="grad_middle_1500m" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34D399" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+  </defs>
+
+  <!-- Obsidian Tile Surface -->
+  <rect width="60" height="60" x="2" y="2" rx="14" fill="#070B19" stroke="rgba(255, 255, 255, 0.08)" stroke-width="1" />
+  <!-- Category Ambient Glow -->
+  <circle cx="32" cy="32" r="24" fill="url(#glow_middle_1500m)" />
+
+  <!-- Center Artwork -->
+  <g stroke-linecap="round" stroke-linejoin="round">
+    
+    <!-- Traditional Bell lap emblem -->
+    <path d="M 20 22 C 20 16 26 14 30 14 C 34 14 40 16 40 22 L 43 32 L 17 32 Z" fill="rgba(52,211,153,0.15)" stroke="url(#grad_middle_1500m)" stroke-width="2.2" />
+    <!-- Bell handle / top loop -->
+    <circle cx="30" cy="11" r="3" fill="none" stroke="#34D399" stroke-width="2" />
+    <!-- Clapper -->
+    <circle cx="30" cy="35" r="2" fill="#F8FAFC" />
+    <!-- Sound vibration arcs -->
+    <path d="M 45 22 C 48 24 48 28 45 30" stroke="#34D399" stroke-width="1.8" fill="none" />
+    <path d="M 15 22 C 12 24 12 28 15 30" stroke="#34D399" stroke-width="1.8" fill="none" />
+    <!-- Fluid stride line under bell -->
+    <path d="M 12 48 C 24 44 38 48 52 44" stroke="#F8FAFC" stroke-width="2" fill="none" stroke-linecap="round" />
+
+  </g>
+
+  <!-- Telemetry Badge / Accent Dot -->
+  <circle cx="52" cy="12" r="2.5" fill="#34D399" />
+</svg>

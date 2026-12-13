@@ -1,0 +1,786 @@
+import 'dart:ui';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../services/habits/habit_impact_service.dart';
+import 'habit_impact_analytics_sheet.dart';
+import 'whoop_colors.dart';
+
+/// Interactive WHOOP Habit Impact Journal Sheet for rapid 5-second check-in
+/// and viewing personalized correlation cards.
+class HabitImpactJournalSheet extends StatefulWidget {
+  const HabitImpactJournalSheet({super.key, this.onSaved});
+
+  final VoidCallback? onSaved;
+
+  static Future<void> show(BuildContext context, {VoidCallback? onSaved}) {
+    HapticFeedback.lightImpact();
+    return showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => HabitImpactJournalSheet(onSaved: onSaved),
+    );
+  }
+
+  @override
+  State<HabitImpactJournalSheet> createState() =>
+      _HabitImpactJournalSheetState();
+}
+
+class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
+  final HabitImpactService _service = HabitImpactService.instance;
+
+  HabitCheckInEntry? _todayEntry;
+  List<HabitImpactReport> _reports = [];
+  bool _isLoading = true;
+  bool _isSaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    setState(() => _isLoading = true);
+    final today = await _service.getCheckInForDate(DateTime.now());
+    final reports = await _service.computeImpactReports();
+
+    if (mounted) {
+      setState(() {
+        _todayEntry = today;
+        _reports = reports;
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _toggleHabit(String key, bool value) async {
+    HapticFeedback.selectionClick();
+    if (_todayEntry == null) return;
+
+    final updated = switch (key) {
+      'caffeine' => _todayEntry!.copyWith(caffeineAfter14: value),
+      'alcohol' => _todayEntry!.copyWith(alcoholEvening: value),
+      'magnesium' => _todayEntry!.copyWith(magnesiumSupplements: value),
+      'cold_shower' => _todayEntry!.copyWith(coldShower: value),
+      'screens' => _todayEntry!.copyWith(lateScreens: value),
+      _ => _todayEntry!,
+    };
+
+    setState(() => _todayEntry = updated);
+  }
+
+  Future<void> _saveCheckIn() async {
+    if (_todayEntry == null || _isSaving) return;
+
+    setState(() => _isSaving = true);
+    HapticFeedback.mediumImpact();
+
+    await _service.saveCheckIn(_todayEntry!);
+    final refreshedReports = await _service.computeImpactReports();
+
+    if (mounted) {
+      setState(() {
+        _reports = refreshedReports;
+        _isSaving = false;
+      });
+      widget.onSaved?.call();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: const [
+              Icon(
+                Icons.check_circle_rounded,
+                color: Color(0xFF248A3D),
+                size: 18,
+              ),
+              SizedBox(width: 8),
+              Text(
+                'Ranní návyky uloženy do biometrického deníku',
+                style: TextStyle(
+                  fontFamily: 'SF Pro Text',
+                  color: Color(0xFF1C1C1E),
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
+              ),
+            ],
+          ),
+          backgroundColor: Colors.white,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(color: Colors.black.withValues(alpha: 0.08)),
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
+  int get _activeCount {
+    if (_todayEntry == null) return 0;
+    int count = 0;
+    if (_todayEntry!.caffeineAfter14) count++;
+    if (_todayEntry!.alcoholEvening) count++;
+    if (_todayEntry!.magnesiumSupplements) count++;
+    if (_todayEntry!.coldShower) count++;
+    if (_todayEntry!.lateScreens) count++;
+    return count;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+        child: Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFFF2F2F7).withValues(alpha: 0.97),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+            border: Border.all(
+              color: Colors.black.withValues(alpha: 0.06),
+              width: 0.75,
+            ),
+          ),
+          child: SafeArea(
+            top: false,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
+              physics: const BouncingScrollPhysics(),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Minimalist Grab Handle
+                  Center(
+                    child: Container(
+                      width: 38,
+                      height: 4.5,
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(2.5),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+
+                  // Header Row
+                  _buildHeader(context),
+                  const SizedBox(height: 18),
+
+                  if (_isLoading)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 48),
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Color(0xFF007AFF),
+                        ),
+                      ),
+                    )
+                  else ...[
+                    // Rapid 5 Switches Group
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(
+                          color: Colors.black.withValues(alpha: 0.06),
+                          width: 0.7,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.04),
+                            blurRadius: 12,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        children: [
+                          _buildSwitchTile(
+                            icon: Icons.coffee_rounded,
+                            iconColor: WhoopColors.amberGold,
+                            title: 'Kofein po 14:00',
+                            subtitle: 'Káva, energy drink, černý čaj odpoledne',
+                            value: _todayEntry?.caffeineAfter14 ?? false,
+                            onChanged: (v) => _toggleHabit('caffeine', v),
+                          ),
+                          _buildDivider(),
+                          _buildSwitchTile(
+                            icon: Icons.local_bar_rounded,
+                            iconColor: WhoopColors.coralRed,
+                            title: 'Alkohol večer',
+                            subtitle: 'Pivo, víno nebo koktejl před spaním',
+                            value: _todayEntry?.alcoholEvening ?? false,
+                            onChanged: (v) => _toggleHabit('alcohol', v),
+                          ),
+                          _buildDivider(),
+                          _buildSwitchTile(
+                            icon: Icons.medication_liquid_rounded,
+                            iconColor: WhoopColors.emeraldGreen,
+                            title: 'Hořčík / Melatonin',
+                            subtitle: 'Bisglycinát, zinek, elektrolyty na noc',
+                            value: _todayEntry?.magnesiumSupplements ?? false,
+                            onChanged: (v) => _toggleHabit('magnesium', v),
+                          ),
+                          _buildDivider(),
+                          _buildSwitchTile(
+                            icon: Icons.ac_unit_rounded,
+                            iconColor: WhoopColors.iceCyan,
+                            title: 'Studená sprcha / Otužování',
+                            subtitle:
+                                'Ranní nebo večerní chladový stimul na vagus',
+                            value: _todayEntry?.coldShower ?? false,
+                            onChanged: (v) => _toggleHabit('cold_shower', v),
+                          ),
+                          _buildDivider(),
+                          _buildSwitchTile(
+                            icon: Icons.smartphone_rounded,
+                            iconColor: WhoopColors.electricViolet,
+                            title: 'Modré světlo / Mobil v posteli',
+                            subtitle:
+                                'Displej telefonu či notebooku < 30 min před spaním',
+                            value: _todayEntry?.lateScreens ?? false,
+                            onChanged: (v) => _toggleHabit('screens', v),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+
+                    // Save Button
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: ElevatedButton(
+                        onPressed: _isSaving ? null : _saveCheckIn,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.transparent,
+                          foregroundColor: Colors.black,
+                          elevation: 0,
+                          padding: EdgeInsets.zero,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                        child: Ink(
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: WhoopColors.habitPositiveGradient,
+                            ),
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: [
+                              BoxShadow(
+                                color: WhoopColors.habitPositive.withValues(
+                                  alpha: 0.30,
+                                ),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: Center(
+                            child: _isSaving
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.black,
+                                    ),
+                                  )
+                                : Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: const [
+                                      Icon(
+                                        Icons.check_circle_rounded,
+                                        color: Colors.black,
+                                        size: 19,
+                                      ),
+                                      SizedBox(width: 8),
+                                      Text(
+                                        'Uložit ranní návyky',
+                                        style: TextStyle(
+                                          fontFamily: 'SF Pro Display',
+                                          color: Colors.black,
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: -0.2,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+
+                    // Correlation Impact Overview Section Header
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 3,
+                              height: 14,
+                              decoration: BoxDecoration(
+                                color: WhoopColors.iceCyan,
+                                borderRadius: BorderRadius.circular(1.5),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            const Text(
+                              'KORELAČNÍ ANALÝZA VLIVU NÁVYKŮ',
+                              style: TextStyle(
+                                fontFamily: 'SF Pro Text',
+                                color: Color(0xFF6C6C70),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                          ],
+                        ),
+                        Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: () {
+                              HapticFeedback.lightImpact();
+                              Navigator.pop(context);
+                              HabitImpactAnalyticsSheet.show(context);
+                            },
+                            borderRadius: BorderRadius.circular(8),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 3,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: const [
+                                  Text(
+                                    '30denní graf →',
+                                    style: TextStyle(
+                                      fontFamily: 'SF Pro Text',
+                                      color: WhoopColors.iceCyan,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Generated Impact Cards
+                    if (_reports.isEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 24,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: Colors.black.withValues(alpha: 0.06),
+                          ),
+                        ),
+                        child: Center(
+                          child: Column(
+                            children: [
+                              Icon(
+                                Icons.insights_rounded,
+                                size: 32,
+                                color: const Color(
+                                  0xFF007AFF,
+                                ).withValues(alpha: 0.6),
+                              ),
+                              const SizedBox(height: 10),
+                              const Text(
+                                'Nedostatek dat pro korelaci',
+                                style: TextStyle(
+                                  fontFamily: 'SF Pro Text',
+                                  color: Color(0xFF1C1C1E),
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              const Text(
+                                'Zaznamenejte alespoň několik dní návyků pro zobrazení reálného vlivu na vaši regeneraci a HRV.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontFamily: 'SF Pro Text',
+                                  color: Color(0xFF6C6C70),
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    else
+                      ..._reports.map(_buildImpactCard),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(
+                  color: WhoopColors.iceCyan.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: WhoopColors.iceCyan.withValues(alpha: 0.25),
+                    width: 0.6,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: const BoxDecoration(
+                        color: WhoopColors.iceCyan,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    const Text(
+                      'CYRA PULSE • DENÍK NÁVYKŮ',
+                      style: TextStyle(
+                        fontFamily: 'SF Pro Text',
+                        color: WhoopColors.iceCyan,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'Ranní Check-in návyků',
+                style: TextStyle(
+                  fontFamily: 'SF Pro Display',
+                  color: Color(0xFF1C1C1E),
+                  fontSize: 23,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.5,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Row(
+                children: [
+                  const Text(
+                    '5sekundový záznam pro korelaci s regenerací a HRV',
+                    style: TextStyle(
+                      fontFamily: 'SF Pro Text',
+                      color: Color(0xFF6C6C70),
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w400,
+                    ),
+                  ),
+                  if (_activeCount > 0) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 1.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: WhoopColors.iceCyan.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        '$_activeCount/5',
+                        style: const TextStyle(
+                          fontFamily: 'SF Pro Text',
+                          color: WhoopColors.iceCyan,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () {
+              HapticFeedback.lightImpact();
+              Navigator.pop(context);
+            },
+            borderRadius: BorderRadius.circular(18),
+            child: Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.black.withValues(alpha: 0.06),
+                border: Border.all(
+                  color: Colors.black.withValues(alpha: 0.08),
+                  width: 0.6,
+                ),
+              ),
+              child: const Icon(
+                Icons.close_rounded,
+                color: Color(0xFF1C1C1E),
+                size: 18,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSwitchTile({
+    required IconData icon,
+    required Color iconColor,
+    required String title,
+    required String subtitle,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: iconColor.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(
+                color: iconColor.withValues(alpha: 0.22),
+                width: 0.5,
+              ),
+            ),
+            child: Center(child: Icon(icon, color: iconColor, size: 18)),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontFamily: 'SF Pro Text',
+                    color: Color(0xFF1C1C1E),
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    fontFamily: 'SF Pro Text',
+                    color: Color(0xFF6C6C70),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Switch.adaptive(
+            value: value,
+            onChanged: onChanged,
+            activeThumbColor: iconColor,
+            activeTrackColor: iconColor.withValues(alpha: 0.35),
+            inactiveThumbColor: Colors.white,
+            inactiveTrackColor: const Color(0xFFE5E5EA),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDivider() {
+    return Divider(
+      height: 1,
+      thickness: 0.5,
+      color: Colors.black.withValues(alpha: 0.07),
+      indent: 68,
+    );
+  }
+
+  Widget _buildImpactCard(HabitImpactReport report) {
+    final Color badgeColor = report.isPositive
+        ? WhoopColors.habitPositive
+        : WhoopColors.habitNegative;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: Colors.black.withValues(alpha: 0.06),
+          width: 0.6,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(11),
+                  color: badgeColor.withValues(alpha: 0.12),
+                  border: Border.all(
+                    color: badgeColor.withValues(alpha: 0.24),
+                    width: 0.6,
+                  ),
+                ),
+                child: Center(
+                  child: Icon(report.icon, color: badgeColor, size: 18),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      report.title,
+                      style: const TextStyle(
+                        fontFamily: 'SF Pro Display',
+                        color: Color(0xFF1C1C1E),
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: badgeColor.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            '${report.isPositive ? '+' : ''}${report.recoveryDeltaPercent} % Recovery',
+                            style: TextStyle(
+                              fontFamily: 'SF Pro Text',
+                              color: badgeColor,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF2F2F7),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            '${report.hrvDeltaMs > 0 ? '+' : ''}${report.hrvDeltaMs} ms HRV',
+                            style: const TextStyle(
+                              fontFamily: 'SF Pro Text',
+                              color: Color(0xFF6C6C70),
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF2F2F7),
+              borderRadius: BorderRadius.circular(10),
+              border: Border(
+                left: BorderSide(
+                  color: badgeColor.withValues(alpha: 0.6),
+                  width: 2.5,
+                ),
+              ),
+            ),
+            child: Text(
+              report.detail,
+              style: const TextStyle(
+                fontFamily: 'SF Pro Text',
+                color: Color(0xFF48484A),
+                fontSize: 11.5,
+                height: 1.4,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

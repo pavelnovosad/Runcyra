@@ -1,0 +1,2414 @@
+part of '../gym_anatomy_atlas_screen.dart';
+
+/// Enhanced Runner Strength Training, Live Gym Progress, History & Interactive
+/// Weekly Blueprint extension for [_GymAnatomyAtlasScreenState].
+extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
+  static const List<Map<String, dynamic>> _weeklyStrengthPlanDays = [
+    {
+      'day': 'Den 1 • Po těžkém běhu',
+      'focus': 'Síla nohou & propulze',
+      'subtitle':
+          'Maximální silový impuls pro odraz a ochranu kolen po tempovém běhu.',
+      'exercises': [
+        'Hluboké dřepy (Squats)',
+        'Pánevní most se zátěží (Hip Thrust)',
+        'Výpony na schodu (Calf Raises)',
+      ],
+      'targets': ['quadriceps', 'glutes', 'calves'],
+      'preferredSide': MuscleViewSide.anterior,
+    },
+    {
+      'day': 'Den 2 • Regenerační den',
+      'focus': 'Mobilita & stabilita kyčlí',
+      'subtitle':
+          'Nízká zátěž bez svalového poškození — aktivace třísel a hlubokého jádra.',
+      'exercises': [
+        'Královský Bird-Dog',
+        'Kodaňský adduktorový plank (Copenhagen Plank)',
+        'Boční Plank (Side Plank)',
+      ],
+      'targets': ['core', 'adductors', 'glutes'],
+      'preferredSide': MuscleViewSide.anterior,
+    },
+    {
+      'day': 'Den 3 • Po intervalech',
+      'focus': 'Zadní řetězec & unilaterální síla',
+      'subtitle':
+          'Excentrická odolnost hamstringů a vyrovnání stranových asymetrií.',
+      'exercises': [
+        'Mrtvý tah (Deadlifts)',
+        'Bulharské dřepy (Bulgarian Split Squats)',
+        'Rumunský mrtvý tah na jedné noze',
+      ],
+      'targets': ['hamstrings', 'glutes', 'quadriceps'],
+      'preferredSide': MuscleViewSide.posterior,
+    },
+    {
+      'day': 'Den 4 • Horní polovina & Core',
+      'focus': 'Postura & běžecký střed',
+      'subtitle':
+          'Udržení vzpřímeného hrudníku a efektivního dýchání v závěru závodu.',
+      'exercises': [
+        'Přítahy na obličej s gumou (Face Pulls)',
+        'Shyby na hrazdě (Pullups)',
+        'Stabilizační Plank',
+      ],
+      'targets': ['back', 'shoulders', 'core'],
+      'preferredSide': MuscleViewSide.posterior,
+    },
+  ];
+
+  // ── Metadata & Protocol Helpers ─────────────────────────────────────────────
+
+  double _liveReadinessForMuscle(String targetKey) {
+    final levels = _buildLiveFatigueLoadLevels();
+    final fatigue = levels[targetKey] ?? (_muscleFatigue[targetKey] ?? 0.0);
+    return (100.0 - fatigue).clamp(0.0, 100.0);
+  }
+
+  MuscleGroup _atlasKeyToMuscleGroup(String key) {
+    switch (key.toLowerCase()) {
+      case 'quadriceps':
+      case 'adductors':
+        return MuscleGroup.quadriceps;
+      case 'hamstrings':
+        return MuscleGroup.hamstrings;
+      case 'glutes':
+        return MuscleGroup.glutes;
+      case 'calves':
+        return MuscleGroup.calves;
+      case 'chest':
+        return MuscleGroup.chest;
+      case 'back':
+        return MuscleGroup.back;
+      case 'shoulders':
+        return MuscleGroup.shoulders;
+      case 'arms':
+        return MuscleGroup.biceps;
+      case 'neck':
+        return MuscleGroup.traps;
+      case 'core':
+      default:
+        return MuscleGroup.absCore;
+    }
+  }
+
+  bool _isIsometricExercise(Map<String, dynamic> ex) {
+    final n = (ex['name'] as String? ?? '').toLowerCase();
+    return n.contains('plank');
+  }
+
+  bool _isPlyometricExercise(Map<String, dynamic> ex) {
+    final n = (ex['name'] as String? ?? '').toLowerCase();
+    return n.contains('poskoky') || n.contains('hops');
+  }
+
+  String _classifyExerciseEquipment(Map<String, dynamic> ex) {
+    final n = (ex['name'] as String? ?? '').toLowerCase();
+    if (n.contains('mrtvý tah') ||
+        n.contains('hip thrust') ||
+        n.contains('hluboké dřepy') ||
+        n.contains('bulharské') ||
+        n.contains('shyby') ||
+        n.contains('face pulls')) {
+      return 'ČINKA / GYM';
+    }
+    if (n.contains('tlaky na ramena') ||
+        n.contains('upažování') ||
+        n.contains('výpady')) {
+      return 'JEDNORUČKY';
+    }
+    return 'VLASTNÍ VÁHA';
+  }
+
+  String _shortExerciseName(String name) => name.split(' (').first.trim();
+
+  List<WorkoutSet> _lookupPreviousSets(String exName) {
+    final full = exName.trim().toLowerCase();
+    final short = _shortExerciseName(exName).toLowerCase();
+    return _previousSetsByExerciseName[full] ??
+        _previousSetsByExerciseName[short] ??
+        const [];
+  }
+
+  ExercisePersonalRecord? _lookupPersonalRecord(String exName) {
+    final full = exName.trim().toLowerCase();
+    final short = _shortExerciseName(exName).toLowerCase();
+    return _prByExerciseName[full] ?? _prByExerciseName[short];
+  }
+
+  Map<String, dynamic> _buildAdaptiveProtocol(
+    Map<String, dynamic> ex,
+    double readinessPct,
+  ) {
+    final bool isIso = _isIsometricExercise(ex);
+    final bool isPlyo = _isPlyometricExercise(ex);
+    final String equip = _classifyExerciseEquipment(ex);
+    final bool isBodyweight = equip == 'VLASTNÍ VÁHA';
+    final String nameLower = (ex['name'] as String? ?? '').toLowerCase();
+
+    int defSets = 3;
+    int defReps = 10;
+    double defWeight = isBodyweight ? 0.0 : 40.0;
+    String baseRx;
+
+    if (isIso) {
+      defSets = 3;
+      defReps = 45;
+      defWeight = 0.0;
+      baseRx = '3 série × 40–60 s výdrž • pauza 45 s';
+    } else if (isPlyo) {
+      defSets = 3;
+      defReps = 12;
+      defWeight = 0.0;
+      baseRx = '3 série × 10–12 kontaktů • max. reaktivita';
+    } else if (nameLower.contains('hluboké dřepy') ||
+        nameLower.contains('mrtvý tah (deadlifts)') ||
+        nameLower.contains('hip thrust')) {
+      defSets = 4;
+      defReps = 6;
+      defWeight = 60.0;
+      baseRx = '4 série × 5–6 opak. • RPE 8 (síla)';
+    } else if (nameLower.contains('výpony')) {
+      defSets = 4;
+      defReps = 15;
+      defWeight = 20.0;
+      baseRx = '4 série × 12–15 opak. • 1 s pauza nahoře';
+    } else if (isBodyweight) {
+      defSets = 3;
+      defReps = 12;
+      defWeight = 0.0;
+      baseRx = '3 série × 10–14 opak. • vlastní váha';
+    } else if (equip == 'JEDNORUČKY') {
+      defSets = 3;
+      defReps = 10;
+      defWeight = 16.0;
+      baseRx = '3 série × 8–10 opak. • kontrolovaná excentrika';
+    } else {
+      defSets = 3;
+      defReps = 8;
+      defWeight = 40.0;
+      baseRx = '3–4 série × 8–10 opak. • RPE 7–8';
+    }
+
+    if (readinessPct < 45.0) {
+      return {
+        'text': isIso
+            ? 'Unavená partie (${readinessPct.round()} %) · Deload: 2×30 s lehce'
+            : 'Unavená partie (${readinessPct.round()} %) · Deload: 2 série × -25 % váhy',
+        'isWarning': true,
+        'defaultSets': math.max(2, defSets - 1),
+        'defaultReps': defReps,
+        'defaultWeight': (defWeight * 0.75).roundToDouble(),
+        'isIsometric': isIso,
+        'isBodyweight': isBodyweight,
+      };
+    }
+
+    if (readinessPct < 70.0) {
+      return {
+        'text': '$baseRx · Střední únava (${readinessPct.round()} %)',
+        'isWarning': false,
+        'defaultSets': defSets,
+        'defaultReps': defReps,
+        'defaultWeight': defWeight,
+        'isIsometric': isIso,
+        'isBodyweight': isBodyweight,
+      };
+    }
+
+    return {
+      'text': baseRx,
+      'isWarning': false,
+      'defaultSets': defSets,
+      'defaultReps': defReps,
+      'defaultWeight': defWeight,
+      'isIsometric': isIso,
+      'isBodyweight': isBodyweight,
+    };
+  }
+
+  ExerciseItem _buildExerciseItemFromAtlasMap(
+    Map<String, dynamic> ex, {
+    int? setsCount,
+    int? repsCount,
+    double? weightKg,
+  }) {
+    final fullName = ex['name'] as String? ?? 'Cvik';
+    final shortName = _shortExerciseName(fullName);
+    final targetKey = ex['target'] as String? ?? 'quadriceps';
+    final primary = _atlasKeyToMuscleGroup(targetKey);
+    final influence =
+        (ex['influence'] as Map?)?.cast<String, dynamic>() ?? const {};
+
+    final secondary = <MuscleGroup>[];
+    influence.forEach((k, v) {
+      final w = (v as num?)?.toDouble() ?? 0.0;
+      if (k != targetKey && w >= 0.35) {
+        final mg = _atlasKeyToMuscleGroup(k);
+        if (mg != primary && !secondary.contains(mg)) {
+          secondary.add(mg);
+        }
+      }
+    });
+
+    final readiness = _liveReadinessForMuscle(targetKey);
+    final proto = _buildAdaptiveProtocol(ex, readiness);
+    final prevSets = _lookupPreviousSets(fullName);
+
+    final int targetSets =
+        setsCount ??
+        (prevSets.isNotEmpty ? prevSets.length : proto['defaultSets'] as int);
+    final int targetReps =
+        repsCount ??
+        (prevSets.isNotEmpty
+            ? prevSets.first.reps
+            : proto['defaultReps'] as int);
+    final double targetWeight =
+        weightKg ??
+        (prevSets.isNotEmpty
+            ? prevSets.first.weight
+            : proto['defaultWeight'] as double);
+
+    final sets = List<WorkoutSet>.generate(targetSets, (idx) {
+      final prev = idx < prevSets.length ? prevSets[idx] : null;
+      return WorkoutSet(
+        setNumber: idx + 1,
+        reps: repsCount ?? prev?.reps ?? targetReps,
+        weight: weightKg ?? prev?.weight ?? targetWeight,
+        isCompleted: false,
+        rpe: 8.0,
+      );
+    });
+
+    return ExerciseItem(
+      id: 'atlas_${shortName.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_')}',
+      name: fullName,
+      czechName: shortName,
+      primaryMuscle: primary,
+      secondaryMuscles: secondary,
+      sets: sets,
+      isBodyweight: (proto['isBodyweight'] as bool) && targetWeight <= 0.0,
+      notes: ex['runningBenefit'] as String?,
+    );
+  }
+
+  String _formatKg(double kg) {
+    final rounded = kg.round();
+    return rounded.toString().replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (m) => '${m[1]} ',
+    );
+  }
+
+  String _formatShortDate(DateTime dt) {
+    final now = DateTime.now();
+    final diffDays = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).difference(DateTime(dt.year, dt.month, dt.day)).inDays;
+    if (diffDays == 0) return 'Dnes';
+    if (diffDays == 1) return 'Včera';
+    if (diffDays < 7) return 'Před $diffDays dny';
+    return '${dt.day}.${dt.month}.${dt.year}';
+  }
+
+  void _previewExerciseOnAtlas(Map<String, dynamic> ex) {
+    HapticFeedback.selectionClick();
+    final target = ex['target'] as String? ?? 'quadriceps';
+    final name = ex['name'] as String;
+    final bool isBackSide =
+        target == 'hamstrings' ||
+        target == 'glutes' ||
+        target == 'calves' ||
+        target == 'back';
+
+    _setAtlasState(() {
+      _selectedMuscleKey = target == 'adductors' ? 'quadriceps' : target;
+      _muscleViewSide = isBackSide
+          ? MuscleViewSide.posterior
+          : MuscleViewSide.anterior;
+      _selectedExerciseNames
+        ..clear()
+        ..add(name);
+      _selectedWorkoutPreset = null;
+      _isWorkoutPlanned = false;
+      _activeTopTab = 0;
+    });
+    _scrollToSelectedChip(_selectedMuscleKey);
+    _updateModelVisuals();
+  }
+
+  // ── 1. Top Live Gym Logger & 7-Day Progress Card ────────────────────────────
+
+  Widget _buildEnhancedLiveGymLoggerCard() {
+    final fatigue = _liveGymFatigue;
+    final fatiguePct = fatigue != null
+        ? (fatigue.lowerBodyFatigueIndex * 100).round()
+        : 0;
+    final heavyFatigue = fatigue?.isLowerBodyHeavyFatigue ?? false;
+
+    final now = DateTime.now();
+    final weekCutoff = now.subtract(const Duration(days: 7));
+    final recentWorkouts = _liveGymHistory
+        .where((w) => w.timestamp.isAfter(weekCutoff))
+        .toList();
+    final double weeklyTonnage = recentWorkouts.fold<double>(
+      0.0,
+      (sum, w) => sum + w.totalVolumeKg,
+    );
+    ExercisePersonalRecord? topPr;
+    for (final pr in _prByExerciseName.values) {
+      if (topPr == null || pr.bestEstimated1RM > topPr.bestEstimated1RM) {
+        topPr = pr;
+      }
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: const Color(0xFF111111),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Silový trénink',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      fatigue != null
+                          ? 'Únava nohou $fatiguePct % · Série a váhy'
+                          : 'Záznam sérií a vah',
+                      style: TextStyle(
+                        color: heavyFatigue
+                            ? const Color(0xFFFF9F0A)
+                            : Colors.white70,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (_liveGymHistory.isNotEmpty) ...[
+                GestureDetector(
+                  onTap: _showGymHistorySheet,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 11,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.history_rounded,
+                          color: Colors.white,
+                          size: 14,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Historie (${_liveGymHistory.length})',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+              FilledButton(
+                onPressed: () => _openLiveGymLogger(),
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFFFF5E3A),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 9,
+                  ),
+                  shape: const StadiumBorder(),
+                ),
+                child: const Text(
+                  'Start',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.07),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _buildDarkStatColumn(
+                    label: 'TONÁŽ (7 D)',
+                    value: '${_formatKg(weeklyTonnage)} kg',
+                  ),
+                ),
+                Container(
+                  width: 1,
+                  height: 24,
+                  color: Colors.white.withValues(alpha: 0.12),
+                ),
+                Expanded(
+                  child: _buildDarkStatColumn(
+                    label: 'TRÉNINKY (7 D)',
+                    value: '${recentWorkouts.length}×',
+                  ),
+                ),
+                Container(
+                  width: 1,
+                  height: 24,
+                  color: Colors.white.withValues(alpha: 0.12),
+                ),
+                Expanded(
+                  child: _buildDarkStatColumn(
+                    label: topPr != null ? 'TOP e1RM' : 'NOHY READY',
+                    value: topPr != null
+                        ? '${topPr.bestEstimated1RM.toStringAsFixed(0)} kg'
+                        : '${100 - fatiguePct} %',
+                    highlight: topPr != null
+                        ? const Color(0xFF30D158)
+                        : (heavyFatigue
+                              ? const Color(0xFFFF9F0A)
+                              : const Color(0xFF30D158)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (_liveGymRoutines.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: _liveGymRoutines.map((routine) {
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: GestureDetector(
+                      onTap: () => _openLiveGymLogger(routine: routine),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          routine.name,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDarkStatColumn({
+    required String label,
+    required String value,
+    Color highlight = Colors.white,
+  }) {
+    return Column(
+      children: [
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            color: Colors.white54,
+            fontSize: 9,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.5,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: highlight,
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _showGymHistorySheet() {
+    HapticFeedback.selectionClick();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppTheme.shellBackground,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.65,
+          maxChildSize: 0.90,
+          minChildSize: 0.40,
+          builder: (_, scrollCtrl) {
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Historie silových tréninků',
+                            style: TextStyle(
+                              color: AppTheme.shellText,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'Klepnutím zopakuješ trénink v živém loggeru',
+                            style: TextStyle(
+                              color: AppTheme.shellMuted,
+                              fontSize: 11.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Expanded(
+                    child: _liveGymHistory.isEmpty
+                        ? const Center(
+                            child: Text(
+                              'Zatím nemáš uložený žádný silový trénink.',
+                              style: TextStyle(color: AppTheme.shellMuted),
+                            ),
+                          )
+                        : ListView.separated(
+                            controller: scrollCtrl,
+                            itemCount: _liveGymHistory.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(height: 10),
+                            itemBuilder: (_, idx) {
+                              final w = _liveGymHistory[idx];
+                              final distEntries =
+                                  w.muscleLoadDistribution.entries.toList()
+                                    ..sort(
+                                      (a, b) => b.value.compareTo(a.value),
+                                    );
+                              return Container(
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: Colors.black.withValues(alpha: 0.06),
+                                  ),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                w.title,
+                                                style: const TextStyle(
+                                                  color: AppTheme.shellText,
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                '${_formatShortDate(w.timestamp)} · ${w.totalSetsCount} sérií · ${_formatKg(w.totalVolumeKg)} kg',
+                                                style: const TextStyle(
+                                                  color: AppTheme.shellMuted,
+                                                  fontSize: 11.5,
+                                                  fontWeight: FontWeight.w500,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        TextButton.icon(
+                                          onPressed: () {
+                                            Navigator.pop(ctx);
+                                            final resetWorkout = w.copyWith(
+                                              id: 'gym_${DateTime.now().millisecondsSinceEpoch}',
+                                              timestamp: DateTime.now(),
+                                              exercises: w.exercises
+                                                  .map(
+                                                    (e) => e.copyWith(
+                                                      sets: e.sets
+                                                          .map(
+                                                            (s) => s.copyWith(
+                                                              isCompleted:
+                                                                  false,
+                                                            ),
+                                                          )
+                                                          .toList(),
+                                                    ),
+                                                  )
+                                                  .toList(),
+                                            );
+                                            _openLiveGymLogger(
+                                              initialWorkout: resetWorkout,
+                                            );
+                                          },
+                                          icon: const Icon(
+                                            Icons.replay_rounded,
+                                            size: 15,
+                                          ),
+                                          label: const Text('Zopakovat'),
+                                        ),
+                                      ],
+                                    ),
+                                    if (distEntries.isNotEmpty) ...[
+                                      const SizedBox(height: 8),
+                                      Wrap(
+                                        spacing: 6,
+                                        runSpacing: 4,
+                                        children: distEntries.take(4).map((e) {
+                                          return Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 3,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: AppTheme.shellBackground,
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                            ),
+                                            child: Text(
+                                              '${e.key.shortLabel} ${e.value.round()} %',
+                                              style: const TextStyle(
+                                                color: AppTheme.shellText,
+                                                fontSize: 10.5,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          );
+                                        }).toList(),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  // ── 2. Enhanced Runner Strength Section (Tab 1) ─────────────────────────────
+
+  Widget _buildEnhancedRunnerStrengthSection() {
+    const categories = [
+      'VŠECHNY',
+      'NOHY',
+      'ZADNÍ ŘETĚZEC',
+      'HÝŽDĚ',
+      'LÝTKA',
+      'CORE',
+      'ZÁDA',
+      'HORNÍ TĚLO',
+    ];
+    const equipmentOptions = [
+      'VŠE',
+      'VLASTNÍ VÁHA',
+      'JEDNORUČKY',
+      'ČINKA / GYM',
+    ];
+
+    final query = _exerciseSearchQuery.trim().toLowerCase();
+
+    final filteredExercises = _exercises.where((ex) {
+      final target = ex['target'] as String? ?? '';
+      final category = ex['category'] as String? ?? '';
+      final name = (ex['name'] as String? ?? '').toLowerCase();
+      final benefit = (ex['runningBenefit'] as String? ?? '').toLowerCase();
+      final muscleName = (_muscleDatabase[target]?['name'] ?? target)
+          .toLowerCase();
+
+      if (query.isNotEmpty &&
+          !name.contains(query) &&
+          !benefit.contains(query) &&
+          !muscleName.contains(query) &&
+          !target.toLowerCase().contains(query)) {
+        return false;
+      }
+
+      if (_selectedEquipmentFilter != 'VŠE' &&
+          _classifyExerciseEquipment(ex) != _selectedEquipmentFilter) {
+        return false;
+      }
+
+      if (_selectedCategoryFilter == 'VŠECHNY') return true;
+      if (_selectedCategoryFilter == 'NOHY' &&
+          (target == 'quadriceps' ||
+              target == 'adductors' ||
+              category == 'NOHY')) {
+        return true;
+      }
+      if (_selectedCategoryFilter == 'ZADNÍ ŘETĚZEC' &&
+          (target == 'hamstrings' || target == 'glutes')) {
+        return true;
+      }
+      if (_selectedCategoryFilter == 'HÝŽDĚ' && target == 'glutes') {
+        return true;
+      }
+      if (_selectedCategoryFilter == 'LÝTKA' && target == 'calves') {
+        return true;
+      }
+      if (_selectedCategoryFilter == 'CORE' &&
+          (target == 'core' || category == 'JÁDRO' || category == 'CORE')) {
+        return true;
+      }
+      if (_selectedCategoryFilter == 'ZÁDA' &&
+          (target == 'back' || category == 'ZÁDA')) {
+        return true;
+      }
+      if (_selectedCategoryFilter == 'HORNÍ TĚLO' &&
+          (target == 'chest' ||
+              target == 'shoulders' ||
+              target == 'arms' ||
+              target == 'back' ||
+              category == 'TLAKOVÉ' ||
+              category == 'TAHOVÉ')) {
+        return true;
+      }
+      return false;
+    }).toList();
+
+    if (_sortExercisesByReadiness) {
+      filteredExercises.sort((a, b) {
+        final ra = _liveReadinessForMuscle(a['target'] as String? ?? 'core');
+        final rb = _liveReadinessForMuscle(b['target'] as String? ?? 'core');
+        return rb.compareTo(ra);
+      });
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Search Input
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: Colors.black.withValues(alpha: 0.08)),
+          ),
+          child: TextField(
+            controller: _exerciseSearchController,
+            onChanged: (v) => _setAtlasState(() => _exerciseSearchQuery = v),
+            style: const TextStyle(
+              color: AppTheme.shellText,
+              fontSize: 13.5,
+              fontWeight: FontWeight.w500,
+            ),
+            decoration: InputDecoration(
+              hintText: 'Hledat cvik, sval nebo přínos pro běh…',
+              hintStyle: const TextStyle(
+                color: AppTheme.shellMuted,
+                fontSize: 13,
+              ),
+              prefixIcon: const Icon(
+                Icons.search_rounded,
+                color: AppTheme.shellMuted,
+                size: 19,
+              ),
+              suffixIcon: _exerciseSearchQuery.isNotEmpty
+                  ? IconButton(
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        size: 18,
+                        color: AppTheme.shellMuted,
+                      ),
+                      onPressed: () {
+                        _exerciseSearchController.clear();
+                        _setAtlasState(() => _exerciseSearchQuery = '');
+                      },
+                    )
+                  : null,
+              border: InputBorder.none,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 11,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+
+        // Category Filter Chips
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: categories.map((cat) {
+              final isSel = _selectedCategoryFilter == cat;
+              return Padding(
+                padding: const EdgeInsets.only(right: 6.0),
+                child: GestureDetector(
+                  onTap: () {
+                    _setAtlasState(() => _selectedCategoryFilter = cat);
+                    HapticFeedback.selectionClick();
+                  },
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 150),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 13,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isSel ? AppTheme.blueAccent : Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isSel
+                            ? AppTheme.blueAccent
+                            : Colors.black.withValues(alpha: 0.08),
+                        width: 0.8,
+                      ),
+                    ),
+                    child: Text(
+                      cat,
+                      style: TextStyle(
+                        color: isSel ? Colors.white : AppTheme.shellMuted,
+                        fontSize: 11,
+                        fontWeight: isSel ? FontWeight.w600 : FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+        const SizedBox(height: 8),
+
+        // Equipment Filter + "Doporučeno dnes" Readiness Sort
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              GestureDetector(
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  _setAtlasState(
+                    () =>
+                        _sortExercisesByReadiness = !_sortExercisesByReadiness,
+                  );
+                },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 150),
+                  margin: const EdgeInsets.only(right: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _sortExercisesByReadiness
+                        ? const Color(0xFF34C759).withValues(alpha: 0.14)
+                        : Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: _sortExercisesByReadiness
+                          ? const Color(0xFF34C759)
+                          : Colors.black.withValues(alpha: 0.08),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.auto_awesome_rounded,
+                        size: 13,
+                        color: _sortExercisesByReadiness
+                            ? const Color(0xFF248A3D)
+                            : AppTheme.shellMuted,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Doporučeno dnes',
+                        style: TextStyle(
+                          color: _sortExercisesByReadiness
+                              ? const Color(0xFF248A3D)
+                              : AppTheme.shellText,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              ...equipmentOptions.map((eq) {
+                final isSel = _selectedEquipmentFilter == eq;
+                return GestureDetector(
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    _setAtlasState(() => _selectedEquipmentFilter = eq);
+                  },
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 150),
+                    margin: const EdgeInsets.only(right: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isSel ? const Color(0xFF111111) : Colors.white,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: isSel
+                            ? const Color(0xFF111111)
+                            : Colors.black.withValues(alpha: 0.08),
+                      ),
+                    ),
+                    child: Text(
+                      eq,
+                      style: TextStyle(
+                        color: isSel ? Colors.white : AppTheme.shellMuted,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        if (filteredExercises.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
+            ),
+            child: Column(
+              children: [
+                const Icon(
+                  Icons.search_off_rounded,
+                  size: 28,
+                  color: AppTheme.shellMuted,
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Žádný cvik neodpovídá filtru.',
+                  style: TextStyle(
+                    color: AppTheme.shellText,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextButton(
+                  onPressed: () {
+                    _exerciseSearchController.clear();
+                    _setAtlasState(() {
+                      _exerciseSearchQuery = '';
+                      _selectedCategoryFilter = 'VŠECHNY';
+                      _selectedEquipmentFilter = 'VŠE';
+                    });
+                  },
+                  child: const Text('Zobrazit všechny cviky'),
+                ),
+              ],
+            ),
+          )
+        else
+          ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: filteredExercises.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 12),
+            itemBuilder: (_, index) =>
+                _buildEnhancedExerciseCard(filteredExercises[index]),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildEnhancedExerciseCard(Map<String, dynamic> ex) {
+    final fullName = ex['name'] as String;
+    final target = ex['target'] as String? ?? 'quadriceps';
+    final muscleName =
+        _muscleDatabase[target]?['name']?.split(' (').first ?? target;
+    final readinessPct = _liveReadinessForMuscle(target);
+    final equipment = _classifyExerciseEquipment(ex);
+    final protocol = _buildAdaptiveProtocol(ex, readinessPct);
+    final bool isWarning = protocol['isWarning'] as bool;
+    final prevSets = _lookupPreviousSets(fullName);
+    final pr = _lookupPersonalRecord(fullName);
+
+    final Color readinessColor = readinessPct >= 70
+        ? AppTheme.greenAccent
+        : (readinessPct >= 45
+              ? const Color(0xFFFF9500)
+              : const Color(0xFFFF3B30));
+
+    final influenceRaw =
+        (ex['influence'] as Map?)?.cast<String, dynamic>() ?? const {};
+    final influenceEntries =
+        influenceRaw.entries
+            .where((e) => ((e.value as num?)?.toDouble() ?? 0.0) > 0.05)
+            .toList()
+          ..sort(
+            (a, b) => ((b.value as num).toDouble()).compareTo(
+              (a.value as num).toDouble(),
+            ),
+          );
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header: Name, Equipment & Readiness
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      fullName,
+                      style: const TextStyle(
+                        color: AppTheme.shellText,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppTheme.blueAccent.withValues(alpha: 0.10),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: AppTheme.blueAccent.withValues(
+                                alpha: 0.20,
+                              ),
+                            ),
+                          ),
+                          child: Text(
+                            muscleName,
+                            style: const TextStyle(
+                              color: AppTheme.blueAccent,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppTheme.shellBackground,
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: Colors.black.withValues(alpha: 0.06),
+                            ),
+                          ),
+                          child: Text(
+                            equipment,
+                            style: const TextStyle(
+                              color: AppTheme.shellMuted,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppTheme.shellBackground,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: Colors.black.withValues(alpha: 0.06),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: readinessColor,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      '${readinessPct.toStringAsFixed(0)} %',
+                      style: const TextStyle(
+                        color: AppTheme.shellText,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+
+          // History / PR Strip if previously logged
+          if (prevSets.isNotEmpty || pr != null) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: BoxDecoration(
+                color: const Color(0xFF30D158).withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: const Color(0xFF30D158).withValues(alpha: 0.22),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.emoji_events_rounded,
+                    size: 13,
+                    color: Color(0xFF248A3D),
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      [
+                        if (prevSets.isNotEmpty)
+                          'Naposledy: ${prevSets.length}×${prevSets.first.reps}'
+                              '${prevSets.first.weight > 0 ? " • ${prevSets.first.weight.toStringAsFixed(prevSets.first.weight % 1 == 0 ? 0 : 1)} kg" : ""}',
+                        if (pr != null && pr.bestEstimated1RM > 0)
+                          'PR e1RM: ${pr.bestEstimated1RM.toStringAsFixed(1)} kg',
+                      ].join('  ·  '),
+                      style: const TextStyle(
+                        color: Color(0xFF1B6E30),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+
+          // Fatigue-Adaptive Protocol Banner
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: isWarning
+                  ? const Color(0xFFFF9F0A).withValues(alpha: 0.10)
+                  : AppTheme.shellBackground,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: isWarning
+                    ? const Color(0xFFFF9F0A).withValues(alpha: 0.35)
+                    : Colors.black.withValues(alpha: 0.05),
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  isWarning
+                      ? Icons.warning_amber_rounded
+                      : Icons.timer_outlined,
+                  size: 14,
+                  color: isWarning
+                      ? const Color(0xFFD97706)
+                      : AppTheme.shellMuted,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    protocol['text'] as String,
+                    style: TextStyle(
+                      color: isWarning
+                          ? const Color(0xFF92400E)
+                          : AppTheme.shellMuted,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Muscle Activation Breakdown Chips
+          if (influenceEntries.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 6,
+              runSpacing: 5,
+              children: influenceEntries.map((entry) {
+                final w = (entry.value as num).toDouble();
+                final pct = (w * 100).round();
+                final label =
+                    _muscleDatabase[entry.key]?['name']?.split(' (').first ??
+                    entry.key;
+                final Color tierColor = w >= 0.70
+                    ? const Color(0xFFFF453A)
+                    : (w >= 0.40
+                          ? const Color(0xFFFF9F0A)
+                          : const Color(0xFF14B8A6));
+                final String tierName = w >= 0.70
+                    ? 'Primární'
+                    : (w >= 0.40 ? 'Synergista' : 'Stabilizátor');
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3.5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: tierColor.withValues(alpha: 0.09),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: tierColor.withValues(alpha: 0.24),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: tierColor,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        '$tierName: $label $pct %',
+                        style: const TextStyle(
+                          color: AppTheme.shellText,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
+          const SizedBox(height: 10),
+
+          // Running Benefit
+          if (ex['runningBenefit'] != null) ...[
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppTheme.blueAccent.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: AppTheme.blueAccent.withValues(alpha: 0.14),
+                ),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.bolt_rounded,
+                    size: 14,
+                    color: AppTheme.blueAccent,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      ex['runningBenefit'] as String,
+                      style: const TextStyle(
+                        color: AppTheme.shellText,
+                        fontSize: 11.5,
+                        height: 1.35,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+
+          // Technique Guide
+          if (ex['guide'] != null)
+            Theme(
+              data: Theme.of(
+                context,
+              ).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: const EdgeInsets.only(top: 4, bottom: 8),
+                title: const Text(
+                  'Správná technika provedení',
+                  style: TextStyle(
+                    color: AppTheme.shellMuted,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                children: [
+                  Text(
+                    ex['guide'] as String,
+                    style: const TextStyle(
+                      color: AppTheme.shellText,
+                      fontSize: 11.5,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+          const SizedBox(height: 4),
+
+          // Action Row: Atlas Preview + Quick Log + Live Workout
+          Row(
+            children: [
+              OutlinedButton.icon(
+                onPressed: () => _previewExerciseOnAtlas(ex),
+                icon: const Icon(Icons.accessibility_new_rounded, size: 15),
+                label: const Text('Atlas'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppTheme.shellText,
+                  side: BorderSide(color: Colors.black.withValues(alpha: 0.12)),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 11,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: ElevatedButton.icon(
+                  onPressed: () => _showEnhancedLogExerciseSetSheet(ex),
+                  icon: const Icon(Icons.add_rounded, size: 15),
+                  label: const Text('Zapsat'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.blueAccent.withValues(
+                      alpha: 0.11,
+                    ),
+                    foregroundColor: AppTheme.blueAccent,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(11),
+                      side: BorderSide(
+                        color: AppTheme.blueAccent.withValues(alpha: 0.25),
+                      ),
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              ElevatedButton.icon(
+                onPressed: () {
+                  final item = _buildExerciseItemFromAtlasMap(ex);
+                  final routine = GymRoutineTemplate(
+                    id: 'quick_${DateTime.now().millisecondsSinceEpoch}',
+                    name: _shortExerciseName(fullName),
+                    folder: 'Běžecká síla',
+                    description: 'Rychlý start z atlasu svalů',
+                    exercises: [item],
+                  );
+                  _openLiveGymLogger(routine: routine);
+                },
+                icon: const Icon(Icons.play_arrow_rounded, size: 15),
+                label: const Text('Živě'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF111111),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 11,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── 3. Enhanced Quick-Log Sheet Persisted to GymWorkoutService ──────────────
+
+  void _showEnhancedLogExerciseSetSheet(Map<String, dynamic> ex) {
+    HapticFeedback.mediumImpact();
+    final fullName = ex['name'] as String? ?? 'Cvik';
+    final target = ex['target'] as String? ?? 'quadriceps';
+    final muscleName =
+        _muscleDatabase[target]?['name']?.split(' (').first ?? target;
+    final readiness = _liveReadinessForMuscle(target);
+    final proto = _buildAdaptiveProtocol(ex, readiness);
+    final prevSets = _lookupPreviousSets(fullName);
+    final pr = _lookupPersonalRecord(fullName);
+    final bool isIso = proto['isIsometric'] as bool;
+
+    int sets = prevSets.isNotEmpty
+        ? prevSets.length
+        : (proto['defaultSets'] as int);
+    int reps = prevSets.isNotEmpty
+        ? prevSets.first.reps
+        : (proto['defaultReps'] as int);
+    double weight = prevSets.isNotEmpty
+        ? prevSets.first.weight
+        : (proto['defaultWeight'] as double);
+
+    bool isSaving = false;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppTheme.shellBackground,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            final double totalTonnage = sets * reps * weight;
+            final double est1RM = (!isIso && weight > 0 && reps > 0)
+                ? (reps == 1 ? weight : weight * (1.0 + reps / 30.0))
+                : 0.0;
+
+            return Padding(
+              padding: EdgeInsets.only(
+                left: 20,
+                right: 20,
+                top: 20,
+                bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 8,
+                              runSpacing: 4,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 2.5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(
+                                      0xFFFF5E3A,
+                                    ).withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    muscleName.toUpperCase(),
+                                    style: const TextStyle(
+                                      color: Color(0xFFFF5E3A),
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.8,
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  prevSets.isNotEmpty
+                                      ? 'PŘEDVYPLNĚNO Z HISTORIE'
+                                      : 'ADAPTIVNÍ PROTOKOL',
+                                  style: const TextStyle(
+                                    color: AppTheme.shellMuted,
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              fullName,
+                              style: const TextStyle(
+                                color: AppTheme.shellText,
+                                fontSize: 16.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.2,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        icon: Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.06),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.close_rounded,
+                            color: AppTheme.shellText,
+                            size: 16,
+                          ),
+                        ),
+                        onPressed: () => Navigator.pop(ctx),
+                      ),
+                    ],
+                  ),
+                  if (pr != null && pr.bestEstimated1RM > 0) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Dosavadní rekord: max ${pr.maxWeightKg.toStringAsFixed(1)} kg · e1RM ${pr.bestEstimated1RM.toStringAsFixed(1)} kg',
+                      style: const TextStyle(
+                        color: Color(0xFF248A3D),
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildNumberInputTile(
+                          title: 'SÉRIE',
+                          value: '$sets',
+                          unit: 'sérií',
+                          onDecrement: () {
+                            if (sets > 1) {
+                              setModalState(() => sets--);
+                              HapticFeedback.selectionClick();
+                            }
+                          },
+                          onIncrement: () {
+                            setModalState(() => sets++);
+                            HapticFeedback.selectionClick();
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildNumberInputTile(
+                          title: isIso ? 'VÝDRŽ (S)' : 'OPAKOVÁNÍ',
+                          value: '$reps',
+                          unit: isIso ? 'sek.' : 'opak.',
+                          onDecrement: () {
+                            final step = isIso ? 5 : 1;
+                            if (reps > step) {
+                              setModalState(() => reps -= step);
+                              HapticFeedback.selectionClick();
+                            }
+                          },
+                          onIncrement: () {
+                            final step = isIso ? 5 : 1;
+                            setModalState(() => reps += step);
+                            HapticFeedback.selectionClick();
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _buildNumberInputTile(
+                          title: 'VÁHA (KG)',
+                          value: weight.toStringAsFixed(
+                            weight.truncateToDouble() == weight ? 0 : 1,
+                          ),
+                          unit: weight <= 0 ? 'vlastní' : 'kg',
+                          onDecrement: () {
+                            if (weight >= 2.5) {
+                              setModalState(() => weight -= 2.5);
+                              HapticFeedback.selectionClick();
+                            } else if (weight > 0) {
+                              setModalState(() => weight = 0.0);
+                              HapticFeedback.selectionClick();
+                            }
+                          },
+                          onIncrement: () {
+                            setModalState(() => weight += 2.5);
+                            HapticFeedback.selectionClick();
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: const Color(0xFFFF5E3A).withValues(alpha: 0.25),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: const Color(
+                              0xFFFF5E3A,
+                            ).withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(
+                            Icons.calculate_rounded,
+                            color: Color(0xFFFF5E3A),
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                weight > 0
+                                    ? 'TONÁŽ DO TRÉNINKU ($sets × $reps × ${weight.toStringAsFixed(weight % 1 == 0 ? 0 : 1)} kg)'
+                                    : 'OBJEM S VLASTNÍ VÁHOU ($sets × $reps ${isIso ? "s" : "opak."})',
+                                style: const TextStyle(
+                                  color: Color(0xFFFF5E3A),
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                weight > 0
+                                    ? '+ ${_formatKg(totalTonnage)} kg${est1RM > 0 ? "  ·  e1RM ${est1RM.toStringAsFixed(1)} kg" : ""}'
+                                    : '${sets * reps} ${isIso ? "sekund celkem" : "opakování celkem"}',
+                                style: const TextStyle(
+                                  color: AppTheme.shellText,
+                                  fontSize: 16.5,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: -0.4,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+
+                  SizedBox(
+                    height: 50,
+                    child: ElevatedButton.icon(
+                      onPressed: isSaving
+                          ? null
+                          : () async {
+                              setModalState(() => isSaving = true);
+                              final messenger = ScaffoldMessenger.of(
+                                this.context,
+                              );
+                              final exerciseItem =
+                                  _buildExerciseItemFromAtlasMap(
+                                    ex,
+                                    setsCount: sets,
+                                    repsCount: reps,
+                                    weightKg: weight,
+                                  ).copyWith(
+                                    sets: List<WorkoutSet>.generate(
+                                      sets,
+                                      (i) => WorkoutSet(
+                                        setNumber: i + 1,
+                                        reps: reps,
+                                        weight: weight,
+                                        isCompleted: true,
+                                        rpe: 8.0,
+                                      ),
+                                    ),
+                                  );
+
+                              final workout = ScannedGymWorkout(
+                                id: 'atlas_log_${DateTime.now().millisecondsSinceEpoch}',
+                                title: _shortExerciseName(fullName),
+                                timestamp: DateTime.now(),
+                                exercises: [exerciseItem],
+                              );
+
+                              final result = await GymWorkoutService.instance
+                                  .finishAndSaveWorkout(
+                                    workout,
+                                    duration: const Duration(minutes: 15),
+                                  );
+
+                              if (!mounted) return;
+                              _setAtlasState(() {
+                                _muscleFatigue[target] =
+                                    ((_muscleFatigue[target] ?? 0.0) +
+                                            (sets * 4.0))
+                                        .clamp(0.0, 100.0);
+                                final loggedEx = Map<String, dynamic>.from(ex);
+                                loggedEx['loggedSets'] = sets;
+                                loggedEx['loggedReps'] = reps;
+                                loggedEx['loggedWeight'] = weight;
+                                loggedEx['loggedTonnage'] = totalTonnage;
+                                _sessionWorkouts.add(loggedEx);
+                                _selectedExerciseNames.add(fullName);
+                                _isWorkoutPlanned = false;
+                              });
+                              await _loadLiveGymContext();
+
+                              if (!ctx.mounted) return;
+                              HapticFeedback.heavyImpact();
+                              Navigator.pop(ctx);
+
+                              final prText =
+                                  result.newPersonalRecords.isNotEmpty
+                                  ? ' · ${result.newPersonalRecords.first}'
+                                  : '';
+                              messenger.showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    'Uloženo: ${_shortExerciseName(fullName)} ($sets×$reps${weight > 0 ? " @ ${weight.toStringAsFixed(weight % 1 == 0 ? 0 : 1)} kg" : ""})$prText',
+                                  ),
+                                ),
+                              );
+                            },
+                      icon: const Icon(Icons.add_task_rounded, size: 18),
+                      label: Text(
+                        isSaving
+                            ? 'Ukládám…'
+                            : (weight > 0
+                                  ? 'Uložit do tréninku (${_formatKg(totalTonnage)} kg)'
+                                  : 'Uložit do tréninku'),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.blueAccent,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: isSaving
+                        ? null
+                        : () {
+                            Navigator.pop(ctx);
+                            final item = _buildExerciseItemFromAtlasMap(
+                              ex,
+                              setsCount: sets,
+                              repsCount: reps,
+                              weightKg: weight,
+                            );
+                            final routine = GymRoutineTemplate(
+                              id: 'live_${DateTime.now().millisecondsSinceEpoch}',
+                              name: _shortExerciseName(fullName),
+                              folder: 'Běžecká síla',
+                              exercises: [item],
+                            );
+                            _openLiveGymLogger(routine: routine);
+                          },
+                    icon: const Icon(
+                      Icons.play_circle_outline_rounded,
+                      size: 17,
+                    ),
+                    label: const Text('Spustit v živém loggeru (s pauzami)'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppTheme.shellText,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  // ── 4. Enhanced Recovery & Interactive Weekly Runner Plan (Tab 2) ───────────
+
+  Widget _buildEnhancedRecoveryAndPlanSection(double overallReadiness) {
+    final Color overallColor = overallReadiness >= 70.0
+        ? const Color(0xFF34C759)
+        : (overallReadiness >= 40.0
+              ? const Color(0xFFFF9F0A)
+              : const Color(0xFFFF453A));
+
+    final liveFatigueMap = _buildLiveFatigueLoadLevels();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppleScoreHeroCard(
+          title: 'PŘIPRAVENOST SVALŮ',
+          score: overallReadiness.round(),
+          subtitle: overallReadiness >= 70
+              ? 'Svalová soustava je optimálně připravena na těžký trénink.'
+              : 'Zvýšená svalová únava — upřednostni regenerační nebo deload den.',
+          accent: overallColor,
+          actionPrompt: 'Zobrazit doporučené cviky',
+          onTap: () {
+            _setAtlasState(() {
+              _sortExercisesByReadiness = true;
+              _activeTopTab = 1;
+            });
+          },
+        ),
+        const SizedBox(height: 14),
+
+        // Live Muscle-by-Muscle Table (tappable -> opens on Atlas)
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.04),
+                blurRadius: 12,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(top: 2, bottom: 6),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'REGENERACE JEDNOTLIVÝCH PARTIÍ',
+                      style: TextStyle(
+                        color: AppTheme.shellMuted,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                    Text(
+                      'Klepnutím na Atlas',
+                      style: TextStyle(
+                        color: AppTheme.blueAccent,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              ..._muscleDatabase.entries.toList().asMap().entries.map((
+                indexedEntry,
+              ) {
+                final index = indexedEntry.key;
+                final entry = indexedEntry.value;
+                final key = entry.key;
+                final name = entry.value['name']?.split(' (').first ?? key;
+                final fatigue = liveFatigueMap[key] ?? 0.0;
+                final readiness = (100.0 - fatigue).clamp(0.0, 100.0);
+                final Color readinessColor = readiness >= 70
+                    ? const Color(0xFF34C759)
+                    : (readiness >= 40
+                          ? const Color(0xFFFF9500)
+                          : const Color(0xFFFF3B30));
+
+                return Column(
+                  children: [
+                    InkWell(
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        final bool isBack =
+                            key == 'hamstrings' ||
+                            key == 'glutes' ||
+                            key == 'calves' ||
+                            key == 'back';
+                        _setAtlasState(() {
+                          _selectedMuscleKey = key;
+                          _muscleViewSide = isBack
+                              ? MuscleViewSide.posterior
+                              : MuscleViewSide.anterior;
+                          _selectedExerciseNames.clear();
+                          _selectedWorkoutPreset = null;
+                          _activeTopTab = 0;
+                        });
+                        _scrollToSelectedChip(key);
+                        _updateModelVisuals();
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 9.0),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                name,
+                                style: const TextStyle(
+                                  color: AppTheme.shellText,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            SizedBox(
+                              width: 68,
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(2),
+                                child: LinearProgressIndicator(
+                                  value: readiness / 100.0,
+                                  minHeight: 4,
+                                  backgroundColor: AppTheme.shellSurfaceAlt,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    readinessColor,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            SizedBox(
+                              width: 42,
+                              child: Text(
+                                '${readiness.toStringAsFixed(0)} %',
+                                textAlign: TextAlign.right,
+                                style: TextStyle(
+                                  color: readinessColor,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (index < _muscleDatabase.length - 1)
+                      Divider(
+                        height: 1,
+                        thickness: 0.5,
+                        color: Colors.black.withValues(alpha: 0.06),
+                      ),
+                  ],
+                );
+              }),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+
+        // Interactive Weekly Runner Strength Blueprint
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.04),
+                blurRadius: 12,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Row(
+                children: [
+                  Icon(
+                    Icons.calendar_today_rounded,
+                    size: 15,
+                    color: AppTheme.blueAccent,
+                  ),
+                  SizedBox(width: 8),
+                  Text(
+                    'TÝDENNÍ SILOVÝ PLÁN PRO BĚŽCE',
+                    style: TextStyle(
+                      color: AppTheme.shellText,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Interaktivní rozpis — každý den můžeš zobrazit na atlasu nebo rovnou spustit v živém tréninku:',
+                style: TextStyle(color: AppTheme.shellMuted, fontSize: 12),
+              ),
+              const SizedBox(height: 12),
+              ..._weeklyStrengthPlanDays.asMap().entries.map((entry) {
+                final idx = entry.key;
+                final dayMap = entry.value;
+                return Padding(
+                  padding: EdgeInsets.only(
+                    bottom: idx < _weeklyStrengthPlanDays.length - 1 ? 10 : 0,
+                  ),
+                  child: _buildInteractivePlanDayCard(dayMap),
+                );
+              }),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildInteractivePlanDayCard(Map<String, dynamic> dayMap) {
+    final dayTitle = dayMap['day'] as String;
+    final focus = dayMap['focus'] as String;
+    final subtitle = dayMap['subtitle'] as String;
+    final exerciseNames = (dayMap['exercises'] as List).cast<String>();
+    final targets = (dayMap['targets'] as List).cast<String>();
+    final preferredSide = dayMap['preferredSide'] as MuscleViewSide;
+
+    final double avgReadiness = targets.isEmpty
+        ? 100.0
+        : targets
+                  .map((t) => _liveReadinessForMuscle(t))
+                  .reduce((a, b) => a + b) /
+              targets.length;
+
+    final Color readinessColor = avgReadiness >= 70
+        ? const Color(0xFF34C759)
+        : (avgReadiness >= 45
+              ? const Color(0xFFFF9F0A)
+              : const Color(0xFFFF3B30));
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppTheme.shellBackground,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      dayTitle,
+                      style: const TextStyle(
+                        color: AppTheme.blueAccent,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      focus,
+                      style: const TextStyle(
+                        color: AppTheme.shellText,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: Colors.black.withValues(alpha: 0.06),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: readinessColor,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      '${avgReadiness.round()} %',
+                      style: const TextStyle(
+                        color: AppTheme.shellText,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            subtitle,
+            style: const TextStyle(
+              color: AppTheme.shellMuted,
+              fontSize: 11.5,
+              height: 1.3,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 6,
+            runSpacing: 5,
+            children: exerciseNames.map((exName) {
+              return Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: Colors.black.withValues(alpha: 0.06),
+                  ),
+                ),
+                child: Text(
+                  _shortExerciseName(exName),
+                  style: const TextStyle(
+                    color: AppTheme.shellText,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    HapticFeedback.selectionClick();
+                    _setAtlasState(() {
+                      _selectedExerciseNames
+                        ..clear()
+                        ..addAll(exerciseNames);
+                      _selectedWorkoutPreset = null;
+                      _isWorkoutPlanned = true;
+                      _selectedMuscleKey = targets.isNotEmpty
+                          ? (targets.first == 'adductors'
+                                ? 'quadriceps'
+                                : targets.first)
+                          : 'quadriceps';
+                      _muscleViewSide = preferredSide;
+                      _activeTopTab = 0;
+                    });
+                    _scrollToSelectedChip(_selectedMuscleKey);
+                    _updateModelVisuals();
+                  },
+                  icon: const Icon(Icons.visibility_outlined, size: 14),
+                  label: const Text('Náhled na Atlasu'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppTheme.shellText,
+                    backgroundColor: Colors.white,
+                    side: BorderSide(
+                      color: Colors.black.withValues(alpha: 0.10),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 9),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    final items = exerciseNames.map((name) {
+                      final exMap = _exercises.firstWhere(
+                        (e) => e['name'] == name,
+                        orElse: () => <String, dynamic>{
+                          'name': name,
+                          'target': targets.isNotEmpty ? targets.first : 'core',
+                          'influence': <String, dynamic>{},
+                        },
+                      );
+                      return _buildExerciseItemFromAtlasMap(exMap);
+                    }).toList();
+
+                    final routine = GymRoutineTemplate(
+                      id: 'plan_${dayTitle.hashCode}',
+                      name: '$focus (${dayTitle.split(' • ').first})',
+                      folder: 'Běžecký plán',
+                      description: subtitle,
+                      exercises: items,
+                    );
+                    _openLiveGymLogger(routine: routine);
+                  },
+                  icon: const Icon(Icons.play_arrow_rounded, size: 15),
+                  label: const Text('Spustit trénink'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.blueAccent,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(vertical: 9),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

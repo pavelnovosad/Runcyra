@@ -1,0 +1,1814 @@
+import 'dart:async';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import '../../utils/safe_url_launcher.dart';
+import 'package:app_links/app_links.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../localization/app_locale_controller.dart';
+import '../../localization/app_strings.dart';
+import '../../services/strava/strava_auth_service.dart';
+import '../../services/garmin/garmin_auth_service.dart';
+import '../../services/app_refresh_service.dart';
+import '../../services/strava/strava_service.dart';
+import '../../services/garmin/garmin_service.dart';
+import '../../services/aws/aws_auth_service.dart';
+import '../../services/aws/aws_backup_service.dart';
+import '../../services/sync/activity_sync_service.dart';
+import '../../services/wellness/platform_health_reader.dart';
+import '../../services/wellness/wellness_service.dart';
+import '../../services/training/training_service.dart';
+import '../../services/offline/offline_mode_service.dart';
+import '../../services/haptic_service.dart';
+import '../../services/performance/graphics_quality_service.dart';
+import '../../widgets/game/stadium_guide_dialog.dart';
+import 'privacy_policy_screen.dart';
+import 'terms_of_service_screen.dart';
+import 'data_privacy_screen.dart';
+import 'help_center_screen.dart';
+import 'user_context_screen.dart';
+import 'system_health_screen.dart';
+import '../../widgets/app_cinematic_background.dart';
+import '../../models/user_profile.dart';
+import '../../services/monetization/monetization_service.dart';
+import '../../widgets/cyra/cyra.dart';
+import '../../widgets/auth/apple_google_sign_in_card.dart';
+import '../../widgets/privacy/privacy_zone_config_tile.dart';
+import '../../services/native/watch_connectivity_service.dart';
+import '../../services/native/widgetkit_sync_service.dart';
+import '../../services/api/api_config.dart';
+
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  final StravaAuthService _stravaAuthService = StravaAuthService.instance;
+  late final StravaService _stravaService;
+  final GarminAuthService _garminAuthService = GarminAuthService.instance;
+  late final GarminService _garminService;
+  late final ActivitySyncService _activitySyncService;
+  final AwsAuthService _authService = AwsAuthService.instance;
+  final AwsBackupService _backupService = AwsBackupService.instance;
+  final AppLinks _appLinks = AppLinks();
+  StreamSubscription<Uri>? _deepLinkSubscription;
+  bool _isLoading = true;
+  bool _isConnecting = false;
+  bool _isDisconnecting = false;
+  bool _isGarminConnecting = false;
+  bool _isGarminDisconnecting = false;
+  bool _isGarminDialogOpen = false;
+  bool _isAppleHealthConnected = false;
+  bool _isHealthConnecting = false;
+  bool _isHealthDisconnecting = false;
+  bool _autoWriteWorkoutsToHealth = true;
+  bool _enable3DBackground = true;
+  WatchConnectionStatus _watchStatus =
+      const WatchConnectionStatus.unavailable();
+  bool _isSyncingWatch = false;
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _stravaService = StravaService(_stravaAuthService);
+    _garminService = GarminService.instance;
+    _activitySyncService = ActivitySyncService(
+      authService: _stravaAuthService,
+      stravaService: _stravaService,
+      trainingService: TrainingService(),
+    );
+    _initAuth();
+    _setupDeepLinkListener();
+  }
+
+  Future<void> _initAuth() async {
+    try {
+      await _stravaAuthService.init();
+      await _garminAuthService.init();
+      await _authService.init();
+      final healthConnected = await PlatformHealthReader.instance
+          .hasPlatformAccess();
+      final autoWriteWorkouts = await PlatformHealthReader.instance
+          .isAutoWriteWorkoutsEnabled();
+      final watchStatus = defaultTargetPlatform == TargetPlatform.iOS
+          ? await WatchConnectivityService.instance.getStatus()
+          : const WatchConnectionStatus.unavailable();
+
+      final prefs = await SharedPreferences.getInstance();
+      if (mounted) {
+        setState(() {
+          _isAppleHealthConnected = healthConnected;
+          _autoWriteWorkoutsToHealth = autoWriteWorkouts;
+          _watchStatus = watchStatus;
+          _enable3DBackground = prefs.getBool('enable_3d_background') ?? true;
+        });
+      }
+    } catch (error) {
+      if (kDebugMode) {
+        debugPrint('Settings initialization failed: $error');
+      }
+    }
+    if (mounted) {
+      setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _syncAppleWatch() async {
+    if (_isSyncingWatch) return;
+    setState(() => _isSyncingWatch = true);
+    try {
+      await HapticService.selection();
+      await WidgetKitSyncService.instance.syncFromLiveData();
+      final status = await WatchConnectivityService.instance.getStatus();
+      if (!mounted) return;
+      setState(() => _watchStatus = status);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Apple Watch synced'.tr(context))));
+    } finally {
+      if (mounted) {
+        setState(() => _isSyncingWatch = false);
+      }
+    }
+  }
+
+  // Allowlist mirrors the one in main.dart — must stay in sync.
+  static const _validDeepLinkHosts = {
+    'aws-auth',
+    'garmin-auth',
+    'strava-auth',
+    'strava-callback',
+    'oauth-callback',
+  };
+
+  void _setupDeepLinkListener() {
+    _deepLinkSubscription = _appLinks.uriLinkStream.listen((uri) {
+      final validScheme = uri.scheme == 'runcyra' || uri.scheme == 'athletics';
+      if (!validScheme || !_validDeepLinkHosts.contains(uri.host)) return;
+
+      if (uri.host == 'aws-auth') {
+        _handleAwsOAuthCallback(uri);
+        return;
+      }
+      if (uri.host == 'garmin-auth') {
+        _handleGarminCallback(uri);
+        return;
+      }
+      // strava-auth, strava-callback, or oauth-callback → Strava flow
+      _handleStravaCallback(uri);
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _deepLinkSubscription?.cancel();
+    super.dispose();
+  }
+
+  String _normalizeSearch(String input) {
+    const diacritics = 'áéěíóúůýžščřďťňÁÉĚÍÓÚŮÝŽŠČŘĎŤŇ';
+    const nonDiacritics = 'aeeiouuyzscrdtnAEEIOUUYZSCRDTN';
+    var out = input;
+    for (int i = 0; i < diacritics.length; i++) {
+      out = out.replaceAll(diacritics[i], nonDiacritics[i]);
+    }
+    return out.toLowerCase().trim();
+  }
+
+  bool _matchesQuery(List<String> keywords) {
+    final q = _normalizeSearch(_searchQuery);
+    if (q.isEmpty) return true;
+    return keywords.any((k) => _normalizeSearch(k).contains(q));
+  }
+
+  Widget _buildSettingsSearchBar() {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppTheme.shellSurface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.shellBorder),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.search_rounded,
+            color: AppTheme.shellMuted,
+            size: 19,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: TextField(
+              controller: _searchController,
+              onChanged: (val) => setState(() => _searchQuery = val),
+              style: const TextStyle(color: AppTheme.shellText, fontSize: 14),
+              decoration: InputDecoration(
+                hintText: 'Search settings...'.tr(context),
+                hintStyle: const TextStyle(
+                  color: AppTheme.shellMuted,
+                  fontSize: 14,
+                ),
+                border: InputBorder.none,
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(vertical: 10),
+              ),
+            ),
+          ),
+          if (_searchQuery.isNotEmpty)
+            IconButton(
+              tooltip: 'Clear filter'.tr(context),
+              onPressed: () {
+                _searchController.clear();
+                setState(() => _searchQuery = '');
+              },
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              icon: const Icon(
+                Icons.close_rounded,
+                color: AppTheme.shellMuted,
+                size: 18,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEcosystemStatusStrip() {
+    final items = [
+      (label: 'Strava', connected: _stravaAuthService.isConnected),
+      (label: 'Garmin', connected: _garminAuthService.isConnected),
+      (label: 'Health', connected: _isAppleHealthConnected),
+      (
+        label: 'Watch',
+        connected: _watchStatus.isReachable || _watchStatus.isPaired,
+      ),
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Row(
+        children: [
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+                decoration: BoxDecoration(
+                  color: AppTheme.shellSurface,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: items[i].connected
+                        ? AppTheme.success.withValues(alpha: 0.28)
+                        : AppTheme.shellBorder,
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: items[i].connected
+                            ? AppTheme.success
+                            : Colors.black.withValues(alpha: 0.16),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        items[i].label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: items[i].connected
+                              ? AppTheme.shellText
+                              : AppTheme.shellMuted,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _handleStravaCallback(Uri uri) async {
+    setState(() => _isLoading = true);
+
+    try {
+      final success = await _stravaAuthService.handleDeepLink(uri);
+      if (success) {
+        final importedCount = await _runInitialStravaImport();
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              context.strings.stravaConnectedImported(importedCount),
+            ),
+            backgroundColor: Colors.green,
+          ),
+        );
+        setState(() {});
+      } else if (mounted) {
+        final errorMsg =
+            _stravaAuthService.lastError ??
+            'Failed to connect to Strava'.tr(context);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(errorMsg),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 4),
+          ),
+        );
+        _showStravaConnectionErrorDialog(errorMsg);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  Future<int> _runInitialStravaImport() async {
+    try {
+      await _stravaService.triggerSync();
+    } catch (_) {
+      // The backend may already be syncing after OAuth callback.
+    }
+
+    if (_stravaAuthService.usesDirectStravaToken) {
+      final result = await _activitySyncService.syncActivitiesToLocal();
+      return result.importedCount + result.replacedCount + result.upgradedCount;
+    }
+
+    var importedCount = 0;
+    for (var attempt = 0; attempt < 8; attempt++) {
+      final result = await _activitySyncService.syncActivitiesToLocal();
+      importedCount =
+          result.importedCount + result.replacedCount + result.upgradedCount;
+      if (importedCount > 0) {
+        break;
+      }
+      await Future<void>.delayed(const Duration(seconds: 2));
+    }
+
+    return importedCount;
+  }
+
+  Future<void> _handleAwsOAuthCallback(Uri uri) async {
+    setState(() => _isLoading = true);
+
+    try {
+      final success = await _authService.handleOAuthCallback(uri);
+      if (success) {
+        BackupReconcileResult? reconcileResult;
+        try {
+          final shouldPreferRestore = await _backupService
+              .hasPendingRestoreAfterSignOut();
+          reconcileResult = await _backupService.reconcileAfterSignIn(
+            preferCloudRestore: shouldPreferRestore,
+          );
+          if (shouldPreferRestore &&
+              reconcileResult.action != 'restore_attempt_failed' &&
+              reconcileResult.action != 'newer_cloud_restore_failed') {
+            await _backupService.clearPendingRestoreAfterSignOut();
+          }
+        } catch (backupError) {
+          if (kDebugMode) {
+            debugPrint('AWS Cloud backup after login failed: $backupError');
+          }
+        }
+        if (reconcileResult?.restored == true) {
+          AppRefreshService.instance.bump();
+        }
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                reconcileResult?.restored == true
+                    ? 'Google connected. Data were restored from AWS Cloud.'
+                    : 'Google account is connected to AWS Cloud.',
+              ),
+              backgroundColor: Colors.green,
+            ),
+          );
+          setState(() {});
+        }
+      } else if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Google sign-in could not be completed.'.tr()),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Google sign-in failed: {error}'.trWith({'error': e}),
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  Future<void> _connectStrava() async {
+    await _proceedWithRealStravaConnect();
+  }
+
+  Future<void> _proceedWithRealStravaConnect() async {
+    setState(() => _isConnecting = true);
+    final messenger = ScaffoldMessenger.of(context);
+    final strings = context.strings;
+    final couldNotLaunchUrl = 'Could not launch URL'.tr(context);
+
+    try {
+      // Get the OAuth URL with Vercel redirect
+      final authUrl = await _stravaAuthService.getConnectUrl();
+
+      final launched = await SafeUrlLauncher.launch(authUrl);
+      if (!launched) throw Exception(couldNotLaunchUrl);
+    } catch (e) {
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(strings.failedToConnect(e)),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isConnecting = false);
+      }
+    }
+  }
+
+  void _showStravaConnectionErrorDialog(String errorMessage) {
+    if (!mounted) return;
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Row(
+          children: [
+            const Icon(Icons.warning_amber_rounded, color: Colors.orange),
+            const SizedBox(width: 8),
+            Text('Strava autorizace'.tr(context)),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Propojení se Stravou se nepodařilo dokončit. Zkontrolujte prosím připojení k internetu a zkuste autorizaci znovu.',
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Colors.red.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
+              ),
+              child: Text(
+                errorMessage,
+                style: const TextStyle(fontSize: 12, color: Colors.redAccent),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => const HelpCenterScreen(),
+                ),
+              );
+            },
+            child: const Text('Centrum nápovědy'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text('OK'.tr(context)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _disconnectStrava() async {
+    final confirmed = await CyraModal.showActionSheet<bool>(
+      context: context,
+      title: 'Disconnect Strava?'.tr(context),
+      message:
+          'This will stop syncing activities from Strava. Your existing synced activities will remain in the app.'
+              .tr(),
+      actions: [
+        CyraActionSheetItem<bool>(
+          label: 'Disconnect'.tr(context),
+          icon: Icons.link_off_rounded,
+          isDestructive: true,
+          value: true,
+        ),
+      ],
+    );
+
+    if (confirmed != true) return;
+
+    await HapticService.medium();
+    setState(() => _isDisconnecting = true);
+
+    try {
+      final success = await _stravaAuthService.disconnect();
+      if (success && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Disconnected from Strava'.tr(context)),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isDisconnecting = false);
+      }
+    }
+  }
+
+  Future<void> _handleGarminCallback(Uri uri) async {
+    setState(() => _isLoading = true);
+
+    try {
+      _dismissGarminDialogIfOpen();
+      final success = await _garminAuthService.handleDeepLink(uri);
+      if (success) {
+        final importedCount = await _runInitialGarminImport();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Garmin Connect connected! Synced: $importedCount activities.'
+                    .tr(context),
+              ),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Failed to connect to Garmin Connect.'.tr(context)),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to connect to Garmin Connect.'.tr(context)),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  Future<int> _runInitialGarminImport() async {
+    try {
+      return await _garminService.triggerSync();
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  Future<void> _connectGarmin() async {
+    setState(() => _isGarminConnecting = true);
+    final messenger = ScaffoldMessenger.of(context);
+    final couldNotLaunchUrl = 'Could not launch URL'.tr(context);
+
+    try {
+      final authUrl = await _garminAuthService.getConnectUrl();
+      final launched = await SafeUrlLauncher.launch(authUrl);
+      if (!launched) throw Exception(couldNotLaunchUrl);
+      if (mounted) _showGarminInstructionsDialog();
+    } catch (e) {
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text('Failed to connect to Garmin Connect.'.tr(context)),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isGarminConnecting = false);
+      }
+    }
+  }
+
+  void _showGarminInstructionsDialog() {
+    _isGarminDialogOpen = true;
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: Text('Garmin Connect Authorization'.tr(context)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '1. Click "Authorize" in the opened Garmin window.'.tr(context),
+              style: const TextStyle(fontSize: 13),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '2. Wait for redirect back to the app.'.tr(context),
+              style: const TextStyle(fontSize: 13),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '3. Connection will complete automatically.'.tr(context),
+              style: const TextStyle(fontSize: 13, color: Colors.green),
+            ),
+          ],
+        ),
+        actions: [
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF111111),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(context),
+            child: Text('OK'.tr(context)),
+          ),
+        ],
+      ),
+    ).whenComplete(() {
+      _isGarminDialogOpen = false;
+    });
+  }
+
+  void _dismissGarminDialogIfOpen() {
+    if (!_isGarminDialogOpen || !mounted) return;
+    _isGarminDialogOpen = false;
+    final navigator = Navigator.of(context, rootNavigator: true);
+    if (navigator.canPop()) {
+      navigator.pop();
+    }
+  }
+
+  Future<void> _disconnectGarmin() async {
+    final confirmed = await CyraModal.showActionSheet<bool>(
+      context: context,
+      title: 'Disconnect Garmin Connect?'.tr(context),
+      message:
+          'This will stop automatic activity and wellness data sync from Garmin. Your existing data will remain.'
+              .tr(context),
+      actions: [
+        CyraActionSheetItem<bool>(
+          label: 'Disconnect Garmin'.tr(context),
+          icon: Icons.link_off_rounded,
+          isDestructive: true,
+          value: true,
+        ),
+      ],
+    );
+
+    if (confirmed != true) return;
+
+    await HapticService.medium();
+    setState(() => _isGarminDisconnecting = true);
+
+    try {
+      final success = await _garminAuthService.disconnect();
+      if (success && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Garmin Connect byl odpojen.'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isGarminDisconnecting = false);
+      }
+    }
+  }
+
+  Future<void> _connectAppleHealth() async {
+    final isIos = defaultTargetPlatform == TargetPlatform.iOS;
+    final serviceName = isIos ? 'Apple Health' : 'Health Connect';
+
+    final choice = await CyraModal.showActionSheet<String>(
+      context: context,
+      title: 'Connect {service}'.trWith({'service': serviceName}, context),
+      message:
+          'Choose a pairing method to sync steps, sleep, HRV, and workouts.'.tr(
+            context,
+          ),
+      actions: [
+        CyraActionSheetItem<String>(
+          value: 'system',
+          label: 'Allow access to {service}'.trWith({
+            'service': serviceName,
+          }, context),
+          icon: Icons.favorite_rounded,
+        ),
+        CyraActionSheetItem<String>(
+          value: 'sandbox',
+          label: 'Sandbox test mode'.tr(context),
+          icon: Icons.science_rounded,
+        ),
+      ],
+    );
+
+    if (choice == null || !mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    final sandboxMsg = '{service} connected successfully (Sandbox mode).'
+        .trWith({'service': serviceName}, context);
+    await HapticService.medium();
+    if (!mounted) return;
+    setState(() => _isHealthConnecting = true);
+
+    try {
+      if (choice == 'sandbox') {
+        await PlatformHealthReader.instance.setAuthorized(true);
+        if (!mounted) return;
+        setState(() => _isAppleHealthConnected = true);
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(sandboxMsg),
+            backgroundColor: const Color(0xFF34C759),
+          ),
+        );
+      } else {
+        final result = await WellnessService.instance.authorizePlatformSource();
+        final hasAccess = await PlatformHealthReader.instance
+            .hasPlatformAccess();
+        if (!mounted) return;
+        setState(() => _isAppleHealthConnected = hasAccess || result.success);
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(result.message),
+            backgroundColor: (hasAccess || result.success)
+                ? const Color(0xFF34C759)
+                : Colors.orange,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              'Error connecting {service}: {error}'.trWith({
+                'service': serviceName,
+                'error': '$e',
+              }, context),
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isHealthConnecting = false);
+      }
+    }
+  }
+
+  Future<void> _disconnectAppleHealth() async {
+    final isIos = defaultTargetPlatform == TargetPlatform.iOS;
+    final serviceName = isIos ? 'Apple Health' : 'Health Connect';
+
+    final confirmed = await CyraModal.showActionSheet<bool>(
+      context: context,
+      title: 'Disconnect {service}?'.trWith({'service': serviceName}, context),
+      message:
+          'Stops syncing biometric data and workouts from {service}. Previously stored data in the app will be preserved.'
+              .trWith({'service': serviceName}, context),
+      actions: [
+        CyraActionSheetItem<bool>(
+          label: 'Disconnect {service}'.trWith({
+            'service': serviceName,
+          }, context),
+          icon: Icons.link_off_rounded,
+          isDestructive: true,
+          value: true,
+        ),
+      ],
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    await HapticService.medium();
+    if (!mounted) return;
+    setState(() => _isHealthDisconnecting = true);
+
+    try {
+      await PlatformHealthReader.instance.revokeAuthorization();
+      if (mounted) {
+        setState(() => _isAppleHealthConnected = false);
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text('$serviceName bylo odpojeno.'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isHealthDisconnecting = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return CyraScaffold(
+      variant: AppBackgroundVariant.profile,
+      hueShift: 0.33,
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : CustomScrollView(
+              physics: AppMotion.bouncingScroll,
+              slivers: [
+                CyraSliverNavigationBar(largeTitle: 'Settings'.tr(context)),
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  sliver: SliverList(
+                    delegate: SliverChildListDelegate(
+                      _buildFilteredSettingsChildren(context),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+
+  List<Widget> _buildFilteredSettingsChildren(BuildContext context) {
+    final showAccount = _matchesQuery([
+      'account',
+      'ucet',
+      'apple',
+      'google',
+      'sign in',
+      'prihlaseni',
+      'zaloha',
+      'backup',
+    ]);
+    final showSubscription = _matchesQuery([
+      'subscription',
+      'predplatne',
+      'vip',
+      'pro',
+      'plus',
+      'elite',
+      'restore',
+      'obnovit',
+      'billing',
+    ]);
+    final showConnected = _matchesQuery([
+      'strava',
+      'garmin',
+      'apple health',
+      'watch',
+      'hodinky',
+      'sync',
+      'synchronizace',
+      'connected',
+      'propojeni',
+    ]);
+    final showCoaching = _matchesQuery([
+      'coach',
+      'kouc',
+      'ai',
+      'profile',
+      'profil',
+      'context',
+      'kontext',
+    ]);
+    final showTutorial = _matchesQuery([
+      'tutorial',
+      'guide',
+      'pruvodce',
+      'olympic',
+      'onboarding',
+      'napoveda',
+    ]);
+    final showLanguage = _matchesQuery([
+      'language',
+      'jazyk',
+      'cestina',
+      'english',
+      'locale',
+    ]);
+    final showGraphics = _matchesQuery([
+      'graphics',
+      'grafika',
+      '3d',
+      'haptics',
+      'haptika',
+      'stadium',
+      'vykon',
+      'performance',
+    ]);
+    final showOffline = _matchesQuery([
+      'offline',
+      'network',
+      'sit',
+      'system',
+      'health',
+      'diagnostika',
+    ]);
+    final showPrivacyZone = _matchesQuery([
+      'privacy',
+      'soukromi',
+      'geofencing',
+      'safe zone',
+      '100m',
+      'gps',
+      'zona',
+    ]);
+    final showAbout = _matchesQuery([
+      'about',
+      'o aplikaci',
+      'privacy',
+      'soukromi',
+      'terms',
+      'podminky',
+      'data',
+      'security',
+      'bezpecnost',
+    ]);
+
+    final sectionWidgets = <Widget>[
+      if (showAccount)
+        AppleGoogleSignInCard(
+          onSignedIn: () {
+            if (mounted) setState(() {});
+          },
+          onSignedOut: () {
+            if (mounted) setState(() {});
+          },
+        ),
+      if (showSubscription) _buildSubscriptionAndVipSection(),
+      if (showConnected) _buildConnectedAppsSection(),
+      if (showCoaching) _buildCoachingProfileSection(),
+      if (showTutorial) _buildTutorialAndComplianceSection(),
+      if (showLanguage) _buildLanguageSection(),
+      if (showGraphics) _buildGraphicsAndHapticsSection(),
+      if (showOffline) _buildOfflineModeSection(),
+      if (showPrivacyZone)
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: PrivacyZoneConfigTile(),
+        ),
+      if (showAbout) _buildAboutSection(),
+    ];
+
+    return <Widget>[
+      _buildSettingsSearchBar(),
+      if (_searchQuery.trim().isEmpty) _buildEcosystemStatusStrip(),
+      if (sectionWidgets.isEmpty)
+        Container(
+          margin: const EdgeInsets.only(top: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+          decoration: BoxDecoration(
+            color: AppTheme.shellSurface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppTheme.shellBorder),
+          ),
+          child: Column(
+            children: [
+              const Icon(
+                Icons.search_off_rounded,
+                color: AppTheme.shellMuted,
+                size: 28,
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'No section matches "{query}"'.trWith({
+                  'query': _searchQuery,
+                }, context),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppTheme.shellMuted,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextButton(
+                onPressed: () {
+                  _searchController.clear();
+                  setState(() => _searchQuery = '');
+                },
+                child: Text(
+                  'Clear filter'.tr(context),
+                  style: const TextStyle(
+                    color: AppTheme.cyanAccent,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        )
+      else
+        ...sectionWidgets,
+    ];
+  }
+
+  Widget _buildSubscriptionAndVipSection() {
+    return ValueListenableBuilder<SubscriptionTier>(
+      valueListenable: MonetizationService.instance.subscriptionTierNotifier,
+      builder: (context, tier, _) {
+        final isElite = tier.isElite;
+        final isPro = tier.isProOrHigher;
+        final isPlus = tier == SubscriptionTier.plus;
+
+        const goldAccent = Color(0xFFFFD700);
+        const cyanAccent = Color(0xFF5AC8FA);
+        const pinkAccent = Color(0xFFFF69B4);
+
+        final tierColor = isElite
+            ? cyanAccent
+            : (isPro
+                  ? goldAccent
+                  : (isPlus ? pinkAccent : AppTheme.shellMuted));
+        final tierLabel = isElite
+            ? 'RUNCYRA ELITE VIP'
+            : (isPro
+                  ? 'RUNCYRA PRO'
+                  : (isPlus ? 'RUNCYRA PLUS' : 'FREE TIER'.tr(context)));
+
+        return CyraGroupedSection(
+          header: 'SUBSCRIPTION & VIP MEMBERSHIP'.tr(context),
+          headerTrailing: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: tierColor.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: tierColor.withValues(alpha: 0.5)),
+            ),
+            child: Text(
+              tierLabel,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.bold,
+                color: tierColor,
+              ),
+            ),
+          ),
+          footer: tier.isPaid
+              ? (defaultTargetPlatform == TargetPlatform.iOS
+                        ? 'You can change or cancel your subscription anytime in your Apple ID settings.'
+                        : 'You can change or cancel your subscription anytime in your Google Play account settings.')
+                    .tr(context)
+              : 'Subscription unlocks full biomechanics, 3D stadium, and unlimited AI coach.'
+                    .tr(context),
+          children: [
+            CyraGroupedTile(
+              leading: CyraGroupedIcon(
+                icon: isElite
+                    ? Icons.workspace_premium_rounded
+                    : (isPro
+                          ? Icons.diamond_rounded
+                          : (isPlus
+                                ? Icons.stars_rounded
+                                : Icons.lock_open_rounded)),
+                backgroundColor: tierColor,
+                iconColor: Colors.white,
+              ),
+              title: isElite
+                  ? 'RUNCYRA ELITE VIP'
+                  : (isPro
+                        ? 'RUNCYRA PRO'
+                        : (isPlus ? 'RUNCYRA PLUS' : 'Free Tier'.tr(context))),
+              subtitle: isElite
+                  ? 'Bioenergetics, lactate curves, and 100% ad-free'.tr(
+                      context,
+                    )
+                  : (isPro
+                        ? 'Advanced metrics, satellite maps, and 100% ad-free'
+                              .tr(context)
+                        : (isPlus
+                              ? 'No ads and double XP boost'.tr(context)
+                              : 'Unlock full potential with premium membership'
+                                    .tr(context))),
+              valueText: tier.isProOrHigher
+                  ? 'Manage'.tr(context)
+                  : 'Activate'.tr(context),
+              onTap: () {
+                MonetizationService.instance.showPaywall(
+                  context,
+                  sourceFeature: 'settings_subscription_card',
+                );
+              },
+            ),
+            CyraGroupedTile(
+              leading: const CyraGroupedIcon(
+                icon: Icons.restore_rounded,
+                backgroundColor: Color(0xFF64748B),
+              ),
+              title: 'Restore previous purchases'.tr(context),
+              valueText: 'Restore'.tr(context),
+              onTap: () async {
+                final messenger = ScaffoldMessenger.of(context);
+                await HapticService.selection();
+                final restored = await MonetizationService.instance
+                    .restorePurchases();
+                if (!mounted) return;
+                messenger.showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      restored
+                          ? 'Purchases restored successfully!'.tr()
+                          : 'No previous purchases found.'.tr(),
+                    ),
+                    backgroundColor: restored ? Colors.green : Colors.blueGrey,
+                  ),
+                );
+              },
+            ),
+            if (isElite || isPro || isPlus)
+              CyraGroupedTile(
+                leading: const CyraGroupedIcon(
+                  icon: Icons.open_in_new_rounded,
+                  backgroundColor: Color(0xFF8E8E93),
+                ),
+                title: 'Manage subscription in store'.tr(context),
+                onTap: () =>
+                    MonetizationService.instance.openSubscriptionManagement(),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildOfflineModeSection() {
+    final offlineService = OfflineModeService.instance;
+    final isOffline = offlineService.isOfflineMode;
+
+    return CyraGroupedSection(
+      header: 'APPLICATION & NETWORK MODE'.tr(context),
+      footer: isOffline
+          ? 'Everything runs 100% locally on device. 26 disciplines, biometrics, AI coach, and 3D stadium work without internet.'
+                .tr(context)
+          : (kDebugMode
+                    ? 'App connects to local development server on PC.'
+                    : 'Synchronizes your workouts, recovery, and backups securely with cloud services.')
+                .tr(context),
+      children: [
+        CyraGroupedTile(
+          leading: CyraGroupedIcon(
+            icon: isOffline
+                ? Icons.signal_cellular_connected_no_internet_4_bar_rounded
+                : Icons.cloud_done_rounded,
+            backgroundColor: isOffline
+                ? const Color(0xFF34C759)
+                : const Color(0xFF007AFF),
+          ),
+          title: isOffline
+              ? 'Full Offline Mode'.tr(context)
+              : (kDebugMode ? 'Development Online Mode' : 'Cloud & Online Mode')
+                    .tr(context),
+          subtitle: isOffline
+              ? 'Stand-alone mobile operation without cloud'.tr(context)
+              : (kDebugMode
+                        ? 'Local development backend active'
+                        : (ApiConfig.isBackendConfigured
+                              ? 'Online cloud sync enabled'
+                              : 'Cloud endpoint not configured'))
+                    .tr(context),
+          trailing: CyraSwitch(
+            value: isOffline,
+            activeColor: const Color(0xFF34C759),
+            onChanged: (val) async {
+              await offlineService.setOfflineMode(val);
+              if (mounted) setState(() {});
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildGraphicsAndHapticsSection() {
+    final qualityService = GraphicsQualityService.instance;
+
+    return CyraGroupedSection(
+      header: 'GRAPHICS & HAPTICS (PERFORMANCE)'.tr(context),
+      footer:
+          'Graphics profile and haptics adapt to battery state and CPU temperature.'
+              .tr(context),
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const CyraGroupedIcon(
+                    icon: Icons.speed_rounded,
+                    backgroundColor: Color(0xFFAF52DE),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '3D Stadium graphics profile'.tr(context),
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w500,
+                            color: AppTheme.shellText,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        ValueListenableBuilder<GraphicsQualityPreset>(
+                          valueListenable: qualityService.presetNotifier,
+                          builder: (context, preset, _) {
+                            return Text(
+                              preset.description.tr(context),
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: AppTheme.shellMuted,
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              ValueListenableBuilder<GraphicsQualityPreset>(
+                valueListenable: qualityService.presetNotifier,
+                builder: (context, currentPreset, _) {
+                  return CyraSegmentedControl<GraphicsQualityPreset>(
+                    selectedValue: currentPreset,
+                    items: GraphicsQualityPreset.values.map((preset) {
+                      return CyraSegmentItem<GraphicsQualityPreset>(
+                        value: preset,
+                        label: '${preset.targetFps} FPS',
+                      );
+                    }).toList(),
+                    onChanged: (newPreset) {
+                      qualityService.setPreset(newPreset);
+                    },
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+        CyraGroupedTile(
+          leading: const CyraGroupedIcon(
+            icon: Icons.vibration_rounded,
+            backgroundColor: Color(0xFF34C759),
+          ),
+          title: 'Phone haptic feedback'.tr(context),
+          subtitle:
+              'Tactile feedback on start, foot strike, and breaking records'.tr(
+                context,
+              ),
+          trailing: CyraSwitch(
+            value: HapticService.isEnabled,
+            activeColor: const Color(0xFF34C759),
+            onChanged: (val) {
+              HapticService.setEnabled(val);
+              if (val) HapticService.success();
+              setState(() {});
+            },
+          ),
+        ),
+        if (HapticService.isEnabled)
+          CyraGroupedTile(
+            leading: const CyraGroupedIcon(
+              icon: Icons.touch_app_rounded,
+              backgroundColor: Color(0xFF8E8E93),
+            ),
+            title: 'Test haptics'.tr(context),
+            valueText: 'Test'.tr(context),
+            onTap: () async {
+              await HapticService.heavy();
+              await Future.delayed(const Duration(milliseconds: 100));
+              await HapticService.success();
+            },
+          ),
+        CyraGroupedTile(
+          leading: const CyraGroupedIcon(
+            icon: Icons.threed_rotation_rounded,
+            backgroundColor: Color(0xFF5856D6),
+          ),
+          title: '3D spatial background effects'.tr(context),
+          subtitle: 'Enable stadium spatial mesh and particle effects'.tr(
+            context,
+          ),
+          trailing: CyraSwitch(
+            value: _enable3DBackground,
+            activeColor: const Color(0xFF34C759),
+            onChanged: (bool value) async {
+              final prefs = await SharedPreferences.getInstance();
+              await prefs.setBool('enable_3d_background', value);
+              setState(() {
+                _enable3DBackground = value;
+              });
+              AppRefreshService.instance.bump();
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTutorialAndComplianceSection() {
+    return CyraGroupedSection(
+      header: 'GUIDE & COMPLIANCE'.tr(context),
+      children: [
+        CyraGroupedTile(
+          leading: const CyraGroupedIcon(
+            icon: Icons.school_rounded,
+            backgroundColor: Color(0xFF111111),
+          ),
+          title: 'Olympic Stadium Guide'.tr(context),
+          subtitle: 'World Athletics rules, running cadence, and technique'.tr(
+            context,
+          ),
+          onTap: () {
+            HapticService.selection();
+            StadiumGuideDialog.show(context);
+          },
+        ),
+        CyraGroupedTile(
+          leading: const CyraGroupedIcon(
+            icon: Icons.verified_user_rounded,
+            backgroundColor: Color(0xFF34C759),
+          ),
+          title: 'Health protection policy & WADA ISPP compliance'.tr(context),
+          subtitle:
+              '100% local storage, zero tracking, and biometric protection'.tr(
+                context,
+              ),
+          onTap: () {
+            HapticService.selection();
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const PrivacyPolicyScreen(),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCoachingProfileSection() {
+    return CyraGroupedSection(
+      header: 'AI COACH (COACH ENGINE)'.tr(context),
+      footer:
+          '100 lifestyle, biomechanics, and terrain variables power AI recommendations.'
+              .tr(context),
+      children: [
+        CyraGroupedTile(
+          leading: const CyraGroupedIcon(
+            icon: Icons.psychology_rounded,
+            backgroundColor: Color(0xFFFF9500),
+          ),
+          title: 'Coaching Profile & Context'.tr(context),
+          subtitle: 'Lifestyle, recovery, and terrain configuration'.tr(
+            context,
+          ),
+          valueText: 'Configure'.tr(context),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const UserContextScreen(),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLanguageSection() {
+    return ValueListenableBuilder<Locale>(
+      valueListenable: AppLocaleController.instance,
+      builder: (context, locale, _) {
+        final currentLang = AppLocaleController.supportedLanguages.firstWhere(
+          (item) => item.code == locale.languageCode,
+          orElse: () => AppLocaleController.supportedLanguages.first,
+        );
+
+        return CyraGroupedSection(
+          header: 'LANGUAGE & REGION'.tr(context),
+          footer:
+              'Language change applies immediately across the app and training plan.'
+                  .tr(context),
+          children: [
+            CyraGroupedTile(
+              leading: const CyraGroupedIcon(
+                icon: Icons.language_rounded,
+                backgroundColor: Color(0xFF111111),
+              ),
+              title: 'Language'.tr(context),
+              subtitle: 'Choose the app language'.tr(context),
+              valueText: currentLang.nativeName,
+              onTap: () async {
+                final selectedCode = await CyraModal.showActionSheet<String>(
+                  context: context,
+                  title: 'Language'.tr(context),
+                  message: 'Choose your preferred language'.tr(context),
+                  actions: AppLocaleController.supportedLanguages.map((
+                    language,
+                  ) {
+                    return CyraActionSheetItem<String>(
+                      label: language.nativeName,
+                      value: language.code,
+                    );
+                  }).toList(),
+                );
+                if (selectedCode != null &&
+                    selectedCode != locale.languageCode &&
+                    context.mounted) {
+                  final messenger = ScaffoldMessenger.of(context);
+                  final strings = context.strings;
+                  await AppLocaleController.instance.setLocaleCode(
+                    selectedCode,
+                  );
+                  if (!context.mounted) return;
+                  final lang = AppLocaleController.supportedLanguages
+                      .firstWhere((item) => item.code == selectedCode);
+                  messenger.showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        strings.settingsLanguageChanged(lang.nativeName),
+                      ),
+                    ),
+                  );
+                }
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildConnectedAppsSection() {
+    final isIos = defaultTargetPlatform == TargetPlatform.iOS;
+    final healthTitle = isIos ? 'Apple Health' : 'Health Connect';
+
+    return CyraGroupedSection(
+      header: 'CONNECTED FITNESS SERVICES'.tr(context),
+      footer:
+          'Workouts from Apple Health, Garmin, and Strava automatically sync to your athletic profile.'
+              .tr(context),
+      children: [
+        CyraGroupedTile(
+          leading: const CyraGroupedIcon(
+            icon: Icons.favorite_rounded,
+            backgroundColor: Color(0xFFFF2D55), // Apple Health pink/red
+          ),
+          title: healthTitle,
+          subtitle: _isAppleHealthConnected
+              ? 'Steps, Sleep, HRV & Workouts'.tr(context)
+              : 'Biometrics & workout sync'.tr(context),
+          trailing: (_isHealthConnecting || _isHealthDisconnecting)
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : _isAppleHealthConnected
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CyraBadge(
+                      label: 'Active'.tr(context),
+                      accent: const Color(0xFF34C759),
+                      variant: CyraBadgeVariant.subtle,
+                    ),
+                    const SizedBox(width: 4),
+                    IconButton(
+                      icon: const Icon(
+                        Icons.link_off_rounded,
+                        color: Colors.redAccent,
+                        size: 20,
+                      ),
+                      onPressed: _disconnectAppleHealth,
+                      tooltip: 'Disconnect'.tr(context),
+                    ),
+                  ],
+                )
+              : CyraButton(
+                  label: 'Connect'.tr(context),
+                  variant: CyraButtonVariant.secondary,
+                  onPressed: _connectAppleHealth,
+                ),
+        ),
+        CyraGroupedTile(
+          leading: const CyraGroupedIcon(
+            icon: Icons.upload_rounded,
+            backgroundColor: Color(0xFFE86A42),
+          ),
+          title: isIos
+              ? 'Write workouts to Apple Health'.tr(context)
+              : 'Write workouts to Health Connect'.tr(context),
+          subtitle: 'Automatically save finished GPS runs to Health'.tr(
+            context,
+          ),
+          trailing: CyraSwitch(
+            value: _autoWriteWorkoutsToHealth,
+            activeColor: const Color(0xFF34C759),
+            onChanged: (bool value) async {
+              await HapticService.selection();
+              await PlatformHealthReader.instance.setAutoWriteWorkoutsEnabled(
+                value,
+              );
+              if (mounted) {
+                setState(() => _autoWriteWorkoutsToHealth = value);
+              }
+            },
+          ),
+        ),
+        if (isIos)
+          CyraGroupedTile(
+            leading: const CyraGroupedIcon(
+              icon: Icons.watch_rounded,
+              backgroundColor: Color(0xFF1C1C1E),
+            ),
+            title: 'Apple Watch',
+            subtitle: _watchStatus.isReachable
+                ? 'Reachable & synced'.tr(context)
+                : (_watchStatus.isPaired && _watchStatus.isWatchAppInstalled
+                      ? 'Paired, app installed'.tr(context)
+                      : (_watchStatus.isPaired
+                            ? 'Paired, install Watch app'.tr(context)
+                            : 'Not paired'.tr(context))),
+            trailing: _isSyncingWatch
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : CyraButton(
+                    label: 'Sync'.tr(context),
+                    variant: CyraButtonVariant.secondary,
+                    onPressed: _syncAppleWatch,
+                  ),
+          ),
+        CyraGroupedTile(
+          leading: const CyraGroupedIcon(
+            icon: Icons.directions_run_rounded,
+            backgroundColor: Color(0xFFFC4C02), // Strava orange
+          ),
+          title: 'Strava',
+          subtitle: _stravaAuthService.isConnected
+              ? (_stravaAuthService.athleteInfo?['name'] ??
+                    'Connected'.tr(context))
+              : 'Automatic run sync'.tr(context),
+          trailing: (_isConnecting || _isDisconnecting)
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : _stravaAuthService.isConnected
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CyraBadge(
+                      label: 'Active'.tr(context),
+                      accent: const Color(0xFF34C759),
+                      variant: CyraBadgeVariant.subtle,
+                    ),
+                    const SizedBox(width: 4),
+                    IconButton(
+                      icon: const Icon(
+                        Icons.link_off_rounded,
+                        color: Colors.redAccent,
+                        size: 20,
+                      ),
+                      onPressed: _disconnectStrava,
+                      tooltip: 'Disconnect'.tr(context),
+                    ),
+                  ],
+                )
+              : CyraButton(
+                  label: 'Connect'.tr(context),
+                  variant: CyraButtonVariant.secondary,
+                  onPressed: _connectStrava,
+                ),
+        ),
+        CyraGroupedTile(
+          leading: const CyraGroupedIcon(
+            icon: Icons.watch_rounded,
+            backgroundColor: Color(0xFF007CC3), // Garmin blue
+          ),
+          title: 'Garmin Connect',
+          subtitle: _garminAuthService.isConnected
+              ? (_garminAuthService.userInfo?['name'] ??
+                    'Connected'.tr(context))
+              : 'Activities, heart rate, and sleep'.tr(context),
+          trailing: (_isGarminConnecting || _isGarminDisconnecting)
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : _garminAuthService.isConnected
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CyraBadge(
+                      label: 'Active'.tr(context),
+                      accent: const Color(0xFF34C759),
+                      variant: CyraBadgeVariant.subtle,
+                    ),
+                    const SizedBox(width: 4),
+                    IconButton(
+                      icon: const Icon(
+                        Icons.link_off_rounded,
+                        color: Colors.redAccent,
+                        size: 20,
+                      ),
+                      onPressed: _disconnectGarmin,
+                      tooltip: 'Disconnect'.tr(context),
+                    ),
+                  ],
+                )
+              : CyraButton(
+                  label: 'Connect'.tr(context),
+                  variant: CyraButtonVariant.secondary,
+                  onPressed: _connectGarmin,
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAboutSection() {
+    return CyraGroupedSection(
+      header: 'ABOUT'.tr(context),
+      footer:
+          'RunCyra Athletic Intelligence v2.0 • Hybrid Flutter & Unity Simulation',
+      children: [
+        CyraGroupedTile(
+          leading: const CyraGroupedIcon(
+            icon: Icons.info_outline_rounded,
+            backgroundColor: Color(0xFF8E8E93),
+          ),
+          title: 'App version'.tr(context),
+          valueText: '2.0.0 (Build 2026.1)',
+        ),
+        CyraGroupedTile(
+          leading: const CyraGroupedIcon(
+            icon: Icons.support_agent_rounded,
+            backgroundColor: Color(0xFF007AFF),
+          ),
+          title: 'Help & Support'.tr(context),
+          onTap: () async {
+            final messenger = ScaffoldMessenger.of(context);
+            final supportFallback = 'Support: {email}'.trWith({
+              'email': 'support@runcyra.com',
+            }, context);
+            final launched = await SafeUrlLauncher.launch(
+              'mailto:support@runcyra.com?subject=RunCyra%20Podpora',
+            );
+            if (!launched && mounted) {
+              messenger.showSnackBar(SnackBar(content: Text(supportFallback)));
+            }
+          },
+        ),
+        if (kDebugMode)
+          CyraGroupedTile(
+            leading: const CyraGroupedIcon(
+              icon: Icons.monitor_heart_rounded,
+              backgroundColor: Color(0xFF34C759),
+            ),
+            title: 'System Health & Diagnostics'.tr(context),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const SystemHealthScreen(),
+                ),
+              );
+            },
+          ),
+        CyraGroupedTile(
+          leading: const CyraGroupedIcon(
+            icon: Icons.help_outline_rounded,
+            backgroundColor: Color(0xFF007AFF),
+          ),
+          title: 'Centrum nápovědy a podpora',
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const HelpCenterScreen()),
+            );
+          },
+        ),
+        CyraGroupedTile(
+          leading: const CyraGroupedIcon(
+            icon: Icons.shield_rounded,
+            backgroundColor: Color(0xFF111111),
+          ),
+          title: 'Privacy & Data (GDPR)'.tr(context),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const DataPrivacyScreen(),
+              ),
+            );
+          },
+        ),
+        CyraGroupedTile(
+          leading: const CyraGroupedIcon(
+            icon: Icons.description_rounded,
+            backgroundColor: Color(0xFF64748B),
+          ),
+          title: 'Privacy Policy'.tr(context),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const PrivacyPolicyScreen(),
+              ),
+            );
+          },
+        ),
+        CyraGroupedTile(
+          leading: const CyraGroupedIcon(
+            icon: Icons.article_rounded,
+            backgroundColor: Color(0xFF64748B),
+          ),
+          title: 'Terms of Service'.tr(context),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const TermsOfServiceScreen(),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
+}

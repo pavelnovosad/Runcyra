@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Temporarily disabled for local Apple Personal Team (8R3H3UVGRP) signing.
+	     Uncomment when switching to a paid Apple Developer Team to re-enable Sign in with Apple:
+	<key>com.apple.developer.applesignin</key>
+	<array>
+		<string>Default</string>
+	</array>
+	-->
+	<key>com.apple.developer.healthkit</key>
+	<true/>
+	<key>com.apple.developer.healthkit.access</key>
+	<array/>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.runcyra.surfaces</string>
+	</array>
+</dict>
+</plist>

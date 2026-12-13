@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <radialGradient id="glow_distance_10000m" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#059669" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="grad_distance_10000m" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34D399" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+  </defs>
+
+  <!-- Obsidian Tile Surface -->
+  <rect width="60" height="60" x="2" y="2" rx="14" fill="#070B19" stroke="rgba(255, 255, 255, 0.08)" stroke-width="1" />
+  <!-- Category Ambient Glow -->
+  <circle cx="32" cy="32" r="24" fill="url(#glow_distance_10000m)" />
+
+  <!-- Center Artwork -->
+  <g stroke-linecap="round" stroke-linejoin="round">
+    
+    <!-- Infinity Track Loop (∞) -->
+    <path d="M 20 32 C 14 26 14 38 20 38 C 28 38 36 26 44 26 C 50 26 50 38 44 38 C 36 38 28 26 20 26 C 14 26 14 38 20 38" fill="none" stroke="url(#grad_distance_10000m)" stroke-width="2.2" />
+    <!-- Stamina Diamond at center -->
+    <polygon points="32,28 35,32 32,36 29,32" fill="#F8FAFC" />
+    <!-- Steady rhythm runner above loop -->
+    <circle cx="32" cy="14" r="3" fill="#F8FAFC" />
+    <path d="M 32 17 L 32 24" stroke="#F8FAFC" stroke-width="2.2" />
+    <!-- Lap tick marks -->
+    <line x1="12" y1="48" x2="52" y2="48" stroke="rgba(255,255,255,0.18)" stroke-width="1.5" />
+
+  </g>
+
+  <!-- Telemetry Badge / Accent Dot -->
+  <circle cx="52" cy="12" r="2.5" fill="#34D399" />
+</svg>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="quick_start_run"
+        android:shortcutLongLabel="@string/shortcut_quick_run_long"
+        android:shortcutShortLabel="@string/shortcut_quick_run_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="runcyra://run/quick_start"
+            android:targetClass="com.athletics.athletics_app.MainActivity"
+            android:targetPackage="com.athletics.athletics_app" />
+    </shortcut>
+</shortcuts>

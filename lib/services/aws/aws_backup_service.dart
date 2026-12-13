@@ -1,0 +1,1235 @@
+import 'dart:async';
+import 'dart:collection';
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../app_refresh_service.dart';
+import 'aws_auth_service.dart';
+import '../sync/aws_sync_service.dart';
+import '../security/secure_storage_service.dart';
+import '../offline/offline_mode_service.dart';
+import '../crash_reporting_service.dart';
+
+class BackupDiagnostics {
+  const BackupDiagnostics({
+    required this.exists,
+    required this.totalKeys,
+    required this.meaningfulKeys,
+    required this.keys,
+    this.updatedAt,
+    this.lastRestoredAt,
+  });
+
+  final bool exists;
+  final int totalKeys;
+  final int meaningfulKeys;
+  final List<String> keys;
+  final DateTime? updatedAt;
+  final DateTime? lastRestoredAt;
+}
+
+class BackupReconcileResult {
+  const BackupReconcileResult({
+    required this.action,
+    required this.restored,
+    required this.synced,
+    required this.local,
+    required this.cloud,
+  });
+
+  final String action;
+  final bool restored;
+  final bool synced;
+  final BackupDiagnostics local;
+  final BackupDiagnostics cloud;
+}
+
+class BackupWriteResult {
+  const BackupWriteResult({
+    required this.success,
+    required this.skipped,
+    required this.payloadKeys,
+    this.error,
+  });
+
+  final bool success;
+  final bool skipped;
+  final int payloadKeys;
+  final String? error;
+}
+
+class BackupSyncStatus {
+  const BackupSyncStatus({
+    required this.pendingChanges,
+    this.lastSuccessfulSyncAt,
+    this.lastAttemptedSyncAt,
+    this.lastError,
+    this.lastSyncedHash,
+  });
+
+  final bool pendingChanges;
+  final DateTime? lastSuccessfulSyncAt;
+  final DateTime? lastAttemptedSyncAt;
+  final String? lastError;
+  final String? lastSyncedHash;
+}
+
+class AwsBackupService {
+  AwsBackupService._();
+
+  static final AwsBackupService instance = AwsBackupService._();
+
+  static const String _authProfileKey = 'cloud_account_profile_v1';
+  static const String _backupMarkerKey = 'supabase_backup_restored_at';
+  static const String _pendingRestoreKey =
+      'supabase_pending_restore_after_sign_out';
+  static const String _pendingSyncKey = 'supabase_backup_pending_sync';
+  static const String _lastSyncHashKey = 'supabase_backup_last_sync_hash';
+  static const String _lastSyncAtKey = 'supabase_backup_last_sync_at';
+  static const String _lastSyncAttemptAtKey = 'supabase_backup_last_attempt_at';
+  static const String _lastSyncErrorKey = 'supabase_backup_last_sync_error';
+  static const String _localChangedAtKey = 'supabase_backup_local_changed_at';
+
+  static const Set<String> _meaningfulKeys = {
+    'user_profile',
+    'user_id',
+    'training_sessions',
+    'weekly_plans',
+    'coach_profile_v2',
+    'coach_data_changed_at_v1',
+    'coach_replan_reason_v1',
+    'coach_daily_checkins_v1',
+    'game_mode_athlete_v2',
+    'game_mode_leaderboard_cache_v2',
+    'nutrition_meals',
+    'nutrition_goals',
+    'nutrition_my_foods',
+    'nutrition_favorites',
+    'nutrition_profile',
+    'nutrition_personal_library',
+    'nutrition_recent_items',
+    'hydration_entries',
+    'supplement_entries',
+    'map_areas',
+    'gps_routes',
+    'current_streak',
+    'longest_streak',
+    'free_xp_day_key',
+    'free_xp_claimed_today',
+    'free_xp_earned_today',
+    'free_xp_history_json',
+    'challenge_unlock_day',
+    'challenge_unlock_used',
+    'last_seen_level',
+    'isPerformanceMode',
+    'api_base_url',
+    'wa_toplist_last_sync',
+    _authProfileKey,
+  };
+  static const List<String> _meaningfulKeyPrefixes = ['wa_toplist_'];
+
+  static const Set<String> _excludedKeys = {
+    _backupMarkerKey,
+    _pendingRestoreKey,
+    _pendingSyncKey,
+    _lastSyncHashKey,
+    _lastSyncAtKey,
+    _lastSyncAttemptAtKey,
+    _lastSyncErrorKey,
+    _localChangedAtKey,
+    'strava_access_token',
+    'strava_user_id',
+    'strava_athlete_data',
+    'strava_refresh_token',
+    'strava_auth_state',
+    'strava_auth_code',
+    'strava_auth_mode',
+    'strava_token_expires_at',
+    'auth_token',
+    'app_offline_mode_enabled',
+    'runcyra_privacy_zones_v1',
+  };
+  static const List<String> _excludedKeyPrefixes = [
+    'supabase.',
+    'sb-',
+    'flutter.',
+    'athlete_wealth_',
+  ];
+  static const Set<String> _stringListKeys = {
+    'training_sessions',
+    'weekly_plans',
+    'map_areas',
+    'gps_routes',
+  };
+  static const Set<String> _jsonStringKeys = {
+    'user_profile',
+    'game_mode_athlete_v2',
+    'game_mode_leaderboard_cache_v2',
+    'nutrition_meals',
+    'nutrition_goals',
+    'nutrition_my_foods',
+    'nutrition_favorites',
+    'nutrition_profile',
+    'nutrition_personal_library',
+    'nutrition_recent_items',
+    'hydration_entries',
+    'supplement_entries',
+    'coach_profile_v2',
+    'coach_data_changed_at_v1',
+    'coach_replan_reason_v1',
+    'coach_daily_checkins_v1',
+    'free_xp_history_json',
+    'wa_toplist_last_sync',
+    _authProfileKey,
+  };
+
+  Timer? _debounceTimer;
+  Timer? _retryTimer;
+  Timer? _periodicFlushTimer;
+  bool _syncInProgress = false;
+  bool _initialized = false;
+  Duration _nextRetryDelay = const Duration(seconds: 5);
+  Future<BackupWriteResult>? _activeSyncFuture;
+
+  bool disableSyncForTesting = false;
+
+  @visibleForTesting
+  void cancelTimers() {
+    disableSyncForTesting = true;
+    _debounceTimer?.cancel();
+    _debounceTimer = null;
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    _periodicFlushTimer?.cancel();
+    _periodicFlushTimer = null;
+  }
+
+  bool get isAvailable =>
+      !OfflineModeService.instance.isOfflineMode &&
+      AwsAuthService.instance.isReady &&
+      AwsAuthService.instance.isSignedIn;
+
+  void init() {
+    if (_initialized) return;
+    _initialized = true;
+
+    AwsAuthService.instance.onAuthStateChange.listen((data) {
+      unawaited(_handleAuthStateChange(data));
+    });
+
+    if (isAvailable) {
+      unawaited(_persistCurrentAccountSnapshot());
+      _startPeriodicFlush();
+      unawaited(flushPendingSync(reason: 'service_init'));
+    }
+  }
+
+  void _startPeriodicFlush() {
+    _periodicFlushTimer ??= Timer.periodic(const Duration(minutes: 5), (_) {
+      if (!isAvailable) return;
+      unawaited(flushPendingSync(reason: 'periodic_flush'));
+    });
+  }
+
+  Future<void> _handleAuthStateChange(AuthState data) async {
+    if (data.event == AuthChangeEvent.signedOut) {
+      _debounceTimer?.cancel();
+      _retryTimer?.cancel();
+      _periodicFlushTimer?.cancel();
+      _periodicFlushTimer = null;
+      await _removeStoredAccountSnapshot();
+      return;
+    }
+
+    if (data.event == AuthChangeEvent.signedIn ||
+        data.event == AuthChangeEvent.initialSession ||
+        data.event == AuthChangeEvent.tokenRefreshed ||
+        data.event == AuthChangeEvent.userUpdated) {
+      await _persistCurrentAccountSnapshot();
+      _startPeriodicFlush();
+    }
+
+    if (data.event != AuthChangeEvent.signedIn &&
+        data.event != AuthChangeEvent.initialSession &&
+        data.event != AuthChangeEvent.tokenRefreshed &&
+        data.event != AuthChangeEvent.userUpdated) {
+      return;
+    }
+
+    if (await hasPendingRestoreAfterSignOut()) {
+      return;
+    }
+
+    await _markPendingSync(touchLocalChange: false);
+    await flushPendingSync(reason: 'auth_state_change');
+  }
+
+  void scheduleSync({
+    Duration delay = const Duration(seconds: 3),
+    bool touchLocalChange = true,
+  }) {
+    if (disableSyncForTesting) return;
+    if (OfflineModeService.instance.isOfflineMode) return;
+    unawaited(_markPendingSync(touchLocalChange: touchLocalChange));
+
+    _debounceTimer?.cancel();
+    _debounceTimer = Timer(delay, () {
+      unawaited(flushPendingSync(reason: 'scheduled_change'));
+    });
+  }
+
+  Future<bool> hasLocalData() async {
+    final diagnostics = await getLocalDiagnostics();
+    return diagnostics.meaningfulKeys > 0;
+  }
+
+  Future<void> syncNow() async {
+    await syncNowDetailed();
+  }
+
+  Future<BackupWriteResult> flushPendingSync({
+    String reason = 'manual',
+    bool force = false,
+  }) async {
+    return syncNowDetailed(reason: reason, force: force);
+  }
+
+  Future<BackupWriteResult> syncNowDetailed({
+    String reason = 'manual',
+    bool force = false,
+  }) async {
+    if (disableSyncForTesting) {
+      return const BackupWriteResult(
+        success: true,
+        skipped: true,
+        payloadKeys: 0,
+        error: 'Sync disabled for testing.',
+      );
+    }
+    if (!force && await hasPendingRestoreAfterSignOut()) {
+      return const BackupWriteResult(
+        success: false,
+        skipped: true,
+        payloadKeys: 0,
+        error: 'Cloud restore is pending before local sync can run.',
+      );
+    }
+
+    if (!isAvailable) {
+      // No retry timer here: availability flips on an auth event, never with
+      // the passage of time. Scheduling one made a signed-out app wake itself
+      // up forever at the 5-minute backoff cap for a sync it could never run.
+      // `_handleAuthStateChange` flushes the pending sync when the user signs
+      // back in, which is the only thing that can actually unblock this.
+      await _markPendingSync(touchLocalChange: false);
+      return const BackupWriteResult(
+        success: false,
+        skipped: true,
+        payloadKeys: 0,
+        error: 'AWS backup is not available.',
+      );
+    }
+    if (_syncInProgress) {
+      return await (_activeSyncFuture ??
+          Future<BackupWriteResult>.value(
+            const BackupWriteResult(
+              success: false,
+              skipped: true,
+              payloadKeys: 0,
+              error: 'A backup sync is already in progress.',
+            ),
+          ));
+    }
+
+    _syncInProgress = true;
+    _activeSyncFuture = () async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        // A backup replaces the whole cloud record, so an empty local state
+        // does not read as "nothing changed" — it erases the athlete's only
+        // remaining copy. When the encrypted box failed to open, every secure
+        // key reads back empty, and uploading that would destroy the diary,
+        // the coach plans and the personal records in one write.
+        await SecureStorageService.instance.init();
+        if (!SecureStorageService.instance.isHealthy) {
+          await _markPendingSync(touchLocalChange: false);
+          await prefs.setString(
+            _lastSyncErrorKey,
+            'Secure storage is unavailable; refusing to overwrite the cloud copy.',
+          );
+          return BackupWriteResult(
+            success: false,
+            skipped: true,
+            payloadKeys: 0,
+            error: 'Secure storage unavailable — cloud backup left untouched.',
+          );
+        }
+
+        final payload = await _captureLocalState();
+        final payloadHash = await _payloadHash(payload);
+        final pendingSync = prefs.getBool(_pendingSyncKey) ?? false;
+        final lastSyncedHash = prefs.getString(_lastSyncHashKey);
+        final lastSyncAt = _parseStoredDate(prefs.getString(_lastSyncAtKey));
+        final localChangedAt = _parseStoredDate(
+          prefs.getString(_localChangedAtKey),
+        );
+        final allowBlindBootstrap = lastSyncedHash == null;
+        final userId = AwsAuthService.instance.currentUser?.id;
+        await prefs.setString(
+          _lastSyncAttemptAtKey,
+          DateTime.now().toIso8601String(),
+        );
+        if (userId == null) {
+          // Same reasoning as the `!isAvailable` guard above: a missing user id
+          // is an auth state, not a transient failure.
+          await _markPendingSync(touchLocalChange: false);
+          return BackupWriteResult(
+            success: false,
+            skipped: true,
+            payloadKeys: payload.length,
+            error: 'No signed-in AWS user.',
+          );
+        }
+
+        if (!force && !pendingSync && lastSyncedHash == payloadHash) {
+          return BackupWriteResult(
+            success: true,
+            skipped: true,
+            payloadKeys: payload.length,
+            error: 'Cloud backup already matches local data.',
+          );
+        }
+
+        if (!force) {
+          final remoteRecord = await _fetchBackupRecord();
+
+          // A device that has never synced has nothing to compare against, so
+          // if the read failed it cannot know whether the cloud already holds
+          // a fuller record. Uploading here would replace it with whatever
+          // this install happens to have.
+          if (remoteRecord.fetchFailed && allowBlindBootstrap) {
+            await _markPendingSync(touchLocalChange: false);
+            await prefs.setString(
+              _lastSyncErrorKey,
+              'Could not read the existing cloud backup; upload deferred.',
+            );
+            _scheduleRetry();
+            return BackupWriteResult(
+              success: false,
+              skipped: true,
+              payloadKeys: payload.length,
+              error: 'Cloud backup unreadable — upload deferred to protect it.',
+            );
+          }
+
+          final remoteUpdatedAt = remoteRecord.updatedAt;
+          final remotePayload = remoteRecord.payload;
+          final cloudChangedAfterLastSync =
+              remoteUpdatedAt != null &&
+              (lastSyncAt == null || remoteUpdatedAt.isAfter(lastSyncAt));
+          final localChangeIsOlderThanCloud =
+              localChangedAt == null ||
+              (remoteUpdatedAt != null &&
+                  localChangedAt.isBefore(remoteUpdatedAt));
+
+          if (remotePayload != null &&
+              cloudChangedAfterLastSync &&
+              (!pendingSync || localChangeIsOlderThanCloud)) {
+            await _restoreLocalState(remotePayload);
+            final now = DateTime.now().toIso8601String();
+            await prefs.setString(_backupMarkerKey, now);
+            await prefs.setBool(_pendingSyncKey, false);
+            await prefs.setString(
+              _lastSyncHashKey,
+              await _payloadHash(remotePayload),
+            );
+            await prefs.setString(_lastSyncAtKey, now);
+            await prefs.remove(_localChangedAtKey);
+            await prefs.remove(_lastSyncErrorKey);
+            AppRefreshService.instance.bump();
+            return BackupWriteResult(
+              success: true,
+              skipped: true,
+              payloadKeys: remotePayload.length,
+              error: 'Cloud was newer; restored cloud data before upload.',
+            );
+          }
+        }
+
+        final syncResult = await _syncBackupItems(
+          userId: userId,
+          payload: payload,
+          allowBlindBootstrap: allowBlindBootstrap,
+        );
+
+        if (!syncResult.blindBootstrap) {
+          final remotePayload = await _fetchBackupPayload();
+          if (remotePayload == null ||
+              (await _payloadHash(remotePayload)) != payloadHash) {
+            await _markPendingSync(touchLocalChange: false);
+            await prefs.setString(
+              _lastSyncErrorKey,
+              'Cloud verification failed after $reason.',
+            );
+            _scheduleRetry();
+            return BackupWriteResult(
+              success: false,
+              skipped: false,
+              payloadKeys: payload.length,
+              error: 'Cloud verification failed after sync.',
+            );
+          }
+        }
+
+        _retryTimer?.cancel();
+        _nextRetryDelay = const Duration(seconds: 5);
+        await prefs.setBool(_pendingSyncKey, syncResult.blindBootstrap);
+        await prefs.setString(_lastSyncHashKey, payloadHash);
+        await prefs.setString(_lastSyncAtKey, DateTime.now().toIso8601String());
+        if (syncResult.blindBootstrap) {
+          await prefs.setString(
+            _lastSyncErrorKey,
+            'Initial cloud upload completed; verification pending.',
+          );
+          _scheduleRetry();
+        } else {
+          await prefs.remove(_localChangedAtKey);
+          await prefs.remove(_lastSyncErrorKey);
+        }
+
+        return BackupWriteResult(
+          success: true,
+          skipped: false,
+          payloadKeys: payload.length,
+        );
+      } catch (error, stack) {
+        await _markPendingSync(touchLocalChange: false);
+        await _storeSyncError(error.toString());
+        _scheduleRetry(error.toString());
+        CrashReportingService.instance.recordError(
+          error,
+          stack,
+          reason: 'AWS backup sync failed',
+        );
+        if (kDebugMode) {
+          debugPrint('AWS backup sync failed: $error');
+        }
+        return BackupWriteResult(
+          success: false,
+          skipped: false,
+          payloadKeys: 0,
+          error: error.toString(),
+        );
+      }
+    }();
+
+    try {
+      return await _activeSyncFuture!;
+    } finally {
+      _syncInProgress = false;
+      _activeSyncFuture = null;
+    }
+  }
+
+  Future<bool> restoreIfLocalDataMissing() async {
+    return restoreFromCloud(onlyWhenLocalDataMissing: true);
+  }
+
+  Future<bool> restoreFromCloud({bool onlyWhenLocalDataMissing = false}) async {
+    if (!isAvailable) return false;
+
+    final hasLocalData = await this.hasLocalData();
+    if (onlyWhenLocalDataMissing && hasLocalData) {
+      return false;
+    }
+
+    final payload = await _fetchBackupPayload();
+    if (payload == null) {
+      return false;
+    }
+
+    await _restoreLocalState(payload);
+    final prefs = await SharedPreferences.getInstance();
+    final now = DateTime.now().toIso8601String();
+    await prefs.setString(_backupMarkerKey, now);
+    await prefs.setBool(_pendingSyncKey, false);
+    await prefs.setString(_lastSyncHashKey, await _payloadHash(payload));
+    await prefs.setString(_lastSyncAtKey, now);
+    await prefs.remove(_localChangedAtKey);
+    await prefs.remove(_lastSyncErrorKey);
+    AppRefreshService.instance.bump();
+    return true;
+  }
+
+  Future<bool> hasCloudBackup() async {
+    return (await _fetchBackupPayload()) != null;
+  }
+
+  Future<BackupReconcileResult> reconcileAfterSignIn({
+    bool preferCloudRestore = false,
+  }) async {
+    final local = await getLocalDiagnostics();
+    final cloud = await getCloudDiagnostics();
+
+    if (!isAvailable) {
+      return BackupReconcileResult(
+        action: 'unavailable',
+        restored: false,
+        synced: false,
+        local: local,
+        cloud: cloud,
+      );
+    }
+
+    if (!cloud.exists) {
+      if (local.meaningfulKeys > 0) {
+        await syncNowDetailed(force: true, reason: 'initial_cloud_bootstrap');
+        final refreshedCloud = await getCloudDiagnostics();
+        return BackupReconcileResult(
+          action: 'synced_local_to_new_cloud',
+          restored: false,
+          synced: true,
+          local: local,
+          cloud: refreshedCloud,
+        );
+      }
+
+      return BackupReconcileResult(
+        action: 'no_local_or_cloud_data',
+        restored: false,
+        synced: false,
+        local: local,
+        cloud: cloud,
+      );
+    }
+
+    final shouldRestore =
+        preferCloudRestore ||
+        local.meaningfulKeys == 0 ||
+        cloud.meaningfulKeys > local.meaningfulKeys;
+
+    if (shouldRestore) {
+      final restored = await restoreFromCloud();
+      final refreshedLocal = await getLocalDiagnostics();
+      final refreshedCloud = await getCloudDiagnostics();
+      return BackupReconcileResult(
+        action: restored ? 'restored_from_cloud' : 'restore_attempt_failed',
+        restored: restored,
+        synced: false,
+        local: refreshedLocal,
+        cloud: refreshedCloud,
+      );
+    }
+
+    final syncStatus = await getSyncStatus();
+    final cloudChangedAfterLastSync =
+        !syncStatus.pendingChanges &&
+        cloud.updatedAt != null &&
+        (syncStatus.lastSuccessfulSyncAt == null ||
+            cloud.updatedAt!.isAfter(syncStatus.lastSuccessfulSyncAt!));
+    if (cloudChangedAfterLastSync) {
+      final restored = await restoreFromCloud();
+      final refreshedLocal = await getLocalDiagnostics();
+      final refreshedCloud = await getCloudDiagnostics();
+      return BackupReconcileResult(
+        action: restored
+            ? 'restored_newer_cloud'
+            : 'newer_cloud_restore_failed',
+        restored: restored,
+        synced: false,
+        local: refreshedLocal,
+        cloud: refreshedCloud,
+      );
+    }
+
+    await syncNowDetailed(reason: 'sign_in_reconcile');
+    return BackupReconcileResult(
+      action: 'kept_local_and_synced',
+      restored: false,
+      synced: true,
+      local: local,
+      cloud: cloud,
+    );
+  }
+
+  Future<void> markRestorePendingAfterSignOut() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_pendingRestoreKey, true);
+  }
+
+  Future<bool> hasPendingRestoreAfterSignOut() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_pendingRestoreKey) ?? false;
+  }
+
+  Future<void> clearPendingRestoreAfterSignOut() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_pendingRestoreKey);
+  }
+
+  Future<BackupSyncStatus> getSyncStatus() async {
+    final prefs = await SharedPreferences.getInstance();
+    return BackupSyncStatus(
+      pendingChanges: prefs.getBool(_pendingSyncKey) ?? false,
+      lastSuccessfulSyncAt: _parseStoredDate(prefs.getString(_lastSyncAtKey)),
+      lastAttemptedSyncAt: _parseStoredDate(
+        prefs.getString(_lastSyncAttemptAtKey),
+      ),
+      lastError: prefs.getString(_lastSyncErrorKey),
+      lastSyncedHash: prefs.getString(_lastSyncHashKey),
+    );
+  }
+
+  Future<BackupDiagnostics> getLocalDiagnostics() async {
+    final prefs = await SharedPreferences.getInstance();
+    final keys = <String>[];
+    var meaningfulCount = 0;
+
+    for (final key in prefs.getKeys()) {
+      if (_shouldExcludeKey(key)) continue;
+      final value = _readPreferenceValue(prefs, key);
+      if (!_shouldPersistValue(value)) continue;
+      keys.add(key);
+      if (_isMeaningfulKey(key) && _isMeaningfulValue(value)) {
+        meaningfulCount++;
+      }
+    }
+
+    final restoredAtRaw = prefs.getString(_backupMarkerKey);
+    keys.sort();
+    return BackupDiagnostics(
+      exists: keys.isNotEmpty,
+      totalKeys: keys.length,
+      meaningfulKeys: meaningfulCount,
+      keys: keys,
+      lastRestoredAt: restoredAtRaw != null
+          ? DateTime.tryParse(restoredAtRaw)
+          : null,
+    );
+  }
+
+  Future<BackupDiagnostics> getCloudDiagnostics() async {
+    final record = await _fetchBackupRecord();
+    final payload = record.payload;
+    if (payload == null || payload.isEmpty) {
+      return const BackupDiagnostics(
+        exists: false,
+        totalKeys: 0,
+        meaningfulKeys: 0,
+        keys: <String>[],
+      );
+    }
+
+    final keys = payload.keys.toList()..sort();
+    final meaningfulCount = payload.entries.where((entry) {
+      return _isMeaningfulKey(entry.key) && _isMeaningfulValue(entry.value);
+    }).length;
+
+    return BackupDiagnostics(
+      exists: true,
+      totalKeys: keys.length,
+      meaningfulKeys: meaningfulCount,
+      keys: keys,
+      updatedAt: record.updatedAt,
+    );
+  }
+
+  @visibleForTesting
+  Future<Map<String, dynamic>> captureLocalStateForTesting() =>
+      _captureLocalState();
+
+  @visibleForTesting
+  Future<void> restoreLocalStateForTesting(Map<String, dynamic> payload) =>
+      _restoreLocalState(payload);
+
+  Future<Map<String, dynamic>> _captureLocalState() async {
+    final prefs = await SharedPreferences.getInstance();
+    final payload = <String, dynamic>{};
+
+    // 1. Capture non-secure SharedPreferences keys
+    for (final key in prefs.getKeys()) {
+      if (_shouldExcludeKey(key) ||
+          SecureStorageService.instance.isSecureKey(key)) {
+        continue;
+      }
+
+      final value = _readPreferenceValue(prefs, key);
+      final safeValue = _jsonSafeValue(value);
+      if (_shouldPersistValue(safeValue)) {
+        payload[key] = safeValue;
+      }
+    }
+
+    // 2. Capture non-secret keys from secure Hive box (never leak OAuth/auth/device secrets)
+    await SecureStorageService.instance.init();
+    for (final key in SecureStorageService.instance.secureKeys) {
+      if (_shouldExcludeKey(key) ||
+          SecureStorageService.instance.isDeviceOnlySecretKey(key)) {
+        continue;
+      }
+      final value = SecureStorageService.instance.get(key);
+      final safeValue = _jsonSafeValue(value);
+      if (_shouldPersistValue(safeValue)) {
+        payload[key] = safeValue;
+      }
+    }
+
+    final accountSnapshot = _buildCurrentAccountSnapshot();
+    if (accountSnapshot != null) {
+      payload[_authProfileKey] = accountSnapshot;
+    }
+
+    return payload;
+  }
+
+  Future<void> _restoreLocalState(Map<String, dynamic> payload) async {
+    final prefs = await SharedPreferences.getInstance();
+
+    // 1. Clear SharedPreferences keys not in payload
+    for (final key in prefs.getKeys().toList(growable: false)) {
+      if (_shouldExcludeKey(key) ||
+          SecureStorageService.instance.isSecureKey(key) ||
+          payload.containsKey(key)) {
+        continue;
+      }
+      await prefs.remove(key);
+    }
+
+    // 2. Clear non-secret Hive box keys not in payload (never wipe device-only credentials)
+    await SecureStorageService.instance.init();
+    for (final key in SecureStorageService.instance.secureKeys) {
+      if (SecureStorageService.instance.isDeviceOnlySecretKey(key) ||
+          payload.containsKey(key)) {
+        continue;
+      }
+      await SecureStorageService.instance.remove(key);
+    }
+
+    // 3. Restore permitted keys to their respective storage (block excluded & secret key injection)
+    for (final entry in payload.entries) {
+      final key = entry.key;
+      final value = entry.value;
+
+      if (!_isAllowedRestoreKey(key)) {
+        continue;
+      }
+
+      if (SecureStorageService.instance.isSecureKey(key)) {
+        await SecureStorageService.instance.put(key, value);
+        continue;
+      }
+
+      try {
+        await _restorePreferenceValue(prefs, key, value);
+      } catch (error) {
+        if (kDebugMode) {
+          debugPrint('AWS restore skipped key "$key": $error');
+        }
+      }
+    }
+  }
+
+  Future<void> clearLocalData() async {
+    final prefs = await SharedPreferences.getInstance();
+    for (final key in prefs.getKeys()) {
+      if (_shouldExcludeKey(key)) continue;
+      await prefs.remove(key);
+    }
+    await _removeStoredAccountSnapshot();
+
+    // Clear secure encrypted Hive storage
+    await SecureStorageService.instance.init();
+    await SecureStorageService.instance.clear();
+  }
+
+  Map<String, dynamic>? _buildCurrentAccountSnapshot() {
+    final user = AwsAuthService.instance.currentUser;
+    if (user == null) return null;
+
+    final metadata = user.userMetadata;
+    final displayName = pickStringFromMetadata(metadata, const [
+      'full_name',
+      'name',
+    ]);
+    final avatarUrl = pickStringFromMetadata(metadata, const [
+      'avatar_url',
+      'picture',
+    ]);
+
+    final snapshot = <String, dynamic>{
+      'awsUserId': user.id,
+      if ((user.email ?? '').trim().isNotEmpty) 'email': user.email!.trim(),
+      'lastSeenAt': DateTime.now().toUtc().toIso8601String(),
+    };
+
+    if (displayName != null) {
+      snapshot['displayName'] = displayName;
+    }
+    if (avatarUrl != null) {
+      snapshot['avatarUrl'] = avatarUrl;
+    }
+
+    return snapshot;
+  }
+
+  String? pickStringFromMetadata(
+    Map<String, dynamic> metadata,
+    List<String> candidates,
+  ) {
+    for (final key in candidates) {
+      final value = metadata[key]?.toString().trim();
+      if (value != null && value.isNotEmpty) {
+        return value;
+      }
+    }
+    return null;
+  }
+
+  Future<void> _persistCurrentAccountSnapshot() async {
+    final prefs = await SharedPreferences.getInstance();
+    final snapshot = _buildCurrentAccountSnapshot();
+    if (snapshot == null) {
+      await prefs.remove(_authProfileKey);
+      return;
+    }
+
+    final encoded = jsonEncode(snapshot);
+    if (prefs.getString(_authProfileKey) == encoded) {
+      return;
+    }
+
+    await prefs.setString(_authProfileKey, encoded);
+  }
+
+  Future<void> _removeStoredAccountSnapshot() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_authProfileKey);
+  }
+
+  dynamic _readPreferenceValue(SharedPreferences prefs, String key) {
+    if (!prefs.containsKey(key)) return null;
+
+    final value = prefs.get(key);
+    if (value is List) {
+      return value.map((item) => item.toString()).toList(growable: false);
+    }
+
+    return value;
+  }
+
+  Future<Map<String, dynamic>?> _fetchBackupPayload() async {
+    final record = await _fetchBackupRecord();
+    return record.payload;
+  }
+
+  /// Reads the cloud record, distinguishing "no backup" from "could not read".
+  ///
+  /// The caller has to tell those apart: after a failed read it must not fall
+  /// through to uploading local state, because the upload replaces the whole
+  /// remote record rather than merging into it.
+  Future<
+    ({Map<String, dynamic>? payload, DateTime? updatedAt, bool fetchFailed})
+  >
+  _fetchBackupRecord() async {
+    try {
+      final result = await AwsSyncService.instance.restoreCloudDataDetailed();
+      if (result.payload != null) {
+        final rawUpdatedAt =
+            result.payload!['updated_at'] ??
+            result.payload!['updatedAt'] ??
+            result.payload!['exported_at'];
+        final parsedUpdatedAt =
+            result.updatedAt ??
+            (rawUpdatedAt is String ? DateTime.tryParse(rawUpdatedAt) : null);
+        return (
+          payload: result.payload,
+          updatedAt: parsedUpdatedAt,
+          fetchFailed: false,
+        );
+      }
+      return (payload: null, updatedAt: null, fetchFailed: result.fetchFailed);
+    } catch (e) {
+      debugPrint("AWS Cloud Restore failed in backup service: $e");
+      return (payload: null, updatedAt: null, fetchFailed: true);
+    }
+  }
+
+  Future<({bool blindBootstrap})> _syncBackupItems({
+    required String userId,
+    required Map<String, dynamic> payload,
+    required bool allowBlindBootstrap,
+  }) async {
+    final success = await AwsSyncService.instance.backupCloudData(payload);
+    if (!success) {
+      throw StateError("AWS cloud backup failed.");
+    }
+    return (blindBootstrap: false);
+  }
+
+  bool _isMeaningfulKey(String key) {
+    return _meaningfulKeys.contains(key) ||
+        _meaningfulKeyPrefixes.any((prefix) => key.startsWith(prefix));
+  }
+
+  bool _shouldExcludeKey(String key) {
+    return _excludedKeys.contains(key) ||
+        _excludedKeyPrefixes.any((prefix) => key.startsWith(prefix));
+  }
+
+  bool _isAllowedRestoreKey(String key) {
+    if (_shouldExcludeKey(key) ||
+        SecureStorageService.instance.isDeviceOnlySecretKey(key)) {
+      return false;
+    }
+    return _stringListKeys.contains(key) ||
+        _jsonStringKeys.contains(key) ||
+        SecureStorageService.instance.isSecureKey(key);
+  }
+
+  bool _isMeaningfulValue(Object? value) {
+    if (!_shouldPersistValue(value)) return false;
+    if (value is String) {
+      final trimmed = value.trim();
+      if (trimmed == '[]' || trimmed == '{}') return false;
+    }
+    if (value is List) return value.isNotEmpty;
+    if (value is Map) return value.isNotEmpty;
+    return true;
+  }
+
+  bool _shouldPersistValue(Object? value) {
+    if (value == null) return false;
+    if (value is String) return value.trim().isNotEmpty;
+    if (value is List) return value.isNotEmpty;
+    if (value is Map) return value.isNotEmpty;
+    return true;
+  }
+
+  Object? _jsonSafeValue(Object? value) {
+    if (value == null) return null;
+    if (value is String || value is bool || value is int) return value;
+    if (value is double) return value.isFinite ? value : null;
+    if (value is num) return value.isFinite ? value : null;
+    if (value is List) {
+      final items = value
+          .map(_jsonSafeValue)
+          .where((item) => item != null)
+          .toList(growable: false);
+      return items;
+    }
+    if (value is Map) {
+      final safe = <String, Object?>{};
+      for (final entry in value.entries) {
+        final safeValue = _jsonSafeValue(entry.value);
+        if (safeValue != null) {
+          safe[entry.key.toString()] = safeValue;
+        }
+      }
+      return safe;
+    }
+    return value.toString();
+  }
+
+  Future<void> _restorePreferenceValue(
+    SharedPreferences prefs,
+    String key,
+    Object? value,
+  ) async {
+    if (value == null) return;
+
+    if (_stringListKeys.contains(key)) {
+      final normalized = _normalizeStringListValue(value);
+      if (normalized != null) {
+        await prefs.setStringList(key, normalized);
+      }
+      return;
+    }
+
+    if (_jsonStringKeys.contains(key)) {
+      final normalized = _normalizeJsonStringValue(value);
+      if (normalized != null && normalized.trim().isNotEmpty) {
+        await prefs.setString(key, normalized);
+      }
+      return;
+    }
+
+    if (value is String) {
+      await prefs.setString(key, value);
+      return;
+    }
+
+    if (value is bool) {
+      await prefs.setBool(key, value);
+      return;
+    }
+
+    if (value is int) {
+      await prefs.setInt(key, value);
+      return;
+    }
+
+    if (value is double) {
+      if (value.isFinite && value == value.roundToDouble()) {
+        await prefs.setInt(key, value.toInt());
+      } else {
+        await prefs.setDouble(key, value);
+      }
+      return;
+    }
+
+    if (value is num) {
+      if (value.toDouble() == value.toDouble().roundToDouble()) {
+        await prefs.setInt(key, value.toInt());
+      } else {
+        await prefs.setDouble(key, value.toDouble());
+      }
+      return;
+    }
+
+    if (value is List) {
+      await prefs.setStringList(key, _encodeList(value));
+      return;
+    }
+
+    if (value is Map) {
+      await prefs.setString(key, jsonEncode(value));
+      return;
+    }
+
+    await prefs.setString(key, value.toString());
+  }
+
+  List<String>? _normalizeStringListValue(Object? value) {
+    if (value is List) {
+      return _encodeList(value);
+    }
+
+    if (value is String) {
+      final trimmed = value.trim();
+      if (trimmed.isEmpty) return <String>[];
+
+      try {
+        final decoded = jsonDecode(trimmed);
+        if (decoded is List) {
+          return _encodeList(decoded);
+        }
+      } catch (_) {
+        // Legacy payloads may store raw string entries instead of JSON arrays.
+      }
+
+      return <String>[value];
+    }
+
+    return null;
+  }
+
+  String? _normalizeJsonStringValue(Object? value) {
+    if (value == null) return null;
+    if (value is String) return value;
+    if (value is Map || value is List) return jsonEncode(value);
+    return value.toString();
+  }
+
+  Future<void> _markPendingSync({bool touchLocalChange = true}) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_pendingSyncKey, true);
+    if (touchLocalChange) {
+      await prefs.setString(
+        _localChangedAtKey,
+        DateTime.now().toIso8601String(),
+      );
+    }
+  }
+
+  Future<void> _storeSyncError(String error) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_lastSyncErrorKey, error);
+  }
+
+  /// Backoff ceiling. Past this the periodic flush already retries at the same
+  /// cadence, so a separate retry timer would just double the wake-ups.
+  static const Duration _maxRetryDelay = Duration(seconds: 300);
+
+  void _scheduleRetry([String? error]) {
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    if (disableSyncForTesting) return;
+
+    final retryAfter = _parseRetryAfter(error);
+
+    if (retryAfter == null && _nextRetryDelay >= _maxRetryDelay) {
+      // Hand the job over to the 5-minute periodic flush instead of stacking
+      // another timer on top of it.
+      return;
+    }
+
+    final delay = retryAfter != null
+        ? Duration(seconds: retryAfter)
+        : _nextRetryDelay;
+    _retryTimer = Timer(delay, () {
+      _retryTimer = null;
+      unawaited(flushPendingSync(reason: 'retry_timer'));
+    });
+
+    if (retryAfter == null) {
+      final nextSeconds = (_nextRetryDelay.inSeconds * 2).clamp(
+        5,
+        _maxRetryDelay.inSeconds,
+      );
+      _nextRetryDelay = Duration(seconds: nextSeconds);
+    } else {
+      _nextRetryDelay = const Duration(seconds: 5);
+    }
+  }
+
+  int? _parseRetryAfter(String? error) {
+    if (error == null || error.isEmpty) return null;
+    final match = RegExp(r'"retry_after"\s*:\s*(\d+)').firstMatch(error);
+    return match == null ? null : int.tryParse(match.group(1)!);
+  }
+
+  Future<String> _payloadHash(Map<String, dynamic> payload) {
+    return compute(_computeCanonicalPayloadHash, payload);
+  }
+
+  DateTime? _parseStoredDate(String? raw) {
+    if (raw == null || raw.isEmpty) return null;
+    return DateTime.tryParse(raw);
+  }
+
+  List<String> _encodeList(List<dynamic> value) {
+    return value
+        .map((item) {
+          if (item is String) return item;
+          if (item is num || item is bool) return item.toString();
+          if (item is Map || item is List) return jsonEncode(item);
+          return item.toString();
+        })
+        .toList(growable: false);
+  }
+}
+
+String _computeCanonicalPayloadHash(Map<String, dynamic> payload) {
+  final canonical = _canonicalizeValue(payload);
+  final encoded = utf8.encode(jsonEncode(canonical));
+  return sha256.convert(encoded).toString();
+}
+
+Object? _canonicalizeValue(Object? value) {
+  if (value is Map) {
+    final sorted = SplayTreeMap<String, Object?>();
+    for (final entry in value.entries) {
+      sorted[entry.key.toString()] = _canonicalizeValue(entry.value);
+    }
+    return sorted;
+  }
+
+  if (value is List) {
+    return value.map(_canonicalizeValue).toList(growable: false);
+  }
+
+  return value;
+}

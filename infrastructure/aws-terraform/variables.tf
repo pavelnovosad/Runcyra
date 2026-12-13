@@ -1,0 +1,54 @@
+variable "aws_region" {
+  type        = string
+  default     = "eu-west-1"
+  description = "The AWS region to deploy all resources in"
+}
+
+variable "availability_zones" {
+  type        = list(string)
+  default     = ["eu-west-1a", "eu-west-1b"]
+  description = "The target AWS availability zones for high availability"
+}
+
+variable "db_username" {
+  type        = string
+  default     = "runcyra_admin"
+  description = "Master username for the RDS PostgreSQL database"
+}
+
+variable "db_password" {
+  type        = string
+  sensitive   = true
+  description = "Master password for the RDS PostgreSQL database (inject via TF_VAR_db_password)"
+}
+
+variable "hmac_secret_key" {
+  type        = string
+  sensitive   = true
+  description = "Cryptographic HMAC secret key shared between Lambda and mobile client (inject via TF_VAR_hmac_secret_key)"
+}
+
+variable "strava_client_secret" {
+  type        = string
+  sensitive   = true
+  description = "Strava OAuth client secret for Lambda token exchange (inject via TF_VAR_strava_client_secret)"
+}
+
+variable "revenuecat_api_key" {
+  type        = string
+  sensitive   = true
+  description = "RevenueCat webhook bearer token (inject via TF_VAR_revenuecat_api_key)"
+}
+
+variable "session_secret" {
+  type        = string
+  sensitive   = true
+  description = "Distinct server-side HMAC key for deriving per-user session keys (inject via TF_VAR_session_secret)"
+}
+
+variable "google_client_ids" {
+  type        = string
+  default     = ""
+  description = "Comma-separated Google OAuth client IDs permitted for POST /login audience checks"
+}
+

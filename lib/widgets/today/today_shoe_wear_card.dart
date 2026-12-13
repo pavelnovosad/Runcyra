@@ -1,0 +1,536 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+
+import '../../models/equipment_intelligence_models.dart';
+import '../../models/training_session.dart';
+import '../../models/user_profile.dart';
+import '../../services/equipment_intelligence_service.dart';
+import '../../services/haptic_service.dart';
+import '../cyra/cyra.dart';
+import '../whoop/shoe_cushioning_whoop_ring.dart';
+
+/// Clean, high-density Apple Bento card tracking active running shoes and foam cushioning decay.
+///
+/// Adheres strictly to the Figma UI3 / Apple HIG standard:
+/// - Calm, non-intrusive aesthetic (#141416 surface, 0.8px border)
+/// - Tabular numerals (`FontFeature.tabularFigures()`) to prevent layout shift
+/// - Clear sports-science wear status (fresh -> fatigue -> replacement threshold)
+/// - Tap to view full shoe rotation drawer
+class TodayShoeWearCard extends StatelessWidget {
+  final UserProfile? profile;
+  final List<TrainingSession> allSessions;
+  final VoidCallback? onOpenEquipment;
+
+  const TodayShoeWearCard({
+    super.key,
+    required this.profile,
+    required this.allSessions,
+    this.onOpenEquipment,
+  });
+
+  static const Color _textSecondary = Color(0xFF52525B);
+  static const Color _greenFresh = Color(0xFF15803D);
+  static const Color _amberFatigue = Color(0xFFB45309);
+  static const Color _redCritical = Color(0xFFB91C1C);
+
+  @override
+  Widget build(BuildContext context) {
+    final equipmentList = profile?.equipment ?? <EquipmentItem>[];
+    final runningShoes = equipmentList
+        .where(
+          (e) =>
+              !e.isRetired &&
+              (e.category == EquipmentCategory.runningShoes ||
+                  e.category == EquipmentCategory.spikes),
+        )
+        .toList();
+
+    if (runningShoes.isEmpty) {
+      return _buildEmptyState(context);
+    }
+
+    // Sort to prioritize default running shoe first, then highest mileage
+    runningShoes.sort((a, b) {
+      final aIsDefault =
+          a.isDefault && a.defaultFor == EquipmentDefaultFor.running;
+      final bIsDefault =
+          b.isDefault && b.defaultFor == EquipmentDefaultFor.running;
+      if (aIsDefault && !bIsDefault) return -1;
+      if (!aIsDefault && bIsDefault) return 1;
+      return b.totalDistance.compareTo(a.totalDistance);
+    });
+
+    final primaryShoe = runningShoes.first;
+
+    // Build intelligence summary
+    final snapshot = const EquipmentIntelligenceService().build(
+      equipment: runningShoes,
+      sessions: allSessions,
+      profile: profile,
+    );
+    final summary = snapshot.usageByEquipmentId[primaryShoe.id];
+
+    final displayDistanceKm =
+        summary?.displayDistanceKm ?? primaryShoe.totalDistance;
+    final isCarbon =
+        primaryShoe.isCarbonPlated ?? (summary?.isCarbonPlated ?? false);
+    final thresholdKm = primaryShoe.maxDistanceKm ?? (isCarbon ? 350.0 : 700.0);
+    final cushioningIntegrity =
+        summary?.cushioningIntegrity ??
+        (1.0 - (displayDistanceKm / thresholdKm)).clamp(0.0, 1.0);
+    final wearRatio = (displayDistanceKm / thresholdKm).clamp(0.0, 1.0);
+    final remainingKm = math.max(0.0, thresholdKm - displayDistanceKm);
+
+    final Color statusColor;
+    final String statusLabel;
+    if (displayDistanceKm > thresholdKm || cushioningIntegrity < 0.40) {
+      statusColor = _redCritical;
+      statusLabel = 'Doporučena výměna';
+    } else if (wearRatio >= 0.65 || cushioningIntegrity < 0.65) {
+      statusColor = _amberFatigue;
+      statusLabel = 'Opotřebení pěny';
+    } else {
+      statusColor = _greenFresh;
+      statusLabel = 'Vynikající stav';
+    }
+
+    return TopLitSurface(
+      borderRadius: 22,
+      padding: const EdgeInsets.all(16),
+      onTap: () {
+        HapticService.light();
+        _showShoeRotationModal(context, runningShoes, snapshot);
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Header: Micro-label and Rotation Chip
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: const [
+                  IconlySquircleBadge(
+                    glyph: IconlyGlyph.shoe,
+                    style: IconlyStyle.bulk,
+                    color: Color(0xFFE86A42),
+                    size: 28,
+                    iconSize: 15,
+                    radius: 9,
+                  ),
+                  SizedBox(width: 8),
+                  Text(
+                    'ROTACE OBUVI & TLUMENÍ',
+                    style: TextStyle(
+                      color: _textSecondary,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                ],
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (runningShoes.length > 1) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.05),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: Colors.black.withValues(alpha: 0.08),
+                          width: 0.5,
+                        ),
+                      ),
+                      child: Text(
+                        '${runningShoes.length} v rotaci',
+                        style: const TextStyle(
+                          color: _textSecondary,
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                  ],
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: Color(0xFF636366),
+                    size: 18,
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+
+          // Main content: Shoe details on the left, Whoop ring on the right
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      primaryShoe.name,
+                      style: const TextStyle(
+                        color: Color(0xFF1C1C1E),
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.2,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      _formatShoeRole(primaryShoe),
+                      style: const TextStyle(
+                        color: _textSecondary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Wear Progress Bar
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: Stack(
+                        children: [
+                          Container(
+                            height: 5,
+                            color: Colors.black.withValues(alpha: 0.08),
+                          ),
+                          FractionallySizedBox(
+                            widthFactor: wearRatio,
+                            child: Container(
+                              height: 5,
+                              decoration: BoxDecoration(
+                                color: statusColor,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+
+                    // Tabular Distance & Remaining Life
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          '${displayDistanceKm.toStringAsFixed(0)} / ${thresholdKm.toStringAsFixed(0)} km',
+                          style: const TextStyle(
+                            color: _textSecondary,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            fontFeatures: [ui.FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        Text(
+                          remainingKm > 0
+                              ? 'Zbývá ${remainingKm.toStringAsFixed(0)} km'
+                              : statusLabel,
+                          style: TextStyle(
+                            color: statusColor,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: const [
+                              ui.FontFeature.tabularFigures(),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 16),
+
+              // Foam Health Whoop Ring
+              ShoeCushioningWhoopRing(
+                cushioningIntegrity: cushioningIntegrity,
+                effectiveDistanceKm:
+                    summary?.effectiveDistanceKm ?? displayDistanceKm,
+                size: 64,
+                shoeName: primaryShoe.name,
+                showBadge: false,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(BuildContext context) {
+    return TopLitSurface(
+      borderRadius: 22,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      onTap: onOpenEquipment == null
+          ? null
+          : () {
+              HapticService.light();
+              onOpenEquipment?.call();
+            },
+      child: Row(
+        children: [
+          const IconlySquircleBadge(
+            glyph: IconlyGlyph.shoe,
+            style: IconlyStyle.bulk,
+            color: Color(0xFFE86A42),
+            size: 36,
+            iconSize: 18,
+            radius: 10,
+          ),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Sledování opotřebení obuvi',
+                  style: TextStyle(
+                    color: Color(0xFF1C1C1E),
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                SizedBox(height: 2),
+                Text(
+                  'Přidej běžecké boty pro hlídání degradace pěny',
+                  style: TextStyle(color: _textSecondary, fontSize: 11.5),
+                ),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              HapticService.light();
+              onOpenEquipment?.call();
+            },
+            style: TextButton.styleFrom(
+              foregroundColor: const Color(0xFFC2410C),
+              textStyle: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            ),
+            child: const Text('Přidat'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _formatShoeRole(EquipmentItem shoe) {
+    if (shoe.isCarbonPlated == true) {
+      return 'Závodní karbonová obuv';
+    }
+    switch (shoe.shoeRole) {
+      case 'race':
+        return 'Závodní obuv';
+      case 'tempo':
+        return 'Tempový trénink';
+      case 'recovery':
+        return 'Regenerační klus';
+      case 'trail':
+        return 'Trailová obuv';
+      case 'track':
+        return 'Tretry na dráhu';
+      case 'daily':
+      default:
+        return 'Denní objemový trénink';
+    }
+  }
+
+  void _showShoeRotationModal(
+    BuildContext context,
+    List<EquipmentItem> shoes,
+    EquipmentIntelligenceSnapshot snapshot,
+  ) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF141416),
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.25),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Rotace běžecké obuvi',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    TextButton(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        onOpenEquipment?.call();
+                      },
+                      style: TextButton.styleFrom(
+                        foregroundColor: const Color(0xFFFF5E3A),
+                        padding: EdgeInsets.zero,
+                      ),
+                      child: const Text('Spravovat'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: shoes.length,
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(height: 10),
+                    itemBuilder: (context, index) {
+                      final shoe = shoes[index];
+                      final summary = snapshot.usageByEquipmentId[shoe.id];
+                      final dist =
+                          summary?.displayDistanceKm ?? shoe.totalDistance;
+                      final isCarbon =
+                          shoe.isCarbonPlated ??
+                          (summary?.isCarbonPlated ?? false);
+                      final maxDist =
+                          shoe.maxDistanceKm ?? (isCarbon ? 350.0 : 700.0);
+                      final integrity =
+                          summary?.cushioningIntegrity ??
+                          (1.0 - (dist / maxDist)).clamp(0.0, 1.0);
+                      final isDefault =
+                          shoe.isDefault &&
+                          shoe.defaultFor == EquipmentDefaultFor.running;
+
+                      return Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF1C1C1E),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: isDefault
+                                ? const Color(0xFFFF5E3A).withValues(alpha: 0.4)
+                                : Colors.white.withValues(alpha: 0.06),
+                            width: 0.8,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            ShoeCushioningWhoopRing(
+                              cushioningIntegrity: integrity,
+                              effectiveDistanceKm:
+                                  summary?.effectiveDistanceKm ?? dist,
+                              size: 46,
+                              showBadge: false,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          shoe.name,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      if (isDefault)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 6,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: const Color(
+                                              0xFFFF5E3A,
+                                            ).withValues(alpha: 0.15),
+                                            borderRadius: BorderRadius.circular(
+                                              6,
+                                            ),
+                                          ),
+                                          child: const Text(
+                                            'VÝCHOZÍ',
+                                            style: TextStyle(
+                                              color: Color(0xFFFF5E3A),
+                                              fontSize: 9,
+                                              fontWeight: FontWeight.w800,
+                                              letterSpacing: 0.4,
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '${dist.toStringAsFixed(0)} / ${maxDist.toStringAsFixed(0)} km • ${_formatShoeRole(shoe)}',
+                                    style: const TextStyle(
+                                      color: _textSecondary,
+                                      fontSize: 11.5,
+                                      fontFeatures: [
+                                        ui.FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

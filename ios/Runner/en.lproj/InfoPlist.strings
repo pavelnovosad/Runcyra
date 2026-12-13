@@ -1,0 +1,15 @@
+"NSCameraUsageDescription" = "RUNCYRA needs camera access to scan food barcodes, scan training plans, and capture a profile photo.";
+"NSPhotoLibraryUsageDescription" = "RUNCYRA needs access to your photo library to choose a profile image and import training plans.";
+"NSPhotoLibraryAddUsageDescription" = "RUNCYRA saves shared infographics of your runs and results directly to your photo library.";
+"NSLocationWhenInUseUsageDescription" = "RUNCYRA uses your location during run recording to accurately measure route, distance, elevation, and pace.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "RUNCYRA needs background location access to reliably track your route, splits, and Live Activities even when the phone is locked.";
+"NSLocationAlwaysUsageDescription" = "RUNCYRA needs background location access to accurately record outdoor runs and routes even with the screen turned off.";
+"NSMotionUsageDescription" = "RUNCYRA uses motion sensors to calculate running cadence, ground contact time, and vertical oscillation.";
+"NSBluetoothAlwaysUsageDescription" = "RUNCYRA connects via Bluetooth to external heart-rate straps and running sensors (Polar, Garmin, Wahoo) for accurate telemetry.";
+"NSBluetoothPeripheralUsageDescription" = "RUNCYRA uses Bluetooth to connect heart-rate and cadence sensors during workouts.";
+"NSHealthShareUsageDescription" = "RUNCYRA reads data from Apple Health (heart rate, HRV, sleep, and workouts) for recovery and fitness insights.";
+"NSHealthUpdateUsageDescription" = "RUNCYRA can save selected workout records and health metrics back to Apple Health based on your confirmation.";
+"NSMicrophoneUsageDescription" = "RUNCYRA uses the microphone solely for voice commands and questions in the AI training assistant.";
+"NSSpeechRecognitionUsageDescription" = "RUNCYRA converts your voice query into text so you can control the AI coach hands-free.";
+"NSFaceIDUsageDescription" = "RUNCYRA uses Face ID verification to protect your personal health data, exports, and sensitive account changes.";
+"NSUserTrackingUsageDescription" = "RUNCYRA uses this permission only to show relevant running offers and sponsored rewards. Without consent, ads remain generic.";

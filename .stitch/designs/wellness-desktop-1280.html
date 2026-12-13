@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RunCyra Wellness — 1280px Clean Apple HIG</title>
+  <style>
+    :root { --bg:#F2F2F7; --card:#FFFFFF; --ink:#1C1C1E; --muted:#48484A; --border:rgba(0,0,0,0.06); --blue:#0056CC; --green:#166534; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Outfit",sans-serif; background:var(--bg); color:var(--ink); }
+    .container { max-width:1280px; margin:0 auto; padding:24px 28px 40px; display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:18px; padding:20px; box-shadow:0 4px 12px rgba(0,0,0,0.04); }
+    .kpi { font-size:32px; font-weight:800; font-variant-numeric:tabular-nums; margin-top:6px; }
+    .sub { color:var(--muted); font-size:13px; margin-top:4px; }
+    .chips { display:flex; gap:8px; margin-top:12px; }
+    .chip { background:#F2F2F7; border-radius:999px; padding:6px 12px; font-size:12px; font-weight:600; border:1px solid var(--border); cursor:pointer; }
+    .chip.selected { background:var(--blue); color:#FFFFFF; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <article class="card">
+      <h2>HRV & Autonomní bilance</h2>
+      <div class="kpi" style="color:var(--green);">64 ms</div>
+      <p class="sub">+8 % oproti 7dennímu baseline</p>
+      <div class="chips"><button class="chip selected" type="button">7 dní</button><button class="chip" type="button">30 dní</button><button class="chip" type="button">90 dní</button></div>
+    </article>
+    <article class="card">
+      <h2>Spánková architektura</h2>
+      <div class="kpi">7 h 42 m</div>
+      <p class="sub">Hluboký 1 h 48 m • REM 1 h 52 m • Pravidelnost 91 %</p>
+      <input type="range" min="360" max="600" value="480" style="width:100%;margin-top:14px;accent-color:#0056CC;" aria-label="Cílová délka spánku" />
+    </article>
+    <article class="card">
+      <h2>Zátěž vs. Regenerace</h2>
+      <div class="kpi">ACWR 1.08</div>
+      <p class="sub">Optimální adaptace bez přetrénování</p>
+      <div class="chips"><button class="chip selected" type="button">Normální</button><button class="chip" type="button">Deload</button></div>
+    </article>
+  </div>
+</body>
+</html>

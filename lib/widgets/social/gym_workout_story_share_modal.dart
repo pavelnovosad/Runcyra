@@ -1,0 +1,1415 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../../screens/wellness/gym_anatomy/realistic_muscle_model_painter.dart';
+
+/// Luxury Apple-style Instagram Story & Social Media sharing modal for Gym Workouts & Tonnage.
+class GymWorkoutStoryShareModal extends StatefulWidget {
+  final bool initialIsMale;
+  final String workoutTitle;
+  final double initialTonnage;
+  final int totalSets;
+  final int totalReps;
+  final int durationMinutes;
+  final int caloriesBurned;
+  final Map<String, double>
+  targetMuscles; // e.g. {'quadriceps': 1.0, 'glutes': 0.75}
+  final bool isPlannedMode;
+  final List<String> exercises;
+
+  const GymWorkoutStoryShareModal({
+    super.key,
+    this.initialIsMale = true,
+    this.workoutTitle = 'Silový trénink nohou & výbušnost',
+    this.initialTonnage = 8450.0,
+    this.totalSets = 14,
+    this.totalReps = 98,
+    this.durationMinutes = 48,
+    this.caloriesBurned = 385,
+    this.targetMuscles = const {
+      'quadriceps': 1.0,
+      'glutes': 0.75,
+      'hamstrings': 0.50,
+      'core': 0.40,
+    },
+    this.isPlannedMode = false,
+    this.exercises = const [
+      'Hluboké dřepy (4×10 • 60 kg)',
+      'Bulharské výpady (3×12 • 20 kg)',
+      'Výpony na lýtka (4×15 • 40 kg)',
+      'Rumunský mrtvý tah (3×10 • 50 kg)',
+    ],
+  });
+
+  static Future<void> show(
+    BuildContext context, {
+    bool isMale = true,
+    String workoutTitle = 'Silový trénink nohou & výbušnost',
+    double tonnage = 8450.0,
+    int sets = 14,
+    int reps = 98,
+    int durationMinutes = 48,
+    int calories = 385,
+    Map<String, double>? targetMuscles,
+    bool isPlannedMode = false,
+    List<String>? exercises,
+  }) {
+    return showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => GymWorkoutStoryShareModal(
+        initialIsMale: isMale,
+        workoutTitle: workoutTitle,
+        initialTonnage: tonnage,
+        totalSets: sets,
+        totalReps: reps,
+        durationMinutes: durationMinutes,
+        caloriesBurned: calories,
+        targetMuscles:
+            targetMuscles ??
+            const {
+              'quadriceps': 1.0,
+              'glutes': 0.75,
+              'hamstrings': 0.50,
+              'core': 0.40,
+            },
+        isPlannedMode: isPlannedMode,
+        exercises:
+            exercises ??
+            const [
+              'Hluboké dřepy (4×10 • 60 kg)',
+              'Bulharské výpady (3×12 • 20 kg)',
+              'Výpony na lýtka (4×15 • 40 kg)',
+              'Rumunský mrtvý tah (3×10 • 50 kg)',
+            ],
+      ),
+    );
+  }
+
+  @override
+  State<GymWorkoutStoryShareModal> createState() =>
+      _GymWorkoutStoryShareModalState();
+}
+
+class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
+  static const MethodChannel _galleryChannel = MethodChannel('runcyra/gallery');
+  static final RegExp _setsMulRe = RegExp(r'(\d+)\s*[×xX]');
+  static final RegExp _setsSeriesRe = RegExp(r'(\d+)\s*séri');
+  final GlobalKey _cardRepaintKey = GlobalKey();
+  final GlobalKey _actionButtonKey = GlobalKey();
+  late bool _isMale;
+  late MuscleViewSide _viewSide;
+  late double _tonnage;
+  late String _currentTitle;
+  late Map<String, double> _activeTargets;
+  late bool _isPlannedMode;
+  late List<String> _currentExercises;
+  bool _isExporting = false;
+  bool _isSavingImage = false;
+
+  final List<Map<String, dynamic>> _presets = [
+    {
+      'title': 'Leg Day • Dřepy & Výpady',
+      'tonnage': 8450.0,
+      'targets': {
+        'quadriceps': 1.0,
+        'glutes': 0.75,
+        'hamstrings': 0.50,
+        'core': 0.40,
+      },
+      'exercises': [
+        'Hluboké dřepy (4×10 • 60 kg)',
+        'Bulharské výpady (3×12 • 20 kg)',
+        'Výpony na lýtka (4×15 • 40 kg)',
+        'Rumunský mrtvý tah (3×10 • 50 kg)',
+      ],
+    },
+    {
+      'title': 'Zadní řetězec • Mrtvý tah',
+      'tonnage': 6800.0,
+      'targets': {
+        'hamstrings': 1.0,
+        'glutes': 0.85,
+        'back': 0.70,
+        'core': 0.50,
+      },
+      'exercises': [
+        'Klasický mrtvý tah (5×5 • 100 kg)',
+        'Hyperextenze (3×12 • 15 kg)',
+        'Zakopávání v leže (4×10 • 35 kg)',
+        'Farmářská chůze (3×40 m)',
+      ],
+    },
+    {
+      'title': 'Horní tělo • Síla & Stabilita',
+      'tonnage': 5250.0,
+      'targets': {'chest': 1.0, 'shoulders': 0.80, 'back': 0.75, 'core': 0.60},
+      'exercises': [
+        'Kliky na bradlech (4×10)',
+        'Shyby nadhmatem (4×8)',
+        'Tlaky s jednoručkami (3×10 • 24 kg)',
+        'Face pulls na kladce (4×15 • 20 kg)',
+      ],
+    },
+    {
+      'title': 'Full-Body Beast • 10k Club',
+      'tonnage': 11400.0,
+      'targets': {
+        'quadriceps': 0.9,
+        'glutes': 0.85,
+        'chest': 0.85,
+        'back': 0.80,
+        'core': 0.60,
+      },
+      'exercises': [
+        'Dřepy s činkou (4×8 • 70 kg)',
+        'Mrtvý tah (4×6 • 90 kg)',
+        'Bench press (4×8 • 65 kg)',
+        'Přítahy v předklonu (4×10 • 50 kg)',
+        'Stabilizační Plank (3×60s)',
+      ],
+    },
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _isMale = widget.initialIsMale;
+    _viewSide = MuscleViewSide.anterior;
+    _tonnage = widget.initialTonnage;
+    _currentTitle = widget.workoutTitle;
+    _activeTargets = Map.from(widget.targetMuscles);
+    _isPlannedMode = widget.isPlannedMode;
+    _currentExercises = List<String>.from(widget.exercises);
+  }
+
+  Rect? _sharePositionOrigin() {
+    if (kIsWeb) return null;
+    final box =
+        _actionButtonKey.currentContext?.findRenderObject() as RenderBox? ??
+        context.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return null;
+    return box.localToGlobal(Offset.zero) & box.size;
+  }
+
+  Future<Uint8List> _captureCardBytes() async {
+    // Wait for any pending frames to finish rendering
+    await WidgetsBinding.instance.endOfFrame;
+
+    final boundary =
+        _cardRepaintKey.currentContext?.findRenderObject()
+            as RenderRepaintBoundary?;
+    if (boundary == null) {
+      throw Exception('Náhled tréninku ještě není připraven.');
+    }
+
+    if (boundary.debugNeedsPaint) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      await WidgetsBinding.instance.endOfFrame;
+    }
+
+    final width = boundary.size.width;
+    final pixelRatio = (width > 0) ? (1080.0 / width).clamp(1.0, 4.0) : 3.0;
+    final ui.Image image = await boundary.toImage(pixelRatio: pixelRatio);
+    final ByteData? byteData = await image.toByteData(
+      format: ui.ImageByteFormat.png,
+    );
+    if (byteData == null) {
+      throw Exception('Nepodařilo se vygenerovat PNG obrázek.');
+    }
+
+    return byteData.buffer.asUint8List();
+  }
+
+  Future<bool> _saveToPhotos(Uint8List bytes, String fileName) async {
+    if (!kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS)) {
+      try {
+        final result = await _galleryChannel.invokeMethod<String>(
+          'saveImageToGallery',
+          <String, Object>{
+            'bytes': bytes,
+            'fileName': '$fileName.png',
+            'albumName': 'RUNCYRA',
+          },
+        );
+        return result != null && result.isNotEmpty;
+      } catch (e) {
+        debugPrint('[GymShare] Gallery channel error: $e');
+      }
+    }
+    return false;
+  }
+
+  Future<void> _saveCardToGallery() async {
+    if (_isSavingImage || _isExporting) return;
+    setState(() => _isSavingImage = true);
+    HapticFeedback.mediumImpact();
+
+    try {
+      final pngBytes = await _captureCardBytes();
+      final fileName = 'cyra_workout_${DateTime.now().millisecondsSinceEpoch}';
+
+      final saved = await _saveToPhotos(pngBytes, fileName);
+      if (saved) {
+        HapticFeedback.heavyImpact();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Karta tréninku byla uložena do fotek.'),
+              backgroundColor: Color(0xFF34C759),
+            ),
+          );
+        }
+      } else {
+        // Fallback to system share sheet if gallery channel is unsupported or desktop/web
+        await _shareToInstagramStory();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Chyba při ukládání: $e'),
+            backgroundColor: const Color(0xFFFF453A),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSavingImage = false);
+    }
+  }
+
+  Future<void> _shareToInstagramStory() async {
+    if (_isExporting) return;
+    setState(() => _isExporting = true);
+    HapticFeedback.mediumImpact();
+
+    try {
+      final pngBytes = await _captureCardBytes();
+      final fileName =
+          'cyra_workout_${DateTime.now().millisecondsSinceEpoch}.png';
+
+      XFile xFile;
+      if (kIsWeb) {
+        xFile = XFile.fromData(pngBytes, mimeType: 'image/png', name: fileName);
+      } else {
+        final tempDir = await getTemporaryDirectory();
+        final filePath = '${tempDir.path}/$fileName';
+        final file = File(filePath);
+        await file.writeAsBytes(pngBytes);
+        xFile = XFile(file.path, mimeType: 'image/png', name: fileName);
+      }
+
+      HapticFeedback.heavyImpact();
+
+      final exerciseSummary = _currentExercises.take(5).join(', ');
+      final moreCount = _currentExercises.length > 5
+          ? ' a dalších ${_currentExercises.length - 5}'
+          : '';
+      final shareText =
+          'Můj trénink v Cyra: $_currentTitle\n'
+          'Rozpis cviků: $exerciseSummary$moreCount\n'
+          'Celkem: ${_formatKgExact(_tonnage)} kg • ${_calculateTotalSets()} sérií\n'
+          '#CyraAthlete #GymWorkout #Tonnage';
+
+      final result = await Share.shareXFiles(
+        [xFile],
+        text: shareText,
+        subject: 'Cyra • $_currentTitle',
+        sharePositionOrigin: _sharePositionOrigin(),
+        fileNameOverrides: [fileName],
+      );
+
+      if (result.status == ShareResultStatus.success) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Trénink byl úspěšně nasdílen!'),
+              backgroundColor: Color(0xFF34C759),
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Chyba při exportu: $e'),
+            backgroundColor: const Color(0xFFFF453A),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isExporting = false);
+    }
+  }
+
+  String _formatKgExact(double kg) {
+    final intVal = kg.round();
+    return intVal.toString().replaceAllMapped(
+      RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+      (m) => '${m[1]} ',
+    );
+  }
+
+  Map<String, String> _parseExercise(String raw) {
+    final clean = raw.trim();
+    final lastOpen = clean.lastIndexOf('(');
+    final lastClose = clean.lastIndexOf(')');
+
+    if (lastOpen != -1 && lastClose > lastOpen) {
+      final name = clean.substring(0, lastOpen).trim();
+      String details = clean.substring(lastOpen + 1, lastClose).trim();
+
+      if (details.contains(' = ')) {
+        details = details.split(' = ').first.trim();
+      }
+      details = details.replaceAll(' op.', '').trim();
+
+      return {'name': name, 'details': details};
+    }
+    return {'name': clean, 'details': ''};
+  }
+
+  int _calculateTotalSets() {
+    int sum = 0;
+    for (final ex in _currentExercises) {
+      final parsed = _parseExercise(ex);
+      final details = parsed['details'] ?? '';
+      final match = _setsMulRe.firstMatch(details);
+      if (match != null) {
+        sum += int.tryParse(match.group(1) ?? '') ?? 0;
+      } else {
+        final serieMatch = _setsSeriesRe.firstMatch(details);
+        if (serieMatch != null) {
+          sum += int.tryParse(serieMatch.group(1) ?? '') ?? 0;
+        }
+      }
+    }
+    if (sum > 0) return sum;
+    return widget.totalSets > 0
+        ? widget.totalSets
+        : (_currentExercises.length * 3);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+
+    return Container(
+      height: MediaQuery.of(context).size.height * 0.92,
+      decoration: const BoxDecoration(
+        color: Color(0xFF141416),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      child: Column(
+        children: [
+          // Drag handle
+          Container(
+            margin: const EdgeInsets.only(top: 10, bottom: 8),
+            width: 36,
+            height: 4,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.20),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+
+          // Header with close button
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.share_outlined,
+                  color: Color(0xFFFF9F0A),
+                  size: 18,
+                ),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    'Sdílet trénink na Instagram',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.3,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.pop(context),
+                  icon: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.08),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.close_rounded,
+                      color: Colors.white,
+                      size: 16,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Scrollable Story Content & Controls
+          Expanded(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(18, 0, 18, 20 + bottomInset),
+              child: Column(
+                children: [
+                  // Presets Chips
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: _presets.map((p) {
+                        final isSel = _currentTitle == p['title'];
+                        return Padding(
+                          padding: const EdgeInsets.only(
+                            right: 8.0,
+                            bottom: 12,
+                          ),
+                          child: GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                _currentTitle = p['title'] as String;
+                                _tonnage = p['tonnage'] as double;
+                                _activeTargets = Map<String, double>.from(
+                                  p['targets'] as Map,
+                                );
+                                if (p['exercises'] != null) {
+                                  _currentExercises = List<String>.from(
+                                    p['exercises'] as List,
+                                  );
+                                }
+                              });
+                              HapticFeedback.selectionClick();
+                            },
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 150),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 7,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isSel
+                                    ? const Color(0xFF222836)
+                                    : Colors.white.withValues(alpha: 0.05),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: isSel
+                                      ? Colors.white.withValues(alpha: 0.16)
+                                      : Colors.white.withValues(alpha: 0.08),
+                                  width: 0.8,
+                                ),
+                              ),
+                              child: Text(
+                                p['title'] as String,
+                                style: TextStyle(
+                                  color: isSel
+                                      ? Colors.white
+                                      : Colors.white.withValues(alpha: 0.7),
+                                  fontSize: 11,
+                                  fontWeight: isSel
+                                      ? FontWeight.w600
+                                      : FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+
+                  // Quick Controls Row (Mode, View Side & Gender)
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      // Mode Toggle: Odcvičeno vs V plánu
+                      Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF1E1E22),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.08),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _buildMiniToggle(
+                              selected: !_isPlannedMode,
+                              label: 'Odcvičeno',
+                              onTap: () {
+                                setState(() => _isPlannedMode = false);
+                                HapticFeedback.selectionClick();
+                              },
+                            ),
+                            _buildMiniToggle(
+                              selected: _isPlannedMode,
+                              label: 'V plánu',
+                              onTap: () {
+                                setState(() => _isPlannedMode = true);
+                                HapticFeedback.selectionClick();
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      // Side Toggle
+                      Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF1E1E22),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.08),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _buildMiniToggle(
+                              selected: _viewSide == MuscleViewSide.anterior,
+                              label: 'Přední',
+                              onTap: () {
+                                setState(
+                                  () => _viewSide = MuscleViewSide.anterior,
+                                );
+                                HapticFeedback.selectionClick();
+                              },
+                            ),
+                            _buildMiniToggle(
+                              selected: _viewSide == MuscleViewSide.posterior,
+                              label: 'Zadní',
+                              onTap: () {
+                                setState(
+                                  () => _viewSide = MuscleViewSide.posterior,
+                                );
+                                HapticFeedback.selectionClick();
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      // Gender Model Toggle
+                      Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF1E1E22),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.08),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _buildMiniToggle(
+                              selected: _isMale,
+                              label: 'Muž',
+                              onTap: () {
+                                setState(() => _isMale = true);
+                                HapticFeedback.selectionClick();
+                              },
+                            ),
+                            _buildMiniToggle(
+                              selected: !_isMale,
+                              label: 'Žena',
+                              onTap: () {
+                                setState(() => _isMale = false);
+                                HapticFeedback.selectionClick();
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+
+                  // ════════════════════════════════════════════════════════════
+                  // 📸 THE INSTAGRAM STORY CARD (9:16 HIGH-END RETINA PREVIEW)
+                  // ════════════════════════════════════════════════════════════
+                  RepaintBoundary(
+                    key: _cardRepaintKey,
+                    child: Container(
+                      width: 315,
+                      height:
+                          560, // Exact 9:16 aspect ratio (315x560 -> 1080x1920)
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF0C0E14),
+                        borderRadius: BorderRadius.circular(28),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.12),
+                          width: 0.8,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.6),
+                            blurRadius: 24,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          // Background Clean Gradient
+                          Positioned.fill(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    const Color(0xFF141722),
+                                    const Color(0xFF0C0E14),
+                                    const Color(0xFF000000),
+                                  ],
+                                  stops: const [0.0, 0.45, 1.0],
+                                ),
+                              ),
+                            ),
+                          ),
+
+                          // Ambient Backlight Behind 3D Anatomical Body (Studio Torso Halo)
+                          Positioned(
+                            top: 40,
+                            left: 30,
+                            right: 30,
+                            height: 250,
+                            child: IgnorePointer(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: RadialGradient(
+                                    center: const Alignment(0.0, -0.1),
+                                    radius: 0.65,
+                                    colors: [
+                                      (_isPlannedMode
+                                              ? const Color(0xFF5AC8FA)
+                                              : const Color(0xFFFF9F0A))
+                                          .withValues(alpha: 0.22),
+                                      Colors.transparent,
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+
+                          // Ambient Backlight Behind 3D Lower Body / Legs (Separates Silhouette from Pitch Black)
+                          Positioned(
+                            top: 220,
+                            bottom: 135,
+                            left: 50,
+                            right: 50,
+                            child: IgnorePointer(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      (_isPlannedMode
+                                              ? const Color(0xFF5AC8FA)
+                                              : const Color(0xFFFF9F0A))
+                                          .withValues(alpha: 0.10),
+                                      Colors.white.withValues(alpha: 0.04),
+                                      Colors.transparent,
+                                    ],
+                                    stops: const [0.0, 0.5, 1.0],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+
+                          // Studio Stage Pedestal Light Directly Under Feet
+                          Positioned(
+                            bottom: 132,
+                            left: 70,
+                            right: 70,
+                            height: 22,
+                            child: IgnorePointer(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  borderRadius: const BorderRadius.all(
+                                    Radius.elliptical(80, 11),
+                                  ),
+                                  gradient: RadialGradient(
+                                    colors: [
+                                      (_isPlannedMode
+                                              ? const Color(0xFF5AC8FA)
+                                              : const Color(0xFFFF9F0A))
+                                          .withValues(alpha: 0.28),
+                                      Colors.transparent,
+                                    ],
+                                    radius: 0.75,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+
+                          // 3D Anatomical Atlas Stack (Graphite Base -> Clipped Full-Color Reveal -> Biological Shader)
+                          Positioned(
+                            top: 38,
+                            bottom: 136,
+                            left: 0,
+                            right: 0,
+                            child: RepaintBoundary(
+                              child: Builder(
+                                builder: (context) {
+                                  final String plateAsset = _isMale
+                                      ? (_viewSide == MuscleViewSide.anterior
+                                            ? 'assets/anatomy/muscle_atlas_anterior.png'
+                                            : 'assets/anatomy/muscle_atlas_posterior.png')
+                                      : (_viewSide == MuscleViewSide.anterior
+                                            ? 'assets/anatomy/muscle_atlas_female_anterior.png'
+                                            : 'assets/anatomy/muscle_atlas_female_posterior.png');
+                                  final painter = RealisticMuscleModelPainter(
+                                    viewSide: _viewSide,
+                                    selectedMuscleKey: '',
+                                    muscleFatigue: const {},
+                                    isHighlightOnly: true,
+                                    isMale: _isMale,
+                                    activeExerciseInfluence: _activeTargets,
+                                    isPlannedMode: _isPlannedMode,
+                                    animationValue: 0.25,
+                                  );
+                                  return Stack(
+                                    alignment: Alignment.center,
+                                    children: [
+                                      Positioned.fill(
+                                        child: ColorFiltered(
+                                          colorFilter:
+                                              const ColorFilter.matrix(<double>[
+                                                0.29,
+                                                0.54,
+                                                0.12,
+                                                0,
+                                                -4,
+                                                0.24,
+                                                0.59,
+                                                0.14,
+                                                0,
+                                                -4,
+                                                0.24,
+                                                0.54,
+                                                0.24,
+                                                0,
+                                                2,
+                                                0,
+                                                0,
+                                                0,
+                                                1,
+                                                0,
+                                              ]),
+                                          child: Image.asset(
+                                            plateAsset,
+                                            fit: BoxFit.contain,
+                                            filterQuality: FilterQuality.high,
+                                            errorBuilder: (ctx, err, trace) =>
+                                                const SizedBox.shrink(),
+                                          ),
+                                        ),
+                                      ),
+                                      if (!_isPlannedMode)
+                                        Positioned.fill(
+                                          child: ClipPath(
+                                            clipper: ActiveMuscleRevealClipper(
+                                              painter: painter,
+                                            ),
+                                            child: ColorFiltered(
+                                              colorFilter:
+                                                  const ColorFilter.matrix(
+                                                    <double>[
+                                                      1.24,
+                                                      -0.06,
+                                                      -0.06,
+                                                      0,
+                                                      6,
+                                                      -0.04,
+                                                      1.04,
+                                                      -0.04,
+                                                      0,
+                                                      -4,
+                                                      -0.04,
+                                                      -0.04,
+                                                      1.04,
+                                                      0,
+                                                      -4,
+                                                      0,
+                                                      0,
+                                                      0,
+                                                      1,
+                                                      0,
+                                                    ],
+                                                  ),
+                                              child: Image.asset(
+                                                plateAsset,
+                                                fit: BoxFit.contain,
+                                                filterQuality:
+                                                    FilterQuality.high,
+                                                errorBuilder:
+                                                    (ctx, err, trace) =>
+                                                        const SizedBox.shrink(),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      Positioned.fill(
+                                        child: CustomPaint(painter: painter),
+                                      ),
+                                    ],
+                                  );
+                                },
+                              ),
+                            ),
+                          ),
+
+                          // CARD HEADER (Top)
+                          Positioned(
+                            top: 14,
+                            left: 14,
+                            right: 14,
+                            child: Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(5),
+                                  decoration: BoxDecoration(
+                                    color: _isPlannedMode
+                                        ? const Color(
+                                            0xFF5AC8FA,
+                                          ).withValues(alpha: 0.18)
+                                        : const Color(
+                                            0xFFFF9F0A,
+                                          ).withValues(alpha: 0.18),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Icon(
+                                    _isPlannedMode
+                                        ? Icons.assignment_turned_in_rounded
+                                        : Icons.bolt_rounded,
+                                    color: _isPlannedMode
+                                        ? const Color(0xFF5AC8FA)
+                                        : const Color(0xFFFF9F0A),
+                                    size: 14,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        _isPlannedMode
+                                            ? 'CYRA • TRÉNINKOVÝ PLÁN'
+                                            : 'CYRA • ATHLETE LAB',
+                                        style: TextStyle(
+                                          color: _isPlannedMode
+                                              ? const Color(0xFF5AC8FA)
+                                              : const Color(0xFFFF9F0A),
+                                          fontSize: 9,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: 1.4,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      const SizedBox(height: 1),
+                                      Text(
+                                        _currentTitle,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: -0.2,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 3.5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: _isPlannedMode
+                                        ? const Color(
+                                            0xFF5AC8FA,
+                                          ).withValues(alpha: 0.15)
+                                        : Colors.white.withValues(alpha: 0.10),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: _isPlannedMode
+                                        ? Border.all(
+                                            color: const Color(
+                                              0xFF5AC8FA,
+                                            ).withValues(alpha: 0.35),
+                                          )
+                                        : Border.all(
+                                            color: Colors.white.withValues(
+                                              alpha: 0.12,
+                                            ),
+                                          ),
+                                  ),
+                                  child: Text(
+                                    _isPlannedMode ? 'V PLÁNU' : 'ODCVIČENO',
+                                    style: TextStyle(
+                                      color: _isPlannedMode
+                                          ? const Color(0xFF5AC8FA)
+                                          : Colors.white,
+                                      fontSize: 8,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 0.8,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          // BOTTOM COMPOSITION: UNIFIED MASTER WORKOUT CARD
+                          Positioned(
+                            bottom: 12,
+                            left: 12,
+                            right: 12,
+                            child: _buildUnifiedSummaryCard(),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+
+                  // Action Buttons: Share & Save
+                  Row(
+                    children: [
+                      Expanded(
+                        child: SizedBox(
+                          height: 50,
+                          child: ElevatedButton.icon(
+                            key: _actionButtonKey,
+                            onPressed: _isExporting
+                                ? null
+                                : _shareToInstagramStory,
+                            icon: _isExporting
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : const Icon(Icons.ios_share_rounded, size: 18),
+                            label: Text(
+                              _isExporting ? 'Připravuji...' : 'Sdílet příběh',
+                              style: const TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFFFF5E3A),
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      SizedBox(
+                        height: 50,
+                        child: OutlinedButton.icon(
+                          onPressed: _isSavingImage ? null : _saveCardToGallery,
+                          icon: _isSavingImage
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white70,
+                                  ),
+                                )
+                              : const Icon(Icons.download_rounded, size: 18),
+                          label: const Text(
+                            'Uložit',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            side: BorderSide(
+                              color: Colors.white.withValues(alpha: 0.15),
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildUnifiedSummaryCard() {
+    final accentColor = _isPlannedMode
+        ? const Color(0xFF5AC8FA)
+        : const Color(0xFFFF9F0A);
+    final totalSets = _calculateTotalSets();
+    final setsLabel = totalSets == 1
+        ? 'série'
+        : (totalSets >= 2 && totalSets <= 4 ? 'série' : 'sérií');
+    final count = _currentExercises.length;
+    final exercisesLabel = count == 1
+        ? '1 cvik'
+        : (count >= 2 && count <= 4 ? '$count cviky' : '$count cviků');
+
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFF13151D).withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.13),
+          width: 0.8,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.55),
+            blurRadius: 18,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.fromLTRB(11, 8, 11, 8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // ── TOP METRICS ROW: CELKEM NAZVEDÁNO & SÉRIE CELKEM ──
+          Row(
+            children: [
+              // 🏋️ Celkem nazvedáno
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          _isPlannedMode
+                              ? Icons.track_changes_rounded
+                              : Icons.fitness_center_rounded,
+                          size: 10.5,
+                          color: accentColor,
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            _isPlannedMode
+                                ? 'CÍLOVÝ OBJEM'
+                                : 'CELKEM NAZVEDÁNO',
+                            style: TextStyle(
+                              color: accentColor,
+                              fontSize: 7.8,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.8,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 1),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(
+                            _formatKgExact(_tonnage),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -0.5,
+                              fontFeatures: [ui.FontFeature.tabularFigures()],
+                            ),
+                          ),
+                          const SizedBox(width: 3),
+                          const Text(
+                            'kg',
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          if (_tonnage >= 1000) ...[
+                            const SizedBox(width: 4),
+                            Text(
+                              '(${(_tonnage / 1000.0).toStringAsFixed(1).replaceAll('.', ',')} t)',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.40),
+                                fontSize: 8,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Center Divider
+              Container(
+                height: 24,
+                width: 0.8,
+                color: Colors.white.withValues(alpha: 0.12),
+                margin: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+
+              // 🔄 Série & Cviky
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.repeat_rounded,
+                          size: 10.5,
+                          color: accentColor,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          _isPlannedMode ? 'PLÁN SÉRIÍ' : 'ODCVIČENO',
+                          style: TextStyle(
+                            color: accentColor,
+                            fontSize: 7.8,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 1),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(
+                            '$totalSets',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -0.5,
+                            ),
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            setsLabel,
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            '• $exercisesLabel',
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.40),
+                              fontSize: 8,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+
+          // ── FINE SEPARATOR (if exercises present) ──
+          if (_currentExercises.isNotEmpty) ...[
+            Container(
+              height: 0.7,
+              margin: const EdgeInsets.symmetric(vertical: 5.5),
+              color: Colors.white.withValues(alpha: 0.08),
+            ),
+
+            // ── EXERCISES LIST (Up to 3 items) ──
+            ..._currentExercises.take(3).map((rawEx) {
+              final parsed = _parseExercise(rawEx);
+              final name = parsed['name'] ?? rawEx;
+              final details = parsed['details'] ?? '';
+
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 1.5),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 4.5,
+                      height: 4.5,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: _isPlannedMode
+                            ? const Color(0xFF5AC8FA)
+                            : const Color(0xFF34C759),
+                      ),
+                    ),
+                    const SizedBox(width: 5),
+                    Expanded(
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -0.1,
+                        ),
+                      ),
+                    ),
+                    if (details.isNotEmpty) ...[
+                      const SizedBox(width: 5),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: accentColor.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(4.5),
+                          border: Border.all(
+                            color: accentColor.withValues(alpha: 0.35),
+                            width: 0.5,
+                          ),
+                        ),
+                        child: Text(
+                          details,
+                          style: TextStyle(
+                            color: accentColor,
+                            fontSize: 7.8,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.2,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            }),
+
+            if (_currentExercises.length > 3)
+              Padding(
+                padding: const EdgeInsets.only(top: 2, left: 9.5),
+                child: Text(
+                  '+ ${_currentExercises.length - 3} další cviky v tréninku',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.40),
+                    fontSize: 7.5,
+                    fontStyle: FontStyle.italic,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMiniToggle({
+    required bool selected,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: () {
+        onTap();
+        HapticFeedback.selectionClick();
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: selected
+              ? Colors.white.withValues(alpha: 0.14)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: selected
+                ? Colors.white
+                : Colors.white.withValues(alpha: 0.45),
+            fontSize: 11,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+          ),
+        ),
+      ),
+    );
+  }
+}

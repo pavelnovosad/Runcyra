@@ -1,0 +1,3006 @@
+import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:collection/collection.dart';
+import '../../services/activity/activity_storytelling_service.dart';
+import '../../services/habits/habit_service.dart';
+import '../../services/nutrition/nutrition_service.dart';
+import '../../services/streak_meaning_service.dart';
+import '../../services/native/widgetkit_sync_service.dart';
+import '../../services/training/training_log_filter.dart';
+import '../../services/training/training_service.dart';
+import '../../services/training/volume_goal_service.dart';
+import '../../widgets/map/mini_route_silhouette.dart';
+import '../../services/training/activity_import_service.dart';
+import '../../services/strava/strava_auth_service.dart';
+import '../../services/strava/strava_service.dart';
+import '../../services/sync/activity_sync_service.dart';
+import '../../models/nutrition_models.dart';
+import '../../models/training_session.dart';
+import '../../models/user_profile.dart';
+import '../nutrition/nutrition_screen.dart';
+import '../post_session_story_screen.dart';
+import '../profile/weekly_autopilot_command_screen.dart';
+import '../profile/recovery_center_screen.dart';
+import '../streak_meaning_screen.dart';
+import 'training_session_detail_screen.dart';
+import 'add_edit_training_session_screen.dart';
+import 'activity_recording_screen.dart';
+import 'sports_intelligence_reports_screen.dart';
+import '../wellness/gym_anatomy_atlas_screen.dart';
+import '../../widgets/animated_flame_icon.dart';
+import '../../widgets/cyra/cyra.dart';
+import '../../localization/app_strings.dart';
+import '../../services/haptic_service.dart';
+
+class TrainingLogScreen extends StatefulWidget {
+  const TrainingLogScreen({super.key});
+
+  @override
+  State<TrainingLogScreen> createState() => _TrainingLogScreenState();
+}
+
+class _TrainingLogScreenState extends State<TrainingLogScreen> {
+  final TrainingService _trainingService = TrainingService();
+  final ActivityImportService _importService = ActivityImportService();
+  final ActivityStorytellingService _activityStorytellingService =
+      const ActivityStorytellingService();
+  final HabitService _habitService = HabitService();
+  final StreakMeaningService _streakMeaningService =
+      const StreakMeaningService();
+  late final StravaAuthService _stravaAuthService;
+  late final ActivitySyncService _syncService;
+  DateTime _selectedDate = DateTime.now();
+  String _viewMode = 'week';
+  bool _isLoading = true;
+  bool _isSyncing = false;
+  List<TrainingSession> _sessions = [];
+  double _totalDistance = 0;
+  Duration _totalDuration = Duration.zero;
+  UserProfile? _profile;
+  int _loadRequestId = 0;
+  final Set<String> _syncedVisibleRangeKeys = <String>{};
+  final Set<String> _syncingVisibleRangeKeys = <String>{};
+  TrainingSportFilter _sportFilter = TrainingSportFilter.all;
+  String _searchQuery = '';
+  bool _isSearchExpanded = false;
+  final TextEditingController _searchController = TextEditingController();
+  Set<String> _pbSessionIds = const <String>{};
+  VolumeGoalSettings _volumeGoals = const VolumeGoalSettings();
+
+  @override
+  void initState() {
+    super.initState();
+    _stravaAuthService = StravaAuthService.instance;
+    _syncService = ActivitySyncService(
+      authService: _stravaAuthService,
+      stravaService: StravaService(_stravaAuthService),
+      trainingService: _trainingService,
+    );
+    _initialize();
+  }
+
+  Future<void> _initialize() async {
+    unawaited(
+      _stravaAuthService.init().then((_) {
+        if (mounted) {
+          _syncVisibleRangeToLocalInBackground();
+        }
+      }),
+    );
+
+    unawaited(_loadVolumeGoals());
+    final profileFuture = UserProfileService().getProfile();
+    final sessionsFuture = _loadSessions(syncVisibleRange: false);
+
+    final profile = await profileFuture;
+    if (mounted) {
+      setState(() {
+        _profile = profile;
+      });
+    }
+    await sessionsFuture;
+  }
+
+  (DateTime, DateTime) _visibleRange() {
+    switch (_viewMode) {
+      case 'day':
+        final start = DateTime(
+          _selectedDate.year,
+          _selectedDate.month,
+          _selectedDate.day,
+        );
+        return (start, start.add(const Duration(days: 1)));
+      case 'week':
+        final startOfWeek = _selectedDate.subtract(
+          Duration(days: _selectedDate.weekday - 1),
+        );
+        final start = DateTime(
+          startOfWeek.year,
+          startOfWeek.month,
+          startOfWeek.day,
+        );
+        return (start, start.add(const Duration(days: 7)));
+      case 'month':
+        final start = DateTime(_selectedDate.year, _selectedDate.month);
+        return (start, DateTime(_selectedDate.year, _selectedDate.month + 1));
+      default:
+        final start = DateTime(_selectedDate.year, _selectedDate.month);
+        return (start, start.add(const Duration(days: 1)));
+    }
+  }
+
+  String _visibleRangeKey() {
+    final range = _visibleRange();
+    return '$_viewMode:${range.$1.toIso8601String()}:${range.$2.toIso8601String()}';
+  }
+
+  Future<List<TrainingSession>> _loadLocalSessionsForView() {
+    switch (_viewMode) {
+      case 'day':
+        return _trainingService.getSessionsForDate(_selectedDate);
+      case 'week':
+        final startOfWeek = _selectedDate.subtract(
+          Duration(days: _selectedDate.weekday - 1),
+        );
+        return _trainingService.getSessionsForWeek(startOfWeek);
+      case 'month':
+        return _trainingService.getSessionsForMonth(
+          _selectedDate.year,
+          _selectedDate.month,
+        );
+      default:
+        return Future.value(const <TrainingSession>[]);
+    }
+  }
+
+  Future<void> _loadSessions({bool syncVisibleRange = true}) async {
+    final requestId = ++_loadRequestId;
+    if (_sessions.isEmpty) {
+      setState(() => _isLoading = true);
+    }
+
+    final sessions = await _loadLocalSessionsForView();
+
+    final totalDist = sessions.fold<double>(0, (sum, s) => sum + s.distance);
+    final totalDur = sessions.fold<Duration>(
+      Duration.zero,
+      (sum, s) => sum + s.duration,
+    );
+
+    if (!mounted || requestId != _loadRequestId) {
+      return;
+    }
+
+    setState(() {
+      _sessions = sessions;
+      _totalDistance = totalDist;
+      _totalDuration = totalDur;
+      _isLoading = false;
+    });
+
+    if (syncVisibleRange) {
+      _syncVisibleRangeToLocalInBackground();
+    }
+    unawaited(_refreshPersonalBestIds());
+  }
+
+  Future<void> _refreshPersonalBestIds() async {
+    try {
+      final all = await _trainingService.getAllTrainingSessions();
+      final pbIds = TrainingLogFilter.findPersonalBestSessionIds(all);
+      if (mounted) {
+        setState(() => _pbSessionIds = pbIds);
+      }
+    } catch (_) {
+      // Ignore PB badge lookup failures when local history is unavailable.
+    }
+  }
+
+  void _syncVisibleRangeToLocalInBackground() {
+    if (!_stravaAuthService.isConnected) {
+      return;
+    }
+
+    final key = _visibleRangeKey();
+    if (_syncedVisibleRangeKeys.contains(key) ||
+        _syncingVisibleRangeKeys.contains(key)) {
+      return;
+    }
+
+    final range = _visibleRange();
+    _syncingVisibleRangeKeys.add(key);
+    unawaited(
+      _syncService
+          .syncActivitiesForRangeToLocal(startDate: range.$1, endDate: range.$2)
+          .then((importedCount) async {
+            _syncedVisibleRangeKeys.add(key);
+            if (mounted && importedCount > 0 && key == _visibleRangeKey()) {
+              await _loadSessions(syncVisibleRange: false);
+            }
+          })
+          .whenComplete(() => _syncingVisibleRangeKeys.remove(key)),
+    );
+  }
+
+  Future<void> _syncFromStrava() async {
+    setState(() => _isSyncing = true);
+
+    try {
+      final result = await _syncService.syncActivitiesToLocal();
+      await _loadSessions();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Sync done: {imported} new, {replaced} replaced, {upgraded} upgraded, {skipped} skipped, {duplicates} duplicates removed.'
+                  .trWith({
+                    'imported': result.importedCount,
+                    'replaced': result.replacedCount,
+                    'upgraded': result.upgradedCount,
+                    'skipped': result.skippedCount,
+                    'duplicates': result.removedDuplicatesCount,
+                  }),
+            ),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Sync failed: {error}'.trWith(<String, Object?>{'error': e}),
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSyncing = false);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  static const _czechMonthsGen = [
+    'ledna',
+    'února',
+    'března',
+    'dubna',
+    'května',
+    'června',
+    'července',
+    'srpna',
+    'září',
+    'října',
+    'listopadu',
+    'prosince',
+  ];
+
+  static const _czechMonthsNom = [
+    'Leden',
+    'Únor',
+    'Březen',
+    'Duben',
+    'Květen',
+    'Červen',
+    'Červenec',
+    'Srpen',
+    'Září',
+    'Říjen',
+    'Listopad',
+    'Prosinec',
+  ];
+
+  String _getPeriodTitle() {
+    switch (_viewMode) {
+      case 'day':
+        final m = _czechMonthsGen[_selectedDate.month - 1];
+        return '${_selectedDate.day}. $m ${_selectedDate.year}';
+      case 'week':
+        final start = _selectedDate.subtract(
+          Duration(days: _selectedDate.weekday - 1),
+        );
+        final end = start.add(const Duration(days: 6));
+        final mStart = _czechMonthsGen[start.month - 1];
+        final mEnd = _czechMonthsGen[end.month - 1];
+        if (start.month == end.month) {
+          return '${start.day}. – ${end.day}. $mEnd';
+        }
+        return '${start.day}. $mStart – ${end.day}. $mEnd';
+      case 'month':
+        return '${_czechMonthsNom[_selectedDate.month - 1]} ${_selectedDate.year}';
+      default:
+        return '';
+    }
+  }
+
+  void _navigatePrevious() {
+    setState(() {
+      switch (_viewMode) {
+        case 'day':
+          _selectedDate = _selectedDate.subtract(const Duration(days: 1));
+          break;
+        case 'week':
+          _selectedDate = _selectedDate.subtract(const Duration(days: 7));
+          break;
+        case 'month':
+          _selectedDate = DateTime(
+            _selectedDate.year,
+            _selectedDate.month - 1,
+            1,
+          );
+          break;
+      }
+    });
+    _loadSessions();
+  }
+
+  void _navigateNext() {
+    setState(() {
+      switch (_viewMode) {
+        case 'day':
+          _selectedDate = _selectedDate.add(const Duration(days: 1));
+          break;
+        case 'week':
+          _selectedDate = _selectedDate.add(const Duration(days: 7));
+          break;
+        case 'month':
+          _selectedDate = DateTime(
+            _selectedDate.year,
+            _selectedDate.month + 1,
+            1,
+          );
+          break;
+      }
+    });
+    _loadSessions();
+  }
+
+  void _goToToday() {
+    setState(() => _selectedDate = DateTime.now());
+    _loadSessions();
+  }
+
+  Future<void> _importActivities() async {
+    try {
+      final activities = await _importService.pickAndParseFiles();
+
+      if (activities.isEmpty) return;
+
+      if (!mounted) return;
+
+      // Show import preview
+      showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (ctx) => _ImportPreviewSheet(
+          activities: activities,
+          onImport: (selected) async {
+            var sheetClosed = false;
+            final sessionsToImport = <TrainingSession>[];
+            for (final activity in selected) {
+              if (activity.requiresManualEntry) {
+                // Show form for activities that need manual data
+                if (ctx.mounted) {
+                  Navigator.pop(ctx);
+                  sheetClosed = true;
+                }
+                await _showManualEntryForm(activity);
+              } else {
+                // Auto-create session for parsed activities
+                final session = _importService.parsedToSession(
+                  activity,
+                  heartRateZone: 3,
+                  paceZone: 3,
+                  perceivedExertion: 5,
+                  zoneConfig: _profile?.zoneConfig,
+                );
+                sessionsToImport.add(session);
+              }
+            }
+            if (sessionsToImport.isNotEmpty) {
+              await _trainingService.saveTrainingSessionsBatchWithCoachSync(
+                sessionsToImport,
+                reason: 'Training activities imported',
+              );
+            }
+            if (!mounted) return;
+            if (!sheetClosed && ctx.mounted) {
+              Navigator.pop(ctx);
+            }
+            await _loadSessions();
+            if (!mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  'Imported {n} activity|Imported {n} activities|Imported {n} activities'
+                      .trPlural(selected.length),
+                ),
+                backgroundColor: Colors.green,
+              ),
+            );
+          },
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Import failed: {error}'.trWith({'error': e})),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  Future<void> _showManualEntryForm(ParsedActivity activity) async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AddEditTrainingSessionScreen(
+          initialDate: activity.date,
+          importedName: activity.name,
+        ),
+      ),
+    );
+    if (result == true) _loadSessions();
+  }
+
+  Future<void> _openManualEntry() async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const AddEditTrainingSessionScreen(),
+      ),
+    );
+    if (result == true) _loadSessions();
+  }
+
+  Future<void> _openActivityRecorder() async {
+    final result = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (context) => const ActivityRecordingScreen()),
+    );
+    if (result == true) {
+      await _loadSessions();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Activity saved to training log'.tr()),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _showQuickActions() async {
+    HapticService.selection();
+    final action = await CyraModal.showActionSheet<String>(
+      context: context,
+      title: 'Log Activity'.tr(),
+      message:
+          'Choose how you want to add the next training session to your log.'
+              .tr(),
+      actions: [
+        CyraActionSheetItem<String>(
+          value: 'record',
+          label: 'Record Live GPS Activity'.tr(),
+          icon: Icons.radio_button_checked,
+        ),
+        CyraActionSheetItem<String>(
+          value: 'manual',
+          label: 'Add Session Manually'.tr(),
+          icon: Icons.edit_note_rounded,
+        ),
+        CyraActionSheetItem<String>(
+          value: 'anatomy',
+          label: 'Svaly & Posilování',
+          icon: Icons.fitness_center_rounded,
+        ),
+        CyraActionSheetItem<String>(
+          value: 'import',
+          label: 'Import File (GPX, FIT, TCX)'.tr(),
+          icon: Icons.file_download_outlined,
+        ),
+        CyraActionSheetItem<String>(
+          value: 'story',
+          label: 'Post-Session Story'.tr(),
+          icon: Icons.history_edu_rounded,
+        ),
+        CyraActionSheetItem<String>(
+          value: 'streaks',
+          label: 'Streaks & Meaning'.tr(),
+          icon: Icons.local_fire_department_rounded,
+        ),
+        CyraActionSheetItem<String>(
+          value: 'autopilot',
+          label: 'Weekly Autopilot'.tr(),
+          icon: Icons.auto_mode_rounded,
+        ),
+        CyraActionSheetItem<String>(
+          value: 'reports',
+          label: 'Sports Intelligence Reports'.tr(),
+          icon: Icons.analytics_rounded,
+        ),
+      ],
+    );
+
+    if (action == null || !mounted) return;
+    switch (action) {
+      case 'record':
+        _openActivityRecorder();
+        break;
+      case 'manual':
+        _openManualEntry();
+        break;
+      case 'anatomy':
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const GymAnatomyAtlasScreen()),
+        );
+        break;
+      case 'import':
+        _importActivities();
+        break;
+      case 'story':
+        _openPostSessionStory();
+        break;
+      case 'streaks':
+        _openStreakMeaning();
+        break;
+      case 'autopilot':
+        _openWeeklyAutopilot();
+        break;
+      case 'reports':
+        _openSportsIntelligenceReports();
+        break;
+    }
+  }
+
+  String _formatDuration(Duration d) {
+    final h = d.inHours;
+    final m = d.inMinutes.remainder(60);
+    return h > 0 ? '${h}h ${m}m' : '${m}m';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final isToday = switch (_viewMode) {
+      'day' => DateUtils.isSameDay(_selectedDate, now),
+      'week' => () {
+        final startOfWeek = _selectedDate.subtract(
+          Duration(days: _selectedDate.weekday - 1),
+        );
+        final endOfWeek = startOfWeek.add(const Duration(days: 6));
+        return !now.isBefore(startOfWeek) &&
+            !now.isAfter(endOfWeek.add(const Duration(days: 1)));
+      }(),
+      'month' =>
+        _selectedDate.year == now.year && _selectedDate.month == now.month,
+      _ => false,
+    };
+
+    return Scaffold(
+      backgroundColor: AppTheme.shellBackground,
+      body: RefreshIndicator(
+        onRefresh: _loadSessions,
+        color: AppTheme.blueAccent,
+        backgroundColor: Colors.white,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Header row: Date navigation & Quick Action Buttons
+                    Row(
+                      children: [
+                        _buildNavArrow(
+                          Icons.chevron_left_rounded,
+                          'Previous',
+                          _navigatePrevious,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: isToday ? null : _goToToday,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  _getPeriodTitle(),
+                                  style: const TextStyle(
+                                    color: AppTheme.shellText,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: -0.2,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                if (!isToday)
+                                  const Padding(
+                                    padding: EdgeInsets.only(top: 2),
+                                    child: Text(
+                                      'Zpět na dnešek',
+                                      style: TextStyle(
+                                        color: AppTheme.blueAccent,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        _buildNavArrow(
+                          Icons.chevron_right_rounded,
+                          'Next',
+                          _navigateNext,
+                        ),
+                        const SizedBox(width: 12),
+                        _buildAppleHeaderButton(
+                          icon: Icons.sync_rounded,
+                          tooltip: 'Sync Strava',
+                          isLoading: _isSyncing,
+                          onTap: _syncFromStrava,
+                        ),
+                        const SizedBox(width: 8),
+                        _buildAppleHeaderButton(
+                          icon: Icons.add_rounded,
+                          tooltip: 'Zaznamenat',
+                          isPrimary: true,
+                          onTap: _showQuickActions,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    _buildAppleHeroCard(),
+                    const SizedBox(height: 10),
+                    _buildFilterAndSearchStrip(),
+                  ],
+                ),
+              ),
+            ),
+            if (_isSyncing)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: ValueListenableBuilder<ActivitySyncProgress>(
+                    valueListenable: _syncService.progress,
+                    builder: (context, progress, _) =>
+                        _buildSyncProgressCard(progress),
+                  ),
+                ),
+              ),
+            ..._buildSessionSliver(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFilterAndSearchStrip() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                child: Row(
+                  children: TrainingSportFilter.values
+                      .map((filter) {
+                        final selected = filter == _sportFilter;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: GestureDetector(
+                            onTap: () {
+                              HapticService.selection();
+                              setState(() => _sportFilter = filter);
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 11,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: selected
+                                    ? const Color(0xFFFF5E3A)
+                                    : Colors.white,
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(
+                                  color: selected
+                                      ? const Color(0xFFFF5E3A)
+                                      : Colors.black.withValues(alpha: 0.07),
+                                  width: 0.8,
+                                ),
+                              ),
+                              child: Text(
+                                filter.label,
+                                style: TextStyle(
+                                  color: selected
+                                      ? Colors.white
+                                      : const Color(0xFF3C3C43),
+                                  fontSize: 12,
+                                  fontWeight: selected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      })
+                      .toList(growable: false),
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Semantics(
+              button: true,
+              label: _isSearchExpanded ? 'Zavřít hledání' : 'Hledat v deníku',
+              child: GestureDetector(
+                onTap: () {
+                  HapticService.selection();
+                  setState(() {
+                    _isSearchExpanded = !_isSearchExpanded;
+                    if (!_isSearchExpanded) {
+                      _searchController.clear();
+                      _searchQuery = '';
+                    }
+                  });
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    color: (_isSearchExpanded || _searchQuery.isNotEmpty)
+                        ? AppTheme.blueAccent.withValues(alpha: 0.14)
+                        : Colors.white,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: (_isSearchExpanded || _searchQuery.isNotEmpty)
+                          ? AppTheme.blueAccent.withValues(alpha: 0.45)
+                          : Colors.black.withValues(alpha: 0.08),
+                      width: 0.8,
+                    ),
+                  ),
+                  child: Icon(
+                    _isSearchExpanded
+                        ? Icons.close_rounded
+                        : Icons.search_rounded,
+                    size: 16,
+                    color: (_isSearchExpanded || _searchQuery.isNotEmpty)
+                        ? AppTheme.blueAccent
+                        : AppTheme.shellText,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (_isSearchExpanded) ...[
+          const SizedBox(height: 8),
+          TextField(
+            controller: _searchController,
+            onChanged: (value) => setState(() => _searchQuery = value),
+            style: const TextStyle(color: AppTheme.shellText, fontSize: 13.5),
+            decoration: InputDecoration(
+              hintText: 'Hledat běh nebo poznámku...',
+              hintStyle: const TextStyle(
+                color: AppTheme.shellMuted,
+                fontSize: 13,
+              ),
+              isDense: true,
+              filled: true,
+              fillColor: Colors.white,
+              prefixIcon: const Icon(
+                Icons.search_rounded,
+                color: AppTheme.shellMuted,
+                size: 18,
+              ),
+              suffixIcon: _searchQuery.isNotEmpty
+                  ? IconButton(
+                      icon: const Icon(
+                        Icons.clear_rounded,
+                        color: AppTheme.shellMuted,
+                        size: 16,
+                      ),
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() => _searchQuery = '');
+                      },
+                    )
+                  : null,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 10,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color: Colors.black.withValues(alpha: 0.08),
+                  width: 0.8,
+                ),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color: Colors.black.withValues(alpha: 0.08),
+                  width: 0.8,
+                ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(
+                  color: AppTheme.blueAccent,
+                  width: 1.0,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildEmbeddedSegmentedControl() {
+    return Container(
+      height: 28,
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        color: AppTheme.shellSurfaceAlt,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: Colors.black.withValues(alpha: 0.04),
+          width: 0.6,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _buildEmbeddedSegmentItem('day', 'Den'.tr()),
+          _buildEmbeddedSegmentItem('week', 'Týden'),
+          _buildEmbeddedSegmentItem('month', 'Měsíc'),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmbeddedSegmentItem(String mode, String label) {
+    final selected = _viewMode == mode;
+    return GestureDetector(
+      onTap: () {
+        HapticService.selection();
+        setState(() => _viewMode = mode);
+        _loadSessions();
+      },
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.symmetric(horizontal: 9),
+        decoration: BoxDecoration(
+          color: selected ? Colors.white : Colors.transparent,
+          borderRadius: BorderRadius.circular(6),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.08),
+                    blurRadius: 3,
+                    offset: const Offset(0, 1),
+                  ),
+                ]
+              : null,
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          label,
+          style: TextStyle(
+            color: selected ? AppTheme.shellText : AppTheme.shellMuted,
+            fontSize: 11.5,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAppleHeroCard() {
+    final avgDistance = _sessions.isEmpty
+        ? 0.0
+        : _totalDistance / _sessions.length;
+
+    return TopLitSurface(
+      borderRadius: 22,
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Row(
+                  children: [
+                    const IconlySquircleBadge(
+                      glyph: IconlyGlyph.activity,
+                      color: Color(0xFFE86A42),
+                      size: 30,
+                      iconSize: 16,
+                      radius: 10,
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        'AKTIVITA'.tr(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppTheme.shellMuted,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.shellBackground,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        '${_sessions.length}',
+                        style: const TextStyle(
+                          color: AppTheme.shellMuted,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          fontFeatures: [ui.FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                fit: FlexFit.loose,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: _buildEmbeddedSegmentedControl(),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Vzdálenost',
+                      style: TextStyle(
+                        color: AppTheme.shellMuted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: DimmedFractionMetric.fromNumber(
+                        _totalDistance,
+                        fractionDigits: _totalDistance >= 100 ? 0 : 1,
+                        unit: ' km',
+                        fontSize: 26,
+                        primaryWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Čas',
+                      style: TextStyle(
+                        color: AppTheme.shellMuted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      _formatDuration(_totalDuration),
+                      style: const TextStyle(
+                        color: AppTheme.shellText,
+                        fontSize: 26,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.5,
+                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Průměr',
+                      style: TextStyle(
+                        color: AppTheme.shellMuted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      avgDistance > 0
+                          ? '${avgDistance.toStringAsFixed(1)} km'
+                          : '—',
+                      style: const TextStyle(
+                        color: AppTheme.shellText,
+                        fontSize: 26,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.5,
+                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (_viewMode == 'week' || _viewMode == 'month') ...[
+            const SizedBox(height: 16),
+            _buildVolumeGoalStrip(),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _loadVolumeGoals() async {
+    final loaded = await const VolumeGoalService().load();
+    if (!mounted) return;
+    setState(() => _volumeGoals = loaded);
+  }
+
+  bool _isViewingCurrentPeriod() {
+    final now = DateTime.now();
+    if (_viewMode == 'month') {
+      return now.year == _selectedDate.year && now.month == _selectedDate.month;
+    }
+    final nowDay = DateTime(now.year, now.month, now.day);
+    final selDay = DateTime(
+      _selectedDate.year,
+      _selectedDate.month,
+      _selectedDate.day,
+    );
+    final nowWeekStart = nowDay.subtract(Duration(days: nowDay.weekday - 1));
+    final selWeekStart = selDay.subtract(Duration(days: selDay.weekday - 1));
+    return nowWeekStart == selWeekStart;
+  }
+
+  Widget _buildVolumeGoalStrip() {
+    final isMonthly = _viewMode == 'month';
+    final goalKm = isMonthly
+        ? _volumeGoals.monthlyGoalKm
+        : _volumeGoals.weeklyGoalKm;
+
+    if (goalKm == null) {
+      return Semantics(
+        button: true,
+        label: isMonthly
+            ? 'Nastavit měsíční objemový cíl'
+            : 'Nastavit týdenní objemový cíl',
+        child: Material(
+          color: AppTheme.shellBackground,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            onTap: () => _showEditVolumeGoalSheet(isMonthly: isMonthly),
+            borderRadius: BorderRadius.circular(14),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.flag_outlined,
+                    size: 16,
+                    color: AppTheme.blueAccent,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      isMonthly
+                          ? 'Nastavit měsíční objemový cíl'
+                          : 'Nastavit týdenní objemový cíl',
+                      style: const TextStyle(
+                        color: AppTheme.shellText,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 18,
+                    color: Color(0xFFAEAEB2),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final progress = VolumeGoalService.evaluateProgress(
+      completedKm: _totalDistance,
+      goalKm: goalKm,
+      isMonthly: isMonthly,
+    );
+    final isCurrent = _isViewingCurrentPeriod();
+
+    final String paceText;
+    final Color paceColor;
+    if (progress.remainingKm <= 0) {
+      paceText = 'Cíl splněn!';
+      paceColor = const Color(0xFF30D158);
+    } else if (isCurrent) {
+      if (progress.deltaVsExpectedKm >= 1.0) {
+        paceText =
+            'Napřed +${progress.deltaVsExpectedKm.toStringAsFixed(1)} km';
+        paceColor = const Color(0xFF30D158);
+      } else if (progress.deltaVsExpectedKm <= -1.0) {
+        paceText =
+            'Ztráta ${progress.deltaVsExpectedKm.abs().toStringAsFixed(1)} km';
+        paceColor = const Color(0xFFFF9F0A);
+      } else {
+        paceText = 'V tempu cíle';
+        paceColor = const Color(0xFF38BDF8);
+      }
+    } else {
+      paceText = 'Zbývá ${progress.remainingKm.toStringAsFixed(1)} km';
+      paceColor = AppTheme.shellMuted;
+    }
+
+    final barColor = progress.remainingKm <= 0
+        ? const Color(0xFF34C759)
+        : (isCurrent && progress.deltaVsExpectedKm <= -1.0
+              ? const Color(0xFFFF9500)
+              : AppTheme.blueAccent);
+
+    return Semantics(
+      button: true,
+      label:
+          '${isMonthly ? 'Měsíční cíl' : 'Týdenní cíl'} ${goalKm.toStringAsFixed(0)} km, klepnutím upravíte',
+      child: Material(
+        color: AppTheme.shellBackground,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          onTap: () => _showEditVolumeGoalSheet(isMonthly: isMonthly),
+          borderRadius: BorderRadius.circular(14),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.flag_rounded, size: 15, color: barColor),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        isMonthly ? 'Měsíční cíl' : 'Týdenní cíl',
+                        style: const TextStyle(
+                          color: AppTheme.shellMuted,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    Text(
+                      '${_totalDistance.toStringAsFixed(1)} / ${goalKm.toStringAsFixed(0)} km',
+                      style: const TextStyle(
+                        color: AppTheme.shellText,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    const Icon(
+                      Icons.edit_outlined,
+                      size: 14,
+                      color: AppTheme.shellMuted,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: SizedBox(
+                    height: 6,
+                    width: double.infinity,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Container(color: AppTheme.shellSurfaceAlt),
+                        FractionallySizedBox(
+                          alignment: Alignment.centerLeft,
+                          widthFactor: progress.progressFraction,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: barColor,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${progress.percentInt} % splněno',
+                        style: const TextStyle(
+                          color: AppTheme.shellMuted,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w500,
+                          fontFeatures: [ui.FontFeature.tabularFigures()],
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    Flexible(
+                      child: Text(
+                        paceText,
+                        style: TextStyle(
+                          color: paceColor,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: const [ui.FontFeature.tabularFigures()],
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showEditVolumeGoalSheet({required bool isMonthly}) async {
+    final initialGoalKm = isMonthly
+        ? _volumeGoals.monthlyGoalKm
+        : _volumeGoals.weeklyGoalKm;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) => _EditVolumeGoalSheet(
+        isMonthly: isMonthly,
+        initialGoalKm: initialGoalKm,
+        onSaved: (newGoalKm) async {
+          const service = VolumeGoalService();
+          if (isMonthly) {
+            await service.saveMonthlyGoal(newGoalKm);
+          } else {
+            await service.saveWeeklyGoal(newGoalKm);
+          }
+          final refreshed = await service.load();
+          if (mounted) {
+            setState(() => _volumeGoals = refreshed);
+          }
+          unawaited(
+            WidgetKitSyncService.instance.syncFromLiveData(force: true),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildAppleHeaderButton({
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onTap,
+    bool isLoading = false,
+    bool isPrimary = false,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: isLoading
+            ? null
+            : () {
+                HapticService.selection();
+                onTap();
+              },
+        borderRadius: BorderRadius.circular(19),
+        child: Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color: isPrimary ? const Color(0xFFFF5E3A) : Colors.white,
+            shape: BoxShape.circle,
+            border: isPrimary
+                ? null
+                : Border.all(
+                    color: Colors.black.withValues(alpha: 0.08),
+                    width: 0.8,
+                  ),
+            boxShadow: isPrimary
+                ? [
+                    BoxShadow(
+                      color: const Color(0xFFFF5E3A).withValues(alpha: 0.30),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.04),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+          ),
+          child: isLoading
+              ? Center(
+                  child: SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: isPrimary ? Colors.white : AppTheme.shellText,
+                    ),
+                  ),
+                )
+              : Icon(
+                  icon,
+                  color: isPrimary ? Colors.white : AppTheme.shellText,
+                  size: isPrimary ? 22 : 18,
+                ),
+        ),
+      ),
+    );
+  }
+
+  // The icon comes from the caller, so the label has to as well — otherwise
+  // both arrows announce as an unnamed button.
+  Widget _buildNavArrow(IconData icon, String label, VoidCallback onTap) {
+    return Semantics(
+      container: true,
+      button: true,
+      label: label,
+      child: InkWell(
+        onTap: () {
+          HapticService.selection();
+          onTap();
+        },
+        borderRadius: BorderRadius.circular(18),
+        child: Ink(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: Colors.black.withValues(alpha: 0.07),
+              width: 0.8,
+            ),
+          ),
+          child: Icon(icon, color: AppTheme.shellText, size: 20),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSyncProgressCard(ActivitySyncProgress progress) {
+    final hasTotal = progress.total > 0;
+    final detail =
+        progress.currentActivityName != null &&
+            progress.currentActivityName!.trim().isNotEmpty
+        ? progress.currentActivityName!
+        : progress.stage;
+    final etaText = progress.etaSeconds != null && progress.etaSeconds! > 0
+        ? _formatEta(progress.etaSeconds!)
+        : null;
+
+    return CyraCard(
+      elevation: CyraElevation.e2,
+      glow: AppTheme.blueAccent.withValues(alpha: 0.10),
+      radius: 20,
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: AppTheme.blueAccent,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  hasTotal
+                      ? 'Syncing ${progress.processed}/${progress.total} activities'
+                      : 'Preparing Strava sync',
+                  style: const TextStyle(
+                    color: AppTheme.shellText,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              if (hasTotal)
+                Text(
+                  etaText != null
+                      ? '${progress.remaining} left • ~$etaText'
+                      : '${progress.remaining} left',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppTheme.shellMuted,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: [ui.FontFeature.tabularFigures()],
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          CyraProgressBar(
+            progress: hasTotal ? progress.fraction.clamp(0.0, 1.0) : 0.0,
+            accent: AppTheme.blueAccent,
+            height: 6,
+          ),
+          const SizedBox(height: 10),
+          Text(
+            detail,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12, color: AppTheme.shellMuted),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'New {imported} • Replaced {replaced} • Upgraded {upgraded} • Removed {removed}'
+                .trWith({
+                  'imported': progress.imported,
+                  'replaced': progress.replaced,
+                  'upgraded': progress.upgraded,
+                  'removed': progress.removedDuplicates,
+                }),
+            style: const TextStyle(
+              fontSize: 12,
+              color: AppTheme.shellMuted,
+              fontFeatures: [ui.FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _formatEta(int seconds) {
+    if (seconds < 60) return '${seconds}s';
+    final minutes = seconds ~/ 60;
+    final remainingSeconds = seconds % 60;
+    if (minutes < 60) {
+      return remainingSeconds == 0
+          ? '${minutes}m'
+          : '${minutes}m ${remainingSeconds}s';
+    }
+    final hours = minutes ~/ 60;
+    final remainingMinutes = minutes % 60;
+    return remainingMinutes == 0
+        ? '${hours}h'
+        : '${hours}h ${remainingMinutes}m';
+  }
+
+  void _openWeeklyAutopilot() {
+    final profile = _profile;
+    if (profile == null) {
+      return;
+    }
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => WeeklyAutopilotCommandScreen(profile: profile),
+      ),
+    );
+  }
+
+  void _openSportsIntelligenceReports() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const SportsIntelligenceReportsScreen(),
+      ),
+    );
+  }
+
+  Future<void> _openPostSessionStory() async {
+    if (_sessions.isEmpty) {
+      await _openManualEntry();
+      return;
+    }
+    final latestSession = List<TrainingSession>.from(_sessions)
+      ..sort((a, b) => b.dateTime.compareTo(a.dateTime));
+    final session = latestSession.first;
+    final summary = _activityStorytellingService.build(session);
+    final distanceLabel = session.distance.toStringAsFixed(
+      session.distance >= 10 ? 0 : 1,
+    );
+    final metadataLine =
+        '${DateFormat.yMMMd().format(session.dateTime)} · '
+        '${session.activityType.displayName} · '
+        '$distanceLabel km · '
+        '${session.duration.inMinutes} min';
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => PostSessionStoryScreen(
+          label: summary.label,
+          headline: summary.meaningHeadline,
+          meaningBody: summary.meaningBody,
+          tomorrowHeadline: summary.tomorrowHeadline,
+          tomorrowBody: summary.tomorrowBody,
+          carryoverLabel: summary.carryoverLabel,
+          recoveryLabel: summary.recoveryLabel,
+          keySignals: summary.keySignals,
+          metadataLine: metadataLine,
+          raceSignal: summary.raceAnalysis?.headline,
+          primaryActionLabel: 'Open session detail',
+          onPrimaryAction: () {
+            Navigator.of(context).pop();
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) =>
+                    TrainingSessionDetailScreen(session: session),
+              ),
+            );
+          },
+          secondaryActionLabel: 'Open nutrition',
+          onSecondaryAction: () {
+            Navigator.of(context).pop();
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const NutritionScreen()),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openStreakMeaning() async {
+    final nutritionService = await NutritionService.init();
+    final meals = await nutritionService.getMealEntries();
+    final goals = await nutritionService.getGoals();
+    final checkIns = await _habitService.getRecoveryCheckIns();
+    final proteinTarget = goals
+        .where((goal) => goal.metric == MacroMetric.protein)
+        .map((goal) => goal.targetValue)
+        .fold<double>(150, (current, value) => value);
+    final snapshot = _streakMeaningService.build(
+      sessions: _sessions,
+      meals: meals,
+      proteinTarget: proteinTarget,
+      recoveryCheckIns: checkIns,
+    );
+    if (!mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => StreakMeaningScreen(
+          snapshot: snapshot,
+          onOpenTraining: () {
+            Navigator.of(context).pop();
+          },
+          onOpenNutrition: () {
+            Navigator.of(context).pop();
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const NutritionScreen()),
+            );
+          },
+          onOpenRecovery: () async {
+            final navigator = Navigator.of(context);
+            navigator.pop();
+            final profile = _profile ?? await UserProfileService().getProfile();
+            if (!mounted) return;
+            await navigator.push(
+              MaterialPageRoute(
+                builder: (context) => RecoveryCenterScreen(profile: profile),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _buildSessionSliver() {
+    if (_isLoading) {
+      return [
+        const SliverFillRemaining(
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      ];
+    }
+
+    if (_sessions.isEmpty) {
+      return [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 36),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Colors.black.withValues(alpha: 0.06),
+                        width: 0.8,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.04),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.directions_run_rounded,
+                      size: 28,
+                      color: AppTheme.shellMuted,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Zatím žádné aktivity',
+                    style: TextStyle(
+                      color: AppTheme.shellText,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Klepnutím na tlačítko + nahoře zaznamenejte první běh nebo synchronizujte účet Strava.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: AppTheme.shellMuted,
+                      fontSize: 13,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ];
+    }
+
+    final filteredSessions = TrainingLogFilter.apply(
+      _sessions,
+      sportFilter: _sportFilter,
+      query: _searchQuery,
+    );
+
+    if (filteredSessions.isEmpty) {
+      return [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 36, 24, 96),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.filter_list_off_rounded,
+                  size: 34,
+                  color: Color(0xFF8E8E93),
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'Žádné aktivity neodpovídají filtru',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: AppTheme.shellText,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton(
+                  onPressed: () {
+                    HapticService.selection();
+                    _searchController.clear();
+                    setState(() {
+                      _sportFilter = TrainingSportFilter.all;
+                      _searchQuery = '';
+                      _isSearchExpanded = false;
+                    });
+                  },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppTheme.blueAccent,
+                    side: BorderSide(
+                      color: AppTheme.blueAccent.withValues(alpha: 0.45),
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: const Text('Zrušit filtr'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ];
+    }
+
+    if (_viewMode != 'day') {
+      final grouped = <String, List<TrainingSession>>{};
+      for (final session in filteredSessions) {
+        final key = DateFormat.yMMMd().format(session.dateTime);
+        grouped[key] ??= [];
+        grouped[key]!.add(session);
+      }
+      final dateKeys = grouped.keys.toList();
+
+      return [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 124),
+          sliver: SliverList(
+            delegate: SliverChildBuilderDelegate((context, index) {
+              final dateKey = dateKeys[index];
+              final daySessions = grouped[dateKey]!;
+              final dayDist = daySessions.fold<double>(
+                0,
+                (sum, s) => sum + s.distance,
+              );
+              final dayDur = daySessions.fold<Duration>(
+                Duration.zero,
+                (sum, s) => sum + s.duration,
+              );
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Row(
+                      children: [
+                        Text(
+                          dateKey,
+                          style: const TextStyle(
+                            color: AppTheme.shellText,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                        const Spacer(),
+                        Text(
+                          '${dayDist.toStringAsFixed(1)} km • ${_formatDuration(dayDur)}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.shellMuted,
+                            fontFeatures: [ui.FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  ...daySessions.map((s) => _buildSessionCard(s)),
+                ],
+              );
+            }, childCount: dateKeys.length),
+          ),
+        ),
+      ];
+    }
+
+    return [
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 124),
+        sliver: SliverList(
+          delegate: SliverChildBuilderDelegate(
+            (context, index) => _buildSessionCard(filteredSessions[index]),
+            childCount: filteredSessions.length,
+          ),
+        ),
+      ),
+    ];
+  }
+
+  List<Challenge> _getStreakChallenges() {
+    return _profile != null
+        ? _profile!.unlockedChallenges
+              .map(
+                (id) => AppChallenges.all.where((c) => c.id == id).firstOrNull,
+              )
+              .whereType<Challenge>()
+              .where((c) => c.category == ChallengeCategory.streak)
+              .toList()
+        : [];
+  }
+
+  Future<void> _openSessionDetail(TrainingSession session) async {
+    HapticService.selection();
+    final result = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => TrainingSessionDetailScreen(session: session),
+      ),
+    );
+    if (result == true) _loadSessions();
+  }
+
+  Future<void> _editSession(TrainingSession session) async {
+    HapticService.selection();
+    final result = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AddEditTrainingSessionScreen(session: session),
+      ),
+    );
+    if (result == true) _loadSessions();
+  }
+
+  Future<void> _openPostSessionStoryFor(TrainingSession session) async {
+    HapticService.selection();
+    final summary = _activityStorytellingService.build(session);
+    final distanceLabel = session.distance.toStringAsFixed(
+      session.distance >= 10 ? 0 : 1,
+    );
+    final metadataLine =
+        '${DateFormat.yMMMd().format(session.dateTime)} · '
+        '${session.activityType.displayName} · '
+        '$distanceLabel km · '
+        '${session.duration.inMinutes} min';
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => PostSessionStoryScreen(
+          label: summary.label,
+          headline: summary.meaningHeadline,
+          meaningBody: summary.meaningBody,
+          tomorrowHeadline: summary.tomorrowHeadline,
+          tomorrowBody: summary.tomorrowBody,
+          carryoverLabel: summary.carryoverLabel,
+          recoveryLabel: summary.recoveryLabel,
+          keySignals: summary.keySignals,
+          metadataLine: metadataLine,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _deleteSession(TrainingSession session) async {
+    final confirmed = await CyraModal.showActionSheet<bool>(
+      context: context,
+      title: 'Delete Training Session?'.tr(),
+      message:
+          'This will permanently remove this session and update your training load.'
+              .tr(),
+      actions: [
+        CyraActionSheetItem<bool>(
+          label: 'Delete'.tr(),
+          icon: Icons.delete_outline_rounded,
+          isDestructive: true,
+          value: true,
+        ),
+      ],
+    );
+    if (confirmed == true) {
+      HapticService.medium();
+      await _trainingService.deleteTrainingSession(session.id);
+      _loadSessions();
+    }
+  }
+
+  String _formatPace(TrainingSession s) {
+    if (s.averagePace != null && s.averagePace! > 0) {
+      final totalSeconds = (s.averagePace! * 60).round();
+      final m = totalSeconds ~/ 60;
+      final sec = totalSeconds % 60;
+      return '$m:${sec.toString().padLeft(2, '0')}';
+    }
+    if (s.distance > 0) {
+      final paceMinutes = s.duration.inSeconds / 60.0 / s.distance;
+      final totalSeconds = (paceMinutes * 60).round();
+      final m = totalSeconds ~/ 60;
+      final sec = totalSeconds % 60;
+      return '$m:${sec.toString().padLeft(2, '0')}';
+    }
+    return '--:--';
+  }
+
+  IconData _getActivityIcon(ActivityType type) {
+    if (type.isCyclingLike) {
+      return Icons.directions_bike_rounded;
+    }
+    if (type == ActivityType.swimming) {
+      return Icons.pool_rounded;
+    }
+    if (type == ActivityType.strengthTraining || type == ActivityType.workout) {
+      return Icons.fitness_center_rounded;
+    }
+    if (type == ActivityType.hiking) {
+      return Icons.hiking_rounded;
+    }
+    if (type == ActivityType.walking) {
+      return Icons.directions_walk_rounded;
+    }
+    return Icons.directions_run_rounded;
+  }
+
+  Widget _buildSessionCard(TrainingSession session) {
+    final dur = session.duration;
+    final durStr = _formatDuration(dur);
+    final paceStr = _formatPace(session);
+    final List<Challenge> streakChallenges = _getStreakChallenges();
+    final hasStreak = streakChallenges.isNotEmpty;
+    final zoneColor = _getZoneColor(session.heartRateZone);
+    final hasHr =
+        session.averageHeartRate != null && session.averageHeartRate! > 0;
+
+    String? shoeName;
+    if (session.equipmentId != null && _profile != null) {
+      shoeName = _profile!.equipment
+          .firstWhereOrNull((e) => e.id == session.equipmentId)
+          ?.name;
+    }
+
+    return CyraContextMenu(
+      actions: [
+        CyraContextMenuAction(
+          label: 'Workout Details'.tr(),
+          icon: Icons.analytics_rounded,
+          onTap: () => _openSessionDetail(session),
+        ),
+        CyraContextMenuAction(
+          label: 'Edit Session'.tr(),
+          icon: Icons.edit_rounded,
+          onTap: () => _editSession(session),
+        ),
+        CyraContextMenuAction(
+          label: 'Share Story'.tr(),
+          icon: Icons.ios_share_rounded,
+          onTap: () => _openPostSessionStoryFor(session),
+        ),
+        CyraContextMenuAction(
+          label: 'Delete'.tr(),
+          icon: Icons.delete_outline_rounded,
+          isDestructive: true,
+          onTap: () => _deleteSession(session),
+        ),
+      ],
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: TopLitSurface(
+          borderRadius: 20,
+          padding: const EdgeInsets.all(16),
+          onTap: () => _openSessionDetail(session),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header Row
+              Row(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: zoneColor.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: zoneColor.withValues(alpha: 0.25),
+                        width: 0.8,
+                      ),
+                    ),
+                    child: Icon(
+                      _getActivityIcon(session.activityType),
+                      size: 19,
+                      color: zoneColor,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          session.displayTitle,
+                          style: const TextStyle(
+                            color: AppTheme.shellText,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15.5,
+                            letterSpacing: -0.2,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
+                        Row(
+                          children: [
+                            Text(
+                              DateFormat.Hm().format(session.dateTime),
+                              style: const TextStyle(
+                                color: Color(0xFF8E8E93),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                fontFeatures: [ui.FontFeature.tabularFigures()],
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            const Text(
+                              '•',
+                              style: TextStyle(
+                                color: Color(0xFF8E8E93),
+                                fontSize: 10,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              DateFormat('d. M. yyyy').format(session.dateTime),
+                              style: const TextStyle(
+                                color: Color(0xFF8E8E93),
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (_pbSessionIds.contains(session.id)) ...[
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFD60A).withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(7),
+                        border: Border.all(
+                          color: const Color(
+                            0xFFFFD60A,
+                          ).withValues(alpha: 0.55),
+                          width: 0.8,
+                        ),
+                      ),
+                      child: const Text(
+                        'PB',
+                        style: TextStyle(
+                          color: Color(0xFFFFD60A),
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(width: 8),
+                  // Zone Badge Pill
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: zoneColor.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: zoneColor.withValues(alpha: 0.28),
+                        width: 0.8,
+                      ),
+                    ),
+                    child: Text(
+                      'Z${session.heartRateZone} ${_getZoneName(session.heartRateZone)}',
+                      style: TextStyle(
+                        color: zoneColor,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: Color(0xFF8E8E93),
+                    size: 18,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+
+              // Sparkline Telemetry Strip + Mini Route Silhouette
+              Row(
+                children: [
+                  Expanded(
+                    child: _WorkoutSparkline(
+                      session: session,
+                      accentColor: zoneColor,
+                    ),
+                  ),
+                  if (session.route != null && session.route!.length >= 2) ...[
+                    const SizedBox(width: 10),
+                    MiniRouteSilhouette(
+                      route: session.route!,
+                      accentColor: zoneColor,
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 12),
+
+              // High-density 2x2 Bento Sub-grid
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildBentoCell(
+                      label: 'VZDÁLENOST & ČAS',
+                      mainValue:
+                          '${session.distance.toStringAsFixed(session.distance >= 10 ? 1 : 2)} km',
+                      subValue: durStr,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _buildBentoCell(
+                      label: session.activityType.isCyclingLike
+                          ? 'RYCHLOST'
+                          : 'TEMPO',
+                      mainValue: session.activityType.isCyclingLike
+                          ? (session.avgSpeed != null && session.avgSpeed! > 0
+                                ? '${session.avgSpeed!.toStringAsFixed(1)} km/h'
+                                : (session.distance > 0 &&
+                                          session.duration.inSeconds > 0
+                                      ? '${(session.distance / (session.duration.inSeconds / 3600.0)).toStringAsFixed(1)} km/h'
+                                      : '—'))
+                          : '$paceStr /km',
+                      subValue:
+                          session.elevationGain != null &&
+                              session.elevationGain! > 0
+                          ? '+${session.elevationGain!.round()} m nastoupáno'
+                          : 'Rovnoměrný terén',
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildBentoCell(
+                      label: hasHr ? 'TEP & ZÁTĚŽ' : 'VNÍMANÉ ÚSILÍ',
+                      mainValue: hasHr
+                          ? '${session.averageHeartRate!.round()} bpm'
+                          : (session.perceivedExertion > 0
+                                ? '${session.perceivedExertion}/10 RPE'
+                                : '—'),
+                      subValue:
+                          session.maxHeartRate != null &&
+                              session.maxHeartRate! > 0
+                          ? 'Max ${session.maxHeartRate!.round()} bpm'
+                          : (session.perceivedExertion > 0
+                                ? 'Úsilí ${session.perceivedExertion}/10'
+                                : 'Bez HR snímače'),
+                      mainColor: hasHr
+                          ? null
+                          : (session.perceivedExertion > 0
+                                ? _getEffortColor(session.perceivedExertion)
+                                : null),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _buildBentoCell(
+                      label: 'VÝBAVA & TYP',
+                      mainValue:
+                          shoeName ?? (session.isRace ? 'Závod' : 'Trénink'),
+                      mainGlyph: shoeName != null
+                          ? IconlyGlyph.shoe
+                          : (session.isRace ? IconlyGlyph.trophy : null),
+                      subValue: session.isRace
+                          ? 'Ostrý závod'
+                          : (session.trainingTag != null
+                                ? '#${session.trainingTag}'
+                                : 'Běžný trénink'),
+                    ),
+                  ),
+                ],
+              ),
+
+              if (session.resolvedTrainingTag != null ||
+                  hasStreak ||
+                  session.isRace) ...[
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    if (session.resolvedTrainingTag != null) ...[
+                      _buildTrainingTagChip(session.resolvedTrainingTag!),
+                      const SizedBox(width: 8),
+                    ],
+                    if (session.isRace) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(
+                            0xFFFFD60A,
+                          ).withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: const Text(
+                          '🏁 Závod',
+                          style: TextStyle(
+                            color: Color(0xFFFFD60A),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                    ],
+                    if (hasStreak)
+                      Wrap(
+                        spacing: 2,
+                        children: List.generate(
+                          streakChallenges.length,
+                          (i) =>
+                              const AnimatedFlameIcon(size: 14, isActive: true),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBentoCell({
+    required String label,
+    required String mainValue,
+    required String subValue,
+    Color? mainColor,
+    IconlyGlyph? mainGlyph,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppTheme.shellBackground,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: Colors.black.withValues(alpha: 0.06),
+          width: 0.8,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              color: AppTheme.shellMuted,
+              fontSize: 9.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.4,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (mainGlyph != null) ...[
+                IconlyIcon(
+                  glyph: mainGlyph,
+                  style: IconlyStyle.bulk,
+                  size: 14,
+                  color: mainColor ?? const Color(0xFFE86A42),
+                ),
+                const SizedBox(width: 5),
+              ],
+              Flexible(
+                child: Text(
+                  mainValue,
+                  style: TextStyle(
+                    color: mainColor ?? AppTheme.shellText,
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.3,
+                    fontFeatures: const [ui.FontFeature.tabularFigures()],
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            subValue,
+            style: const TextStyle(
+              color: Color(0xFF8E8E93),
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+              fontFeatures: [ui.FontFeature.tabularFigures()],
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _getZoneName(int zone) {
+    switch (zone) {
+      case 1:
+        return 'Regenerace';
+      case 2:
+        return 'Aerobní';
+      case 3:
+        return 'Tempo';
+      case 4:
+        return 'Práh';
+      case 5:
+        return 'VO2max';
+      default:
+        return 'Základ';
+    }
+  }
+
+  Widget _buildTrainingTagChip(String text) {
+    return CyraBadge(
+      label: text,
+      icon: Icons.label_rounded,
+      variant: CyraBadgeVariant.subtle,
+      accent: AppTheme.cyanAccent,
+    );
+  }
+
+  Color _getEffortColor(int effort) {
+    if (effort <= 3) return const Color(0xFF30D158);
+    if (effort <= 6) return const Color(0xFFFF9F0A);
+    return const Color(0xFFFF453A);
+  }
+
+  Color _getZoneColor(int zone) {
+    switch (zone) {
+      case 1:
+        return const Color(0xFF38BDF8);
+      case 2:
+        return const Color(0xFF30D158);
+      case 3:
+        return const Color(0xFFFFD60A);
+      case 4:
+        return const Color(0xFFFF9F0A);
+      case 5:
+        return const Color(0xFFFF453A);
+      default:
+        return const Color(0xFF8E8E93);
+    }
+  }
+}
+
+class _EditVolumeGoalSheet extends StatefulWidget {
+  const _EditVolumeGoalSheet({
+    required this.isMonthly,
+    required this.initialGoalKm,
+    required this.onSaved,
+  });
+
+  final bool isMonthly;
+  final double? initialGoalKm;
+  final Future<void> Function(double? km) onSaved;
+
+  @override
+  State<_EditVolumeGoalSheet> createState() => _EditVolumeGoalSheetState();
+}
+
+class _EditVolumeGoalSheetState extends State<_EditVolumeGoalSheet> {
+  late final TextEditingController _controller;
+  bool _saving = false;
+
+  List<double> get _presets => widget.isMonthly
+      ? const <double>[100, 150, 200, 250]
+      : const <double>[25, 40, 60, 80];
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initialGoalKm;
+    _controller = TextEditingController(
+      text: initial == null
+          ? ''
+          : (initial == initial.roundToDouble()
+                ? initial.toStringAsFixed(0)
+                : initial.toStringAsFixed(1)),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit(double? value) async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    try {
+      await widget.onSaved(value);
+      if (mounted) {
+        Navigator.of(context).pop();
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _saving = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? const Color(0xFF1C1C1E) : Colors.white;
+    final primaryText = isDark ? Colors.white : const Color(0xFF111827);
+    final secondaryText = isDark
+        ? Colors.white.withValues(alpha: 0.65)
+        : const Color(0xFF6B7280);
+    final chipBg = isDark
+        ? Colors.white.withValues(alpha: 0.08)
+        : const Color(0xFFF3F4F6);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        12,
+        20,
+        MediaQuery.viewInsetsOf(context).bottom +
+            MediaQuery.paddingOf(context).bottom +
+            20,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: secondaryText.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              widget.isMonthly
+                  ? 'Měsíční objemový cíl'
+                  : 'Týdenní objemový cíl',
+              style: TextStyle(
+                color: primaryText,
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              widget.isMonthly
+                  ? 'Sledujte průběžné plnění kilometráže vůči tempu měsíce.'
+                  : 'Cíl se zobrazí v přehledu týdne i na WidgetKit kartě.',
+              style: TextStyle(color: secondaryText, fontSize: 13.5),
+            ),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: _presets.map((km) {
+                final label = '${km.toStringAsFixed(0)} km';
+                return ActionChip(
+                  backgroundColor: chipBg,
+                  side: BorderSide(
+                    color: const Color(0xFF38BDF8).withValues(alpha: 0.35),
+                  ),
+                  label: Text(
+                    label,
+                    style: TextStyle(
+                      color: primaryText,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  onPressed: () {
+                    _controller.text = km.toStringAsFixed(0);
+                    setState(() {});
+                  },
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _controller,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              style: TextStyle(
+                color: primaryText,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+              ),
+              decoration: InputDecoration(
+                labelText: 'Cílová vzdálenost (km)',
+                suffixText: 'km',
+                filled: true,
+                fillColor: chipBg,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                if (widget.initialGoalKm != null) ...[
+                  TextButton(
+                    onPressed: _saving ? null : () => _submit(null),
+                    child: const Text(
+                      'Smazat cíl',
+                      style: TextStyle(color: Color(0xFFFF453A)),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                Expanded(
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFF38BDF8),
+                      foregroundColor: const Color(0xFF0B1120),
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    onPressed: _saving
+                        ? null
+                        : () {
+                            final parsed = double.tryParse(
+                              _controller.text.trim().replaceAll(',', '.'),
+                            );
+                            if (parsed == null ||
+                                !parsed.isFinite ||
+                                parsed <= 0) {
+                              _submit(null);
+                            } else {
+                              _submit(parsed);
+                            }
+                          },
+                    child: Text(
+                      _saving ? 'Ukládám...' : 'Uložit cíl',
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Lightweight Sparkline Telemetry Painter for Workout Bento Cards
+class _WorkoutSparkline extends StatelessWidget {
+  final TrainingSession session;
+  final Color accentColor;
+
+  const _WorkoutSparkline({required this.session, required this.accentColor});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 24,
+      width: double.infinity,
+      child: CustomPaint(
+        painter: _WorkoutSparklinePainter(
+          session: session,
+          accentColor: accentColor,
+        ),
+      ),
+    );
+  }
+}
+
+class _WorkoutSparklinePainter extends CustomPainter {
+  final TrainingSession session;
+  final Color accentColor;
+
+  _WorkoutSparklinePainter({required this.session, required this.accentColor});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.width <= 0 || size.height <= 0) return;
+
+    List<double> points = [];
+    if (session.heartRateBySecond != null &&
+        session.heartRateBySecond!.isNotEmpty) {
+      final hrs = session.heartRateBySecond!;
+      final step = math.max(1, hrs.length ~/ 24);
+      for (int i = 0; i < hrs.length; i += step) {
+        points.add(hrs[i]);
+      }
+    } else if (session.elevationBySecond != null &&
+        session.elevationBySecond!.isNotEmpty) {
+      final elevs = session.elevationBySecond!;
+      final step = math.max(1, elevs.length ~/ 24);
+      for (int i = 0; i < elevs.length; i += step) {
+        points.add(elevs[i]);
+      }
+    } else {
+      final n = 16;
+      final base = 130.0 + session.heartRateZone * 10.0;
+      for (int i = 0; i < n; i++) {
+        final fraction = i / (n - 1);
+        final curve =
+            math.sin(fraction * math.pi) * 12.0 +
+            math.cos(fraction * math.pi * 3) * 4.0;
+        points.add(base + curve);
+      }
+    }
+
+    if (points.length < 2) return;
+
+    final minVal = points.reduce(math.min);
+    final maxVal = points.reduce(math.max);
+    final range = (maxVal - minVal) <= 0.001 ? 1.0 : (maxVal - minVal);
+
+    final path = Path();
+    final fillPath = Path();
+
+    for (int i = 0; i < points.length; i++) {
+      final x = (i / (points.length - 1)) * size.width;
+      final normalized = (points[i] - minVal) / range;
+      final y = size.height - (normalized * (size.height - 4) + 2);
+
+      if (i == 0) {
+        path.moveTo(x, y);
+        fillPath.moveTo(x, size.height);
+        fillPath.lineTo(x, y);
+      } else {
+        path.lineTo(x, y);
+        fillPath.lineTo(x, y);
+      }
+    }
+
+    fillPath.lineTo(size.width, size.height);
+    fillPath.close();
+
+    final fillPaint = Paint()
+      ..shader = ui.Gradient.linear(Offset.zero, Offset(0, size.height), [
+        accentColor.withValues(alpha: 0.18),
+        accentColor.withValues(alpha: 0.0),
+      ]);
+    canvas.drawPath(fillPath, fillPaint);
+
+    final strokePaint = Paint()
+      ..color = accentColor.withValues(alpha: 0.75)
+      ..strokeWidth = 1.5
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.drawPath(path, strokePaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _WorkoutSparklinePainter oldDelegate) {
+    return oldDelegate.session.id != session.id ||
+        oldDelegate.accentColor != accentColor;
+  }
+}
+
+// ignore: unused_element
+class _ImportPreviewSheet extends StatefulWidget {
+  final List<ParsedActivity> activities;
+  final Function(List<ParsedActivity>) onImport;
+
+  const _ImportPreviewSheet({required this.activities, required this.onImport});
+
+  @override
+  State<_ImportPreviewSheet> createState() => _ImportPreviewSheetState();
+}
+
+class _ImportPreviewSheetState extends State<_ImportPreviewSheet> {
+  late Set<int> _selectedIndices;
+
+  @override
+  void initState() {
+    super.initState();
+    // Select all by default except those requiring manual entry
+    _selectedIndices = {};
+    for (int i = 0; i < widget.activities.length; i++) {
+      if (!widget.activities[i].requiresManualEntry) {
+        _selectedIndices.add(i);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(top: 40),
+      decoration: BoxDecoration(
+        color: const Color(0xFF07111E),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.5),
+            blurRadius: 28,
+            offset: const Offset(0, -6),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Handle
+          Container(
+            margin: const EdgeInsets.only(top: 12),
+            width: 44,
+            height: 4,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.24),
+              borderRadius: BorderRadius.circular(999),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.file_download, color: Color(0xFFF97316)),
+                    const SizedBox(width: 12),
+                    Text(
+                      'Import Activities'.tr(),
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                        color: Colors.white,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                    const Spacer(),
+                    CyraBadge(
+                      label:
+                          '${_selectedIndices.length}/${widget.activities.length}',
+                      variant: CyraBadgeVariant.subtle,
+                      accent: const Color(0xFFF97316),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Select activities to import'.tr(),
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.65),
+                    fontSize: 13,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.of(context).size.height * 0.4,
+                  ),
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: widget.activities.length,
+                    itemBuilder: (context, index) {
+                      final activity = widget.activities[index];
+                      final isSelected = _selectedIndices.contains(index);
+
+                      return GestureDetector(
+                        onTap: () {
+                          HapticService.selection();
+                          setState(() {
+                            if (isSelected) {
+                              _selectedIndices.remove(index);
+                            } else {
+                              _selectedIndices.add(index);
+                            }
+                          });
+                        },
+                        child: Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? const Color(
+                                    0xFFF97316,
+                                  ).withValues(alpha: 0.12)
+                                : const Color(0xFF09111D),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: isSelected
+                                  ? const Color(0xFFF97316)
+                                  : Colors.white.withValues(alpha: 0.08),
+                              width: isSelected ? 1.5 : 1,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                isSelected
+                                    ? Icons.check_circle_rounded
+                                    : Icons.circle_outlined,
+                                color: isSelected
+                                    ? const Color(0xFFF97316)
+                                    : Colors.white.withValues(alpha: 0.3),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            activity.name,
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                              color: Colors.white,
+                                              fontSize: 14,
+                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        if (activity.requiresManualEntry)
+                                          CyraBadge(
+                                            label: 'Manual'.tr(),
+                                            variant: CyraBadgeVariant.outline,
+                                            accent: const Color(0xFFF59E0B),
+                                          ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      '${DateFormat.yMMMd().format(activity.date)} • ${activity.distanceKm.toStringAsFixed(2)} km',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: Colors.white.withValues(
+                                          alpha: 0.55,
+                                        ),
+                                        fontFeatures: const [
+                                          ui.FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 24),
+                CyraButton(
+                  label: _selectedIndices.isEmpty
+                      ? 'Select activities'.tr()
+                      : 'Import {n} activities'.trWith({
+                          'n': _selectedIndices.length,
+                        }),
+                  accent: const Color(0xFFF97316),
+                  expand: true,
+                  onPressed: _selectedIndices.isEmpty
+                      ? null
+                      : () {
+                          HapticService.success();
+                          final selected = _selectedIndices
+                              .map((i) => widget.activities[i])
+                              .toList();
+                          widget.onImport(selected);
+                        },
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

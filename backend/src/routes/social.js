@@ -1,0 +1,340 @@
+const crypto = require('crypto');
+const express = require('express');
+const router = express.Router();
+const { authenticate } = require('../middleware/auth');
+const rateLimiter = require('../middleware/rateLimiter');
+const { sanitizeString } = require('../middleware/validator');
+
+const feedReadLimiter = rateLimiter({ scope: 'feed-read', max: 60, windowMs: 60000 });
+const socialWriteLimiter = rateLimiter({ scope: 'social-write', max: 30, windowMs: 60000 });
+const beaconReadLimiter = rateLimiter({ scope: 'beacon-read', max: 120, windowMs: 60000 });
+const beaconCheerLimiter = rateLimiter({ scope: 'beacon-cheer', max: 20, windowMs: 60000 });
+
+function getPool(req) {
+  return req.app.get('db');
+}
+
+// GET /api/social/feed - Fetch recent multi-user social activities
+router.get('/feed', authenticate, feedReadLimiter, async (req, res, next) => {
+  try {
+    const db = getPool(req);
+    if (!db) {
+      return res.status(503).json({ error: 'Database unavailable' });
+    }
+    const { rows } = await db.query(
+      'WITH recent AS (SELECT id, user_id, user_name, user_avatar_url, title, activity_type, distance_km, duration_seconds, highlight_badge, tonnage_kg, average_pace_label, created_at FROM public.social_feed_activities ORDER BY created_at DESC LIMIT 50) SELECT a.id, a.user_id, a.user_name, a.user_avatar_url, a.title, a.activity_type, a.distance_km, a.duration_seconds, a.highlight_badge, a.tonnage_kg, a.average_pace_label, a.created_at, COALESCE(COUNT(DISTINCT k.user_id), 0)::int AS kudos_count FROM recent a LEFT JOIN public.social_feed_kudos k ON k.activity_id = a.id GROUP BY a.id, a.user_id, a.user_name, a.user_avatar_url, a.title, a.activity_type, a.distance_km, a.duration_seconds, a.highlight_badge, a.tonnage_kg, a.average_pace_label, a.created_at ORDER BY a.created_at DESC',
+      []
+    );
+    const formatted = rows.map((r) => ({
+      id: r.id,
+      userId: r.user_id,
+      userName: r.user_name,
+      userAvatarUrl: r.user_avatar_url,
+      title: r.title,
+      activityType: r.activity_type,
+      distanceKm: Number(r.distance_km || 0),
+      durationSeconds: Number(r.duration_seconds || 0),
+      kudosCount: Number(r.kudos_count || 0),
+      comments: [],
+      likedByUsers: [],
+      timestamp: r.created_at,
+      highlightBadge: r.highlight_badge,
+      tonnageKg: r.tonnage_kg !== null ? Number(r.tonnage_kg) : null,
+      averagePaceLabel: r.average_pace_label,
+      isSyncedRemote: true,
+    }));
+    res.json(formatted);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/social/feed - Publish an activity
+router.post('/feed', authenticate, socialWriteLimiter, async (req, res, next) => {
+  try {
+    const db = getPool(req);
+    if (!db) {
+      return res.status(503).json({ error: 'Database unavailable' });
+    }
+    const body = req.body || {};
+    const rawId = typeof body.id === 'string' ? sanitizeString(body.id) : '';
+    if (rawId && rawId.length > 128) {
+      return res.status(400).json({ error: 'Invalid activity id' });
+    }
+    const id = rawId || `feed_${Date.now()}`;
+    const userId = req.userId;
+    const rawUserName = typeof body.userName === 'string' ? sanitizeString(body.userName) : '';
+    const userName = rawUserName ? rawUserName.slice(0, 60) : 'RunCyra Atlet';
+    const userAvatarUrl = typeof body.userAvatarUrl === 'string' ? body.userAvatarUrl.slice(0, 512) : null;
+    const rawTitle = typeof body.title === 'string' ? sanitizeString(body.title) : '';
+    const title = rawTitle ? rawTitle.slice(0, 140) : 'Trénink';
+    const rawType = typeof body.activityType === 'string' ? sanitizeString(body.activityType) : '';
+    const activityType = rawType ? rawType.slice(0, 40) : 'running';
+    const distanceKm = Number.isFinite(Number(body.distanceKm)) ? Number(body.distanceKm) : 0;
+    const durationSeconds = Number.isFinite(Number(body.durationSeconds)) ? Math.max(0, Math.round(Number(body.durationSeconds))) : 0;
+    const rawBadge = typeof body.highlightBadge === 'string' ? sanitizeString(body.highlightBadge) : '';
+    const highlightBadge = rawBadge ? rawBadge.slice(0, 60) : null;
+    const tonnageKg = Number.isFinite(Number(body.tonnageKg)) ? Number(body.tonnageKg) : null;
+    const rawPace = typeof body.averagePaceLabel === 'string' ? sanitizeString(body.averagePaceLabel) : '';
+    const averagePaceLabel = rawPace ? rawPace.slice(0, 32) : null;
+
+    const result = await db.query(
+      'INSERT INTO public.social_feed_activities (id, user_id, user_name, user_avatar_url, title, activity_type, distance_km, duration_seconds, highlight_badge, tonnage_kg, average_pace_label) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, distance_km = EXCLUDED.distance_km, duration_seconds = EXCLUDED.duration_seconds, highlight_badge = EXCLUDED.highlight_badge, tonnage_kg = EXCLUDED.tonnage_kg, average_pace_label = EXCLUDED.average_pace_label WHERE public.social_feed_activities.user_id = EXCLUDED.user_id RETURNING id',
+      [id, userId, userName, userAvatarUrl, title, activityType, distanceKm, durationSeconds, highlightBadge, tonnageKg, averagePaceLabel]
+    );
+    if (result && Array.isArray(result.rows) && result.rows.length === 0) {
+      return res.status(403).json({ error: 'Forbidden: cannot overwrite another athlete\'s activity' });
+    }
+    res.status(201).json({ success: true, id });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/social/feed/:id/kudos - Toggle kudos
+router.post('/feed/:id/kudos', authenticate, socialWriteLimiter, async (req, res, next) => {
+  try {
+    const db = getPool(req);
+    if (!db) {
+      return res.status(503).json({ error: 'Database unavailable' });
+    }
+    const activityId = req.params.id;
+    const userId = req.userId;
+    const liked = req.body && req.body.liked !== false;
+
+    if (liked) {
+      await db.query(
+        'INSERT INTO public.social_feed_kudos (activity_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+        [activityId, userId]
+      );
+    } else {
+      await db.query(
+        'DELETE FROM public.social_feed_kudos WHERE activity_id = $1 AND user_id = $2',
+        [activityId, userId]
+      );
+    }
+    res.json({ success: true, activityId, liked });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/social/feed/:id/comments - Add comment
+router.post('/feed/:id/comments', authenticate, socialWriteLimiter, async (req, res, next) => {
+  try {
+    const db = getPool(req);
+    if (!db) {
+      return res.status(503).json({ error: 'Database unavailable' });
+    }
+    const activityId = req.params.id;
+    const userId = req.userId;
+    const rawAuthor = req.body && typeof req.body.authorName === 'string'
+      ? sanitizeString(req.body.authorName)
+      : '';
+    const authorName = rawAuthor ? rawAuthor.slice(0, 60) : 'Atlet';
+    const commentBody = req.body && typeof req.body.comment === 'string'
+      ? sanitizeString(req.body.comment)
+      : '';
+    if (!commentBody) {
+      return res.status(400).json({ error: 'Comment text is required' });
+    }
+    if (commentBody.length > 500) {
+      return res.status(400).json({ error: 'Comment text must be at most 500 characters' });
+    }
+    await db.query(
+      'INSERT INTO public.social_feed_comments (activity_id, user_id, author_name, body) VALUES ($1, $2, $3, $4)',
+      [activityId, userId, authorName, commentBody]
+    );
+    res.status(201).json({ success: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/social/beacon - Create or update Live Beacon
+router.post('/beacon', authenticate, socialWriteLimiter, async (req, res, next) => {
+  try {
+    const db = getPool(req);
+    if (!db) {
+      return res.status(503).json({ error: 'Database unavailable' });
+    }
+    const body = req.body || {};
+    const token = typeof body.token === 'string' ? body.token.trim() : '';
+    if (!token || token.length > 64 || !/^[a-zA-Z0-9_-]+$/.test(token)) {
+      return res.status(400).json({ error: 'Valid beacon token is required' });
+    }
+    const userId = req.userId;
+    const rawAthlete = typeof body.athleteName === 'string' ? sanitizeString(body.athleteName) : '';
+    const athleteName = rawAthlete ? rawAthlete.slice(0, 60) : 'RunCyra Atlet';
+    const rawType = typeof body.activityType === 'string' ? sanitizeString(body.activityType) : '';
+    const activityType = rawType ? rawType.slice(0, 40) : 'running';
+
+    let latitude = null;
+    if (body.latitude !== undefined && body.latitude !== null) {
+      const latNum = Number(body.latitude);
+      if (!Number.isFinite(latNum) || latNum < -90 || latNum > 90) {
+        return res.status(400).json({ error: 'Invalid latitude coordinate' });
+      }
+      latitude = latNum;
+    }
+    let longitude = null;
+    if (body.longitude !== undefined && body.longitude !== null) {
+      const lonNum = Number(body.longitude);
+      if (!Number.isFinite(lonNum) || lonNum < -180 || lonNum > 180) {
+        return res.status(400).json({ error: 'Invalid longitude coordinate' });
+      }
+      longitude = lonNum;
+    }
+
+    const distanceKm = Number.isFinite(Number(body.distanceKm)) ? Math.max(0, Number(body.distanceKm)) : 0;
+    const elapsedSeconds = Number.isFinite(Number(body.elapsedSeconds)) ? Math.max(0, Math.round(Number(body.elapsedSeconds))) : 0;
+    const rawPace = typeof body.currentPaceLabel === 'string' ? sanitizeString(body.currentPaceLabel) : '';
+    const paceLabel = rawPace ? rawPace.slice(0, 32) : null;
+    const isActive = body.isActive !== false;
+
+    const result = await db.query(
+      'INSERT INTO public.live_beacons (token, user_id, athlete_name, activity_type, latitude, longitude, distance_km, elapsed_seconds, current_pace_label, is_active, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (token) DO UPDATE SET latitude = EXCLUDED.latitude, longitude = EXCLUDED.longitude, distance_km = EXCLUDED.distance_km, elapsed_seconds = EXCLUDED.elapsed_seconds, current_pace_label = EXCLUDED.current_pace_label, is_active = EXCLUDED.is_active, updated_at = NOW() WHERE public.live_beacons.user_id = EXCLUDED.user_id RETURNING token',
+      [token, userId, athleteName, activityType, latitude, longitude, distanceKm, elapsedSeconds, paceLabel, isActive]
+    );
+    if (result && Array.isArray(result.rows) && result.rows.length === 0) {
+      return res.status(403).json({ error: 'Forbidden: beacon token belongs to another athlete' });
+    }
+    res.json({ success: true, token });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/social/beacon/:token - Public safety beacon lookup
+router.get('/beacon/:token', beaconReadLimiter, async (req, res, next) => {
+  try {
+    const db = getPool(req);
+    if (!db) {
+      return res.status(503).json({ error: 'Database unavailable' });
+    }
+    const token = typeof req.params.token === 'string' ? req.params.token.trim() : '';
+    if (!token || token.length > 64 || !/^[a-zA-Z0-9_-]+$/.test(token)) {
+      return res.status(400).json({ error: 'Invalid beacon token' });
+    }
+    const { rows } = await db.query(
+      'SELECT token, athlete_name, activity_type, latitude, longitude, distance_km, elapsed_seconds, current_pace_label, is_active, updated_at FROM public.live_beacons WHERE token = $1 AND is_active = true AND expires_at > NOW() LIMIT 1',
+      [token]
+    );
+    if (!rows.length || rows[0].is_active === false) {
+      return res.status(404).json({ error: 'Live Beacon not found, stopped, or expired' });
+    }
+    res.json(rows[0]);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/social/beacon/:token/cheer - Send public spectator cheer to live runner
+router.post('/beacon/:token/cheer', beaconCheerLimiter, async (req, res, next) => {
+  try {
+    const db = getPool(req);
+    if (!db) {
+      return res.status(503).json({ error: 'Database unavailable' });
+    }
+    const token = typeof req.params.token === 'string' ? req.params.token.trim() : '';
+    if (!token || token.length > 64 || !/^[a-zA-Z0-9_-]+$/.test(token)) {
+      return res.status(400).json({ error: 'Invalid beacon token' });
+    }
+    const body = req.body;
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return res.status(400).json({ error: 'Invalid request body' });
+    }
+
+    const rawSender = typeof body.senderName === 'string' ? sanitizeString(body.senderName) : '';
+    const senderName = rawSender ? rawSender.slice(0, 40) : 'Fanoušek';
+
+    if (typeof body.message !== 'string') {
+      return res.status(400).json({ error: 'Cheer message is required' });
+    }
+    const message = sanitizeString(body.message);
+    if (!message) {
+      return res.status(400).json({ error: 'Cheer message cannot be empty' });
+    }
+    if (message.length > 140) {
+      return res.status(400).json({ error: 'Cheer message must be at most 140 characters' });
+    }
+
+    const beaconCheck = await db.query(
+      'SELECT token, is_active FROM public.live_beacons WHERE token = $1 AND is_active = true AND expires_at > NOW() LIMIT 1',
+      [token]
+    );
+    if (!beaconCheck.rows.length || beaconCheck.rows[0].is_active === false) {
+      return res.status(404).json({ error: 'Live Beacon not found, stopped, or expired' });
+    }
+
+    const id = `cheer_${crypto.randomUUID()}`;
+    const insertResult = await db.query(
+      'INSERT INTO public.live_beacon_cheers (id, beacon_token, sender_name, message, created_at) VALUES ($1, $2, $3, $4, NOW()) RETURNING id, beacon_token, sender_name, message, created_at',
+      [id, token, senderName, message]
+    );
+
+    const createdCheer =
+      (insertResult.rows && insertResult.rows[0]) || {
+        id,
+        beacon_token: token,
+        sender_name: senderName,
+        message,
+        created_at: new Date().toISOString(),
+      };
+
+    res.status(201).json({ success: true, cheer: createdCheer });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/social/beacon/:token/cheers - Fetch spectator cheers for a live beacon
+router.get('/beacon/:token/cheers', beaconReadLimiter, async (req, res, next) => {
+  try {
+    const db = getPool(req);
+    if (!db) {
+      return res.status(503).json({ error: 'Database unavailable' });
+    }
+    const token = typeof req.params.token === 'string' ? req.params.token.trim() : '';
+    if (!token || token.length > 64 || !/^[a-zA-Z0-9_-]+$/.test(token)) {
+      return res.status(400).json({ error: 'Invalid beacon token' });
+    }
+
+    const activeBeaconCheck = await db.query(
+      'SELECT token, is_active FROM public.live_beacons WHERE token = $1 AND is_active = true AND expires_at > NOW() LIMIT 1',
+      [token]
+    );
+    if (!activeBeaconCheck.rows.length || activeBeaconCheck.rows[0].is_active === false) {
+      return res.status(404).json({ error: 'Live Beacon not found, stopped, or expired' });
+    }
+
+    let sinceIso = null;
+    if (req.query && req.query.since !== undefined && req.query.since !== '') {
+      if (typeof req.query.since !== 'string') {
+        return res.status(400).json({ error: 'Invalid since parameter' });
+      }
+      const parsed = Date.parse(req.query.since);
+      if (Number.isNaN(parsed)) {
+        return res.status(400).json({ error: 'Invalid since timestamp' });
+      }
+      sinceIso = new Date(parsed).toISOString();
+    }
+
+    const { rows } = sinceIso
+      ? await db.query(
+          'SELECT id, beacon_token, sender_name, message, created_at FROM public.live_beacon_cheers WHERE beacon_token = $1 AND created_at > $2 ORDER BY created_at ASC LIMIT 50',
+          [token, sinceIso]
+        )
+      : await db.query(
+          'SELECT id, beacon_token, sender_name, message, created_at FROM public.live_beacon_cheers WHERE beacon_token = $1 ORDER BY created_at DESC LIMIT 30',
+          [token]
+        );
+
+    const cheers = sinceIso ? rows : rows.slice().reverse();
+    res.json({ cheers });
+  } catch (err) {
+    next(err);
+  }
+});
+
+module.exports = router;

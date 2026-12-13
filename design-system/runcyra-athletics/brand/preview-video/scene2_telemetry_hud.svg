@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920">
+  <defs>
+    <radialGradient id="sc2Bg" cx="50%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#0F172A" />
+      <stop offset="50%" stop-color="#070B19" />
+      <stop offset="100%" stop-color="#030712" />
+    </radialGradient>
+
+    <linearGradient id="sc2CyanGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#39E9FF" />
+      <stop offset="100%" stop-color="#0284C7" />
+    </linearGradient>
+
+    <linearGradient id="sc2CrimsonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF3E55" />
+      <stop offset="100%" stop-color="#BE123C" />
+    </linearGradient>
+
+    <filter id="sc2CardShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#000000" flood-opacity="0.6" />
+      <feDropShadow dx="0" dy="2" stdDeviation="6" flood-color="#39E9FF" flood-opacity="0.15" />
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1080" height="1920" fill="url(#sc2Bg)" />
+
+  <!-- Top Timecode & Storyboard Header -->
+  <g transform="translate(60, 90)">
+    <rect width="210" height="40" rx="20" fill="rgba(255, 255, 255, 0.06)" stroke="rgba(57, 233, 255, 0.3)" stroke-width="1" />
+    <circle cx="24" cy="20" r="6" fill="#39E9FF" />
+    <text x="42" y="26" font-family="'Outfit', sans-serif" font-size="14" font-weight="700" letter-spacing="2" fill="#F8FAFC">
+      SCENE 02 // 00:06.2
+    </text>
+  </g>
+
+  <!-- Expanded Dynamic Island Live Activity HUD -->
+  <g transform="translate(190, 160)">
+    <rect width="700" height="76" rx="38" fill="#000000" stroke="rgba(255, 255, 255, 0.12)" stroke-width="1.5" />
+    <!-- Running icon -->
+    <circle cx="48" cy="38" r="22" fill="#0F172A" />
+    <polygon points="42,28 58,38 42,48" fill="#39E9FF" />
+    <!-- Live activity text -->
+    <text x="86" y="34" font-family="'Outfit', sans-serif" font-size="14" font-weight="700" letter-spacing="2" fill="#F8FAFC">
+      100M SPRINT // ACTIVE SESSION
+    </text>
+    <text x="86" y="54" font-family="'Outfit', sans-serif" font-size="12" font-weight="500" fill="#94A3B8">
+      Heart Rate: 174 BPM • GPS 3D Fix Active
+    </text>
+    <!-- Right tabular timer -->
+    <text x="660" y="46" text-anchor="end" font-family="'Barlow Condensed', sans-serif" font-size="28" font-weight="800" letter-spacing="1" fill="#39E9FF">
+      00:09.58
+    </text>
+  </g>
+
+  <!-- Hero Telemetric Split Timer Cluster -->
+  <g transform="translate(140, 290)">
+    <rect width="800" height="340" rx="32" fill="#070B19" stroke="rgba(57, 233, 255, 0.35)" stroke-width="2" filter="url(#sc2CardShadow)" />
+    
+    <!-- Top Meta Row -->
+    <text x="50" y="60" font-family="'Outfit', sans-serif" font-size="16" font-weight="700" letter-spacing="4" fill="#94A3B8">
+      ELAPSED SPLIT TIME [1/1000s]
+    </text>
+    <rect x="620" y="38" width="130" height="32" rx="16" fill="rgba(52, 211, 153, 0.15)" stroke="#34D399" stroke-width="1" />
+    <text x="685" y="59" text-anchor="middle" font-family="'Outfit', sans-serif" font-size="12" font-weight="800" letter-spacing="2" fill="#34D399">
+      ● 2000 FPS
+    </text>
+
+    <!-- Main Giant Tabular Digits -->
+    <text x="400" y="210" text-anchor="middle" font-family="'Barlow Condensed', sans-serif" font-size="140" font-weight="900" letter-spacing="4" fill="#F8FAFC">
+      00:09.<tspan fill="#39E9FF">582</tspan>
+    </text>
+
+    <!-- Sub-row split delta -->
+    <line x1="50" y1="260" x2="750" y2="260" stroke="rgba(255, 255, 255, 0.08)" stroke-width="1.5" />
+    <text x="50" y="300" font-family="'Outfit', sans-serif" font-size="16" font-weight="600" fill="#94A3B8">
+      WORLD RECORD PACE DELTA
+    </text>
+    <text x="750" y="300" text-anchor="end" font-family="'Barlow Condensed', sans-serif" font-size="22" font-weight="800" fill="#34D399">
+      -0.08s AHEAD OF RECORD
+    </text>
+  </g>
+
+  <!-- 3-Column Metric Cards -->
+  <!-- 1. Heart Rate Zone 4 -->
+  <g transform="translate(140, 670)">
+    <rect width="246" height="230" rx="24" fill="#070B19" stroke="rgba(255, 62, 85, 0.3)" stroke-width="1.5" filter="url(#sc2CardShadow)" />
+    <circle cx="50" cy="50" r="18" fill="rgba(255, 62, 85, 0.15)" />
+    <text x="50" y="56" text-anchor="middle" font-family="'Outfit', sans-serif" font-size="18" fill="#FF3E55">♥</text>
+    <text x="80" y="55" font-family="'Outfit', sans-serif" font-size="13" font-weight="700" letter-spacing="2" fill="#94A3B8">
+      HEART RATE
+    </text>
+    <text x="123" y="130" text-anchor="middle" font-family="'Barlow Condensed', sans-serif" font-size="52" font-weight="900" fill="#F8FAFC">
+      174
+    </text>
+    <text x="123" y="160" text-anchor="middle" font-family="'Outfit', sans-serif" font-size="13" font-weight="700" letter-spacing="2" fill="#FF3E55">
+      BPM // ZONE 4
+    </text>
+    <rect x="25" y="185" width="196" height="8" rx="4" fill="rgba(255, 255, 255, 0.1)" />
+    <rect x="25" y="185" width="168" height="8" rx="4" fill="url(#sc2CrimsonGrad)" />
+  </g>
+
+  <!-- 2. Peak Velocity -->
+  <g transform="translate(417, 670)">
+    <rect width="246" height="230" rx="24" fill="#070B19" stroke="rgba(57, 233, 255, 0.3)" stroke-width="1.5" filter="url(#sc2CardShadow)" />
+    <circle cx="50" cy="50" r="18" fill="rgba(57, 233, 255, 0.15)" />
+    <text x="50" y="55" text-anchor="middle" font-family="'Outfit', sans-serif" font-size="16" fill="#39E9FF">⚡</text>
+    <text x="80" y="55" font-family="'Outfit', sans-serif" font-size="13" font-weight="700" letter-spacing="2" fill="#94A3B8">
+      VELOCITY
+    </text>
+    <text x="123" y="130" text-anchor="middle" font-family="'Barlow Condensed', sans-serif" font-size="52" font-weight="900" fill="#F8FAFC">
+      11.64
+    </text>
+    <text x="123" y="160" text-anchor="middle" font-family="'Outfit', sans-serif" font-size="13" font-weight="700" letter-spacing="2" fill="#39E9FF">
+      M/S (41.9 KM/H)
+    </text>
+    <rect x="25" y="185" width="196" height="8" rx="4" fill="rgba(255, 255, 255, 0.1)" />
+    <rect x="25" y="185" width="182" height="8" rx="4" fill="url(#sc2CyanGrad)" />
+  </g>
+
+  <!-- 3. Cadence / Stride Rate -->
+  <g transform="translate(694, 670)">
+    <rect width="246" height="230" rx="24" fill="#070B19" stroke="rgba(251, 191, 36, 0.3)" stroke-width="1.5" filter="url(#sc2CardShadow)" />
+    <circle cx="50" cy="50" r="18" fill="rgba(251, 191, 36, 0.15)" />
+    <text x="50" y="55" text-anchor="middle" font-family="'Outfit', sans-serif" font-size="16" fill="#FBBF24">👣</text>
+    <text x="80" y="55" font-family="'Outfit', sans-serif" font-size="13" font-weight="700" letter-spacing="2" fill="#94A3B8">
+      CADENCE
+    </text>
+    <text x="123" y="130" text-anchor="middle" font-family="'Barlow Condensed', sans-serif" font-size="52" font-weight="900" fill="#F8FAFC">
+      264
+    </text>
+    <text x="123" y="160" text-anchor="middle" font-family="'Outfit', sans-serif" font-size="13" font-weight="700" letter-spacing="2" fill="#FBBF24">
+      SPM (2.42M STRIDE)
+    </text>
+    <rect x="25" y="185" width="196" height="8" rx="4" fill="rgba(255, 255, 255, 0.1)" />
+    <rect x="25" y="185" width="160" height="8" rx="4" fill="#FBBF24" />
+  </g>
+
+  <!-- Biomechanical Stride Oscilloscope Waveform -->
+  <g transform="translate(140, 940)">
+    <rect width="800" height="240" rx="28" fill="#070B19" stroke="rgba(255, 255, 255, 0.08)" stroke-width="1.5" />
+    <text x="40" y="45" font-family="'Outfit', sans-serif" font-size="14" font-weight="700" letter-spacing="3" fill="#94A3B8">
+      BIOMECHANICAL GROUND CONTACT PULSE [112 MS CONTACT]
+    </text>
+    <!-- Sine/Cadence wave -->
+    <path d="M 40 150 Q 120 70 200 150 T 360 150 T 520 150 T 680 150 T 760 150" fill="none" stroke="#39E9FF" stroke-width="3.5" />
+    <path d="M 40 150 Q 120 100 200 150 T 360 150 T 520 150 T 680 150 T 760 150" fill="none" stroke="rgba(57, 233, 255, 0.2)" stroke-width="10" />
+    <!-- Stride touch ticks -->
+    <circle cx="200" cy="150" r="6" fill="#FF3E55" />
+    <circle cx="360" cy="150" r="6" fill="#34D399" />
+    <circle cx="520" cy="150" r="6" fill="#39E9FF" />
+    <circle cx="680" cy="150" r="6" fill="#FBBF24" />
+    <text x="40" y="205" font-family="'Barlow Condensed', sans-serif" font-size="18" font-weight="700" letter-spacing="2" fill="#94A3B8">
+      FLIGHT PHASE: 0.134s • DRIVE ANGLE: 44.8° • SYMMETRY: 98.4%
+    </text>
+  </g>
+
+  <!-- Storyboard Scene Subtitle Overlay -->
+  <g transform="translate(140, 1460)">
+    <rect width="800" height="150" rx="24" fill="rgba(7, 11, 25, 0.90)" stroke="rgba(57, 233, 255, 0.3)" stroke-width="1.5" />
+    <text x="400" y="55" text-anchor="middle" font-family="'Barlow Condensed', sans-serif" font-size="34" font-weight="800" letter-spacing="4" fill="#39E9FF">
+      LIVE BIOMETRIC HUD &amp; 1/1000s SPLITS
+    </text>
+    <text x="400" y="98" text-anchor="middle" font-family="'Outfit', sans-serif" font-size="18" font-weight="600" letter-spacing="2" fill="#F8FAFC">
+      Dynamic Island Integration, Cadence Radar &amp; Instant Lap Telemetry
+    </text>
+    <text x="400" y="128" text-anchor="middle" font-family="'Outfit', sans-serif" font-size="13" font-weight="500" letter-spacing="1" fill="#64748B">
+      [CZ: Živý telemetrický HUD, Dynamic Island a rozbor biomechaniky kroku]
+    </text>
+  </g>
+
+  <!-- Bottom Timeline Progress -->
+  <line x1="80" y1="1840" x2="1000" y2="1840" stroke="rgba(255, 255, 255, 0.1)" stroke-width="4" stroke-linecap="round" />
+  <line x1="80" y1="1840" x2="380" y2="1840" stroke="#39E9FF" stroke-width="4" stroke-linecap="round" />
+  <circle cx="380" cy="1840" r="7" fill="#39E9FF" />
+</svg>

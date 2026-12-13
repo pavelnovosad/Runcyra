@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="monoLightBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#F1F5F9" />
+    </linearGradient>
+    <linearGradient id="mlCyan" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0284C7" />
+      <stop offset="100%" stop-color="#0369A1" />
+    </linearGradient>
+    <linearGradient id="mlCrimson" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E11D48" />
+      <stop offset="100%" stop-color="#BE123C" />
+    </linearGradient>
+    <linearGradient id="mlGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#D97706" />
+    </linearGradient>
+  </defs>
+
+  <!-- Light Squircle Canvas -->
+  <rect width="512" height="512" rx="112" fill="url(#monoLightBg)" stroke="rgba(15, 23, 42, 0.08)" stroke-width="2" />
+
+  <!-- Monogram Geometry -->
+  <path d="M 120 380 L 200 380 L 260 260 L 180 260 Z" fill="url(#mlCyan)" opacity="0.3" />
+  <path d="M 160 380 L 240 380 L 300 260 L 220 260 Z" fill="url(#mlCyan)" opacity="0.6" />
+  <path d="M 190 380 L 260 240 L 210 240 L 240 180 L 310 180 C 370 180 410 215 390 270 C 375 315 330 335 285 335 L 260 380 Z" fill="#0F172A" />
+  <path d="M 238 276 L 312 276 L 396 392 L 328 392 L 260 300 Z" fill="url(#mlCrimson)" />
+  <polygon points="350,110 366,134 390,138 372,156 376,180 350,166 324,180 328,156 310,138 334,134" fill="url(#mlGold)" />
+</svg>

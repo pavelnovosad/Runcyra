@@ -1,0 +1,26 @@
+# Terraform variable values — copy this to terraform.tfvars and fill in real values.
+# terraform.tfvars is gitignored — never commit real values.
+#
+# Obtain secrets from AWS Secrets Manager:
+#   aws secretsmanager get-secret-value --secret-id runcyra/<name> --query SecretString --output text
+
+aws_region = "eu-west-1"
+
+availability_zones = ["eu-west-1a", "eu-west-1b"]
+
+db_username = "runcyra_admin"
+
+# Generate: openssl rand -base64 32
+db_password = "CHANGE_ME"
+
+# Strava client ID is public
+strava_client_id = "227167"
+
+# Regenerate at: strava.com/settings/api
+strava_client_secret = "CHANGE_ME"
+
+# Generate: openssl rand -hex 32
+hmac_secret_key = "CHANGE_ME"
+
+# RevenueCat server-side API key (from revenuecat.com dashboard)
+revenuecat_api_key = "CHANGE_ME"
