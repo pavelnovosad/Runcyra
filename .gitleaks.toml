@@ -4,13 +4,21 @@ title = "RunCyra Gitleaks Config"
 useDefault = true
 
 [allowlist]
-description = "Ignore vendored dependencies, build outputs, and synthetic test fixtures"
+description = "Ignore git metadata, lockfiles, vendored deps, binary assets, synthetic tests, and retired SHA-256 digest lists"
 paths = [
+  '''(^|/)\.git/''',
   '''^build/''',
   '''^\.dart_tool/''',
   '''^backend/node_modules/''',
+  '''^backend/package-lock\.json$''',
+  '''^pubspec\.lock$''',
   '''^infrastructure/aws-terraform/\.terraform/''',
   '''^infrastructure/aws-terraform/lambda/redis''',
+  '''^unity/''',
+  '''^assets/''',
   '''^test/''',
   '''^backend/test/''',
+  '''^\.githooks/pre-commit$''',
+  '''^backend/scripts/lint-js\.js$''',
+  '''^\.github/workflows/ci\.yml$''',
 ]
