@@ -10,7 +10,6 @@ import '../../models/user_profile.dart';
 import '../../services/game_mode/unity_bridge.dart';
 import '../../services/game_mode_service.dart';
 import '../../services/haptic_service.dart';
-import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 
 class CombinedEventsScreen extends StatefulWidget {
@@ -353,22 +352,18 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
     }
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: AppCinematicBackground(
-        variant: AppBackgroundVariant.social,
-        hueShift: 0.12, // Warm gold-orange feel
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: Column(
-                children: [
-                  _buildHeader(),
-                  Expanded(child: content),
-                ],
-              ),
+      backgroundColor: AppTheme.shellBackground,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: Column(
+              children: [
+                _buildHeader(),
+                Expanded(child: content),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -384,7 +379,7 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
               tooltip: 'Back'.tr(),
               icon: const Icon(
                 Icons.arrow_back_ios_new_rounded,
-                color: Colors.white,
+                color: AppTheme.shellText,
               ),
               onPressed: () {
                 HapticService.selection();
@@ -399,7 +394,7 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
             Text(
               'Combined Events'.tr(context).toUpperCase(),
               style: const TextStyle(
-                color: Colors.white,
+                color: AppTheme.shellText,
                 fontSize: 16,
                 fontWeight: FontWeight.w900,
                 letterSpacing: 0.8,
@@ -421,7 +416,7 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
           CyraCard(
             radius: 24,
             padding: const EdgeInsets.all(24),
-            glow: const Color(0xFFFF9E00).withValues(alpha: 0.2),
+            glow: const Color(0xFFB45309).withValues(alpha: 0.14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -429,14 +424,14 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
                   children: [
                     const Icon(
                       Icons.emoji_events_rounded,
-                      color: Color(0xFFFF9E00),
+                      color: Color(0xFFB45309),
                       size: 28,
                     ),
                     const SizedBox(width: 12),
                     Text(
                       'Combined Events'.tr(context),
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: AppTheme.shellText,
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
                       ),
@@ -447,8 +442,8 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
                 Text(
                   'Test your versatility in the ultimate track & field multi-event competition.'
                       .tr(),
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.7),
+                  style: const TextStyle(
+                    color: AppTheme.shellMuted,
                     fontSize: 14,
                     height: 1.4,
                   ),
@@ -456,8 +451,8 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
                 const SizedBox(height: 24),
                 Text(
                   'COMPETITION TYPE'.tr(),
-                  style: TextStyle(
-                    color: Colors.white70,
+                  style: const TextStyle(
+                    color: AppTheme.shellMuted,
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 1.0,
@@ -467,7 +462,9 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
                 Row(
                   children: [
                     Expanded(
-                      child: GestureDetector(
+                      child: CyraFocusableTap(
+                        semanticLabel: 'Decathlon'.tr(context),
+                        borderRadius: BorderRadius.circular(12),
                         onTap: () {
                           if (_configHeptathlon) {
                             HapticService.selection();
@@ -479,22 +476,24 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
                           decoration: BoxDecoration(
                             color: !_configHeptathlon
                                 ? const Color(
-                                    0xFFFF9E00,
-                                  ).withValues(alpha: 0.15)
-                                : Colors.white12,
+                                    0xFFC2410C,
+                                  ).withValues(alpha: 0.12)
+                                : AppTheme.shellSurfaceAlt,
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
                               color: !_configHeptathlon
-                                  ? const Color(0xFFFF9E00)
-                                  : Colors.transparent,
+                                  ? const Color(0xFFC2410C)
+                                  : AppTheme.shellBorder,
                               width: 1.5,
                             ),
                           ),
                           child: Center(
                             child: Text(
                               'Decathlon'.tr(context),
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: !_configHeptathlon
+                                    ? const Color(0xFFC2410C)
+                                    : AppTheme.shellText,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -504,7 +503,9 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: GestureDetector(
+                      child: CyraFocusableTap(
+                        semanticLabel: 'Heptathlon'.tr(context),
+                        borderRadius: BorderRadius.circular(12),
                         onTap: () {
                           if (!_configHeptathlon) {
                             HapticService.selection();
@@ -516,22 +517,24 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
                           decoration: BoxDecoration(
                             color: _configHeptathlon
                                 ? const Color(
-                                    0xFFFF9E00,
-                                  ).withValues(alpha: 0.15)
-                                : Colors.white12,
+                                    0xFFC2410C,
+                                  ).withValues(alpha: 0.12)
+                                : AppTheme.shellSurfaceAlt,
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
                               color: _configHeptathlon
-                                  ? const Color(0xFFFF9E00)
-                                  : Colors.transparent,
+                                  ? const Color(0xFFC2410C)
+                                  : AppTheme.shellBorder,
                               width: 1.5,
                             ),
                           ),
                           child: Center(
                             child: Text(
                               'Heptathlon'.tr(context),
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: _configHeptathlon
+                                    ? const Color(0xFFC2410C)
+                                    : AppTheme.shellText,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -545,7 +548,7 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
                 Text(
                   'Rivals'.tr(context),
                   style: const TextStyle(
-                    color: Colors.white70,
+                    color: AppTheme.shellMuted,
                     fontSize: 13,
                     fontWeight: FontWeight.bold,
                   ),
@@ -559,8 +562,8 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
                         min: 1,
                         max: 12,
                         divisions: 11,
-                        activeColor: const Color(0xFFFF9E00),
-                        inactiveColor: Colors.white12,
+                        activeColor: const Color(0xFFC2410C),
+                        inactiveColor: AppTheme.shellSurfaceAlt,
                         label: '$_rivalCount',
                         onChanged: (val) {
                           final newCount = val.round();
@@ -577,7 +580,7 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
                     Text(
                       '$_rivalCount',
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: AppTheme.shellText,
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
                         fontFeatures: [ui.FontFeature.tabularFigures()],
@@ -635,7 +638,7 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
               Text(
                 'RANK: #{rank}'.trWith({'rank': _rank}).toUpperCase(),
                 style: const TextStyle(
-                  color: Colors.white70,
+                  color: AppTheme.shellMuted,
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
                   fontFeatures: [ui.FontFeature.tabularFigures()],
@@ -647,7 +650,7 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
           Text(
             _eventLabel.tr(context).toUpperCase(),
             style: const TextStyle(
-              color: Colors.white,
+              color: AppTheme.shellText,
               fontSize: 24,
               fontWeight: FontWeight.w900,
             ),
@@ -807,14 +810,14 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
                         Text(
                           'Place'.tr(context).toUpperCase(),
                           style: const TextStyle(
-                            color: Colors.white38,
+                            color: AppTheme.shellMuted,
                             fontSize: 10,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           '#$_rank',
-                          style: AppType.metricLarge(color: Colors.white)
+                          style: AppType.metricLarge(color: AppTheme.shellText)
                               .copyWith(
                                 fontFeatures: const [
                                   ui.FontFeature.tabularFigures(),
@@ -829,7 +832,7 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
                         Text(
                           'Total Score'.tr(context).toUpperCase(),
                           style: const TextStyle(
-                            color: Colors.white38,
+                            color: AppTheme.shellMuted,
                             fontSize: 10,
                           ),
                         ),
@@ -856,7 +859,7 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
           Text(
             'Standings'.tr(context).toUpperCase(),
             style: const TextStyle(
-              color: Colors.white38,
+              color: AppTheme.shellMuted,
               fontSize: 11,
               fontWeight: FontWeight.bold,
               letterSpacing: 1.0,
@@ -879,7 +882,9 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
                     horizontal: 8,
                   ),
                   decoration: BoxDecoration(
-                    color: isPlayer ? Colors.white12 : Colors.transparent,
+                    color: isPlayer
+                        ? AppTheme.shellSurfaceAlt
+                        : Colors.transparent,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Row(
@@ -890,10 +895,12 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
                           '$rank',
                           style: TextStyle(
                             color: isPlayer
-                                ? const Color(0xFFFF9E00)
-                                : Colors.white70,
+                                ? const Color(0xFFC2410C)
+                                : AppTheme.shellMuted,
                             fontWeight: FontWeight.bold,
-                            fontFeatures: [ui.FontFeature.tabularFigures()],
+                            fontFeatures: const [
+                              ui.FontFeature.tabularFigures(),
+                            ],
                           ),
                         ),
                       ),
@@ -901,7 +908,9 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
                         child: Text(
                           competitorName,
                           style: TextStyle(
-                            color: isPlayer ? Colors.white : Colors.white70,
+                            color: isPlayer
+                                ? AppTheme.shellText
+                                : AppTheme.shellMuted,
                             fontWeight: isPlayer
                                 ? FontWeight.w900
                                 : FontWeight.normal,
@@ -912,10 +921,10 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
                         '{n} pt|{n} pts|{n} pts'.trPlural(points),
                         style: TextStyle(
                           color: isPlayer
-                              ? const Color(0xFFFF9E00)
-                              : Colors.white54,
+                              ? const Color(0xFFC2410C)
+                              : AppTheme.shellMuted,
                           fontWeight: FontWeight.bold,
-                          fontFeatures: [ui.FontFeature.tabularFigures()],
+                          fontFeatures: const [ui.FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
@@ -955,7 +964,7 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
         Text(
           label.toUpperCase(),
           style: const TextStyle(
-            color: Colors.white38,
+            color: AppTheme.shellMuted,
             fontSize: 10,
             fontWeight: FontWeight.bold,
           ),
@@ -964,7 +973,7 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
         Text(
           value,
           style: const TextStyle(
-            color: Colors.white,
+            color: AppTheme.shellText,
             fontSize: 20,
             fontWeight: FontWeight.w900,
             fontFeatures: [ui.FontFeature.tabularFigures()],
@@ -991,7 +1000,7 @@ class _CombinedGaugePainter extends CustomPainter {
       Rect.fromLTWH(0, center.dy - trackHeight / 2, width, trackHeight),
       const Radius.circular(6),
     );
-    final trackPaint = Paint()..color = Colors.white12;
+    final trackPaint = Paint()..color = AppTheme.shellSurfaceAlt;
     canvas.drawRRect(trackRect, trackPaint);
 
     // 2. Draw warning yellow zone (0.3 to 0.7)

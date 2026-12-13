@@ -132,7 +132,7 @@ class _MainShellState extends State<MainShell> {
         activeIcon: Icons.bolt_rounded,
         iconlyGlyph: IconlyGlyph.home,
         accent: Color(0xFFFF5E3A),
-        background: Color(0xFF1C1C1E),
+        background: AppTheme.shellBackground,
       ),
       const AppShellDestination(
         label: 'Training',
@@ -140,7 +140,7 @@ class _MainShellState extends State<MainShell> {
         activeIcon: Icons.directions_run_rounded,
         iconlyGlyph: IconlyGlyph.activity,
         accent: Color(0xFF0A84FF),
-        background: Color(0xFF1C1C1E),
+        background: AppTheme.shellBackground,
       ),
       const AppShellDestination(
         label: 'Nutrition',
@@ -148,7 +148,7 @@ class _MainShellState extends State<MainShell> {
         activeIcon: Icons.local_fire_department_rounded,
         iconlyGlyph: IconlyGlyph.flame,
         accent: Color(0xFF30D158),
-        background: Color(0xFF1C1C1E),
+        background: AppTheme.shellBackground,
       ),
       if (mode == AthleteAppMode.experimental)
         const AppShellDestination(
@@ -157,7 +157,7 @@ class _MainShellState extends State<MainShell> {
           activeIcon: Icons.sports_esports_rounded,
           iconlyGlyph: IconlyGlyph.trophy,
           accent: Color(0xFFFF9F0A),
-          background: Color(0xFF1C1C1E),
+          background: AppTheme.shellBackground,
         ),
       const AppShellDestination(
         label: 'Profile',
@@ -165,7 +165,7 @@ class _MainShellState extends State<MainShell> {
         activeIcon: Icons.person_rounded,
         iconlyGlyph: IconlyGlyph.user,
         accent: Color(0xFFBF5AF2),
-        background: Color(0xFF1C1C1E),
+        background: AppTheme.shellBackground,
       ),
     ];
   }
@@ -692,111 +692,123 @@ class _MainShellState extends State<MainShell> {
       );
     }
 
-    return KeyboardListener(
-      focusNode: _shellFocusNode,
-      onKeyEvent: (event) {
-        if (event is KeyDownEvent) {
-          final isCmd =
-              HardwareKeyboard.instance.isMetaPressed ||
-              HardwareKeyboard.instance.isControlPressed;
-          if (isCmd && event.logicalKey == LogicalKeyboardKey.keyK) {
+    return FocusTraversalGroup(
+      child: CallbackShortcuts(
+        bindings: <ShortcutActivator, VoidCallback>{
+          const SingleActivator(LogicalKeyboardKey.keyK, meta: true): () {
             setState(() {
               _showSpotlight = !_showSpotlight;
             });
-          }
-        }
-      },
-      child: Stack(
-        children: [
-          ExcludeFocus(
-            excluding: _showSpotlight,
-            child: Scaffold(
-              extendBody: true,
-              body: bodyContent,
-              floatingActionButton:
-                  !isWide &&
-                      _currentIndex == 0 &&
-                      (_profile?.appMode != AthleteAppMode.simple)
-                  ? _FocusableShellAction(
-                      label: _shellExperience.commandDeckLabel,
-                      borderRadius: 999,
-                      onTap: () {
-                        HapticService.selection();
-                        _openCommandDeck();
-                      },
-                      child: TopLitSurface(
-                        borderRadius: 999,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 10,
+          },
+          const SingleActivator(LogicalKeyboardKey.keyK, control: true): () {
+            setState(() {
+              _showSpotlight = !_showSpotlight;
+            });
+          },
+          const SingleActivator(LogicalKeyboardKey.escape): () {
+            if (_showSpotlight) {
+              setState(() {
+                _showSpotlight = false;
+              });
+            }
+          },
+        },
+        child: Focus(
+          focusNode: _shellFocusNode,
+          autofocus: false,
+          child: Stack(
+            children: [
+              ExcludeFocus(
+                excluding: _showSpotlight,
+                child: Scaffold(
+                  extendBody: true,
+                  body: bodyContent,
+                  floatingActionButton:
+                      !isWide &&
+                          _currentIndex == 0 &&
+                          (_profile?.appMode != AthleteAppMode.simple)
+                      ? _FocusableShellAction(
+                          label: _shellExperience.commandDeckLabel,
+                          borderRadius: 999,
+                          onTap: () {
+                            HapticService.selection();
+                            _openCommandDeck();
+                          },
+                          child: TopLitSurface(
+                            borderRadius: 999,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
+                            backgroundColor: Colors.white,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const IconlyIcon(
+                                  glyph: IconlyGlyph.layers,
+                                  style: IconlyStyle.bulk,
+                                  size: 17,
+                                  color: Color(0xFF1C1C1E),
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  _shellExperience.commandDeckLabel,
+                                  style: const TextStyle(
+                                    color: Color(0xFF1C1C1E),
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: -0.2,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      : null,
+                  bottomNavigationBar: isWide
+                      ? null
+                      : AppShellNavigationBar(
+                          currentIndex: currentBarIndex,
+                          onTap: _onWorkspaceNavTap,
+                          destinations: destinations
+                              .map(
+                                (destination) => AppShellDestination(
+                                  label: _resolveShellTabLabel(
+                                    context,
+                                    destination.label,
+                                  ),
+                                  icon: destination.icon,
+                                  activeIcon: destination.activeIcon,
+                                  iconlyGlyph: destination.iconlyGlyph,
+                                  accent: destination.accent,
+                                  background: destination.background,
+                                ),
+                              )
+                              .toList(growable: false),
+                          compact: true,
                         ),
-                        backgroundColor: Colors.white,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const IconlyIcon(
-                              glyph: IconlyGlyph.layers,
-                              style: IconlyStyle.bulk,
-                              size: 17,
-                              color: Color(0xFF1C1C1E),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              _shellExperience.commandDeckLabel,
-                              style: const TextStyle(
-                                color: Color(0xFF1C1C1E),
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: -0.2,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    )
-                  : null,
-              bottomNavigationBar: isWide
-                  ? null
-                  : AppShellNavigationBar(
-                      currentIndex: currentBarIndex,
-                      onTap: _onWorkspaceNavTap,
-                      destinations: destinations
-                          .map(
-                            (destination) => AppShellDestination(
-                              label: _resolveShellTabLabel(
-                                context,
-                                destination.label,
-                              ),
-                              icon: destination.icon,
-                              activeIcon: destination.activeIcon,
-                              iconlyGlyph: destination.iconlyGlyph,
-                              accent: destination.accent,
-                              background: destination.background,
-                            ),
-                          )
-                          .toList(growable: false),
-                      compact: true,
-                    ),
-            ),
-          ),
-          if (_showSpotlight)
-            Positioned.fill(
-              child: BlockSemantics(
-                blocking: true,
-                child: FocusScope(
-                  autofocus: true,
-                  child: SpotlightCommandBar(
-                    profile: _profile,
-                    onClose: () {
-                      setState(() {
-                        _showSpotlight = false;
-                      });
-                    },
-                  ),
                 ),
               ),
-            ),
-        ],
+              if (_showSpotlight)
+                Positioned.fill(
+                  child: BlockSemantics(
+                    blocking: true,
+                    child: FocusScope(
+                      autofocus: true,
+                      child: SpotlightCommandBar(
+                        profile: _profile,
+                        onClose: () {
+                          setState(() {
+                            _showSpotlight = false;
+                          });
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
-import '../../widgets/app_cinematic_background.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/wellness/simulated_lab_banner.dart';
 import '../../localization/app_strings.dart';
 
@@ -87,7 +87,7 @@ class _LegStiffnessOptimizerScreenState
       stiffnessMultiplier: 1.25,
       energyEfficiency: 0.52,
       benefitSummary: 'Tuhost odrazu +25%, Úspora kyslíku ~4%',
-      accentColor: Color(0xFFFF007F),
+      accentColor: Color(0xFFB91C1C),
     ),
     FootwearModel(
       id: 'Cushion',
@@ -97,7 +97,7 @@ class _LegStiffnessOptimizerScreenState
       stiffnessMultiplier: 0.90,
       energyEfficiency: 0.38,
       benefitSummary: 'Absorbce nárazů, Pomalá mechanická odezva',
-      accentColor: Color(0xFF5AC8FA),
+      accentColor: Color(0xFF0056CC),
     ),
     FootwearModel(
       id: 'Barefoot',
@@ -107,7 +107,7 @@ class _LegStiffnessOptimizerScreenState
       stiffnessMultiplier: 1.00,
       energyEfficiency: 0.45,
       benefitSummary: 'Aktivní svalové předpětí, Zvýšené nároky na lýtka',
-      accentColor: Color(0xFFBD00FF),
+      accentColor: Color(0xFF6D28D9),
     ),
   ];
 
@@ -211,12 +211,12 @@ class _LegStiffnessOptimizerScreenState
   double _rsi = 0.0;
 
   // Custom Colors matching premium cyber-medical dark theme
-  static const Color _neonPink = Color(0xFFFF007F);
-  static const Color _neonCyan = Color(0xFF5AC8FA);
-  static const Color _neonPurple = Color(0xFFBD00FF);
-  static const Color _cardBg = Color(0xFF161618);
-  static const Color _textWhite = Color(0xFFE2E8F0);
-  static const Color _textMuted = Color(0xFF94A3B8);
+  static const Color _neonPink = Color(0xFFB91C1C);
+  static const Color _neonCyan = Color(0xFF0056CC);
+  static const Color _neonPurple = Color(0xFF6D28D9);
+  static const Color _cardBg = AppTheme.shellSurface;
+  static const Color _textWhite = AppTheme.shellText;
+  static const Color _textMuted = AppTheme.shellMuted;
 
   @override
   void initState() {
@@ -359,10 +359,10 @@ class _LegStiffnessOptimizerScreenState
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: const Color(0xFF161618),
+          backgroundColor: AppTheme.shellSurface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(28),
-            side: const BorderSide(color: Colors.white10),
+            side: const BorderSide(color: AppTheme.shellBorder),
           ),
           title: Row(
             children: const [
@@ -371,7 +371,7 @@ class _LegStiffnessOptimizerScreenState
               Text(
                 'ODRAZOVÝ TRÉNINK ZAPSANÝ',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: _textWhite,
                   fontWeight: FontWeight.w900,
                   fontSize: 16,
                 ),
@@ -390,7 +390,7 @@ class _LegStiffnessOptimizerScreenState
               Text(
                 drill.name,
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: _textWhite,
                   fontWeight: FontWeight.bold,
                   fontSize: 14,
                 ),
@@ -404,7 +404,7 @@ class _LegStiffnessOptimizerScreenState
                   height: 1.4,
                 ),
               ),
-              const Divider(color: Colors.white10, height: 20),
+              const Divider(color: AppTheme.shellBorder, height: 20),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -441,100 +441,96 @@ class _LegStiffnessOptimizerScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF03070C),
-      body: AppCinematicBackground(
-        variant: AppBackgroundVariant.cardio,
-        hueShift: 0.56,
-        child: SafeArea(
-          child: Column(
-            children: [
-              // 1. Custom premium app bar
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16.0,
-                  vertical: 8.0,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      backgroundColor: AppTheme.shellBackground,
+      body: SafeArea(
+        child: Column(
+          children: [
+            // 1. Custom premium app bar
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16.0,
+                vertical: 8.0,
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  IconButton(
+                    tooltip: 'Back'.tr(),
+                    icon: const Icon(
+                      Icons.arrow_back_ios_new,
+                      color: _textWhite,
+                      size: 20,
+                    ),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                  Text(
+                    'STRIDE RECOIL & STIFFNESS'.tr(),
+                    style: TextStyle(
+                      color: _textWhite,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Insights'.tr(),
+                    icon: const Icon(
+                      Icons.psychology_alt_rounded,
+                      color: _textWhite,
+                      size: 22,
+                    ),
+                    onPressed: () {
+                      // Open informational bottom sheet
+                    },
+                  ),
+                ],
+              ),
+            ),
+
+            // Scrollable cockpit content
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    IconButton(
-                      tooltip: 'Back'.tr(),
-                      icon: const Icon(
-                        Icons.arrow_back_ios_new,
-                        color: _textWhite,
-                        size: 20,
-                      ),
-                      onPressed: () => Navigator.of(context).pop(),
+                    const SimulatedLabBanner(),
+                    const SizedBox(height: 12),
+                    // 2. Twin Interactive Painters: Stride Spring and EMG
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Left side: Stride kinetic Spring painter
+                        Expanded(flex: 5, child: _buildSpringMassCard()),
+                        const SizedBox(width: 12),
+                        // Right side: Real-time EMG wave painter
+                        Expanded(flex: 5, child: _buildEmgCard()),
+                      ],
                     ),
-                    Text(
-                      'STRIDE RECOIL & STIFFNESS'.tr(),
-                      style: TextStyle(
-                        color: _textWhite,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1.2,
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Insights'.tr(),
-                      icon: const Icon(
-                        Icons.psychology_alt_rounded,
-                        color: _textWhite,
-                        size: 22,
-                      ),
-                      onPressed: () {
-                        // Open informational bottom sheet
-                      },
-                    ),
+                    const SizedBox(height: 16),
+
+                    // 3. Mathematical Numerical Telemetry Dashboard
+                    _buildBiomechanicalStatsGrid(),
+                    const SizedBox(height: 16),
+
+                    // 4. Footwear & Surface Coupling Selectors
+                    _buildFootwearSelector(),
+                    const SizedBox(height: 12),
+                    _buildSurfaceSelector(),
+                    const SizedBox(height: 16),
+
+                    // 5. Biomechanical Tuning Sliders
+                    _buildSlidersCard(),
+                    const SizedBox(height: 16),
+
+                    // 6. Gamified Reactive Plyometric Drills
+                    _buildPlyoDrillsDeck(),
+                    const SizedBox(height: 24),
                   ],
                 ),
               ),
-
-              // Scrollable cockpit content
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const SimulatedLabBanner(),
-                      const SizedBox(height: 12),
-                      // 2. Twin Interactive Painters: Stride Spring and EMG
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Left side: Stride kinetic Spring painter
-                          Expanded(flex: 5, child: _buildSpringMassCard()),
-                          const SizedBox(width: 12),
-                          // Right side: Real-time EMG wave painter
-                          Expanded(flex: 5, child: _buildEmgCard()),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-
-                      // 3. Mathematical Numerical Telemetry Dashboard
-                      _buildBiomechanicalStatsGrid(),
-                      const SizedBox(height: 16),
-
-                      // 4. Footwear & Surface Coupling Selectors
-                      _buildFootwearSelector(),
-                      const SizedBox(height: 12),
-                      _buildSurfaceSelector(),
-                      const SizedBox(height: 16),
-
-                      // 5. Biomechanical Tuning Sliders
-                      _buildSlidersCard(),
-                      const SizedBox(height: 16),
-
-                      // 6. Gamified Reactive Plyometric Drills
-                      _buildPlyoDrillsDeck(),
-                      const SizedBox(height: 24),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -547,9 +543,9 @@ class _LegStiffnessOptimizerScreenState
       height: 240,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: _cardBg.withValues(alpha: 0.8),
+        color: const Color(0xFF111827),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+        border: Border.all(color: AppTheme.shellBorder),
       ),
       child: Stack(
         children: [
@@ -600,9 +596,9 @@ class _LegStiffnessOptimizerScreenState
       height: 240,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: _cardBg.withValues(alpha: 0.8),
+        color: const Color(0xFF111827),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+        border: Border.all(color: AppTheme.shellBorder),
       ),
       child: Stack(
         children: [
@@ -657,9 +653,9 @@ class _LegStiffnessOptimizerScreenState
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: _cardBg.withValues(alpha: 0.85),
+        color: _cardBg,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        border: Border.all(color: AppTheme.shellBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -694,7 +690,7 @@ class _LegStiffnessOptimizerScreenState
               ),
             ],
           ),
-          const Divider(color: Colors.white10, height: 20),
+          const Divider(color: AppTheme.shellBorder, height: 20),
           GridView.count(
             crossAxisCount: 2,
             shrinkWrap: true,
@@ -725,7 +721,7 @@ class _LegStiffnessOptimizerScreenState
                 'SÍLA DOPADU',
                 '${(_fMax / 9.81 / _bodyMass).toStringAsFixed(1)} G',
                 'Maximální reakční síla',
-                Colors.white70,
+                _textWhite,
               ),
             ],
           ),
@@ -733,7 +729,7 @@ class _LegStiffnessOptimizerScreenState
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.02),
+              color: AppTheme.shellBackground,
               borderRadius: BorderRadius.circular(14),
             ),
             child: Row(
@@ -767,9 +763,9 @@ class _LegStiffnessOptimizerScreenState
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.03),
+        color: AppTheme.shellBackground,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.04)),
+        border: Border.all(color: AppTheme.shellBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -807,9 +803,9 @@ class _LegStiffnessOptimizerScreenState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: _cardBg.withValues(alpha: 0.8),
+        color: _cardBg,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+        border: Border.all(color: AppTheme.shellBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -826,7 +822,7 @@ class _LegStiffnessOptimizerScreenState
           const SizedBox(height: 4),
           DropdownButtonHideUnderline(
             child: DropdownButton<FootwearModel>(
-              dropdownColor: const Color(0xFF161618),
+              dropdownColor: AppTheme.shellSurface,
               value: _selectedFootwear,
               icon: const Icon(
                 Icons.keyboard_arrow_down_rounded,
@@ -850,7 +846,7 @@ class _LegStiffnessOptimizerScreenState
                       Text(
                         shoe.name,
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: _textWhite,
                           fontSize: 14,
                           fontWeight: FontWeight.w900,
                         ),
@@ -898,9 +894,9 @@ class _LegStiffnessOptimizerScreenState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: _cardBg.withValues(alpha: 0.8),
+        color: _cardBg,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+        border: Border.all(color: AppTheme.shellBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -917,7 +913,7 @@ class _LegStiffnessOptimizerScreenState
           const SizedBox(height: 4),
           DropdownButtonHideUnderline(
             child: DropdownButton<SurfaceModel>(
-              dropdownColor: const Color(0xFF161618),
+              dropdownColor: AppTheme.shellSurface,
               value: _selectedSurface,
               icon: const Icon(
                 Icons.keyboard_arrow_down_rounded,
@@ -934,7 +930,7 @@ class _LegStiffnessOptimizerScreenState
                       Text(
                         surf.name,
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: _textWhite,
                           fontSize: 14,
                           fontWeight: FontWeight.w900,
                         ),
@@ -982,9 +978,9 @@ class _LegStiffnessOptimizerScreenState
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: _cardBg.withValues(alpha: 0.8),
+        color: _cardBg,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+        border: Border.all(color: AppTheme.shellBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -992,7 +988,7 @@ class _LegStiffnessOptimizerScreenState
           const Text(
             'BIOMECHANICKÉ LADĚNÍ PARAMETRŮ BĚHU',
             style: TextStyle(
-              color: Colors.white,
+              color: _textWhite,
               fontSize: 12,
               fontWeight: FontWeight.bold,
               letterSpacing: 0.5,
@@ -1022,7 +1018,7 @@ class _LegStiffnessOptimizerScreenState
             data: SliderTheme.of(context).copyWith(
               activeTrackColor: _neonCyan,
               thumbColor: _neonCyan,
-              inactiveTrackColor: Colors.white12,
+              inactiveTrackColor: AppTheme.shellSurfaceAlt,
             ),
             child: Slider(
               value: _cadence,
@@ -1066,7 +1062,7 @@ class _LegStiffnessOptimizerScreenState
             data: SliderTheme.of(context).copyWith(
               activeTrackColor: _neonPink,
               thumbColor: _neonPink,
-              inactiveTrackColor: Colors.white12,
+              inactiveTrackColor: AppTheme.shellSurfaceAlt,
             ),
             child: Slider(
               value: _gctMs,
@@ -1103,7 +1099,7 @@ class _LegStiffnessOptimizerScreenState
             data: SliderTheme.of(context).copyWith(
               activeTrackColor: _neonPurple,
               thumbColor: _neonPurple,
-              inactiveTrackColor: Colors.white12,
+              inactiveTrackColor: AppTheme.shellSurfaceAlt,
             ),
             child: Slider(
               value: _bodyMass,
@@ -1127,9 +1123,9 @@ class _LegStiffnessOptimizerScreenState
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: _cardBg.withValues(alpha: 0.8),
+        color: _cardBg,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+        border: Border.all(color: AppTheme.shellBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1140,7 +1136,7 @@ class _LegStiffnessOptimizerScreenState
               const Text(
                 'PLYOMETRICKÉ ZPEVŇOVACÍ DRILLY',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: _textWhite,
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
                 ),
@@ -1163,7 +1159,7 @@ class _LegStiffnessOptimizerScreenState
             physics: const NeverScrollableScrollPhysics(),
             itemCount: _plyoDrills.length,
             separatorBuilder: (context, idx) =>
-                const Divider(color: Colors.white10, height: 24),
+                const Divider(color: AppTheme.shellBorder, height: 24),
             itemBuilder: (context, idx) {
               final drill = _plyoDrills[idx];
               return Column(
@@ -1175,7 +1171,7 @@ class _LegStiffnessOptimizerScreenState
                       Text(
                         drill.name,
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: _textWhite,
                           fontWeight: FontWeight.bold,
                           fontSize: 13,
                         ),
@@ -1231,16 +1227,17 @@ class _LegStiffnessOptimizerScreenState
                     label: const Text(
                       'ZAPISAT DRILL A ZÍSKAT +150 XP',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: _textWhite,
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white.withValues(alpha: 0.04),
+                      backgroundColor: AppTheme.shellBackground,
+                      elevation: 0,
                       side: BorderSide(
                         color: _selectedFootwear.accentColor.withValues(
-                          alpha: 0.4,
+                          alpha: 0.45,
                         ),
                       ),
                       shape: RoundedRectangleBorder(

@@ -79,6 +79,8 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
   DailyFuelingAdjustment? _fuelingAdjustment;
   int _selectedInsightTab = 0;
   double? _weeklyGoalKm;
+  int _todayIntensityMode = 0;
+  double? _todayTargetKm;
 
   @override
   void initState() {
@@ -189,6 +191,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
           _muscleFatigue = gymFatigue;
           _fuelingAdjustment = fuelingAdjustment;
           _weeklyGoalKm = volumeGoals.weeklyGoalKm;
+          _todayTargetKm = todayWorkout?.plannedDistance;
           _isLoading = false;
         });
         unawaited(
@@ -294,6 +297,95 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
         duration: const Duration(seconds: 4),
       ),
     );
+  }
+
+  Future<void> _updateTodayIntensityAndDistance({
+    int? mode,
+    double? distanceKm,
+    bool persist = false,
+  }) async {
+    final nextMode = mode ?? _todayIntensityMode;
+    final nextDistance =
+        (distanceKm ?? _todayTargetKm ?? _todayWorkout?.plannedDistance ?? 8.0)
+            .clamp(3.0, 25.0);
+    final paceSecs = switch (nextMode) {
+      2 => 360.0,
+      1 => 315.0,
+      _ => 275.0,
+    };
+    final trainingType = switch (nextMode) {
+      2 => TrainingType.recovery,
+      1 => TrainingType.easyRun,
+      _ => TrainingType.tempoRun,
+    };
+    final now = DateTime.now();
+    final todayWeekday = WeekDay.values[(now.weekday - 1) % 7];
+    final current = _todayWorkout;
+    final updatedWorkout = current != null
+        ? current.copyWith(
+            plannedDistance: nextDistance,
+            plannedDuration: Duration(
+              seconds: (nextDistance * paceSecs).round(),
+            ),
+            targetPaceSeconds: paceSecs,
+            type: trainingType,
+          )
+        : PlannedWorkout(
+            id: 'today_direct_${now.millisecondsSinceEpoch}',
+            day: todayWeekday,
+            type: trainingType,
+            title: switch (nextMode) {
+              2 => 'Regenerační běh Z1'.tr(context),
+              1 => 'Udržovací běh Z2'.tr(context),
+              _ => 'Tempový běh Z3–Z4'.tr(context),
+            },
+            plannedDistance: nextDistance,
+            plannedDuration: Duration(
+              seconds: (nextDistance * paceSecs).round(),
+            ),
+            targetPaceSeconds: paceSecs,
+          );
+
+    if (mounted) {
+      setState(() {
+        _todayIntensityMode = nextMode;
+        _todayTargetKm = nextDistance;
+        _todayWorkout = updatedWorkout;
+      });
+    }
+
+    if (!persist) return;
+    try {
+      final weekPlan = await _planService.getWeekPlan(now);
+      if (weekPlan != null) {
+        final updatedWorkouts = List<PlannedWorkout>.from(weekPlan.workouts);
+        final idx = updatedWorkouts.indexWhere(
+          (w) => w.day == todayWeekday && !w.isCompleted,
+        );
+        if (idx >= 0) {
+          updatedWorkouts[idx] = updatedWorkout;
+        } else {
+          updatedWorkouts.add(updatedWorkout);
+        }
+        final totalDist = updatedWorkouts.fold<double>(
+          0.0,
+          (sum, w) => sum + (w.plannedDistance ?? 0.0),
+        );
+        final totalDur = updatedWorkouts.fold<Duration>(
+          Duration.zero,
+          (sum, w) => sum + (w.plannedDuration ?? Duration.zero),
+        );
+        await _planService.saveWeeklyPlan(
+          weekPlan.copyWith(
+            workouts: updatedWorkouts,
+            totalPlannedDistance: totalDist,
+            totalPlannedDuration: totalDur,
+          ),
+        );
+      }
+    } catch (e) {
+      debugPrint('[AppleTodayScreen] Failed to save direct workout tweak: $e');
+    }
   }
 
   Future<void> _activateRestDayShield() async {
@@ -526,7 +618,9 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                                 ),
                               ),
                               if (activeShoes.length > 1)
-                                GestureDetector(
+                                CyraFocusableTap(
+                                  semanticLabel: 'Change shoes'.tr(ctx),
+                                  borderRadius: BorderRadius.circular(8),
                                   onTap: () {
                                     HapticFeedback.selectionClick();
                                     final curIdx = activeShoes.indexOf(
@@ -538,12 +632,18 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                                       () => selectedShoe = activeShoes[nextIdx],
                                     );
                                   },
-                                  child: Text(
-                                    'Change shoes'.tr(ctx),
-                                    style: const TextStyle(
-                                      color: Color(0xFF007AFF),
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w700,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                      vertical: 2,
+                                    ),
+                                    child: Text(
+                                      'Change shoes'.tr(ctx),
+                                      style: const TextStyle(
+                                        color: Color(0xFF007AFF),
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -833,7 +933,9 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
   }) {
     final tint = isSelected ? const Color(0xFFFF5E3A) : const Color(0xFF1C1C1E);
     return Expanded(
-      child: GestureDetector(
+      child: CyraFocusableTap(
+        semanticLabel: title,
+        borderRadius: BorderRadius.circular(12),
         onTap: () {
           HapticFeedback.selectionClick();
           onTap();
@@ -884,7 +986,9 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
 
   Widget _buildCadencePill(String label, bool isSelected, VoidCallback onTap) {
     return Expanded(
-      child: GestureDetector(
+      child: CyraFocusableTap(
+        semanticLabel: label,
+        borderRadius: BorderRadius.circular(10),
         onTap: () {
           HapticFeedback.selectionClick();
           onTap();
@@ -1085,7 +1189,11 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 3,
                               ),
-                              child: GestureDetector(
+                              child: CyraFocusableTap(
+                                semanticLabel: spm > 0
+                                    ? 'Metronome $spm SPM'
+                                    : 'Metronome off',
+                                borderRadius: BorderRadius.circular(12),
                                 onTap: () {
                                   HapticFeedback.selectionClick();
                                   setSheetState(() => selectedMetronome = spm);
@@ -1319,8 +1427,9 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
             children: List.generate(tabs.length, (i) {
               final selected = _selectedInsightTab == i;
               return Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
+                child: CyraFocusableTap(
+                  semanticLabel: tabs[i],
+                  borderRadius: BorderRadius.circular(11),
                   onTap: () {
                     if (selected) return;
                     HapticFeedback.selectionClick();
@@ -1561,7 +1670,9 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                           ),
                           if (widget.onOpenCommandDeck != null) ...[
                             const SizedBox(height: 14),
-                            GestureDetector(
+                            CyraFocusableTap(
+                              semanticLabel: 'Command Deck',
+                              borderRadius: BorderRadius.circular(18),
                               onTap: widget.onOpenCommandDeck,
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
@@ -1755,140 +1866,320 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
               else
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 124),
-                  sliver: SliverList(
-                    delegate: SliverChildListDelegate([
-                      // Primary CTA + Secondary Tools trigger
-                      _TodayPrimaryActionBar(
-                        onStartRun: () => _showQuickRunLauncherSheet(context),
-                        onOpenTools: () => _showQuickToolsSheet(context),
-                      ),
-                      const SizedBox(height: 16),
-
-                      // 1. Daily Readiness & Recovery
-                      CyraPulseDashboardCard(
-                        initialSnapshot: _biometricsSnapshot,
-                      ),
-                      const SizedBox(height: 14),
-
-                      if (_closedLoopDirective != null &&
-                          _closedLoopDirective!.action != 'proceed') ...[
-                        _buildClosedLoopCoachCard(_closedLoopDirective!),
-                        const SizedBox(height: 14),
-                      ],
-
-                      // 2. Today's Workout (Primary Actionable Session)
-                      _HeroWorkoutCard(
-                        workout: _todayWorkout,
-                        biometrics: _biometricsSnapshot,
-                        onSwitchToRecoveryJog: _switchToRecoveryJog,
-                        onActivateShield: _activateRestDayShield,
-                        onStart: widget.onStartWorkout,
-                        onOpenPlan: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const TrainingPlanScreen(),
-                            ),
-                          ).then((_) => _loadDashboardData());
-                        },
-                      ),
-                      const SizedBox(height: 14),
-
-                      // 3. Weekly Target Volume
-                      _WeeklyVolumeCard(
-                        weekSessions: _weekSessions,
-                        targetKm: _weeklyGoalKm ?? 40.0,
-                        onTap: widget.onOpenTraining,
-                        onStartWorkout: widget.onStartWorkout,
-                        onTargetKmChanged: (km) =>
-                            setState(() => _weeklyGoalKm = km),
-                        onTargetKmChangeEnd: (km) {
-                          HapticService.selection();
-                          unawaited(
-                            const VolumeGoalService().saveWeeklyGoal(km),
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 14),
-
-                      // 4. Unified Running + Strength Muscle Readiness & Fueling Sync
-                      UnifiedMuscleReadinessCard(
-                        fatigue: _muscleFatigue,
-                        fueling: _fuelingAdjustment,
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const GymAnatomyAtlasScreen(),
-                            ),
-                          ).then((_) => _loadDashboardData());
-                        },
-                      ),
-                      const SizedBox(height: 18),
-
-                      // Secondary Insights & Recent Activity Drawer Trigger
-                      GestureDetector(
-                        onTap: () => _showMoreInsightsSheet(context),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 14,
+                  sliver: SliverToBoxAdapter(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final isDesktopBento = constraints.maxWidth >= 1024;
+                        final leftColumnChildren = <Widget>[
+                          _TodayPrimaryActionBar(
+                            onStartRun: () =>
+                                _showQuickRunLauncherSheet(context),
+                            onOpenTools: () => _showQuickToolsSheet(context),
                           ),
-                          decoration: BoxDecoration(
-                            color: AppTheme.shellSurface,
-                            borderRadius: BorderRadius.circular(18),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.04),
-                                blurRadius: 10,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
+                          const SizedBox(height: 16),
+                          CyraPulseDashboardCard(
+                            initialSnapshot: _biometricsSnapshot,
                           ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'More metrics & recent activity'.tr(
-                                        context,
-                                      ),
-                                      style: const TextStyle(
-                                        color: AppTheme.shellText,
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w700,
-                                        letterSpacing: -0.2,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      'Load • Predictor • Shoes • Smartwatch'
-                                          .tr(context),
-                                      style: const TextStyle(
-                                        color: AppTheme.shellMuted,
-                                        fontSize: 12,
-                                      ),
-                                    ),
-                                  ],
+                          const SizedBox(height: 14),
+                          if (_closedLoopDirective != null &&
+                              _closedLoopDirective!.action != 'proceed') ...[
+                            _buildClosedLoopCoachCard(_closedLoopDirective!),
+                            const SizedBox(height: 14),
+                          ],
+                          _HeroWorkoutCard(
+                            workout: _todayWorkout,
+                            biometrics: _biometricsSnapshot,
+                            onSwitchToRecoveryJog: _switchToRecoveryJog,
+                            onActivateShield: _activateRestDayShield,
+                            onStart: widget.onStartWorkout,
+                            onOpenPlan: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const TrainingPlanScreen(),
                                 ),
-                              ),
-                              const Icon(
-                                Icons.chevron_right_rounded,
-                                color: AppTheme.shellMuted,
-                                size: 20,
-                              ),
-                            ],
+                              ).then((_) => _loadDashboardData());
+                            },
                           ),
-                        ),
-                      ),
-                    ]),
+                        ];
+                        final rightColumnChildren = <Widget>[
+                          _buildDirectLoadControlCard(context),
+                          const SizedBox(height: 14),
+                          _WeeklyVolumeCard(
+                            weekSessions: _weekSessions,
+                            targetKm: _weeklyGoalKm ?? 40.0,
+                            onTap: widget.onOpenTraining,
+                            onStartWorkout: widget.onStartWorkout,
+                            onTargetKmChanged: (km) =>
+                                setState(() => _weeklyGoalKm = km),
+                            onTargetKmChangeEnd: (km) {
+                              HapticService.selection();
+                              unawaited(
+                                const VolumeGoalService().saveWeeklyGoal(km),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 14),
+                          UnifiedMuscleReadinessCard(
+                            fatigue: _muscleFatigue,
+                            fueling: _fuelingAdjustment,
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const GymAnatomyAtlasScreen(),
+                                ),
+                              ).then((_) => _loadDashboardData());
+                            },
+                          ),
+                          const SizedBox(height: 18),
+                          CyraFocusableTap(
+                            semanticLabel: 'More metrics & recent activity'.tr(
+                              context,
+                            ),
+                            borderRadius: BorderRadius.circular(18),
+                            onTap: () => _showMoreInsightsSheet(context),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 14,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppTheme.shellSurface,
+                                borderRadius: BorderRadius.circular(18),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.04),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ],
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'More metrics & recent activity'.tr(
+                                            context,
+                                          ),
+                                          style: const TextStyle(
+                                            color: AppTheme.shellText,
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w700,
+                                            letterSpacing: -0.2,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          'Load • Predictor • Shoes • Smartwatch'
+                                              .tr(context),
+                                          style: const TextStyle(
+                                            color: AppTheme.shellMuted,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const Icon(
+                                    Icons.chevron_right_rounded,
+                                    color: AppTheme.shellMuted,
+                                    size: 20,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ];
+
+                        if (isDesktopBento) {
+                          return Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 1280),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    flex: 6,
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: leftColumnChildren,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 16),
+                                  Expanded(
+                                    flex: 6,
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: rightColumnChildren,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }
+
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            ...leftColumnChildren,
+                            const SizedBox(height: 14),
+                            ...rightColumnChildren,
+                          ],
+                        );
+                      },
+                    ),
                   ),
                 ),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildDirectLoadControlCard(BuildContext context) {
+    final targetKm = (_todayTargetKm ?? _todayWorkout?.plannedDistance ?? 8.0)
+        .clamp(3.0, 25.0);
+    final modes = <({int id, String label, Color accent})>[
+      (id: 0, label: 'Plný výkon', accent: const Color(0xFF0056CC)),
+      (id: 1, label: 'Udržovací', accent: const Color(0xFF15803D)),
+      (id: 2, label: 'Regenerace', accent: const Color(0xFFC2410C)),
+    ];
+    final activeAccent = modes[_todayIntensityMode.clamp(0, 2)].accent;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.shellSurface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppTheme.shellBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Dnešní zátěž & intenzita',
+                  style: const TextStyle(
+                    color: AppTheme.shellText,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.2,
+                  ),
+                ),
+              ),
+              Text(
+                '${targetKm.toStringAsFixed(1)} km',
+                style: TextStyle(
+                  color: activeAccent,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              for (final m in modes) ...[
+                if (m.id > 0) const SizedBox(width: 8),
+                Expanded(
+                  child: CyraFocusableTap(
+                    semanticLabel: m.label,
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () {
+                      HapticService.selection();
+                      unawaited(
+                        _updateTodayIntensityAndDistance(
+                          mode: m.id,
+                          persist: true,
+                        ),
+                      );
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 140),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 8,
+                        horizontal: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _todayIntensityMode == m.id
+                            ? m.accent.withValues(alpha: 0.12)
+                            : AppTheme.shellBackground,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: _todayIntensityMode == m.id
+                              ? m.accent.withValues(alpha: 0.55)
+                              : AppTheme.shellBorder,
+                        ),
+                      ),
+                      alignment: Alignment.center,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          m.label,
+                          style: TextStyle(
+                            color: _todayIntensityMode == m.id
+                                ? m.accent
+                                : AppTheme.shellText,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 8),
+          SliderTheme(
+            data: SliderTheme.of(context).copyWith(
+              trackHeight: 4,
+              activeTrackColor: activeAccent,
+              inactiveTrackColor: AppTheme.shellSurfaceAlt,
+              thumbColor: activeAccent,
+              overlayColor: activeAccent.withValues(alpha: 0.14),
+            ),
+            child: Semantics(
+              label: 'Cílová vzdálenost dnešního tréninku',
+              value: '${targetKm.toStringAsFixed(1)} km',
+              child: Slider(
+                value: targetKm,
+                min: 3.0,
+                max: 25.0,
+                divisions: 44,
+                onChanged: (v) {
+                  unawaited(
+                    _updateTodayIntensityAndDistance(
+                      distanceKm: v,
+                      persist: false,
+                    ),
+                  );
+                },
+                onChangeEnd: (v) {
+                  HapticService.selection();
+                  unawaited(
+                    _updateTodayIntensityAndDistance(
+                      distanceKm: v,
+                      persist: true,
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -2914,14 +3205,22 @@ class _WeeklyVolumeCardState extends State<_WeeklyVolumeCard> {
                         if (isSelectedDayToday &&
                             widget.onStartWorkout != null) ...[
                           const SizedBox(width: 10),
-                          GestureDetector(
+                          CyraFocusableTap(
+                            semanticLabel: 'Go run'.tr(context),
+                            borderRadius: BorderRadius.circular(8),
                             onTap: widget.onStartWorkout,
-                            child: Text(
-                              'Go run'.tr(context),
-                              style: const TextStyle(
-                                color: Color(0xFFFF5E3A),
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w700,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 2,
+                              ),
+                              child: Text(
+                                'Go run'.tr(context),
+                                style: const TextStyle(
+                                  color: Color(0xFFC2410C),
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ),
@@ -3371,10 +3670,11 @@ class _TouchScale extends StatefulWidget {
 
 class _TouchScaleState extends State<_TouchScale> {
   bool _pressed = false;
+  bool _focused = false;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    final child = GestureDetector(
       onTapDown: (_) {
         setState(() => _pressed = true);
         HapticFeedback.lightImpact();
@@ -3383,11 +3683,42 @@ class _TouchScaleState extends State<_TouchScale> {
       onTapCancel: () => setState(() => _pressed = false),
       onTap: widget.onTap,
       behavior: HitTestBehavior.opaque,
-      child: AnimatedScale(
-        scale: _pressed ? 0.96 : 1.0,
-        duration: const Duration(milliseconds: 120),
-        curve: Curves.easeOutCubic,
-        child: widget.child,
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          border: _focused
+              ? Border.all(color: const Color(0xFF007AFF), width: 2.0)
+              : null,
+        ),
+        child: AnimatedScale(
+          scale: _pressed ? 0.96 : 1.0,
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOutCubic,
+          child: widget.child,
+        ),
+      ),
+    );
+    if (widget.onTap == null) return child;
+    return Semantics(
+      button: true,
+      child: FocusableActionDetector(
+        onShowFocusHighlight: (focused) {
+          if (_focused != focused) setState(() => _focused = focused);
+        },
+        shortcuts: const <ShortcutActivator, Intent>{
+          SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+          SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+        },
+        actions: <Type, Action<Intent>>{
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) {
+              widget.onTap?.call();
+              return null;
+            },
+          ),
+        },
+        child: child,
       ),
     );
   }

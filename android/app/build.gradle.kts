@@ -15,10 +15,16 @@ val hasReleaseKeystore = keystorePropertiesFile.exists()
 val requireReleaseSigning =
     (System.getenv("REQUIRE_RELEASE_SIGNING")?.equals("true", ignoreCase = true) == true) ||
         project.hasProperty("requireReleaseSigning")
-if (requireReleaseSigning && !hasReleaseKeystore) {
+val allowUnsignedReleaseCi =
+    (System.getenv("ALLOW_UNSIGNED_RELEASE_CI")?.equals("true", ignoreCase = true) == true) ||
+        project.hasProperty("allowUnsignedReleaseCi")
+val isReleaseTaskRequested = gradle.startParameter.taskNames.any {
+    it.contains("Release", ignoreCase = true) || it.contains("bundle", ignoreCase = true)
+}
+if ((requireReleaseSigning || isReleaseTaskRequested) && !hasReleaseKeystore && !allowUnsignedReleaseCi) {
     throw GradleException(
-        "Release signing required (REQUIRE_RELEASE_SIGNING=true or -PrequireReleaseSigning) " +
-            "but android/key.properties is missing."
+        "Release signing requires android/key.properties " +
+            "(unless ALLOW_UNSIGNED_RELEASE_CI=true or -PallowUnsignedReleaseCi is explicitly set)."
     )
 }
 if (hasReleaseKeystore) {

@@ -116,7 +116,7 @@ jobs:
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
           DEPLOY_ENV: ${{ inputs.environment || 'production' }}
         run: |
-          (cd lambda && zip -rq ../lambda_function.zip . -x '__pycache__/*' '*/__pycache__/*')
+          (cd lambda && zip -rq ../lambda.zip . -x '__pycache__/*' '*/__pycache__/*')
           terraform init -input=false \
             -backend-config="bucket=${TF_STATE_BUCKET}" \
             -backend-config="key=runcyra/${DEPLOY_ENV}/terraform.tfstate" \
@@ -146,16 +146,35 @@ jobs:
           BACKEND_DEPLOY_WEBHOOK_URL: ${{ secrets.BACKEND_DEPLOY_WEBHOOK_URL }}
           BACKEND_HEALTH_URL: ${{ vars.BACKEND_HEALTH_URL }}
         run: |
-          if [ -z "${BACKEND_DEPLOY_WEBHOOK_URL:-}" ]; then
-            echo "ERROR: BACKEND_DEPLOY_WEBHOOK_URL secret is missing." >&2
+          if [ -z "${BACKEND_DEPLOY_WEBHOOK_URL:-}" ] || [ -z "${BACKEND_HEALTH_URL:-}" ]; then
+            echo "ERROR: BACKEND_DEPLOY_WEBHOOK_URL secret and BACKEND_HEALTH_URL var are both required." >&2
             exit 1
           fi
           curl -fsSL -X POST "$BACKEND_DEPLOY_WEBHOOK_URL" \
             -H "Content-Type: application/json" \
             -d "{\"image\":\"ghcr.io/${{ github.repository }}/backend:sha-${{ github.sha }}\",\"environment\":\"${{ inputs.environment || 'production' }}\"}"
-          if [ -n "${BACKEND_HEALTH_URL:-}" ]; then
-            curl -fsSL "${BACKEND_HEALTH_URL%/}/health/ready"
+          ready_url="${BACKEND_HEALTH_URL%/}/health/ready"
+          for attempt in 1 2 3 4 5; do
+            if curl -fsSL "$ready_url"; then
+              exit 0
+            fi
+            echo "Readiness attempt $attempt failed; waiting 10s..."
+            sleep 10
+          done
+          echo "ERROR: Backend readiness probe failed at $ready_url" >&2
+          exit 1
+      - name: Rollback Backend on Failed Health Check
+        if: failure()
+        env:
+          BACKEND_ROLLBACK_WEBHOOK_URL: ${{ secrets.BACKEND_ROLLBACK_WEBHOOK_URL }}
+        run: |
+          if [ -z "${BACKEND_ROLLBACK_WEBHOOK_URL:-}" ]; then
+            echo "No BACKEND_ROLLBACK_WEBHOOK_URL configured; manual rollback required." >&2
+            exit 1
           fi
+          curl -fsSL -X POST "$BACKEND_ROLLBACK_WEBHOOK_URL" \
+            -H "Content-Type: application/json" \
+            -d "{\"failed_sha\":\"${{ github.sha }}\",\"environment\":\"${{ inputs.environment || 'production' }}\"}"
 
   release-mobile-android:
     name: Build & Deploy Signed Android AAB (Fastlane)
@@ -177,7 +196,7 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: '3.3'
-          bundler-cache: true
+          bundler-cache: false
       - name: Fail-Closed Signing & Fastlane Internal Deploy
         env:
           REQUIRE_RELEASE_SIGNING: 'true'
@@ -192,6 +211,7 @@ jobs:
           echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/release-keystore.jks
           printf '%s\n' "$ANDROID_KEY_PROPERTIES" > android/key.properties
           trap 'rm -f android/app/release-keystore.jks android/key.properties' EXIT
+          bundle install --jobs 4 --retry 3
           flutter pub get
           bundle exec fastlane deploy_android_internal skip_audit:true
 
@@ -211,7 +231,7 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: '3.3'
-          bundler-cache: true
+          bundler-cache: false
       - name: Fastlane TestFlight Deploy
         env:
           APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
@@ -220,5 +240,6 @@ jobs:
             echo "ERROR: Missing APP_STORE_CONNECT_API_KEY secret for iOS TestFlight release." >&2
             exit 1
           fi
+          bundle install --jobs 4 --retry 3
           flutter pub get
           bundle exec fastlane deploy_ios_testflight skip_audit:true

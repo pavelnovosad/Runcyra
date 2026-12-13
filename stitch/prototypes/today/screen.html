@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RunCyra Today — 1280px Clean Apple HIG</title>
+  <style>
+    :root {
+      --bg: #F2F2F7;
+      --surface: #FFFFFF;
+      --ink: #1C1C1E;
+      --muted: #6C6C70;
+      --border: rgba(0, 0, 0, 0.06);
+      --blue: #007AFF;
+      --orange: #FF5E3A;
+      --green: #248A3D;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Outfit", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+    .shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px 28px 40px;
+      display: grid;
+      grid-template-columns: 232px 1fr;
+      gap: 24px;
+    }
+    .sidebar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px 14px;
+      height: fit-content;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+    }
+    .brand { font-size: 18px; font-weight: 800; letter-spacing: -0.03em; padding: 4px 10px 16px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 12px;
+      font-size: 14px; font-weight: 600; color: var(--muted);
+    }
+    .nav-item.active { background: rgba(0, 122, 255, 0.1); color: var(--blue); }
+    .main { display: flex; flex-direction: column; gap: 20px; }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .topbar h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+    .topbar p { color: var(--muted); font-size: 14px; margin-top: 2px; }
+    .pill-cta {
+      background: var(--blue); color: #FFFFFF; border: none; border-radius: 12px;
+      padding: 10px 16px; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .bento-1280 {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 16px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px 20px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+    }
+    .span-4 { grid-column: span 4; }
+    .span-5 { grid-column: span 5; }
+    .span-6 { grid-column: span 6; }
+    .span-7 { grid-column: span 7; }
+    .span-8 { grid-column: span 8; }
+    .kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); text-transform: uppercase; }
+    .kpi { font-size: 36px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 6px; letter-spacing: -0.03em; }
+    .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .scrubber-row { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+    input[type="range"] { flex: 1; accent-color: var(--orange); }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .chip {
+      padding: 7px 12px; border-radius: 999px; border: 1px solid var(--border);
+      background: #F9F9FB; font-size: 12px; font-weight: 600; color: var(--ink);
+    }
+    .chip.selected { background: rgba(255,94,58,0.12); color: var(--orange); border-color: rgba(255,94,58,0.28); }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Primary navigation">
+      <div class="brand">RunCyra</div>
+      <div class="nav-item active">Dnes</div>
+      <div class="nav-item">Trénink</div>
+      <div class="nav-item">Mapa</div>
+      <div class="nav-item">Profil</div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1>Dnešní přehled</h1>
+          <p>Clean Apple HIG Desktop Grid (1280px)</p>
+        </div>
+        <button class="pill-cta" type="button">Spustit běh</button>
+      </header>
+      <section class="bento-1280">
+        <article class="card span-4">
+          <div class="kicker">Readiness & Recovery</div>
+          <div class="kpi" style="color: var(--green);">86%</div>
+          <div class="sub">HRV stabilní • Spánek 7 h 42 m</div>
+          <div class="chip-row">
+            <span class="chip selected">Plný výkon</span>
+            <span class="chip">Regenerace</span>
+          </div>
+        </article>
+        <article class="card span-4">
+          <div class="kicker">Dnešní plán</div>
+          <div class="kpi">10.5 km</div>
+          <div class="sub">Tempový běh • Z3–Z4 • 4:25 /km</div>
+          <div class="scrubber-row">
+            <span class="sub">Zátěž</span>
+            <input type="range" min="5" max="20" value="10" aria-label="Cílová vzdálenost" />
+          </div>
+        </article>
+        <article class="card span-4">
+          <div class="kicker">Týdenní objem</div>
+          <div class="kpi" style="color: var(--orange);">42.0 km</div>
+          <div class="sub">Cíl: 55 km / týden</div>
+          <div class="scrubber-row">
+            <span class="sub">Cíl</span>
+            <input type="range" min="20" max="120" value="55" aria-label="Týdenní cíl km" />
+          </div>
+        </article>
+        <article class="card span-6">
+          <div class="kicker">Palivo & Hydratace</div>
+          <div class="kpi">2 340 kcal</div>
+          <div class="sub">+45 g sacharidů doporučeno před dnešním tempem</div>
+        </article>
+        <article class="card span-6">
+          <div class="kicker">Rotace obuvi & Svaly</div>
+          <div class="kpi">68%</div>
+          <div class="sub">Vaporfly 3 (248 km) • Dolní končetiny svěží</div>
+        </article>
+      </section>
+    </main>
+  </div>
+  <script>
+    (function () {
+      document.querySelectorAll('.nav-item').forEach(function (item) {
+        item.setAttribute('tabindex', '0');
+        item.addEventListener('click', function () {
+          document.querySelectorAll('.nav-item').forEach(function (n) {
+            n.classList.remove('active');
+          });
+          item.classList.add('active');
+        });
+      });
+
+      document.querySelectorAll('.chip-row .chip').forEach(function (chip) {
+        chip.setAttribute('role', 'button');
+        chip.setAttribute('tabindex', '0');
+        chip.addEventListener('click', function () {
+          var row = chip.closest('.chip-row');
+          row.querySelectorAll('.chip').forEach(function (c) {
+            c.classList.remove('selected');
+            c.setAttribute('aria-pressed', 'false');
+          });
+          chip.classList.add('selected');
+          chip.setAttribute('aria-pressed', 'true');
+          var card = chip.closest('.card');
+          var kpi = card && card.querySelector('.kpi');
+          if (kpi && chip.textContent) {
+            kpi.textContent = chip.textContent.indexOf('Regenerace') !== -1 ? '68%' : '86%';
+          }
+        });
+      });
+
+      var distInput = document.querySelector('input[aria-label="Cílová vzdálenost"]');
+      if (distInput) {
+        distInput.addEventListener('input', function () {
+          var card = distInput.closest('.card');
+          var kpi = card && card.querySelector('.kpi');
+          var sub = card && card.querySelector('.sub');
+          var val = Number(distInput.value);
+          if (kpi) kpi.textContent = val.toFixed(1) + ' km';
+          if (sub) {
+            var zone = val >= 14 ? 'Dlouhý běh • Z2' : val >= 10 ? 'Tempový běh • Z3–Z4' : 'Lehký běh • Z2';
+            sub.textContent = zone + ' • 4:25 /km';
+          }
+        });
+      }
+
+      var goalInput = document.querySelector('input[aria-label="Týdenní cíl km"]');
+      if (goalInput) {
+        goalInput.addEventListener('input', function () {
+          var card = goalInput.closest('.card');
+          var sub = card && card.querySelector('.sub');
+          var goal = Number(goalInput.value);
+          var pct = Math.min(999, Math.round((42.0 / goal) * 100));
+          if (sub) sub.textContent = 'Cíl: ' + goal + ' km / týden (' + pct + ' % splněno)';
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

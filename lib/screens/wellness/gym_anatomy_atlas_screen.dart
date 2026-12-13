@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:model_viewer_plus/model_viewer_plus.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import '../../widgets/cyra/cyra_card.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common/apple_metric_score_card.dart';
 import '../main_shell.dart';
@@ -4234,7 +4235,9 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
 
   Widget _buildSideSegmentButton(MuscleViewSide side, String label) {
     final bool isSelected = _muscleViewSide == side;
-    return GestureDetector(
+    return CyraFocusableTap(
+      semanticLabel: label,
+      borderRadius: BorderRadius.circular(8),
       onTap: () {
         setState(() {
           _muscleViewSide = side;
@@ -4289,7 +4292,9 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
     MuscleViewSide preferredSide,
   ) {
     final bool isSelected = _selectedMuscleKey == key;
-    return GestureDetector(
+    return CyraFocusableTap(
+      semanticLabel: label,
+      borderRadius: BorderRadius.circular(12),
       onTap: () {
         _selectMuscle(key, preferredSide: preferredSide);
         HapticFeedback.selectionClick();

@@ -8,6 +8,7 @@
     "dev": "node --watch src/bootstrap.js",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "node scripts/lint-js.js && npm run typecheck",
+    "prepare": "git config core.hooksPath .githooks || true",
     "migrate": "node src/config/migrate.js",
     "seed": "node src/config/seed.js",
     "jobs": "node src/jobs/scheduledJobs.js",
