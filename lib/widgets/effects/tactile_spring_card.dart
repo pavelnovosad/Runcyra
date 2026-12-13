@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
-import '../cyra/cyra_focusable_tap.dart';
 
 class TactileSpringCard extends StatefulWidget {
   const TactileSpringCard({
@@ -139,7 +138,7 @@ class _TactileSpringCardState extends State<TactileSpringCard>
             },
           ),
         },
-        child: CyraFocusableTap(
+        child: GestureDetector(
           onTapDown: _handleTapDown,
           onTapUp: _handleTapUp,
           onTapCancel: _handleTapCancel,

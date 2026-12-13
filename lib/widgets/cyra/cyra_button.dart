@@ -4,7 +4,6 @@ import '../../services/haptic_service.dart';
 import '../../theme/app_elevation.dart';
 import '../../theme/app_motion.dart';
 import '../../theme/app_theme.dart';
-import 'cyra_focusable_tap.dart';
 
 enum CyraButtonVariant { primary, secondary, ghost, danger }
 
@@ -164,7 +163,7 @@ class _CyraButtonState extends State<CyraButton> {
             ),
           },
           child: ExcludeSemantics(
-            child: CyraFocusableTap(
+            child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTapDown: enabled
                   ? (_) {

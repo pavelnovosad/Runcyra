@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../services/haptic_service.dart';
 import '../theme/app_motion.dart';
 import 'cyra/iconly_icons.dart';
-import 'cyra/cyra_focusable_tap.dart';
 
 class AppShellDestination {
   const AppShellDestination({
@@ -225,7 +224,7 @@ class _ShellNavItemState extends State<_ShellNavItem> {
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 2),
-      child: CyraFocusableTap(
+      child: GestureDetector(
         onTapDown: (_) {
           _setPressed(true);
           HapticService.light();

@@ -111,11 +111,11 @@ resource "aws_iam_role" "ecs_execution_role" {
   name = "runcyra-ecs-execution-role"
 
   assume_role_policy = jsonencode({
-    Version = "2012-10-17"
+    Version   = "2012-10-17"
     Statement = [
       {
-        Action = "sts:AssumeRole"
-        Effect = "Allow"
+        Action    = "sts:AssumeRole"
+        Effect    = "Allow"
         Principal = {
           Service = "ecs-tasks.amazonaws.com"
         }
@@ -133,11 +133,11 @@ resource "aws_iam_role" "ecs_task_role" {
   name = "runcyra-ecs-task-role"
 
   assume_role_policy = jsonencode({
-    Version = "2012-10-17"
+    Version   = "2012-10-17"
     Statement = [
       {
-        Action = "sts:AssumeRole"
-        Effect = "Allow"
+        Action    = "sts:AssumeRole"
+        Effect    = "Allow"
         Principal = {
           Service = "ecs-tasks.amazonaws.com"
         }
@@ -154,7 +154,7 @@ resource "aws_iam_policy" "ecs_task_permissions" {
   # The GSI ARNs are included because a query against an index is
   # authorised against the index ARN, not the table's.
   policy = jsonencode({
-    Version = "2012-10-17"
+    Version   = "2012-10-17"
     Statement = [
       {
         Effect = "Allow"
@@ -181,9 +181,9 @@ resource "aws_iam_role_policy_attachment" "ecs_task_custom" {
 
 # --- DynamoDB Global Tables (Profiles & Game States) ---
 resource "aws_dynamodb_table" "athlete_profiles" {
-  name           = "runcyra_athlete_profiles"
-  billing_mode   = "PAY_PER_REQUEST"
-  hash_key       = "user_id"
+  name         = "runcyra_athlete_profiles"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "user_id"
 
   attribute {
     name = "user_id"
@@ -223,11 +223,11 @@ resource "aws_iam_role" "lambda_role" {
   name = "runcyra-lambda-role"
 
   assume_role_policy = jsonencode({
-    Version = "2012-10-17"
+    Version   = "2012-10-17"
     Statement = [
       {
-        Action = "sts:AssumeRole"
-        Effect = "Allow"
+        Action    = "sts:AssumeRole"
+        Effect    = "Allow"
         Principal = {
           Service = "lambda.amazonaws.com"
         }
@@ -240,7 +240,7 @@ resource "aws_iam_policy" "lambda_policy" {
   name = "runcyra-lambda-policy"
 
   policy = jsonencode({
-    Version = "2012-10-17"
+    Version   = "2012-10-17"
     Statement = [
       {
         Effect = "Allow"
@@ -390,10 +390,10 @@ resource "aws_apigatewayv2_api" "http_api" {
 }
 
 resource "aws_apigatewayv2_integration" "lambda_integration" {
-  api_id             = aws_apigatewayv2_api.http_api.id
-  integration_type   = "AWS_PROXY"
-  integration_uri    = aws_lambda_function.serverless_api.arn
-  integration_method = "POST"
+  api_id                 = aws_apigatewayv2_api.http_api.id
+  integration_type       = "AWS_PROXY"
+  integration_uri        = aws_lambda_function.serverless_api.arn
+  integration_method     = "POST"
   payload_format_version = "2.0"
 }
 
@@ -470,9 +470,9 @@ resource "aws_cloudfront_distribution" "cdn" {
     origin_access_control_id = aws_cloudfront_origin_access_control.oac.id
   }
 
-  enabled             = true
-  is_ipv6_enabled     = true
-  comment             = "Runcyra Unity 3D Asset Bundles CDN"
+  enabled         = true
+  is_ipv6_enabled = true
+  comment         = "Runcyra Unity 3D Asset Bundles CDN"
 
   default_cache_behavior {
     allowed_methods  = ["GET", "HEAD", "OPTIONS"]
@@ -504,7 +504,7 @@ resource "aws_cloudfront_distribution" "cdn" {
 resource "aws_s3_bucket_policy" "unity_assets_policy" {
   bucket = aws_s3_bucket.unity_assets.id
   policy = jsonencode({
-    Version = "2012-10-17"
+    Version   = "2012-10-17"
     Statement = [
       {
         Sid       = "AllowCloudFrontServicePrincipalReadOnly"
@@ -512,8 +512,8 @@ resource "aws_s3_bucket_policy" "unity_assets_policy" {
         Principal = {
           Service = "cloudfront.amazonaws.com"
         }
-        Action   = "s3:GetObject"
-        Resource = "${aws_s3_bucket.unity_assets.arn}/*"
+        Action    = "s3:GetObject"
+        Resource  = "${aws_s3_bucket.unity_assets.arn}/*"
         Condition = {
           StringEquals = {
             "AWS:SourceArn" = aws_cloudfront_distribution.cdn.arn
@@ -603,4 +603,3 @@ resource "aws_db_instance" "postgres" {
     Environment = "production"
   }
 }
-

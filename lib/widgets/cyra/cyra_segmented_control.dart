@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import '../../theme/app_motion.dart';
 import '../../theme/app_theme.dart';
-import 'cyra_focusable_tap.dart';
 
 class CyraSegmentItem<T> {
   const CyraSegmentItem({required this.value, required this.label, this.icon});
@@ -160,7 +159,7 @@ class _CyraSegmentOptionState<T> extends State<_CyraSegmentOption<T>> {
           ),
         },
         child: ExcludeSemantics(
-          child: CyraFocusableTap(
+          child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: widget.onSelect,
             child: DecoratedBox(
