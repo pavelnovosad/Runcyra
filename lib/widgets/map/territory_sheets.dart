@@ -7,6 +7,7 @@ import '../../models/map/territory_models.dart';
 import '../../services/haptic_service.dart';
 import '../../theme/app_theme.dart';
 import 'territory_share_card_modal.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 class TerritoryCommandSheet extends StatefulWidget {
   final TerritorySnapshot snapshot;
@@ -176,7 +177,7 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
                   for (final league in TerritoryLeague.values) ...[
                     if (league != TerritoryLeague.values.first)
                       const SizedBox(width: 8),
-                    GestureDetector(
+                    CyraFocusableTap(
                       onTap: () => _switchLeague(league),
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 160),
@@ -262,7 +263,7 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
         children: List.generate(labels.length, (i) {
           final selected = _selectedTab == i;
           return Expanded(
-            child: GestureDetector(
+            child: CyraFocusableTap(
               onTap: () {
                 HapticService.selection();
                 setState(() => _selectedTab = i);
@@ -460,7 +461,7 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
           children: TerritoryColorPreset.values
               .map((preset) {
                 final isSelected = preset == _activeColor;
-                return GestureDetector(
+                return CyraFocusableTap(
                   onTap: () {
                     HapticService.selection();
                     setState(() => _activeColor = preset);
@@ -697,7 +698,7 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
             final freshnessPct = (t.freshness * 100).round();
             return Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: GestureDetector(
+              child: CyraFocusableTap(
                 onTap: () {
                   HapticService.selection();
                   Navigator.of(context).pop();

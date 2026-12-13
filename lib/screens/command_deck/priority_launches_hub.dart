@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../models/command_deck_models.dart';
 import '../../services/haptic_service.dart';
 import '../../localization/app_strings.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 /// Professional Minimalist Priority Launches Hub.
 /// Contextual module recommendations based on current athlete state.
@@ -98,7 +99,7 @@ class _PriorityLaunchTileState extends State<_PriorityLaunchTile> {
   Widget build(BuildContext context) {
     final card = widget.card;
 
-    return GestureDetector(
+    return CyraFocusableTap(
       onTapDown: (_) {
         HapticService.selection();
         setState(() => _isPressed = true);

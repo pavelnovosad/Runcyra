@@ -494,7 +494,7 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
               itemBuilder: (context, index) {
                 final item = values[index];
                 final isActive = item == selected;
-                return GestureDetector(
+                return CyraFocusableTap(
                   onTap: () {
                     if (isActive) return;
                     HapticService.selection();

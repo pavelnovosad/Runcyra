@@ -615,7 +615,7 @@ class _AppleRunnerOnboardingScreenState
             final isSelected = idx == _runnerLevelIndex;
             return Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: GestureDetector(
+              child: CyraFocusableTap(
                 onTap: () {
                   HapticService.selection();
                   setState(() => _runnerLevelIndex = idx);
@@ -688,7 +688,7 @@ class _AppleRunnerOnboardingScreenState
               final label = goal == QuickPlanGoal.fitnessSpeed
                   ? 'Kondice & rychlost'
                   : goal.title;
-              return GestureDetector(
+              return CyraFocusableTap(
                 onTap: () {
                   HapticService.selection();
                   setState(() => _selectedGoal = goal);

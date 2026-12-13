@@ -5,6 +5,7 @@ import '../../models/aero_wind_radar_models.dart';
 import '../../models/race_pacing_fuel_models.dart';
 import '../../services/haptic_service.dart';
 import '../../widgets/weather/wind_vector_compass_painter.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 class AeroWindRadarScreen extends StatefulWidget {
   final RaceRoutePreset? initialPreset;
@@ -834,7 +835,7 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
                     .clamp(12.0, 44.0);
 
                 return Expanded(
-                  child: GestureDetector(
+                  child: CyraFocusableTap(
                     onTap: () {
                       _stopTour();
                       HapticService.selection();
@@ -1166,7 +1167,7 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
 
   Widget _buildFilterChip(String label, String key) {
     final isSelected = _selectedAiFilter == key;
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: () {
         HapticService.selection();
         setState(() => _selectedAiFilter = key);
@@ -1380,7 +1381,7 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
           ),
 
           // Expandable advanced physics toggle
-          GestureDetector(
+          CyraFocusableTap(
             onTap: () {
               HapticService.light();
               setState(() => _showAdvancedPhysics = !_showAdvancedPhysics);

@@ -813,7 +813,7 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
 
   Widget _buildAuraButton(int index, String label, Color color) {
     final isSelected = _selectedAuraType == index;
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: () {
         HapticService.selection();
         setState(() {

@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 import '../../localization/app_strings.dart';
 import '../../models/wellness_functional_age.dart';
 import '../../models/wellness_snapshot.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 // Apple OLED & Modern Telemetry Design Tokens
 const Color _cardBg = Color(0xFF141416);
@@ -321,7 +322,7 @@ class WellnessCockpitCard extends StatelessWidget {
                           size: 11,
                         ),
                         const Spacer(),
-                        GestureDetector(
+                        CyraFocusableTap(
                           onTap: onOpenSources,
                           child: Container(
                             padding: const EdgeInsets.symmetric(
@@ -909,7 +910,7 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
                     color: _textSecondary,
                   ),
                   const Spacer(),
-                  GestureDetector(
+                  CyraFocusableTap(
                     onTap: () {
                       HapticFeedback.lightImpact();
                       widget.onOpenSources();
@@ -1065,7 +1066,7 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
   }
 
   Widget _buildReadinessHeroDial(_ReadinessPalette palette) {
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: () {
         HapticFeedback.lightImpact();
         _showMetricDetailSheet(
@@ -3918,7 +3919,7 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
                     ),
                   ),
                 ),
-                GestureDetector(
+                CyraFocusableTap(
                   onTap: () {
                     HapticFeedback.lightImpact();
                     widget.onOpenSources();

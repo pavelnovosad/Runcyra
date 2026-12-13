@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../../services/monetization/monetization_service.dart';
 import '../../services/monetization/release_config_guard.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 /// Reusable banner ad widget that displays AdMob ads for Free athletes
 /// and automatically collapses to 0 height (`SizedBox.shrink()`) for PLUS, PRO, and ELITE subscribers.
@@ -154,7 +155,7 @@ class _AdBannerWidgetState extends State<AdBannerWidget> {
               fontWeight: FontWeight.bold,
             ),
           ),
-          GestureDetector(
+          CyraFocusableTap(
             onTap: () => MonetizationService.instance.showPaywall(
               context,
               sourceFeature: 'banner_ad_cta',

@@ -8,6 +8,7 @@ import 'athlete_mannequin.dart';
 import 'equipment_item_art.dart';
 import 'shop_cards.dart';
 import '../../../localization/app_strings.dart';
+import '../../cyra/cyra_focusable_tap.dart';
 
 /// Přehled nasazené výbavy: figurína v aktuálním dresu, aktivní bonusy kolekcí,
 /// seznam kusů po slotech a jednorázové doplnění nejlepším vlastněným kusem.
@@ -293,7 +294,7 @@ class _AutoEquipBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: GestureDetector(
+      child: CyraFocusableTap(
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -334,7 +335,7 @@ class _LoadoutRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rarity = kRarityColour[item.rarity] ?? ShopTokens.grey;
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -503,7 +504,7 @@ class _PresetSlot extends StatelessWidget {
                     container: true,
                     button: true,
                     label: 'Save'.tr(),
-                    child: GestureDetector(
+                    child: CyraFocusableTap(
                       onTap: onSave,
                       behavior: HitTestBehavior.opaque,
                       child: const SizedBox(

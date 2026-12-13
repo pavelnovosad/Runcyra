@@ -850,7 +850,7 @@ class _AddEditTrainingSessionScreenState
               return Expanded(
                 child: Padding(
                   padding: EdgeInsets.only(right: index < 9 ? 4.0 : 0.0),
-                  child: GestureDetector(
+                  child: CyraFocusableTap(
                     onTap: () {
                       HapticService.selection();
                       setState(() => _perceivedExertion = step);
@@ -951,7 +951,7 @@ class _AddEditTrainingSessionScreenState
                 final selected = _activityType == type;
                 return Padding(
                   padding: const EdgeInsets.only(right: 8),
-                  child: GestureDetector(
+                  child: CyraFocusableTap(
                     onTap: () {
                       if (_activityType == type) return;
                       HapticService.selection();
@@ -1031,7 +1031,7 @@ class _AddEditTrainingSessionScreenState
         ? const Color(0xFFFF9F0A)
         : const Color(0xFF30D158);
 
-    return GestureDetector(
+    return CyraFocusableTap(
       key: const Key('equipment_dropdown'),
       onTap: _showEquipmentPickerSheet,
       child: Container(
@@ -1253,7 +1253,7 @@ class _AddEditTrainingSessionScreenState
     bool isDefault = false,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -1404,7 +1404,7 @@ class _AddEditTrainingSessionScreenState
               return Expanded(
                 child: Padding(
                   padding: EdgeInsets.only(right: index < 4 ? 6.0 : 0.0),
-                  child: GestureDetector(
+                  child: CyraFocusableTap(
                     onTap: () {
                       HapticService.selection();
                       onSelect(zone);

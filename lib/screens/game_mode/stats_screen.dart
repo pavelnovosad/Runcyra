@@ -128,9 +128,8 @@ class _StatsScreenState extends State<StatsScreen> {
           ),
         ],
       ),
-      body: AppCinematicBackground(
-        variant: AppBackgroundVariant.stats,
-        hueShift: 0.14,
+      body: ColoredBox(
+        color: const Color(0xFFF2F2F7),
         child: SafeArea(
           top: false,
           child: ListView(

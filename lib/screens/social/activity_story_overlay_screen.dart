@@ -384,7 +384,7 @@ class _ActivityStoryOverlayScreenState extends State<ActivityStoryOverlayScreen>
                           final isSelected = _selectedSticker == index;
                           return Padding(
                             padding: const EdgeInsets.only(bottom: 6.0),
-                            child: GestureDetector(
+                            child: CyraFocusableTap(
                               onTap: () {
                                 HapticService.selection();
                                 setState(() {
@@ -806,7 +806,7 @@ class _ActivityStoryOverlayScreenState extends State<ActivityStoryOverlayScreen>
 
   Widget _buildThemeButton(int index, String label) {
     final isSelected = _selectedTheme == index;
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: () {
         HapticService.selection();
         setState(() {
@@ -842,7 +842,7 @@ class _ActivityStoryOverlayScreenState extends State<ActivityStoryOverlayScreen>
 
   Widget _buildBackgroundButton(int index, String label) {
     final isSelected = _selectedBackground == index;
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: () {
         HapticService.selection();
         setState(() {
@@ -877,7 +877,7 @@ class _ActivityStoryOverlayScreenState extends State<ActivityStoryOverlayScreen>
 
   Widget _buildColorDot(Color color, String label) {
     final isSelected = _accentColor == color;
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: () {
         HapticService.selection();
         setState(() {

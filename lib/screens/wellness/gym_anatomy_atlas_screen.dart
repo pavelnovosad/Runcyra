@@ -2423,7 +2423,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
         children: List.generate(tabs.length, (index) {
           final isSelected = _activeTopTab == index;
           return Expanded(
-            child: GestureDetector(
+            child: CyraFocusableTap(
               behavior: HitTestBehavior.opaque,
               onTap: () {
                 setState(() => _activeTopTab = index);
@@ -2777,7 +2777,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
               ),
 
               // 2D / 3D Switcher Pill
-              GestureDetector(
+              CyraFocusableTap(
                 onTap: () {
                   HapticFeedback.selectionClick();
                   setState(() {
@@ -2837,7 +2837,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
               _buildAtlasVisualStyleChip(),
 
               // Story Share Quick Pill
-              GestureDetector(
+              CyraFocusableTap(
                 onTap: _openStoryShareModal,
                 child: Container(
                   padding: const EdgeInsets.symmetric(
@@ -3183,7 +3183,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                                 return Positioned(
                                   left: px - 14,
                                   top: py - 14,
-                                  child: GestureDetector(
+                                  child: CyraFocusableTap(
                                     behavior: HitTestBehavior.opaque,
                                     onTap: () {
                                       _selectMuscle(landmark['key'] as String);
@@ -3273,7 +3273,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                                   ),
                                   if (_currentZoomScale > 1.05) ...[
                                     const SizedBox(width: 6),
-                                    GestureDetector(
+                                    CyraFocusableTap(
                                       onTap: () {
                                         _transformationController.value =
                                             Matrix4.identity();
@@ -3325,7 +3325,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                             Positioned(
                               top: 8,
                               right: 8,
-                              child: GestureDetector(
+                              child: CyraFocusableTap(
                                 onTap: () {
                                   setState(
                                     () => _showHudHotspots = !_showHudHotspots,
@@ -3789,7 +3789,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
 
                 return Padding(
                   padding: const EdgeInsets.only(right: 6.0),
-                  child: GestureDetector(
+                  child: CyraFocusableTap(
                     onTap: () {
                       final side =
                           (muscle == 'back' ||
@@ -3874,7 +3874,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  GestureDetector(
+                  CyraFocusableTap(
                     onTap: () {
                       setState(() => _isWorkoutPlanned = false);
                       HapticFeedback.selectionClick();
@@ -3927,7 +3927,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                       ),
                     ),
                   ),
-                  GestureDetector(
+                  CyraFocusableTap(
                     onTap: () {
                       setState(() => _isWorkoutPlanned = true);
                       HapticFeedback.selectionClick();
@@ -3987,7 +3987,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
 
             // Clear Selection Button
             if (_selectedExerciseNames.isNotEmpty)
-              GestureDetector(
+              CyraFocusableTap(
                 onTap: () {
                   setState(() {
                     _selectedExerciseNames.clear();
@@ -4040,7 +4040,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
               final isSel = _selectedWorkoutPreset == preset['id'];
               return Padding(
                 padding: const EdgeInsets.only(right: 6.0),
-                child: GestureDetector(
+                child: CyraFocusableTap(
                   onTap: () {
                     setState(() {
                       _selectedWorkoutPreset = preset['id'] as String;
@@ -4163,7 +4163,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
 
                 return Padding(
                   padding: const EdgeInsets.only(right: 6.0),
-                  child: GestureDetector(
+                  child: CyraFocusableTap(
                     onTap: () {
                       _showLogExerciseSetSheet(ex);
                     },
@@ -4691,7 +4691,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                   ),
                 ),
                 if (_selectedSubMuscleIndex != null)
-                  GestureDetector(
+                  CyraFocusableTap(
                     onTap: () => setState(() => _selectedSubMuscleIndex = null),
                     child: const Text(
                       'Zavřít detail',
@@ -4711,7 +4711,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
               children: List.generate(subMuscles.length, (idx) {
                 final sm = subMuscles[idx];
                 final isSubSel = _selectedSubMuscleIndex == idx;
-                return GestureDetector(
+                return CyraFocusableTap(
                   onTap: () {
                     setState(() {
                       _selectedSubMuscleIndex = isSubSel ? null : idx;
@@ -5108,7 +5108,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
     required IconData icon,
   }) {
     final bool isSelected = (currentReadiness - targetReadiness).abs() <= 10.0;
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: () {
         setState(() {
           _muscleFatigue[_selectedMuscleKey] = (100.0 - targetReadiness).clamp(
@@ -5205,7 +5205,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
               Semantics(
                 button: true,
                 label: 'Snížit hodnotu',
-                child: GestureDetector(
+                child: CyraFocusableTap(
                   onTap: onDecrement,
                   child: Container(
                     padding: const EdgeInsets.all(5),
@@ -5225,7 +5225,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
               Semantics(
                 button: true,
                 label: 'Zvýšit hodnotu',
-                child: GestureDetector(
+                child: CyraFocusableTap(
                   onTap: onIncrement,
                   child: Container(
                     padding: const EdgeInsets.all(5),
@@ -8216,7 +8216,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
         icon = Icons.radar_rounded;
     }
 
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: () {
         HapticFeedback.selectionClick();
         setState(() {

@@ -10,6 +10,7 @@ import '../../models/user_profile.dart';
 import '../../theme/app_typography.dart';
 import '../../theme/app_theme.dart';
 import '../../localization/app_strings.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 class ProPaywallSheet extends StatefulWidget {
   const ProPaywallSheet({super.key, required this.onPurchaseCompleted});
@@ -376,7 +377,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
   }) {
     final isSelected = _selectedTier == tier;
     return Expanded(
-      child: GestureDetector(
+      child: CyraFocusableTap(
         onTap: () {
           HapticService.selection();
           setState(() => _selectedTier = tier);
@@ -813,7 +814,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: <Widget>[
-                                    GestureDetector(
+                                    CyraFocusableTap(
                                       onTap: () {
                                         HapticService.selection();
                                         setState(() => _isYearly = false);
@@ -844,7 +845,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                       ),
                                     ),
                                     const SizedBox(width: 8),
-                                    GestureDetector(
+                                    CyraFocusableTap(
                                       onTap: () {
                                         HapticService.selection();
                                         setState(() => _isYearly = true);
@@ -1173,7 +1174,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                           : 'ACTIVATE RUNCYRA PLUS'.tr(
                                               context,
                                             )),
-                                child: GestureDetector(
+                                child: CyraFocusableTap(
                                   onTap: _handlePurchase,
                                   child: Container(
                                     width: double.infinity,

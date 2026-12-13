@@ -8,6 +8,7 @@ import '../../models/wellness_functional_age.dart';
 import '../../models/wellness_snapshot.dart';
 import '../../services/wellness/wellness_service.dart';
 import '../../widgets/wellness/wellness_dashboard_section.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 /// Minimalist modern Apple-style Recovery Dashboard.
 /// Clean athletic telemetry standard — zero AI sci-fi clichés, zero glow clutter.
@@ -398,7 +399,7 @@ class _WellnessDetailScreenState extends State<WellnessDetailScreen> {
         children: options.map((days) {
           final isSelected = _visibleDays == days;
           return Expanded(
-            child: GestureDetector(
+            child: CyraFocusableTap(
               onTap: () {
                 if (!isSelected) {
                   HapticFeedback.lightImpact();
@@ -556,7 +557,7 @@ class _WellnessDetailScreenState extends State<WellnessDetailScreen> {
                 runSpacing: 8,
                 children: WellnessService.availableTags.map((tag) {
                   final selected = _selectedTags.contains(tag);
-                  return GestureDetector(
+                  return CyraFocusableTap(
                     onTap: () {
                       HapticFeedback.selectionClick();
                       setState(() {

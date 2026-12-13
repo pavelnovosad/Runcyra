@@ -3668,7 +3668,7 @@ class _TrainingSessionDetailScreenState
                               Positioned(
                                 bottom: 12,
                                 left: 12,
-                                child: GestureDetector(
+                                child: CyraFocusableTap(
                                   onTap: () {
                                     HapticService.selection();
                                     setState(() {
@@ -3732,7 +3732,7 @@ class _TrainingSessionDetailScreenState
                                 label: _isDarkMap
                                     ? 'Přepnout mapu na světlý režim'
                                     : 'Přepnout mapu na tmavý režim',
-                                child: GestureDetector(
+                                child: CyraFocusableTap(
                                   onTap: () => unawaited(_toggleMapDarkMode()),
                                   child: Container(
                                     width: 36,
@@ -5880,7 +5880,7 @@ class _Vo2TrendChartState extends State<_Vo2TrendChart> {
         Expanded(
           child: LayoutBuilder(
             builder: (context, constraints) {
-              return GestureDetector(
+              return CyraFocusableTap(
                 behavior: HitTestBehavior.opaque,
                 onTapDown: (details) {
                   HapticService.selection();

@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../models/training_session.dart';
 import '../../services/haptic_service.dart';
 import '../map/pace_route_colorizer.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 enum StoryCardAspect { story9x16, square1x1 }
 
@@ -433,7 +434,7 @@ class _RunFinisherStoryShareModalState
                     .map((t) {
                       final isSelected = t == _selectedTheme;
                       return Expanded(
-                        child: GestureDetector(
+                        child: CyraFocusableTap(
                           onTap: () {
                             HapticService.selection();
                             setState(() => _selectedTheme = t);
@@ -609,7 +610,7 @@ class _RunFinisherStoryShareModalState
     required bool isActive,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
@@ -651,7 +652,7 @@ class _RunFinisherStoryShareModalState
   Widget _buildAspectOption(StoryCardAspect aspect, String label) {
     final isSelected = aspect == _selectedAspect;
     return Expanded(
-      child: GestureDetector(
+      child: CyraFocusableTap(
         onTap: () {
           HapticService.selection();
           setState(() => _selectedAspect = aspect);

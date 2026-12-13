@@ -5,6 +5,7 @@ import '../../../models/equipment_catalog.dart';
 import '../../../models/shop_browsing.dart';
 import '../../../theme/app_motion.dart';
 import 'shop_cards.dart';
+import '../../cyra/cyra_focusable_tap.dart';
 
 // ── Pulty obchodu ────────────────────────────────────────────────────────────
 class SectionRail extends StatelessWidget {
@@ -34,7 +35,7 @@ class SectionRail extends StatelessWidget {
             selected: active,
             label: section.label,
             excludeSemantics: true,
-            child: GestureDetector(
+            child: CyraFocusableTap(
               onTap: () => onSelect(i),
               child: AnimatedContainer(
                 duration: AppMotion.fast,
@@ -270,7 +271,7 @@ class _Chip extends StatelessWidget {
       selected: active,
       label: label,
       excludeSemantics: true,
-      child: GestureDetector(
+      child: CyraFocusableTap(
         onTap: onTap,
         child: AnimatedContainer(
           duration: AppMotion.micro,

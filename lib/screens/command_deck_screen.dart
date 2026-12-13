@@ -706,7 +706,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
           if (_searchQuery.isNotEmpty) ...[
             Tooltip(
               message: 'Vymazat vyhledávání',
-              child: GestureDetector(
+              child: CyraFocusableTap(
                 onTap: () {
                   HapticService.selection();
                   _searchController.clear();
@@ -858,7 +858,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
                 style: TextStyle(color: Color(0xFF6E6E73), fontSize: 12),
               ),
               const SizedBox(height: 14),
-              GestureDetector(
+              CyraFocusableTap(
                 onTap: () {
                   _searchController.clear();
                   setState(() {
@@ -1188,7 +1188,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          GestureDetector(
+          CyraFocusableTap(
             onTap: () {
               HapticService.selection();
               setState(() {
@@ -1351,7 +1351,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
             ),
           ),
           const SizedBox(width: 10),
-          GestureDetector(
+          CyraFocusableTap(
             onTap: () {
               HapticService.selection();
               _load();
@@ -3551,7 +3551,7 @@ class _AppleGlassButtonState extends State<_AppleGlassButton> {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return CyraFocusableTap(
       behavior: HitTestBehavior.opaque,
       onTapDown: (_) => setState(() => _pressed = true),
       onTapUp: (_) => setState(() => _pressed = false),

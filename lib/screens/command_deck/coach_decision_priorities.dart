@@ -7,6 +7,7 @@ import '../../models/user_profile.dart';
 import '../../models/challenge_hub_models.dart';
 import '../../services/haptic_service.dart';
 import '../../localization/app_strings.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 /// Professional Minimalist Executive Decision Center.
 /// Replaces messy AI chip dumps with structured daily priorities,
@@ -637,7 +638,7 @@ class _DockButtonState extends State<_DockButton> {
   Widget build(BuildContext context) {
     final item = widget.item;
 
-    return GestureDetector(
+    return CyraFocusableTap(
       behavior: HitTestBehavior.opaque,
       onTapDown: (_) {
         HapticService.selection();
@@ -711,7 +712,7 @@ class _InteractivePriorityActionCardState
   Widget build(BuildContext context) {
     final card = widget.card;
 
-    return GestureDetector(
+    return CyraFocusableTap(
       behavior: HitTestBehavior.opaque,
       onTapDown: (_) {
         HapticService.selection();
@@ -820,7 +821,7 @@ class _ShortcutTileState extends State<_ShortcutTile> {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return CyraFocusableTap(
       behavior: HitTestBehavior.opaque,
       onTapDown: (_) {
         HapticService.selection();

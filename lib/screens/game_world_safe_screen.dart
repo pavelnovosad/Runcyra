@@ -427,7 +427,7 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
             Row(
               children: [
                 Expanded(
-                  child: GestureDetector(
+                  child: CyraFocusableTap(
                     behavior: HitTestBehavior.opaque,
                     onTap: _cycleStrategy,
                     onLongPress: _cycleFocusDiscipline,
@@ -461,7 +461,7 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                GestureDetector(
+                CyraFocusableTap(
                   onTap: _cycleAtmosphere,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
@@ -506,7 +506,7 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
             Row(
               children: [
                 Expanded(
-                  child: GestureDetector(
+                  child: CyraFocusableTap(
                     behavior: HitTestBehavior.opaque,
                     onTap: _triggerCryoRecoveryBoost,
                     child: _metricItem(
@@ -518,7 +518,7 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
                 ),
                 _divider(),
                 Expanded(
-                  child: GestureDetector(
+                  child: CyraFocusableTap(
                     behavior: HitTestBehavior.opaque,
                     onTap: _triggerWarmupActivation,
                     child: _metricItem(

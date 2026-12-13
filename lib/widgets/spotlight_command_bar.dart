@@ -5,6 +5,7 @@ import '../services/screen_registry.dart';
 import '../models/user_profile.dart';
 import '../localization/app_strings.dart';
 import '../theme/app_theme.dart';
+import 'cyra/cyra_focusable_tap.dart';
 
 class SpotlightCommandBar extends StatefulWidget {
   final UserProfile? profile;
@@ -238,7 +239,7 @@ class _SpotlightCommandBarState extends State<SpotlightCommandBar> {
         children: [
           // Blur backdrop
           Positioned.fill(
-            child: GestureDetector(
+            child: CyraFocusableTap(
               onTap: widget.onClose,
               child: BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
@@ -428,7 +429,7 @@ class _SpotlightCommandBarState extends State<SpotlightCommandBar> {
                                 final isSelected = index == _selectedIndex;
                                 final titleText = item.title.tr(context);
                                 final subtitleText = item.subtitle.tr(context);
-                                return GestureDetector(
+                                return CyraFocusableTap(
                                   onTap: () => _navigateToItem(item),
                                   child: Container(
                                     height: 64,

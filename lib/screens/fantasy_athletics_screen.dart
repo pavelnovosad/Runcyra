@@ -6,7 +6,6 @@ import '../models/fantasy_athletics_models.dart';
 import '../models/top_list_entry.dart';
 import '../services/fantasy_athletics_service.dart';
 import '../services/haptic_service.dart';
-import '../widgets/app_cinematic_background.dart';
 import '../widgets/cyra/cyra.dart';
 import 'athlete_spotlight_screen.dart';
 
@@ -122,8 +121,8 @@ class _FantasyAthleticsScreenState extends State<FantasyAthleticsScreen> {
     final snapshot = _snapshot;
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: AppCinematicBackground(
-        variant: AppBackgroundVariant.arena,
+      body: ColoredBox(
+        color: const Color(0xFFF2F2F7),
         child: SafeArea(
           child: _isLoadingPrefs
               ? const Center(child: CircularProgressIndicator())

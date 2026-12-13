@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/haptic_service.dart';
 import '../theme/app_motion.dart';
+import 'cyra/cyra_focusable_tap.dart';
 
 class AppModeIcon extends StatelessWidget {
   const AppModeIcon({
@@ -145,7 +146,7 @@ class _PremiumIconButtonState extends State<PremiumIconButton> {
   @override
   Widget build(BuildContext context) {
     final effectiveSize = widget.size < 44 ? 44.0 : widget.size;
-    final button = GestureDetector(
+    final button = CyraFocusableTap(
       behavior: HitTestBehavior.opaque,
       onTapDown: (_) {
         HapticService.light();

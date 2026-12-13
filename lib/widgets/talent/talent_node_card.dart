@@ -6,6 +6,7 @@ import '../../models/talent_node.dart';
 import '../../localization/czech_plurals.dart';
 import 'talent_glyph.dart';
 import 'talent_tree_theme.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 /// How a node currently reads to the athlete.
 ///
@@ -76,7 +77,7 @@ class _TalentNodeCardState extends State<TalentNodeCard> {
         opacity: Curves.easeOut.transform(e),
         child: Transform.scale(
           scale: scale,
-          child: GestureDetector(
+          child: CyraFocusableTap(
             behavior: HitTestBehavior.opaque,
             onTapDown: (_) => setState(() => _pressed = true),
             onTapCancel: () => setState(() => _pressed = false),

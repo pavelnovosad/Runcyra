@@ -8,6 +8,7 @@ import '../../../models/equipment_catalog.dart';
 import '../../../services/haptic_service.dart';
 import 'equipment_item_art.dart';
 import 'shop_cards.dart';
+import '../../cyra/cyra_focusable_tap.dart';
 
 /// Sledovaný kus s postupem spoření. Hráč vidí, jak daleko je od nákupu,
 /// místo aby si cenu pamatoval a odečítal ji v hlavě.
@@ -73,7 +74,7 @@ class _WishlistRow extends StatelessWidget {
       label: ready
           ? '${item.name}, na nákup máš dost mincí'
           : '${item.name}, chybí ${coinsWord(missing)} z ${coinsWord(price)}',
-      child: GestureDetector(
+      child: CyraFocusableTap(
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.fromLTRB(8, 8, 4, 8),

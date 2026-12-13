@@ -6,6 +6,7 @@ import '../../models/user_profile.dart';
 import '../../services/gamification/streak_wager_service.dart';
 import '../../services/haptic_service.dart';
 import '../../theme/app_theme.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 /// Modal dialog allowing the runner to place an XP discipline wager for the week.
 class StreakWagerModal extends StatefulWidget {
@@ -155,7 +156,7 @@ class _StreakWagerModalState extends State<StreakWagerModal> {
                 children: _workoutOptions.map((count) {
                   final isSelected = _selectedWorkouts == count;
                   return Expanded(
-                    child: GestureDetector(
+                    child: CyraFocusableTap(
                       onTap: () {
                         HapticService.selection();
                         setState(() => _selectedWorkouts = count);
@@ -229,7 +230,7 @@ class _StreakWagerModalState extends State<StreakWagerModal> {
                   final affordable = widget.profile.totalXp >= stake;
 
                   return Expanded(
-                    child: GestureDetector(
+                    child: CyraFocusableTap(
                       onTap: affordable
                           ? () {
                               HapticService.selection();
@@ -445,7 +446,7 @@ class StreakWagerActiveCard extends StatelessWidget {
     final progress = wager.progressRatio;
     final isDone = wager.isTargetMet;
 
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: onTap,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(20),

@@ -6,6 +6,7 @@ import '../../models/social/athlete_connection_models.dart';
 import '../../services/haptic_service.dart';
 import '../../services/social/athlete_connection_service.dart';
 import '../../screens/social/athlete_search_screen.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 /// Modal sheet for managing friends and Live Training permissions (`can_view_live_training`).
 class AthleteConnectionsSheet extends StatefulWidget {
@@ -109,7 +110,7 @@ class _AthleteConnectionsSheetState extends State<AthleteConnectionsSheet> {
                     ),
                     const SizedBox(width: 12),
                     // Add Friend button
-                    GestureDetector(
+                    CyraFocusableTap(
                       onTap: () {
                         HapticService.selection();
                         Navigator.of(context).push(
@@ -247,7 +248,7 @@ class _AthleteConnectionsSheetState extends State<AthleteConnectionsSheet> {
   Widget _buildTabItem(int index, String title) {
     final selected = _selectedTab == index;
     return Expanded(
-      child: GestureDetector(
+      child: CyraFocusableTap(
         onTap: () {
           HapticService.selection();
           setState(() => _selectedTab = index);

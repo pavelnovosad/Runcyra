@@ -8,6 +8,7 @@ import 'athlete_mannequin.dart';
 import 'equipment_item_art.dart';
 import 'shop_cards.dart';
 import '../../../localization/app_strings.dart';
+import '../../cyra/cyra_focusable_tap.dart';
 
 // ── Detail položky ───────────────────────────────────────────────────────────
 /// Detail kusu: velké vyobrazení, příběh, bonusy, porovnání s nasazeným kusem
@@ -593,7 +594,7 @@ class _ShopButton extends StatelessWidget {
       button: true,
       enabled: enabled,
       label: label,
-      child: GestureDetector(
+      child: CyraFocusableTap(
         onTap: onTap,
         child: Container(
           height: 50,

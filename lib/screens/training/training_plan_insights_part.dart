@@ -6546,7 +6546,7 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          GestureDetector(
+          CyraFocusableTap(
             behavior: HitTestBehavior.opaque,
             onTap: () {
               HapticService.selection();
@@ -6665,7 +6665,7 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
   }) {
     return Theme(
       data: ThemeData.light(),
-      child: GestureDetector(
+      child: CyraFocusableTap(
         onTap: () {
           HapticService.selection();
           onTap();

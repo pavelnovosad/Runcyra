@@ -407,7 +407,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                 ),
               ),
               if (_liveGymHistory.isNotEmpty) ...[
-                GestureDetector(
+                CyraFocusableTap(
                   onTap: _showGymHistorySheet,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
@@ -516,7 +516,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                 children: _liveGymRoutines.map((routine) {
                   return Padding(
                     padding: const EdgeInsets.only(right: 8),
-                    child: GestureDetector(
+                    child: CyraFocusableTap(
                       onTap: () => _openLiveGymLogger(routine: routine),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
@@ -916,7 +916,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
               final isSel = _selectedCategoryFilter == cat;
               return Padding(
                 padding: const EdgeInsets.only(right: 6.0),
-                child: GestureDetector(
+                child: CyraFocusableTap(
                   onTap: () {
                     _setAtlasState(() => _selectedCategoryFilter = cat);
                     HapticFeedback.selectionClick();
@@ -958,7 +958,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              GestureDetector(
+              CyraFocusableTap(
                 onTap: () {
                   HapticFeedback.selectionClick();
                   _setAtlasState(
@@ -1011,7 +1011,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
               ),
               ...equipmentOptions.map((eq) {
                 final isSel = _selectedEquipmentFilter == eq;
-                return GestureDetector(
+                return CyraFocusableTap(
                   onTap: () {
                     HapticFeedback.selectionClick();
                     _setAtlasState(() => _selectedEquipmentFilter = eq);

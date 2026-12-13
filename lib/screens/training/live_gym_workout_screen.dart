@@ -9,6 +9,7 @@ import '../../services/haptic_service.dart';
 import '../../services/native/watch_connectivity_service.dart';
 import '../../services/training/exercise_catalog.dart';
 import '../../services/training/gym_workout_service.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 /// Hevy-grade live strength workout logger integrated with RunCyra's
 /// ExerciseCatalog, Rest Timer, Previous Ghost performance, Barbell Plate
@@ -1173,7 +1174,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
               ),
               child: Row(
                 children: [
-                  GestureDetector(
+                  CyraFocusableTap(
                     onTap: () => _cycleSetType(exIdx, setIdx),
                     child: Container(
                       width: 28,

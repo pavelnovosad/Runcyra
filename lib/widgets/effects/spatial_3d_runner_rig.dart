@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import '../../localization/app_strings.dart';
 import 'spatial_3d_engine.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 /// Articulated 3D joint representation in the kinematic chain.
 class Joint3D {
@@ -340,7 +341,7 @@ class Spatial3DRunnerRigState extends State<Spatial3DRunnerRig>
   }
 
   Widget _buildMiniHudBtn(String label, VoidCallback onTap) {
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),

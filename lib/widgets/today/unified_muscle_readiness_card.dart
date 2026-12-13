@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../models/training/exercise_models.dart';
 import '../../services/nutrition/race_fueling_service.dart';
 import '../../theme/app_theme.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 /// Compact Apple HIG card showing combined 72-hour running + strength
 /// lower-body muscle fatigue and daily post-run fueling adjustments.
@@ -35,7 +36,7 @@ class UnifiedMuscleReadinessCard extends StatelessWidget {
       statusColor = const Color(0xFF30D158);
     }
 
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: () {
         HapticFeedback.selectionClick();
         onTap();

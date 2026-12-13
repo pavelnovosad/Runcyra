@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../models/gene_locus.dart';
 import '../../services/haptic_service.dart';
 import 'gene_glyph.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 /// One splice-able locus.
 ///
@@ -85,7 +86,7 @@ class _GeneCardState extends State<GeneCard>
       selected: widget.selected,
       label: _semanticLabel(),
       onTap: widget.onSelect,
-      child: GestureDetector(
+      child: CyraFocusableTap(
         onTap: widget.onSelect,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 260),

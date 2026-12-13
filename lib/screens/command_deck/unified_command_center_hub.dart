@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/screen_registry.dart';
 import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 /// Professional Minimalist Unified Command Center Hub.
 /// Maps and organizes all 114+ diagnostic modules and controllers
@@ -660,7 +661,7 @@ class _HubModuleCardState extends State<_HubModuleCard> {
     final card = widget.card;
     final isPinned = widget.isPinned;
 
-    return GestureDetector(
+    return CyraFocusableTap(
       behavior: HitTestBehavior.opaque,
       onTapDown: (_) {
         HapticService.selection();

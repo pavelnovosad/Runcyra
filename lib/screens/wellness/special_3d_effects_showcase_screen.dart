@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import '../../localization/app_strings.dart';
-import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/effects/effects.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 /// Interactive showcase and testing studio for all special 3D animations and spatial effects.
 class Special3DEffectsShowcaseScreen extends StatefulWidget {
@@ -74,43 +74,30 @@ class _Special3DEffectsShowcaseScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0C0C0E),
-      body: Stack(
-        children: [
-          // Ambient background
-          Positioned.fill(
-            child: AppCinematicBackground(
-              variant: AppBackgroundVariant.neural,
-              child: const SizedBox.expand(),
-            ),
-          ),
-
-          // Main Screen Content
-          SafeArea(
-            child: Column(
-              children: [
-                _buildHeader(context),
-                _buildTabBar(),
-                Expanded(
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 80),
-                    switchInCurve: Curves.easeOutCubic,
-                    switchOutCurve: Curves.easeInCubic,
-                    child: SingleChildScrollView(
-                      key: ValueKey<int>(_selectedTabIndex),
-                      physics: const BouncingScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16.0,
-                        vertical: 12.0,
-                      ),
-                      child: _buildActiveTabContent(),
-                    ),
+      backgroundColor: const Color(0xFFF2F2F7),
+      body: SafeArea(
+        child: Column(
+          children: [
+            _buildHeader(context),
+            _buildTabBar(),
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 80),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                child: SingleChildScrollView(
+                  key: ValueKey<int>(_selectedTabIndex),
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16.0,
+                    vertical: 12.0,
                   ),
+                  child: _buildActiveTabContent(),
                 ),
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -124,7 +111,7 @@ class _Special3DEffectsShowcaseScreenState
             tooltip: 'Back'.tr(),
             icon: const Icon(
               Icons.arrow_back_ios_new_rounded,
-              color: Colors.white70,
+              color: Color(0xFF1C1C1E),
               size: 20.0,
             ),
             onPressed: () => Navigator.maybePop(context),
@@ -134,7 +121,7 @@ class _Special3DEffectsShowcaseScreenState
             padding: const EdgeInsets.all(8.0),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFF00D1FA), Color(0xFF8B5CF6)],
+                colors: [Color(0xFF0056CC), Color(0xFF6D28D9)],
               ),
               borderRadius: BorderRadius.circular(10.0),
             ),
@@ -152,7 +139,7 @@ class _Special3DEffectsShowcaseScreenState
                 Text(
                   '3D SPATIAL STUDIO'.tr(),
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: Color(0xFF1C1C1E),
                     fontSize: 16.0,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 1.5,
@@ -161,7 +148,7 @@ class _Special3DEffectsShowcaseScreenState
                 Text(
                   'Hardware-accelerated 3D effects & shaders'.tr(),
                   style: const TextStyle(
-                    color: Color(0xFF94A3B8),
+                    color: Color(0xFF52525B),
                     fontSize: 11.0,
                   ),
                 ),
@@ -171,16 +158,16 @@ class _Special3DEffectsShowcaseScreenState
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
             decoration: BoxDecoration(
-              color: const Color(0xFF00D1FA).withValues(alpha: 0.15),
+              color: const Color(0xFF0056CC).withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(6.0),
               border: Border.all(
-                color: const Color(0xFF00D1FA).withValues(alpha: 0.4),
+                color: const Color(0xFF0056CC).withValues(alpha: 0.35),
               ),
             ),
             child: const Text(
               '60+ FPS',
               style: TextStyle(
-                color: Color(0xFF00D1FA),
+                color: Color(0xFF0056CC),
                 fontSize: 10.0,
                 fontWeight: FontWeight.bold,
               ),
@@ -207,17 +194,19 @@ class _Special3DEffectsShowcaseScreenState
               child: ChoiceChip(
                 label: Text(_tabs[index].tr()),
                 selected: isSelected,
-                selectedColor: const Color(0xFF00D1FA).withValues(alpha: 0.25),
-                backgroundColor: const Color(0xFF1E293B),
+                selectedColor: const Color(0xFF0056CC).withValues(alpha: 0.14),
+                backgroundColor: Colors.white,
                 labelStyle: TextStyle(
-                  color: isSelected ? const Color(0xFF00D1FA) : Colors.white70,
+                  color: isSelected
+                      ? const Color(0xFF0056CC)
+                      : const Color(0xFF1C1C1E),
                   fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                   fontSize: 12.0,
                 ),
                 side: BorderSide(
                   color: isSelected
-                      ? const Color(0xFF00D1FA)
-                      : Colors.white.withValues(alpha: 0.1),
+                      ? const Color(0xFF0056CC)
+                      : Colors.black.withValues(alpha: 0.08),
                 ),
                 onSelected: (selected) {
                   if (selected) {
@@ -1203,7 +1192,7 @@ class _Special3DEffectsShowcaseScreenState
 
   Widget _buildColorDot(Color col) {
     final bool isSel = _hologramColor == col;
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: () {
         setState(() => _hologramColor = col);
         HapticService.light();

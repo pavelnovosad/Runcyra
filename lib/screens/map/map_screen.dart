@@ -23,6 +23,7 @@ import '../../widgets/map/territory_share_card_modal.dart';
 import '../../widgets/map/territory_sheets.dart';
 import '../training/activity_recording_screen.dart';
 import 'mapy_route_planner_screen.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 enum _MapBaseStyle { outdoor, satellite, terrain }
 
@@ -698,7 +699,7 @@ class _MapScreenState extends State<MapScreen> {
     required VoidCallback onTap,
   }) {
     return Expanded(
-      child: GestureDetector(
+      child: CyraFocusableTap(
         onTap: () {
           HapticService.selection();
           onTap();
@@ -816,7 +817,7 @@ class _MapScreenState extends State<MapScreen> {
   }) {
     return Tooltip(
       message: tooltip,
-      child: GestureDetector(
+      child: CyraFocusableTap(
         onTap: onTap,
         child: _buildGlassSurface(
           width: 44,
@@ -906,7 +907,7 @@ class _MapScreenState extends State<MapScreen> {
               point: t.centroid,
               width: 132,
               height: 32,
-              child: GestureDetector(
+              child: CyraFocusableTap(
                 onTap: () => _openTerritoryDetail(t),
                 child: Center(
                   child: Container(
@@ -1011,7 +1012,7 @@ class _MapScreenState extends State<MapScreen> {
               point: t.centroid,
               width: 26,
               height: 26,
-              child: GestureDetector(
+              child: CyraFocusableTap(
                 onTap: () => _openTerritoryDetail(t),
                 child: Container(
                   decoration: BoxDecoration(
@@ -1225,7 +1226,7 @@ class _MapScreenState extends State<MapScreen> {
                       const SizedBox(height: 8),
                       Align(
                         alignment: Alignment.centerLeft,
-                        child: GestureDetector(
+                        child: CyraFocusableTap(
                           onTap: _openTerritoryCommandSheet,
                           child: _buildGlassSurface(
                             padding: const EdgeInsets.symmetric(
@@ -1260,7 +1261,7 @@ class _MapScreenState extends State<MapScreen> {
                                   ),
                                 ),
                                 const SizedBox(width: 8),
-                                GestureDetector(
+                                CyraFocusableTap(
                                   onTap: () {
                                     HapticService.light();
                                     setState(
@@ -1374,7 +1375,7 @@ class _MapScreenState extends State<MapScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      GestureDetector(
+                      CyraFocusableTap(
                         onTap: () => _zoomBy(1.0),
                         child: SizedBox(
                           width: 44,
@@ -1387,7 +1388,7 @@ class _MapScreenState extends State<MapScreen> {
                         ),
                       ),
                       Divider(color: _chromeDivider, height: 1),
-                      GestureDetector(
+                      CyraFocusableTap(
                         onTap: () => _zoomBy(-1.0),
                         child: SizedBox(
                           width: 44,
@@ -1446,7 +1447,7 @@ class _MapScreenState extends State<MapScreen> {
                           ),
                         ),
                         if (filteredRoutes.isNotEmpty)
-                          GestureDetector(
+                          CyraFocusableTap(
                             onTap: () => _fitAllRoutes(filteredRoutes),
                             child: const Text(
                               'Zobrazit vše',
@@ -1463,7 +1464,7 @@ class _MapScreenState extends State<MapScreen> {
                     Row(
                       children: [
                         Expanded(
-                          child: GestureDetector(
+                          child: CyraFocusableTap(
                             onTap: () {
                               HapticService.selection();
                               Navigator.push(
@@ -1519,7 +1520,7 @@ class _MapScreenState extends State<MapScreen> {
                         ),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: GestureDetector(
+                          child: CyraFocusableTap(
                             onTap: () {
                               HapticService.selection();
                               Navigator.push(

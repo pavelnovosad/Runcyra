@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../theme/app_motion.dart';
+import 'cyra_focusable_tap.dart';
 
 /// Native iOS tactile press feedback (`TactileScaleTap`) replacing harsh
 /// Android circular ripples on obsidian cards and circular utility buttons.
@@ -450,7 +451,7 @@ class MicroSlatBarChart extends StatelessWidget {
             : (isToday ? highlightColor : const Color(0xFF8E8E93));
 
         return Expanded(
-          child: GestureDetector(
+          child: CyraFocusableTap(
             onTap: () {
               HapticFeedback.selectionClick();
               onSelectIndex(i);

@@ -527,7 +527,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
                                                     message:
                                                         'Remove hydration log'
                                                             .tr(context),
-                                                    child: GestureDetector(
+                                                    child: CyraFocusableTap(
                                                       onTap: () async {
                                                         HapticService.selection();
                                                         await _nutritionService
@@ -1394,7 +1394,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
                 runSpacing: 8,
                 children: MealType.values.map((t) {
                   final selected = tempMealType == t;
-                  return GestureDetector(
+                  return CyraFocusableTap(
                     onTap: () {
                       if (selected) return;
                       HapticService.selection();

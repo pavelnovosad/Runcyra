@@ -990,7 +990,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
                     'Přihlášením souhlasíte se ',
                     style: TextStyle(color: Color(0xFF48484A), fontSize: 11),
                   ),
-                  GestureDetector(
+                  CyraFocusableTap(
                     onTap: () {
                       Navigator.push(
                         context,
@@ -1013,7 +1013,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
                     ' a ',
                     style: TextStyle(color: Color(0xFF48484A), fontSize: 11),
                   ),
-                  GestureDetector(
+                  CyraFocusableTap(
                     onTap: () {
                       Navigator.push(
                         context,

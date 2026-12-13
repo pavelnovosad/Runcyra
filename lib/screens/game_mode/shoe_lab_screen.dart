@@ -3,9 +3,9 @@ import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/app_typography.dart';
-import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/effects/effects.dart';
 import '../../widgets/gear/shoe_plate_fatigue_painter.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 /// Flutter Shoe Lab Studio & Carbon Forge Screen.
 /// Allows athletes to engineer custom carbon spikes with live energy return,
@@ -62,8 +62,8 @@ class _ShoeLabScreenState extends State<ShoeLabScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
-      body: AppCinematicBackground(
-        variant: AppBackgroundVariant.gear,
+      body: ColoredBox(
+        color: const Color(0xFFF2F2F7),
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16.0),
           child: Column(
@@ -248,7 +248,7 @@ class _ShoeLabScreenState extends State<ShoeLabScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: GestureDetector(
+                      child: CyraFocusableTap(
                         onTap: () {
                           HapticService.selection();
                           setState(() => _selected3DMode = 0);
@@ -285,7 +285,7 @@ class _ShoeLabScreenState extends State<ShoeLabScreen> {
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: GestureDetector(
+                      child: CyraFocusableTap(
                         onTap: () {
                           HapticService.selection();
                           setState(() => _selected3DMode = 1);

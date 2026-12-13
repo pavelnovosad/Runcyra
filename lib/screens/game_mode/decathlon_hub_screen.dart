@@ -3,9 +3,9 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../services/athletics/combined_events_scoring_service.dart';
 import '../../services/haptic_service.dart';
-import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/effects/effects.dart';
 import '../../localization/app_strings.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 /// Interactive World Athletics Combined Events Scorecard & Simulator Screen.
 class DecathlonHubScreen extends StatefulWidget {
@@ -360,8 +360,8 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
-      body: AppCinematicBackground(
-        variant: AppBackgroundVariant.athletics,
+      body: ColoredBox(
+        color: const Color(0xFFF2F2F7),
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16.0),
           child: Column(
@@ -381,7 +381,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: GestureDetector(
+                      child: CyraFocusableTap(
                         onTap: () =>
                             _switchEventType(CombinedEventType.decathlon),
                         child: Container(
@@ -415,7 +415,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                     ),
                     const SizedBox(width: 6),
                     Expanded(
-                      child: GestureDetector(
+                      child: CyraFocusableTap(
                         onTap: () =>
                             _switchEventType(CombinedEventType.heptathlon),
                         child: Container(

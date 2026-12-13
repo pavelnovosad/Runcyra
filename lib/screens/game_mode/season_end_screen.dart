@@ -1,7 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
-import '../../widgets/app_cinematic_background.dart';
 import '../../localization/app_strings.dart';
 
 /// Season-end summary screen.
@@ -68,9 +67,8 @@ class _SeasonEndScreenState extends State<SeasonEndScreen>
     final d = widget.data;
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: AppCinematicBackground(
-        variant: AppBackgroundVariant.arena,
-        hueShift: d.promoted ? 0.1 : 0.0,
+      body: ColoredBox(
+        color: const Color(0xFFF2F2F7),
         child: FadeTransition(
           opacity: _fade,
           child: SlideTransition(

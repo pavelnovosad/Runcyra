@@ -866,7 +866,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               children: [
                 Tooltip(
                   message: 'Change profile photo'.tr(context),
-                  child: GestureDetector(
+                  child: CyraFocusableTap(
                     onTap: _pickImage,
                     child: CircleAvatar(
                       radius: 28,
@@ -1014,7 +1014,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           runSpacing: 4,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            GestureDetector(
+            CyraFocusableTap(
               behavior: HitTestBehavior.opaque,
               onTap: () {
                 AthleteConnectionsSheet.show(
@@ -1054,7 +1054,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               '·',
               style: TextStyle(color: Color(0xFFAEAEB2), fontSize: 12),
             ),
-            GestureDetector(
+            CyraFocusableTap(
               behavior: HitTestBehavior.opaque,
               onTap: () {
                 AthleteConnectionsSheet.show(

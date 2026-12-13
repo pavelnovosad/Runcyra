@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 /// Represents a single layer with distinct depth within a [Spatial3DTiltCard].
 class Spatial3DLayer {
@@ -192,7 +193,7 @@ class _Spatial3DTiltCardState extends State<Spatial3DTiltCard>
           onPointerUp: _onPointerUp,
           onPointerCancel: _onPointerCancel,
           behavior: HitTestBehavior.opaque,
-          child: GestureDetector(
+          child: CyraFocusableTap(
             onTap: widget.onTap,
             onLongPress: widget.onLongPress,
             child: SizedBox(

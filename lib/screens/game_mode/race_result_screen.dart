@@ -8,7 +8,7 @@ import 'package:flutter/services.dart';
 import '../../localization/app_strings.dart';
 import '../../services/game_mode/unity_bridge.dart';
 import '../../services/haptic_service.dart';
-import '../../widgets/app_cinematic_background.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 /// Standalone post-race result screen.
 ///
@@ -126,9 +126,8 @@ class _RaceResultScreenState extends State<RaceResultScreen>
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: _buildAppBar(r),
-      body: AppCinematicBackground(
-        variant: AppBackgroundVariant.race,
-        hueShift: r.isNewPB ? 0.1 : 0.38,
+      body: ColoredBox(
+        color: const Color(0xFFF2F2F7),
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -937,7 +936,7 @@ class _RaceResultScreenState extends State<RaceResultScreen>
 
   Widget _buildShareButton() {
     final r = widget.result;
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: () async {
         HapticService.selection();
         final text = _buildShareText(r);

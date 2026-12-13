@@ -20,6 +20,7 @@ import '../../services/api/api_config.dart';
 import '../../models/user_profile.dart';
 import '../../localization/app_strings.dart';
 import '../../services/privacy/local_backup_restore_service.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 /// GDPR / Privacy management screen.
 ///
@@ -574,7 +575,7 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
     Color color,
     VoidCallback onTap,
   ) {
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(16),

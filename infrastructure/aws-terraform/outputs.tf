@@ -18,7 +18,6 @@ output "aws_sync_endpoint" {
   description = "The serverless REST API base URL for syncing user progress and leaderboards"
 }
 
-
 output "redis_primary_endpoint" {
   value       = aws_elasticache_cluster.redis.cache_nodes[0].address
   description = "The connection endpoint for the Redis leaderboards cluster"

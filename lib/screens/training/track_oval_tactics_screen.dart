@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/track_oval_tactics_models.dart';
 import '../../widgets/track/track_oval_visualizer_painter.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 /// Screen for World Athletics 400m track tactics, lane geometries, and curve physics
 class TrackOvalTacticsScreen extends StatefulWidget {
@@ -370,7 +371,7 @@ class _TrackOvalTacticsScreenState extends State<TrackOvalTacticsScreen>
           children: List.generate(8, (index) {
             final laneNum = index + 1;
             final isSelected = laneNum == _selectedLane;
-            return GestureDetector(
+            return CyraFocusableTap(
               onTap: () => _onLaneChanged(laneNum),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),

@@ -2599,7 +2599,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
       label: hasActiveRoute
           ? 'Active guided route {name}'.trWith({'name': routeName}, context)
           : 'Select saved route or import GPX'.tr(context),
-      child: GestureDetector(
+      child: CyraFocusableTap(
         onTap: _showSavedRoutesSheet,
         behavior: HitTestBehavior.opaque,
         child: Container(
@@ -2650,7 +2650,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                   ),
                 ),
                 const SizedBox(width: 6),
-                GestureDetector(
+                CyraFocusableTap(
                   onTap: _clearGuidedRoute,
                   child: const Icon(
                     Icons.close_rounded,
@@ -3162,7 +3162,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                       padding: EdgeInsets.only(
                         right: entry.key < options.length - 1 ? 6 : 0,
                       ),
-                      child: GestureDetector(
+                      child: CyraFocusableTap(
                         onTap: () {
                           HapticService.selection();
                           setState(() => _activeMetronomeSpm = spm);
@@ -3225,7 +3225,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
           child: Semantics(
             button: true,
             label: 'Auto-Pause ${_autoPauseEnabled ? "zapnuto" : "vypnuto"}',
-            child: GestureDetector(
+            child: CyraFocusableTap(
               onTap: () => unawaited(_toggleAutoPause()),
               behavior: HitTestBehavior.opaque,
               child: Container(
@@ -3289,7 +3289,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
           child: Semantics(
             button: true,
             label: 'Select interval workout'.tr(context),
-            child: GestureDetector(
+            child: CyraFocusableTap(
               onTap: _showIntervalPresetSheet,
               behavior: HitTestBehavior.opaque,
               child: Container(
@@ -3892,7 +3892,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                 label: _isDarkMap
                     ? 'Switch map to light mode'.tr(context)
                     : 'Switch map to dark mode'.tr(context),
-                child: GestureDetector(
+                child: CyraFocusableTap(
                   onTap: () => unawaited(_toggleMapDarkMode()),
                   child: Container(
                     width: 36,
@@ -3923,7 +3923,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
               child: Semantics(
                 button: true,
                 label: 'Center map on location'.tr(context),
-                child: GestureDetector(
+                child: CyraFocusableTap(
                   onTap: () {
                     HapticFeedback.selectionClick();
                     setState(() => _followUser = true);
@@ -4496,7 +4496,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     final isSelected = _selectedGhostPace == paceSec;
     return Padding(
       padding: const EdgeInsets.only(right: 8),
-      child: GestureDetector(
+      child: CyraFocusableTap(
         onTap: () {
           HapticFeedback.selectionClick();
           setState(() {
@@ -5585,7 +5585,7 @@ class _AppleActivityTypeSelector extends StatelessWidget {
         children: types.map((item) {
           final isSelected = selectedType == item.$1;
           return Expanded(
-            child: GestureDetector(
+            child: CyraFocusableTap(
               onTap: () {
                 HapticFeedback.selectionClick();
                 onSelect(item.$1);
@@ -5744,7 +5744,7 @@ class _LiveSharingPrivacySelector extends StatelessWidget {
                   children: LiveSharingPrivacy.values.map((privacy) {
                     final selected = current == privacy;
                     return Expanded(
-                      child: GestureDetector(
+                      child: CyraFocusableTap(
                         onTap: () {
                           HapticFeedback.selectionClick();
                           LiveBroadcastService.instance.setPrivacy(privacy);
@@ -5848,7 +5848,7 @@ class _HoldToFinishButtonState extends State<_HoldToFinishButton>
       );
     }
 
-    return GestureDetector(
+    return CyraFocusableTap(
       onTapDown: (_) {
         setState(() => _isHolding = true);
         HapticFeedback.mediumImpact();
@@ -6066,7 +6066,7 @@ class _ScreenLockOverlayState extends State<_ScreenLockOverlay>
                         ),
                       ],
                     ),
-                    GestureDetector(
+                    CyraFocusableTap(
                       onTapDown: (_) {
                         HapticFeedback.selectionClick();
                         _unlockController.forward(from: 0.0);

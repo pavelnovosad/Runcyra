@@ -4,6 +4,7 @@ import '../../services/haptic_service.dart';
 import '../../theme/app_elevation.dart';
 import '../../theme/app_motion.dart';
 import '../../theme/app_theme.dart';
+import 'cyra_focusable_tap.dart';
 
 /// Glass list row with a glowing leading icon chip and tap-scale feedback.
 /// Replaces raw `Card(child: ListTile(...))` patterns.
@@ -144,7 +145,7 @@ class _CyraListTileState extends State<CyraListTile> {
             setState(() => _focused = focused);
           }
         },
-        child: GestureDetector(
+        child: CyraFocusableTap(
           behavior: HitTestBehavior.opaque,
           onTapDown: (_) {
             HapticService.light();

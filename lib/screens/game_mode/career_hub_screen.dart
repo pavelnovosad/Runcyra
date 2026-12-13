@@ -460,8 +460,8 @@ class _CareerHubScreenState extends State<CareerHubScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: AppCinematicBackground(
-        variant: AppBackgroundVariant.stats,
+      body: ColoredBox(
+        color: const Color(0xFFF2F2F7),
         child: SafeArea(
           child: Stack(
             children: [
@@ -1027,7 +1027,7 @@ class _CareerHubScreenState extends State<CareerHubScreen>
               icon: Icons.local_fire_department,
               accent: AppTheme.goldAccent,
             ),
-            GestureDetector(
+            CyraFocusableTap(
               onTap: () {
                 HapticService.selection();
                 Navigator.of(context).push(
@@ -1092,7 +1092,7 @@ class _CareerHubScreenState extends State<CareerHubScreen>
   // ── Result overlay ─────────────────────────────────────────────────────────
   Widget _buildResultOverlay() {
     final r = _lastResult!;
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: () {
         _resultCardCtrl.reverse().then(
           (_) => setState(() => _showResultCard = false),
@@ -1300,7 +1300,7 @@ class _CareerHubScreenState extends State<CareerHubScreen>
                       container: true,
                       button: true,
                       label: 'Close'.tr(),
-                      child: GestureDetector(
+                      child: CyraFocusableTap(
                         onTap: dismiss,
                         behavior: HitTestBehavior.opaque,
                         child: Padding(
@@ -1335,7 +1335,7 @@ class _CareerHubScreenState extends State<CareerHubScreen>
                   const SizedBox(height: 12),
                   Padding(
                     padding: const EdgeInsets.only(left: 44),
-                    child: GestureDetector(
+                    child: CyraFocusableTap(
                       onTap: () {
                         dismiss();
                         if (ctaZone.isNotEmpty) {

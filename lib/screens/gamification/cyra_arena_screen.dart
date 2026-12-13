@@ -9,6 +9,7 @@ import '../../models/user_profile.dart';
 import '../../services/gamification/streak_wager_service.dart';
 import '../../services/gamification/weekly_league_service.dart';
 import '../../widgets/gamification/streak_wager_modal.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 /// Duolingo-inspired, Apple-tactile Cyra Arena screen.
 /// Combines competitive League Podiums, Promotion/Relegation tension,
@@ -1507,7 +1508,7 @@ class _Duolingo3DButtonState extends State<_Duolingo3DButton> {
   @override
   Widget build(BuildContext context) {
     const depth = 4.0;
-    return GestureDetector(
+    return CyraFocusableTap(
       onTapDown: (_) {
         setState(() => _pressed = true);
         HapticFeedback.lightImpact();

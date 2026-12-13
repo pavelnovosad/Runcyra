@@ -6,6 +6,7 @@ import '../../services/haptic_service.dart';
 import '../../services/nutrition/race_fueling_service.dart';
 import '../../widgets/app_cinematic_background.dart';
 import 'recipe_hub_screen.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 class RaceFuelingStrategyScreen extends StatefulWidget {
   final double distanceKm;
@@ -70,7 +71,7 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
                 child: Row(
                   children: [
-                    GestureDetector(
+                    CyraFocusableTap(
                       onTap: () {
                         HapticService.selection();
                         Navigator.pop(context);
@@ -474,7 +475,7 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
     required bool active,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
@@ -566,7 +567,7 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
                   ],
                 ),
               ),
-              GestureDetector(
+              CyraFocusableTap(
                 onTap: () {
                   HapticService.selection();
                   Navigator.push(

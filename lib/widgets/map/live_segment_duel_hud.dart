@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
 import '../../models/segment_models.dart';
 import '../../services/haptic_service.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 class LiveSegmentDuelHud extends StatelessWidget {
   final LiveSegmentDuelState duelState;
@@ -227,7 +228,7 @@ class LiveSegmentDuelHud extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: GestureDetector(
+                child: CyraFocusableTap(
                   onTap: () {
                     HapticService.selection();
                     onSwitchGhost?.call();

@@ -25,55 +25,6 @@ enum AppBackgroundVariant {
   stats,
 }
 
-class AppCinematicBackground extends StatefulWidget {
-  const AppCinematicBackground({
-    super.key,
-    required this.variant,
-    required this.child,
-    this.overlayStrength = 1,
-    this.show3DEffects = true,
-    this.hueShift = 0.0,
-  });
-
-  final AppBackgroundVariant variant;
-  final Widget child;
-  final double overlayStrength;
-  final bool show3DEffects;
-  final double hueShift;
-
-  @override
-  State<AppCinematicBackground> createState() => _AppCinematicBackgroundState();
-}
-
-class _AppCinematicBackgroundState extends State<AppCinematicBackground>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _fadeInController = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 220),
-  )..forward();
-  late final Animation<double> _fadeIn = CurvedAnimation(
-    parent: _fadeInController,
-    curve: Curves.easeOutCubic,
-  );
-
-  @override
-  void dispose() {
-    _fadeInController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: _fadeIn,
-      child: ColoredBox(
-        color: const Color(0xFFF2F2F7),
-        child: RepaintBoundary(child: widget.child),
-      ),
-    );
-  }
-}
-
 class AppTopChromeVeil extends StatelessWidget {
   const AppTopChromeVeil({super.key, this.tint = Colors.white});
 
@@ -179,12 +130,9 @@ class AppSectionScaffold extends StatelessWidget {
               actions: actions,
               bottom: appBarBottom,
             ),
-      body: AppCinematicBackground(
-        variant: variant,
-        overlayStrength: overlayStrength,
-        show3DEffects: show3DEffects,
-        hueShift: hueShift,
-        child: body,
+      body: ColoredBox(
+        color: const Color(0xFFF2F2F7),
+        child: RepaintBoundary(child: body),
       ),
       floatingActionButton: floatingActionButton,
     );

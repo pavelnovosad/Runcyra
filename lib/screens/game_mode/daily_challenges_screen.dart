@@ -87,9 +87,8 @@ class _DailyChallengesScreenState extends State<DailyChallengesScreen>
       backgroundColor: Colors.transparent,
       extendBodyBehindAppBar: true,
       appBar: _buildAppBar(),
-      body: AppCinematicBackground(
-        variant: AppBackgroundVariant.arena,
-        hueShift: 0.5,
+      body: ColoredBox(
+        color: const Color(0xFFF2F2F7),
         child: SafeArea(
           top: false,
           child: Column(

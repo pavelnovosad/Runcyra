@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../localization/app_strings.dart';
 import '../../services/crash_reporting_service.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 /// An Error Boundary widget that wraps screen subtrees, catches reported
 /// async or imperative exceptions via `ErrorBoundary.of(context)?.catchError`
@@ -270,7 +271,7 @@ class _DegradedStateWidgetState extends State<DegradedStateWidget> {
             if (widget.errorDetail != null &&
                 widget.errorDetail!.isNotEmpty) ...[
               const SizedBox(height: 14),
-              GestureDetector(
+              CyraFocusableTap(
                 onTap: () {
                   setState(() {
                     _showDetails = !_showDetails;

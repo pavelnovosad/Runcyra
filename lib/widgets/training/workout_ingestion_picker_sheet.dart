@@ -7,6 +7,7 @@ import '../../services/training/workout_ingestion_service.dart';
 import '../../theme/app_theme.dart';
 import '../../screens/training/gym_workout_review_screen.dart';
 import '../../screens/training/training_plan_review_screen.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 /// Minimalist, modern bottom sheet for scanning workouts or plans offline from photo/file.
 class WorkoutIngestionPickerSheet extends StatefulWidget {
@@ -397,7 +398,7 @@ class _WorkoutIngestionPickerSheetState
                   itemBuilder: (context, idx) {
                     final spec = PlanSpecialization.values[idx];
                     final isSelected = _specialization == spec;
-                    return GestureDetector(
+                    return CyraFocusableTap(
                       onTap: () {
                         HapticService.selection();
                         setState(() {
@@ -571,7 +572,7 @@ class _WorkoutIngestionPickerSheetState
     required String label,
   }) {
     final isSelected = _mode == mode;
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: () {
         HapticService.selection();
         setState(() {

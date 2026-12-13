@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/haptic_service.dart';
 import '../../theme/app_motion.dart';
+import 'cyra_focusable_tap.dart';
 
 /// Apple Settings-style icon container with squircle radius.
 class CyraGroupedIcon extends StatelessWidget {
@@ -336,7 +337,7 @@ class _CyraGroupedTileState extends State<CyraGroupedTile> {
       }
     }
 
-    return GestureDetector(
+    return CyraFocusableTap(
       behavior: HitTestBehavior.opaque,
       onTapDown: _handleTapDown,
       onTapUp: _handleTapUp,

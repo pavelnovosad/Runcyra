@@ -657,7 +657,7 @@ class _SupercompensationTaperScreenState
 
   Widget _buildStrategyButton(int index, String label) {
     final isSelected = _selectedStrategy == index;
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: () {
         HapticService.selection();
         setState(() {

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 /// Implement types for field event throwing aerodynamics.
 enum ThrowImplementType {
@@ -473,7 +474,7 @@ class _Spatial3DJavelinAeroState extends State<Spatial3DJavelinAero>
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: ThrowImplementType.values.map((type) {
                         final isSel = _selectedType == type;
-                        return GestureDetector(
+                        return CyraFocusableTap(
                           onTap: () => _switchType(type),
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 200),

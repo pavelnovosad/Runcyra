@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../models/habit_models.dart';
 import '../../services/habits/habit_service.dart';
 import '../../localization/app_strings.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 class HabitsCommandScreen extends StatefulWidget {
   const HabitsCommandScreen({super.key});
@@ -834,7 +835,7 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
                   children: _habitPalette.map((option) {
                     final selected =
                         selectedColor.toARGB32() == option.color.toARGB32();
-                    return GestureDetector(
+                    return CyraFocusableTap(
                       onTap: () => setModalState(() {
                         selectedColor = option.color;
                         selectedIcon = option.icon;

@@ -4,6 +4,7 @@ import '../../services/haptic_service.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra_card.dart';
 import '../../localization/app_strings.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 class GuildFortressScreen extends StatefulWidget {
   const GuildFortressScreen({super.key});
@@ -255,7 +256,7 @@ class _GuildFortressScreenState extends State<GuildFortressScreen> {
                     const SizedBox(height: 14),
 
                     // Isometric CustomPainter container
-                    GestureDetector(
+                    CyraFocusableTap(
                       onTapDown: (details) {
                         HapticService.selection();
                         // Click coordinates mapping to select buildings on map

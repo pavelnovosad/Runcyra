@@ -7,6 +7,7 @@ import '../../../models/equipment_catalog.dart';
 import 'athlete_mannequin.dart';
 import 'shop_cards.dart';
 import '../../../localization/app_strings.dart';
+import '../../cyra/cyra_focusable_tap.dart';
 
 /// Nabídka kompletu: figurína v barvách kolekce, počet chybějících kusů,
 /// cena po slevě a bonus kolekce, který se koupí odemkne.
@@ -45,7 +46,7 @@ class BundleCard extends StatelessWidget {
           '${piecesWord(bundle.missing.length)}, cena '
           '${bundle.bundlePrice} mincí místo ${bundle.fullPrice}',
       excludeSemantics: true,
-      child: GestureDetector(
+      child: CyraFocusableTap(
         onTap: onTap,
         child: Container(
           height:

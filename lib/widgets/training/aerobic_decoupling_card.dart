@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../../models/training_session.dart';
 import '../../services/training/aerobic_decoupling_service.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 /// Clean, high-density Apple Bento card analyzing Cardiovascular Aerobic Decoupling (Pw:HR / Pace:HR).
 ///
@@ -123,7 +124,7 @@ class AerobicDecouplingCard extends StatelessWidget {
                   ),
                 ],
               ),
-              GestureDetector(
+              CyraFocusableTap(
                 onTap: () {
                   HapticFeedback.lightImpact();
                   _showScienceExplainerModal(context);

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
 import 'spatial_3d_engine.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 /// Represents a competitor or place on the 3D podium.
 class PodiumPlace {
@@ -110,7 +111,7 @@ class _Spatial3DPodiumState extends State<Spatial3DPodium>
       builder: (context, _) {
         _timePhase = _ticker.value * math.pi * 2;
 
-        return GestureDetector(
+        return CyraFocusableTap(
           onTap: _triggerCelebration,
           child: Container(
             height: widget.height,

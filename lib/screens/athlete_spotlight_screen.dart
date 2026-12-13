@@ -11,7 +11,6 @@ import '../utils/safe_url_launcher.dart';
 import '../localization/app_strings.dart';
 import '../models/top_list_entry.dart';
 import '../services/haptic_service.dart';
-import '../widgets/app_cinematic_background.dart';
 import '../widgets/cyra/cyra.dart';
 
 class AthleteSpotlightScreen extends StatefulWidget {
@@ -295,8 +294,8 @@ class _AthleteSpotlightScreenState extends State<AthleteSpotlightScreen> {
           ),
         ],
       ),
-      body: AppCinematicBackground(
-        variant: AppBackgroundVariant.athletics,
+      body: ColoredBox(
+        color: const Color(0xFFF2F2F7),
         child: SafeArea(
           top: false,
           child: ListView(

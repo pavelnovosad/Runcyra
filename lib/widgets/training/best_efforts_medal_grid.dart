@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/best_estimated_effort.dart';
 import '../../services/haptic_service.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 /// Minimalist Apple Frosted Glass Medal Grid displaying Best Estimated Efforts from a workout.
 ///
@@ -106,7 +107,7 @@ class _BestEffortsMedalGridState extends State<BestEffortsMedalGrid> {
 
   Widget _buildFilterChip(String label, int index) {
     final isSelected = _selectedFilterIndex == index;
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: () {
         HapticService.selection();
         setState(() => _selectedFilterIndex = index);
@@ -164,7 +165,7 @@ class _BestEffortsMedalGridState extends State<BestEffortsMedalGrid> {
       medalBadge = '🥉 Season Best';
     }
 
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: () {
         HapticService.light();
         widget.onEffortSelected?.call(effort);

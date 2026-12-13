@@ -5,8 +5,9 @@ import 'package:flutter/material.dart';
 import '../../models/game_mode_athlete.dart';
 import '../../services/game_mode_service.dart';
 import '../../services/haptic_service.dart';
-import '../../widgets/app_cinematic_background.dart';
+import '../../theme/app_theme.dart';
 import '../../localization/app_strings.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 class MuscleZone {
   final String id;
@@ -213,28 +214,25 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: AppCinematicBackground(
-        variant: AppBackgroundVariant.recovery,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: Column(
-                children: [
-                  _buildHeaderHud(),
-                  Expanded(
-                    child: Row(
-                      children: [
-                        Expanded(flex: 4, child: _buildAnatomicalModelView()),
-                        Expanded(flex: 5, child: _buildPhysioTreatmentPanel()),
-                      ],
-                    ),
+      backgroundColor: AppTheme.shellBackground,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: Column(
+              children: [
+                _buildHeaderHud(),
+                Expanded(
+                  child: Row(
+                    children: [
+                      Expanded(flex: 4, child: _buildAnatomicalModelView()),
+                      Expanded(flex: 5, child: _buildPhysioTreatmentPanel()),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -251,7 +249,7 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
               tooltip: 'Back'.tr(),
               icon: const Icon(
                 Icons.arrow_back_ios_new_rounded,
-                color: Colors.white,
+                color: AppTheme.shellText,
               ),
               onPressed: () {
                 HapticService.selection();
@@ -262,7 +260,7 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
             Text(
               'PHYSIO REHAB CENTER'.tr(),
               style: const TextStyle(
-                color: Colors.white,
+                color: AppTheme.shellText,
                 fontSize: 16,
                 fontWeight: FontWeight.w900,
                 letterSpacing: 0.6,
@@ -271,17 +269,17 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.05),
+                color: AppTheme.shellSurface,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+                border: Border.all(color: AppTheme.shellBorder),
               ),
               child: Row(
                 children: [
                   Icon(
                     Icons.shield_rounded,
                     color: _injuryRisk > 50
-                        ? const Color(0xFFEF4444)
-                        : const Color(0xFF10B981),
+                        ? const Color(0xFFB91C1C)
+                        : const Color(0xFF15803D),
                     size: 16,
                   ),
                   const SizedBox(width: 8),
@@ -290,7 +288,7 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
                       'risk': _injuryRisk.toStringAsFixed(1),
                     }),
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: AppTheme.shellText,
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
                       fontFeatures: [ui.FontFeature.tabularFigures()],
@@ -311,16 +309,16 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
       child: Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: const Color(0xFF161618).withValues(alpha: 0.5),
+          color: AppTheme.shellSurface,
           borderRadius: BorderRadius.circular(28),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+          border: Border.all(color: AppTheme.shellBorder),
         ),
         child: Column(
           children: [
             Text(
               'ATHLETE ANATOMICAL MAP'.tr(),
               style: const TextStyle(
-                color: Color(0xFFEF4444),
+                color: Color(0xFFB91C1C),
                 fontSize: 10,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 0.8,
@@ -333,11 +331,11 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
                 children: [
                   // Vector Anatomical Silhouette Placeholder
                   Opacity(
-                    opacity: 0.28,
+                    opacity: 0.14,
                     child: Icon(
                       Icons.accessibility_new_rounded,
                       size: MediaQuery.of(context).size.height * 0.45,
-                      color: Colors.white,
+                      color: AppTheme.shellText,
                     ),
                   ),
                   // Hotspot 1: Quads (Upper Thighs)
@@ -371,10 +369,7 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
             Text(
               'Tap any muscle zone above to begin targeted massage therapy.'
                   .tr(),
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.44),
-                fontSize: 11,
-              ),
+              style: const TextStyle(color: AppTheme.shellMuted, fontSize: 11),
             ),
           ],
         ),
@@ -445,9 +440,9 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
       child: Container(
         padding: const EdgeInsets.all(22),
         decoration: BoxDecoration(
-          color: const Color(0xFF090D1A).withValues(alpha: 0.8),
+          color: AppTheme.shellSurface,
           borderRadius: BorderRadius.circular(26),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+          border: Border.all(color: AppTheme.shellBorder),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -458,12 +453,12 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEF4444).withValues(alpha: 0.1),
+                    color: const Color(0xFFB91C1C).withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: const Icon(
                     Icons.favorite_rounded,
-                    color: Color(0xFFEF4444),
+                    color: Color(0xFFB91C1C),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -474,7 +469,7 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
                       Text(
                         'PHYSIO & MUSCLE RELEASE'.tr(),
                         style: const TextStyle(
-                          color: Color(0xFFEF4444),
+                          color: Color(0xFFB91C1C),
                           fontSize: 9,
                           fontWeight: FontWeight.bold,
                           letterSpacing: 0.4,
@@ -483,7 +478,7 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
                       Text(
                         _selectedMuscle.name.tr(),
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: AppTheme.shellText,
                           fontSize: 18,
                           fontWeight: FontWeight.w900,
                         ),
@@ -496,8 +491,8 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
             const SizedBox(height: 14),
             Text(
               _selectedMuscle.description.tr(),
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.65),
+              style: const TextStyle(
+                color: AppTheme.shellMuted,
                 fontSize: 13,
                 height: 1.4,
               ),
@@ -521,9 +516,9 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.03),
+        color: AppTheme.shellBackground,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+        border: Border.all(color: AppTheme.shellBorder),
       ),
       child: Column(
         children: [
@@ -533,7 +528,7 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
               Text(
                 'Acute muscle tension:'.tr(),
                 style: const TextStyle(
-                  color: Colors.white60,
+                  color: AppTheme.shellMuted,
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
                 ),
@@ -542,10 +537,10 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
                 '$pct%',
                 style: TextStyle(
                   color: _selectedMuscle.isRehabilitated
-                      ? const Color(0xFF10B981)
+                      ? const Color(0xFF15803D)
                       : (_selectedMuscle.tension > 0.7
-                            ? const Color(0xFFEF4444)
-                            : const Color(0xFFFBBF24)),
+                            ? const Color(0xFFB91C1C)
+                            : const Color(0xFFB45309)),
                   fontSize: 16,
                   fontWeight: FontWeight.w900,
                   fontFeatures: const [ui.FontFeature.tabularFigures()],
@@ -559,13 +554,13 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
             child: LinearProgressIndicator(
               value: _selectedMuscle.tension,
               minHeight: 6,
-              backgroundColor: Colors.white.withValues(alpha: 0.06),
+              backgroundColor: AppTheme.shellSurfaceAlt,
               valueColor: AlwaysStoppedAnimation<Color>(
                 _selectedMuscle.isRehabilitated
-                    ? const Color(0xFF10B981)
+                    ? const Color(0xFF15803D)
                     : (_selectedMuscle.tension > 0.7
-                          ? const Color(0xFFEF4444)
-                          : const Color(0xFFFBBF24)),
+                          ? const Color(0xFFB91C1C)
+                          : const Color(0xFFB45309)),
               ),
             ),
           ),
@@ -582,14 +577,14 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
           if (_selectedMuscle.isRehabilitated) ...[
             const Icon(
               Icons.check_circle_outline_rounded,
-              color: Color(0xFF10B981),
+              color: Color(0xFF15803D),
               size: 48,
             ),
             const SizedBox(height: 12),
             Text(
               'MUSCLE FULLY REHABILITATED!'.tr(),
               style: const TextStyle(
-                color: Colors.white,
+                color: AppTheme.shellText,
                 fontSize: 16,
                 fontWeight: FontWeight.w900,
               ),
@@ -598,22 +593,15 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
             Text(
               'Excellent recovery. You can select another tense muscle from the map.'
                   .tr(),
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.5),
-                fontSize: 12,
-              ),
+              style: const TextStyle(color: AppTheme.shellMuted, fontSize: 12),
             ),
           ] else ...[
-            Icon(
-              Icons.spa_rounded,
-              size: 48,
-              color: Colors.white.withValues(alpha: 0.4),
-            ),
+            const Icon(Icons.spa_rounded, size: 48, color: AppTheme.shellMuted),
             const SizedBox(height: 14),
             Text(
               'Ready for Massage Therapy'.tr(),
               style: const TextStyle(
-                color: Colors.white,
+                color: AppTheme.shellText,
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
               ),
@@ -623,8 +611,8 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
               'Synchronize your breath with targeted pressure strokes to flush accumulated lactic acid.'
                   .tr(),
               textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.54),
+              style: const TextStyle(
+                color: AppTheme.shellMuted,
                 fontSize: 12,
                 height: 1.35,
               ),
@@ -635,7 +623,7 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
               icon: const Icon(Icons.spa_rounded),
               label: Text('START TREATMENT'.tr()),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFEF4444),
+                backgroundColor: const Color(0xFFB91C1C),
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 24,
@@ -664,7 +652,9 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
           Text(
             _breathGuidance.tr(),
             style: TextStyle(
-              color: isTargetWindow ? const Color(0xFF10B981) : Colors.white,
+              color: isTargetWindow
+                  ? const Color(0xFF15803D)
+                  : AppTheme.shellText,
               fontSize: 16,
               fontWeight: FontWeight.w900,
               letterSpacing: 1.0,
@@ -672,7 +662,7 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
           ),
           const SizedBox(height: 24),
           // Interactive Breathing Halo
-          GestureDetector(
+          CyraFocusableTap(
             onTap: _performMassageStroke,
             child: Stack(
               alignment: Alignment.center,
@@ -711,8 +701,11 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
                   height: 90,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: const Color(0xFF161618),
-                    border: Border.all(color: Colors.white24, width: 1.5),
+                    color: AppTheme.blueAccent,
+                    border: Border.all(
+                      color: AppTheme.blueAccent.withValues(alpha: 0.3),
+                      width: 1.5,
+                    ),
                   ),
                   child: const Center(
                     child: Icon(
@@ -728,8 +721,8 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
           const SizedBox(height: 24),
           Text(
             'TAP IN RELEASE ZONE (EXHALE)'.tr(),
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.45),
+            style: const TextStyle(
+              color: AppTheme.shellMuted,
               fontSize: 10,
               fontWeight: FontWeight.bold,
               letterSpacing: 0.5,
@@ -745,9 +738,9 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
                   child: LinearProgressIndicator(
                     value: _rehabProgress / 100.0,
                     minHeight: 8,
-                    backgroundColor: Colors.white12,
+                    backgroundColor: AppTheme.shellSurfaceAlt,
                     valueColor: const AlwaysStoppedAnimation<Color>(
-                      Color(0xFF10B981),
+                      Color(0xFF15803D),
                     ),
                   ),
                 ),
@@ -756,7 +749,7 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
               Text(
                 '$_rehabProgress%',
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: AppTheme.shellText,
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
                   fontFeatures: [ui.FontFeature.tabularFigures()],

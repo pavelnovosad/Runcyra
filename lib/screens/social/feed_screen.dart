@@ -9,6 +9,7 @@ import '../../widgets/effects/biometric_status_aura.dart';
 import '../../widgets/effects/tactile_spring_card.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/app_typography.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 /// Signature accent of the social feed — Apple / Strava track orange.
 const Color _feedAccent = AppTheme.trackOrange;
@@ -90,7 +91,7 @@ class _FeedScreenState extends State<FeedScreen> {
           return Expanded(
             child: Padding(
               padding: EdgeInsets.only(right: i < filters.length - 1 ? 8 : 0),
-              child: GestureDetector(
+              child: CyraFocusableTap(
                 onTap: () {
                   if (isSelected) return;
                   HapticService.selection();

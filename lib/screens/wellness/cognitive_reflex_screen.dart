@@ -213,7 +213,7 @@ class _CognitiveReflexScreenState extends State<CognitiveReflexScreen>
                     const SizedBox(height: 20),
 
                     // Reflex Grid CustomPainter and interactive taps
-                    GestureDetector(
+                    CyraFocusableTap(
                       onTapDown: (details) {
                         if (!_isPlaying || _activeTileIndex == -1) return;
                         final dx = details.localPosition.dx;

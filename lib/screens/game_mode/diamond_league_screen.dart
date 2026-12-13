@@ -3,7 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
-import '../../widgets/app_cinematic_background.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 /// Flutter Diamond League Circuit Standings & Trophy Cup Screen.
 class DiamondLeagueScreen extends StatefulWidget {
@@ -543,9 +543,8 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
-      body: AppCinematicBackground(
-        variant: AppBackgroundVariant.athletics,
-        hueShift: 0.1,
+      body: ColoredBox(
+        color: const Color(0xFFF2F2F7),
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16.0),
           child: Column(
@@ -631,7 +630,7 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: GestureDetector(
+                      child: CyraFocusableTap(
                         onTap: () {
                           HapticService.selection();
                           setState(() => _selectedTab = 0);
@@ -666,7 +665,7 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
                     ),
                     const SizedBox(width: 6),
                     Expanded(
-                      child: GestureDetector(
+                      child: CyraFocusableTap(
                         onTap: () {
                           HapticService.selection();
                           setState(() => _selectedTab = 1);

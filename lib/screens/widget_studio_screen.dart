@@ -1285,7 +1285,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                               final isSelected = themeColor == color;
                               return Padding(
                                 padding: const EdgeInsets.only(right: 12),
-                                child: GestureDetector(
+                                child: CyraFocusableTap(
                                   onTap: () {
                                     HapticService.selection();
                                     setSheetState(() => themeColor = color);
@@ -2113,7 +2113,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                             final isSelected = themeColor == color;
                             return Padding(
                               padding: const EdgeInsets.only(right: 12),
-                              child: GestureDetector(
+                              child: CyraFocusableTap(
                                 onTap: () {
                                   HapticService.selection();
                                   setSheetState(() => themeColor = color);

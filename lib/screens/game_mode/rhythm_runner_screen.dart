@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../../models/game_mode_athlete.dart';
 import '../../services/game_mode_service.dart';
 import '../../services/haptic_service.dart';
-import '../../widgets/app_cinematic_background.dart';
 import '../../services/effects/celebration_service.dart';
 import '../../widgets/effects/particle_explosion_painter.dart';
 import '../../localization/app_strings.dart';
@@ -447,9 +446,8 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: AppCinematicBackground(
-        variant: AppBackgroundVariant.race,
-        hueShift: 0.25,
+      body: ColoredBox(
+        color: const Color(0xFFF2F2F7),
         child: Stack(
           children: [
             Positioned.fill(

@@ -10,6 +10,7 @@ import 'sleep_command_center_screen.dart';
 import '../nutrition/glucose_command_center_screen.dart';
 import '../game_mode/equipment_shop_screen.dart';
 import '../training/training_plan_screen.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 /// Minimalist modern Apple-style Sensors & Telemetry Hub.
 /// Clean athletic hardware standard — zero AI sci-fi clichés, zero glow clutter.
@@ -863,7 +864,7 @@ class _SensorUnlockHubScreenState extends State<SensorUnlockHubScreen> {
     final isSelected = _selectedFilterIndex == index;
 
     return Expanded(
-      child: GestureDetector(
+      child: CyraFocusableTap(
         key: Key('segment_filter_$index'),
         behavior: HitTestBehavior.opaque,
         onTap: () {

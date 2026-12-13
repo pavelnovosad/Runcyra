@@ -8,6 +8,7 @@ import '../../models/user_profile.dart';
 import '../whoop/shoe_cushioning_whoop_ring.dart';
 import '../../screens/wellness/virtual_gear_analyzer_screen.dart';
 import '../../screens/wellness/shoe_insole_telemetry_screen.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 /// Overhauled, high-performance, and visually stunning Equipment & Shoes section.
 ///
@@ -987,7 +988,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
 
                           // 1-Tap Default Toggle
                           if (!item.isRetired)
-                            GestureDetector(
+                            CyraFocusableTap(
                               onTap: () {
                                 HapticFeedback.selectionClick();
                                 if (item.isDefault) {

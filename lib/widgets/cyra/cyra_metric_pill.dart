@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_elevation.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/app_typography.dart';
+import 'cyra_focusable_tap.dart';
 
 /// A sleek athletic metric pill displaying a telemetry reading with icon,
 /// formatted value, unit, and subtle ambient border glow.
@@ -123,6 +124,6 @@ class CyraMetricPill extends StatelessWidget {
 
     if (onTap == null) return pill;
 
-    return GestureDetector(onTap: onTap, child: pill);
+    return CyraFocusableTap(onTap: onTap, child: pill);
   }
 }

@@ -12,6 +12,7 @@ import 'training_calendar_screen.dart';
 import 'training_plan_screen.dart';
 import '../map/map_screen.dart';
 import '../wellness/gym_anatomy_atlas_screen.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 class TrainingShell extends StatefulWidget {
   const TrainingShell({super.key});
@@ -171,7 +172,7 @@ class _TrainingShellState extends State<TrainingShell> {
                             children: List.generate(_tabs.length, (i) {
                               final selected = _currentIndex == i;
                               return Expanded(
-                                child: GestureDetector(
+                                child: CyraFocusableTap(
                                   onTap: () {
                                     HapticFeedback.selectionClick();
                                     setState(() {

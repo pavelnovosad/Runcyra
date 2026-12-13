@@ -8,6 +8,7 @@ import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra_card.dart';
 import '../../widgets/wellness/simulated_lab_banner.dart';
 import '../../localization/app_strings.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 class MuscleOxygenSimulatorScreen extends StatefulWidget {
   const MuscleOxygenSimulatorScreen({super.key});
@@ -1706,7 +1707,7 @@ class _MuscleOxygenSimulatorScreenState
                 ),
                 child: Row(
                   children: [
-                    GestureDetector(
+                    CyraFocusableTap(
                       onTap: () => setState(() => _is3DView = false),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
@@ -1729,7 +1730,7 @@ class _MuscleOxygenSimulatorScreenState
                         ),
                       ),
                     ),
-                    GestureDetector(
+                    CyraFocusableTap(
                       onTap: () => setState(() => _is3DView = true),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
@@ -1833,7 +1834,7 @@ class _MuscleOxygenSimulatorScreenState
                       LayoutBuilder(
                         builder: (context, constraints) {
                           final size = Size(constraints.maxWidth, 240);
-                          return GestureDetector(
+                          return CyraFocusableTap(
                             onTapUp: (details) {
                               final muscle = _getMuscleAtOffsetForRotation(
                                 details.localPosition,
@@ -1882,7 +1883,7 @@ class _MuscleOxygenSimulatorScreenState
                       LayoutBuilder(
                         builder: (context, constraints) {
                           final size = Size(constraints.maxWidth, 240);
-                          return GestureDetector(
+                          return CyraFocusableTap(
                             onTapUp: (details) {
                               final muscle = _getMuscleAtOffsetForRotation(
                                 details.localPosition,

@@ -8,6 +8,7 @@ import '../../../models/shop_browsing.dart';
 import '../../../theme/app_motion.dart';
 import 'equipment_item_art.dart';
 import '../../../localization/app_strings.dart';
+import '../../cyra/cyra_focusable_tap.dart';
 
 // ── Tokeny obchodu ───────────────────────────────────────────────────────────
 class ShopTokens {
@@ -278,7 +279,7 @@ class _ShopItemCardState extends State<ShopItemCard> {
       // Bez vyloučení potomků by čtečka přečetla nejdřív souvislý popis
       // a pak ještě jednou všechny útržky textu z karty.
       excludeSemantics: true,
-      child: GestureDetector(
+      child: CyraFocusableTap(
         onTap: widget.onTap,
         onTapDown: (_) => setState(() => _pressed = true),
         onTapUp: (_) => setState(() => _pressed = false),

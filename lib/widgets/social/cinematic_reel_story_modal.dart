@@ -7,9 +7,9 @@ import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../app_cinematic_background.dart';
 import '../../services/haptic_service.dart';
 import '../../localization/app_strings.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 class CinematicReelStoryModal extends StatefulWidget {
   const CinematicReelStoryModal({
@@ -254,9 +254,8 @@ class _CinematicReelStoryModalState extends State<CinematicReelStoryModal>
                             )
                           else
                             Positioned.fill(
-                              child: AppCinematicBackground(
-                                variant: AppBackgroundVariant.social,
-                                hueShift: 0.3,
+                              child: ColoredBox(
+                                color: const Color(0xFFF2F2F7),
                                 child: const SizedBox.expand(),
                               ),
                             ),
@@ -450,7 +449,7 @@ class _CinematicReelStoryModalState extends State<CinematicReelStoryModal>
                 Row(
                   children: _presetColors.map((color) {
                     final isSelected = _activeColor == color;
-                    return GestureDetector(
+                    return CyraFocusableTap(
                       onTap: () {
                         HapticService.selection();
                         setState(() => _activeColor = color);

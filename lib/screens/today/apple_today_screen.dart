@@ -3674,7 +3674,7 @@ class _TouchScaleState extends State<_TouchScale> {
 
   @override
   Widget build(BuildContext context) {
-    final child = GestureDetector(
+    final child = CyraFocusableTap(
       onTapDown: (_) {
         setState(() => _pressed = true);
         HapticFeedback.lightImpact();

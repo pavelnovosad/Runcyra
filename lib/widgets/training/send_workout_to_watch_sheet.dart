@@ -10,6 +10,7 @@ import '../../theme/app_theme.dart';
 import '../cyra/cyra_badge.dart';
 import '../cyra/cyra_button.dart';
 import '../cyra/cyra_modal.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 /// Modal bottom sheet allowing athletes to export and send structured running workouts
 /// directly to Garmin, Apple Watch, and other wearable sports watches.
@@ -258,7 +259,7 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
   }) {
     final isSelected = _selectedDevice == type;
     return Expanded(
-      child: GestureDetector(
+      child: CyraFocusableTap(
         onTap: () {
           HapticService.selection();
           setState(() {

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../../services/haptic_service.dart';
 import '../../theme/app_motion.dart';
+import 'cyra_focusable_tap.dart';
 
 /// An action item within a [CyraContextMenu].
 class CyraContextMenuAction {
@@ -169,7 +170,7 @@ class _CyraContextMenuOverlay extends StatelessWidget {
           const SingleActivator(LogicalKeyboardKey.escape): () =>
               Navigator.of(context).pop(),
         },
-        child: GestureDetector(
+        child: CyraFocusableTap(
           behavior: HitTestBehavior.opaque,
           onTap: () => Navigator.of(context).pop(),
           child: AnimatedBuilder(

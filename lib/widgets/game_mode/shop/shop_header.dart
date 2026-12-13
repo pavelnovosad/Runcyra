@@ -10,6 +10,7 @@ import '../../../models/equipment_catalog.dart';
 import '../../../theme/app_motion.dart';
 import 'equipment_item_art.dart';
 import 'shop_cards.dart';
+import '../../cyra/cyra_focusable_tap.dart';
 
 // ── Peněženka + síla výbavy ──────────────────────────────────────────────────
 /// Hlavička obchodu: co má hráč za peníze, jakou prestiž a co mu právě dává
@@ -341,7 +342,7 @@ class _DealBannerState extends State<DealBanner> {
           'Nabídka dne: ${item.name}, '
           '${widget.owned ? 'už vlastníš' : 'cena ${widget.finalCost} mincí'}',
       excludeSemantics: true,
-      child: GestureDetector(
+      child: CyraFocusableTap(
         onTap: widget.onTap,
         child: Container(
           // Výška roste se systémovým písmem, jinak by text vytekl.

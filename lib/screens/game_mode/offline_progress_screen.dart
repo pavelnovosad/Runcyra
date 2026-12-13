@@ -3,7 +3,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../../services/haptic_service.dart';
-import '../../widgets/app_cinematic_background.dart';
 import '../../localization/app_strings.dart';
 
 /// Welcome-back screen shown after the player returns from offline.
@@ -63,8 +62,8 @@ class _OfflineProgressScreenState extends State<OfflineProgressScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: AppCinematicBackground(
-        variant: AppBackgroundVariant.recovery,
+      body: ColoredBox(
+        color: const Color(0xFFF2F2F7),
         child: FadeTransition(
           opacity: _fade,
           child: SafeArea(

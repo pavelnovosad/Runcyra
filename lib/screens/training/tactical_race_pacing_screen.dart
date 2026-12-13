@@ -11,6 +11,7 @@ import 'aero_wind_radar_screen.dart';
 import 'biomechanics_lab_screen.dart';
 import 'track_oval_tactics_screen.dart';
 import '../nutrition/race_fueling_strategy_screen.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 class TacticalRacePacingScreen extends StatefulWidget {
   final RaceRoutePreset? initialPreset;
@@ -907,7 +908,7 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
             },
           ),
           const SizedBox(height: 14),
-          GestureDetector(
+          CyraFocusableTap(
             onTap: () {
               HapticService.selection();
               Navigator.push(
@@ -1082,7 +1083,7 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
             },
           ),
           const SizedBox(height: 14),
-          GestureDetector(
+          CyraFocusableTap(
             onTap: () {
               HapticService.selection();
               Navigator.push(

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import 'habit_impact_journal_sheet.dart';
 import 'whoop_colors.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 /// Single item describing a habit's 30-day statistical correlation with WHOOP Recovery.
 class HabitCorrelationData {
@@ -493,7 +494,7 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
         children: filters.map((item) {
           final isSelected = _selectedFilterIndex == item.$2;
           return Expanded(
-            child: GestureDetector(
+            child: CyraFocusableTap(
               onTap: () {
                 if (!isSelected) {
                   HapticFeedback.selectionClick();

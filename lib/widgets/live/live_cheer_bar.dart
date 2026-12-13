@@ -5,6 +5,7 @@ import '../../models/live/live_runner_state.dart';
 import '../../services/haptic_service.dart';
 import '../../services/live/live_spectator_service.dart';
 import '../../theme/app_motion.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 /// Minimalist Apple-inspired live cheer reaction bar for spectators.
 ///
@@ -212,7 +213,7 @@ class _CheerButtonState extends State<_CheerButton> {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return CyraFocusableTap(
       onTapDown: (_) => setState(() => _isPressed = true),
       onTapUp: (_) {
         setState(() => _isPressed = false);

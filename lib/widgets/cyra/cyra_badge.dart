@@ -4,6 +4,7 @@ import '../../services/haptic_service.dart';
 import '../../theme/app_elevation.dart';
 import '../../theme/app_motion.dart';
 import '../../theme/app_typography.dart';
+import 'cyra_focusable_tap.dart';
 
 enum CyraBadgeVariant { glow, outline, subtle, solid }
 
@@ -220,7 +221,7 @@ class _CyraBadgeState extends State<CyraBadge>
             setState(() => _focused = focused);
           }
         },
-        child: GestureDetector(
+        child: CyraFocusableTap(
           onTapDown: (_) => setState(() => _pressed = true),
           onTapUp: (_) => setState(() => _pressed = false),
           onTapCancel: () => setState(() => _pressed = false),

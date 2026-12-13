@@ -5,6 +5,7 @@ import '../../models/social/athlete_connection_models.dart';
 import '../../services/haptic_service.dart';
 import '../../services/social/athlete_connection_service.dart';
 import 'athlete_qr_scanner_screen.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 /// Minimalist Apple-inspired athlete discovery and search screen.
 class AthleteSearchScreen extends StatefulWidget {
@@ -68,7 +69,7 @@ class _AthleteSearchScreenState extends State<AthleteSearchScreen> {
                 children: [
                   Tooltip(
                     message: 'Zpět',
-                    child: GestureDetector(
+                    child: CyraFocusableTap(
                       onTap: () {
                         HapticService.selection();
                         Navigator.of(context).pop();
@@ -133,7 +134,7 @@ class _AthleteSearchScreenState extends State<AthleteSearchScreen> {
                           suffixIcon: _searchController.text.isNotEmpty
                               ? Tooltip(
                                   message: 'Vymazat vyhledávání',
-                                  child: GestureDetector(
+                                  child: CyraFocusableTap(
                                     onTap: () {
                                       _searchController.clear();
                                       _onSearchChanged('');
@@ -156,7 +157,7 @@ class _AthleteSearchScreenState extends State<AthleteSearchScreen> {
                   // QR Scanner button
                   Tooltip(
                     message: 'Naskenovat QR kód atleta',
-                    child: GestureDetector(
+                    child: CyraFocusableTap(
                       onTap: () {
                         HapticService.selection();
                         Navigator.of(context).push(

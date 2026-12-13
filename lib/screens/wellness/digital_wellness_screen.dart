@@ -1319,7 +1319,7 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
   Widget _buildTabButton(String label, int index) {
     final bool isSelected = _selectedDetailTab == index;
     return Expanded(
-      child: GestureDetector(
+      child: CyraFocusableTap(
         onTap: () {
           setState(() {
             _selectedDetailTab = index;
@@ -1638,7 +1638,7 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
               ),
             )
           else
-            GestureDetector(
+            CyraFocusableTap(
               onTap: onTap,
               child: Container(
                 alignment: Alignment.center,

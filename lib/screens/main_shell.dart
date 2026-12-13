@@ -62,6 +62,7 @@ import '../widgets/common/error_boundary.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_theme.dart';
 import '../widgets/shell_tab_transition.dart';
+import '../widgets/cyra/cyra_focusable_tap.dart';
 
 /// Debug-only notifier used for live visual inspection of any shell tab /
 /// sub-tab via `runcyra://debug-nav?tab=N&sub=M`.
@@ -2311,7 +2312,7 @@ class _FocusableShellActionState extends State<_FocusableShellAction> {
             setState(() => _isFocused = focused);
           }
         },
-        child: GestureDetector(
+        child: CyraFocusableTap(
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,
           child: DecoratedBox(

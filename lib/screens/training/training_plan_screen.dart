@@ -901,7 +901,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
         children: List.generate(tabs.length, (index) {
           final isSelected = _currentTab == index;
           return Expanded(
-            child: GestureDetector(
+            child: CyraFocusableTap(
               behavior: HitTestBehavior.opaque,
               onTap: () {
                 HapticService.selection();
@@ -1666,7 +1666,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
               return Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: GestureDetector(
+                  child: CyraFocusableTap(
                     onTap: () {
                       HapticService.selection();
                       setState(() {
@@ -3814,7 +3814,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
         clipBehavior: Clip.none,
         children: [
           Positioned.fill(
-            child: GestureDetector(
+            child: CyraFocusableTap(
               onTap: () {
                 final nextIndex = (index + 1) % nextItems.length;
                 _coachWorkoutDeckController.animateToPage(

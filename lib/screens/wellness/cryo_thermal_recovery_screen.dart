@@ -1273,7 +1273,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
 
   Widget _buildBreathingOptionChip(String type) {
     final isSelected = _breathingPattern == type;
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: () {
         setState(() {
           _breathingPattern = type;

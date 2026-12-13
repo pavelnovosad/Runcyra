@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../models/command_deck_models.dart';
 import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 /// Professional Minimalist Athletic Telemetry Cockpit for Command Deck.
 /// Apple Watch Activity & Whoop 4.0 grade high-precision biometric dashboard.
@@ -373,7 +374,7 @@ class _MinimalMetricTileState extends State<_MinimalMetricTile> {
       barColor = const Color(0xFFBF5AF2);
     }
 
-    return GestureDetector(
+    return CyraFocusableTap(
       onTapDown: (_) {
         HapticService.selection();
         setState(() => _isPressed = true);

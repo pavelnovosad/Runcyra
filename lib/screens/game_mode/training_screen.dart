@@ -6,9 +6,9 @@ import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
 import '../../services/game_mode/unity_bridge.dart';
 import '../../services/haptic_service.dart';
-import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/effects/effects.dart';
 import '../wellness/gym_anatomy_atlas_screen.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 /// Dedicated training screen.
 ///
@@ -248,8 +248,8 @@ class _TrainingScreenState extends State<TrainingScreen> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: _buildAppBar(),
-      body: AppCinematicBackground(
-        variant: AppBackgroundVariant.training,
+      body: ColoredBox(
+        color: const Color(0xFFF2F2F7),
         child: Column(
           children: [
             _buildStatusBar(),
@@ -819,7 +819,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
                 container: true,
                 button: true,
                 label: 'Close'.tr(),
-                child: GestureDetector(
+                child: CyraFocusableTap(
                   onTap: () {
                     HapticService.selection();
                     setState(() => _lastOutcome = null);
@@ -938,7 +938,7 @@ class _TrainingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = _isBlocked ? const Color(0xFF3A4A60) : session.colour;
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: onStart,
       child: AnimatedOpacity(
         opacity: _isBlocked ? 0.55 : 1.0,

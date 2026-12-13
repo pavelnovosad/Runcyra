@@ -1062,7 +1062,7 @@ class _NewsScreenState extends State<NewsScreen> {
     required Color badgeBackground,
     required Color badgeForeground,
   }) {
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 220),
@@ -1409,7 +1409,7 @@ class _NewsScreenState extends State<NewsScreen> {
           final feed = _feedByLabel(article.feedLabel);
           final accent = feed?.accentColor ?? const Color(0xFF1D4ED8);
 
-          return GestureDetector(
+          return CyraFocusableTap(
             onTap: () => _openArticle(article.link),
             child: Container(
               width: 290,
@@ -1584,7 +1584,7 @@ class _NewsScreenState extends State<NewsScreen> {
           onTap: () => _shareArticle(article),
         ),
       ],
-      child: GestureDetector(
+      child: CyraFocusableTap(
         onTap: () => _openArticle(article.link),
         child: Container(
           decoration: BoxDecoration(

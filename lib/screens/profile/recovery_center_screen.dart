@@ -16,6 +16,7 @@ import '../training/training_plan_screen.dart';
 import 'device_signal_command_screen.dart';
 import 'health_records_vault_screen.dart';
 import 'sleep_command_center_screen.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 /// Clean Apple Human Interface Guidelines (HIG) Recovery Center.
 /// Minimalist modern athletic telemetry standard — zero AI clichés, zero glow clutter.
@@ -1240,7 +1241,7 @@ class _TouchScaleState extends State<_TouchScale> {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return CyraFocusableTap(
       onTapDown: (_) {
         setState(() => _pressed = true);
         HapticFeedback.lightImpact();

@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../screens/wellness/gym_anatomy/realistic_muscle_model_painter.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 /// Luxury Apple-style Instagram Story & Social Media sharing modal for Gym Workouts & Tonnage.
 class GymWorkoutStoryShareModal extends StatefulWidget {
@@ -483,7 +484,7 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
                             right: 8.0,
                             bottom: 12,
                           ),
-                          child: GestureDetector(
+                          child: CyraFocusableTap(
                             onTap: () {
                               setState(() {
                                 _currentTitle = p['title'] as String;
@@ -1385,7 +1386,7 @@ class _GymWorkoutStoryShareModalState extends State<GymWorkoutStoryShareModal> {
     required String label,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: () {
         onTap();
         HapticFeedback.selectionClick();

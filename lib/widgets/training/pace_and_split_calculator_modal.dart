@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../screens/training/activity_recording_screen.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 enum SplitStrategy { even, negativeSplit, conservativeStart }
 
@@ -184,7 +185,7 @@ class _PaceAndSplitCalculatorModalState
           final isSelected = (_distanceKm - dist).abs() < 0.05;
           return Padding(
             padding: const EdgeInsets.only(right: 8),
-            child: GestureDetector(
+            child: CyraFocusableTap(
               onTap: () {
                 HapticFeedback.selectionClick();
                 setState(() {
@@ -361,7 +362,7 @@ class _PaceAndSplitCalculatorModalState
     required IconData icon,
     required VoidCallback onPressed,
   }) {
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: onPressed,
       child: Container(
         width: 32,
@@ -490,7 +491,7 @@ class _PaceAndSplitCalculatorModalState
   }) {
     final isSelected = _strategy == strategy;
     return Expanded(
-      child: GestureDetector(
+      child: CyraFocusableTap(
         onTap: () {
           HapticFeedback.selectionClick();
           setState(() => _strategy = strategy);

@@ -102,7 +102,6 @@ resource "aws_route_table_association" "private" {
   route_table_id = aws_route_table.private.id
 }
 
-
 # --- ECS Fargate Cluster & Go Ingestion Service ---
 resource "aws_ecs_cluster" "main" {
   name = "runcyra-production-cluster"
@@ -365,16 +364,16 @@ resource "aws_lambda_function" "serverless_api" {
 
   environment {
     variables = {
-      DYNAMODB_TABLE      = aws_dynamodb_table.athlete_profiles.name
-      STRAVA_AUTH_TABLE   = aws_dynamodb_table.strava_auth_codes.name
-      STRAVA_CLIENT_ID    = "227167"
+      DYNAMODB_TABLE       = aws_dynamodb_table.athlete_profiles.name
+      STRAVA_AUTH_TABLE    = aws_dynamodb_table.strava_auth_codes.name
+      STRAVA_CLIENT_ID     = "227167"
       STRAVA_CLIENT_SECRET = var.strava_client_secret
-      REDIS_HOST          = aws_elasticache_cluster.redis.cache_nodes[0].address
-      REDIS_PORT          = "6379"
-      REVENUECAT_API_KEY  = var.revenuecat_api_key
-      HMAC_SECRET_KEY     = var.hmac_secret_key
-      SESSION_SECRET      = var.session_secret
-      GOOGLE_CLIENT_IDS   = var.google_client_ids
+      REDIS_HOST           = aws_elasticache_cluster.redis.cache_nodes[0].address
+      REDIS_PORT           = "6379"
+      REVENUECAT_API_KEY   = var.revenuecat_api_key
+      HMAC_SECRET_KEY      = var.hmac_secret_key
+      SESSION_SECRET       = var.session_secret
+      GOOGLE_CLIENT_IDS    = var.google_client_ids
     }
   }
 }
@@ -583,28 +582,25 @@ resource "aws_security_group" "rds_sg" {
 }
 
 resource "aws_db_instance" "postgres" {
-  identifier             = "runcyra-postgres-production"
-  engine                 = "postgres"
-  engine_version         = "15.4"
-  instance_class         = "db.t4g.micro"
-  allocated_storage      = 20
-  max_allocated_storage  = 100
-  storage_type           = "gp3"
-  db_name                = "athletics"
-  username               = var.db_username
-  password               = var.db_password
-  db_subnet_group_name   = aws_db_subnet_group.postgres.name
-  vpc_security_group_ids = [aws_security_group.rds_sg.id]
-  storage_encrypted      = true
+  identifier              = "runcyra-postgres-production"
+  engine                  = "postgres"
+  engine_version          = "15.4"
+  instance_class          = "db.t4g.micro"
+  allocated_storage       = 20
+  max_allocated_storage   = 100
+  storage_type            = "gp3"
+  db_name                 = "athletics"
+  username                = var.db_username
+  password                = var.db_password
+  db_subnet_group_name    = aws_db_subnet_group.postgres.name
+  vpc_security_group_ids  = [aws_security_group.rds_sg.id]
+  storage_encrypted       = true
   backup_retention_period = 7
-  skip_final_snapshot    = true
+  skip_final_snapshot     = true
 
   tags = {
     Name        = "runcyra-postgres-db"
     Environment = "production"
   }
 }
-
-
-
 

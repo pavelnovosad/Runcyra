@@ -9,6 +9,7 @@ import '../../models/equipment_intelligence_models.dart';
 import '../../services/training/training_service.dart';
 import '../../services/equipment_intelligence_service.dart';
 import '../../localization/app_strings.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 class VirtualGearAnalyzerScreen extends StatefulWidget {
   const VirtualGearAnalyzerScreen({super.key});
@@ -822,7 +823,7 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen> {
                 },
               ),
               const SizedBox(width: 8),
-              GestureDetector(
+              CyraFocusableTap(
                 onTap: () {
                   setState(() {
                     _showRotationGuidelines = !_showRotationGuidelines;

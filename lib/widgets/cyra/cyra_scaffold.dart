@@ -7,7 +7,7 @@ import '../app_cinematic_background.dart';
 
 /// Standard screen scaffold for the whole app.
 ///
-/// Wraps the body in the shared [AppCinematicBackground] and a translucent
+/// Wraps the body in a clean `#F2F2F7` light canvas and a translucent
 /// glass app bar, so individual screens no longer hand-roll `Scaffold(appBar:
 /// AppBar())` with a flat background. Drop-in replacement: pass a [title] (or a
 /// custom [titleWidget]) and a [body].

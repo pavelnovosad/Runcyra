@@ -7,7 +7,7 @@
     "start": "node src/bootstrap.js",
     "dev": "node --watch src/bootstrap.js",
     "typecheck": "tsc -p tsconfig.json",
-    "lint": "node scripts/lint-js.js && npm run typecheck",
+    "lint": "node scripts/lint-js.js && npx eslint src test && npm run typecheck",
     "prepare": "git config core.hooksPath .githooks || true",
     "migrate": "node src/config/migrate.js",
     "seed": "node src/config/seed.js",
@@ -48,6 +48,8 @@
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.2",
     "typescript": "^7.0.2"
   }
 }

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:athletics_app/services/training/vo2max_estimation_service.dart';
+import 'cyra/cyra_focusable_tap.dart';
 
 class ProfileVo2TrendChart extends StatefulWidget {
   const ProfileVo2TrendChart({
@@ -86,7 +87,7 @@ class _ProfileVo2TrendChartState extends State<ProfileVo2TrendChart> {
         Expanded(
           child: LayoutBuilder(
             builder: (context, constraints) {
-              return GestureDetector(
+              return CyraFocusableTap(
                 behavior: HitTestBehavior.opaque,
                 onTapDown: (details) {
                   if (points.length == 1) {

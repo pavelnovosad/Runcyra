@@ -3,6 +3,7 @@ import '../../models/training/exercise_models.dart';
 import '../../services/haptic_service.dart';
 import '../../services/training/exercise_catalog.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 /// Interactive review and edit screen for scanned gym workouts.
 /// Allows full modification of exercises, weights, sets, reps, and displays muscle load distribution.
@@ -645,7 +646,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                           Semantics(
                             button: true,
                             label: 'Snížit váhu o 2,5 kg',
-                            child: GestureDetector(
+                            child: CyraFocusableTap(
                               onTap: () =>
                                   _updateSetWeight(exIndex, setIdx, -2.5),
                               child: const Padding(
@@ -669,7 +670,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                           Semantics(
                             button: true,
                             label: 'Zvýšit váhu o 2,5 kg',
-                            child: GestureDetector(
+                            child: CyraFocusableTap(
                               onTap: () =>
                                   _updateSetWeight(exIndex, setIdx, 2.5),
                               child: const Padding(
@@ -706,7 +707,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                           Semantics(
                             button: true,
                             label: 'Snížit počet opakování',
-                            child: GestureDetector(
+                            child: CyraFocusableTap(
                               onTap: () => _updateSetReps(exIndex, setIdx, -1),
                               child: const Padding(
                                 padding: EdgeInsets.all(4),
@@ -729,7 +730,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
                           Semantics(
                             button: true,
                             label: 'Zvýšit počet opakování',
-                            child: GestureDetector(
+                            child: CyraFocusableTap(
                               onTap: () => _updateSetReps(exIndex, setIdx, 1),
                               child: const Padding(
                                 padding: EdgeInsets.all(4),

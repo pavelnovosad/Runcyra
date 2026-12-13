@@ -9,6 +9,7 @@ import '../../services/training/export/watch_export_bridge.dart';
 import '../../services/training/parsers/training_plan_parser.dart';
 import '../../services/training/training_plan_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 /// Review, edit, and confirmation screen for scanned coach plans.
 /// Allows full inline modification of days, training types, distances, durations,
@@ -523,7 +524,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
     required bool isSelected,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -774,7 +775,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
           ),
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: GestureDetector(
+        title: CyraFocusableTap(
           onTap: _showEditPlanTitleDialog,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1246,7 +1247,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
               ),
               const Spacer(),
               // One-tap Watch Sync Pill Button
-              GestureDetector(
+              CyraFocusableTap(
                 onTap: () => _exportWorkoutToWatch(workout),
                 child: Container(
                   padding: const EdgeInsets.symmetric(

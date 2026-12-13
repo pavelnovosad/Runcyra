@@ -6,6 +6,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../models/social/athlete_connection_models.dart';
 import '../../services/haptic_service.dart';
 import '../../services/social/athlete_connection_service.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 /// Minimalist Apple-style QR scanner for instant trackside athlete connection.
 class AthleteQrScannerScreen extends StatefulWidget {
@@ -334,7 +335,7 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
     Color iconColor = Colors.white,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: () {
         HapticService.selection();
         onTap();

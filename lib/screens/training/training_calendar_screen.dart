@@ -529,7 +529,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
     required bool isActive,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
+    return CyraFocusableTap(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
@@ -556,7 +556,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
 
   Widget _buildMetricLink(String label, StravaCalendarMetric metric) {
     final isActive = _metric == metric;
-    return GestureDetector(
+    return CyraFocusableTap(
       behavior: HitTestBehavior.opaque,
       onTap: () {
         HapticService.selection();
@@ -585,7 +585,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
     final isSelected = _sportFilter == filter;
     final activeColor = color ?? const Color(0xFFFF5E3A);
 
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: () {
         HapticService.selection();
         setState(() => _sportFilter = filter);
@@ -654,7 +654,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
           ),
           const Spacer(),
           if (!isCurrentMonth) ...[
-            GestureDetector(
+            CyraFocusableTap(
               onTap: () {
                 HapticService.selection();
                 setState(() {

@@ -719,7 +719,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                         final selected = filter == _sportFilter;
                         return Padding(
                           padding: const EdgeInsets.only(right: 6),
-                          child: GestureDetector(
+                          child: CyraFocusableTap(
                             onTap: () {
                               HapticService.selection();
                               setState(() => _sportFilter = filter);
@@ -765,7 +765,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
             Semantics(
               button: true,
               label: _isSearchExpanded ? 'Zavřít hledání' : 'Hledat v deníku',
-              child: GestureDetector(
+              child: CyraFocusableTap(
                 onTap: () {
                   HapticService.selection();
                   setState(() {
@@ -894,7 +894,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
 
   Widget _buildEmbeddedSegmentItem(String mode, String label) {
     final selected = _viewMode == mode;
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: () {
         HapticService.selection();
         setState(() => _viewMode = mode);
@@ -2956,7 +2956,7 @@ class _ImportPreviewSheetState extends State<_ImportPreviewSheet> {
                       final activity = widget.activities[index];
                       final isSelected = _selectedIndices.contains(index);
 
-                      return GestureDetector(
+                      return CyraFocusableTap(
                         onTap: () {
                           HapticService.selection();
                           setState(() {

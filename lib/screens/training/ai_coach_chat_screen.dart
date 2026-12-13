@@ -599,7 +599,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                       left: 0,
                       right: 0,
                       child: Center(
-                        child: GestureDetector(
+                        child: CyraFocusableTap(
                           onTap: () {
                             HapticService.selection();
                             _scrollToBottom(force: true);

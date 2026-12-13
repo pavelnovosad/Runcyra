@@ -9,6 +9,7 @@ import '../../models/nutrition_models.dart';
 import '../../models/training_session.dart';
 import '../../services/haptic_service.dart';
 import '../../utils/calendar_date_utils.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 // ── Strava Sport Theme & Palettes ──────────────────────────────────────────────
 
@@ -212,7 +213,7 @@ class StravaActivityBubble extends StatelessWidget {
     final formatted = metric.formatValue(session, compact: true);
     final isRace = session.isRace;
 
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: () {
         HapticService.selection();
         onTap?.call();
@@ -627,7 +628,7 @@ class StravaWeeklyLogView extends StatelessWidget {
     final hasNutrition =
         meals.isNotEmpty || hydration.isNotEmpty || supplements.isNotEmpty;
 
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: () {
         HapticService.selection();
         onDayTap(date);
@@ -735,7 +736,7 @@ class StravaWeeklyLogView extends StatelessWidget {
     double maxMetricValue,
     VoidCallback onTap,
   ) {
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: onTap,
       child: Stack(
         alignment: Alignment.center,
@@ -994,7 +995,7 @@ class ActivityMonthCalendar extends StatelessWidget {
                 ),
               ),
               if (!isCurrentMonth) ...[
-                GestureDetector(
+                CyraFocusableTap(
                   onTap: () {
                     HapticService.selection();
                     onDayTap(now);
@@ -1329,7 +1330,7 @@ class ActivityMonthCalendar extends StatelessWidget {
             ? StravaSportPalette.colorFor(sessions.first.activityType)
             : null;
 
-        return GestureDetector(
+        return CyraFocusableTap(
           onTap: () {
             HapticService.selection();
             onDayTap(date);
@@ -2439,7 +2440,7 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
                             ),
                           ),
                           if (widget.onMealDelete != null)
-                            GestureDetector(
+                            CyraFocusableTap(
                               onTap: () => widget.onMealDelete!(item),
                               child: const Padding(
                                 padding: EdgeInsets.all(4),
@@ -2696,7 +2697,7 @@ class _QuickActionPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: () {
         HapticService.selection();
         onTap();
@@ -2799,7 +2800,7 @@ class _PillTabButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 140),

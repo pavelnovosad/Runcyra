@@ -7,6 +7,7 @@ import '../../screens/training/live_spectator_screen.dart';
 import '../../services/haptic_service.dart';
 import '../../services/live/live_spectator_service.dart';
 import '../social/athlete_qr_sheet.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 /// Top horizontal bar displayed in the Training tab showing active runners.
 ///
@@ -122,7 +123,7 @@ class _LiveTrainingBarState extends State<LiveTrainingBar>
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  GestureDetector(
+                  CyraFocusableTap(
                     onTap: () {
                       HapticService.selection();
                       AthleteQrSheet.show(
@@ -281,7 +282,7 @@ class _RunnerCardState extends State<_RunnerCard> {
   Widget build(BuildContext context) {
     final runner = widget.runner;
 
-    return GestureDetector(
+    return CyraFocusableTap(
       onTapDown: (_) => setState(() => _isPressed = true),
       onTapUp: (_) {
         setState(() => _isPressed = false);

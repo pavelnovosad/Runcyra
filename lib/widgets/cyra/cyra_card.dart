@@ -5,6 +5,7 @@ import '../../theme/app_elevation.dart';
 import '../../theme/app_motion.dart';
 import '../../theme/app_typography.dart';
 import 'juice_metrics.dart';
+import 'cyra_focusable_tap.dart';
 
 /// Premium glass card — the default container for grouped content.
 ///
@@ -106,7 +107,7 @@ class _CyraCardState extends State<CyraCard> {
             setState(() => _focused = focused);
           }
         },
-        child: GestureDetector(
+        child: CyraFocusableTap(
           behavior: HitTestBehavior.opaque,
           onTapDown: (_) {
             HapticService.light();

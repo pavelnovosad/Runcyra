@@ -3,6 +3,7 @@ import '../../models/split_data.dart';
 import '../../models/training_session.dart';
 import '../../localization/app_strings.dart';
 import '../../theme/app_theme.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 enum _AnalysisMetric { pace, heartRate, speed, elevation, power }
 
@@ -320,7 +321,7 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
                   final color = _metricColor(metric, value);
                   final isSelected = index == _selectedSplitIndex;
 
-                  return GestureDetector(
+                  return CyraFocusableTap(
                     onTap: () {
                       setState(() {
                         _selectedSplitIndex = index;

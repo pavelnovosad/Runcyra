@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -8,6 +9,9 @@ class CyraFocusableTap extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
+  final GestureTapDownCallback? onTapDown;
+  final GestureTapUpCallback? onTapUp;
+  final GestureTapCancelCallback? onTapCancel;
   final String? semanticLabel;
   final BorderRadius borderRadius;
   final HitTestBehavior behavior;
@@ -17,6 +21,9 @@ class CyraFocusableTap extends StatefulWidget {
     required this.child,
     this.onTap,
     this.onLongPress,
+    this.onTapDown,
+    this.onTapUp,
+    this.onTapCancel,
     this.semanticLabel,
     this.borderRadius = const BorderRadius.all(Radius.circular(14)),
     this.behavior = HitTestBehavior.opaque,
@@ -30,13 +37,31 @@ class _CyraFocusableTapState extends State<CyraFocusableTap> {
   bool _focused = false;
   bool _hovered = false;
 
+  void _handleActivate() {
+    if (widget.onTap != null) {
+      widget.onTap!();
+      return;
+    }
+    if (widget.onTapUp != null || widget.onTapDown != null) {
+      widget.onTapDown?.call(TapDownDetails(kind: PointerDeviceKind.unknown));
+      widget.onTapUp?.call(TapUpDetails(kind: PointerDeviceKind.unknown));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final enabled = widget.onTap != null || widget.onLongPress != null;
+    final enabled =
+        widget.onTap != null ||
+        widget.onLongPress != null ||
+        widget.onTapDown != null ||
+        widget.onTapUp != null;
     final body = GestureDetector(
       behavior: widget.behavior,
       onTap: widget.onTap,
       onLongPress: widget.onLongPress,
+      onTapDown: widget.onTapDown,
+      onTapUp: widget.onTapUp,
+      onTapCancel: widget.onTapCancel,
       child: DecoratedBox(
         position: DecorationPosition.foreground,
         decoration: BoxDecoration(
@@ -77,7 +102,7 @@ class _CyraFocusableTapState extends State<CyraFocusableTap> {
         actions: <Type, Action<Intent>>{
           ActivateIntent: CallbackAction<ActivateIntent>(
             onInvoke: (_) {
-              widget.onTap?.call();
+              _handleActivate();
               return null;
             },
           ),

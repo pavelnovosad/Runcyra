@@ -5,7 +5,6 @@ import '../../models/user_profile.dart';
 import '../../services/haptic_service.dart';
 import '../../services/monetization/athlete_wealth_service.dart';
 import '../../services/monetization/monetization_service.dart';
-import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/ads/ad_banner_widget.dart';
 
 /// Flutter Currency Vault & Athlete Wealth In-App Store Screen.
@@ -298,9 +297,8 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
           ),
         ],
       ),
-      body: AppCinematicBackground(
-        variant: AppBackgroundVariant.game,
-        hueShift: 0.1,
+      body: ColoredBox(
+        color: const Color(0xFFF2F2F7),
         child: ValueListenableBuilder<AthleteWealthState>(
           valueListenable: _wealthService.stateNotifier,
           builder: (context, wealth, _) {

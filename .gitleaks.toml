@@ -1,0 +1,16 @@
+title = "RunCyra Gitleaks Config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Ignore vendored dependencies, build outputs, and synthetic test fixtures"
+paths = [
+  '''^build/''',
+  '''^\.dart_tool/''',
+  '''^backend/node_modules/''',
+  '''^infrastructure/aws-terraform/\.terraform/''',
+  '''^infrastructure/aws-terraform/lambda/redis''',
+  '''^test/''',
+  '''^backend/test/''',
+]

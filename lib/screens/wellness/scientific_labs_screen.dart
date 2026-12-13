@@ -32,6 +32,7 @@ import 'sensor_fusion_screen.dart';
 import 'stroop_test_screen.dart';
 import 'sweat_sodium_screen.dart';
 import 'vo2_max_estimator_screen.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 class LabModule {
   final String title;
@@ -389,7 +390,7 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
                   if (widget.showBackButton) ...[
                     Tooltip(
                       message: 'Zpět',
-                      child: GestureDetector(
+                      child: CyraFocusableTap(
                         onTap: () {
                           HapticService.selection();
                           Navigator.pop(context);
@@ -488,7 +489,7 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
                     suffixIcon: _searchQuery.isNotEmpty
                         ? Tooltip(
                             message: 'Vymazat vyhledávání',
-                            child: GestureDetector(
+                            child: CyraFocusableTap(
                               onTap: () {
                                 HapticService.light();
                                 _searchController.clear();
@@ -1123,7 +1124,7 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
     final isSelected = _selectedCategory == key;
     return Padding(
       padding: const EdgeInsets.only(right: 8),
-      child: GestureDetector(
+      child: CyraFocusableTap(
         onTap: () {
           HapticService.selection();
           setState(() {
@@ -1251,7 +1252,7 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
                   label: isPinned
                       ? '${'Unpin'.tr()}: ${module.title}'
                       : '${'Pin'.tr()}: ${module.title}',
-                  child: GestureDetector(
+                  child: CyraFocusableTap(
                     behavior: HitTestBehavior.opaque,
                     onTap: () => _togglePin(module.title),
                     child: Container(
@@ -1364,7 +1365,7 @@ class _PressableLabCardState extends State<_PressableLabCard> {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return CyraFocusableTap(
       onTapDown: (_) => setState(() => _pressed = true),
       onTapUp: (_) {
         setState(() => _pressed = false);
