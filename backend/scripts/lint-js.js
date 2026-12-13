@@ -31,6 +31,13 @@ const BANNED_TOKEN_SHA256 = new Set([
   '6c80decd2f9a72cf5ae9a65889d1629f94fd1e500d37bb68a87084994a214200',
 ]);
 const TOKEN_CANDIDATE_RE = /[A-Za-z0-9_%!.-]{18,}/g;
+const UNSAFE_CONSTRUCT_RULES = [
+  { re: /\bdebugger\s*;/, label: 'debugger statement' },
+  { re: /\beval\s*\(/, label: 'eval() call' },
+  { re: /\bnew\s+Function\s*\(/, label: 'new Function() constructor' },
+];
+const RAW_SQL_INTERP_RE =
+  /`[^`]*\b(?:SELECT|INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM)\b[^`]*\$\{[^}]+\}[^`]*`/i;
 
 function collectJsFiles(dir, out = []) {
   if (!fs.existsSync(dir)) return out;
@@ -72,6 +79,18 @@ for (const file of files) {
     if (BANNED_TOKEN_SHA256.has(digest)) {
       errors++;
       console.error(`[lint-js] Retired credential hash (${digest.slice(0, 12)}) detected in ${rel}`);
+    }
+  }
+  for (const rule of UNSAFE_CONSTRUCT_RULES) {
+    if (rule.re.test(content)) {
+      errors++;
+      console.error(`[lint-js] Disallowed ${rule.label} found in ${rel}`);
+    }
+  }
+  if (rel.startsWith(`src${path.sep}`) || rel.startsWith('src/')) {
+    if (RAW_SQL_INTERP_RE.test(content)) {
+      errors++;
+      console.error(`[lint-js] Potential raw SQL template interpolation found in ${rel}`);
     }
   }
 }

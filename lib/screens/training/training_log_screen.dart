@@ -1186,19 +1186,19 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     final Color paceColor;
     if (progress.remainingKm <= 0) {
       paceText = 'Cíl splněn!';
-      paceColor = const Color(0xFF30D158);
+      paceColor = const Color(0xFF15803D);
     } else if (isCurrent) {
       if (progress.deltaVsExpectedKm >= 1.0) {
         paceText =
             'Napřed +${progress.deltaVsExpectedKm.toStringAsFixed(1)} km';
-        paceColor = const Color(0xFF30D158);
+        paceColor = const Color(0xFF15803D);
       } else if (progress.deltaVsExpectedKm <= -1.0) {
         paceText =
             'Ztráta ${progress.deltaVsExpectedKm.abs().toStringAsFixed(1)} km';
-        paceColor = const Color(0xFFFF9F0A);
+        paceColor = const Color(0xFFB45309);
       } else {
         paceText = 'V tempu cíle';
-        paceColor = const Color(0xFF38BDF8);
+        paceColor = const Color(0xFF0056CC);
       }
     } else {
       paceText = 'Zbývá ${progress.remainingKm.toStringAsFixed(1)} km';
@@ -1206,9 +1206,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     }
 
     final barColor = progress.remainingKm <= 0
-        ? const Color(0xFF34C759)
+        ? const Color(0xFF15803D)
         : (isCurrent && progress.deltaVsExpectedKm <= -1.0
-              ? const Color(0xFFFF9500)
+              ? const Color(0xFFB45309)
               : AppTheme.blueAccent);
 
     return Semantics(
@@ -1313,6 +1313,73 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                       ),
                     ),
                   ],
+                ),
+                const SizedBox(height: 6),
+                Builder(
+                  builder: (context) {
+                    final minGoal = isMonthly ? 20.0 : 5.0;
+                    final baseMax = isMonthly ? 800.0 : 250.0;
+                    final maxGoal = goalKm > baseMax ? goalKm : baseMax;
+                    final clampedGoal = goalKm.clamp(minGoal, maxGoal);
+                    final sliderLabel = isMonthly
+                        ? 'Upravit měsíční cíl v km'
+                        : 'Upravit týdenní cíl v km';
+                    return SliderTheme(
+                      data: SliderTheme.of(context).copyWith(
+                        trackHeight: 4,
+                        activeTrackColor: barColor,
+                        inactiveTrackColor: AppTheme.shellSurfaceAlt,
+                        thumbColor: barColor,
+                        overlayColor: barColor.withValues(alpha: 0.14),
+                        thumbShape: const RoundSliderThumbShape(
+                          enabledThumbRadius: 7,
+                        ),
+                        overlayShape: const RoundSliderOverlayShape(
+                          overlayRadius: 15,
+                        ),
+                      ),
+                      child: Semantics(
+                        label: sliderLabel,
+                        value: '${clampedGoal.round()} km',
+                        child: Slider(
+                          value: clampedGoal,
+                          min: minGoal,
+                          max: maxGoal,
+                          divisions: ((maxGoal - minGoal) / 5).round().clamp(
+                            1,
+                            200,
+                          ),
+                          onChanged: (value) {
+                            final nextKm = (value / 5).round() * 5.0;
+                            setState(() {
+                              _volumeGoals = VolumeGoalSettings(
+                                weeklyGoalKm: isMonthly
+                                    ? _volumeGoals.weeklyGoalKm
+                                    : nextKm,
+                                monthlyGoalKm: isMonthly
+                                    ? nextKm
+                                    : _volumeGoals.monthlyGoalKm,
+                              );
+                            });
+                          },
+                          onChangeEnd: (value) async {
+                            final nextKm = (value / 5).round() * 5.0;
+                            const service = VolumeGoalService();
+                            if (isMonthly) {
+                              await service.saveMonthlyGoal(nextKm);
+                            } else {
+                              await service.saveWeeklyGoal(nextKm);
+                            }
+                            unawaited(
+                              WidgetKitSyncService.instance.syncFromLiveData(
+                                force: true,
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    );
+                  },
                 ),
               ],
             ),

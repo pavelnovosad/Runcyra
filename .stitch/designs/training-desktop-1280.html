@@ -43,9 +43,41 @@
       </section>
       <section class="card span-5">
         <h2 style="margin:0 0 8px;font-size:18px;">Kalibrace tempa (Z2–Z5)</h2>
-        <input type="range" min="180" max="420" value="270" style="width:100%;accent-color:#FF5E3A;" aria-label="Prahové tempo" />
+        <input id="paceRange" type="range" min="180" max="420" value="270" style="width:100%;accent-color:#FF5E3A;" aria-label="Prahové tempo" />
+        <p id="paceReadout" style="margin:10px 0 0;color:#1C1C1E;font-weight:700;font-variant-numeric:tabular-nums;">Prahové tempo: 4:30 /km</p>
       </section>
     </main>
   </div>
+  <script>
+    (function () {
+      var logSummary = document.querySelector('.span-7 p');
+      document.querySelectorAll('.day-cell').forEach(function (cell) {
+        cell.setAttribute('role', 'button');
+        cell.setAttribute('tabindex', '0');
+        cell.addEventListener('click', function () {
+          document.querySelectorAll('.day-cell').forEach(function (c) {
+            c.classList.remove('active');
+          });
+          cell.classList.add('active');
+          if (logSummary) {
+            var day = cell.querySelector('strong') ? cell.querySelector('strong').textContent : '';
+            var detail = cell.querySelector('div') ? cell.querySelector('div').textContent : '';
+            logSummary.textContent = 'Vybraný den (' + day + '): ' + detail + ' — split analýza a tepové zóny připraveny.';
+          }
+        });
+      });
+
+      var paceRange = document.getElementById('paceRange');
+      var paceReadout = document.getElementById('paceReadout');
+      if (paceRange && paceReadout) {
+        paceRange.addEventListener('input', function () {
+          var secs = Number(paceRange.value);
+          var min = Math.floor(secs / 60);
+          var rem = secs % 60;
+          paceReadout.textContent = 'Prahové tempo: ' + min + ':' + (rem < 10 ? '0' : '') + rem + ' /km';
+        });
+      }
+    })();
+  </script>
 </body>
 </html>

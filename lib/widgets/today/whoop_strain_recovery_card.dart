@@ -39,7 +39,7 @@ class WhoopStrainRecoveryCard extends StatelessWidget {
                   const IconlySquircleBadge(
                     glyph: IconlyGlyph.bolt,
                     style: IconlyStyle.bulk,
-                    color: Color(0xFF00B2FF),
+                    color: Color(0xFF0056CC),
                     size: 32,
                     iconSize: 16,
                     radius: 10,
@@ -104,17 +104,17 @@ class WhoopStrainRecoveryCard extends StatelessWidget {
     String zoneLabel;
     switch (zone) {
       case WhoopRecoveryZone.green:
-        zoneColor = const Color(0xFF30D158);
+        zoneColor = const Color(0xFF15803D);
         zoneTextColor = const Color(0xFF15803D);
         zoneLabel = 'READY TO PERFORM'.tr(context);
         break;
       case WhoopRecoveryZone.yellow:
-        zoneColor = const Color(0xFFD97706);
+        zoneColor = const Color(0xFFB45309);
         zoneTextColor = const Color(0xFFA16207);
         zoneLabel = 'MAINTENANCE MODE'.tr(context);
         break;
       case WhoopRecoveryZone.red:
-        zoneColor = const Color(0xFFFF453A);
+        zoneColor = const Color(0xFFB91C1C);
         zoneTextColor = const Color(0xFFB91C1C);
         zoneLabel = 'RECOVERY NEEDED'.tr(context);
         break;
@@ -139,7 +139,7 @@ class WhoopStrainRecoveryCard extends StatelessWidget {
                       const IconlySquircleBadge(
                         glyph: IconlyGlyph.bolt,
                         style: IconlyStyle.bulk,
-                        color: Color(0xFF00B2FF),
+                        color: Color(0xFF0056CC),
                         size: 32,
                         iconSize: 16,
                         radius: 10,

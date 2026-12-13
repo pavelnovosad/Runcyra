@@ -115,7 +115,7 @@ class TodayShoeWearCard extends StatelessWidget {
                   IconlySquircleBadge(
                     glyph: IconlyGlyph.shoe,
                     style: IconlyStyle.bulk,
-                    color: Color(0xFFE86A42),
+                    color: Color(0xFFC2410C),
                     size: 28,
                     iconSize: 15,
                     radius: 9,
@@ -289,7 +289,7 @@ class TodayShoeWearCard extends StatelessWidget {
           const IconlySquircleBadge(
             glyph: IconlyGlyph.shoe,
             style: IconlyStyle.bulk,
-            color: Color(0xFFE86A42),
+            color: Color(0xFFC2410C),
             size: 36,
             iconSize: 18,
             radius: 10,

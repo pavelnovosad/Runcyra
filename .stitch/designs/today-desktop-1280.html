@@ -143,5 +143,63 @@
       </section>
     </main>
   </div>
+  <script>
+    (function () {
+      document.querySelectorAll('.nav-item').forEach(function (item) {
+        item.setAttribute('tabindex', '0');
+        item.addEventListener('click', function () {
+          document.querySelectorAll('.nav-item').forEach(function (n) {
+            n.classList.remove('active');
+          });
+          item.classList.add('active');
+        });
+      });
+
+      document.querySelectorAll('.chip-row .chip').forEach(function (chip) {
+        chip.setAttribute('role', 'button');
+        chip.setAttribute('tabindex', '0');
+        chip.addEventListener('click', function () {
+          var row = chip.closest('.chip-row');
+          row.querySelectorAll('.chip').forEach(function (c) {
+            c.classList.remove('selected');
+            c.setAttribute('aria-pressed', 'false');
+          });
+          chip.classList.add('selected');
+          chip.setAttribute('aria-pressed', 'true');
+          var card = chip.closest('.card');
+          var kpi = card && card.querySelector('.kpi');
+          if (kpi && chip.textContent) {
+            kpi.textContent = chip.textContent.indexOf('Regenerace') !== -1 ? '68%' : '86%';
+          }
+        });
+      });
+
+      var distInput = document.querySelector('input[aria-label="Cílová vzdálenost"]');
+      if (distInput) {
+        distInput.addEventListener('input', function () {
+          var card = distInput.closest('.card');
+          var kpi = card && card.querySelector('.kpi');
+          var sub = card && card.querySelector('.sub');
+          var val = Number(distInput.value);
+          if (kpi) kpi.textContent = val.toFixed(1) + ' km';
+          if (sub) {
+            var zone = val >= 14 ? 'Dlouhý běh • Z2' : val >= 10 ? 'Tempový běh • Z3–Z4' : 'Lehký běh • Z2';
+            sub.textContent = zone + ' • 4:25 /km';
+          }
+        });
+      }
+
+      var goalInput = document.querySelector('input[aria-label="Týdenní cíl km"]');
+      if (goalInput) {
+        goalInput.addEventListener('input', function () {
+          var card = goalInput.closest('.card');
+          var sub = card && card.querySelector('.sub');
+          var goal = Number(goalInput.value);
+          var pct = Math.min(999, Math.round((42.0 / goal) * 100));
+          if (sub) sub.textContent = 'Cíl: ' + goal + ' km / týden (' + pct + ' % splněno)';
+        });
+      }
+    })();
+  </script>
 </body>
 </html>

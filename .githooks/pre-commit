@@ -23,6 +23,7 @@ DART_FILES=()
 SH_FILES=()
 JSON_FILES=()
 YAML_FILES=()
+TF_FILES=()
 
 for file in "${STAGED_FILES[@]}"; do
   if [ -f "$file" ]; then
@@ -76,6 +77,9 @@ for line in sys.stdin:
     *.yml|*.yaml)
       YAML_FILES+=("$file")
       ;;
+    *.tf|*.tfvars)
+      TF_FILES+=("$file")
+      ;;
   esac
 done
 
@@ -94,6 +98,9 @@ fi
 if [ ${#SH_FILES[@]} -gt 0 ]; then
   for sh in "${SH_FILES[@]}"; do
     bash -n "$sh"
+    if command -v shellcheck >/dev/null 2>&1; then
+      shellcheck "$sh"
+    fi
   done
 fi
 
@@ -118,4 +125,8 @@ fi
 
 if [ ${#DART_FILES[@]} -gt 0 ] && command -v dart >/dev/null 2>&1; then
   dart format --output=none --set-exit-if-changed "${DART_FILES[@]}"
+fi
+
+if [ ${#TF_FILES[@]} -gt 0 ] && command -v terraform >/dev/null 2>&1; then
+  terraform fmt -check -diff "${TF_FILES[@]}"
 fi

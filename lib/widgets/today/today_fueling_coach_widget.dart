@@ -100,7 +100,7 @@ class _TodayFuelingCoachWidgetState extends State<TodayFuelingCoachWidget> {
       }
     }
 
-    const accentColor = Color(0xFF30D158);
+    const accentColor = Color(0xFF15803D);
 
     return TopLitSurface(
       borderRadius: 22,
