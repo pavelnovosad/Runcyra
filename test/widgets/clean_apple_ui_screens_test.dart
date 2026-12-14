@@ -78,10 +78,10 @@ void main() {
 
       final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
       expect(scaffold.backgroundColor, appleGroupedBg);
-      expect(find.text('Centrum nápovědy'), findsOneWidget);
-      expect(find.text('Nahlásit chybu'), findsOneWidget);
+      expect(find.text('Help Center'), findsOneWidget);
+      expect(find.text('Report a bug'), findsOneWidget);
       expect(find.text('support@runcyra.com'), findsOneWidget);
-      expect(find.text('Časté dotazy (FAQ)'), findsOneWidget);
+      expect(find.text('Frequently Asked Questions (FAQ)'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

@@ -76,7 +76,8 @@ void main() {
       expect(find.text('ENERGY KREDITY'), findsOneWidget);
       expect(find.text('DIAMANTOVÉ DRAHOKAMY'), findsOneWidget);
       expect(find.text('Olympijský Starter Pack ⚡️'), findsOneWidget);
-      expect(find.text('ZÍSKAT ZA 39 Kč'), findsOneWidget);
+      expect(find.text('Odemknout v obchodě'), findsOneWidget);
+      expect(find.text('Cena dle obchodu'), findsWidgets);
       expect(find.text('MRAZÁK SÉRIE (STREAK SHIELD) 🛡️'), findsOneWidget);
       expect(find.text('TREZOR DIAMANTŮ: BALÍČKY 💎'), findsOneWidget);
       expect(find.text('Váček diamantů'), findsOneWidget);
