@@ -473,11 +473,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
                                       children: _hydrationEntries
                                           .map(
                                             (e) => Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 10,
-                                                    vertical: 5,
-                                                  ),
+                                              padding: const EdgeInsets.only(
+                                                left: 10,
+                                              ),
                                               decoration: BoxDecoration(
                                                 color: AppTheme.blueAccent
                                                     .withValues(alpha: 0.08),
@@ -528,6 +526,13 @@ class _NutritionScreenState extends State<NutritionScreen> {
                                                         'Remove hydration log'
                                                             .tr(context),
                                                     child: CyraFocusableTap(
+                                                      semanticLabel:
+                                                          'Remove hydration log'
+                                                              .tr(context),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            22,
+                                                          ),
                                                       onTap: () async {
                                                         HapticService.selection();
                                                         await _nutritionService
@@ -536,15 +541,16 @@ class _NutritionScreenState extends State<NutritionScreen> {
                                                             );
                                                         _loadData();
                                                       },
-                                                      child: const Padding(
-                                                        padding: EdgeInsets.all(
-                                                          2.0,
-                                                        ),
-                                                        child: Icon(
-                                                          Icons.close_rounded,
-                                                          size: 13,
-                                                          color: AppTheme
-                                                              .shellMuted,
+                                                      child: const SizedBox(
+                                                        width: 44,
+                                                        height: 44,
+                                                        child: Center(
+                                                          child: Icon(
+                                                            Icons.close_rounded,
+                                                            size: 16,
+                                                            color: AppTheme
+                                                                .shellMuted,
+                                                          ),
                                                         ),
                                                       ),
                                                     ),
@@ -1127,21 +1133,27 @@ class _NutritionScreenState extends State<NutritionScreen> {
                 }
               : null,
           borderRadius: BorderRadius.circular(14),
-          child: Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: onTap == null
-                  ? Colors.transparent
-                  : AppTheme.shellBackground,
-              borderRadius: BorderRadius.circular(13),
-            ),
-            child: Icon(
-              icon,
-              size: 20,
-              color: onTap == null
-                  ? const Color(0xFFC7C7CC)
-                  : AppTheme.shellText,
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: Center(
+              child: Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: onTap == null
+                      ? Colors.transparent
+                      : AppTheme.shellBackground,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Icon(
+                  icon,
+                  size: 20,
+                  color: onTap == null
+                      ? const Color(0xFFC7C7CC)
+                      : AppTheme.shellText,
+                ),
+              ),
             ),
           ),
         ),
@@ -1244,22 +1256,28 @@ class _NutritionScreenState extends State<NutritionScreen> {
                         HapticService.selection();
                         _navigateToCategorySelector(preSelectedMeal: type);
                       },
-                      borderRadius: BorderRadius.circular(10),
-                      child: Container(
-                        width: 30,
-                        height: 30,
-                        decoration: BoxDecoration(
-                          color: AppTheme.shellBackground,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: Colors.black.withValues(alpha: 0.06),
-                            width: 0.6,
+                      borderRadius: BorderRadius.circular(14),
+                      child: SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: Center(
+                          child: Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              color: AppTheme.shellBackground,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: Colors.black.withValues(alpha: 0.06),
+                                width: 0.6,
+                              ),
+                            ),
+                            child: const Icon(
+                              Icons.add_rounded,
+                              color: AppTheme.shellText,
+                              size: 18,
+                            ),
                           ),
-                        ),
-                        child: const Icon(
-                          Icons.add_rounded,
-                          color: AppTheme.shellText,
-                          size: 18,
                         ),
                       ),
                     ),

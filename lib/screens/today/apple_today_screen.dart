@@ -632,17 +632,25 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                                       () => selectedShoe = activeShoes[nextIdx],
                                     );
                                   },
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 4,
-                                      vertical: 2,
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      minWidth: 44,
+                                      minHeight: 44,
                                     ),
-                                    child: Text(
-                                      'Change shoes'.tr(ctx),
-                                      style: const TextStyle(
-                                        color: Color(0xFF007AFF),
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w700,
+                                    child: Center(
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 4,
+                                        ),
+                                        child: Text(
+                                          'Change shoes'.tr(ctx),
+                                          style: const TextStyle(
+                                            color: Color(0xFF007AFF),
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -3210,17 +3218,25 @@ class _WeeklyVolumeCardState extends State<_WeeklyVolumeCard> {
                             semanticLabel: 'Go run'.tr(context),
                             borderRadius: BorderRadius.circular(8),
                             onTap: widget.onStartWorkout,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                                vertical: 2,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                minWidth: 44,
+                                minHeight: 44,
                               ),
-                              child: Text(
-                                'Go run'.tr(context),
-                                style: const TextStyle(
-                                  color: Color(0xFFC2410C),
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
+                              child: Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  child: Text(
+                                    'Go run'.tr(context),
+                                    style: const TextStyle(
+                                      color: Color(0xFFC2410C),
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),

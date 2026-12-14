@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra_card.dart';
 
@@ -111,7 +112,7 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
       title: Text(
         'P2P Wager Duels'.tr(),
         style: const TextStyle(
-          color: _textWhite,
+          color: AppTheme.shellText,
           fontWeight: FontWeight.w900,
           fontSize: 20,
           letterSpacing: 0.5,

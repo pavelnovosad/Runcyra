@@ -124,7 +124,7 @@ class _CognitiveReflexScreenState extends State<CognitiveReflexScreen>
       title: const Text(
         'Kognitivní Reflex CNS',
         style: TextStyle(
-          color: _textWhite,
+          color: AppTheme.shellText,
           fontWeight: FontWeight.w900,
           fontSize: 20,
           letterSpacing: 0.5,

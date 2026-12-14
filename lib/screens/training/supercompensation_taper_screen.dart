@@ -190,7 +190,7 @@ class _SupercompensationTaperScreenState
       title: Text(
         'AI Supercompensation'.tr(),
         style: const TextStyle(
-          color: _textWhite,
+          color: AppTheme.shellText,
           fontWeight: FontWeight.w900,
           fontSize: 20,
           letterSpacing: 0.5,

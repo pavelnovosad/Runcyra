@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra_card.dart';
 import '../../localization/app_strings.dart';
+import '../../theme/app_theme.dart';
 
 class HormoneLoadPlannerScreen extends StatefulWidget {
   const HormoneLoadPlannerScreen({super.key});
@@ -163,7 +164,7 @@ class _HormoneLoadPlannerScreenState extends State<HormoneLoadPlannerScreen> {
       title: const Text(
         'Hormonální Adaptér Zátěže',
         style: TextStyle(
-          color: _textWhite,
+          color: AppTheme.shellText,
           fontWeight: FontWeight.w900,
           fontSize: 20,
           letterSpacing: 0.5,

@@ -173,7 +173,7 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
       title: const Text(
         'Týdenní Bio-Aura',
         style: TextStyle(
-          color: _textWhite,
+          color: AppTheme.shellText,
           fontWeight: FontWeight.w900,
           fontSize: 20,
           letterSpacing: 0.5,

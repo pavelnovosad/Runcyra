@@ -8,6 +8,7 @@ import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra_card.dart';
 import '../../widgets/wellness/simulated_lab_banner.dart';
 import '../../localization/app_strings.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 class MuscleOxygenSimulatorScreen extends StatefulWidget {
@@ -224,7 +225,7 @@ class _MuscleOxygenSimulatorScreenState
       title: const Text(
         'Svalová Kyslíková Telemetrie',
         style: TextStyle(
-          color: _textWhite,
+          color: AppTheme.shellText,
           fontWeight: FontWeight.w900,
           fontSize: 20,
           letterSpacing: 0.5,

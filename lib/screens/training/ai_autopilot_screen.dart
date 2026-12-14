@@ -72,8 +72,8 @@ class _AiAutopilotScreenState extends State<AiAutopilotScreen>
       hueShift: 0.12,
       title: Text(
         'AI Autopilot Plan'.tr(),
-        style: TextStyle(
-          color: _textWhite,
+        style: const TextStyle(
+          color: AppTheme.shellText,
           fontWeight: FontWeight.w900,
           fontSize: 20,
           letterSpacing: 0.5,

@@ -125,8 +125,8 @@ class _Vo2MaxEstimatorScreenState extends State<Vo2MaxEstimatorScreen>
       hueShift: 0.67,
       title: Text(
         'VO2 Max & Aerobic Threshold'.tr(),
-        style: TextStyle(
-          color: _textWhite,
+        style: const TextStyle(
+          color: AppTheme.shellText,
           fontWeight: FontWeight.w900,
           fontSize: 20,
           letterSpacing: 0.5,

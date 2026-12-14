@@ -208,7 +208,7 @@ class _SensorFusionScreenState extends State<SensorFusionScreen> {
       title: const Text(
         'Biometrická Fúze Senzorů',
         style: TextStyle(
-          color: _textWhite,
+          color: AppTheme.shellText,
           fontWeight: FontWeight.w900,
           fontSize: 20,
           letterSpacing: 0.5,

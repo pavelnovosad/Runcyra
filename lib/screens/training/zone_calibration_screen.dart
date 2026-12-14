@@ -360,7 +360,7 @@ class _ZoneCalibrationScreenState extends State<ZoneCalibrationScreen> {
         title: Text(
           'Training Zone Calibration Center'.tr(),
           style: const TextStyle(
-            color: _textWhite,
+            color: AppTheme.shellText,
             fontWeight: FontWeight.w900,
             fontSize: 16,
             letterSpacing: 0.5,

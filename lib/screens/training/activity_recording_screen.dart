@@ -2651,11 +2651,19 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                 ),
                 const SizedBox(width: 6),
                 CyraFocusableTap(
+                  semanticLabel: 'Clear route'.tr(context),
+                  borderRadius: BorderRadius.circular(22),
                   onTap: _clearGuidedRoute,
-                  child: const Icon(
-                    Icons.close_rounded,
-                    size: 16,
-                    color: Color(0xFF8E8E93),
+                  child: const SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: Center(
+                      child: Icon(
+                        Icons.close_rounded,
+                        size: 16,
+                        color: Color(0xFF8E8E93),
+                      ),
+                    ),
                   ),
                 ),
               ] else ...[

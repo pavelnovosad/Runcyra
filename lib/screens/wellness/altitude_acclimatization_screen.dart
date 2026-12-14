@@ -6,6 +6,7 @@ import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra_card.dart';
 import '../../widgets/wellness/simulated_lab_banner.dart';
 import '../../localization/app_strings.dart';
+import '../../theme/app_theme.dart';
 
 class AltitudeAcclimatizationScreen extends StatefulWidget {
   const AltitudeAcclimatizationScreen({super.key});
@@ -210,7 +211,7 @@ class _AltitudeAcclimatizationScreenState
       title: const Text(
         'Výškový Trénink & Hypoxie',
         style: TextStyle(
-          color: _textWhite,
+          color: AppTheme.shellText,
           fontWeight: FontWeight.w900,
           fontSize: 20,
           letterSpacing: 0.5,

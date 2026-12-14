@@ -312,7 +312,7 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
       title: const Text(
         'CGM Metabolické Pacing',
         style: TextStyle(
-          color: _textWhite,
+          color: AppTheme.shellText,
           fontWeight: FontWeight.w900,
           fontSize: 20,
           letterSpacing: 0.5,

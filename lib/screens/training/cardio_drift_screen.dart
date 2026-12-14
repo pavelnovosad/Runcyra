@@ -123,7 +123,7 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
       title: Text(
         'Cardiovascular Drift (PW:HR)'.tr(),
         style: const TextStyle(
-          color: _textWhite,
+          color: AppTheme.shellText,
           fontWeight: FontWeight.w900,
           fontSize: 18,
           letterSpacing: 0.5,

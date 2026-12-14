@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../services/analytics/ventilatory_threshold_engine_service.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/analytics/live_fueling_widget.dart';
 import '../../widgets/analytics/metabolic_ramp_test_modal.dart';
 import '../../widgets/analytics/metabolic_threshold_card.dart';
@@ -173,7 +174,7 @@ class _MetabolicZonesScreenState extends State<MetabolicZonesScreen> {
       title: const Text(
         'Metabolický & Ventilační Engine',
         style: TextStyle(
-          color: _textWhite,
+          color: AppTheme.shellText,
           fontWeight: FontWeight.w900,
           fontSize: 19,
           letterSpacing: 0.3,

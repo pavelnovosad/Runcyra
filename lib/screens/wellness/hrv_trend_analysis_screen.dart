@@ -81,7 +81,7 @@ class _HrvTrendAnalysisScreenState extends State<HrvTrendAnalysisScreen>
       title: const Text(
         'Spánkový HRV Spektrogram',
         style: TextStyle(
-          color: _textWhite,
+          color: AppTheme.shellText,
           fontWeight: FontWeight.w900,
           fontSize: 20,
           letterSpacing: 0.5,
