@@ -96,10 +96,10 @@ class _SportsIntelligenceReportsScreenState
         child: _isLoading
             ? const Center(child: CircularProgressIndicator(color: _neonCyan))
             : _analysis == null
-            ? const Center(
+            ? Center(
                 child: Text(
-                  'Data nejsou dostupná.',
-                  style: TextStyle(color: _textWhite),
+                  'Data not available.'.tr(),
+                  style: const TextStyle(color: AppTheme.shellText),
                 ),
               )
             : SingleChildScrollView(
@@ -114,7 +114,7 @@ class _SportsIntelligenceReportsScreenState
                           tooltip: 'Back'.tr(),
                           icon: const Icon(
                             Icons.arrow_back_ios_new,
-                            color: _textWhite,
+                            color: AppTheme.shellText,
                             size: 20,
                           ),
                           onPressed: () {
@@ -126,7 +126,7 @@ class _SportsIntelligenceReportsScreenState
                         Text(
                           'Sports Intelligence'.tr(),
                           style: const TextStyle(
-                            color: _textWhite,
+                            color: AppTheme.shellText,
                             fontWeight: FontWeight.w900,
                             fontSize: 20,
                             letterSpacing: 0.5,

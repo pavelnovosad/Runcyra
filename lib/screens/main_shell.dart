@@ -44,7 +44,7 @@ import 'nutrition/nutrition_screen.dart';
 import 'profile_screen.dart';
 import 'profile/settings_screen.dart';
 import 'profile/data_privacy_screen.dart';
-import '../widgets/premium/pro_paywall_sheet.dart';
+import '../services/monetization/monetization_service.dart';
 import 'social/feed_screen.dart';
 import 'setup/welcome_onboarding_screen.dart';
 import '../services/screen_registry.dart';
@@ -437,11 +437,11 @@ class _MainShellState extends State<MainShell> {
         );
         break;
       case 'paywall':
-        showModalBottomSheet<void>(
-          context: context,
-          isScrollControlled: true,
-          backgroundColor: Colors.transparent,
-          builder: (_) => ProPaywallSheet(onPurchaseCompleted: () {}),
+        unawaited(
+          MonetizationService.instance.showPaywall(
+            context,
+            sourceFeature: 'deep_link_paywall',
+          ),
         );
         break;
       case 'recording':

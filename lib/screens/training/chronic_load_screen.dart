@@ -184,7 +184,7 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
               tooltip: 'Back'.tr(),
               icon: const Icon(
                 Icons.arrow_back_ios_new,
-                color: _textWhite,
+                color: AppTheme.shellText,
                 size: 20,
               ),
               onPressed: () {
@@ -197,7 +197,7 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
               child: Text(
                 'Chronic Load & TSB'.tr(),
                 style: const TextStyle(
-                  color: _textWhite,
+                  color: AppTheme.shellText,
                   fontWeight: FontWeight.w900,
                   fontSize: 18,
                   letterSpacing: 0.5,
@@ -208,7 +208,7 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
               tooltip: 'Refresh'.tr(),
               icon: const Icon(
                 Icons.refresh_rounded,
-                color: _textMuted,
+                color: AppTheme.shellMuted,
                 size: 20,
               ),
               onPressed: _isLoading

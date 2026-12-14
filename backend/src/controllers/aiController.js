@@ -32,9 +32,9 @@ const analyzeAthlete = async (req, res) => {
     const trainingLoad =
       recentActivities?.map((a) =>
         SportsScienceModels.calculateTRIMP({
-          duration: a.duration,
+          duration: a.moving_time ?? a.elapsed_time ?? a.duration ?? 0,
           distance: a.distance,
-          avgHeartRate: a.avgHeartRate,
+          avgHeartRate: a.average_heartrate ?? a.avgHeartRate ?? a.avg_heart_rate ?? 0,
           maxHeartRate: maxHeartRate,
         })
       ) || [];
@@ -397,8 +397,8 @@ const getDailyAI = async (req, res) => {
                start_latlng, end_latlng, min_elevation, max_elevation, total_elevation_loss,
                average_power, max_power, best_pace, training_load, created_at, updated_at
         FROM activities
-        WHERE user_id = $1 AND date >= NOW() - INTERVAL '7 days'
-        ORDER BY date DESC
+        WHERE user_id = $1 AND start_date >= NOW() - INTERVAL '7 days'
+        ORDER BY start_date DESC
         LIMIT 200
       `,
         [userId]
@@ -427,9 +427,9 @@ const getDailyAI = async (req, res) => {
     // Calculate training load from recent activities
     const recentLoads = activitiesResult.rows.map((a) =>
       SportsScienceModels.calculateTRIMP({
-        duration: a.duration,
+        duration: a.moving_time ?? a.elapsed_time ?? a.duration ?? 0,
         distance: a.distance,
-        avgHeartRate: a.avg_heart_rate,
+        avgHeartRate: a.average_heartrate ?? a.avg_heart_rate ?? 0,
         maxHeartRate: user.max_heart_rate,
       })
     );
@@ -570,8 +570,8 @@ const getWeeklyAI = async (req, res) => {
                start_latlng, end_latlng, min_elevation, max_elevation, total_elevation_loss,
                average_power, max_power, best_pace, training_load, created_at, updated_at
         FROM activities
-        WHERE user_id = $1 AND date >= NOW() - INTERVAL '7 days'
-        ORDER BY date DESC
+        WHERE user_id = $1 AND start_date >= NOW() - INTERVAL '7 days'
+        ORDER BY start_date DESC
         LIMIT 200
       `,
         [userId]
@@ -719,7 +719,7 @@ const analyzeNutrition = async (req, res) => {
       const activitiesResult = await pool.query(
         `
         SELECT training_load FROM activities
-        WHERE user_id = $1 AND date = $2
+        WHERE user_id = $1 AND start_date::date = $2::date
         LIMIT 100
       `,
         [userId, date || new Date().toISOString().split('T')[0]]
@@ -756,6 +756,47 @@ const analyzeNutrition = async (req, res) => {
 };
 
 /**
+ * Build contextual follow-up coach suggestions from the athlete's query.
+ */
+function getCoachSuggestions(message = '') {
+  const lower = String(message).toLowerCase();
+  if (lower.includes('pain') || lower.includes('injury') || lower.includes('bolest')) {
+    return [
+      'Jak poznám přetížení od běžné únavy?',
+      'Kdy zařadit klidový den?',
+      'Doporučení pro lehkou mobilitu',
+    ];
+  }
+  if (
+    lower.includes('pace') ||
+    lower.includes('tempo') ||
+    lower.includes('race') ||
+    lower.includes('závod')
+  ) {
+    return [
+      'Jak nastavit prahové tempo?',
+      'Jak rozvrhnout negativní split?',
+      'Jaký trénink dát 4 dny před závodem?',
+    ];
+  }
+  return [
+    'Jak dnes optimalizovat regeneraci?',
+    'Jaké tempo držet v zóně 2?',
+    'Doporučení pro hydrataci a sacharidy',
+  ];
+}
+
+const PERSONA_PROMPT_DIRECTIVES = {
+  datanerd:
+    'Styl osobnosti: Data Nerd — zaměř se na přesná fyziologická data, zóny tepu, poměr ACWR, TSS a datově podložené argumenty.',
+  sergeant:
+    'Styl osobnosti: Seržant — buď přímý, náročný, disciplinovaný a bez výmluv, ale bezpečně respektuj limity proti zranění.',
+  zen: 'Styl osobnosti: Zen Master — komunikuj klidně, soustřeď se na vědomý dech, dlouhodobou rovnováhu, techniku a kvalitní regeneraci.',
+  cheerleader:
+    'Styl osobnosti: Cheerleader — buď vysoce motivující, pozitivní a povzbuzující, oslav každý pokrok a udrž vysokou morálku.',
+};
+
+/**
  * AI Coach chat endpoint
  * POST /api/ai/coach/message
  */
@@ -784,7 +825,7 @@ const coachMessage = async (req, res) => {
     res.json({
       response,
       timestamp: new Date().toISOString(),
-      suggestions: this.getCoachSuggestions(message),
+      suggestions: getCoachSuggestions(message),
     });
   } catch (error) {
     return safeAiError(res, error);
@@ -1082,7 +1123,12 @@ const getChatMessages = async (req, res) => {
  */
 const postCoachChat = async (req, res) => {
   try {
-    const { message } = req.body;
+    const { message, persona } = req.body;
+    const normalizedPersona = String(persona || 'DataNerd')
+      .trim()
+      .toLowerCase();
+    const personaDirective =
+      PERSONA_PROMPT_DIRECTIVES[normalizedPersona] || PERSONA_PROMPT_DIRECTIVES.datanerd;
     const userId = req.userId;
     let sessionId = req.body.sessionId;
     const pool = req.app.get('db');
@@ -1208,6 +1254,7 @@ const postCoachChat = async (req, res) => {
 
     // Construct Bedrock prompts
     const systemPrompt = `Jsi špičkový olympijský atletický trenér a sportovní fyziolog pro Runcyra. Odpovídej výhradně v češtině.
+${personaDirective}
 Tvůj svěřenec má tyto fyziologické parametry:
 - VO2max: ${userProfile.vo2max}
 - Prahové tempo: ${userProfile.thresholdPace} min/km

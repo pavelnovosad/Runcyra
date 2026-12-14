@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import '../../localization/app_strings.dart';
 import '../../models/user_profile.dart';
 import '../../services/monetization/monetization_service.dart';
 
@@ -117,8 +118,8 @@ class PremiumFeatureGate extends StatelessWidget {
                             ),
                             label: Text(
                               requirePro
-                                  ? 'ODEMKNOUT V PRO'
-                                  : 'ODEMKNOUT V PLUS',
+                                  ? 'UNLOCK IN PRO'.tr(context)
+                                  : 'UNLOCK IN PLUS'.tr(context),
                               style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w900,

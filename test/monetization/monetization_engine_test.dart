@@ -200,7 +200,7 @@ void main() {
       );
 
       expect(find.text('WADA LC-HRMS Passport'), findsOneWidget);
-      expect(find.text('ODEMKNOUT V PRO'), findsOneWidget);
+      expect(find.text('UNLOCK IN PRO'), findsOneWidget);
       expect(find.byIcon(Icons.lock_rounded), findsOneWidget);
     });
 
@@ -221,7 +221,7 @@ void main() {
       );
 
       expect(find.text('Secret Pro Data'), findsOneWidget);
-      expect(find.text('ODEMKNOUT V PRO'), findsNothing);
+      expect(find.text('UNLOCK IN PRO'), findsNothing);
     });
   });
 }

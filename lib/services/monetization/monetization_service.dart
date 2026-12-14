@@ -181,18 +181,6 @@ class MonetizationService {
       },
     );
 
-    if (!success) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Video reklama není momentálně k dispozici. Zkus to prosím za chvíli.',
-            ),
-          ),
-        );
-      }
-      return false;
-    }
-    return true;
+    return success;
   }
 }

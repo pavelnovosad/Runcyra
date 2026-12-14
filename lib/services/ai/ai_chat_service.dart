@@ -137,6 +137,7 @@ class AiChatService {
           'timestamp':
               response['timestamp'] ?? DateTime.now().toIso8601String(),
           'suggestions': response['suggestions'] ?? <String>[],
+          'isOffline': false,
         };
       }
       throw Exception(
@@ -236,6 +237,7 @@ class AiChatService {
         'response': simulatedResponse,
         'timestamp': DateTime.now().toIso8601String(),
         'suggestions': simulatedSuggestions,
+        'isOffline': true,
       };
     }
   }

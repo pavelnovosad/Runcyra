@@ -97,7 +97,7 @@ class _NutritionCommandCenterScreenState
         Text(
           'Nutrition Dashboard'.tr(),
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: Colors.white,
+            color: AppTheme.shellText,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -1255,22 +1255,19 @@ class _NutritionCommandCenterScreenState
         child: Ink(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.06),
+            color: AppTheme.shellSurface,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.08),
-              width: 0.5,
-            ),
+            border: Border.all(color: AppTheme.shellBorder, width: 0.8),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, color: Colors.white, size: 16),
+              Icon(icon, color: AppTheme.shellText, size: 16),
               const SizedBox(width: 6),
               Text(
                 label,
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: AppTheme.shellText,
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
                 ),

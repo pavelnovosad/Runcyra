@@ -19,7 +19,6 @@ import '../../services/game_mode_service.dart';
 import '../../services/ads/rewarded_ad_service.dart';
 import '../../services/monetization/monetization_service.dart';
 import '../effects/particle_explosion_painter.dart';
-import '../premium/pro_paywall_sheet.dart';
 import '../../services/haptic_service.dart';
 
 const Color _rsNavy = Color(0xFF071428);
@@ -7321,9 +7320,9 @@ extension _RaceStateMonetization on _RaceSimulatorScreenState {
 
     if (!success && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Video reklama není momentálně k dispozici. Zkus to prosím za chvíli.',
+            'Failed to load video. Please try again later.'.tr(context),
           ),
         ),
       );
@@ -7331,34 +7330,31 @@ extension _RaceStateMonetization on _RaceSimulatorScreenState {
   }
 
   void _showProPaywall() {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) {
-        return ProPaywallSheet(
-          onPurchaseCompleted: () async {
-            try {
-              final profileService = UserProfileService();
-              final profile = await profileService.getProfile();
-              final isProUser =
-                  profile.isPro; // Evaluates if tier == SubscriptionTier.pro
+    unawaited(
+      MonetizationService.instance.showPaywall(
+        context,
+        sourceFeature: 'race_simulator_pro',
+        onPurchased: () async {
+          try {
+            final profileService = UserProfileService();
+            final profile = await profileService.getProfile();
+            final isProUser =
+                profile.isPro; // Evaluates if tier == SubscriptionTier.pro
 
-              final updatedAthlete = _athlete.copyWith(isPro: isProUser);
-              updateAthlete(updatedAthlete);
-              await GameModeService().saveAthlete(updatedAthlete);
-            } catch (e, st) {
-              unawaited(
-                CrashReportingService.instance.recordError(
-                  e,
-                  st,
-                  reason: 'race_simulator_screen_error',
-                ),
-              );
-            }
-          },
-        );
-      },
+            final updatedAthlete = _athlete.copyWith(isPro: isProUser);
+            updateAthlete(updatedAthlete);
+            await GameModeService().saveAthlete(updatedAthlete);
+          } catch (e, st) {
+            unawaited(
+              CrashReportingService.instance.recordError(
+                e,
+                st,
+                reason: 'race_simulator_screen_error',
+              ),
+            );
+          }
+        },
+      ),
     );
   }
 }

@@ -8,8 +8,8 @@ import '../../services/training/quick_plan_generator_service.dart';
 import '../../services/training/training_plan_service.dart';
 import '../../services/training/volume_goal_service.dart';
 import '../../services/wellness/wellness_service.dart';
+import '../../services/monetization/monetization_service.dart';
 import '../../widgets/cyra/cyra.dart';
-import '../../widgets/premium/pro_paywall_sheet.dart';
 
 /// Flagship Apple HIG / Figma UI3 First-Launch Onboarding Experience.
 /// Guides new athletes through feature discovery, privacy promise,
@@ -160,14 +160,11 @@ class _AppleRunnerOnboardingScreenState
 
   void _openProTrialSheet() {
     HapticService.selection();
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => ProPaywallSheet(
-        onPurchaseCompleted: () {
-          _completeOnboarding();
-        },
+    unawaited(
+      MonetizationService.instance.showPaywall(
+        context,
+        sourceFeature: 'onboarding_pro_trial',
+        onPurchased: _completeOnboarding,
       ),
     );
   }

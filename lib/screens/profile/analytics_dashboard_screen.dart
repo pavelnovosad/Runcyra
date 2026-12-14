@@ -4,6 +4,7 @@ import 'package:fl_chart/fl_chart.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra_card.dart';
 import '../../services/api/api_client.dart';
+import '../../theme/app_theme.dart';
 import '../../localization/app_strings.dart';
 
 class AnalyticsDashboardScreen extends StatefulWidget {
@@ -147,7 +148,7 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
                     tooltip: 'Back'.tr(),
                     icon: const Icon(
                       Icons.arrow_back_ios_new,
-                      color: Colors.white,
+                      color: AppTheme.shellText,
                       size: 20,
                     ),
                     onPressed: () => Navigator.of(context).pop(),
@@ -157,7 +158,7 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
                       'Product Intel & Metrics'.tr(),
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: AppTheme.shellText,
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                         letterSpacing: -0.3,

@@ -211,8 +211,20 @@
         ? 'https://api.runcyra.app'
         : '';
     const apiBase = (params.get('api') || defaultApiBase).replace(/\/+$/, '');
-    const map = L.map('map').setView([50.0755, 14.4378], 14);
+    const map = L.map('map').setView([0, 0], 2);
     L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(map);
+    let pollTimer = null;
+    let cheerTimer = null;
+    function stopPolling() {
+      if (pollTimer !== null) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+      if (cheerTimer !== null) {
+        clearInterval(cheerTimer);
+        cheerTimer = null;
+      }
+    }
     let marker = null;
     let scrubMarker = null;
     let followRunner = true;
@@ -333,8 +345,10 @@
       try {
         const res = await fetch(`${apiBase}/api/social/beacon/${encodeURIComponent(token)}`);
         if (!res.ok) {
-          document.getElementById('status').textContent = 'Přenos byl ukončen nebo vypršel.';
+          document.getElementById('status').textContent =
+            res.status === 404 ? 'Přenos ukončen nebo vypršel.' : 'Přenos byl ukončen nebo vypršel.';
           document.getElementById('liveLabel').textContent = 'OFFLINE';
+          stopPolling();
           return;
         }
         const data = await res.json();
@@ -342,13 +356,19 @@
         const elapsedSec = Number(data.elapsed_seconds || 0);
         const paceLabel = data.current_pace_label || '-- /km';
         const timeLabel = new Date(data.updated_at).toLocaleTimeString('cs-CZ');
+        const isEnded = data.status === 'ended' || data.status === 'completed' || data.is_active === false || data.active === false;
+        const isPrivacyMasked = data.privacyMasked === true || data.privacy_masked === true;
         document.getElementById('athlete').textContent = `${data.athlete_name || 'Atlet'} • ${data.activity_type || 'Běh'}`;
-        document.getElementById('liveLabel').textContent = data.is_active ? 'LIVE' : 'DOKONČENO';
-        document.getElementById('status').textContent = `Aktualizováno: ${timeLabel}`;
+        document.getElementById('liveLabel').textContent = isEnded ? 'DOKONČENO' : 'LIVE';
+        document.getElementById('status').textContent = isEnded
+          ? 'Přenos ukončen'
+          : (isPrivacyMasked
+              ? `Soukromá zóna aktivní — poloha dočasně skryta (${timeLabel})`
+              : `Aktualizováno: ${timeLabel}`);
         updateEtaHint(distKm, elapsedSec);
 
         const wasAtLiveEdge = !trailSamples.length || Number(scrubber.value) >= trailSamples.length - 1;
-        if (data.latitude != null && data.longitude != null) {
+        if (!isPrivacyMasked && data.latitude != null && data.longitude != null) {
           const latlng = [Number(data.latitude), Number(data.longitude)];
           const last = trailCoords[trailCoords.length - 1];
           if (!last || last[0] !== latlng[0] || last[1] !== latlng[1]) {
@@ -390,6 +410,9 @@
           document.getElementById('dist').textContent = `${distKm.toFixed(2)} km`;
           document.getElementById('time').textContent = fmtDuration(elapsedSec);
           document.getElementById('pace').textContent = paceLabel;
+        }
+        if (isEnded) {
+          stopPolling();
         }
       } catch (_) {
         document.getElementById('status').textContent = 'Čekání na signál...';
@@ -442,8 +465,8 @@
 
     poll();
     pollCheers();
-    setInterval(poll, 10000);
-    setInterval(pollCheers, 10000);
+    pollTimer = setInterval(poll, 10000);
+    cheerTimer = setInterval(pollCheers, 10000);
   </script>
 </body>
 </html>

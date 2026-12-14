@@ -249,7 +249,6 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
   // Custom colors
   static const Color _neonIce = Color(0xFF5AC8FA);
   static const Color _neonFire = Color(0xFFFF5722);
-  static const Color _textWhite = Color(0xFFE2E8F0);
   static const Color _textMuted = Color(0xFF94A3B8);
 
   @override
@@ -688,7 +687,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
                   Text(
                     'CHRONO-THERMAL CONTRAST'.tr(),
                     style: const TextStyle(
-                      color: _textWhite,
+                      color: AppTheme.shellText,
                       fontSize: 16,
                       fontWeight: FontWeight.w900,
                       letterSpacing: 1.2,
@@ -698,7 +697,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
                     tooltip: 'More information'.tr(),
                     icon: const Icon(
                       Icons.info_outline,
-                      color: _textWhite,
+                      color: AppTheme.shellText,
                       size: 22,
                     ),
                     onPressed: () {

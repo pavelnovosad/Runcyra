@@ -90,14 +90,14 @@ class _GlucoseCommandCenterScreenState
       children: [
         _ghostButton(
           icon: Icons.arrow_back_rounded,
-          label: 'Back',
+          label: 'Back'.tr(),
           onTap: () => Navigator.of(context).pop(),
         ),
         const Spacer(),
         Text(
           'Glucose & Glycemic Response'.tr(),
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            color: Colors.white,
+            color: AppTheme.shellText,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -1002,19 +1002,19 @@ class _GlucoseCommandCenterScreenState
         child: Ink(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.08),
+            color: AppTheme.shellSurface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+            border: Border.all(color: AppTheme.shellBorder),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, color: Colors.white, size: 18),
+              Icon(icon, color: AppTheme.shellText, size: 18),
               const SizedBox(width: 8),
               Text(
                 label.tr(),
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: AppTheme.shellText,
                   fontWeight: FontWeight.w700,
                 ),
               ),

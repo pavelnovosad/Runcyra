@@ -36,6 +36,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
   final List<String> _suggestions = [];
 
   String _activePersona = 'DataNerd';
+  bool? _isBackendConnected;
   String? _playingMessageId;
   String? _copiedMessageId;
   Timer? _copiedResetTimer;
@@ -335,12 +336,16 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
         _currentSession = newSession;
         _messageController.clear();
         _isSending = false;
+        _isBackendConnected = result['isOffline'] != true;
       });
 
       // Load messages
       await _loadMessages(newSessionId);
     } catch (e) {
-      setState(() => _isSending = false);
+      setState(() {
+        _isSending = false;
+        _isBackendConnected = false;
+      });
       _showError('Chyba při zakládání chatu: $e');
     }
   }
@@ -393,6 +398,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
       setState(() {
         _messages.add(tempCoachMsg);
         _isSending = false;
+        _isBackendConnected = result['isOffline'] != true;
       });
 
       // Remove temporary messages and load actual messages to sync ids
@@ -468,15 +474,23 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                         Container(
                           width: 6,
                           height: 6,
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: Color(0xFF059669),
+                            color: _isBackendConnected == false
+                                ? const Color(0xFFD97706)
+                                : (_isBackendConnected == true
+                                      ? const Color(0xFF059669)
+                                      : const Color(0xFF8E8E93)),
                           ),
                         ),
                         const SizedBox(width: 5),
-                        const Text(
-                          '24/7',
-                          style: TextStyle(
+                        Text(
+                          _isBackendConnected == false
+                              ? 'Offline'.tr(context)
+                              : (_isBackendConnected == true
+                                    ? 'Online'.tr(context)
+                                    : 'AI'),
+                          style: const TextStyle(
                             color: _textMuted,
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
