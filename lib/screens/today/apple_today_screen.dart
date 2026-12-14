@@ -2058,9 +2058,17 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
     final targetKm = (_todayTargetKm ?? _todayWorkout?.plannedDistance ?? 8.0)
         .clamp(3.0, 25.0);
     final modes = <({int id, String label, Color accent})>[
-      (id: 0, label: 'Plný výkon', accent: const Color(0xFF0056CC)),
-      (id: 1, label: 'Udržovací', accent: const Color(0xFF15803D)),
-      (id: 2, label: 'Regenerace', accent: const Color(0xFFC2410C)),
+      (
+        id: 0,
+        label: 'Full effort'.tr(context),
+        accent: const Color(0xFF0056CC),
+      ),
+      (
+        id: 1,
+        label: 'Maintenance'.tr(context),
+        accent: const Color(0xFF15803D),
+      ),
+      (id: 2, label: 'Recovery'.tr(context), accent: const Color(0xFFC2410C)),
     ];
     final activeAccent = modes[_todayIntensityMode.clamp(0, 2)].accent;
     return Container(
@@ -2077,7 +2085,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
             children: [
               Expanded(
                 child: Text(
-                  'Dnešní zátěž & intenzita',
+                  'Today\'s load & intensity'.tr(context),
                   style: const TextStyle(
                     color: AppTheme.shellText,
                     fontSize: 14,
@@ -2161,7 +2169,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
               overlayColor: activeAccent.withValues(alpha: 0.14),
             ),
             child: Semantics(
-              label: 'Cílová vzdálenost dnešního tréninku',
+              label: 'Today\'s target workout distance'.tr(context),
               value: '${targetKm.toStringAsFixed(1)} km',
               child: Slider(
                 value: targetKm,

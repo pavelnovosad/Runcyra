@@ -122,6 +122,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
   DateTime? _segmentStartTime;
   double _segmentUserDistanceMeters = 0.0;
   StreamSubscription<LiveCheerEvent>? _cheerSub;
+  StreamSubscription<BeaconCheer>? _beaconCheerSub;
   bool _isVoiceCoachEnabled = true;
   int _announcedSplitsCount = 0;
   DateTime? _lastPaceCorrectionTime;
@@ -269,6 +270,20 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     _cheerSub = LiveBroadcastService.instance.onCheerReceived.listen((cheer) {
       if (!mounted) return;
       _showIncomingCheerBanner(cheer);
+    });
+    _beaconCheerSub = LiveBeaconService.instance.cheerStream.listen((cheer) {
+      if (!mounted) return;
+      _showIncomingCheerBanner(
+        LiveCheerEvent(
+          id: cheer.id,
+          type: LiveCheerType.clap,
+          senderId: 'beacon_${cheer.id}',
+          senderName: cheer.senderName,
+          recipientId: 'runner',
+          timestamp: cheer.createdAt,
+          message: cheer.message,
+        ),
+      );
     });
     _audioCoachSub = AiPaceAudioCoachService.instance.events.listen((event) {
       if (!mounted) return;
@@ -599,6 +614,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     WidgetsBinding.instance.removeObserver(this);
     _watchCommandSub?.cancel();
     _cheerSub?.cancel();
+    _beaconCheerSub?.cancel();
     _audioCoachSub?.cancel();
     _coachCueDismissTimer?.cancel();
     _splitBannerDismissTimer?.cancel();

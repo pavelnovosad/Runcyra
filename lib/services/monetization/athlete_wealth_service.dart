@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../models/user_profile.dart';
 import '../aws/aws_backup_service.dart';
 
 /// Models the athlete's in-app wealth and monetization counters.
@@ -314,6 +315,39 @@ class AthleteWealthService {
       );
       unawaited(_persist());
     }
+  }
+
+  /// Grants recurring PRO (weekly: +50 gems, +25,000 EC) or ELITE VIP
+  /// (monthly: +500 gems, +50,000 EC) sponsor dividends when due.
+  static const String _lastDividendKey = 'athlete_wealth_last_dividend_ms';
+
+  Future<bool> claimSponsorDividendIfEligible(
+    SubscriptionTier tier, {
+    DateTime? now,
+  }) async {
+    if (!tier.isProOrHigher) return false;
+    final currentTime = now ?? DateTime.now();
+    final prefs = await SharedPreferences.getInstance();
+    final lastMs = prefs.getInt(_lastDividendKey);
+    final requiredInterval = tier.isElite
+        ? const Duration(days: 30)
+        : const Duration(days: 7);
+    if (lastMs != null) {
+      final elapsed = currentTime.difference(
+        DateTime.fromMillisecondsSinceEpoch(lastMs),
+      );
+      if (elapsed < requiredInterval) return false;
+    }
+
+    if (tier.isElite) {
+      await addGems(500, reason: 'Monthly ELITE sponsor dividend');
+      await addEnergyCredits(50000, reason: 'Monthly ELITE sponsor dividend');
+    } else {
+      await addGems(50, reason: 'Weekly PRO sponsor dividend');
+      await addEnergyCredits(25000, reason: 'Weekly PRO sponsor dividend');
+    }
+    await prefs.setInt(_lastDividendKey, currentTime.millisecondsSinceEpoch);
+    return true;
   }
 
   Future<void> _persist() async {

@@ -177,6 +177,58 @@ void main() {
       expect(wealth.gems, equals(initialGems - 25));
       expect(wealth.streakShields, equals(initialShields + 1));
     });
+
+    test('claimSponsorDividendIfEligible credits PRO/ELITE on cadence', () async {
+      final wealth = AthleteWealthService.instance;
+      final t0 = DateTime(2026, 12, 1, 10);
+
+      expect(
+        await wealth.claimSponsorDividendIfEligible(
+          SubscriptionTier.free,
+          now: t0,
+        ),
+        isFalse,
+      );
+      expect(
+        await wealth.claimSponsorDividendIfEligible(
+          SubscriptionTier.plus,
+          now: t0,
+        ),
+        isFalse,
+      );
+
+      final gemsBeforePro = wealth.gems;
+      final ecBeforePro = wealth.energyCredits;
+      expect(
+        await wealth.claimSponsorDividendIfEligible(
+          SubscriptionTier.pro,
+          now: t0,
+        ),
+        isTrue,
+      );
+      expect(wealth.gems, equals(gemsBeforePro + 50));
+      expect(wealth.energyCredits, equals(ecBeforePro + 25000));
+
+      // Immediate repeat within 7 days must not double-credit.
+      expect(
+        await wealth.claimSponsorDividendIfEligible(
+          SubscriptionTier.pro,
+          now: t0.add(const Duration(days: 3)),
+        ),
+        isFalse,
+      );
+
+      // After 30 days on ELITE, monthly dividend credits +500 gems and +50,000 EC.
+      expect(
+        await wealth.claimSponsorDividendIfEligible(
+          SubscriptionTier.elite,
+          now: t0.add(const Duration(days: 30)),
+        ),
+        isTrue,
+      );
+      expect(wealth.gems, equals(gemsBeforePro + 550));
+      expect(wealth.energyCredits, equals(ecBeforePro + 75000));
+    });
   });
 
   group('PremiumFeatureGate Widget Tests', () {

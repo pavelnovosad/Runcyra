@@ -671,14 +671,6 @@ const getWeeklyAI = async (req, res) => {
       console.warn('Weekly AI nutrition logs query failed.');
     }
 
-    if (nutritionLogs.length === 0) {
-      nutritionLogs = [
-        { macros: { carbs: 120, protein: 60, fat: 20 }, hydration: 40 },
-        { macros: { carbs: 130, protein: 65, fat: 22 }, hydration: 45 },
-        { macros: { carbs: 110, protein: 55, fat: 18 }, hydration: 38 },
-        { macros: { carbs: 140, protein: 58, fat: 24 }, hydration: 48 },
-      ];
-    }
     const nutritionDrift = NutritionIntelligenceService.detectMacroDrift(nutritionLogs);
 
     res.json({
@@ -1120,9 +1112,76 @@ const getChatMessages = async (req, res) => {
  * Post a new message to the AI coach and get a response
  * POST /api/ai/coach/chat
  */
+const COACH_LOCALE_CONFIG = {
+  cs: {
+    languageRule: 'Odpovídej výhradně v češtině.',
+    userLabel: 'Uživatel',
+    coachLabel: 'Kouč',
+    fallbackGreeting:
+      'Jsem tu, abych ti pomohl s tréninkem. Zeptej se mě na regeneraci, prevenci zranění, tempové strategie, výživu nebo cokoli jiného ohledně tvého běžeckého rozvoje.',
+    suggestions: [
+      'Jak dnes regenerovat?',
+      'Jak upravit tempo pro Zone 2?',
+      'Co dělat při bolesti lýtka?',
+      'Doporučení pro hydrataci',
+    ],
+  },
+  de: {
+    languageRule: 'Antworte ausschließlich auf Deutsch.',
+    userLabel: 'Athlet',
+    coachLabel: 'Coach',
+    fallbackGreeting:
+      'Ich unterstütze dich bei deinem Training. Frag mich zu Regeneration, Verletzungsprävention, Tempostrategien oder Sporternährung.',
+    suggestions: [
+      'Wie sollte ich heute regenerieren?',
+      'Wie passe ich mein Zone-2-Tempo an?',
+      'Was hilft bei Wadenbeschwerden?',
+      'Empfehlungen zur Flüssigkeitszufuhr',
+    ],
+  },
+  es: {
+    languageRule: 'Responde exclusivamente en español.',
+    userLabel: 'Atleta',
+    coachLabel: 'Entrenador',
+    fallbackGreeting:
+      'Estoy aquí para ayudarte con tu entrenamiento. Pregúntame sobre recuperación, prevención de lesiones, ritmo de carrera o nutrición.',
+    suggestions: [
+      '¿Cómo debo recuperarme hoy?',
+      '¿Cómo ajustar el ritmo en Zona 2?',
+      '¿Qué hacer ante sobrecarga en el gemelo?',
+      'Consejos de hidratación',
+    ],
+  },
+  en: {
+    languageRule: 'Respond exclusively in English.',
+    userLabel: 'Athlete',
+    coachLabel: 'Coach',
+    fallbackGreeting:
+      'I am here to help with your training. Ask me about recovery, injury prevention, pacing strategy, or nutrition.',
+    suggestions: [
+      'How should I recover today?',
+      'How do I tune my Zone 2 pace?',
+      'What should I do for calf tightness?',
+      'Hydration recommendations',
+    ],
+  },
+};
+
+function resolveCoachLocale(req) {
+  const raw = String(req.body?.locale || req.headers?.['accept-language'] || 'en')
+    .toLowerCase()
+    .trim();
+  if (raw.startsWith('cs')) return 'cs';
+  if (raw.startsWith('de')) return 'de';
+  if (raw.startsWith('es')) return 'es';
+  return 'en';
+}
+
 const postCoachChat = async (req, res) => {
   try {
     const { message, persona } = req.body;
+    const coachLocale = resolveCoachLocale(req);
+    const localeCfg = COACH_LOCALE_CONFIG[coachLocale];
     const normalizedPersona = String(persona || 'DataNerd')
       .trim()
       .toLowerCase();
@@ -1242,43 +1301,44 @@ const postCoachChat = async (req, res) => {
 
         const historyRows = [...historyResult.rows].reverse();
         chatHistoryText = historyRows
-          .map((row) => `${row.sender === 'user' ? 'Uživatel' : 'Kouč'}: ${row.message}`)
+          .map(
+            (row) =>
+              `${row.sender === 'user' ? localeCfg.userLabel : localeCfg.coachLabel}: ${row.message}`
+          )
           .join('\n');
       } catch (e) {
         console.warn('Failed to load chat history context:', e.message);
       }
     } else {
-      chatHistoryText = `Uživatel: ${message}`;
+      chatHistoryText = `${localeCfg.userLabel}: ${message}`;
     }
 
     // Construct Bedrock prompts
-    const systemPrompt = `Jsi špičkový olympijský atletický trenér a sportovní fyziolog pro Runcyra. Odpovídej výhradně v češtině.
+    const systemPrompt = `You are an elite Olympic athletics coach and sports physiologist for Runcyra. ${localeCfg.languageRule}
 ${personaDirective}
-Tvůj svěřenec má tyto fyziologické parametry:
+Athlete physiological telemetry:
 - VO2max: ${userProfile.vo2max}
-- Prahové tempo: ${userProfile.thresholdPace} min/km
-- Tréninková fáze: ${userProfile.trainingPhase}
-- Úroveň únavy: ${userProfile.fatigueLevel}/100
-- Skóre formy: ${userProfile.formScore}/100
-- Kvalita spánku: ${userProfile.sleepQuality}/10
+- Threshold pace: ${userProfile.thresholdPace} min/km
+- Training phase: ${userProfile.trainingPhase}
+- Fatigue level: ${userProfile.fatigueLevel}/100
+- Form score: ${userProfile.formScore}/100
+- Sleep quality: ${userProfile.sleepQuality}/10
 
-Historie konverzace:
+Conversation history:
 ${chatHistoryText}
 
-Odpověz přímo svěřenci. Buď profesionální, motivující, opírej se o sportovní vědu. Odpověď by měla mít 2 až 4 věty a obsahovat konkrétní radu.`;
+Respond directly in 2 to 4 concise, science-backed, actionable sentences.`;
 
     let coachResponse = await bedrockService.getCompletion(message, systemPrompt);
 
     // Dynamic fallback if Bedrock isn't configured or fails
     if (!coachResponse) {
       coachResponse = AICoachService.answerQuestion(message, userProfile);
-      // Ensure the fallback response is in Czech and handles general questions nicely
       if (
         coachResponse.includes("I'm here to help") ||
         coachResponse.includes("I'm here to support")
       ) {
-        coachResponse =
-          'Jsem tu, abych ti pomohl s tréninkem. Zeptej se mě na regeneraci, prevenci zranění, tempové strategie, výživu nebo cokoli jiného ohledně tvého běžeckého rozvoje.';
+        coachResponse = localeCfg.fallbackGreeting;
       }
     }
 
@@ -1310,12 +1370,7 @@ Odpověz přímo svěřenci. Buď profesionální, motivující, opírej se o sp
       sessionId: finalSessionId,
       response: coachResponse,
       timestamp: new Date().toISOString(),
-      suggestions: [
-        'Jak dnes regenerovat?',
-        'Jak upravit tempo pro Zone 2?',
-        'Co dělat při bolesti lýtka?',
-        'Doporučení pro hydrataci',
-      ],
+      suggestions: localeCfg.suggestions,
     });
   } catch (error) {
     return safeAiError(res, error);

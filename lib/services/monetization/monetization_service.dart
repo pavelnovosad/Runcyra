@@ -50,9 +50,10 @@ class MonetizationService {
       await _wealthService.initialize();
       await _paymentService.initialize();
 
-      // 3. Resolve active subscription tier
+      // 3. Resolve active subscription tier & credit recurring sponsor dividend if due
       final tier = await _paymentService.checkSubscriptionTier();
       subscriptionTierNotifier.value = tier;
+      unawaited(_wealthService.claimSponsorDividendIfEligible(tier));
 
       // 4. Preload ads for free athletes
       if (!isAdFree) {
@@ -74,6 +75,7 @@ class MonetizationService {
     try {
       final tier = await _paymentService.checkSubscriptionTier();
       subscriptionTierNotifier.value = tier;
+      unawaited(_wealthService.claimSponsorDividendIfEligible(tier));
       return tier;
     } catch (e) {
       debugPrint('[MonetizationService] Refresh subscription error: $e');

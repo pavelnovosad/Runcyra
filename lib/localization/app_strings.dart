@@ -3219,6 +3219,13 @@ class AppStrings {
       'UNLOCK IN PRO': 'ODEMKNOUT V PRO',
       'UNLOCK IN PLUS': 'ODEMKNOUT V PLUS',
       'Data not available.': 'Data nejsou dostupná.',
+      'Full effort': 'Plný výkon',
+      'Maintenance': 'Udržovací',
+      'Today\'s load & intensity': 'Dnešní zátěž & intenzita',
+      'Today\'s target workout distance': 'Cílová vzdálenost dnešního tréninku',
+      'Could not complete Strava connection. Please check your internet connection and try authorizing again.':
+          'Propojení se Stravou se nepodařilo dokončit. Zkontrolujte prosím připojení k internetu a zkuste autorizaci znovu.',
+      'Help Center & Support': 'Centrum nápovědy a podpora',
       'No synced weekly telemetry available yet. Connect to sync your recent runs.':
           'Zatím nemáš synchronizovanou týdenní telemetrii. Připoj se a synchronizuj své běhy.',
       'Failed to publish Live Beacon to server. Link was not shared.':
@@ -7774,6 +7781,13 @@ class AppStrings {
       'UNLOCK IN PRO': 'IN PRO FREISCHALTEN',
       'UNLOCK IN PLUS': 'IN PLUS FREISCHALTEN',
       'Data not available.': 'Daten sind nicht verfügbar.',
+      'Full effort': 'Voller Einsatz',
+      'Maintenance': 'Erhaltung',
+      'Today\'s load & intensity': 'Heutige Belastung & Intensität',
+      'Today\'s target workout distance': 'Heutige Zieldistanz des Trainings',
+      'Could not complete Strava connection. Please check your internet connection and try authorizing again.':
+          'Die Verbindung mit Strava konnte nicht abgeschlossen werden. Bitte prüfe deine Internetverbindung und versuche die Autorisierung erneut.',
+      'Help Center & Support': 'Hilfecenter & Support',
       'No synced weekly telemetry available yet. Connect to sync your recent runs.':
           'Noch keine synchronisierte Wochentelemetrie verfügbar. Verbinde dich, um deine letzten Läufe zu synchronisieren.',
       'Failed to publish Live Beacon to server. Link was not shared.':
@@ -12383,6 +12397,14 @@ class AppStrings {
       'UNLOCK IN PRO': 'DESBLOQUEAR EN PRO',
       'UNLOCK IN PLUS': 'DESBLOQUEAR EN PLUS',
       'Data not available.': 'Datos no disponibles.',
+      'Full effort': 'Esfuerzo máximo',
+      'Maintenance': 'Mantenimiento',
+      'Today\'s load & intensity': 'Carga e intensidad de hoy',
+      'Today\'s target workout distance':
+          'Distancia objetivo del entrenamiento de hoy',
+      'Could not complete Strava connection. Please check your internet connection and try authorizing again.':
+          'No se pudo completar la conexión con Strava. Comprueba tu conexión a internet e inténtalo de nuevo.',
+      'Help Center & Support': 'Centro de ayuda y soporte',
       'No synced weekly telemetry available yet. Connect to sync your recent runs.':
           'Aún no hay telemetría semanal sincronizada. Conéctate para sincronizar tus carreras recientes.',
       'Failed to publish Live Beacon to server. Link was not shared.':

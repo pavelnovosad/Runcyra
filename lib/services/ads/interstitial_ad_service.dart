@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../../models/user_profile.dart';
+import '../monetization/monetization_service.dart';
 import '../monetization/release_config_guard.dart';
 import '../payment/payment_service.dart';
 
@@ -107,10 +108,9 @@ class InterstitialAdService {
   }) async {
     // 1. Check subscription tier
     try {
-      final isPro = await PaymentService.instance.checkProStatus();
-      if (isPro) {
+      if (MonetizationService.instance.isAdFree) {
         debugPrint(
-          '[InterstitialAdService] Ad skipped: athlete is PRO ($triggerName)',
+          '[InterstitialAdService] Ad skipped: athlete is ad-free ($triggerName)',
         );
         return false;
       }

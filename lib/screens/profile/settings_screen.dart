@@ -484,7 +484,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Propojení se Stravou se nepodařilo dokončit. Zkontrolujte prosím připojení k internetu a zkuste autorizaci znovu.',
+              'Could not complete Strava connection. Please check your internet connection and try authorizing again.'
+                  .tr(context),
               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
@@ -513,7 +514,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
               );
             },
-            child: const Text('Centrum nápovědy'),
+            child: Text('Help Center'.tr(context)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
@@ -1755,7 +1756,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             icon: Icons.help_outline_rounded,
             backgroundColor: Color(0xFF007AFF),
           ),
-          title: 'Centrum nápovědy a podpora',
+          title: 'Help Center & Support'.tr(context),
           onTap: () {
             Navigator.push(
               context,
