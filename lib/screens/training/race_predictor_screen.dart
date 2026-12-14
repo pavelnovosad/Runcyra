@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../services/haptic_service.dart';
 import '../../services/training/race_benchmark_service.dart';
 import '../../services/training/race_pacing_strategizer_service.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../localization/app_strings.dart';
 import 'activity_recording_screen.dart';
@@ -47,13 +48,13 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
   double _timeHalfSec = 6700.0;
   double _timeMarathonSec = 14200.0;
 
-  // Apple Design Palette
-  static const Color _cardBg = Color(0xFF141416);
-  static const Color _cardSubtle = Color(0xFF1C1C1E);
-  static const Color _accentBlue = Color(0xFF38BDF8);
-  static const Color _accentGreen = Color(0xFF10B981);
-  static const Color _accentAmber = Color(0xFFF59E0B);
-  static const Color _accentCoral = Color(0xFFFB7185);
+  // Clean Apple Light Design Palette
+  static const Color _cardBg = AppTheme.shellSurface;
+  static const Color _cardSubtle = AppTheme.shellBackground;
+  static const Color _accentBlue = Color(0xFF0284C7);
+  static const Color _accentGreen = Color(0xFF059669);
+  static const Color _accentAmber = Color(0xFFB45309);
+  static const Color _accentCoral = Color(0xFFE11D48);
 
   @override
   void initState() {
@@ -193,16 +194,16 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
           Text(
             'Running Calculator & Zones'.tr(),
             style: const TextStyle(
-              color: Colors.white,
+              color: AppTheme.shellText,
               fontWeight: FontWeight.w700,
               fontSize: 17,
               letterSpacing: -0.4,
             ),
           ),
-          Text(
+          const Text(
             'Jack Daniels VDOT & klimatická korekce',
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.5),
+              color: AppTheme.shellMuted,
               fontSize: 11,
               fontWeight: FontWeight.w400,
             ),
@@ -226,7 +227,7 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                         const Text(
                           'ENVIRONMENTÁLNÍ KOREKCE TEMPA',
                           style: TextStyle(
-                            color: Colors.white70,
+                            color: AppTheme.shellMuted,
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 0.5,
@@ -272,11 +273,11 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                       height: 140,
                       width: double.infinity,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF101012),
+                        color: AppTheme.shellBackground,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: Colors.white.withValues(alpha: 0.06),
-                          width: 0.5,
+                          color: AppTheme.shellBorder,
+                          width: 0.8,
                         ),
                       ),
                       child: ClipRRect(
@@ -314,7 +315,7 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                         const Text(
                           'Referenční čas na 5 km',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: AppTheme.shellText,
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
                           ),
@@ -348,8 +349,8 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 4),
                       child: Text(
                         _benchmarkProvenance(),
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.5),
+                        style: const TextStyle(
+                          color: AppTheme.shellMuted,
                           fontSize: 11,
                           height: 1.35,
                         ),
@@ -376,14 +377,14 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                           ),
                         ),
                       ),
-                    const Divider(color: Colors.white10, height: 20),
+                    const Divider(color: AppTheme.hairline, height: 20),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         const Text(
                           'Teplota vzduchu (°C)',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: AppTheme.shellText,
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
                           ),
@@ -412,14 +413,14 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                         });
                       },
                     ),
-                    const Divider(color: Colors.white10, height: 20),
+                    const Divider(color: AppTheme.hairline, height: 20),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         const Text(
                           'Nadmořská výška (m)',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: AppTheme.shellText,
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
                           ),
@@ -458,23 +459,23 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Column(
+                    const Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'JACK DANIELS VDOT INDEX',
                           style: TextStyle(
-                            color: Colors.white70,
+                            color: AppTheme.shellMuted,
                             fontSize: 10.5,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 0.5,
                           ),
                         ),
-                        const SizedBox(height: 3),
+                        SizedBox(height: 3),
                         Text(
                           'Vysoká korelace s laboratorním VO2max',
                           style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.5),
+                            color: AppTheme.shellMuted,
                             fontSize: 11,
                           ),
                         ),
@@ -483,7 +484,7 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                     Text(
                       _vdot.toStringAsFixed(1),
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: AppTheme.shellText,
                         fontSize: 34,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.5,
@@ -503,7 +504,7 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                     const Text(
                       'TRÉNINKOVÁ TEMPA A ZÓNY',
                       style: TextStyle(
-                        color: Colors.white70,
+                        color: AppTheme.shellMuted,
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.5,
@@ -516,33 +517,33 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                       _easyPaceSec * _climatePenaltyFactor,
                       _accentGreen,
                     ),
-                    const Divider(color: Colors.white10, height: 16),
+                    const Divider(color: AppTheme.hairline, height: 16),
                     _buildPaceRow(
                       'Marathon Pace (Maratonské tempo)',
                       _marathonPaceSec,
                       _marathonPaceSec * _climatePenaltyFactor,
                       _accentBlue,
                     ),
-                    const Divider(color: Colors.white10, height: 16),
+                    const Divider(color: AppTheme.hairline, height: 16),
                     _buildPaceRow(
                       'Threshold Pace (Tempový práh)',
                       _thresholdPaceSec,
                       _thresholdPaceSec * _climatePenaltyFactor,
                       _accentAmber,
                     ),
-                    const Divider(color: Colors.white10, height: 16),
+                    const Divider(color: AppTheme.hairline, height: 16),
                     _buildPaceRow(
                       'Interval Pace (VO2max intervaly)',
                       _intervalPaceSec,
                       _intervalPaceSec * _climatePenaltyFactor,
                       _accentCoral,
                     ),
-                    const Divider(color: Colors.white10, height: 16),
+                    const Divider(color: AppTheme.hairline, height: 16),
                     _buildPaceRow(
                       'Repetition (Neuromuskulární rychlost)',
                       _repetitionPaceSec,
                       _repetitionPaceSec * _climatePenaltyFactor,
-                      Colors.white,
+                      AppTheme.shellText,
                     ),
                   ],
                 ),
@@ -557,7 +558,7 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                     const Text(
                       'PREDIKCE ZÁVODNÍCH ČASŮ (RIEGEL)',
                       style: TextStyle(
-                        color: Colors.white70,
+                        color: AppTheme.shellMuted,
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.5,
@@ -570,35 +571,35 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                       _time1500mSec,
                       _time1500mSec * _climatePenaltyFactor,
                     ),
-                    const Divider(color: Colors.white10, height: 16),
+                    const Divider(color: AppTheme.hairline, height: 16),
                     _buildPredictionRow(
                       '3 000 metrů (3K)',
                       3.0,
                       _time3kSec,
                       _time3kSec * _climatePenaltyFactor,
                     ),
-                    const Divider(color: Colors.white10, height: 16),
+                    const Divider(color: AppTheme.hairline, height: 16),
                     _buildPredictionRow(
                       '5 000 metrů (5K)',
                       5.0,
                       _time5kSec,
                       _time5kSec * _climatePenaltyFactor,
                     ),
-                    const Divider(color: Colors.white10, height: 16),
+                    const Divider(color: AppTheme.hairline, height: 16),
                     _buildPredictionRow(
                       '10 kilometrů (10K)',
                       10.0,
                       _time10kSec,
                       _time10kSec * _climatePenaltyFactor,
                     ),
-                    const Divider(color: Colors.white10, height: 16),
+                    const Divider(color: AppTheme.hairline, height: 16),
                     _buildPredictionRow(
                       'Půlmaraton',
                       21.0975,
                       _timeHalfSec,
                       _timeHalfSec * _climatePenaltyFactor,
                     ),
-                    const Divider(color: Colors.white10, height: 16),
+                    const Divider(color: AppTheme.hairline, height: 16),
                     _buildPredictionRow(
                       'Maraton',
                       42.195,
@@ -628,7 +629,7 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                         const Text(
                           'KLIMATICKÉ DOPORUČENÍ KOUČE',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: AppTheme.shellText,
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 0.4,
@@ -641,8 +642,8 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                       _temperatureC > 25.0 || _altitudeMeters > 800.0
                           ? 'Pozor na vysoký klimatický stres! Běh v teplotě ${_temperatureC.toStringAsFixed(0)} °C a výšce ${_altitudeMeters.toStringAsFixed(0)} m vyžaduje posun svalových i kardiovaskulárních prahů o +${adjustedPenaltyPct.toStringAsFixed(1)} % (korekční faktor: ${_climatePenaltyFactor.toStringAsFixed(3)}x). Pokud bys v těchto podmínkách běžel své standardní prahové tempo (${_formatPace(_thresholdPaceSec)}), zátěž pro srdce by odpovídala intervalovému VO2max úsilí, což povede k rychlému zakyselení a přetížení. Pro zachování správného tréninkového přínosu uprav své tempové prahy na doporučených ${_formatPace(_thresholdPaceSec * _climatePenaltyFactor)}.'
                           : 'Optimální klimatické podmínky pro trénink. Teplota ${_temperatureC.toStringAsFixed(0)} °C a minimální nadmořská výška ti umožňují plně využít baseline tempo zón bez penalizace. Užívej si maximální dodávku kyslíku do svalů a plnou oběhovou stabilitu.',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.75),
+                      style: const TextStyle(
+                        color: AppTheme.shellMuted,
                         fontSize: 12,
                         height: 1.45,
                       ),
@@ -663,10 +664,7 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
       decoration: BoxDecoration(
         color: _cardBg,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.08),
-          width: 0.8,
-        ),
+        border: Border.all(color: AppTheme.shellBorder, width: 0.8),
       ),
       padding: padding ?? const EdgeInsets.all(16),
       child: child,
@@ -685,8 +683,8 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
         const SizedBox(width: 6),
         Text(
           label,
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.5),
+          style: const TextStyle(
+            color: AppTheme.shellMuted,
             fontSize: 10.5,
             fontWeight: FontWeight.w500,
           ),
@@ -706,7 +704,7 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
       data: SliderThemeData(
         trackHeight: 4,
         activeTrackColor: activeColor,
-        inactiveTrackColor: Colors.white.withValues(alpha: 0.08),
+        inactiveTrackColor: AppTheme.shellSurfaceAlt,
         thumbColor: Colors.white,
         overlayColor: activeColor.withValues(alpha: 0.15),
         thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
@@ -734,7 +732,7 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                 Text(
                   title,
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: AppTheme.shellText,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
@@ -742,10 +740,10 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                 const SizedBox(height: 2),
                 Text(
                   'Optimální: ${_formatPace(baselinePace)}',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.45),
+                  style: const TextStyle(
+                    color: AppTheme.shellMuted,
                     fontSize: 11,
-                    fontFeatures: const [ui.FontFeature.tabularFigures()],
+                    fontFeatures: [ui.FontFeature.tabularFigures()],
                   ),
                 ),
               ],
@@ -798,7 +796,7 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                     distanceLabel,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: AppTheme.shellText,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
@@ -806,10 +804,10 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                   const SizedBox(height: 2),
                   Text(
                     'Optimální: ${_formatDuration(baselineTime)}',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.45),
+                    style: const TextStyle(
+                      color: AppTheme.shellMuted,
                       fontSize: 11,
-                      fontFeatures: const [ui.FontFeature.tabularFigures()],
+                      fontFeatures: [ui.FontFeature.tabularFigures()],
                     ),
                   ),
                 ],
@@ -820,16 +818,16 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                 Text(
                   _formatDuration(adjustedTime),
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: AppTheme.shellText,
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     fontFeatures: [ui.FontFeature.tabularFigures()],
                   ),
                 ),
                 const SizedBox(width: 6),
-                Icon(
+                const Icon(
                   Icons.arrow_forward_ios_rounded,
-                  color: Colors.white.withValues(alpha: 0.3),
+                  color: AppTheme.shellMuted,
                   size: 11,
                 ),
               ],
@@ -869,7 +867,7 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                 color: _cardBg,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
                 border: Border(
-                  top: BorderSide(color: Colors.white12, width: 0.5),
+                  top: BorderSide(color: AppTheme.shellBorder, width: 0.8),
                 ),
               ),
               child: SafeArea(
@@ -888,7 +886,7 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                               const Text(
                                 'TAKTIKA ZÁVODU & GHOST RUNNER',
                                 style: TextStyle(
-                                  color: Colors.white70,
+                                  color: AppTheme.shellMuted,
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
                                   letterSpacing: 0.5,
@@ -898,7 +896,7 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                               Text(
                                 distanceLabel,
                                 style: const TextStyle(
-                                  color: Colors.white,
+                                  color: AppTheme.shellText,
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -909,7 +907,7 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                             tooltip: 'Close tactics'.tr(),
                             icon: const Icon(
                               Icons.close_rounded,
-                              color: Colors.white60,
+                              color: AppTheme.shellMuted,
                             ),
                             onPressed: () {
                               HapticService.selection();
@@ -919,7 +917,7 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                         ],
                       ),
                     ),
-                    const Divider(color: Colors.white10, height: 1),
+                    const Divider(color: AppTheme.hairline, height: 1),
 
                     Expanded(
                       child: ListView(
@@ -948,12 +946,12 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                                         'Profil trati',
                                     }),
                                     selected: isSelected,
-                                    selectedColor: Colors.white,
+                                    selectedColor: AppTheme.blueAccent,
                                     backgroundColor: _cardSubtle,
                                     labelStyle: TextStyle(
                                       color: isSelected
-                                          ? Colors.black
-                                          : Colors.white70,
+                                          ? Colors.white
+                                          : AppTheme.shellText,
                                       fontSize: 11,
                                       fontWeight: isSelected
                                           ? FontWeight.w700
@@ -981,14 +979,14 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                               color: _cardSubtle,
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.06),
-                                width: 0.5,
+                                color: AppTheme.shellBorder,
+                                width: 0.8,
                               ),
                             ),
                             child: Text(
                               plan.strategyType.description,
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.8),
+                              style: const TextStyle(
+                                color: AppTheme.shellText,
                                 fontSize: 11.5,
                                 height: 1.4,
                               ),
@@ -1003,8 +1001,8 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                               color: _cardSubtle,
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.06),
-                                width: 0.5,
+                                color: AppTheme.shellBorder,
+                                width: 0.8,
                               ),
                             ),
                             child: Row(
@@ -1013,7 +1011,7 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                                 _buildStatMetric(
                                   label: 'CÍLOVÝ ČAS',
                                   value: _formatDuration(adjustedTimeSec),
-                                  color: Colors.white,
+                                  color: AppTheme.shellText,
                                 ),
                                 _buildStatMetric(
                                   label: 'PRŮMĚRNÉ TEMPO',
@@ -1036,7 +1034,7 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                           const Text(
                             'KILOMETROVÝ ROZPIS',
                             style: TextStyle(
-                              color: Colors.white70,
+                              color: AppTheme.shellMuted,
                               fontSize: 10.5,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.5,
@@ -1055,8 +1053,8 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                                 color: _cardSubtle,
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.05),
-                                  width: 0.5,
+                                  color: AppTheme.shellBorder,
+                                  width: 0.6,
                                 ),
                               ),
                               child: Row(
@@ -1067,16 +1065,17 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                                       vertical: 2,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: Colors.white.withValues(
-                                        alpha: 0.08,
-                                      ),
+                                      color: AppTheme.shellSurface,
                                       borderRadius: BorderRadius.circular(6),
+                                      border: Border.all(
+                                        color: AppTheme.shellBorder,
+                                      ),
                                     ),
                                     child: Text(
                                       'km ${split.kmNumber}',
                                       textAlign: TextAlign.center,
                                       style: const TextStyle(
-                                        color: Colors.white,
+                                        color: AppTheme.shellText,
                                         fontSize: 10,
                                         fontWeight: FontWeight.w700,
                                         fontFeatures: [
@@ -1089,7 +1088,7 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                                   Text(
                                     split.formattedPace,
                                     style: const TextStyle(
-                                      color: Colors.white,
+                                      color: AppTheme.shellText,
                                       fontSize: 12.5,
                                       fontWeight: FontWeight.w700,
                                       fontFeatures: [
@@ -1100,10 +1099,8 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                                   const Spacer(),
                                   Text(
                                     'Z${split.targetHeartRateZone}',
-                                    style: TextStyle(
-                                      color: Colors.white.withValues(
-                                        alpha: 0.5,
-                                      ),
+                                    style: const TextStyle(
+                                      color: AppTheme.shellMuted,
                                       fontSize: 10.5,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -1150,20 +1147,20 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                           },
                           icon: const Icon(
                             Icons.directions_run_rounded,
-                            color: Colors.black,
+                            color: Colors.white,
                             size: 18,
                           ),
                           label: Text(
                             'Spustit Ghost Runner (${_formatPace(plan.averagePaceSecondsPerKm)})',
                             style: const TextStyle(
-                              color: Colors.black,
+                              color: Colors.white,
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
                               fontFeatures: [ui.FontFeature.tabularFigures()],
                             ),
                           ),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.white,
+                            backgroundColor: AppTheme.blueAccent,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14),
                             ),
@@ -1191,8 +1188,8 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
       children: [
         Text(
           label,
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.5),
+          style: const TextStyle(
+            color: AppTheme.shellMuted,
             fontSize: 9,
             fontWeight: FontWeight.w600,
           ),
@@ -1230,9 +1227,9 @@ class _EnvironmentalPaceShiftPainter extends CustomPainter {
 
     // Grid lines
     final gridPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.05)
+      ..color = AppTheme.hairline
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.5;
+      ..strokeWidth = 0.8;
 
     for (double y = height * 0.25; y < height; y += height * 0.25) {
       canvas.drawLine(Offset(0, y), Offset(width, y), gridPaint);

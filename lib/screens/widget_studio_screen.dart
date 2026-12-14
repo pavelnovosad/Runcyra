@@ -147,7 +147,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: <Color>[Color(0xFF1E1E22), Color(0xFF141416)],
+          colors: <Color>[Color(0xFF1E1E22), AppTheme.primaryLightGray],
         ),
         border: Border.all(
           color: Colors.white.withValues(alpha: 0.08),
@@ -425,7 +425,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
             gradient: const LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0xFF1E1E22), Color(0xFF141416)],
+              colors: [Color(0xFF1E1E22), AppTheme.primaryLightGray],
             ),
             border: Border.all(
               color: Colors.white.withValues(alpha: 0.08),
@@ -1091,7 +1091,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF141416),
+      backgroundColor: AppTheme.primaryLightGray,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -1509,7 +1509,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
         ],
       ),
       CreatorCardTheme.minimalist => TextStyle(
-        color: const Color(0xFF161618),
+        color: AppTheme.shellText,
         fontSize: isSmall ? 12 : 14,
         fontWeight: FontWeight.w300,
         letterSpacing: -0.5,
@@ -1657,7 +1657,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
         height: 1.2,
       ),
       CreatorCardTheme.minimalist => const TextStyle(
-        color: Color(0xFF161618),
+        color: AppTheme.shellText,
         fontWeight: FontWeight.w600,
         fontSize: 8.5,
         height: 1.2,
@@ -1861,7 +1861,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF141416),
+      backgroundColor: AppTheme.primaryLightGray,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),

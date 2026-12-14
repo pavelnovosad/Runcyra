@@ -169,7 +169,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                       }
                     },
                     selectedColor: const Color(0xFFF2F2F5),
-                    backgroundColor: const Color(0xFF141416),
+                    backgroundColor: AppTheme.primaryLightGray,
                     labelStyle: TextStyle(
                       color: isSelected
                           ? const Color(0xFF111113)
@@ -202,7 +202,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
     );
   }
 
-  static const Color _cardBg = Color(0xFF141416);
+  static const Color _cardBg = AppTheme.primaryLightGray;
   static const Color _cardSubtle = Color(0xFF1E1E22);
   static const Color _textWhite = Colors.white;
   static const Color _textMuted = Color(0xFF8E8E93);
@@ -528,7 +528,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<ChatSession>(
                       value: _currentSession,
-                      dropdownColor: const Color(0xFF141416),
+                      dropdownColor: AppTheme.primaryLightGray,
                       isExpanded: true,
                       hint: Text(
                         'Vyberte konverzaci...'.tr(),
@@ -828,7 +828,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                   vertical: 7,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF141416),
+                  color: AppTheme.primaryLightGray,
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(
                     color: Colors.white.withValues(alpha: 0.09),
@@ -1108,7 +1108,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
       child: TopLitSurface(
         borderRadius: 28,
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-        backgroundColor: const Color(0xFF141416),
+        backgroundColor: AppTheme.primaryLightGray,
         shadows: const <BoxShadow>[],
         child: Row(
           children: [
@@ -1240,7 +1240,7 @@ class _CoachThinkingPillState extends State<_CoachThinkingPill>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFF141416),
+        color: AppTheme.primaryLightGray,
         borderRadius: BorderRadius.circular(999),
         border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
       ),

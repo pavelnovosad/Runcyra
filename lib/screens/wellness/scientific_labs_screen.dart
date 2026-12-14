@@ -14,6 +14,7 @@ import '../../services/training/training_service.dart';
 import '../../services/training/vo2max_estimation_service.dart';
 import '../../services/wellness/whoop_biometrics_engine_service.dart';
 import '../game_mode/talent_tree_screen.dart';
+import '../../theme/app_theme.dart';
 
 // Individual wellness screen imports
 import 'altitude_acclimatization_screen.dart';
@@ -451,7 +452,7 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
               child: Container(
                 height: 42,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF141416),
+                  color: AppTheme.primaryLightGray,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: Colors.white.withValues(alpha: 0.08),
@@ -847,7 +848,7 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
-                color: const Color(0xFF141416),
+                color: AppTheme.primaryLightGray,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: Colors.white.withValues(alpha: 0.08),
@@ -950,7 +951,7 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF141416),
+        color: AppTheme.primaryLightGray,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: Colors.white.withValues(alpha: 0.08),
@@ -1136,7 +1137,7 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
           curve: Curves.easeOutCubic,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
           decoration: BoxDecoration(
-            color: isSelected ? Colors.white : const Color(0xFF141416),
+            color: isSelected ? Colors.white : AppTheme.primaryLightGray,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: isSelected
@@ -1193,7 +1194,7 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: const Color(0xFF141416),
+          color: AppTheme.primaryLightGray,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: Colors.white.withValues(alpha: 0.08),

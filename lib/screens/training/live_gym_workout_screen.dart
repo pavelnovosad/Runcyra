@@ -10,6 +10,7 @@ import '../../services/native/watch_connectivity_service.dart';
 import '../../services/training/exercise_catalog.dart';
 import '../../services/training/gym_workout_service.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
+import '../../theme/app_theme.dart';
 
 /// Hevy-grade live strength workout logger integrated with RunCyra's
 /// ExerciseCatalog, Rest Timer, Previous Ghost performance, Barbell Plate
@@ -312,7 +313,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
     double bar = 20.0;
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF141416),
+      backgroundColor: AppTheme.primaryLightGray,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
@@ -419,7 +420,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF141416),
+      backgroundColor: AppTheme.primaryLightGray,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
@@ -574,7 +575,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF141416),
+        backgroundColor: AppTheme.primaryLightGray,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: const Text(
           'Trénink uložen 💪',
@@ -702,7 +703,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
             margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: const Color(0xFF141416),
+              color: AppTheme.primaryLightGray,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
             ),
@@ -856,7 +857,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
 
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: const Color(0xFF141416),
+      backgroundColor: AppTheme.primaryLightGray,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
@@ -977,7 +978,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFF141416),
+        color: AppTheme.primaryLightGray,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: ex.supersetGroupId != null

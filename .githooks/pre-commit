@@ -2,7 +2,17 @@
 set -euo pipefail
 
 # Pre-commit guardrail for RunCyra Athletics.
-# Enable locally via: git config core.hooksPath .githooks
+# Enable locally via: bash scripts/setup-hooks.sh (or npm --prefix backend install)
+
+warn_or_fail() {
+  local tool="$1"
+  local msg="$2"
+  echo "[pre-commit] WARN: $msg (set STRICT_HOOKS=1 to fail closed)." >&2
+  if [ "${STRICT_HOOKS:-0}" = "1" ]; then
+    echo "[pre-commit] Blocked because STRICT_HOOKS=1 and $tool is unavailable." >&2
+    exit 1
+  fi
+}
 
 STAGED_FILES=()
 while IFS= read -r -d '' file; do
@@ -92,7 +102,7 @@ if [ ${#JS_FILES[@]} -gt 0 ]; then
       (cd backend && node scripts/lint-js.js)
     fi
   else
-    echo "[pre-commit] WARN: node not installed locally; CI enforces JS checks." >&2
+    warn_or_fail "node" "node not installed locally; CI enforces JS checks"
   fi
 
   BACKEND_LINT_FILES=()
@@ -108,24 +118,28 @@ if [ ${#JS_FILES[@]} -gt 0 ]; then
     if [ -x backend/node_modules/.bin/eslint ]; then
       (cd backend && ./node_modules/.bin/eslint "${BACKEND_LINT_FILES[@]}")
     else
-      echo "[pre-commit] WARN: backend/node_modules/.bin/eslint missing; CI enforces eslint." >&2
+      warn_or_fail "eslint" "backend/node_modules/.bin/eslint missing; CI enforces eslint"
     fi
     if [ -x backend/node_modules/.bin/prettier ]; then
       (cd backend && ./node_modules/.bin/prettier --check "${BACKEND_LINT_FILES[@]}")
     else
-      echo "[pre-commit] WARN: backend/node_modules/.bin/prettier missing; CI enforces prettier." >&2
+      warn_or_fail "prettier" "backend/node_modules/.bin/prettier missing; CI enforces prettier"
     fi
   fi
 fi
 
-if [ ${#PY_FILES[@]} -gt 0 ] && command -v python3 >/dev/null 2>&1; then
-  for py in "${PY_FILES[@]}"; do
-    python3 -m py_compile "$py"
-  done
+if [ ${#PY_FILES[@]} -gt 0 ]; then
+  if command -v python3 >/dev/null 2>&1; then
+    for py in "${PY_FILES[@]}"; do
+      python3 -m py_compile "$py"
+    done
+  else
+    warn_or_fail "python3" "python3 not installed locally; CI enforces Python syntax check"
+  fi
   if command -v ruff >/dev/null 2>&1; then
     ruff check "${PY_FILES[@]}"
   else
-    echo "[pre-commit] WARN: ruff not installed locally; CI enforces ruff check." >&2
+    warn_or_fail "ruff" "ruff not installed locally; CI enforces ruff check"
   fi
 fi
 
@@ -136,7 +150,7 @@ if [ ${#SH_FILES[@]} -gt 0 ]; then
   if command -v shellcheck >/dev/null 2>&1; then
     shellcheck -S error "${SH_FILES[@]}"
   else
-    echo "[pre-commit] WARN: shellcheck not installed locally; CI enforces shellcheck -S error." >&2
+    warn_or_fail "shellcheck" "shellcheck not installed locally; CI enforces shellcheck -S error"
   fi
 fi
 
@@ -163,7 +177,7 @@ if [ ${#DART_FILES[@]} -gt 0 ]; then
   if command -v dart >/dev/null 2>&1; then
     dart format --output=none --set-exit-if-changed "${DART_FILES[@]}"
   else
-    echo "[pre-commit] WARN: dart not installed locally; CI enforces dart format." >&2
+    warn_or_fail "dart" "dart not installed locally; CI enforces dart format"
   fi
 fi
 
@@ -171,12 +185,12 @@ if [ ${#TF_FILES[@]} -gt 0 ]; then
   if command -v terraform >/dev/null 2>&1; then
     terraform fmt -check -diff "${TF_FILES[@]}"
   else
-    echo "[pre-commit] WARN: terraform not installed locally; CI enforces terraform fmt." >&2
+    warn_or_fail "terraform" "terraform not installed locally; CI enforces terraform fmt"
   fi
 fi
 
 if command -v gitleaks >/dev/null 2>&1; then
-  gitleaks detect --no-git --source . --config .gitleaks.toml --redact --exit-code 1
+  gitleaks protect --staged --config .gitleaks.toml --redact --exit-code 1
 else
-  echo "[pre-commit] WARN: gitleaks not installed locally; CI enforces gitleaks." >&2
+  warn_or_fail "gitleaks" "gitleaks not installed locally; CI enforces gitleaks"
 fi

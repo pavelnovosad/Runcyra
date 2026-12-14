@@ -725,7 +725,7 @@ class _AddEditTrainingSessionScreenState
       prefixIcon: prefixIcon,
       prefixIconColor: Colors.white.withValues(alpha: 0.70),
       filled: true,
-      fillColor: const Color(0xFF141416),
+      fillColor: AppTheme.primaryLightGray,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
@@ -789,7 +789,7 @@ class _AddEditTrainingSessionScreenState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF141416),
+        color: AppTheme.primaryLightGray,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: Colors.white.withValues(alpha: 0.08),
@@ -923,7 +923,7 @@ class _AddEditTrainingSessionScreenState
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF141416),
+        color: AppTheme.primaryLightGray,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: Colors.white.withValues(alpha: 0.08),
@@ -1037,7 +1037,7 @@ class _AddEditTrainingSessionScreenState
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: const Color(0xFF141416),
+          color: AppTheme.primaryLightGray,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: Colors.white.withValues(alpha: 0.08),
@@ -1141,7 +1141,7 @@ class _AddEditTrainingSessionScreenState
     HapticService.selection();
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: const Color(0xFF141416),
+      backgroundColor: AppTheme.primaryLightGray,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -1356,7 +1356,7 @@ class _AddEditTrainingSessionScreenState
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFF141416),
+        color: AppTheme.primaryLightGray,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: Colors.white.withValues(alpha: 0.08),
@@ -1874,7 +1874,7 @@ class _AddEditTrainingSessionScreenState
                         vertical: 10,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF141416),
+                        color: AppTheme.primaryLightGray,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: const Color(0xFF38BDF8).withValues(alpha: 0.3),
@@ -1940,7 +1940,7 @@ class _AddEditTrainingSessionScreenState
                   // Optional fields
                   Container(
                     decoration: BoxDecoration(
-                      color: const Color(0xFF141416),
+                      color: AppTheme.primaryLightGray,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
                         color: Colors.white.withValues(alpha: 0.08),

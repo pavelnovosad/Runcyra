@@ -10,6 +10,7 @@ import '../../services/gamification/streak_wager_service.dart';
 import '../../services/gamification/weekly_league_service.dart';
 import '../../widgets/gamification/streak_wager_modal.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
+import '../../theme/app_theme.dart';
 
 /// Duolingo-inspired, Apple-tactile Cyra Arena screen.
 /// Combines competitive League Podiums, Promotion/Relegation tension,
@@ -83,7 +84,7 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
               children: [
                 RefreshIndicator(
                   color: const Color(0xFFFFD700),
-                  backgroundColor: const Color(0xFF141416),
+                  backgroundColor: AppTheme.primaryLightGray,
                   onRefresh: _loadData,
                   child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(
@@ -208,7 +209,7 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF141416),
+                  color: AppTheme.primaryLightGray,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: const Color(0xFFFF9F0A).withValues(alpha: 0.28),
@@ -259,7 +260,7 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF141416),
+        color: AppTheme.primaryLightGray,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: Colors.white.withValues(alpha: 0.08),
@@ -354,7 +355,7 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF141416),
+        color: AppTheme.primaryLightGray,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
           color: hasActive
@@ -693,7 +694,7 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF141416),
+        color: AppTheme.primaryLightGray,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: const Color(0xFF30D158).withValues(alpha: 0.28),
@@ -769,7 +770,7 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
       decoration: BoxDecoration(
-        color: const Color(0xFF141416),
+        color: AppTheme.primaryLightGray,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
           color: Colors.white.withValues(alpha: 0.08),
@@ -1012,7 +1013,7 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
   Widget _buildCohortStandings(LeagueCohort cohort, LeagueTier tier) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF141416),
+        color: AppTheme.primaryLightGray,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
           color: Colors.white.withValues(alpha: 0.08),

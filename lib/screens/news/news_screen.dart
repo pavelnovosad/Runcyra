@@ -428,11 +428,11 @@ class _NewsScreenState extends State<NewsScreen> {
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF161618), Color(0xFF1D4ED8), Color(0xFF161618)],
+            colors: [AppTheme.shellText, Color(0xFF1D4ED8), AppTheme.shellText],
           ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF161618).withValues(alpha: 0.24),
+              color: AppTheme.shellText.withValues(alpha: 0.24),
               blurRadius: 30,
               offset: const Offset(0, 18),
             ),
@@ -685,11 +685,7 @@ class _NewsScreenState extends State<NewsScreen> {
     }
     if (_selectedFeedLabel != _allSourcesLabel) {
       chips.add(
-        _pill(
-          _selectedFeedLabel,
-          const Color(0xFFE0F2FE),
-          const Color(0xFF161618),
-        ),
+        _pill(_selectedFeedLabel, const Color(0xFFE0F2FE), AppTheme.shellText),
       );
     }
     if (_officialOnly) {
@@ -730,8 +726,8 @@ class _NewsScreenState extends State<NewsScreen> {
         children: [
           Text(
             'Active filters'.tr(),
-            style: TextStyle(
-              color: Color(0xFF161618),
+            style: const TextStyle(
+              color: AppTheme.shellText,
               fontSize: 12,
               fontWeight: FontWeight.w700,
             ),
@@ -776,14 +772,12 @@ class _NewsScreenState extends State<NewsScreen> {
                   : Icon(Icons.circle, color: _regionColor(region), size: 10),
               labelStyle: TextStyle(
                 fontWeight: FontWeight.w700,
-                color: selected ? Colors.white : const Color(0xFF161618),
+                color: selected ? Colors.white : AppTheme.shellText,
               ),
-              selectedColor: const Color(0xFF161618),
+              selectedColor: AppTheme.shellText,
               backgroundColor: Colors.white,
               side: BorderSide(
-                color: selected
-                    ? const Color(0xFF161618)
-                    : const Color(0xFFE2E8F0),
+                color: selected ? AppTheme.shellText : const Color(0xFFE2E8F0),
               ),
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
               showCheckmark: false,
@@ -827,7 +821,7 @@ class _NewsScreenState extends State<NewsScreen> {
                         ? const LinearGradient(
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
-                            colors: [Color(0xFF161618), Color(0xFF1D4ED8)],
+                            colors: [AppTheme.shellText, Color(0xFF1D4ED8)],
                           )
                         : const LinearGradient(
                             begin: Alignment.topLeft,
@@ -949,14 +943,14 @@ class _NewsScreenState extends State<NewsScreen> {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              const Color(0xFF161618).withValues(alpha: 0.94),
+              AppTheme.shellText.withValues(alpha: 0.94),
               const Color(0xFF1E3A8A).withValues(alpha: 0.84),
-              const Color(0xFF161618).withValues(alpha: 0.96),
+              AppTheme.shellText.withValues(alpha: 0.96),
             ],
           ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF161618).withValues(alpha: 0.16),
+              color: AppTheme.shellText.withValues(alpha: 0.16),
               blurRadius: 20,
               offset: const Offset(0, 12),
             ),
@@ -1121,7 +1115,7 @@ class _NewsScreenState extends State<NewsScreen> {
                     ? Colors.white
                     : disabled
                     ? const Color(0xFF94A3B8)
-                    : const Color(0xFF161618),
+                    : AppTheme.shellText,
                 fontSize: 15,
                 fontWeight: FontWeight.w800,
               ),
@@ -1235,7 +1229,7 @@ class _NewsScreenState extends State<NewsScreen> {
             style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF161618),
+              color: AppTheme.shellText,
             ),
           ),
           Text(
@@ -1262,7 +1256,7 @@ class _NewsScreenState extends State<NewsScreen> {
                   style: const TextStyle(
                     fontSize: 19,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF161618),
+                    color: AppTheme.shellText,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -1546,7 +1540,7 @@ class _NewsScreenState extends State<NewsScreen> {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [accent.withValues(alpha: 0.92), const Color(0xFF161618)],
+          colors: [accent.withValues(alpha: 0.92), AppTheme.shellText],
         ),
       ),
       child: Center(
@@ -1667,7 +1661,7 @@ class _NewsScreenState extends State<NewsScreen> {
                       style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
-                        color: Color(0xFF161618),
+                        color: AppTheme.shellText,
                         height: 1.2,
                       ),
                       maxLines: 3,
@@ -1729,7 +1723,7 @@ class _NewsScreenState extends State<NewsScreen> {
                             ),
                             label: Text('Open story'.tr()),
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: const Color(0xFF161618),
+                              foregroundColor: AppTheme.shellText,
                               side: const BorderSide(color: Color(0xFFE2E8F0)),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 16,
@@ -1847,7 +1841,7 @@ class _NewsScreenState extends State<NewsScreen> {
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: const Color(0xFFE2E8F0)),
         ),
-        child: Icon(icon, color: const Color(0xFF161618), size: 20),
+        child: Icon(icon, color: AppTheme.shellText, size: 20),
       ),
     );
   }
@@ -1941,9 +1935,9 @@ class _NewsScreenState extends State<NewsScreen> {
         label,
         style: TextStyle(
           color: subtle
-              ? const Color(0xFF161618)
+              ? AppTheme.shellText
               : selected
-              ? const Color(0xFF161618)
+              ? AppTheme.shellText
               : Colors.white.withValues(alpha: 0.95),
           fontWeight: FontWeight.w700,
         ),

@@ -9345,7 +9345,7 @@ def add_procedural_detailing(mat, type_name='paving'):
         principled.inputs['Roughness'].default_value = 0.12
         try:
             principled.inputs['Specular IOR Level'].default_value = 0.5
-        except:
+        except Exception:
             principled.inputs['Specular'].default_value = 0.5
         
     elif type_name == 'gold':
@@ -9366,7 +9366,7 @@ def add_procedural_detailing(mat, type_name='paving'):
         principled.inputs['Roughness'].default_value = 0.05
         try:
             principled.inputs['Transmission Weight'].default_value = 0.8
-        except:
+        except Exception:
             principled.inputs['Transmission'].default_value = 0.8
             
         noise = nodes.new(type='ShaderNodeTexNoise')
@@ -9382,7 +9382,7 @@ def add_procedural_detailing(mat, type_name='paving'):
         try:
             principled.inputs['Emission Color'].default_value = (0.0, 0.85, 0.95, 1.0)
             principled.inputs['Emission Strength'].default_value = 4.0
-        except:
+        except Exception:
             principled.inputs['Emission'].default_value = (0.0, 0.85, 0.95, 1.0)
             principled.inputs['Emission Strength'].default_value = 4.0
 
