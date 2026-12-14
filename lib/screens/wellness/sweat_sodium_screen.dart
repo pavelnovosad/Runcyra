@@ -194,7 +194,7 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: AppTheme.primaryLightGray,
+          backgroundColor: AppTheme.shellSurface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
             side: const BorderSide(color: _neonPink),
@@ -206,17 +206,17 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen> {
               Text(
                 'KRITICKÝ DEFICIT SOLI!',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: AppTheme.shellText,
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
                 ),
               ),
             ],
           ),
-          content: Text(
+          content: const Text(
             'Hladina sodíku v krevní plazmě klesá pod kritických 135 mmol/L (počínající hyponatrémie). Hrozí pokles krevního tlaku a křeče. Okamžitě doplňte 800mg sodíku!',
             style: TextStyle(
-              color: _textWhite.withValues(alpha: 0.9),
+              color: AppTheme.shellMuted,
               fontSize: 12,
               height: 1.4,
             ),
@@ -226,7 +226,10 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen> {
               onPressed: () => Navigator.of(context).pop(),
               child: const Text(
                 'POTVRDIT PŘIJEM SOLI',
-                style: TextStyle(color: _neonCyan, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  color: AppTheme.blueAccent,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ],
@@ -246,7 +249,7 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen> {
       title: const Text(
         'Skener Sodíku & Osmolality',
         style: TextStyle(
-          color: _textWhite,
+          color: AppTheme.shellText,
           fontWeight: FontWeight.w900,
           fontSize: 20,
           letterSpacing: 0.5,

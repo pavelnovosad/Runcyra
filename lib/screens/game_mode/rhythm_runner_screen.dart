@@ -214,7 +214,7 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
       // Award XP or Morale increase
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: AppTheme.primaryLightGray,
+          backgroundColor: AppTheme.shellText,
           content: Text(
             'Adventure completed! You earned +250 XP and +15 Morale!'.tr(),
             style: const TextStyle(
@@ -610,7 +610,7 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
           Text(
             'Select Story'.tr(),
             style: const TextStyle(
-              color: Colors.white,
+              color: AppTheme.shellText,
               fontSize: 22,
               fontWeight: FontWeight.w900,
             ),
@@ -639,14 +639,13 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
                     child: Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
-                        color: isSelected
-                            ? AppTheme.primaryLightGray.withValues(alpha: 0.65)
-                            : Colors.white.withValues(alpha: 0.03),
+                        color: AppTheme.shellSurface,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
                           color: isSelected
-                              ? const Color(0xFF38BDF8).withValues(alpha: 0.44)
-                              : Colors.white.withValues(alpha: 0.06),
+                              ? const Color(0xFF007AFF)
+                              : AppTheme.shellBorder,
+                          width: isSelected ? 1.5 : 0.9,
                         ),
                       ),
                       child: Column(
@@ -658,7 +657,7 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
                               Text(
                                 story.title.tr(),
                                 style: const TextStyle(
-                                  color: Colors.white,
+                                  color: AppTheme.shellText,
                                   fontSize: 15,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -669,7 +668,7 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: Colors.white10,
+                                  color: AppTheme.shellBackground,
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
@@ -690,8 +689,8 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
                           const SizedBox(height: 6),
                           Text(
                             story.description.tr(),
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.64),
+                            style: const TextStyle(
+                              color: AppTheme.shellMuted,
                               fontSize: 11,
                               height: 1.35,
                             ),
@@ -699,39 +698,39 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
                           const SizedBox(height: 8),
                           Row(
                             children: [
-                              Icon(
+                              const Icon(
                                 Icons.directions_run_rounded,
                                 size: 13,
-                                color: Colors.white.withValues(alpha: 0.4),
+                                color: AppTheme.shellMuted,
                               ),
                               const SizedBox(width: 4),
                               Text(
                                 '${story.targetBpm} BPM',
-                                style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.5),
+                                style: const TextStyle(
+                                  color: AppTheme.shellMuted,
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
-                                  fontFeatures: const [
+                                  fontFeatures: [
                                     ui.FontFeature.tabularFigures(),
                                   ],
                                 ),
                               ),
                               const SizedBox(width: 14),
-                              Icon(
+                              const Icon(
                                 Icons.timer_rounded,
                                 size: 13,
-                                color: Colors.white.withValues(alpha: 0.4),
+                                color: AppTheme.shellMuted,
                               ),
                               const SizedBox(width: 4),
                               Text(
                                 '{duration} min'.trWith({
                                   'duration': story.durationMinutes.toString(),
                                 }),
-                                style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.5),
+                                style: const TextStyle(
+                                  color: AppTheme.shellMuted,
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
-                                  fontFeatures: const [
+                                  fontFeatures: [
                                     ui.FontFeature.tabularFigures(),
                                   ],
                                 ),
@@ -758,9 +757,9 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppTheme.primaryLightGray.withValues(alpha: 0.8),
+        color: AppTheme.shellSurface,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        border: Border.all(color: AppTheme.shellBorder),
       ),
       child: Column(
         children: [
@@ -771,11 +770,11 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
                 height: 42,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: const Color(0xFF38BDF8).withValues(alpha: 0.12),
+                  color: const Color(0xFF007AFF).withValues(alpha: 0.12),
                 ),
                 child: const Icon(
                   Icons.music_note_rounded,
-                  color: Color(0xFF38BDF8),
+                  color: Color(0xFF007AFF),
                 ),
               ),
               const SizedBox(width: 12),
@@ -789,8 +788,8 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
                           : 'Player ready'.tr(),
                       style: TextStyle(
                         color: _isPlaying
-                            ? const Color(0xFF38BDF8)
-                            : Colors.white60,
+                            ? const Color(0xFF007AFF)
+                            : AppTheme.shellMuted,
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 0.4,
@@ -800,7 +799,7 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
                     Text(
                       _selectedStory.title.tr(),
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: AppTheme.shellText,
                         fontSize: 15,
                         fontWeight: FontWeight.w900,
                       ),
@@ -821,7 +820,7 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
           ),
           if (_isChaseActive) ...[
             const SizedBox(height: 14),
-            const Divider(color: Colors.white12),
+            const Divider(color: AppTheme.hairline),
             const SizedBox(height: 10),
             _buildChaseSurvivalProgress(),
           ],

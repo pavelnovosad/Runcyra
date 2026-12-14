@@ -1257,8 +1257,8 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                         visualDensity: VisualDensity.compact,
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(
-                          minWidth: 32,
-                          minHeight: 32,
+                          minWidth: 44,
+                          minHeight: 44,
                         ),
                         icon: Icon(
                           isFavorite
@@ -1279,8 +1279,8 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                         visualDensity: VisualDensity.compact,
                         padding: EdgeInsets.zero,
                         constraints: const BoxConstraints(
-                          minWidth: 32,
-                          minHeight: 32,
+                          minWidth: 44,
+                          minHeight: 44,
                         ),
                         icon: Icon(
                           isInLibrary

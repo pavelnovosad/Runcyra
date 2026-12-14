@@ -381,9 +381,9 @@ class _TrainingScreenState extends State<TrainingScreen> {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: AppTheme.primaryLightGray,
+          color: AppTheme.shellSurface,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+          border: Border.all(color: AppTheme.shellBorder),
         ),
         child: Row(
           children: [
@@ -407,10 +407,10 @@ class _TrainingScreenState extends State<TrainingScreen> {
                 children: [
                   Row(
                     children: [
-                      Text(
+                      const Text(
                         'Svalový atlas & Posilování',
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: AppTheme.shellText,
                           fontWeight: FontWeight.w700,
                           fontSize: 14,
                         ),

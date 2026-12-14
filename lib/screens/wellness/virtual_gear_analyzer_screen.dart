@@ -191,8 +191,8 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen> {
         ),
         title: Text(
           'Aero & Running Economy'.tr(),
-          style: TextStyle(
-            color: _textWhite,
+          style: const TextStyle(
+            color: AppTheme.shellText,
             fontWeight: FontWeight.w900,
             fontSize: 20,
             letterSpacing: 0.5,

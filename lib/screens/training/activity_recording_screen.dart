@@ -3885,74 +3885,82 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                 ),
               ),
             Positioned(
-              bottom: 56,
-              right: 12,
-              child: Semantics(
-                button: true,
-                label: _isDarkMap
+              bottom: 60,
+              right: 8,
+              child: CyraFocusableTap(
+                semanticLabel: _isDarkMap
                     ? 'Switch map to light mode'.tr(context)
                     : 'Switch map to dark mode'.tr(context),
-                child: CyraFocusableTap(
-                  onTap: () => unawaited(_toggleMapDarkMode()),
-                  child: Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.92),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: Colors.black.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(22),
+                onTap: () => unawaited(_toggleMapDarkMode()),
+                child: SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Center(
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.92),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.black.withValues(alpha: 0.10),
+                        ),
                       ),
-                    ),
-                    child: Icon(
-                      _isDarkMap
-                          ? Icons.light_mode_rounded
-                          : Icons.dark_mode_rounded,
-                      size: 18,
-                      color: _isDarkMap
-                          ? const Color(0xFFE86A42)
-                          : const Color(0xFF1C1C1E),
+                      child: Icon(
+                        _isDarkMap
+                            ? Icons.light_mode_rounded
+                            : Icons.dark_mode_rounded,
+                        size: 18,
+                        color: _isDarkMap
+                            ? const Color(0xFFE86A42)
+                            : const Color(0xFF1C1C1E),
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
             Positioned(
-              bottom: 12,
-              right: 12,
-              child: Semantics(
-                button: true,
-                label: 'Center map on location'.tr(context),
-                child: CyraFocusableTap(
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    setState(() => _followUser = true);
-                    if (_recordingService.route.isNotEmpty) {
-                      _mapController.move(
-                        ll.LatLng(
-                          _recordingService.route.last.latitude,
-                          _recordingService.route.last.longitude,
-                        ),
-                        16.0,
-                      );
-                    }
-                  },
-                  child: Container(
-                    width: 36,
-                    height: 36,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.92),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: Colors.black.withValues(alpha: 0.10),
+              bottom: 10,
+              right: 8,
+              child: CyraFocusableTap(
+                semanticLabel: 'Center map on location'.tr(context),
+                borderRadius: BorderRadius.circular(22),
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  setState(() => _followUser = true);
+                  if (_recordingService.route.isNotEmpty) {
+                    _mapController.move(
+                      ll.LatLng(
+                        _recordingService.route.last.latitude,
+                        _recordingService.route.last.longitude,
                       ),
-                    ),
-                    child: Icon(
-                      Icons.near_me_rounded,
-                      size: 18,
-                      color: _followUser
-                          ? const Color(0xFFFF5E3A)
-                          : const Color(0xFF1C1C1E),
+                      16.0,
+                    );
+                  }
+                },
+                child: SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Center(
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.92),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.black.withValues(alpha: 0.10),
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.near_me_rounded,
+                        size: 18,
+                        color: _followUser
+                            ? const Color(0xFFFF5E3A)
+                            : const Color(0xFF1C1C1E),
+                      ),
                     ),
                   ),
                 ),
@@ -5849,6 +5857,12 @@ class _HoldToFinishButtonState extends State<_HoldToFinishButton>
     }
 
     return CyraFocusableTap(
+      semanticLabel: 'Hold to finish'.tr(context),
+      borderRadius: BorderRadius.circular(16),
+      onActivate: () {
+        HapticFeedback.heavyImpact();
+        widget.onFinish();
+      },
       onTapDown: (_) {
         setState(() => _isHolding = true);
         HapticFeedback.mediumImpact();
@@ -6067,6 +6081,12 @@ class _ScreenLockOverlayState extends State<_ScreenLockOverlay>
                       ],
                     ),
                     CyraFocusableTap(
+                      semanticLabel: 'Hold to unlock'.tr(context),
+                      borderRadius: BorderRadius.circular(24),
+                      onActivate: () {
+                        HapticFeedback.mediumImpact();
+                        widget.onUnlock();
+                      },
                       onTapDown: (_) {
                         HapticFeedback.selectionClick();
                         _unlockController.forward(from: 0.0);

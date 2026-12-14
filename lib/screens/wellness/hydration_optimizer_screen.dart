@@ -163,8 +163,8 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
       hueShift: 0.73,
       title: Text(
         'Hydratace & Osmolalita'.tr(),
-        style: TextStyle(
-          color: _textWhite,
+        style: const TextStyle(
+          color: AppTheme.shellText,
           fontWeight: FontWeight.w900,
           fontSize: 20,
           letterSpacing: 0.5,
@@ -947,7 +947,7 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                       children: [
                         Expanded(
                           child: DropdownButton<String>(
-                            dropdownColor: AppTheme.primaryLightGray,
+                            dropdownColor: AppTheme.shellSurface,
                             value: _selectedIngredient1,
                             style: const TextStyle(
                               color: _neonCyan,
@@ -977,7 +977,7 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                         const SizedBox(width: 8),
                         Expanded(
                           child: DropdownButton<String>(
-                            dropdownColor: AppTheme.primaryLightGray,
+                            dropdownColor: AppTheme.shellSurface,
                             value: _selectedIngredient2,
                             style: const TextStyle(
                               color: _neonGold,

@@ -300,10 +300,10 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
       context: context,
       barrierDismissible: false,
       builder: (context) => AlertDialog(
-        backgroundColor: AppTheme.primaryLightGray,
+        backgroundColor: AppTheme.shellSurface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(28),
-          side: const BorderSide(color: _neonCyan, width: 2.0),
+          side: const BorderSide(color: AppTheme.shellBorder),
         ),
         title: Row(
           children: const [
@@ -312,7 +312,7 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
             Text(
               'DETOX ÚSPĚŠNÝ!',
               style: TextStyle(
-                color: Colors.white,
+                color: AppTheme.shellText,
                 fontWeight: FontWeight.w900,
                 fontSize: 18,
               ),
@@ -325,15 +325,19 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
           children: [
             const Text(
               'Dokončili jste celou focus relaci bez vyrušení. Váš mozek snížil hladinu stresu a zvýšil citlivost dopaminových receptorů!',
-              style: TextStyle(color: _textWhite, fontSize: 13, height: 1.45),
+              style: TextStyle(
+                color: AppTheme.shellMuted,
+                fontSize: 13,
+                height: 1.45,
+              ),
             ),
             const SizedBox(height: 18),
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.05),
+                color: AppTheme.shellBackground,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.white10),
+                border: Border.all(color: AppTheme.shellBorder),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -342,8 +346,8 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                     children: [
                       Text(
                         'FOCUS BODY'.tr(),
-                        style: TextStyle(
-                          color: _textMuted,
+                        style: const TextStyle(
+                          color: AppTheme.shellMuted,
                           fontSize: 9,
                           fontWeight: FontWeight.bold,
                         ),
@@ -352,7 +356,7 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                       Text(
                         '+$fpReward ⚡',
                         style: const TextStyle(
-                          color: _neonCyan,
+                          color: AppTheme.blueAccent,
                           fontSize: 16,
                           fontWeight: FontWeight.w900,
                         ),
@@ -363,8 +367,8 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                     children: [
                       Text(
                         'GET COINY'.tr(),
-                        style: TextStyle(
-                          color: _textMuted,
+                        style: const TextStyle(
+                          color: AppTheme.shellMuted,
                           fontSize: 9,
                           fontWeight: FontWeight.bold,
                         ),
@@ -385,7 +389,7 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                       const Text(
                         'PRESTIŽ',
                         style: TextStyle(
-                          color: _textMuted,
+                          color: AppTheme.shellMuted,
                           fontSize: 9,
                           fontWeight: FontWeight.bold,
                         ),
@@ -411,7 +415,7 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
             onPressed: () => Navigator.of(context).pop(),
             style: ElevatedButton.styleFrom(
               backgroundColor: _neonGreen,
-              foregroundColor: _darkBg,
+              foregroundColor: Colors.white,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
@@ -521,7 +525,7 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
       title: const Text(
         'Digitální Wellness',
         style: TextStyle(
-          color: _textWhite,
+          color: AppTheme.shellText,
           fontWeight: FontWeight.w900,
           fontSize: 20,
           letterSpacing: 0.5,

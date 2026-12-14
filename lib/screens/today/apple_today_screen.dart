@@ -3671,11 +3671,13 @@ class _TouchScale extends StatefulWidget {
 
 class _TouchScaleState extends State<_TouchScale> {
   bool _pressed = false;
-  bool _focused = false;
 
   @override
   Widget build(BuildContext context) {
-    final child = CyraFocusableTap(
+    if (widget.onTap == null) {
+      return widget.child;
+    }
+    return CyraFocusableTap(
       onTapDown: (_) {
         setState(() => _pressed = true);
         HapticFeedback.lightImpact();
@@ -3683,43 +3685,13 @@ class _TouchScaleState extends State<_TouchScale> {
       onTapUp: (_) => setState(() => _pressed = false),
       onTapCancel: () => setState(() => _pressed = false),
       onTap: widget.onTap,
+      borderRadius: BorderRadius.circular(14),
       behavior: HitTestBehavior.opaque,
-      child: DecoratedBox(
-        position: DecorationPosition.foreground,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          border: _focused
-              ? Border.all(color: const Color(0xFF007AFF), width: 2.0)
-              : null,
-        ),
-        child: AnimatedScale(
-          scale: _pressed ? 0.96 : 1.0,
-          duration: const Duration(milliseconds: 120),
-          curve: Curves.easeOutCubic,
-          child: widget.child,
-        ),
-      ),
-    );
-    if (widget.onTap == null) return child;
-    return Semantics(
-      button: true,
-      child: FocusableActionDetector(
-        onShowFocusHighlight: (focused) {
-          if (_focused != focused) setState(() => _focused = focused);
-        },
-        shortcuts: const <ShortcutActivator, Intent>{
-          SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
-          SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
-        },
-        actions: <Type, Action<Intent>>{
-          ActivateIntent: CallbackAction<ActivateIntent>(
-            onInvoke: (_) {
-              widget.onTap?.call();
-              return null;
-            },
-          ),
-        },
-        child: child,
+      child: AnimatedScale(
+        scale: _pressed ? 0.96 : 1.0,
+        duration: const Duration(milliseconds: 120),
+        curve: Curves.easeOutCubic,
+        child: widget.child,
       ),
     );
   }

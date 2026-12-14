@@ -2270,7 +2270,7 @@ class _ShellLoadingStageState extends State<_ShellLoadingStage> {
   }
 }
 
-class _FocusableShellAction extends StatefulWidget {
+class _FocusableShellAction extends StatelessWidget {
   const _FocusableShellAction({
     required this.label,
     required this.borderRadius,
@@ -2286,46 +2286,15 @@ class _FocusableShellAction extends StatefulWidget {
   final bool selected;
 
   @override
-  State<_FocusableShellAction> createState() => _FocusableShellActionState();
-}
-
-class _FocusableShellActionState extends State<_FocusableShellAction> {
-  bool _isFocused = false;
-
-  @override
   Widget build(BuildContext context) {
     return Semantics(
-      button: true,
-      selected: widget.selected,
-      label: widget.label,
-      child: FocusableActionDetector(
-        actions: <Type, Action<Intent>>{
-          ActivateIntent: CallbackAction<ActivateIntent>(
-            onInvoke: (_) {
-              widget.onTap();
-              return null;
-            },
-          ),
-        },
-        onShowFocusHighlight: (focused) {
-          if (_isFocused != focused && mounted) {
-            setState(() => _isFocused = focused);
-          }
-        },
-        child: CyraFocusableTap(
-          behavior: HitTestBehavior.opaque,
-          onTap: widget.onTap,
-          child: DecoratedBox(
-            position: DecorationPosition.foreground,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(widget.borderRadius),
-              border: _isFocused
-                  ? Border.all(color: const Color(0xFF007AFF), width: 2.0)
-                  : null,
-            ),
-            child: widget.child,
-          ),
-        ),
+      selected: selected,
+      child: CyraFocusableTap(
+        semanticLabel: label,
+        borderRadius: BorderRadius.circular(borderRadius),
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: child,
       ),
     );
   }

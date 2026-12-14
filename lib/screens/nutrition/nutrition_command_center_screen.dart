@@ -347,11 +347,11 @@ class _NutritionCommandCenterScreenState
             return Container(
               height: MediaQuery.of(context).size.height * 0.88,
               decoration: BoxDecoration(
-                color: AppTheme.primaryLightGray,
+                color: AppTheme.shellSurface,
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(28),
                 ),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                border: Border.all(color: AppTheme.shellBorder),
               ),
               child: SafeArea(
                 top: false,
@@ -373,7 +373,7 @@ class _NutritionCommandCenterScreenState
                               Text(
                                 'Klimatická hydratace & Nutriční plán',
                                 style: TextStyle(
-                                  color: Colors.white,
+                                  color: AppTheme.shellText,
                                   fontSize: 15,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -384,17 +384,14 @@ class _NutritionCommandCenterScreenState
                             tooltip: 'Zavřít hydrataci',
                             icon: const Icon(
                               Icons.close_rounded,
-                              color: Colors.white60,
+                              color: AppTheme.shellMuted,
                             ),
                             onPressed: () => Navigator.of(context).pop(),
                           ),
                         ],
                       ),
                     ),
-                    Divider(
-                      color: Colors.white.withValues(alpha: 0.06),
-                      height: 1,
-                    ),
+                    const Divider(color: AppTheme.hairline, height: 1),
                     Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
@@ -417,13 +414,13 @@ class _NutritionCommandCenterScreenState
                                   color: activeTabIndex == 0
                                       ? const Color(
                                           0xFF007AFF,
-                                        ).withValues(alpha: 0.15)
-                                      : Colors.white.withValues(alpha: 0.04),
+                                        ).withValues(alpha: 0.14)
+                                      : AppTheme.shellBackground,
                                   borderRadius: BorderRadius.circular(10),
                                   border: Border.all(
                                     color: activeTabIndex == 0
                                         ? const Color(0xFF007AFF)
-                                        : Colors.white.withValues(alpha: 0.06),
+                                        : AppTheme.shellBorder,
                                   ),
                                 ),
                                 child: Text(
@@ -431,8 +428,8 @@ class _NutritionCommandCenterScreenState
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     color: activeTabIndex == 0
-                                        ? Colors.white
-                                        : Colors.white70,
+                                        ? const Color(0xFF007AFF)
+                                        : AppTheme.shellText,
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -455,14 +452,14 @@ class _NutritionCommandCenterScreenState
                                 decoration: BoxDecoration(
                                   color: activeTabIndex == 1
                                       ? const Color(
-                                          0xFFFFD700,
-                                        ).withValues(alpha: 0.2)
-                                      : Colors.white.withValues(alpha: 0.05),
+                                          0xFFB45309,
+                                        ).withValues(alpha: 0.14)
+                                      : AppTheme.shellBackground,
                                   borderRadius: BorderRadius.circular(10),
                                   border: Border.all(
                                     color: activeTabIndex == 1
-                                        ? const Color(0xFFFFD700)
-                                        : Colors.white10,
+                                        ? const Color(0xFFB45309)
+                                        : AppTheme.shellBorder,
                                   ),
                                 ),
                                 child: Text(
@@ -470,8 +467,8 @@ class _NutritionCommandCenterScreenState
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     color: activeTabIndex == 1
-                                        ? const Color(0xFFFFD700)
-                                        : Colors.white70,
+                                        ? const Color(0xFFB45309)
+                                        : AppTheme.shellText,
                                     fontSize: 11,
                                     fontWeight: FontWeight.w800,
                                   ),
@@ -490,10 +487,10 @@ class _NutritionCommandCenterScreenState
                                 Container(
                                   padding: const EdgeInsets.all(14),
                                   decoration: BoxDecoration(
-                                    color: riskColor.withValues(alpha: 0.1),
+                                    color: riskColor.withValues(alpha: 0.10),
                                     borderRadius: BorderRadius.circular(16),
                                     border: Border.all(
-                                      color: riskColor.withValues(alpha: 0.3),
+                                      color: riskColor.withValues(alpha: 0.30),
                                     ),
                                   ),
                                   child: Row(
@@ -522,7 +519,7 @@ class _NutritionCommandCenterScreenState
                                             Text(
                                               heatRisk.guidance,
                                               style: const TextStyle(
-                                                color: Colors.white70,
+                                                color: AppTheme.shellMuted,
                                                 fontSize: 10,
                                               ),
                                             ),
@@ -540,7 +537,7 @@ class _NutritionCommandCenterScreenState
                                     const Text(
                                       'Teplota prostředí:',
                                       style: TextStyle(
-                                        color: Colors.white70,
+                                        color: AppTheme.shellMuted,
                                         fontSize: 11,
                                       ),
                                     ),
@@ -569,7 +566,7 @@ class _NutritionCommandCenterScreenState
                                     const Text(
                                       'Relativní vlhkost vzduchu:',
                                       style: TextStyle(
-                                        color: Colors.white70,
+                                        color: AppTheme.shellMuted,
                                         fontSize: 11,
                                       ),
                                     ),
@@ -598,7 +595,7 @@ class _NutritionCommandCenterScreenState
                                     const Text(
                                       'Plánovaná délka tréninku:',
                                       style: TextStyle(
-                                        color: Colors.white70,
+                                        color: AppTheme.shellMuted,
                                         fontSize: 11,
                                       ),
                                     ),
@@ -624,9 +621,11 @@ class _NutritionCommandCenterScreenState
                                 Container(
                                   padding: const EdgeInsets.all(14),
                                   decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.04),
+                                    color: AppTheme.shellBackground,
                                     borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(color: Colors.white10),
+                                    border: Border.all(
+                                      color: AppTheme.shellBorder,
+                                    ),
                                   ),
                                   child: Column(
                                     children: [
@@ -642,7 +641,7 @@ class _NutritionCommandCenterScreenState
                                           _buildHydrationMetric(
                                             'POTŘEBA TEKUTIN',
                                             '${hydrationPlan.totalFluidRequiredMl.round()} ml',
-                                            const Color(0xFFFFD60A),
+                                            const Color(0xFFB45309),
                                           ),
                                           _buildHydrationMetric(
                                             'ZTRÁTA SODÍKU',
@@ -652,7 +651,7 @@ class _NutritionCommandCenterScreenState
                                         ],
                                       ),
                                       const Divider(
-                                        color: Colors.white10,
+                                        color: AppTheme.hairline,
                                         height: 20,
                                       ),
                                       Row(
@@ -667,7 +666,7 @@ class _NutritionCommandCenterScreenState
                                             child: Text(
                                               'Doporučený doušek: ${hydrationPlan.sipVolumeMl.round()} ml každých ${hydrationPlan.drinkingIntervalMinutes} min',
                                               style: const TextStyle(
-                                                color: Colors.white,
+                                                color: AppTheme.shellText,
                                                 fontSize: 11,
                                                 fontWeight: FontWeight.bold,
                                               ),
@@ -688,7 +687,7 @@ class _NutritionCommandCenterScreenState
                                       children: [
                                         const Icon(
                                           Icons.check_circle_outline,
-                                          color: Color(0xFF34C759),
+                                          color: Color(0xFF16A34A),
                                           size: 14,
                                         ),
                                         const SizedBox(width: 8),
@@ -696,7 +695,7 @@ class _NutritionCommandCenterScreenState
                                           child: Text(
                                             tip,
                                             style: const TextStyle(
-                                              color: Colors.white70,
+                                              color: AppTheme.shellMuted,
                                               fontSize: 10.5,
                                               height: 1.3,
                                             ),
@@ -711,13 +710,13 @@ class _NutritionCommandCenterScreenState
                                   padding: const EdgeInsets.all(14),
                                   decoration: BoxDecoration(
                                     color: const Color(
-                                      0xFFFFD700,
-                                    ).withValues(alpha: 0.1),
+                                      0xFFB45309,
+                                    ).withValues(alpha: 0.10),
                                     borderRadius: BorderRadius.circular(16),
                                     border: Border.all(
                                       color: const Color(
-                                        0xFFFFD700,
-                                      ).withValues(alpha: 0.3),
+                                        0xFFB45309,
+                                      ).withValues(alpha: 0.25),
                                     ),
                                   ),
                                   child: Column(
@@ -728,14 +727,14 @@ class _NutritionCommandCenterScreenState
                                         children: const [
                                           Icon(
                                             Icons.bolt,
-                                            color: Color(0xFFFFD700),
+                                            color: Color(0xFFB45309),
                                             size: 20,
                                           ),
                                           SizedBox(width: 8),
                                           Text(
                                             'GLYKOGENOVÁ SUPERKOMPENZACE (ISSN)',
                                             style: TextStyle(
-                                              color: Color(0xFFFFD700),
+                                              color: Color(0xFFB45309),
                                               fontSize: 11,
                                               fontWeight: FontWeight.w900,
                                               letterSpacing: 0.6,
@@ -747,7 +746,7 @@ class _NutritionCommandCenterScreenState
                                       const Text(
                                         'Předzávodní protokol naplnění glykogenových zásob jater a svalů pro eliminaci energetické krize (tzv. zdi).',
                                         style: TextStyle(
-                                          color: Colors.white70,
+                                          color: AppTheme.shellMuted,
                                           fontSize: 10,
                                           height: 1.35,
                                         ),
@@ -759,7 +758,7 @@ class _NutritionCommandCenterScreenState
                                 const Text(
                                   'Cílový závod:',
                                   style: TextStyle(
-                                    color: Colors.white70,
+                                    color: AppTheme.shellMuted,
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -796,17 +795,15 @@ class _NutritionCommandCenterScreenState
                                               decoration: BoxDecoration(
                                                 color: targetRaceKm == dist.$1
                                                     ? const Color(
-                                                        0xFFFFD700,
-                                                      ).withValues(alpha: 0.25)
-                                                    : Colors.white.withValues(
-                                                        alpha: 0.05,
-                                                      ),
+                                                        0xFFB45309,
+                                                      ).withValues(alpha: 0.14)
+                                                    : AppTheme.shellBackground,
                                                 borderRadius:
                                                     BorderRadius.circular(8),
                                                 border: Border.all(
                                                   color: targetRaceKm == dist.$1
-                                                      ? const Color(0xFFFFD700)
-                                                      : Colors.white10,
+                                                      ? const Color(0xFFB45309)
+                                                      : AppTheme.shellBorder,
                                                 ),
                                               ),
                                               child: Text(
@@ -814,8 +811,8 @@ class _NutritionCommandCenterScreenState
                                                 textAlign: TextAlign.center,
                                                 style: TextStyle(
                                                   color: targetRaceKm == dist.$1
-                                                      ? const Color(0xFFFFD700)
-                                                      : Colors.white70,
+                                                      ? const Color(0xFFB45309)
+                                                      : AppTheme.shellText,
                                                   fontSize: 9.5,
                                                   fontWeight: FontWeight.w800,
                                                 ),
@@ -834,14 +831,14 @@ class _NutritionCommandCenterScreenState
                                     const Text(
                                       'Tělesná hmotnost běžce:',
                                       style: TextStyle(
-                                        color: Colors.white70,
+                                        color: AppTheme.shellMuted,
                                         fontSize: 11,
                                       ),
                                     ),
                                     Text(
                                       '${weightKg.toStringAsFixed(0)} kg',
                                       style: const TextStyle(
-                                        color: Color(0xFFFFD700),
+                                        color: Color(0xFFB45309),
                                         fontWeight: FontWeight.bold,
                                         fontSize: 12,
                                       ),
@@ -852,7 +849,7 @@ class _NutritionCommandCenterScreenState
                                   value: weightKg,
                                   min: 45.0,
                                   max: 110.0,
-                                  activeColor: const Color(0xFFFFD700),
+                                  activeColor: const Color(0xFFB45309),
                                   onChanged: (v) =>
                                       setModalState(() => weightKg = v),
                                 ),
@@ -860,9 +857,11 @@ class _NutritionCommandCenterScreenState
                                 Container(
                                   padding: const EdgeInsets.all(14),
                                   decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.04),
+                                    color: AppTheme.shellBackground,
                                     borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(color: Colors.white10),
+                                    border: Border.all(
+                                      color: AppTheme.shellBorder,
+                                    ),
                                   ),
                                   child: Row(
                                     mainAxisAlignment:
@@ -871,7 +870,7 @@ class _NutritionCommandCenterScreenState
                                       _buildHydrationMetric(
                                         'DENNÍ CÍL SACHARIDŮ',
                                         '${carbPlan.dailyCarbsGrams.round()} g',
-                                        const Color(0xFFFFD700),
+                                        const Color(0xFFB45309),
                                       ),
                                       _buildHydrationMetric(
                                         'DÁVKA NA KG',
@@ -890,7 +889,7 @@ class _NutritionCommandCenterScreenState
                                 const Text(
                                   'DOPORUČENÉ SACHARIDOVÉ ZDROJE:',
                                   style: TextStyle(
-                                    color: Colors.white70,
+                                    color: AppTheme.shellMuted,
                                     fontSize: 10,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: 0.8,
@@ -907,7 +906,7 @@ class _NutritionCommandCenterScreenState
                                       children: [
                                         const Icon(
                                           Icons.restaurant,
-                                          color: Color(0xFFFFD700),
+                                          color: Color(0xFFB45309),
                                           size: 13,
                                         ),
                                         const SizedBox(width: 8),
@@ -915,7 +914,7 @@ class _NutritionCommandCenterScreenState
                                           child: Text(
                                             source,
                                             style: const TextStyle(
-                                              color: Colors.white,
+                                              color: AppTheme.shellText,
                                               fontSize: 10.5,
                                               height: 1.3,
                                             ),
@@ -928,7 +927,7 @@ class _NutritionCommandCenterScreenState
                                 const Text(
                                   'STRATEGICKÁ PRAVIDLA:',
                                   style: TextStyle(
-                                    color: Colors.white70,
+                                    color: AppTheme.shellMuted,
                                     fontSize: 10,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: 0.8,
@@ -953,7 +952,7 @@ class _NutritionCommandCenterScreenState
                                           child: Text(
                                             reminder,
                                             style: const TextStyle(
-                                              color: Colors.white70,
+                                              color: AppTheme.shellMuted,
                                               fontSize: 10.5,
                                               height: 1.3,
                                             ),
@@ -981,7 +980,7 @@ class _NutritionCommandCenterScreenState
         Text(
           label,
           style: const TextStyle(
-            color: Colors.white54,
+            color: AppTheme.shellMuted,
             fontSize: 8,
             fontWeight: FontWeight.bold,
           ),

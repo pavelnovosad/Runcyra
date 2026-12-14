@@ -2,6 +2,7 @@ import 'dart:ui' show SemanticsFlag;
 
 import 'package:athletics_app/widgets/app_shell_navigation.dart';
 import 'package:athletics_app/widgets/cyra/cyra_button.dart';
+import 'package:athletics_app/widgets/cyra/cyra_focusable_tap.dart';
 import 'package:athletics_app/widgets/cyra/cyra_section_header.dart';
 import 'package:athletics_app/widgets/cyra/cyra_segmented_control.dart';
 import 'package:athletics_app/widgets/effects/shimmer_preloader.dart';
@@ -205,6 +206,51 @@ void main() {
 
         final shimmer = tester.widget<Shimmer>(find.byType(Shimmer));
         expect(shimmer.enabled, isFalse);
+      },
+    );
+
+    testWidgets(
+      'CyraFocusableTap invokes onActivate via Enter/Space without tap-up cancellation',
+      (tester) async {
+        final semanticsHandle = tester.ensureSemantics();
+        var activatedCount = 0;
+        var cancelledCount = 0;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Center(
+                child: CyraFocusableTap(
+                  semanticLabel: 'Hold to finish',
+                  onActivate: () => activatedCount++,
+                  onTapDown: (_) {},
+                  onTapUp: (_) => cancelledCount++,
+                  child: const SizedBox(
+                    width: 160,
+                    height: 54,
+                    child: Text('Finish'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        final semantics = tester.getSemantics(find.byType(CyraFocusableTap));
+        // ignore: deprecated_member_use
+        expect(semantics.hasFlag(SemanticsFlag.isButton), isTrue);
+        expect(semantics.label, contains('Hold to finish'));
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        await tester.pump();
+
+        expect(activatedCount, 2);
+        expect(cancelledCount, 0);
+        semanticsHandle.dispose();
       },
     );
   });

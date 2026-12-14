@@ -551,10 +551,10 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: AppTheme.primaryLightGray,
+          backgroundColor: AppTheme.shellSurface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(28),
-            side: const BorderSide(color: Colors.white10),
+            side: const BorderSide(color: AppTheme.shellBorder),
           ),
           title: Row(
             children: const [
@@ -563,7 +563,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
               Text(
                 'TERAPIE DOKONČENA!',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: AppTheme.shellText,
                   fontWeight: FontWeight.w900,
                   fontSize: 18,
                 ),
@@ -577,7 +577,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
               Text(
                 'Úspěšně jste dokončili kontrastní trénink: ${_selectedProtocol.title}. Vaše tělo obdrželo silný hormonální a buněčný impuls k urychlení svalové regenerace.',
                 style: const TextStyle(
-                  color: _textMuted,
+                  color: AppTheme.shellMuted,
                   fontSize: 12,
                   height: 1.45,
                 ),
@@ -586,7 +586,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
               const Text(
                 'DOSAŽENÉ METRIKY:',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: AppTheme.shellText,
                   fontWeight: FontWeight.bold,
                   fontSize: 10,
                 ),
@@ -680,7 +680,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
                     tooltip: 'Back'.tr(),
                     icon: const Icon(
                       Icons.arrow_back_ios_new,
-                      color: _textWhite,
+                      color: AppTheme.shellText,
                       size: 20,
                     ),
                     onPressed: () => Navigator.of(context).pop(),
@@ -815,7 +815,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
           const SizedBox(height: 6),
           DropdownButtonHideUnderline(
             child: DropdownButton<ContrastProtocol>(
-              dropdownColor: AppTheme.primaryLightGray,
+              dropdownColor: AppTheme.shellSurface,
               value: _selectedProtocol,
               icon: const Icon(
                 Icons.keyboard_arrow_down_rounded,
@@ -828,7 +828,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
                   child: Text(
                     protocol.title,
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: AppTheme.shellText,
                       fontSize: 15,
                       fontWeight: FontWeight.w900,
                     ),

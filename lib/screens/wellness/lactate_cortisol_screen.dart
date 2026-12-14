@@ -262,7 +262,7 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
       title: const Text(
         'Metabolický Monitor',
         style: TextStyle(
-          color: _textWhite,
+          color: AppTheme.shellText,
           fontWeight: FontWeight.w900,
           fontSize: 20,
           letterSpacing: 0.5,

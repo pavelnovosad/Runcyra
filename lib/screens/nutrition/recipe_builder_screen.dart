@@ -92,14 +92,11 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
             filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
             child: Container(
               decoration: BoxDecoration(
-                color: const Color(0xE60F172A),
+                color: AppTheme.shellSurface,
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(28),
                 ),
-                border: Border.all(
-                  color: _accent.withValues(alpha: 0.35),
-                  width: 1,
-                ),
+                border: Border.all(color: AppTheme.shellBorder, width: 1),
               ),
               padding: EdgeInsets.only(
                 left: 20,
@@ -117,7 +114,7 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                       height: 4,
                       margin: const EdgeInsets.only(bottom: 18),
                       decoration: BoxDecoration(
-                        color: Colors.white24,
+                        color: AppTheme.shellBorder,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -125,7 +122,7 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                   Text(
                     food.name,
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: AppTheme.shellText,
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.2,
@@ -134,10 +131,10 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                   const SizedBox(height: 4),
                   Text(
                     '${food.calories.toStringAsFixed(0)} kcal / 100${food.servingUnit ?? _unit}',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.65),
+                    style: const TextStyle(
+                      color: AppTheme.shellMuted,
                       fontSize: 12,
-                      fontFeatures: const [ui.FontFeature.tabularFigures()],
+                      fontFeatures: [ui.FontFeature.tabularFigures()],
                     ),
                   ),
                   const SizedBox(height: 18),
@@ -145,7 +142,7 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                     controller: controller,
                     autofocus: true,
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: AppTheme.shellText,
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                       fontFeatures: [ui.FontFeature.tabularFigures()],
@@ -155,21 +152,19 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                     ),
                     decoration: InputDecoration(
                       labelText: 'Amount (${food.servingUnit ?? _unit})',
-                      labelStyle: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.6),
-                      ),
+                      labelStyle: const TextStyle(color: AppTheme.shellMuted),
                       filled: true,
-                      fillColor: Colors.white.withValues(alpha: 0.06),
+                      fillColor: AppTheme.shellBackground,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide(
-                          color: Colors.white.withValues(alpha: 0.12),
+                        borderSide: const BorderSide(
+                          color: AppTheme.shellBorder,
                         ),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide(
-                          color: Colors.white.withValues(alpha: 0.12),
+                        borderSide: const BorderSide(
+                          color: AppTheme.shellBorder,
                         ),
                       ),
                       focusedBorder: OutlineInputBorder(
@@ -305,31 +300,31 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                           TextField(
                             controller: _nameController,
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: AppTheme.shellText,
                               fontSize: 15,
                               fontWeight: FontWeight.w600,
                             ),
                             decoration: InputDecoration(
                               labelText: 'Recipe name'.tr(),
-                              labelStyle: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.6),
+                              labelStyle: const TextStyle(
+                                color: AppTheme.shellMuted,
                               ),
                               prefixIcon: const Icon(
                                 Icons.restaurant_rounded,
                                 color: _accent,
                               ),
                               filled: true,
-                              fillColor: Colors.white.withValues(alpha: 0.05),
+                              fillColor: AppTheme.shellBackground,
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
-                                borderSide: BorderSide(
-                                  color: Colors.white.withValues(alpha: 0.12),
+                                borderSide: const BorderSide(
+                                  color: AppTheme.shellBorder,
                                 ),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
-                                borderSide: BorderSide(
-                                  color: Colors.white.withValues(alpha: 0.12),
+                                borderSide: const BorderSide(
+                                  color: AppTheme.shellBorder,
                                 ),
                               ),
                               focusedBorder: OutlineInputBorder(
@@ -345,30 +340,30 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                           TextField(
                             controller: _brandController,
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: AppTheme.shellText,
                               fontSize: 14,
                             ),
                             decoration: InputDecoration(
                               labelText: 'Note or collection (optional)'.tr(),
-                              labelStyle: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.6),
+                              labelStyle: const TextStyle(
+                                color: AppTheme.shellMuted,
                               ),
                               prefixIcon: const Icon(
                                 Icons.label_outline_rounded,
-                                color: Colors.white54,
+                                color: AppTheme.shellMuted,
                               ),
                               filled: true,
-                              fillColor: Colors.white.withValues(alpha: 0.05),
+                              fillColor: AppTheme.shellBackground,
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
-                                borderSide: BorderSide(
-                                  color: Colors.white.withValues(alpha: 0.12),
+                                borderSide: const BorderSide(
+                                  color: AppTheme.shellBorder,
                                 ),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
-                                borderSide: BorderSide(
-                                  color: Colors.white.withValues(alpha: 0.12),
+                                borderSide: const BorderSide(
+                                  color: AppTheme.shellBorder,
                                 ),
                               ),
                               focusedBorder: OutlineInputBorder(
@@ -385,17 +380,17 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                             controller: _searchController,
                             onSubmitted: _search,
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: AppTheme.shellText,
                               fontSize: 14,
                             ),
                             decoration: InputDecoration(
                               hintText: 'Search ingredient database...'.tr(),
-                              hintStyle: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.4),
+                              hintStyle: const TextStyle(
+                                color: AppTheme.shellMuted,
                               ),
                               prefixIcon: const Icon(
                                 Icons.search_rounded,
-                                color: Colors.white54,
+                                color: AppTheme.shellMuted,
                               ),
                               suffixIcon: IconButton(
                                 tooltip: 'Send'.tr(),
@@ -407,17 +402,17 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                                 },
                               ),
                               filled: true,
-                              fillColor: Colors.white.withValues(alpha: 0.05),
+                              fillColor: AppTheme.shellBackground,
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
-                                borderSide: BorderSide(
-                                  color: Colors.white.withValues(alpha: 0.12),
+                                borderSide: const BorderSide(
+                                  color: AppTheme.shellBorder,
                                 ),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
-                                borderSide: BorderSide(
-                                  color: Colors.white.withValues(alpha: 0.12),
+                                borderSide: const BorderSide(
+                                  color: AppTheme.shellBorder,
                                 ),
                               ),
                               focusedBorder: OutlineInputBorder(
@@ -496,12 +491,9 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                 filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
                 child: Container(
                   decoration: BoxDecoration(
-                    color: const Color(0xCC09111D),
-                    border: Border(
-                      top: BorderSide(
-                        color: Colors.white.withValues(alpha: 0.08),
-                        width: 1,
-                      ),
+                    color: AppTheme.shellSurface.withValues(alpha: 0.94),
+                    border: const Border(
+                      top: BorderSide(color: AppTheme.shellBorder, width: 1),
                     ),
                   ),
                   padding: EdgeInsets.fromLTRB(
@@ -552,8 +544,8 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
             Text(
               'Add ingredients with an exact amount so this can be logged fast later.'
                   .tr(),
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.6),
+              style: const TextStyle(
+                color: AppTheme.shellMuted,
                 fontSize: 13,
                 height: 1.4,
               ),
@@ -583,7 +575,7 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                   trailing: IconButton(
                     tooltip: 'Remove'.tr(),
                     icon: const Icon(Icons.close_rounded),
-                    color: Colors.white60,
+                    color: AppTheme.shellMuted,
                     onPressed: () {
                       HapticService.selection();
                       setState(() => _ingredients.removeAt(index));
@@ -616,8 +608,8 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
           const SizedBox(height: 2),
           Text(
             label.toUpperCase(),
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.5),
+            style: const TextStyle(
+              color: AppTheme.shellMuted,
               fontSize: 10,
               fontWeight: FontWeight.w700,
               letterSpacing: 1.1,

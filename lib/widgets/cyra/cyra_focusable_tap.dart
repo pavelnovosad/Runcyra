@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 class CyraFocusableTap extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
+  final VoidCallback? onActivate;
   final VoidCallback? onLongPress;
   final GestureTapDownCallback? onTapDown;
   final GestureTapUpCallback? onTapUp;
@@ -20,6 +21,7 @@ class CyraFocusableTap extends StatefulWidget {
     super.key,
     required this.child,
     this.onTap,
+    this.onActivate,
     this.onLongPress,
     this.onTapDown,
     this.onTapUp,
@@ -38,6 +40,10 @@ class _CyraFocusableTapState extends State<CyraFocusableTap> {
   bool _hovered = false;
 
   void _handleActivate() {
+    if (widget.onActivate != null) {
+      widget.onActivate!();
+      return;
+    }
     if (widget.onTap != null) {
       widget.onTap!();
       return;
@@ -51,6 +57,7 @@ class _CyraFocusableTapState extends State<CyraFocusableTap> {
   @override
   Widget build(BuildContext context) {
     final enabled =
+        widget.onActivate != null ||
         widget.onTap != null ||
         widget.onLongPress != null ||
         widget.onTapDown != null ||
