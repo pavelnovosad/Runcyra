@@ -65,25 +65,44 @@ router.post('/feed', authenticate, socialWriteLimiter, async (req, res, next) =>
     const userId = req.userId;
     const rawUserName = typeof body.userName === 'string' ? sanitizeString(body.userName) : '';
     const userName = rawUserName ? rawUserName.slice(0, 60) : 'RunCyra Atlet';
-    const userAvatarUrl = typeof body.userAvatarUrl === 'string' ? body.userAvatarUrl.slice(0, 512) : null;
+    const userAvatarUrl =
+      typeof body.userAvatarUrl === 'string' ? body.userAvatarUrl.slice(0, 512) : null;
     const rawTitle = typeof body.title === 'string' ? sanitizeString(body.title) : '';
     const title = rawTitle ? rawTitle.slice(0, 140) : 'Trénink';
     const rawType = typeof body.activityType === 'string' ? sanitizeString(body.activityType) : '';
     const activityType = rawType ? rawType.slice(0, 40) : 'running';
     const distanceKm = Number.isFinite(Number(body.distanceKm)) ? Number(body.distanceKm) : 0;
-    const durationSeconds = Number.isFinite(Number(body.durationSeconds)) ? Math.max(0, Math.round(Number(body.durationSeconds))) : 0;
-    const rawBadge = typeof body.highlightBadge === 'string' ? sanitizeString(body.highlightBadge) : '';
+    const durationSeconds = Number.isFinite(Number(body.durationSeconds))
+      ? Math.max(0, Math.round(Number(body.durationSeconds)))
+      : 0;
+    const rawBadge =
+      typeof body.highlightBadge === 'string' ? sanitizeString(body.highlightBadge) : '';
     const highlightBadge = rawBadge ? rawBadge.slice(0, 60) : null;
     const tonnageKg = Number.isFinite(Number(body.tonnageKg)) ? Number(body.tonnageKg) : null;
-    const rawPace = typeof body.averagePaceLabel === 'string' ? sanitizeString(body.averagePaceLabel) : '';
+    const rawPace =
+      typeof body.averagePaceLabel === 'string' ? sanitizeString(body.averagePaceLabel) : '';
     const averagePaceLabel = rawPace ? rawPace.slice(0, 32) : null;
 
     const result = await db.query(
       'INSERT INTO public.social_feed_activities (id, user_id, user_name, user_avatar_url, title, activity_type, distance_km, duration_seconds, highlight_badge, tonnage_kg, average_pace_label) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, distance_km = EXCLUDED.distance_km, duration_seconds = EXCLUDED.duration_seconds, highlight_badge = EXCLUDED.highlight_badge, tonnage_kg = EXCLUDED.tonnage_kg, average_pace_label = EXCLUDED.average_pace_label WHERE public.social_feed_activities.user_id = EXCLUDED.user_id RETURNING id',
-      [id, userId, userName, userAvatarUrl, title, activityType, distanceKm, durationSeconds, highlightBadge, tonnageKg, averagePaceLabel]
+      [
+        id,
+        userId,
+        userName,
+        userAvatarUrl,
+        title,
+        activityType,
+        distanceKm,
+        durationSeconds,
+        highlightBadge,
+        tonnageKg,
+        averagePaceLabel,
+      ]
     );
     if (result && Array.isArray(result.rows) && result.rows.length === 0) {
-      return res.status(403).json({ error: 'Forbidden: cannot overwrite another athlete\'s activity' });
+      return res
+        .status(403)
+        .json({ error: "Forbidden: cannot overwrite another athlete's activity" });
     }
     res.status(201).json({ success: true, id });
   } catch (err) {
@@ -128,13 +147,13 @@ router.post('/feed/:id/comments', authenticate, socialWriteLimiter, async (req, 
     }
     const activityId = req.params.id;
     const userId = req.userId;
-    const rawAuthor = req.body && typeof req.body.authorName === 'string'
-      ? sanitizeString(req.body.authorName)
-      : '';
+    const rawAuthor =
+      req.body && typeof req.body.authorName === 'string'
+        ? sanitizeString(req.body.authorName)
+        : '';
     const authorName = rawAuthor ? rawAuthor.slice(0, 60) : 'Atlet';
-    const commentBody = req.body && typeof req.body.comment === 'string'
-      ? sanitizeString(req.body.comment)
-      : '';
+    const commentBody =
+      req.body && typeof req.body.comment === 'string' ? sanitizeString(req.body.comment) : '';
     if (!commentBody) {
       return res.status(400).json({ error: 'Comment text is required' });
     }
@@ -186,15 +205,31 @@ router.post('/beacon', authenticate, socialWriteLimiter, async (req, res, next) 
       longitude = lonNum;
     }
 
-    const distanceKm = Number.isFinite(Number(body.distanceKm)) ? Math.max(0, Number(body.distanceKm)) : 0;
-    const elapsedSeconds = Number.isFinite(Number(body.elapsedSeconds)) ? Math.max(0, Math.round(Number(body.elapsedSeconds))) : 0;
-    const rawPace = typeof body.currentPaceLabel === 'string' ? sanitizeString(body.currentPaceLabel) : '';
+    const distanceKm = Number.isFinite(Number(body.distanceKm))
+      ? Math.max(0, Number(body.distanceKm))
+      : 0;
+    const elapsedSeconds = Number.isFinite(Number(body.elapsedSeconds))
+      ? Math.max(0, Math.round(Number(body.elapsedSeconds)))
+      : 0;
+    const rawPace =
+      typeof body.currentPaceLabel === 'string' ? sanitizeString(body.currentPaceLabel) : '';
     const paceLabel = rawPace ? rawPace.slice(0, 32) : null;
     const isActive = body.isActive !== false;
 
     const result = await db.query(
       'INSERT INTO public.live_beacons (token, user_id, athlete_name, activity_type, latitude, longitude, distance_km, elapsed_seconds, current_pace_label, is_active, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (token) DO UPDATE SET latitude = EXCLUDED.latitude, longitude = EXCLUDED.longitude, distance_km = EXCLUDED.distance_km, elapsed_seconds = EXCLUDED.elapsed_seconds, current_pace_label = EXCLUDED.current_pace_label, is_active = EXCLUDED.is_active, updated_at = NOW() WHERE public.live_beacons.user_id = EXCLUDED.user_id RETURNING token',
-      [token, userId, athleteName, activityType, latitude, longitude, distanceKm, elapsedSeconds, paceLabel, isActive]
+      [
+        token,
+        userId,
+        athleteName,
+        activityType,
+        latitude,
+        longitude,
+        distanceKm,
+        elapsedSeconds,
+        paceLabel,
+        isActive,
+      ]
     );
     if (result && Array.isArray(result.rows) && result.rows.length === 0) {
       return res.status(403).json({ error: 'Forbidden: beacon token belongs to another athlete' });
@@ -273,14 +308,13 @@ router.post('/beacon/:token/cheer', beaconCheerLimiter, async (req, res, next) =
       [id, token, senderName, message]
     );
 
-    const createdCheer =
-      (insertResult.rows && insertResult.rows[0]) || {
-        id,
-        beacon_token: token,
-        sender_name: senderName,
-        message,
-        created_at: new Date().toISOString(),
-      };
+    const createdCheer = (insertResult.rows && insertResult.rows[0]) || {
+      id,
+      beacon_token: token,
+      sender_name: senderName,
+      message,
+      created_at: new Date().toISOString(),
+    };
 
     res.status(201).json({ success: true, cheer: createdCheer });
   } catch (err) {

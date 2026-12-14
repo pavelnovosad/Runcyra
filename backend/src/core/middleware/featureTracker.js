@@ -22,7 +22,9 @@ const MAX_THROTTLE_ENTRIES = 1000;
 const recentFeatureWrites = new Map();
 
 function normalizeFeatureName(reqPath) {
-  const pathParts = String(reqPath || '').split('/').filter(Boolean);
+  const pathParts = String(reqPath || '')
+    .split('/')
+    .filter(Boolean);
   const candidate = pathParts[0] || 'root';
   return KNOWN_FEATURE_NAMES.has(candidate) ? candidate : 'other';
 }
@@ -74,7 +76,9 @@ const featureTracker = (req, res, next) => {
       ON CONFLICT DO NOTHING;
     `;
     dbClient.query('RecordFeatureUsage', sql, [userId, featureName]).catch((err) => {
-      debugLog(`[TELEMETRY FAILURE] Failed to log feature usage metric for '${featureName}': ${err.message}`);
+      debugLog(
+        `[TELEMETRY FAILURE] Failed to log feature usage metric for '${featureName}': ${err.message}`
+      );
     });
   });
 

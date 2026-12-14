@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../services/game_mode/unity_bridge.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/app_mode_icon.dart';
 import '../../widgets/cyra/cyra_card.dart';
@@ -70,7 +71,7 @@ class _StatsScreenState extends State<StatsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppTheme.shellBackground,
       extendBodyBehindAppBar: true,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
@@ -128,29 +129,26 @@ class _StatsScreenState extends State<StatsScreen> {
           ),
         ],
       ),
-      body: ColoredBox(
-        color: const Color(0xFFF2F2F7),
-        child: SafeArea(
-          top: false,
-          child: ListView(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              MediaQuery.paddingOf(context).top + kToolbarHeight + 16,
-              16,
-              28,
-            ),
-            children: [
-              _buildHeroCard(),
-              const SizedBox(height: 16),
-              _buildRadar(context),
-              const SizedBox(height: 16),
-              _buildStatBars(context),
-              const SizedBox(height: 16),
-              _buildPBTable(),
-              const SizedBox(height: 16),
-              _buildCareerTotals(),
-            ],
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(
+            16,
+            MediaQuery.paddingOf(context).top + kToolbarHeight + 16,
+            16,
+            28,
           ),
+          children: [
+            _buildHeroCard(),
+            const SizedBox(height: 16),
+            _buildRadar(context),
+            const SizedBox(height: 16),
+            _buildStatBars(context),
+            const SizedBox(height: 16),
+            _buildPBTable(),
+            const SizedBox(height: 16),
+            _buildCareerTotals(),
+          ],
         ),
       ),
     );

@@ -75,7 +75,7 @@ class ActivitySplit {
       movingTimes,
       paceSecondsList,
       elevationDiffs,
-      avgHeartrates
+      avgHeartrates,
     ]);
 
     return result.rows;

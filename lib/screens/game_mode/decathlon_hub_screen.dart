@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../services/athletics/combined_events_scoring_service.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/effects/effects.dart';
 import '../../localization/app_strings.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
@@ -92,7 +93,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
           'Loaded historic profile: {title}'.trWith({'title': title}),
         ),
         duration: const Duration(seconds: 2),
-        backgroundColor: const Color(0xFF16222F),
+        backgroundColor: AppTheme.shellText,
       ),
     );
   }
@@ -143,12 +144,11 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                 : Colors.redAccent;
 
             return AlertDialog(
-              backgroundColor: const Color(0xFF161618),
+              backgroundColor: AppTheme.shellSurface,
+              surfaceTintColor: Colors.transparent,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(16),
-                side: BorderSide(
-                  color: const Color(0xFF00D1FA).withValues(alpha: 0.3),
-                ),
+                side: const BorderSide(color: AppTheme.shellBorder),
               ),
               title: Row(
                 children: [
@@ -158,13 +158,13 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF00D1FA).withValues(alpha: 0.2),
+                      color: const Color(0xFF0284C7).withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
                       discipline.code,
                       style: const TextStyle(
-                        color: Color(0xFF00D1FA),
+                        color: Color(0xFF0284C7),
                         fontWeight: FontWeight.bold,
                         fontSize: 13,
                         fontFeatures: [ui.FontFeature.tabularFigures()],
@@ -175,7 +175,10 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                   Expanded(
                     child: Text(
                       discipline.nameEn.tr(),
-                      style: const TextStyle(color: Colors.white, fontSize: 16),
+                      style: const TextStyle(
+                        color: AppTheme.shellText,
+                        fontSize: 16,
+                      ),
                     ),
                   ),
                 ],
@@ -186,7 +189,10 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                 children: [
                   Text(
                     'Enter mark in ({unit}):'.trWith({'unit': discipline.unit}),
-                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                    style: const TextStyle(
+                      color: AppTheme.shellMuted,
+                      fontSize: 12,
+                    ),
                   ),
                   const SizedBox(height: 10),
                   TextField(
@@ -196,7 +202,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                       decimal: true,
                     ),
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: AppTheme.shellText,
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                       fontFeatures: [ui.FontFeature.tabularFigures()],
@@ -206,16 +212,18 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                           ? 'e.g. 10.45 or 4:18.20'.tr()
                           : 'e.g. 7.85'.tr(),
                       hintStyle: const TextStyle(
-                        color: Colors.white30,
+                        color: AppTheme.shellMuted,
                         fontSize: 14,
                       ),
                       filled: true,
-                      fillColor: const Color(0xFF1E293B),
+                      fillColor: AppTheme.shellBackground,
                       suffixText: discipline.unit,
-                      suffixStyle: const TextStyle(color: Color(0xFF00D1FA)),
+                      suffixStyle: const TextStyle(color: Color(0xFF0284C7)),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
-                        borderSide: BorderSide.none,
+                        borderSide: const BorderSide(
+                          color: AppTheme.shellBorder,
+                        ),
                       ),
                     ),
                     onChanged: updatePreview,
@@ -224,11 +232,9 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF161A22),
+                      color: AppTheme.shellBackground,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.05),
-                      ),
+                      border: Border.all(color: AppTheme.shellBorder),
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -236,7 +242,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                         Text(
                           'Projected points:'.tr(),
                           style: const TextStyle(
-                            color: Colors.white60,
+                            color: AppTheme.shellMuted,
                             fontSize: 13,
                           ),
                         ),
@@ -245,7 +251,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                             Text(
                               '{pts} pts'.trWith({'pts': '$previewPts'}),
                               style: const TextStyle(
-                                color: Colors.white,
+                                color: AppTheme.shellText,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 15,
                                 fontFeatures: [ui.FontFeature.tabularFigures()],
@@ -278,13 +284,13 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                   },
                   child: Text(
                     'Cancel'.tr(),
-                    style: const TextStyle(color: Colors.white54),
+                    style: const TextStyle(color: AppTheme.shellMuted),
                   ),
                 ),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF00D1FA),
-                    foregroundColor: const Color(0xFF161618),
+                    backgroundColor: const Color(0xFF0284C7),
+                    foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
@@ -311,8 +317,9 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const primaryCyan = Color(0xFF00D1FA);
-    const emeraldGreen = Color(0xFF2ECC71);
+    const primaryCyan = Color(0xFF0284C7);
+    const emeraldGreen = Color(0xFF059669);
+    const amberGold = Color(0xFFB45309);
 
     final report = _scoringService.evaluateScorecard(
       type: _selectedType,
@@ -335,7 +342,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
     final finalDiscipline = disciplines.isNotEmpty ? disciplines.last : null;
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppTheme.shellBackground,
       appBar: AppBar(
         title: Text(
           _selectedType == CombinedEventType.decathlon
@@ -357,355 +364,338 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
             },
           ),
         ],
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppTheme.shellBackground,
+        foregroundColor: AppTheme.shellText,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
       ),
-      body: ColoredBox(
-        color: const Color(0xFFF2F2F7),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Event Type Selector Toggle
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF161A22),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.08),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: CyraFocusableTap(
-                        onTap: () =>
-                            _switchEventType(CombinedEventType.decathlon),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                          decoration: BoxDecoration(
-                            color: _selectedType == CombinedEventType.decathlon
-                                ? primaryCyan.withValues(alpha: 0.2)
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color:
-                                  _selectedType == CombinedEventType.decathlon
-                                  ? primaryCyan
-                                  : Colors.transparent,
-                            ),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            'Decathlon (Men · 10 events)'.tr(),
-                            style: TextStyle(
-                              color:
-                                  _selectedType == CombinedEventType.decathlon
-                                  ? Colors.white
-                                  : Colors.white54,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: CyraFocusableTap(
-                        onTap: () =>
-                            _switchEventType(CombinedEventType.heptathlon),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                          decoration: BoxDecoration(
-                            color: _selectedType == CombinedEventType.heptathlon
-                                ? const Color(0xFFFFD700).withValues(alpha: 0.2)
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color:
-                                  _selectedType == CombinedEventType.heptathlon
-                                  ? const Color(0xFFFFD700)
-                                  : Colors.transparent,
-                            ),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            'Heptathlon (Women · 7 events)'.tr(),
-                            style: TextStyle(
-                              color:
-                                  _selectedType == CombinedEventType.heptathlon
-                                  ? Colors.white
-                                  : Colors.white54,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Event Type Selector Toggle
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: AppTheme.shellSurface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppTheme.shellBorder),
               ),
-              const SizedBox(height: 16),
-
-              // Score Summary Hero Card
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20.0),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF16222F), Color(0xFF161618)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: CyraFocusableTap(
+                      onTap: () =>
+                          _switchEventType(CombinedEventType.decathlon),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(
+                          color: _selectedType == CombinedEventType.decathlon
+                              ? primaryCyan.withValues(alpha: 0.12)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: _selectedType == CombinedEventType.decathlon
+                                ? primaryCyan
+                                : Colors.transparent,
+                          ),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          'Decathlon (Men · 10 events)'.tr(),
+                          style: TextStyle(
+                            color: _selectedType == CombinedEventType.decathlon
+                                ? primaryCyan
+                                : AppTheme.shellMuted,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: primaryCyan.withValues(alpha: 0.5)),
-                ),
-                child: Column(
-                  children: [
-                    Text(
-                      'TOTAL SCORE (WORLD ATHLETICS)'.tr(),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: CyraFocusableTap(
+                      onTap: () =>
+                          _switchEventType(CombinedEventType.heptathlon),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(
+                          color: _selectedType == CombinedEventType.heptathlon
+                              ? amberGold.withValues(alpha: 0.12)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: _selectedType == CombinedEventType.heptathlon
+                                ? amberGold
+                                : Colors.transparent,
+                          ),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          'Heptathlon (Women · 7 events)'.tr(),
+                          style: TextStyle(
+                            color: _selectedType == CombinedEventType.heptathlon
+                                ? amberGold
+                                : AppTheme.shellMuted,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Score Summary Hero Card
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20.0),
+              decoration: BoxDecoration(
+                color: AppTheme.shellSurface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: primaryCyan.withValues(alpha: 0.35)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.04),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Column(
+                children: [
+                  Text(
+                    'TOTAL SCORE (WORLD ATHLETICS)'.tr(),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppTheme.shellMuted,
+                      letterSpacing: 1.1,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${report.totalPoints} PTS',
+                    style: const TextStyle(
+                      fontSize: 34,
+                      fontWeight: FontWeight.bold,
+                      color: emeraldGreen,
+                      fontFeatures: [ui.FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: emeraldGreen.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: emeraldGreen.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: Text(
+                      report.masterTier.toUpperCase(),
                       style: const TextStyle(
                         fontSize: 11,
-                        color: Colors.white60,
-                        letterSpacing: 1.1,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '${report.totalPoints} PTS',
-                      style: const TextStyle(
-                        fontSize: 34,
                         fontWeight: FontWeight.bold,
                         color: emeraldGreen,
-                        fontFeatures: [ui.FontFeature.tabularFigures()],
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: emeraldGreen.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: emeraldGreen.withValues(alpha: 0.4),
-                        ),
-                      ),
-                      child: Text(
-                        report.masterTier.toUpperCase(),
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: emeraldGreen,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    const Divider(color: Colors.white12),
-                    const SizedBox(height: 10),
-
-                    // Day 1 vs Day 2 Split Summary
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        _buildDaySplitItem(
-                          'DAY 1'.tr(),
-                          '{pts} pts'.trWith({'pts': '${report.day1Points}'}),
-                          primaryCyan,
-                          report.totalPoints > 0
-                              ? report.day1Points / report.totalPoints
-                              : 0.5,
-                        ),
-                        Container(width: 1, height: 36, color: Colors.white12),
-                        _buildDaySplitItem(
-                          'DAY 2'.tr(),
-                          '{pts} pts'.trWith({'pts': '${report.day2Points}'}),
-                          const Color(0xFFFFD700),
-                          report.totalPoints > 0
-                              ? report.day2Points / report.totalPoints
-                              : 0.5,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Reverse Target Projection Card
-              if (finalDiscipline != null)
-                _buildTargetProjectionCard(
-                  finalDiscipline: finalDiscipline,
-                  finalReqMark: finalReqMark,
-                  report: report,
-                  primaryCyan: primaryCyan,
-                ),
-              const SizedBox(height: 16),
-
-              // Discipline Balance Diagnostics Card
-              _buildBalanceDiagnosisCard(report),
-              const SizedBox(height: 16),
-
-              // 3D Jump Dynamics & Flight Trajectory Banner
-              InkWell(
-                onTap: () {
-                  HapticService.selection();
-                  final hjEntry = [...day1Entries, ...day2Entries].firstWhere(
-                    (e) => e.discipline.code == 'HJ',
-                    orElse: () => day1Entries.first,
-                  );
-                  _showJumpTrajectoryModal(hjEntry);
-                },
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        primaryCyan.withValues(alpha: 0.15),
-                        const Color(0xFF131B26),
-                      ],
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: primaryCyan.withValues(alpha: 0.3),
                     ),
                   ),
-                  child: Row(
+                  const SizedBox(height: 16),
+                  const Divider(color: AppTheme.hairline),
+                  const SizedBox(height: 10),
+
+                  // Day 1 vs Day 2 Split Summary
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: primaryCyan.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Icon(
-                          Icons.view_in_ar,
-                          color: primaryCyan,
-                          size: 20,
-                        ),
+                      _buildDaySplitItem(
+                        'DAY 1'.tr(),
+                        '{pts} pts'.trWith({'pts': '${report.day1Points}'}),
+                        primaryCyan,
+                        report.totalPoints > 0
+                            ? report.day1Points / report.totalPoints
+                            : 0.5,
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '3D JUMP KINEMATICS & BALLISTICS'.tr(),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 12,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Simulate center of mass, crossbar clearance, mat impact, and kinetic energy'
-                                  .tr(),
-                              style: const TextStyle(
-                                color: Colors.white60,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Icon(
-                        Icons.arrow_forward_ios,
-                        color: primaryCyan,
-                        size: 14,
+                      Container(width: 1, height: 36, color: AppTheme.hairline),
+                      _buildDaySplitItem(
+                        'DAY 2'.tr(),
+                        '{pts} pts'.trWith({'pts': '${report.day2Points}'}),
+                        amberGold,
+                        report.totalPoints > 0
+                            ? report.day2Points / report.totalPoints
+                            : 0.5,
                       ),
                     ],
                   ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Reverse Target Projection Card
+            if (finalDiscipline != null)
+              _buildTargetProjectionCard(
+                finalDiscipline: finalDiscipline,
+                finalReqMark: finalReqMark,
+                report: report,
+                primaryCyan: primaryCyan,
+              ),
+            const SizedBox(height: 16),
+
+            // Discipline Balance Diagnostics Card
+            _buildBalanceDiagnosisCard(report),
+            const SizedBox(height: 16),
+
+            // 3D Jump Dynamics & Flight Trajectory Banner
+            InkWell(
+              onTap: () {
+                HapticService.selection();
+                final hjEntry = [...day1Entries, ...day2Entries].firstWhere(
+                  (e) => e.discipline.code == 'HJ',
+                  orElse: () => day1Entries.first,
+                );
+                _showJumpTrajectoryModal(hjEntry);
+              },
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: AppTheme.shellSurface,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: primaryCyan.withValues(alpha: 0.3)),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: primaryCyan.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Icon(
+                        Icons.view_in_ar,
+                        color: primaryCyan,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '3D JUMP KINEMATICS & BALLISTICS'.tr(),
+                            style: const TextStyle(
+                              color: AppTheme.shellText,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Simulate center of mass, crossbar clearance, mat impact, and kinetic energy'
+                                .tr(),
+                            style: const TextStyle(
+                              color: AppTheme.shellMuted,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(
+                      Icons.arrow_forward_ios,
+                      color: primaryCyan,
+                      size: 14,
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 20),
+            ),
+            const SizedBox(height: 20),
 
-              // Day 1 Events
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      'DAY 1: PERFORMANCES & POINTS'.tr(),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white70,
-                        letterSpacing: 0.5,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Subtotal: {pts} pts'.trWith({
-                      'pts': '${report.day1Points}',
-                    }),
+            // Day 1 Events
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    'DAY 1: PERFORMANCES & POINTS'.tr(),
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: primaryCyan,
-                      fontFeatures: [ui.FontFeature.tabularFigures()],
+                      color: AppTheme.shellText,
+                      letterSpacing: 0.5,
                     ),
+                    overflow: TextOverflow.ellipsis,
                   ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              ...day1Entries.map(
-                (e) => _buildInteractiveEventTile(e, primaryCyan),
-              ),
-              const SizedBox(height: 20),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Subtotal: {pts} pts'.trWith({'pts': '${report.day1Points}'}),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: primaryCyan,
+                    fontFeatures: [ui.FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ...day1Entries.map(
+              (e) => _buildInteractiveEventTile(e, primaryCyan),
+            ),
+            const SizedBox(height: 20),
 
-              // Day 2 Events
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      'DAY 2: PERFORMANCES & POINTS'.tr(),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white70,
-                        letterSpacing: 0.5,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Subtotal: {pts} pts'.trWith({
-                      'pts': '${report.day2Points}',
-                    }),
+            // Day 2 Events
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    'DAY 2: PERFORMANCES & POINTS'.tr(),
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFFFFD700),
-                      fontFeatures: [ui.FontFeature.tabularFigures()],
+                      color: AppTheme.shellText,
+                      letterSpacing: 0.5,
                     ),
+                    overflow: TextOverflow.ellipsis,
                   ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              ...day2Entries.map(
-                (e) => _buildInteractiveEventTile(e, const Color(0xFFFFD700)),
-              ),
-              const SizedBox(height: 30),
-            ],
-          ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Subtotal: {pts} pts'.trWith({'pts': '${report.day2Points}'}),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: amberGold,
+                    fontFeatures: [ui.FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ...day2Entries.map((e) => _buildInteractiveEventTile(e, amberGold)),
+            const SizedBox(height: 30),
+          ],
         ),
       ),
     );
@@ -723,7 +713,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
           label,
           style: const TextStyle(
             fontSize: 11,
-            color: Colors.white54,
+            color: AppTheme.shellMuted,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -742,7 +732,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
           '{pct}% of total'.trWith({'pct': (ratio * 100).toStringAsFixed(1)}),
           style: const TextStyle(
             fontSize: 10,
-            color: Colors.white38,
+            color: AppTheme.shellMuted,
             fontFeatures: [ui.FontFeature.tabularFigures()],
           ),
         ),
@@ -762,12 +752,12 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
     if (finalReqMark == null) {
       message = 'Target of {target} pts is already surpassed by current marks!'
           .trWith({'target': '$_targetPoints'});
-      statusColor = const Color(0xFF2ECC71);
+      statusColor = const Color(0xFF059669);
     } else if (finalReqMark <= 0.0) {
       message = 'Target of {target} pts is reached ahead of schedule!'.trWith({
         'target': '$_targetPoints',
       });
-      statusColor = const Color(0xFF2ECC71);
+      statusColor = const Color(0xFF059669);
     } else {
       final formattedTime = finalDiscipline.formatMark(finalReqMark);
       message =
@@ -784,7 +774,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF161A22),
+        color: AppTheme.shellSurface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: statusColor.withValues(alpha: 0.3)),
       ),
@@ -807,7 +797,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                       child: Text(
                         'TARGET POINT PROJECTION'.tr(),
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: AppTheme.shellText,
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
                           letterSpacing: 0.8,
@@ -821,7 +811,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
               const SizedBox(width: 8),
               DropdownButton<int>(
                 value: _targetPoints,
-                dropdownColor: const Color(0xFF1E293B),
+                dropdownColor: AppTheme.shellSurface,
                 style: TextStyle(
                   color: statusColor,
                   fontWeight: FontWeight.bold,
@@ -858,7 +848,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
           Text(
             message,
             style: const TextStyle(
-              color: Colors.white70,
+              color: AppTheme.shellMuted,
               fontSize: 13,
               height: 1.4,
             ),
@@ -877,9 +867,9 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF131B26),
+        color: AppTheme.shellSurface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        border: Border.all(color: AppTheme.shellBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -888,14 +878,14 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
             children: [
               const Icon(
                 Icons.analytics_outlined,
-                color: Color(0xFF00D1FA),
+                color: Color(0xFF0284C7),
                 size: 18,
               ),
               const SizedBox(width: 8),
               Text(
                 'COMBINED EVENTS BALANCE DIAGNOSTICS'.tr(),
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: AppTheme.shellText,
                   fontWeight: FontWeight.bold,
                   fontSize: 12,
                   letterSpacing: 0.6,
@@ -909,19 +899,19 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
               _buildCategoryPill(
                 'Track & Hurdles'.tr(),
                 '{pts} pts'.trWith({'pts': '$track'}),
-                const Color(0xFF00D1FA),
+                const Color(0xFF0284C7),
               ),
               const SizedBox(width: 8),
               _buildCategoryPill(
                 'Jumps'.tr(),
                 '{pts} pts'.trWith({'pts': '$jump'}),
-                const Color(0xFF9B51E0),
+                const Color(0xFF7C3AED),
               ),
               const SizedBox(width: 8),
               _buildCategoryPill(
                 'Throws'.tr(),
                 '{pts} pts'.trWith({'pts': '$thr'}),
-                const Color(0xFFE67E22),
+                const Color(0xFFC2410C),
               ),
             ],
           ),
@@ -929,7 +919,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
           Text(
             report.balanceDiagnosisCs,
             style: const TextStyle(
-              color: Colors.white70,
+              color: AppTheme.shellMuted,
               fontSize: 12,
               height: 1.4,
             ),
@@ -944,15 +934,15 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.12),
+          color: color.withValues(alpha: 0.10),
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: color.withValues(alpha: 0.3)),
+          border: Border.all(color: color.withValues(alpha: 0.25)),
         ),
         child: Column(
           children: [
             Text(
               label,
-              style: const TextStyle(fontSize: 10, color: Colors.white60),
+              style: const TextStyle(fontSize: 10, color: AppTheme.shellMuted),
               overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(height: 2),
@@ -982,9 +972,9 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: const Color(0xFF161A22),
+          color: AppTheme.shellSurface,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
+          border: Border.all(color: AppTheme.shellBorder),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -997,7 +987,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                     height: 32,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: accent.withValues(alpha: 0.15),
+                      color: accent.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
@@ -1017,7 +1007,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                         Text(
                           entry.discipline.nameEn.tr(),
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: AppTheme.shellText,
                             fontWeight: FontWeight.w600,
                             fontSize: 13,
                           ),
@@ -1026,12 +1016,10 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                         ),
                         Text(
                           'Mark: {mark}'.trWith({'mark': entry.formattedMark}),
-                          style: TextStyle(
-                            color: Colors.grey[400],
+                          style: const TextStyle(
+                            color: AppTheme.shellMuted,
                             fontSize: 12,
-                            fontFeatures: const [
-                              ui.FontFeature.tabularFigures(),
-                            ],
+                            fontFeatures: [ui.FontFeature.tabularFigures()],
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -1058,7 +1046,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                     icon: const Icon(
                       Icons.view_in_ar,
                       size: 18,
-                      color: Color(0xFF00D1FA),
+                      color: Color(0xFF0284C7),
                     ),
                     tooltip: '3D Event Biomechanics'.tr(),
                     constraints: const BoxConstraints(
@@ -1076,7 +1064,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                 Text(
                   '{pts} pts'.trWith({'pts': '${entry.points}'}),
                   style: const TextStyle(
-                    color: Color(0xFF2ECC71),
+                    color: Color(0xFF059669),
                     fontWeight: FontWeight.bold,
                     fontSize: 15,
                     fontFeatures: [ui.FontFeature.tabularFigures()],
@@ -1086,7 +1074,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                 const Icon(
                   Icons.edit_outlined,
                   size: 16,
-                  color: Colors.white38,
+                  color: AppTheme.shellMuted,
                 ),
               ],
             ),
@@ -1141,7 +1129,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF161618),
+      backgroundColor: AppTheme.shellSurface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -1157,7 +1145,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                   width: 40,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.white24,
+                    color: AppTheme.hairline,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -1170,7 +1158,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                     children: [
                       const Icon(
                         Icons.view_in_ar,
-                        color: Color(0xFF00D1FA),
+                        color: Color(0xFF0284C7),
                         size: 20,
                       ),
                       const SizedBox(width: 8),
@@ -1179,7 +1167,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                           'event': entry.discipline.code,
                         }),
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: AppTheme.shellText,
                           fontSize: 13,
                           fontWeight: FontWeight.bold,
                           letterSpacing: 0.8,
@@ -1191,7 +1179,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                     tooltip: 'Zavřít',
                     icon: const Icon(
                       Icons.close,
-                      color: Colors.white70,
+                      color: AppTheme.shellMuted,
                       size: 20,
                     ),
                     onPressed: () {
@@ -1213,7 +1201,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
   void _showPresetsSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF161618),
+      backgroundColor: AppTheme.shellSurface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -1228,7 +1216,7 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                 Text(
                   'Historic Profiles & Combined Benchmarks'.tr(),
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: AppTheme.shellText,
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                   ),
@@ -1237,16 +1225,16 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                 ListTile(
                   leading: const Icon(
                     Icons.emoji_events,
-                    color: Color(0xFFFFD700),
+                    color: Color(0xFFB45309),
                   ),
                   title: const Text(
                     'Roman Šebrle (Götzis 2001)',
-                    style: TextStyle(color: Colors.white),
+                    style: TextStyle(color: AppTheme.shellText),
                   ),
                   subtitle: Text(
                     '9,026 pts (First human in history over 9,000 pts)'.tr(),
                     style: const TextStyle(
-                      color: Colors.white54,
+                      color: AppTheme.shellMuted,
                       fontSize: 12,
                       fontFeatures: [ui.FontFeature.tabularFigures()],
                     ),
@@ -1259,15 +1247,15 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                   },
                 ),
                 ListTile(
-                  leading: const Icon(Icons.flash_on, color: Color(0xFF00D1FA)),
+                  leading: const Icon(Icons.flash_on, color: Color(0xFF0284C7)),
                   title: const Text(
                     'Ashton Eaton (Londýn 2012 / Eugene)',
-                    style: TextStyle(color: Colors.white),
+                    style: TextStyle(color: AppTheme.shellText),
                   ),
                   subtitle: Text(
                     '9,039 pts (Olympic record and sprint dominance)'.tr(),
                     style: const TextStyle(
-                      color: Colors.white54,
+                      color: AppTheme.shellMuted,
                       fontSize: 12,
                       fontFeatures: [ui.FontFeature.tabularFigures()],
                     ),
@@ -1280,15 +1268,15 @@ class _DecathlonHubScreenState extends State<DecathlonHubScreen> {
                   },
                 ),
                 ListTile(
-                  leading: const Icon(Icons.star, color: Color(0xFF2ECC71)),
+                  leading: const Icon(Icons.star, color: Color(0xFF059669)),
                   title: const Text(
                     'Nafissatou Thiam (Götzis 2017)',
-                    style: TextStyle(color: Colors.white),
+                    style: TextStyle(color: AppTheme.shellText),
                   ),
                   subtitle: Text(
                     '7,013 pts (Peak women\'s heptathlon)'.tr(),
                     style: const TextStyle(
-                      color: Colors.white54,
+                      color: AppTheme.shellMuted,
                       fontSize: 12,
                       fontFeatures: [ui.FontFeature.tabularFigures()],
                     ),

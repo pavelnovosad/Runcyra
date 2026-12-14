@@ -18,13 +18,13 @@ function resolveJwtSecret() {
   if (!isLocal) {
     throw new Error(
       'JWT_SECRET is required in production and must be at least 16 characters. ' +
-        'Refusing to start with the development fallback.',
+        'Refusing to start with the development fallback.'
     );
   }
 
   if (fromEnv) {
     console.warn(
-      '⚠️  JWT_SECRET is shorter than 16 characters; using it anyway outside production.',
+      '⚠️  JWT_SECRET is shorter than 16 characters; using it anyway outside production.'
     );
     return fromEnv;
   }

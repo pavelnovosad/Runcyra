@@ -28,9 +28,7 @@ const { requireSelf, ownsRecord } = require('../src/middleware/requireSelf');
 function startServer() {
   const app = express();
   app.get('/u/:userId', requireSelf(), (req, res) => res.json({ reached: true }));
-  app.get('/alt/:athleteId', requireSelf('athleteId'), (req, res) =>
-    res.json({ reached: true }),
-  );
+  app.get('/alt/:athleteId', requireSelf('athleteId'), (req, res) => res.json({ reached: true }));
   return new Promise((resolve) => {
     const server = http.createServer(app).listen(0, () => resolve(server));
   });

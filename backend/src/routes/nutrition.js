@@ -17,24 +17,30 @@ router.post('/log', authenticate, async (req, res) => {
     // `req.body.userId` let an unauthenticated caller write entries into any
     // athlete's food diary.
     const userId = req.userId;
-    const { date, mealType, calories, carbs, protein, fat, fiber, sodium, hydration, mealTime } = req.body;
+    const { date, mealType, calories, carbs, protein, fat, fiber, sodium, hydration, mealTime } =
+      req.body;
 
-    const log = await repository.logNutrition(userId, { 
-      date, 
-      mealType, 
-      calories, 
-      carbs, 
-      protein, 
-      fat, 
-      fiber, 
-      sodium, 
-      hydration, 
-      mealTime 
+    const log = await repository.logNutrition(userId, {
+      date,
+      mealType,
+      calories,
+      carbs,
+      protein,
+      fat,
+      fiber,
+      sodium,
+      hydration,
+      mealTime,
     });
 
     res.json({ success: true, log });
   } catch (error) {
-    return handleDBError(res, error, { success: false, log: null }, 'Failed to log nutrition entry.');
+    return handleDBError(
+      res,
+      error,
+      { success: false, log: null },
+      'Failed to log nutrition entry.'
+    );
   }
 });
 
@@ -51,16 +57,16 @@ router.get('/daily/:userId/:date', requireSelf(), async (req, res) => {
     res.json(summary);
   } catch (error) {
     return handleDBError(
-      res, 
-      error, 
+      res,
+      error,
       {
         total_calories: 0,
         total_carbs: 0,
         total_protein: 0,
         total_fat: 0,
         total_hydration: 0,
-        meal_count: 0
-      }, 
+        meal_count: 0,
+      },
       'Failed to load daily nutrition summary.'
     );
   }
@@ -88,7 +94,7 @@ router.post('/analyze', authenticate, async (req, res) => {
       todaysLoad: trainingLoad || calculatedLoad,
       weeklyLoad: (trainingLoad || calculatedLoad) * 7,
       fatigueScore: 50,
-      upcomingRaceDays: 0
+      upcomingRaceDays: 0,
     };
 
     const analysis = NutritionIntelligenceService.analyzeNutrition(foodLogs, trainingData);

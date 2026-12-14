@@ -52,13 +52,16 @@ function calculateSplitsFromStream(streamData, unit = 'km') {
           distance: currentSplit.distance,
           elapsedTime: currentSplit.elapsedTime,
           movingTime: currentSplit.movingTime,
-          paceSeconds: currentSplit.distance > 0
-            ? (currentSplit.elapsedTime / (currentSplit.distance / 1000))
-            : null,
+          paceSeconds:
+            currentSplit.distance > 0
+              ? currentSplit.elapsedTime / (currentSplit.distance / 1000)
+              : null,
           elevationDifference: currentSplit.elevationDifference,
-          averageHeartrate: currentSplit.heartrateSamples.length > 0
-            ? currentSplit.heartrateSamples.reduce((a, b) => a + b, 0) / currentSplit.heartrateSamples.length
-            : null,
+          averageHeartrate:
+            currentSplit.heartrateSamples.length > 0
+              ? currentSplit.heartrateSamples.reduce((a, b) => a + b, 0) /
+                currentSplit.heartrateSamples.length
+              : null,
         });
 
         // Reset for next split
@@ -80,13 +83,16 @@ function calculateSplitsFromStream(streamData, unit = 'km') {
       distance: currentSplit.distance,
       elapsedTime: currentSplit.elapsedTime,
       movingTime: currentSplit.movingTime,
-      paceSeconds: currentSplit.distance > 0
-        ? (currentSplit.elapsedTime / (currentSplit.distance / 1000))
-        : null,
+      paceSeconds:
+        currentSplit.distance > 0
+          ? currentSplit.elapsedTime / (currentSplit.distance / 1000)
+          : null,
       elevationDifference: currentSplit.elevationDifference,
-      averageHeartrate: currentSplit.heartrateSamples.length > 0
-        ? currentSplit.heartrateSamples.reduce((a, b) => a + b, 0) / currentSplit.heartrateSamples.length
-        : null,
+      averageHeartrate:
+        currentSplit.heartrateSamples.length > 0
+          ? currentSplit.heartrateSamples.reduce((a, b) => a + b, 0) /
+            currentSplit.heartrateSamples.length
+          : null,
     });
   }
 
@@ -107,9 +113,7 @@ function analyzeSplits(splits) {
     };
   }
 
-  const paces = splits
-    .filter(s => s.paceSeconds != null)
-    .map(s => s.paceSeconds);
+  const paces = splits.filter((s) => s.paceSeconds != null).map((s) => s.paceSeconds);
 
   if (paces.length === 0) {
     return {
@@ -128,13 +132,15 @@ function analyzeSplits(splits) {
   // Calculate pace consistency (coefficient of variation)
   const variance = paces.reduce((sum, pace) => sum + Math.pow(pace - avgPace, 2), 0) / paces.length;
   const stdDev = Math.sqrt(variance);
-  const consistency = 100 - (stdDev / avgPace * 100);
+  const consistency = 100 - (stdDev / avgPace) * 100;
 
   // Calculate fatigue factor (pace drop from first half to second half)
   const midpoint = Math.floor(paces.length / 2);
   const firstHalfAvg = paces.slice(0, midpoint).reduce((a, b) => a + b, 0) / midpoint;
-  const secondHalfAvg = paces.slice(midpoint).reduce((a, b) => a + b, 0) / (paces.length - midpoint);
-  const fatigueFactor = secondHalfAvg > 0 ? ((secondHalfAvg - firstHalfAvg) / firstHalfAvg * 100) : 0;
+  const secondHalfAvg =
+    paces.slice(midpoint).reduce((a, b) => a + b, 0) / (paces.length - midpoint);
+  const fatigueFactor =
+    secondHalfAvg > 0 ? ((secondHalfAvg - firstHalfAvg) / firstHalfAvg) * 100 : 0;
 
   // Determine trend
   let splitTrend = 'even';

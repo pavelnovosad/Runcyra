@@ -61,7 +61,10 @@ const performanceBudget = (req, res, next) => {
             budgetMs,
           }
         ).catch((err) => {
-          console.error('[LATENCY ALERT ERROR] Failed to raise system alert for performance budget violation:', err.message);
+          console.error(
+            '[LATENCY ALERT ERROR] Failed to raise system alert for performance budget violation:',
+            err.message
+          );
         });
       }
 

@@ -29,14 +29,15 @@ const analyzeAthlete = async (req, res) => {
     const vo2maxData = SportsScienceModels.calculateVO2max(recentActivities?.[0]?.speed || 180);
 
     // Calculate training load
-    const trainingLoad = recentActivities?.map(a =>
-      SportsScienceModels.calculateTRIMP({
-        duration: a.duration,
-        distance: a.distance,
-        avgHeartRate: a.avgHeartRate,
-        maxHeartRate: maxHeartRate
-      })
-    ) || [];
+    const trainingLoad =
+      recentActivities?.map((a) =>
+        SportsScienceModels.calculateTRIMP({
+          duration: a.duration,
+          distance: a.distance,
+          avgHeartRate: a.avgHeartRate,
+          maxHeartRate: maxHeartRate,
+        })
+      ) || [];
 
     // Calculate fatigue
     const fatigue = SportsScienceModels.calculateFatigueScore(
@@ -48,24 +49,26 @@ const analyzeAthlete = async (req, res) => {
     const adaptation = SportsScienceModels.detectAdaptationPhase({
       fitnessTrend: 1.5,
       fatigueTrend: fatigue - 50,
-      consistencyScore: 0.8
+      consistencyScore: 0.8,
     });
 
     res.json({
       vo2max: vo2maxData,
-      adjustedVO2max: SportsScienceModels.calculateAdjustedVO2max(vo2maxData, { terrainFactor: 0.98 }),
+      adjustedVO2max: SportsScienceModels.calculateAdjustedVO2max(vo2maxData, {
+        terrainFactor: 0.98,
+      }),
       fatigueScore: fatigue,
       formScore: SportsScienceModels.calculateFormScore({
         fitnessTrend: 1.5,
         recoveryScore: 70,
         vo2maxTrend: 0.8,
         consistency: 0.8,
-        fatiguePenalty: fatigue - 50
+        fatiguePenalty: fatigue - 50,
       }),
       adaptationPhase: adaptation,
       trainingLoad: trainingLoad.reduce((a, b) => a + b, 0),
       hrZones: SportsScienceModels.calculateHeartRateZones(maxHeartRate || 185),
-      paceZones: SportsScienceModels.calculatePaceZones(5.0)
+      paceZones: SportsScienceModels.calculatePaceZones(5.0),
     });
   } catch (error) {
     return safeAiError(res, error);
@@ -86,7 +89,7 @@ const predictPerformance = async (req, res) => {
       recentRaceTimes: recentRaces,
       fatigue: fatigue || 50,
       formScore: formScore || 50,
-      trainingAge: trainingAge || 12
+      trainingAge: trainingAge || 12,
     });
 
     res.json(predictions);
@@ -165,7 +168,14 @@ const getWeeklySummary = async (req, res) => {
  */
 const getInjuryRisk = async (req, res) => {
   try {
-    const { recentLoads, fatigueTrend, acuteChronicRatio, sleepQuality, trainingAge, previousInjuries } = req.body;
+    const {
+      recentLoads,
+      fatigueTrend,
+      acuteChronicRatio,
+      sleepQuality,
+      trainingAge,
+      previousInjuries,
+    } = req.body;
 
     const risk = InjuryRiskEngine.calculateInjuryRisk({
       recentLoads,
@@ -173,7 +183,7 @@ const getInjuryRisk = async (req, res) => {
       acuteChronicRatio,
       sleepQuality,
       trainingAge,
-      previousInjuries
+      previousInjuries,
     });
 
     res.json(risk);
@@ -263,7 +273,7 @@ const generateTrainingPlan = async (req, res) => {
       targetTime,
       currentFitness,
       weeksUntilGoal: Math.round(parsedWeeks),
-      injuryRisk
+      injuryRisk,
     });
 
     res.json(plan);
@@ -317,7 +327,7 @@ const getBenchmark = async (req, res) => {
       raceTimes,
       age,
       gender,
-      discipline
+      discipline,
     });
 
     res.json(benchmark);
@@ -351,12 +361,15 @@ const getPeakWindow = async (req, res) => {
 
     res.json({
       peakWindowStart: peakStart.toISOString().split('T')[0],
-      peakWindowEnd: new Date(peakStart.getTime() + peakDays * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      peakWindowEnd: new Date(peakStart.getTime() + peakDays * 24 * 60 * 60 * 1000)
+        .toISOString()
+        .split('T')[0],
       peakDays,
       confidence: currentForm >= 80 ? 'high' : currentForm >= 60 ? 'medium' : 'low',
-      recommendation: currentForm >= 80
-        ? 'Ideal conditions for peak performance in your current window'
-        : 'Continue building form before peak window'
+      recommendation:
+        currentForm >= 80
+          ? 'Ideal conditions for peak performance in your current window'
+          : 'Continue building form before peak window',
     });
   } catch (error) {
     return safeAiError(res, error);
@@ -376,7 +389,8 @@ const getDailyAI = async (req, res) => {
     // Get recent training data
     let activitiesResult = { rows: [] };
     try {
-      activitiesResult = await pool.query(`
+      activitiesResult = await pool.query(
+        `
         SELECT id, user_id, strava_activity_id, name, activity_type, start_date, timezone,
                distance, moving_time, elapsed_time, total_elevation_gain,
                average_speed, max_speed, average_heartrate, max_heartrate,
@@ -386,7 +400,9 @@ const getDailyAI = async (req, res) => {
         WHERE user_id = $1 AND date >= NOW() - INTERVAL '7 days'
         ORDER BY date DESC
         LIMIT 200
-      `, [userId]);
+      `,
+        [userId]
+      );
     } catch (e) {
       console.warn('Daily AI activities query failed, using empty list.');
     }
@@ -397,7 +413,7 @@ const getDailyAI = async (req, res) => {
       estimated_vo2max: 48,
       sleep_quality: 7.5,
       training_age_weeks: 24,
-      previous_injuries: false
+      previous_injuries: false,
     };
     try {
       const userResult = await pool.query('SELECT * FROM users WHERE id = $1', [userId]);
@@ -409,12 +425,12 @@ const getDailyAI = async (req, res) => {
     }
 
     // Calculate training load from recent activities
-    const recentLoads = activitiesResult.rows.map(a =>
+    const recentLoads = activitiesResult.rows.map((a) =>
       SportsScienceModels.calculateTRIMP({
         duration: a.duration,
         distance: a.distance,
         avgHeartRate: a.avg_heart_rate,
-        maxHeartRate: user.max_heart_rate
+        maxHeartRate: user.max_heart_rate,
       })
     );
     if (recentLoads.length === 0) {
@@ -433,7 +449,7 @@ const getDailyAI = async (req, res) => {
       recoveryScore: 70,
       vo2maxTrend: 0.8,
       consistency: 0.8,
-      fatiguePenalty: fatigueScore - 50
+      fatiguePenalty: fatigueScore - 50,
     });
 
     // Generate daily recommendation
@@ -444,7 +460,7 @@ const getDailyAI = async (req, res) => {
       recentLoad: recentLoads.reduce((a, b) => a + b, 0),
       daysSinceRest: 3,
       vo2max: user.estimated_vo2max || 48,
-      trainingPhase: 'build'
+      trainingPhase: 'build',
     };
 
     const recommendation = AICoachService.getDailyRecommendation(user, currentStatus);
@@ -452,17 +468,20 @@ const getDailyAI = async (req, res) => {
     // Get nutrition data (if available)
     let nutritionAdvice = null;
     try {
-      const nutritionResult = await pool.query(`
+      const nutritionResult = await pool.query(
+        `
         SELECT * FROM nutrition_logs
         WHERE user_id = $1 AND date = $2
         LIMIT 1
-      `, [userId, date]);
+      `,
+        [userId, date]
+      );
 
       if (nutritionResult.rows.length > 0) {
-        nutritionAdvice = NutritionIntelligenceService.analyzeNutrition(
-          nutritionResult.rows[0],
-          { weeklyLoad: recentLoads.reduce((a, b) => a + b, 0), fatigueScore }
-        );
+        nutritionAdvice = NutritionIntelligenceService.analyzeNutrition(nutritionResult.rows[0], {
+          weeklyLoad: recentLoads.reduce((a, b) => a + b, 0),
+          fatigueScore,
+        });
       }
     } catch (e) {
       console.warn('Daily AI nutrition query failed.');
@@ -472,11 +491,12 @@ const getDailyAI = async (req, res) => {
     const injuryRisk = InjuryRiskEngine.calculateInjuryRisk({
       recentLoads,
       fatigueTrend: fatigueScore - 50,
-      acuteChronicRatio: recentLoads.slice(-7).reduce((a, b) => a + b, 0) /
+      acuteChronicRatio:
+        recentLoads.slice(-7).reduce((a, b) => a + b, 0) /
         (recentLoads.slice(-28).reduce((a, b) => a + b, 0) || 1),
       sleepQuality: user.sleep_quality || 7,
       trainingAge: user.training_age_weeks || 12,
-      previousInjuries: user.previous_injuries
+      previousInjuries: user.previous_injuries,
     });
 
     // Upgraded: Multi-Axis Readiness
@@ -486,7 +506,7 @@ const getDailyAI = async (req, res) => {
       fatigueScore,
       sleepQuality: user.sleep_quality ? user.sleep_quality * 10 : 75,
       stressLevel: 5,
-      workoutLoadCount: recentLoads.length
+      workoutLoadCount: recentLoads.length,
     });
 
     // Upgraded: Recovery Debt Ledger
@@ -495,22 +515,22 @@ const getDailyAI = async (req, res) => {
       chronicLoad: recentLoads.slice(-28).reduce((a, b) => a + b, 0) / 4,
       averageSleepQuality: user.sleep_quality ? user.sleep_quality * 10 : 75,
       completedInterventions: [],
-      missedSleepMinutes: user.sleep_quality ? Math.max(0, (8 - user.sleep_quality) * 60) : 30
+      missedSleepMinutes: user.sleep_quality ? Math.max(0, (8 - user.sleep_quality) * 60) : 30,
     });
 
     // Upgraded: Maturity & Typology
     const athleteProfile = {
       loggedWorkoutsCount: recentLoads.length,
       weeksActive: user.training_age_weeks || 12,
-      consistencyScore: 0.85
+      consistencyScore: 0.85,
     };
     const maturity = TrainingPlanGenerator.getTrainingMaturity(athleteProfile);
-    
+
     const typology = TrainingPlanGenerator.getAthleteTypology({
       adherenceRate: 0.85,
       avgSleepHours: user.sleep_quality || 7.5,
       vo2Max: user.estimated_vo2max || 48,
-      recentInjuryCount: user.previous_injuries ? 1 : 0
+      recentInjuryCount: user.previous_injuries ? 1 : 0,
     });
 
     res.json({
@@ -524,7 +544,7 @@ const getDailyAI = async (req, res) => {
       recoveryDebt,
       maturity,
       typology,
-      message: recommendation.message
+      message: recommendation.message,
     });
   } catch (error) {
     return safeAiError(res, error);
@@ -542,7 +562,8 @@ const getWeeklyAI = async (req, res) => {
 
     let activitiesResult = { rows: [] };
     try {
-      activitiesResult = await pool.query(`
+      activitiesResult = await pool.query(
+        `
         SELECT id, user_id, strava_activity_id, name, activity_type, start_date, timezone,
                distance, moving_time, elapsed_time, total_elevation_gain,
                average_speed, max_speed, average_heartrate, max_heartrate,
@@ -552,7 +573,9 @@ const getWeeklyAI = async (req, res) => {
         WHERE user_id = $1 AND date >= NOW() - INTERVAL '7 days'
         ORDER BY date DESC
         LIMIT 200
-      `, [userId]);
+      `,
+        [userId]
+      );
     } catch (e) {
       console.warn('Weekly AI activities query failed.');
     }
@@ -563,7 +586,7 @@ const getWeeklyAI = async (req, res) => {
       estimated_vo2max: 50,
       sleep_quality: 7.5,
       training_age_weeks: 24,
-      previous_injuries: false
+      previous_injuries: false,
     };
     try {
       const userResult = await pool.query('SELECT * FROM users WHERE id = $1', [userId]);
@@ -575,7 +598,8 @@ const getWeeklyAI = async (req, res) => {
     }
 
     // Calculate weekly metrics
-    const totalLoad = activitiesResult.rows.reduce((sum, a) => sum + (a.training_load || 0), 0) || 300;
+    const totalLoad =
+      activitiesResult.rows.reduce((sum, a) => sum + (a.training_load || 0), 0) || 300;
     const fitnessChange = activitiesResult.rows.length > 0 ? 2.5 : 0.5;
     const fatigueChange = totalLoad > 500 ? 15 : 5;
 
@@ -587,7 +611,7 @@ const getWeeklyAI = async (req, res) => {
       fatigueChange,
       vo2maxChange: 0.5,
       trainingDays: activitiesResult.rows.length || 4,
-      restDays: 7 - (activitiesResult.rows.length || 4)
+      restDays: 7 - (activitiesResult.rows.length || 4),
     };
 
     const summary = AICoachService.generateWeeklySummary(weeklyData);
@@ -598,14 +622,14 @@ const getWeeklyAI = async (req, res) => {
       recoveryScore: 70,
       vo2maxTrend: 0.5,
       consistency: 0.8,
-      fatiguePenalty: fatigueChange
+      fatiguePenalty: fatigueChange,
     });
 
     // Detect adaptation phase
     const adaptation = SportsScienceModels.detectAdaptationPhase({
       fitnessTrend: fitnessChange,
       fatigueTrend: fatigueChange,
-      consistencyScore: 0.8
+      consistencyScore: 0.8,
     });
 
     // Performance predictions
@@ -614,32 +638,35 @@ const getWeeklyAI = async (req, res) => {
       lactateThresholdPace: user.threshold_pace || 5.0,
       fatigue: fatigueChange + 50,
       formScore: formScore.score,
-      trainingAge: user.training_age_weeks || 12
+      trainingAge: user.training_age_weeks || 12,
     });
 
     // Upgraded: Maturity & Typology
     const athleteProfile = {
       loggedWorkoutsCount: activitiesResult.rows.length || 15,
       weeksActive: user.training_age_weeks || 12,
-      consistencyScore: 0.85
+      consistencyScore: 0.85,
     };
     const maturity = TrainingPlanGenerator.getTrainingMaturity(athleteProfile);
     const typology = TrainingPlanGenerator.getAthleteTypology({
       adherenceRate: 0.85,
       avgSleepHours: user.sleep_quality || 7.5,
       vo2Max: user.estimated_vo2max || 50,
-      recentInjuryCount: user.previous_injuries ? 1 : 0
+      recentInjuryCount: user.previous_injuries ? 1 : 0,
     });
 
     // Upgraded: detect macro drift over the week
     let nutritionLogs = [];
     try {
-      const nutritionResult = await pool.query(`
+      const nutritionResult = await pool.query(
+        `
         SELECT * FROM nutrition_logs
         WHERE user_id = $1 AND date >= NOW() - INTERVAL '7 days'
         ORDER BY date DESC
         LIMIT 14
-      `, [userId]);
+      `,
+        [userId]
+      );
       nutritionLogs = nutritionResult.rows;
     } catch (e) {
       console.warn('Weekly AI nutrition logs query failed.');
@@ -650,7 +677,7 @@ const getWeeklyAI = async (req, res) => {
         { macros: { carbs: 120, protein: 60, fat: 20 }, hydration: 40 },
         { macros: { carbs: 130, protein: 65, fat: 22 }, hydration: 45 },
         { macros: { carbs: 110, protein: 55, fat: 18 }, hydration: 38 },
-        { macros: { carbs: 140, protein: 58, fat: 24 }, hydration: 48 }
+        { macros: { carbs: 140, protein: 58, fat: 24 }, hydration: 48 },
       ];
     }
     const nutritionDrift = NutritionIntelligenceService.detectMacroDrift(nutritionLogs);
@@ -668,8 +695,8 @@ const getWeeklyAI = async (req, res) => {
       stats: {
         trainingDays: weeklyData.trainingDays,
         totalLoad: Math.round(totalLoad),
-        avgDailyLoad: Math.round(totalLoad / 7)
-      }
+        avgDailyLoad: Math.round(totalLoad / 7),
+      },
     });
   } catch (error) {
     return safeAiError(res, error);
@@ -689,13 +716,19 @@ const analyzeNutrition = async (req, res) => {
     // Get training load from activities if not provided
     let effectiveTrainingLoad = trainingLoad || 0;
     if (!effectiveTrainingLoad) {
-      const activitiesResult = await pool.query(`
+      const activitiesResult = await pool.query(
+        `
         SELECT training_load FROM activities
         WHERE user_id = $1 AND date = $2
         LIMIT 100
-      `, [userId, date || new Date().toISOString().split('T')[0]]);
+      `,
+        [userId, date || new Date().toISOString().split('T')[0]]
+      );
 
-      effectiveTrainingLoad = activitiesResult.rows.reduce((sum, a) => sum + (a.training_load || 0), 0);
+      effectiveTrainingLoad = activitiesResult.rows.reduce(
+        (sum, a) => sum + (a.training_load || 0),
+        0
+      );
     }
 
     // Analyze nutrition
@@ -706,13 +739,13 @@ const analyzeNutrition = async (req, res) => {
         hydration: foodLogs?.hydration,
         mealTiming: foodLogs?.mealTiming,
         trainingLoad: effectiveTrainingLoad,
-        trainingIntensity: trainingIntensity || 'medium'
+        trainingIntensity: trainingIntensity || 'medium',
       },
       {
         todaysLoad: effectiveTrainingLoad,
         weeklyLoad: effectiveTrainingLoad * 7,
         fatigueScore: 50,
-        upcomingRaceDays: 0
+        upcomingRaceDays: 0,
       }
     );
 
@@ -743,7 +776,7 @@ const coachMessage = async (req, res) => {
       fatigueLevel: context?.fatigueLevel || 50,
       formScore: context?.formScore || 50,
       sleepQuality: user?.sleep_quality || 7,
-      recentWorkouts: context?.recentWorkouts || []
+      recentWorkouts: context?.recentWorkouts || [],
     };
 
     const response = AICoachService.answerQuestion(message, athleteProfile);
@@ -751,7 +784,7 @@ const coachMessage = async (req, res) => {
     res.json({
       response,
       timestamp: new Date().toISOString(),
-      suggestions: this.getCoachSuggestions(message)
+      suggestions: this.getCoachSuggestions(message),
     });
   } catch (error) {
     return safeAiError(res, error);
@@ -775,7 +808,7 @@ const getRaceStrategy = async (req, res) => {
       targetTime,
       weather,
       courseProfile,
-      startTime: '07:00'
+      startTime: '07:00',
     };
 
     const strategy = RaceStrategyService.generateRaceStrategy(raceConfig, athleteData);
@@ -795,9 +828,7 @@ const getRaceSplits = async (req, res) => {
     const raceDistance = Number(req.body?.raceDistance);
     const targetTime = Number(req.body?.targetTime);
     const effectiveSplit =
-      req.body?.splitDistance === undefined
-        ? 1
-        : Number(req.body.splitDistance);
+      req.body?.splitDistance === undefined ? 1 : Number(req.body.splitDistance);
 
     if (
       !Number.isFinite(raceDistance) ||
@@ -828,7 +859,7 @@ const getRaceSplits = async (req, res) => {
       splits.push({
         distance: Math.round(cumulativeDistance * 10) / 10,
         targetTime: Math.round(targetPaceSecPerKm * cumulativeDistance),
-        pace: targetPaceSecPerKm
+        pace: targetPaceSecPerKm,
       });
     }
 
@@ -836,7 +867,7 @@ const getRaceSplits = async (req, res) => {
       distance: raceDistance,
       targetTime,
       splits,
-      targetPace: (targetPaceSecPerKm / 60).toFixed(2)
+      targetPace: (targetPaceSecPerKm / 60).toFixed(2),
     });
   } catch (error) {
     return safeAiError(res, error);
@@ -850,7 +881,12 @@ const getRaceSplits = async (req, res) => {
 const handleMissedSession = async (req, res) => {
   try {
     const { plan, weekNum, dayName, recoveryChoice } = req.body;
-    const updatedPlan = TrainingPlanGenerator.handleMissedSession(plan, weekNum, dayName, recoveryChoice);
+    const updatedPlan = TrainingPlanGenerator.handleMissedSession(
+      plan,
+      weekNum,
+      dayName,
+      recoveryChoice
+    );
     res.json(updatedPlan);
   } catch (error) {
     return safeAiError(res, error);
@@ -864,7 +900,10 @@ const handleMissedSession = async (req, res) => {
 const gradeSession = async (req, res) => {
   try {
     const { actualMetrics, plannedMetrics } = req.body;
-    const gradeReport = TrainingPlanGenerator.generatePostWorkoutReflection(actualMetrics, plannedMetrics);
+    const gradeReport = TrainingPlanGenerator.generatePostWorkoutReflection(
+      actualMetrics,
+      plannedMetrics
+    );
     res.json(gradeReport);
   } catch (error) {
     return safeAiError(res, error);
@@ -909,30 +948,36 @@ const getChatSessions = async (req, res) => {
   try {
     const userId = req.userId; // from the verified token, never the request
     const pool = req.app.get('db');
-    
+
     const limit = Math.min(Math.max(parseInt(req.query?.limit, 10) || 50, 1), 100);
     let sessions = [];
     try {
-      const result = await pool.query('GetChatSessions', `
+      const result = await pool.query(
+        'GetChatSessions',
+        `
         SELECT id, user_id, title, created_at, updated_at
         FROM chat_sessions
         WHERE user_id = $1
         ORDER BY updated_at DESC
         LIMIT $2
-      `, [userId, limit]);
+      `,
+        [userId, limit]
+      );
       sessions = result.rows;
     } catch (e) {
       console.warn('Failed to retrieve chat sessions from DB, returning empty list:', e.message);
       // Degraded fallback: Return a default mock session so the client always has something to display
-      sessions = [{
-        id: 'fallback-session-id',
-        user_id: userId,
-        title: 'Běžecká příprava a zóna 2 (Local Cache)',
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      }];
+      sessions = [
+        {
+          id: 'fallback-session-id',
+          user_id: userId,
+          title: 'Běžecká příprava a zóna 2 (Local Cache)',
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        },
+      ];
     }
-    
+
     res.json(sessions);
   } catch (error) {
     return safeAiError(res, error);
@@ -978,7 +1023,7 @@ const getChatMessages = async (req, res) => {
     const { sessionId } = req.params;
     const userId = req.userId;
     const pool = req.app.get('db');
-    
+
     // Verify session ownership (fail closed) to prevent IDOR
     if (sessionId && sessionId !== 'fallback-session-id') {
       const authorized = await verifyChatSessionOwnership(
@@ -990,28 +1035,41 @@ const getChatMessages = async (req, res) => {
       );
       if (!authorized) return;
     }
-    
+
     const limit = Math.min(Math.max(parseInt(req.query?.limit, 10) || 100, 1), 200);
     let messages = [];
     try {
-      const result = await pool.query('GetChatMessages', `
+      const result = await pool.query(
+        'GetChatMessages',
+        `
         SELECT id, session_id, sender, message, created_at
         FROM chat_messages
         WHERE session_id = $1
         ORDER BY created_at ASC
         LIMIT $2
-      `, [sessionId, limit]);
+      `,
+        [sessionId, limit]
+      );
       messages = result.rows;
     } catch (e) {
       console.warn(`Failed to retrieve chat messages for session ${sessionId} from DB:`, e.message);
       if (sessionId === 'fallback-session-id') {
         messages = [
-          { sender: 'user', message: 'Ahoj, jak mám správně nastavit tempo pro běhy v zóně 2?', created_at: new Date(Date.now() - 600000).toISOString() },
-          { sender: 'coach', message: 'Ahoj! Pro zónu 2 se drž konverzačního tempa, tedy v rozmezí 5:15 - 5:45 min/km. Měl bys být schopen mluvit v celých větách bez lapání po dechu.', created_at: new Date(Date.now() - 540000).toISOString() }
+          {
+            sender: 'user',
+            message: 'Ahoj, jak mám správně nastavit tempo pro běhy v zóně 2?',
+            created_at: new Date(Date.now() - 600000).toISOString(),
+          },
+          {
+            sender: 'coach',
+            message:
+              'Ahoj! Pro zónu 2 se drž konverzačního tempa, tedy v rozmezí 5:15 - 5:45 min/km. Měl bys být schopen mluvit v celých větách bez lapání po dechu.',
+            created_at: new Date(Date.now() - 540000).toISOString(),
+          },
         ];
       }
     }
-    
+
     res.json(messages);
   } catch (error) {
     return safeAiError(res, error);
@@ -1028,14 +1086,14 @@ const postCoachChat = async (req, res) => {
     const userId = req.userId;
     let sessionId = req.body.sessionId;
     const pool = req.app.get('db');
-    
+
     let userProfile = {
       vo2max: 48,
       thresholdPace: '5:00',
       trainingPhase: 'build',
       fatigueLevel: 50,
       formScore: 50,
-      sleepQuality: 7.5
+      sleepQuality: 7.5,
     };
 
     // Try to get user profile details in parallel
@@ -1052,17 +1110,17 @@ const postCoachChat = async (req, res) => {
           [userId]
         ),
       ]);
-      
+
       const user = userResult.rows[0];
       const metrics = metricsResult.rows[0];
-      
+
       userProfile = {
         vo2max: metrics?.vo2max || user?.estimated_vo2max || 48,
         thresholdPace: metrics?.threshold_pace || user?.threshold_pace || '5:00',
         trainingPhase: user?.current_phase || 'build',
         fatigueLevel: metrics?.fatigue_score || 50,
         formScore: metrics?.form_score || 50,
-        sleepQuality: user?.sleep_quality || 7.5
+        sleepQuality: user?.sleep_quality || 7.5,
       };
     } catch (e) {
       console.warn('Failed to load user profile for chat context, using fallbacks:', e.message);
@@ -1075,14 +1133,21 @@ const postCoachChat = async (req, res) => {
     if (!finalSessionId || finalSessionId === 'new' || finalSessionId === 'fallback-session-id') {
       const title = message.substring(0, 30) + (message.length > 30 ? '...' : '');
       try {
-        const result = await pool.query('CreateChatSession', `
+        const result = await pool.query(
+          'CreateChatSession',
+          `
           INSERT INTO chat_sessions (user_id, title) 
           VALUES ($1, $2) 
           RETURNING id
-        `, [userId, title]);
+        `,
+          [userId, title]
+        );
         finalSessionId = result.rows[0].id;
       } catch (e) {
-        console.warn('Failed to create new chat session in DB, using fallback-session-id:', e.message);
+        console.warn(
+          'Failed to create new chat session in DB, using fallback-session-id:',
+          e.message
+        );
         finalSessionId = 'fallback-session-id';
         isDbOperational = false;
       }
@@ -1101,10 +1166,14 @@ const postCoachChat = async (req, res) => {
     // Save user message
     if (isDbOperational) {
       try {
-        await pool.query('SaveUserMessage', `
+        await pool.query(
+          'SaveUserMessage',
+          `
           INSERT INTO chat_messages (session_id, sender, message) 
           VALUES ($1, 'user', $2)
-        `, [finalSessionId, message]);
+        `,
+          [finalSessionId, message]
+        );
       } catch (e) {
         console.warn('Failed to save user message to DB:', e.message);
         isDbOperational = false;
@@ -1115,15 +1184,21 @@ const postCoachChat = async (req, res) => {
     let chatHistoryText = '';
     if (isDbOperational) {
       try {
-        const historyResult = await pool.query('GetRecentMessagesContext', `
+        const historyResult = await pool.query(
+          'GetRecentMessagesContext',
+          `
           SELECT sender, message FROM chat_messages 
           WHERE session_id = $1 
           ORDER BY created_at DESC 
           LIMIT 8
-        `, [finalSessionId]);
-        
+        `,
+          [finalSessionId]
+        );
+
         const historyRows = [...historyResult.rows].reverse();
-        chatHistoryText = historyRows.map(row => `${row.sender === 'user' ? 'Uživatel' : 'Kouč'}: ${row.message}`).join('\n');
+        chatHistoryText = historyRows
+          .map((row) => `${row.sender === 'user' ? 'Uživatel' : 'Kouč'}: ${row.message}`)
+          .join('\n');
       } catch (e) {
         console.warn('Failed to load chat history context:', e.message);
       }
@@ -1152,22 +1227,34 @@ Odpověz přímo svěřenci. Buď profesionální, motivující, opírej se o sp
     if (!coachResponse) {
       coachResponse = AICoachService.answerQuestion(message, userProfile);
       // Ensure the fallback response is in Czech and handles general questions nicely
-      if (coachResponse.includes("I'm here to help") || coachResponse.includes("I'm here to support")) {
-        coachResponse = 'Jsem tu, abych ti pomohl s tréninkem. Zeptej se mě na regeneraci, prevenci zranění, tempové strategie, výživu nebo cokoli jiného ohledně tvého běžeckého rozvoje.';
+      if (
+        coachResponse.includes("I'm here to help") ||
+        coachResponse.includes("I'm here to support")
+      ) {
+        coachResponse =
+          'Jsem tu, abych ti pomohl s tréninkem. Zeptej se mě na regeneraci, prevenci zranění, tempové strategie, výživu nebo cokoli jiného ohledně tvého běžeckého rozvoje.';
       }
     }
 
     // Save coach response
     if (isDbOperational) {
       try {
-        await pool.query('SaveCoachResponse', `
+        await pool.query(
+          'SaveCoachResponse',
+          `
           INSERT INTO chat_messages (session_id, sender, message) 
           VALUES ($1, 'coach', $2)
-        `, [finalSessionId, coachResponse]);
-        
-        await pool.query('UpdateSessionTimestamp', `
+        `,
+          [finalSessionId, coachResponse]
+        );
+
+        await pool.query(
+          'UpdateSessionTimestamp',
+          `
           UPDATE chat_sessions SET updated_at = NOW() WHERE id = $1
-        `, [finalSessionId]);
+        `,
+          [finalSessionId]
+        );
       } catch (e) {
         console.warn('Failed to save coach response or update timestamp in DB:', e.message);
       }
@@ -1181,10 +1268,9 @@ Odpověz přímo svěřenci. Buď profesionální, motivující, opírej se o sp
         'Jak dnes regenerovat?',
         'Jak upravit tempo pro Zone 2?',
         'Co dělat při bolesti lýtka?',
-        'Doporučení pro hydrataci'
-      ]
+        'Doporučení pro hydrataci',
+      ],
     });
-
   } catch (error) {
     return safeAiError(res, error);
   }
@@ -1205,13 +1291,15 @@ const getAthleteStory = async (req, res) => {
       thresholdPace: '5:00',
       sleepQuality: 7.5,
       fatigueLevel: 50,
-      formScore: 50
+      formScore: 50,
     };
 
     // 1. Fetch recent activities, athlete profile, and metrics in parallel
     try {
       const [activitiesResult, userResult, metricsResult] = await Promise.all([
-        pool.query('GetRecentActivitiesForStory', `
+        pool.query(
+          'GetRecentActivitiesForStory',
+          `
           SELECT id, user_id, strava_activity_id, name, activity_type, start_date, timezone,
                  distance, moving_time, elapsed_time, total_elevation_gain,
                  average_speed, max_speed, average_heartrate, max_heartrate,
@@ -1221,12 +1309,16 @@ const getAthleteStory = async (req, res) => {
           WHERE user_id = $1 AND start_date >= NOW() - INTERVAL '7 days'
           ORDER BY start_date DESC
           LIMIT 200
-        `, [userId]),
+        `,
+          [userId]
+        ),
         pool.query('GetUserForStory', 'SELECT * FROM users WHERE id = $1', [userId]),
-        pool.query('GetUserMetricsForStory', 'SELECT * FROM user_metrics WHERE user_id = $1', [userId]),
+        pool.query('GetUserMetricsForStory', 'SELECT * FROM user_metrics WHERE user_id = $1', [
+          userId,
+        ]),
       ]);
       activities = activitiesResult.rows;
-      
+
       const user = userResult.rows[0];
       const metrics = metricsResult.rows[0];
 
@@ -1236,7 +1328,7 @@ const getAthleteStory = async (req, res) => {
           thresholdPace: metrics?.threshold_pace || user.threshold_pace || '5:00',
           sleepQuality: user.sleep_quality || 7.5,
           fatigueLevel: metrics?.fatigue_score || 50,
-          formScore: metrics?.form_score || 50
+          formScore: metrics?.form_score || 50,
         };
       }
     } catch (e) {
@@ -1244,26 +1336,33 @@ const getAthleteStory = async (req, res) => {
     }
 
     // 2. Compute sports-science aggregates
-    const totalDistance = activities.reduce((sum, a) => sum + (parseFloat(a.distance) || 0), 0) / 1000; // in km
+    const totalDistance =
+      activities.reduce((sum, a) => sum + (parseFloat(a.distance) || 0), 0) / 1000; // in km
     const totalMovingTimeSec = activities.reduce((sum, a) => sum + (a.moving_time || 0), 0);
     const totalLoad = activities.reduce((sum, a) => sum + (parseFloat(a.training_load) || 0), 0);
-    const avgHeartRate = activities.length > 0
-      ? Math.round(activities.reduce((sum, a) => sum + (parseFloat(a.average_heartrate) || 0), 0) / activities.length)
-      : 145;
+    const avgHeartRate =
+      activities.length > 0
+        ? Math.round(
+            activities.reduce((sum, a) => sum + (parseFloat(a.average_heartrate) || 0), 0) /
+              activities.length
+          )
+        : 145;
 
     const hours = Math.floor(totalMovingTimeSec / 3600);
     const minutes = Math.floor((totalMovingTimeSec % 3600) / 60);
     const timeFormatted = hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
 
-    const recentLoads = activities.map(a => parseFloat(a.training_load) || 40);
+    const recentLoads = activities.map((a) => parseFloat(a.training_load) || 40);
     if (recentLoads.length === 0) {
       recentLoads.push(45, 50, 60);
     }
-    const acwr = recentLoads.slice(-7).reduce((a, b) => a + b, 0) / (recentLoads.reduce((a, b) => a + b, 0) / 4 || 1);
+    const acwr =
+      recentLoads.slice(-7).reduce((a, b) => a + b, 0) /
+      (recentLoads.reduce((a, b) => a + b, 0) / 4 || 1);
 
     // 3. Generate summary text
     let storyText = '';
-    
+
     // Attempt Bedrock call
     const bedrockPrompt = `Vygeneruj zajímavé a motivující shrnutí běžeckého mikrocylu (posledních 7 dní) pro atleta na základě těchto dat. Odpověz v češtině.
 Data z mikrocylu:
@@ -1283,11 +1382,14 @@ Udělej z toho souvislý odstavec (3-4 věty) psaný v tónu zkušeného sportov
 
     // Fallback if Bedrock is not configured / fails
     if (!storyText) {
-      let coachAdvice = 'V příštím mikrocylu doplňuj dostatek glykogenu před těžkými tréninky a naplánuj jeden plný den regenerace.';
+      let coachAdvice =
+        'V příštím mikrocylu doplňuj dostatek glykogenu před těžkými tréninky a naplánuj jeden plný den regenerace.';
       if (acwr > 1.5) {
-        coachAdvice = 'Tvůj index ACWR překročil 1.5. V dalším bloku doporučuji snížit intenzitu i objem o 25 %, abys předešel přetížení a zranění.';
+        coachAdvice =
+          'Tvůj index ACWR překročil 1.5. V dalším bloku doporučuji snížit intenzitu i objem o 25 %, abys předešel přetížení a zranění.';
       } else if (userProfile.sleepQuality < 6.5) {
-        coachAdvice = 'Kvalita spánku byla nízká. Zaměř se na spánkovou hygienu a prodluž dobu odpočinku, aby tělo mohlo absorbovat tréninkovou zátěž.';
+        coachAdvice =
+          'Kvalita spánku byla nízká. Zaměř se na spánkovou hygienu a prodluž dobu odpočinku, aby tělo mohlo absorbovat tréninkovou zátěž.';
       }
 
       storyText = `Tento mikroyklus přinesl solidní konzistenci. Celkem jsi zaznamenal ${activities.length} jednotek, ujel/uběhl ${totalDistance.toFixed(1)} km s celkovou dobou zátěže ${timeFormatted}. Tréninkový stres dosáhl ${totalLoad.toFixed(0)} TSS při průměrné tepové frekvenci ${avgHeartRate} bpm. Poměr akutního a chronického zatížení (ACWR) je na hodnotě ${acwr.toFixed(2)}, což značí stabilní vývoj kondice bez extrémních výkyvů.\n\nDoporučení kouče: ${coachAdvice}`;
@@ -1301,11 +1403,10 @@ Udělej z toho souvislý odstavec (3-4 věty) psaný v tónu zkušeného sportov
         totalTimeFormatted: timeFormatted,
         totalTss: Math.round(totalLoad),
         acwr: parseFloat(acwr.toFixed(2)),
-        avgHeartRate
+        avgHeartRate,
       },
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
-
   } catch (error) {
     return safeAiError(res, error);
   }
@@ -1341,5 +1442,5 @@ module.exports = {
   getChatSessions,
   getChatMessages,
   postCoachChat,
-  getAthleteStory
+  getAthleteStory,
 };

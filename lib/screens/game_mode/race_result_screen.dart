@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import '../../localization/app_strings.dart';
 import '../../services/game_mode/unity_bridge.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 /// Standalone post-race result screen.
@@ -124,55 +125,52 @@ class _RaceResultScreenState extends State<RaceResultScreen>
   Widget build(BuildContext context) {
     final r = widget.result;
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppTheme.shellBackground,
       appBar: _buildAppBar(r),
-      body: ColoredBox(
-        color: const Color(0xFFF2F2F7),
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            _buildHeroCard(r),
-            if (r.photoFinishBase64.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              _buildPhotoFinishTimingCard(r),
-            ],
-            if (r.athleteMudSplatter > 0.0) ...[
-              const SizedBox(height: 16),
-              _buildGritSplatterCard(r),
-            ],
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          _buildHeroCard(r),
+          if (r.photoFinishBase64.isNotEmpty) ...[
             const SizedBox(height: 16),
-            _buildSplitsCard(r),
-            const SizedBox(height: 16),
-            _buildPhysiologyAndTacticsCard(r),
-            const SizedBox(height: 16),
-            _buildGainsCard(r),
-            if (r.statLevelUps.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              _buildLevelUpsCard(r),
-            ],
-            const SizedBox(height: 16),
-            _buildCoachCard(r),
-            if (_fanSentiment.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              _buildFanCard(),
-            ],
-            if (_injuryRisk.isNotEmpty && _injuryRiskPct > 10) ...[
-              const SizedBox(height: 16),
-              _buildInjuryRiskCard(),
-            ],
-            if (_coachTipDebrief.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              _buildDebriefCoachTipCard(),
-            ],
-            if (_ctas.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              _buildCtaCard(),
-            ],
-            const SizedBox(height: 16),
-            _buildShareButton(),
-            const SizedBox(height: 32),
+            _buildPhotoFinishTimingCard(r),
           ],
-        ),
+          if (r.athleteMudSplatter > 0.0) ...[
+            const SizedBox(height: 16),
+            _buildGritSplatterCard(r),
+          ],
+          const SizedBox(height: 16),
+          _buildSplitsCard(r),
+          const SizedBox(height: 16),
+          _buildPhysiologyAndTacticsCard(r),
+          const SizedBox(height: 16),
+          _buildGainsCard(r),
+          if (r.statLevelUps.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            _buildLevelUpsCard(r),
+          ],
+          const SizedBox(height: 16),
+          _buildCoachCard(r),
+          if (_fanSentiment.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            _buildFanCard(),
+          ],
+          if (_injuryRisk.isNotEmpty && _injuryRiskPct > 10) ...[
+            const SizedBox(height: 16),
+            _buildInjuryRiskCard(),
+          ],
+          if (_coachTipDebrief.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            _buildDebriefCoachTipCard(),
+          ],
+          if (_ctas.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            _buildCtaCard(),
+          ],
+          const SizedBox(height: 16),
+          _buildShareButton(),
+          const SizedBox(height: 32),
+        ],
       ),
     );
   }

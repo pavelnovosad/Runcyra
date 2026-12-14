@@ -14,16 +14,18 @@ async function bootstrap() {
   // 1. Diagnostics & Env completeness audit
   console.log('🔎 Running environment diagnostics...');
   const requiredEnv = ['DATABASE_URL'];
-  const missingEnv = requiredEnv.filter(key => !process.env[key]);
-  
+  const missingEnv = requiredEnv.filter((key) => !process.env[key]);
+
   if (missingEnv.length > 0) {
     console.error(`❌ CRITICAL: Missing required environment variables: ${missingEnv.join(', ')}`);
     process.exit(1);
   }
-  
+
   console.log(`  ✓ Environment validation complete (DB URL present)`);
   console.log(`  ✓ Mode: ${process.env.NODE_ENV || 'development'}`);
-  console.log(`  ✓ Database Host: ${process.env.DATABASE_URL ? new URL(process.env.DATABASE_URL).hostname : 'N/A'}`);
+  console.log(
+    `  ✓ Database Host: ${process.env.DATABASE_URL ? new URL(process.env.DATABASE_URL).hostname : 'N/A'}`
+  );
 
   // 2. Database Connection Test
   console.log('💾 Testing database connection...');
@@ -64,7 +66,7 @@ async function bootstrap() {
   // 4. Graceful Shutdown hook setup
   const gracefulShutdown = async (signal) => {
     console.log(`\n🛑 Received ${signal}. Starting graceful shutdown...`);
-    
+
     // Set a timeout to force shutdown if cleaning up takes too long
     const forceShutdownTimeout = setTimeout(() => {
       console.error('❌ Graceful shutdown timed out. Forcing termination.');
@@ -73,7 +75,7 @@ async function bootstrap() {
 
     try {
       console.log('  Closing HTTP server listener...');
-      await new Promise(resolve => server.close(resolve));
+      await new Promise((resolve) => server.close(resolve));
       console.log('  ✓ HTTP server closed');
 
       console.log('  Ending database connection pool...');
@@ -93,7 +95,7 @@ async function bootstrap() {
   process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 }
 
-bootstrap().catch(err => {
+bootstrap().catch((err) => {
   console.error('❌ CRITICAL: Bootstrap crashed:', err);
   process.exit(1);
 });

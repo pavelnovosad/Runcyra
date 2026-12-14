@@ -5,14 +5,14 @@ const rateLimiter = (options = {}) => {
   const windowMs = options.windowMs || 60000; // 1 minute
   const max = options.max || 60; // 60 requests per minute
   const scope = options.scope || 'default';
-  
+
   const hits = new Map();
-  
+
   // Clean memory periodically to prevent leaks (every 1 minute)
   setInterval(() => {
     const now = Date.now();
     for (const [key, timestamps] of hits.entries()) {
-      const active = timestamps.filter(t => now - t < windowMs);
+      const active = timestamps.filter((t) => now - t < windowMs);
       if (active.length === 0) {
         hits.delete(key);
       } else {
@@ -20,13 +20,13 @@ const rateLimiter = (options = {}) => {
       }
     }
   }, 60000).unref(); // unref so it doesn't keep node process alive
-  
+
   return async (req, res, next) => {
     // Skip rate limiting in test suite runs and health probes
     if (process.env.NODE_ENV === 'test' || HEALTH_PROBE_PATHS.has(req.path)) {
       return next();
     }
-    
+
     // Robust client key derivation: prioritize authenticated userId, then trusted IP
     let key = 'anonymous';
     if (req.userId) {
@@ -57,12 +57,14 @@ const rateLimiter = (options = {}) => {
           }
         }
         if (current > max) {
-          console.warn(`⚠️ [REDIS RATE LIMIT EXCEEDED] ${key} requested ${req.path} too frequently (${current}/${max}). Blocked.`);
+          console.warn(
+            `⚠️ [REDIS RATE LIMIT EXCEEDED] ${key} requested ${req.path} too frequently (${current}/${max}). Blocked.`
+          );
           res.setHeader('Retry-After', Math.ceil(windowMs / 1000));
           return res.status(429).json({
             error: 'Too many requests, please try again later.',
             limit: max,
-            remaining: 0
+            remaining: 0,
           });
         }
         res.setHeader('X-RateLimit-Limit', max);
@@ -84,12 +86,14 @@ const rateLimiter = (options = {}) => {
     }
 
     const timestamps = hits.get(key) || [];
-    const activeTimestamps = timestamps.filter(t => now - t < windowMs);
-    
+    const activeTimestamps = timestamps.filter((t) => now - t < windowMs);
+
     if (activeTimestamps.length >= max) {
       hits.set(key, activeTimestamps);
-      console.warn(`⚠️ [RATE LIMIT EXCEEDED] ${key} requested ${req.path} too frequently. Blocked.`);
-      
+      console.warn(
+        `⚠️ [RATE LIMIT EXCEEDED] ${key} requested ${req.path} too frequently. Blocked.`
+      );
+
       // Resilient background alert logging
       try {
         const { dbClient } = require('../core/database/DatabaseClient');
@@ -97,28 +101,35 @@ const rateLimiter = (options = {}) => {
           INSERT INTO system_alerts (alert_type, severity, message, details)
           VALUES ($1, $2, $3, $4)
         `;
-        dbClient.query('RecordRateLimitAlert', sql, [
-          'rate_limit_violation',
-          'warning',
-          `Rate limit exceeded for IP: ${key} on path: ${req.path}`,
-          JSON.stringify({ ip: key, path: req.path, method: req.method, count: activeTimestamps.length })
-        ]).catch(() => {});
+        dbClient
+          .query('RecordRateLimitAlert', sql, [
+            'rate_limit_violation',
+            'warning',
+            `Rate limit exceeded for IP: ${key} on path: ${req.path}`,
+            JSON.stringify({
+              ip: key,
+              path: req.path,
+              method: req.method,
+              count: activeTimestamps.length,
+            }),
+          ])
+          .catch(() => {});
       } catch (_) {}
-      
+
       res.setHeader('Retry-After', Math.ceil(windowMs / 1000));
       return res.status(429).json({
         error: 'Too many requests, please try again later.',
         limit: max,
-        remaining: 0
+        remaining: 0,
       });
     }
-    
+
     activeTimestamps.push(now);
     hits.set(key, activeTimestamps);
-    
+
     res.setHeader('X-RateLimit-Limit', max);
     res.setHeader('X-RateLimit-Remaining', max - activeTimestamps.length);
-    
+
     next();
   };
 };

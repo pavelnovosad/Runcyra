@@ -10,8 +10,8 @@ const logAudit = async (userId, action, req, details = {}) => {
     return;
   }
 
-  const ipAddress = req ? (req.ip || req.headers['x-forwarded-for'] || '127.0.0.1') : 'system';
-  
+  const ipAddress = req ? req.ip || req.headers['x-forwarded-for'] || '127.0.0.1' : 'system';
+
   try {
     const sql = `
       INSERT INTO audit_logs (user_id, action, ip_address, details)
@@ -21,10 +21,13 @@ const logAudit = async (userId, action, req, details = {}) => {
       userId || 'anonymous',
       action,
       ipAddress,
-      JSON.stringify(details)
+      JSON.stringify(details),
     ]);
   } catch (err) {
-    console.error(`[AUDIT LOG FAILURE] Failed to write audit trail for action '${action}':`, err.message);
+    console.error(
+      `[AUDIT LOG FAILURE] Failed to write audit trail for action '${action}':`,
+      err.message
+    );
   }
 };
 

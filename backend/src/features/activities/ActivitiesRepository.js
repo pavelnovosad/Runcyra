@@ -18,11 +18,9 @@ class ActivitiesRepository extends BaseRepository {
   }
 
   async findById(id) {
-    const result = await this.query(
-      'FindActivityById',
-      'SELECT * FROM activities WHERE id = $1',
-      [id]
-    );
+    const result = await this.query('FindActivityById', 'SELECT * FROM activities WHERE id = $1', [
+      id,
+    ]);
     return result.rows[0] || null;
   }
 
@@ -86,14 +84,36 @@ class ActivitiesRepository extends BaseRepository {
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30)
        RETURNING *`,
       [
-        data.userId, data.stravaActivityId, data.name, data.activityType, data.startDate, data.timezone,
-        data.distance, data.movingTime, data.elapsedTime, data.totalElevationGain,
-        data.averageSpeed, data.maxSpeed, data.averageHeartrate, data.maxHeartrate,
-        JSON.stringify(data.routePoints), JSON.stringify(data.startLatlng), JSON.stringify(data.endLatlng),
-        data.minElevation, data.maxElevation, data.totalElevationLoss, data.averagePower, data.maxPower, data.bestPace,
-        JSON.stringify(data.heartRateBySecond), JSON.stringify(data.paceBySecond), JSON.stringify(data.speedBySecond),
-        JSON.stringify(data.powerBySecond), JSON.stringify(data.elevationBySecond), JSON.stringify(data.distanceBySecond),
-        data.trainingLoad
+        data.userId,
+        data.stravaActivityId,
+        data.name,
+        data.activityType,
+        data.startDate,
+        data.timezone,
+        data.distance,
+        data.movingTime,
+        data.elapsedTime,
+        data.totalElevationGain,
+        data.averageSpeed,
+        data.maxSpeed,
+        data.averageHeartrate,
+        data.maxHeartrate,
+        JSON.stringify(data.routePoints),
+        JSON.stringify(data.startLatlng),
+        JSON.stringify(data.endLatlng),
+        data.minElevation,
+        data.maxElevation,
+        data.totalElevationLoss,
+        data.averagePower,
+        data.maxPower,
+        data.bestPace,
+        JSON.stringify(data.heartRateBySecond),
+        JSON.stringify(data.paceBySecond),
+        JSON.stringify(data.speedBySecond),
+        JSON.stringify(data.powerBySecond),
+        JSON.stringify(data.elevationBySecond),
+        JSON.stringify(data.distanceBySecond),
+        data.trainingLoad,
       ]
     );
     return result.rows[0];
@@ -103,17 +123,37 @@ class ActivitiesRepository extends BaseRepository {
     if (!updates || typeof updates !== 'object') return null;
 
     const allowedFields = [
-      'name', 'activityType', 'startDate', 'timezone', 'distance',
-      'movingTime', 'elapsedTime', 'totalElevationGain',
-      'averageSpeed', 'maxSpeed', 'averageHeartrate', 'maxHeartrate',
-      'routePoints', 'startLatlng', 'endLatlng', 'minElevation',
-      'maxElevation', 'totalElevationLoss', 'averagePower', 'maxPower',
-      'bestPace', 'heartRateBySecond', 'paceBySecond', 'speedBySecond',
-      'powerBySecond', 'elevationBySecond', 'distanceBySecond'
+      'name',
+      'activityType',
+      'startDate',
+      'timezone',
+      'distance',
+      'movingTime',
+      'elapsedTime',
+      'totalElevationGain',
+      'averageSpeed',
+      'maxSpeed',
+      'averageHeartrate',
+      'maxHeartrate',
+      'routePoints',
+      'startLatlng',
+      'endLatlng',
+      'minElevation',
+      'maxElevation',
+      'totalElevationLoss',
+      'averagePower',
+      'maxPower',
+      'bestPace',
+      'heartRateBySecond',
+      'paceBySecond',
+      'speedBySecond',
+      'powerBySecond',
+      'elevationBySecond',
+      'distanceBySecond',
     ];
 
-    const hasAnyField = allowedFields.some(key => {
-      const snake = key.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`);
+    const hasAnyField = allowedFields.some((key) => {
+      const snake = key.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
       return updates[key] !== undefined || updates[snake] !== undefined;
     });
 
@@ -193,7 +233,7 @@ class ActivitiesRepository extends BaseRepository {
       getJsonVal('powerBySecond', 'power_by_second'),
       getJsonVal('elevationBySecond', 'elevation_by_second'),
       getJsonVal('distanceBySecond', 'distance_by_second'),
-      id
+      id,
     ];
 
     const result = await this.query('UpdateActivity', sql, params);
@@ -205,7 +245,9 @@ class ActivitiesRepository extends BaseRepository {
   }
 
   async deleteByUserId(userId) {
-    await this.query('DeleteActivitiesByUserId', 'DELETE FROM activities WHERE user_id = $1', [userId]);
+    await this.query('DeleteActivitiesByUserId', 'DELETE FROM activities WHERE user_id = $1', [
+      userId,
+    ]);
   }
 
   async countByUserId(userId) {

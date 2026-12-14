@@ -65,29 +65,22 @@ async function migrateLegacyStravaData({ fromUserId, toUserId }) {
     return;
   }
 
-  await db.query('UPDATE activities SET user_id = $1 WHERE user_id = $2', [
-    toUserId,
-    fromUserId,
-  ]);
+  await db.query('UPDATE activities SET user_id = $1 WHERE user_id = $2', [toUserId, fromUserId]);
   await db.query('UPDATE nutrition_logs SET user_id = $1 WHERE user_id = $2', [
     toUserId,
     fromUserId,
   ]);
-  await db.query(
-    'UPDATE nutrition_analysis SET user_id = $1 WHERE user_id = $2',
-    [toUserId, fromUserId]
-  );
+  await db.query('UPDATE nutrition_analysis SET user_id = $1 WHERE user_id = $2', [
+    toUserId,
+    fromUserId,
+  ]);
 }
 
 /**
  * Connects or resolves a Strava account for a user.
  * @param {{ code: any; preferredUserId?: string; preferredEmail?: string }} params
  */
-async function connectStravaAccount({
-  code,
-  preferredUserId,
-  preferredEmail,
-}) {
+async function connectStravaAccount({ code, preferredUserId, preferredEmail }) {
   const tokens = await StravaService.exchangeCodeForTokens(code);
   const fallbackEmail = `${tokens.athleteId}@strava.local`;
   const targetUser = await resolveTargetUser({
@@ -96,9 +89,7 @@ async function connectStravaAccount({
     fallbackEmail,
   });
 
-  const existingConnectionForUser = await StravaConnection.findByUserId(
-    targetUser.id
-  );
+  const existingConnectionForUser = await StravaConnection.findByUserId(targetUser.id);
   if (
     existingConnectionForUser &&
     existingConnectionForUser.strava_athlete_id !== tokens.athleteId.toString()
@@ -110,13 +101,11 @@ async function connectStravaAccount({
     throw error;
   }
 
-  const existingConnectionForAthlete =
-    await StravaConnection.findByStravaAthleteId(tokens.athleteId.toString());
+  const existingConnectionForAthlete = await StravaConnection.findByStravaAthleteId(
+    tokens.athleteId.toString()
+  );
 
-  if (
-    existingConnectionForAthlete &&
-    existingConnectionForAthlete.user_id !== targetUser.id
-  ) {
+  if (existingConnectionForAthlete && existingConnectionForAthlete.user_id !== targetUser.id) {
     await migrateLegacyStravaData({
       fromUserId: existingConnectionForAthlete.user_id,
       toUserId: targetUser.id,
@@ -191,9 +180,7 @@ const handleCallback = async (req, res, next) => {
     // mint a token for that user (see services/stravaState.js).
     const userId = require('../services/stravaState').verifyState(state);
     if (!userId) {
-      return res.redirect(
-        buildFrontendRedirect({ error: 'invalid_or_expired_state' }),
-      );
+      return res.redirect(buildFrontendRedirect({ error: 'invalid_or_expired_state' }));
     }
 
     const { connection, targetUser, tokens } = await connectStravaAccount({
@@ -206,12 +193,12 @@ const handleCallback = async (req, res, next) => {
       const { logAudit } = require('../middleware/auditLogger');
       logAudit(targetUser.id, 'strava_connected_callback', req, {
         athleteId: tokens.athleteId,
-        athleteName: tokens.athleteName
+        athleteName: tokens.athleteName,
       });
     } catch (_) {}
 
     // Kick off an initial sync so the app shows activities as soon as possible
-    SyncService.fullSync(connection).catch(error => {
+    SyncService.fullSync(connection).catch((error) => {
       console.error('Initial Strava sync failed:', error);
     });
 
@@ -230,9 +217,7 @@ const handleCallback = async (req, res, next) => {
         accessToken: tokens.accessToken,
         refreshToken: tokens.refreshToken,
         expiresAt:
-          tokens.expiresAt instanceof Date
-            ? tokens.expiresAt.toISOString()
-            : tokens.expiresAt,
+          tokens.expiresAt instanceof Date ? tokens.expiresAt.toISOString() : tokens.expiresAt,
       },
     });
 
@@ -245,9 +230,7 @@ const handleCallback = async (req, res, next) => {
     );
   } catch (error) {
     if (error.code === 'already_connected_different_account') {
-      return res.redirect(
-        buildFrontendRedirect({ error: 'already_connected_different_account' })
-      );
+      return res.redirect(buildFrontendRedirect({ error: 'already_connected_different_account' }));
     }
     console.error('Callback error:', error);
     next(error);
@@ -293,12 +276,12 @@ const exchangeCode = async (req, res, next) => {
       const { logAudit } = require('../middleware/auditLogger');
       logAudit(targetUser.id, 'strava_connected_exchange', req, {
         athleteId: tokens.athleteId,
-        athleteName: tokens.athleteName
+        athleteName: tokens.athleteName,
       });
     } catch (_) {}
 
     // Kick off an initial sync so the app shows activities as soon as possible
-    SyncService.fullSync(connection).catch(error => {
+    SyncService.fullSync(connection).catch((error) => {
       console.error('Initial Strava sync failed:', error);
     });
 
@@ -317,9 +300,7 @@ const exchangeCode = async (req, res, next) => {
         accessToken: tokens.accessToken,
         refreshToken: tokens.refreshToken,
         expiresAt:
-          tokens.expiresAt instanceof Date
-            ? tokens.expiresAt.toISOString()
-            : tokens.expiresAt,
+          tokens.expiresAt instanceof Date ? tokens.expiresAt.toISOString() : tokens.expiresAt,
       },
     });
   } catch (error) {
@@ -373,7 +354,7 @@ const disconnect = async (req, res, next) => {
     try {
       const { logAudit } = require('../middleware/auditLogger');
       logAudit(userId, 'strava_disconnected', req, {
-        athleteId: connection.strava_athlete_id
+        athleteId: connection.strava_athlete_id,
       });
     } catch (_) {}
 

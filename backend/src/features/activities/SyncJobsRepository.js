@@ -8,7 +8,13 @@ class SyncJobsRepository extends BaseRepository {
   /**
    * Create or update a sync job, defaulting to 'queued' status.
    */
-  async createOrUpdateJob(stravaAthleteId, stravaActivityId, status = 'queued', userId = null, errorMsg = null) {
+  async createOrUpdateJob(
+    stravaAthleteId,
+    stravaActivityId,
+    status = 'queued',
+    userId = null,
+    errorMsg = null
+  ) {
     const sql = `
       INSERT INTO sync_jobs (user_id, strava_athlete_id, strava_activity_id, status, error_message, updated_at)
       VALUES ($1, $2, $3, $4, $5, NOW())
@@ -19,14 +25,26 @@ class SyncJobsRepository extends BaseRepository {
         updated_at = NOW()
       RETURNING *;
     `;
-    const result = await this.query('CreateOrUpdateSyncJob', sql, [userId, stravaAthleteId.toString(), stravaActivityId.toString(), status, errorMsg]);
+    const result = await this.query('CreateOrUpdateSyncJob', sql, [
+      userId,
+      stravaAthleteId.toString(),
+      stravaActivityId.toString(),
+      status,
+      errorMsg,
+    ]);
     return result.rows[0];
   }
 
   /**
    * Update the status of a sync job.
    */
-  async updateJobStatus(stravaAthleteId, stravaActivityId, status, errorMsg = null, incrementRetry = false) {
+  async updateJobStatus(
+    stravaAthleteId,
+    stravaActivityId,
+    status,
+    errorMsg = null,
+    incrementRetry = false
+  ) {
     let sql;
     let params;
 
@@ -60,7 +78,10 @@ class SyncJobsRepository extends BaseRepository {
       SELECT * FROM sync_jobs
       WHERE strava_athlete_id = $1 AND strava_activity_id = $2;
     `;
-    const result = await this.query('GetSyncJob', sql, [stravaAthleteId.toString(), stravaActivityId.toString()]);
+    const result = await this.query('GetSyncJob', sql, [
+      stravaAthleteId.toString(),
+      stravaActivityId.toString(),
+    ]);
     return result.rows[0];
   }
 

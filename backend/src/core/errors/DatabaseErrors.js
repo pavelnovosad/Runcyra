@@ -53,5 +53,5 @@ module.exports = {
   DbConnectionError,
   DbQueryError,
   DbTimeoutError,
-  DbConstraintError
+  DbConstraintError,
 };

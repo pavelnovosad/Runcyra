@@ -120,28 +120,25 @@ class _FantasyAthleticsScreenState extends State<FantasyAthleticsScreen> {
   Widget build(BuildContext context) {
     final snapshot = _snapshot;
     return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: ColoredBox(
-        color: const Color(0xFFF2F2F7),
-        child: SafeArea(
-          child: _isLoadingPrefs
-              ? const Center(child: CircularProgressIndicator())
-              : ListView(
-                  physics: const BouncingScrollPhysics(
-                    parent: AlwaysScrollableScrollPhysics(),
-                  ),
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
-                  children: <Widget>[
-                    _buildTopBar(context),
-                    const SizedBox(height: 16),
-                    _buildHero(snapshot),
-                    const SizedBox(height: 18),
-                    _buildSuggestion(snapshot),
-                    const SizedBox(height: 18),
-                    _buildTickets(snapshot),
-                  ],
+      backgroundColor: AppTheme.shellBackground,
+      body: SafeArea(
+        child: _isLoadingPrefs
+            ? const Center(child: CircularProgressIndicator())
+            : ListView(
+                physics: const BouncingScrollPhysics(
+                  parent: AlwaysScrollableScrollPhysics(),
                 ),
-        ),
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+                children: <Widget>[
+                  _buildTopBar(context),
+                  const SizedBox(height: 16),
+                  _buildHero(snapshot),
+                  const SizedBox(height: 18),
+                  _buildSuggestion(snapshot),
+                  const SizedBox(height: 18),
+                  _buildTickets(snapshot),
+                ],
+              ),
       ),
     );
   }

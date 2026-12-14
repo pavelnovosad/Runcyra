@@ -145,9 +145,7 @@ function redactBody(value, depth = 0) {
   if (value && typeof value === 'object') {
     const out = {};
     for (const [key, val] of Object.entries(value)) {
-      out[key] = REDACTED_KEYS.has(key.toLowerCase())
-        ? '[redacted]'
-        : redactBody(val, depth + 1);
+      out[key] = REDACTED_KEYS.has(key.toLowerCase()) ? '[redacted]' : redactBody(val, depth + 1);
     }
     return out;
   }

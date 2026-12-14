@@ -19,18 +19,21 @@ const dailyAnalyticsJob = async (pool) => {
 
     for (const user of users.rows) {
       // Fetch 28-day loads once and derive 7-day loads in memory (eliminates duplicate activities scan)
-      const twentyEightDayLoads = await pool.query(`
+      const twentyEightDayLoads = await pool.query(
+        `
         SELECT training_load, start_date FROM activities
         WHERE user_id = $1
         AND start_date > NOW() - INTERVAL '28 days'
         ORDER BY start_date DESC
         LIMIT 500
-      `, [user.id]);
+      `,
+        [user.id]
+      );
 
-      const loads28 = twentyEightDayLoads.rows.map(r => r.training_load || 0);
+      const loads28 = twentyEightDayLoads.rows.map((r) => r.training_load || 0);
       const loads7 = twentyEightDayLoads.rows
-        .filter(r => r.start_date && new Date(r.start_date).getTime() >= sevenDaysAgoMs)
-        .map(r => r.training_load || 0);
+        .filter((r) => r.start_date && new Date(r.start_date).getTime() >= sevenDaysAgoMs)
+        .map((r) => r.training_load || 0);
 
       // Calculate fatigue
       const fatigue = SportsScienceModels.calculateFatigueScore(loads7, loads28);
@@ -48,17 +51,20 @@ const dailyAnalyticsJob = async (pool) => {
         recoveryScore: 65,
         vo2maxTrend,
         consistency,
-        fatiguePenalty: fatigue - 50
+        fatiguePenalty: fatigue - 50,
       });
 
       // Update user metrics
-      await pool.query(`
+      await pool.query(
+        `
         UPDATE user_metrics
         SET fatigue_score = $1,
             form_score = $2,
             updated_at = NOW()
         WHERE user_id = $3
-      `, [fatigue, formData.score, user.id]);
+      `,
+        [fatigue, formData.score, user.id]
+      );
 
       // Check for achievement unlocks
       await checkAndUnlockAchievements(pool, user.id);
@@ -81,7 +87,8 @@ const weeklyLeaderboardSync = async (pool) => {
     const disciplines = ['running', 'cycling', 'swimming'];
 
     for (const discipline of disciplines) {
-      await pool.query(`
+      await pool.query(
+        `
         WITH ranked_users AS (
           SELECT
             user_id,
@@ -97,7 +104,9 @@ const weeklyLeaderboardSync = async (pool) => {
         FROM ranked_users
         WHERE leaderboard.user_id = ranked_users.user_id
         AND leaderboard.discipline = $1
-      `, [discipline]);
+      `,
+        [discipline]
+      );
     }
 
     console.log('[CRON] Leaderboard sync complete');
@@ -124,12 +133,15 @@ const overtrainingDetectionJob = async (pool) => {
 
     for (const user of atRisk.rows) {
       // Create notification for high-risk users
-      await pool.query(`
+      await pool.query(
+        `
         INSERT INTO notifications (user_id, type, title, body, priority, created_at)
         VALUES ($1, 'overtraining_warning', 'Overtraining Warning',
                 'Your training load has been increasing rapidly. Consider taking a recovery day.',
                 'high', NOW())
-      `, [user.user_id]);
+      `,
+        [user.user_id]
+      );
     }
 
     console.log(`[CRON] Overtraining check complete. ${atRisk.rows.length} users flagged.`);
@@ -143,25 +155,31 @@ const overtrainingDetectionJob = async (pool) => {
  */
 async function calculateFitnessTrend(pool, userId) {
   try {
-    const result = await pool.query(`
+    const result = await pool.query(
+      `
       SELECT
         COUNT(*) as total_activities,
         SUM(training_load) as total_load
       FROM activities
       WHERE user_id = $1
       AND start_date > NOW() - INTERVAL '30 days'
-    `, [userId]);
+    `,
+      [userId]
+    );
 
     const data = result.rows[0];
     if (!data.total_activities || data.total_activities < 3) return 0;
 
     // Compare to previous 30 days
-    const prevResult = await pool.query(`
+    const prevResult = await pool.query(
+      `
       SELECT SUM(training_load) as prev_load
       FROM activities
       WHERE user_id = $1
       AND start_date BETWEEN NOW() - INTERVAL '60 days' AND NOW() - INTERVAL '30 days'
-    `, [userId]);
+    `,
+      [userId]
+    );
 
     const currentLoad = data.total_load || 0;
     const prevLoad = prevResult.rows[0]?.prev_load || 0;
@@ -179,12 +197,15 @@ async function calculateFitnessTrend(pool, userId) {
  */
 async function calculateVO2maxTrend(pool, userId) {
   try {
-    const result = await pool.query(`
+    const result = await pool.query(
+      `
       SELECT vo2max FROM user_metrics
       WHERE user_id = $1
       ORDER BY updated_at DESC
       LIMIT 30
-    `, [userId]);
+    `,
+      [userId]
+    );
 
     if (result.rows.length < 2) return 0;
 
@@ -202,12 +223,15 @@ async function calculateVO2maxTrend(pool, userId) {
  */
 async function calculateConsistency(pool, userId) {
   try {
-    const result = await pool.query(`
+    const result = await pool.query(
+      `
       SELECT COUNT(DISTINCT DATE(start_date)) as active_days
       FROM activities
       WHERE user_id = $1
       AND start_date > NOW() - INTERVAL '28 days'
-    `, [userId]);
+    `,
+      [userId]
+    );
 
     const activeDays = result.rows[0]?.active_days || 0;
     return Math.min(1, activeDays / 20); // 20 active days = 100% consistency
@@ -246,31 +270,45 @@ const initCronJobs = (pool) => {
   const jobs = {
     dailyAnalytics: {
       schedule: '0 0 * * *',
-      handler: () => dailyAnalyticsJob(pool)
+      handler: () => dailyAnalyticsJob(pool),
     },
     weeklyLeaderboard: {
       schedule: '0 0 * * 0',
-      handler: () => weeklyLeaderboardSync(pool)
+      handler: () => weeklyLeaderboardSync(pool),
     },
     overtrainingCheck: {
       schedule: '0 */6 * * *',
-      handler: () => overtrainingDetectionJob(pool)
+      handler: () => overtrainingDetectionJob(pool),
     },
     stabilityAudit: {
       schedule: '0 1 * * 0',
       handler: () => {
         console.log('[CRON] Starting weekly stability audit...');
-        return runStabilityAudit().catch(err => console.error('[CRON] Stability audit failed:', err));
-      }
-    }
+        return runStabilityAudit().catch((err) =>
+          console.error('[CRON] Stability audit failed:', err)
+        );
+      },
+    },
   };
 
   // Only register node-cron schedules if not in test mode to avoid open handles hanging test suite exit
   if (process.env.NODE_ENV !== 'test') {
-    jobs.dailyAnalytics.task = cron.schedule(jobs.dailyAnalytics.schedule, jobs.dailyAnalytics.handler);
-    jobs.weeklyLeaderboard.task = cron.schedule(jobs.weeklyLeaderboard.schedule, jobs.weeklyLeaderboard.handler);
-    jobs.overtrainingCheck.task = cron.schedule(jobs.overtrainingCheck.schedule, jobs.overtrainingCheck.handler);
-    jobs.stabilityAudit.task = cron.schedule(jobs.stabilityAudit.schedule, jobs.stabilityAudit.handler);
+    jobs.dailyAnalytics.task = cron.schedule(
+      jobs.dailyAnalytics.schedule,
+      jobs.dailyAnalytics.handler
+    );
+    jobs.weeklyLeaderboard.task = cron.schedule(
+      jobs.weeklyLeaderboard.schedule,
+      jobs.weeklyLeaderboard.handler
+    );
+    jobs.overtrainingCheck.task = cron.schedule(
+      jobs.overtrainingCheck.schedule,
+      jobs.overtrainingCheck.handler
+    );
+    jobs.stabilityAudit.task = cron.schedule(
+      jobs.stabilityAudit.schedule,
+      jobs.stabilityAudit.handler
+    );
   } else {
     console.log('[CRON] Skipping background node-cron scheduling in test mode.');
   }
@@ -285,5 +323,5 @@ module.exports = {
   initCronJobs,
   dailyAnalyticsJob,
   weeklyLeaderboardSync,
-  overtrainingDetectionJob
+  overtrainingDetectionJob,
 };

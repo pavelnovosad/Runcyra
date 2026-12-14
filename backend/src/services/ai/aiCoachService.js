@@ -21,7 +21,7 @@ class AICoachService {
       recentLoad,
       daysSinceRest,
       vo2max,
-      trainingPhase
+      trainingPhase,
     } = currentStatus;
 
     let workout = {};
@@ -36,7 +36,7 @@ class AICoachService {
         description: 'Easy effort, focus on form and mobility',
         duration: '30-45 min',
         intensity: 'Low (Zone 1-2)',
-        target: 'Maintenance and recovery'
+        target: 'Maintenance and recovery',
       };
       focus = 'Recovery';
     } else if (formScore >= 80 && fatigueLevel < 40) {
@@ -49,7 +49,7 @@ class AICoachService {
           description: ' sustained effort at threshold pace',
           duration: '40-60 min',
           intensity: 'Medium-High (Zone 3-4)',
-          target: 'Build lactate threshold'
+          target: 'Build lactate threshold',
         };
         focus = 'Threshold';
       } else if (trainingPhase === 'build') {
@@ -59,7 +59,7 @@ class AICoachService {
           description: '5 x 3 min at 5K pace with 90 sec recovery',
           duration: '45-50 min',
           intensity: 'High (Zone 4-5)',
-          target: 'Improve aerobic power'
+          target: 'Improve aerobic power',
         };
         focus = 'Speed';
       } else {
@@ -69,7 +69,7 @@ class AICoachService {
           description: 'Run at target race pace for extended periods',
           duration: '50-70 min',
           intensity: 'High (Zone 4)',
-          target: 'Race specificity'
+          target: 'Race specificity',
         };
         focus = 'Race Ready';
       }
@@ -82,7 +82,7 @@ class AICoachService {
         description: ' steady effort at conversational pace',
         duration: '60-90 min',
         intensity: 'Moderate (Zone 2)',
-        target: 'Build aerobic base'
+        target: 'Build aerobic base',
       };
       focus = 'Endurance';
     } else {
@@ -93,7 +93,7 @@ class AICoachService {
         description: 'Start easy, build to moderate pace by end',
         duration: '45-55 min',
         intensity: 'Moderate (Zone 2-3)',
-        target: 'Maintain fitness'
+        target: 'Maintain fitness',
       };
       focus = 'Maintenance';
     }
@@ -104,7 +104,7 @@ class AICoachService {
       focus,
       fatigueWarning: fatigueLevel > 70,
       formOptimized: formScore >= 70,
-      message: this.generateDailyMessage(formScore, fatigueLevel, focus)
+      message: this.generateDailyMessage(formScore, fatigueLevel, focus),
     };
   }
 
@@ -142,7 +142,7 @@ class AICoachService {
       fatigueChange,
       vo2maxChange,
       trainingDays,
-      restDays
+      restDays,
     } = weeklyData;
 
     const insights = [];
@@ -151,9 +151,13 @@ class AICoachService {
     // Analyze load distribution
     if (loadDistribution) {
       if (loadDistribution.highIntensity > 0.4) {
-        insights.push('You had a high proportion of intense sessions. Consider adding more easy days next week.');
+        insights.push(
+          'You had a high proportion of intense sessions. Consider adding more easy days next week.'
+        );
       } else if (loadDistribution.longRun > 0.3) {
-        insights.push('Great long run volume this week. Ensure adequate recovery before your next big session.');
+        insights.push(
+          'Great long run volume this week. Ensure adequate recovery before your next big session.'
+        );
       }
     }
 
@@ -175,9 +179,10 @@ class AICoachService {
 
     // Overall assessment
     if (fitnessChange > 0 && fatigueChange < 10) {
-      overallAssessment = 'Excellent week - you\'re balancing training stress with recovery well.';
+      overallAssessment = "Excellent week - you're balancing training stress with recovery well.";
     } else if (fitnessChange > 0 && fatigueChange > 20) {
-      overallAssessment = 'Good fitness gains but fatigue is building. Prioritize recovery next week.';
+      overallAssessment =
+        'Good fitness gains but fatigue is building. Prioritize recovery next week.';
     } else if (fitnessChange < 0) {
       overallAssessment = 'Difficult week for fitness. Focus on quality rest and nutrition.';
     } else {
@@ -192,8 +197,8 @@ class AICoachService {
         trainingDays,
         restDays,
         fitnessDelta: fitnessChange,
-        fatigueDelta: fatigueChange
-      }
+        fatigueDelta: fatigueChange,
+      },
     };
   }
 
@@ -204,15 +209,24 @@ class AICoachService {
    */
   static explainWorkout(workout) {
     const explanations = {
-      'recovery': 'This easy effort allows your body to absorb recent training stress. The goal is movement, not stress - keep heart rate low and enjoy the motion.',
-      'tempo': 'Tempo runs are performed at a "comfortably hard" pace - you can speak in short sentences but would rather not. This intensity improves your lactate threshold, allowing you to sustain faster paces for longer.',
-      'intervals': 'Interval training alternates between high-intensity work and recovery. These sessions improve your VO2max - the maximum rate at which your body can use oxygen. Quality over quantity matters here.',
-      'endurance': 'Long, easy runs build your aerobic base - the foundation of endurance performance. These sessions improve fat oxidation, capillary density, and mental toughness.',
-      'progressive': "Starting easy and finishing faster teaches your body to handle fatigue while maintaining form. This is race-specific training as you'll often fade in the final miles of a race if not practiced.",
-      'race_pace': 'Running at target race pace trains your body to become efficient at that specific speed. It also builds mental confidence that you can sustain this intensity for your target duration.'
+      recovery:
+        'This easy effort allows your body to absorb recent training stress. The goal is movement, not stress - keep heart rate low and enjoy the motion.',
+      tempo:
+        'Tempo runs are performed at a "comfortably hard" pace - you can speak in short sentences but would rather not. This intensity improves your lactate threshold, allowing you to sustain faster paces for longer.',
+      intervals:
+        'Interval training alternates between high-intensity work and recovery. These sessions improve your VO2max - the maximum rate at which your body can use oxygen. Quality over quantity matters here.',
+      endurance:
+        'Long, easy runs build your aerobic base - the foundation of endurance performance. These sessions improve fat oxidation, capillary density, and mental toughness.',
+      progressive:
+        "Starting easy and finishing faster teaches your body to handle fatigue while maintaining form. This is race-specific training as you'll often fade in the final miles of a race if not practiced.",
+      race_pace:
+        'Running at target race pace trains your body to become efficient at that specific speed. It also builds mental confidence that you can sustain this intensity for your target duration.',
     };
 
-    return explanations[workout.type] || 'This workout is designed to improve your fitness. Focus on executing the prescribed effort levels.';
+    return (
+      explanations[workout.type] ||
+      'This workout is designed to improve your fitness. Focus on executing the prescribed effort levels.'
+    );
   }
 
   /**
@@ -238,7 +252,7 @@ class AICoachService {
       return this.getMotivationAdvice(context);
     }
 
-    return 'I\'m here to help with your training. Ask me about recovery, injury prevention, pace strategy, nutrition, or anything else related to your athletic development.';
+    return "I'm here to help with your training. Ask me about recovery, injury prevention, pace strategy, nutrition, or anything else related to your athletic development.";
   }
 
   static getRecoveryAdvice(context) {
@@ -249,7 +263,7 @@ class AICoachService {
   }
 
   static getInjuryAdvice(context) {
-    return 'Sharp pain during activity is a warning sign - stop and assess. Persistent soreness that worsens needs attention. Share more details about what you\'re experiencing.';
+    return "Sharp pain during activity is a warning sign - stop and assess. Persistent soreness that worsens needs attention. Share more details about what you're experiencing.";
   }
 
   static getPaceAdvice(context) {

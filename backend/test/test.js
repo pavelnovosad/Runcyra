@@ -12,7 +12,7 @@ const GamificationService = require('../src/services/gamification/gamificationSe
 let TEST_PORT = process.env.TEST_PORT || 3001;
 const client = axios.create({
   baseURL: `http://localhost:${TEST_PORT}`,
-  validateStatus: () => true // Don't throw on 5xx status codes
+  validateStatus: () => true, // Don't throw on 5xx status codes
 });
 
 let server;
@@ -42,12 +42,10 @@ async function runTests() {
       const result = PerformancePredictionEngine.predictPerformance({
         vo2max: 52,
         lactateThresholdPace: 4.5, // 4:30 min/km
-        recentRaceTimes: [
-          { distance: '10k', actualSeconds: 2700, predictedSeconds: 2800 }
-        ],
+        recentRaceTimes: [{ distance: '10k', actualSeconds: 2700, predictedSeconds: 2800 }],
         fatigue: 45,
         formScore: 72,
-        trainingAge: 24
+        trainingAge: 24,
       });
 
       assert.ok(result);
@@ -55,17 +53,24 @@ async function runTests() {
       assert.equal(typeof result.vo2maxEfficiency, 'number');
       assert.equal(isNaN(result.vo2maxEfficiency), false, 'VO2max efficiency should not be NaN');
       assert.equal(result.predictedVO2max, 52);
-      
+
       // Marathon time assertions in seconds
       assert.ok(result.predictions.marathon);
       assert.equal(typeof result.predictions.marathon.timeSeconds, 'number');
-      assert.equal(isNaN(result.predictions.marathon.timeSeconds), false, 'Marathon time should not be NaN');
+      assert.equal(
+        isNaN(result.predictions.marathon.timeSeconds),
+        false,
+        'Marathon time should not be NaN'
+      );
       assert.ok(result.predictions.marathon.timeFormatted);
       assert.ok(!result.predictions.marathon.timeFormatted.includes('NaN'));
-      
+
       // Verify 5K time is formatted and in realistic bounds
-      assert.ok(result.predictions.fiveK.timeSeconds > 600, '5K time should be greater than 10 minutes');
-      
+      assert.ok(
+        result.predictions.fiveK.timeSeconds > 600,
+        '5K time should be greater than 10 minutes'
+      );
+
       // Verify precise realistic human bounds for all distances
       // 5K: 15 to 30 mins (900s to 1800s)
       assert.ok(
@@ -79,12 +84,14 @@ async function runTests() {
       );
       // Half Marathon: 70 to 140 mins (4200s to 8400s)
       assert.ok(
-        result.predictions.halfMarathon.timeSeconds >= 4200 && result.predictions.halfMarathon.timeSeconds <= 8400,
+        result.predictions.halfMarathon.timeSeconds >= 4200 &&
+          result.predictions.halfMarathon.timeSeconds <= 8400,
         `HM predicted time (${result.predictions.halfMarathon.timeSeconds}s) is not within realistic bounds (4200s - 8400s)`
       );
       // Marathon: 2.5 to 5 hours (9000s to 18000s)
       assert.ok(
-        result.predictions.marathon.timeSeconds >= 9000 && result.predictions.marathon.timeSeconds <= 18000,
+        result.predictions.marathon.timeSeconds >= 9000 &&
+          result.predictions.marathon.timeSeconds <= 18000,
         `Marathon predicted time (${result.predictions.marathon.timeSeconds}s) is not within realistic bounds (9000s - 18000s)`
       );
 
@@ -98,12 +105,12 @@ async function runTests() {
     try {
       console.log('Test 2: Performance Prediction Engine with invalid/empty inputs...');
       const result = PerformancePredictionEngine.predictPerformance({});
-      
+
       assert.ok(result);
       assert.equal(result.predictedVO2max, 50.0, 'Should fall back to default VO2max');
       assert.ok(result.predictions);
       assert.equal(isNaN(result.predictions.marathon.timeSeconds), false, 'Should not return NaN');
-      
+
       console.log('✓ Test 2 Passed!');
     } catch (error) {
       console.error('✗ Test 2 Failed:', error);
@@ -141,13 +148,13 @@ async function runTests() {
       const activityDates = [
         today.toISOString(),
         yesterday.toISOString(),
-        twoDaysAgo.toISOString()
+        twoDaysAgo.toISOString(),
       ];
 
       const streaks = GamificationService.calculateStreaks(activityDates);
       assert.equal(streaks.currentStreak, 3, 'Streak should be 3 days');
       assert.equal(streaks.streakActive, true);
-      
+
       console.log('✓ Test 4 Passed!');
     } catch (error) {
       console.error('✗ Test 4 Failed:', error);
@@ -159,7 +166,7 @@ async function runTests() {
       console.log('Test 4B: Token blacklisting and revocation...');
       const TokenService = require('../src/services/tokenService');
       const testToken = TokenService.generateToken('some-user-uuid');
-      
+
       const isInitialBlacklisted = await TokenService.isTokenBlacklisted(testToken);
       assert.equal(isInitialBlacklisted, false, 'Token should not be blacklisted initially');
 
@@ -191,9 +198,9 @@ async function runTests() {
             return {
               json: (data) => {
                 responseJson = data;
-              }
+              },
             };
-          }
+          },
         };
         const next = () => {
           nextCalled = true;
@@ -208,7 +215,7 @@ async function runTests() {
         weight: 75.5,
         height: 182,
         birthYear: 1995,
-        gender: 'female'
+        gender: 'female',
       });
       assert.equal(validRes.nextCalled, true, 'Next should be called for valid profile');
       assert.equal(validRes.responseStatus, 200);
@@ -253,15 +260,15 @@ async function runTests() {
           name: '   Athlete <script>alert("hack")</script> Name   ',
           notes: 'He likes running <p>very fast</p> and <b>training</b>.',
           metrics: {
-            goalComment: 'Wants to beat <iframe src="evil.com"></iframe> his best time.'
-          }
+            goalComment: 'Wants to beat <iframe src="evil.com"></iframe> his best time.',
+          },
         },
         query: {
-          search: 'john<script>evil()</script>'
+          search: 'john<script>evil()</script>',
         },
         params: {
-          id: '123'
-        }
+          id: '123',
+        },
       };
 
       let nextCalled = false;
@@ -273,7 +280,7 @@ async function runTests() {
       sanitizeInputMiddleware(req, res, next);
 
       assert.equal(nextCalled, true, 'Next should be called after sanitizing');
-      
+
       // Check sanitization results
       assert.equal(req.body.name, 'Athlete  Name');
       assert.equal(req.body.notes, 'He likes running very fast and training.');
@@ -292,7 +299,7 @@ async function runTests() {
       console.log('Test 4E: Production Bootstrap startup validation...');
       const { spawn } = require('child_process');
       const path = require('path');
-      
+
       const bootstrapPath = path.join(__dirname, '../src/bootstrap.js');
       const child = spawn(process.execPath, [bootstrapPath], {
         env: {
@@ -300,8 +307,8 @@ async function runTests() {
           PORT: '3005',
           DATABASE_URL: 'postgresql://runcyra_admin:password@127.0.0.1:5432/athletics',
           NODE_ENV: 'production',
-          JWT_SECRET: process.env.JWT_SECRET || 'ci-test-secret-at-least-32-characters-long'
-        }
+          JWT_SECRET: process.env.JWT_SECRET || 'ci-test-secret-at-least-32-characters-long',
+        },
       });
 
       let startupLogged = false;
@@ -315,7 +322,10 @@ async function runTests() {
 
         child.stdout.on('data', (data) => {
           const output = data.toString();
-          if (output.includes('Server running on port 3005') || output.includes('ATHLETICS PLATFORM API')) {
+          if (
+            output.includes('Server running on port 3005') ||
+            output.includes('ATHLETICS PLATFORM API')
+          ) {
             startupLogged = true;
             clearTimeout(timeout);
             child.kill('SIGTERM');
@@ -325,7 +335,11 @@ async function runTests() {
 
         child.stderr.on('data', (data) => {
           const errorMsg = data.toString();
-          if (errorMsg.includes('Error') && !errorMsg.includes('WARNING') && !errorMsg.includes('degraded')) {
+          if (
+            errorMsg.includes('Error') &&
+            !errorMsg.includes('WARNING') &&
+            !errorMsg.includes('degraded')
+          ) {
             startupError = errorMsg;
           }
         });
@@ -340,7 +354,11 @@ async function runTests() {
           if (startupLogged) {
             resolve();
           } else {
-            reject(new Error(`Bootstrap exited prematurely with code ${code}, signal ${signal}. Error: ${startupError || 'Unknown error'}`));
+            reject(
+              new Error(
+                `Bootstrap exited prematurely with code ${code}, signal ${signal}. Error: ${startupError || 'Unknown error'}`
+              )
+            );
           }
         });
       });
@@ -356,14 +374,27 @@ async function runTests() {
     try {
       console.log('Test 4F: TrainingPlanGenerator upgrades...');
       const TrainingPlanGenerator = require('../src/services/ai/trainingPlanGenerator');
-      
-      const mat = TrainingPlanGenerator.getTrainingMaturity({ loggedWorkoutsCount: 35, weeksActive: 10, consistencyScore: 0.8 });
+
+      const mat = TrainingPlanGenerator.getTrainingMaturity({
+        loggedWorkoutsCount: 35,
+        weeksActive: 10,
+        consistencyScore: 0.8,
+      });
       assert.equal(mat.level, 'trustworthy personalization');
-      
-      const mat2 = TrainingPlanGenerator.getTrainingMaturity({ loggedWorkoutsCount: 5, weeksActive: 1, consistencyScore: 0.4 });
+
+      const mat2 = TrainingPlanGenerator.getTrainingMaturity({
+        loggedWorkoutsCount: 5,
+        weeksActive: 1,
+        consistencyScore: 0.4,
+      });
       assert.equal(mat2.level, 'new athlete');
 
-      const typo = TrainingPlanGenerator.getAthleteTypology({ adherenceRate: 0.95, avgSleepHours: 8.0, vo2Max: 54, recentInjuryCount: 0 });
+      const typo = TrainingPlanGenerator.getAthleteTypology({
+        adherenceRate: 0.95,
+        avgSleepHours: 8.0,
+        vo2Max: 54,
+        recentInjuryCount: 0,
+      });
       assert.equal(typo.primaryType, 'highly consistent');
 
       const mockPlan = {
@@ -372,20 +403,31 @@ async function runTests() {
             weekNumber: 1,
             days: [
               { day: 'Monday', type: 'easy', duration: 40, intensity: 'low' },
-              { day: 'Tuesday', type: 'rest' }
-            ]
-          }
-        ]
+              { day: 'Tuesday', type: 'rest' },
+            ],
+          },
+        ],
       };
-      const updatedPlan = TrainingPlanGenerator.handleMissedSession(mockPlan, 1, 'Monday', 'reschedule');
+      const updatedPlan = TrainingPlanGenerator.handleMissedSession(
+        mockPlan,
+        1,
+        'Monday',
+        'reschedule'
+      );
       assert.ok(updatedPlan.weeks[0].days[0].status === 'missed');
       assert.ok(updatedPlan.weeks[0].days[1].status === 'rescheduled');
       assert.ok(updatedPlan.weeks[0].days[1].rescheduledFrom === 'Monday');
 
-      const gradeRes = TrainingPlanGenerator.gradeSession({ duration: 38, hrDrift: 4 }, { duration: 40, intensity: 'medium' });
+      const gradeRes = TrainingPlanGenerator.gradeSession(
+        { duration: 38, hrDrift: 4 },
+        { duration: 40, intensity: 'medium' }
+      );
       assert.equal(gradeRes.grade, 'nailed it');
 
-      const gradeJunk = TrainingPlanGenerator.gradeSession({ duration: 38, hrDrift: 12 }, { duration: 40, intensity: 'medium' });
+      const gradeJunk = TrainingPlanGenerator.gradeSession(
+        { duration: 38, hrDrift: 12 },
+        { duration: 40, intensity: 'medium' }
+      );
       assert.equal(gradeJunk.grade, 'junk fatigue session');
 
       console.log('✓ Test 4F Passed!');
@@ -398,18 +440,18 @@ async function runTests() {
     try {
       console.log('Test 4G: NutritionIntelligenceService upgrades...');
       const NutritionIntelligenceService = require('../src/services/ai/nutrition_intelligence');
-      
+
       const windows = NutritionIntelligenceService.getFuelingWindows('long_run', 130);
       assert.ok(windows.intraWorkout.includes('Target 60-90g'));
 
       const mockLogs = [
         { macros: { carbs: 120, protein: 60, fat: 20 }, hydration: 40 },
         { macros: { carbs: 110, protein: 55, fat: 18 }, hydration: 38 },
-        { macros: { carbs: 115, protein: 58, fat: 22 }, hydration: 45 }
+        { macros: { carbs: 115, protein: 58, fat: 22 }, hydration: 45 },
       ];
       const drift = NutritionIntelligenceService.detectMacroDrift(mockLogs);
       assert.equal(drift.detected, true);
-      assert.ok(drift.warnings.some(w => w.type === 'consecutive_low_protein'));
+      assert.ok(drift.warnings.some((w) => w.type === 'consecutive_low_protein'));
 
       const meal = NutritionIntelligenceService.getMealTemplate('pre_race_breakfast');
       assert.equal(meal.title, 'Pre-Race Glycogen Breakfast');
@@ -498,10 +540,14 @@ async function runTests() {
   // Test 7: /api/ai/predict POST
   try {
     console.log('Test 7: POST /api/ai/predict...');
-    const res = await client.post('/api/ai/predict', {
-      vo2max: 54,
-      lactateThresholdPace: 4.2
-    }, aiAuth());
+    const res = await client.post(
+      '/api/ai/predict',
+      {
+        vo2max: 54,
+        lactateThresholdPace: 4.2,
+      },
+      aiAuth()
+    );
     assert.equal(res.status, 200);
     assert.ok(res.data.predictions);
     assert.equal(res.data.predictedVO2max, 54);
@@ -522,12 +568,12 @@ async function runTests() {
     // behaviour it actually cares about is unchanged.
     const TokenService8 = require('../src/services/tokenService');
     const authHeaders8 = {
-      headers: { Authorization: `Bearer ${TokenService8.generateToken('some-user-uuid')}` }
+      headers: { Authorization: `Bearer ${TokenService8.generateToken('some-user-uuid')}` },
     };
 
     // Override pg pool query method to force Connection Failure
     const originalQuery = database.pool.query;
-    database.pool.query = async function() {
+    database.pool.query = async function () {
       const error = new Error('Database connection refused');
       error.classification = 'DB_CONNECTION_FAILURE';
       error.code = 'ECONNREFUSED';
@@ -570,14 +616,16 @@ async function runTests() {
 
   // Test 9: /activities/sync/history and status in degraded mode
   try {
-    console.log('Test 9: GET /activities/sync/history and /activities/sync/status/:jobId in degraded mode...');
+    console.log(
+      'Test 9: GET /activities/sync/history and /activities/sync/status/:jobId in degraded mode...'
+    );
     const TokenService = require('../src/services/tokenService');
     const testToken = TokenService.generateToken('some-user-uuid');
     const authHeaders = { headers: { Authorization: `Bearer ${testToken}` } };
 
     // Override pg pool query to force connection failure
     const originalQuery = database.pool.query;
-    database.pool.query = async function() {
+    database.pool.query = async function () {
       const error = new Error('Database connection refused');
       error.classification = 'DB_CONNECTION_FAILURE';
       error.code = 'ECONNREFUSED';
@@ -604,7 +652,7 @@ async function runTests() {
   // Test 9B: Developer Control Endpoints & Forced Degradation
   try {
     console.log('Test 9B: POST /api/v1/dev/control/force-degrade and query endpoints...');
-    
+
     // Enable forced degradation
     const resDegradeOn = await client.post('/api/v1/dev/control/force-degrade', { enable: true });
     assert.equal(resDegradeOn.status, 200);
@@ -630,30 +678,38 @@ async function runTests() {
     console.log('Test 9C: POST Next-level AI endpoints and Replay Request...');
 
     // 1. Missed workout session endpoint
-    const resMissed = await client.post('/api/ai/training/missed-session', {
-      plan: {
-        weeks: [
-          {
-            weekNumber: 1,
-            days: [
-              { day: 'Monday', type: 'easy', duration: 40, intensity: 'low' },
-              { day: 'Tuesday', type: 'rest' }
-            ]
-          }
-        ]
+    const resMissed = await client.post(
+      '/api/ai/training/missed-session',
+      {
+        plan: {
+          weeks: [
+            {
+              weekNumber: 1,
+              days: [
+                { day: 'Monday', type: 'easy', duration: 40, intensity: 'low' },
+                { day: 'Tuesday', type: 'rest' },
+              ],
+            },
+          ],
+        },
+        weekNum: 1,
+        dayName: 'Monday',
+        recoveryChoice: 'reschedule',
       },
-      weekNum: 1,
-      dayName: 'Monday',
-      recoveryChoice: 'reschedule'
-    }, aiAuth());
+      aiAuth()
+    );
     assert.equal(resMissed.status, 200);
     assert.equal(resMissed.data.missedSessionAction.choice, 'reschedule');
 
     // 2. Fueling Windows advice endpoint
-    const resFuel = await client.post('/api/ai/nutrition/fueling-windows', {
-      workoutType: 'long_run',
-      trainingLoad: 140
-    }, aiAuth());
+    const resFuel = await client.post(
+      '/api/ai/nutrition/fueling-windows',
+      {
+        workoutType: 'long_run',
+        trainingLoad: 140,
+      },
+      aiAuth()
+    );
     assert.equal(resFuel.status, 200);
     assert.ok(resFuel.data.intraWorkout);
 
@@ -666,7 +722,10 @@ async function runTests() {
     const historyRes = await client.get('/api/v1/dev/control/request-history');
     assert.equal(historyRes.status, 200);
     assert.ok(Array.isArray(historyRes.data));
-    assert.ok(historyRes.data.length > 0, 'Replay buffer should have captured the POST requests above');
+    assert.ok(
+      historyRes.data.length > 0,
+      'Replay buffer should have captured the POST requests above'
+    );
 
     // 5. Replay Request execution
     //
@@ -677,7 +736,7 @@ async function runTests() {
     // (status 200 from the dev route) while the replayed call itself is refused.
     const lastRequest = historyRes.data[historyRes.data.length - 1];
     const replayRes = await client.post('/api/v1/dev/control/replay-request', {
-      requestId: lastRequest.id
+      requestId: lastRequest.id,
     });
     assert.equal(replayRes.status, 200);
     assert.ok(replayRes.data.replayedRequest);
@@ -695,18 +754,24 @@ async function runTests() {
 
   // Test 9D: AI Coach Chat & Athlete Story Endpoints (Stage 8)
   try {
-    console.log('Test 9D: POST /api/ai/coach/chat, GET /api/ai/coach/chat/sessions, POST /api/ai/athlete-story...');
-    
+    console.log(
+      'Test 9D: POST /api/ai/coach/chat, GET /api/ai/coach/chat/sessions, POST /api/ai/athlete-story...'
+    );
+
     // 1. Post message in chat (creating new session)
-    const resChat = await client.post('/api/ai/coach/chat', {
-      userId: 'demo-user-uuid-mocked',
-      message: 'Ahoj, jak funguje superkompenzace?'
-    }, aiAuth());
+    const resChat = await client.post(
+      '/api/ai/coach/chat',
+      {
+        userId: 'demo-user-uuid-mocked',
+        message: 'Ahoj, jak funguje superkompenzace?',
+      },
+      aiAuth()
+    );
     assert.equal(resChat.status, 200);
     assert.ok(resChat.data.sessionId);
     assert.ok(resChat.data.response);
     assert.ok(resChat.data.response.length > 0);
-    
+
     const sessionId = resChat.data.sessionId;
 
     // 2. Get chat sessions list
@@ -727,19 +792,27 @@ async function runTests() {
     assert.ok(resMessages.data.length >= 2); // User message and coach response
 
     // 4. Post message to existing session
-    const resChatFollowUp = await client.post('/api/ai/coach/chat', {
-      userId: 'demo-user-uuid-mocked',
-      sessionId: sessionId,
-      message: 'A kdy mám naplánovat další běh?'
-    }, aiAuth());
+    const resChatFollowUp = await client.post(
+      '/api/ai/coach/chat',
+      {
+        userId: 'demo-user-uuid-mocked',
+        sessionId: sessionId,
+        message: 'A kdy mám naplánovat další běh?',
+      },
+      aiAuth()
+    );
     assert.equal(resChatFollowUp.status, 200);
     assert.equal(resChatFollowUp.data.sessionId, sessionId);
     assert.ok(resChatFollowUp.data.response);
 
     // 5. Get Athlete Story
-    const resStory = await client.post('/api/ai/athlete-story', {
-      userId: 'demo-user-uuid-mocked'
-    }, aiAuth());
+    const resStory = await client.post(
+      '/api/ai/athlete-story',
+      {
+        userId: 'demo-user-uuid-mocked',
+      },
+      aiAuth()
+    );
     assert.equal(resStory.status, 200);
     assert.ok(resStory.data.story);
     assert.ok(resStory.data.stats);
@@ -768,9 +841,9 @@ async function runTests() {
     // 3. Get updated stats and check if 'api' feature is tracked
     const statsRes2 = await client.get('/api/v1/dev/control/stats');
     assert.equal(statsRes2.status, 200);
-    
+
     // We expect 'api' feature to be present in popularity metrics
-    const apiFeature = statsRes2.data.featurePopularity.find(f => f.name === 'api');
+    const apiFeature = statsRes2.data.featurePopularity.find((f) => f.name === 'api');
     assert.ok(apiFeature, "Should track 'api' feature usage");
     assert.ok(apiFeature.count >= 1);
 
@@ -788,7 +861,7 @@ async function runTests() {
   // Test 10 & 11: Run Load & Chaos Test Subprocesses (asynchronously to prevent blocking event loop)
   try {
     const { fork } = require('child_process');
-    
+
     const runChild = (scriptPath) => {
       return new Promise((resolve, reject) => {
         const child = fork(scriptPath, [], { stdio: 'inherit' });
@@ -805,10 +878,10 @@ async function runTests() {
 
     console.log('Test 10: Executing Performance Load Test sweep...');
     await runChild('test/loadTest.js');
-    
+
     console.log('Test 11: Executing Resiliency Chaos Test sweep...');
     await runChild('test/chaosTest.js');
-    
+
     console.log('✓ Test 10 & 11 (Load/Chaos) Passed!');
   } catch (error) {
     console.error('✗ Load or Chaos Tests Failed:', error.message);
@@ -831,7 +904,7 @@ function closeAndExit(code) {
   }
 }
 
-runTests().catch(err => {
+runTests().catch((err) => {
   console.error('Test Suite crashed:', err);
   closeAndExit(1);
 });

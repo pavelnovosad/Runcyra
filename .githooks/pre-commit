@@ -83,25 +83,61 @@ for line in sys.stdin:
   esac
 done
 
-if [ ${#JS_FILES[@]} -gt 0 ] && command -v node >/dev/null 2>&1; then
+if [ ${#JS_FILES[@]} -gt 0 ]; then
+  if command -v node >/dev/null 2>&1; then
+    for js in "${JS_FILES[@]}"; do
+      node --check "$js"
+    done
+    if [ -f backend/scripts/lint-js.js ]; then
+      (cd backend && node scripts/lint-js.js)
+    fi
+  else
+    echo "[pre-commit] WARN: node not installed locally; CI enforces JS checks." >&2
+  fi
+
+  BACKEND_LINT_FILES=()
   for js in "${JS_FILES[@]}"; do
-    node --check "$js"
+    case "$js" in
+      backend/src/*.js|backend/src/**/*.js|backend/test/*.js|backend/test/**/*.js)
+        BACKEND_LINT_FILES+=("${js#backend/}")
+        ;;
+    esac
   done
+
+  if [ ${#BACKEND_LINT_FILES[@]} -gt 0 ]; then
+    if [ -x backend/node_modules/.bin/eslint ]; then
+      (cd backend && ./node_modules/.bin/eslint "${BACKEND_LINT_FILES[@]}")
+    else
+      echo "[pre-commit] WARN: backend/node_modules/.bin/eslint missing; CI enforces eslint." >&2
+    fi
+    if [ -x backend/node_modules/.bin/prettier ]; then
+      (cd backend && ./node_modules/.bin/prettier --check "${BACKEND_LINT_FILES[@]}")
+    else
+      echo "[pre-commit] WARN: backend/node_modules/.bin/prettier missing; CI enforces prettier." >&2
+    fi
+  fi
 fi
 
 if [ ${#PY_FILES[@]} -gt 0 ] && command -v python3 >/dev/null 2>&1; then
   for py in "${PY_FILES[@]}"; do
     python3 -m py_compile "$py"
   done
+  if command -v ruff >/dev/null 2>&1; then
+    ruff check "${PY_FILES[@]}"
+  else
+    echo "[pre-commit] WARN: ruff not installed locally; CI enforces ruff check." >&2
+  fi
 fi
 
 if [ ${#SH_FILES[@]} -gt 0 ]; then
   for sh in "${SH_FILES[@]}"; do
     bash -n "$sh"
-    if command -v shellcheck >/dev/null 2>&1; then
-      shellcheck "$sh"
-    fi
   done
+  if command -v shellcheck >/dev/null 2>&1; then
+    shellcheck -S error "${SH_FILES[@]}"
+  else
+    echo "[pre-commit] WARN: shellcheck not installed locally; CI enforces shellcheck -S error." >&2
+  fi
 fi
 
 if [ ${#JSON_FILES[@]} -gt 0 ] && command -v python3 >/dev/null 2>&1; then
@@ -123,10 +159,24 @@ for path in sys.argv[1:]:
 ' "${YAML_FILES[@]}"
 fi
 
-if [ ${#DART_FILES[@]} -gt 0 ] && command -v dart >/dev/null 2>&1; then
-  dart format --output=none --set-exit-if-changed "${DART_FILES[@]}"
+if [ ${#DART_FILES[@]} -gt 0 ]; then
+  if command -v dart >/dev/null 2>&1; then
+    dart format --output=none --set-exit-if-changed "${DART_FILES[@]}"
+  else
+    echo "[pre-commit] WARN: dart not installed locally; CI enforces dart format." >&2
+  fi
 fi
 
-if [ ${#TF_FILES[@]} -gt 0 ] && command -v terraform >/dev/null 2>&1; then
-  terraform fmt -check -diff "${TF_FILES[@]}"
+if [ ${#TF_FILES[@]} -gt 0 ]; then
+  if command -v terraform >/dev/null 2>&1; then
+    terraform fmt -check -diff "${TF_FILES[@]}"
+  else
+    echo "[pre-commit] WARN: terraform not installed locally; CI enforces terraform fmt." >&2
+  fi
+fi
+
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks detect --no-git --source . --config .gitleaks.toml --redact --exit-code 1
+else
+  echo "[pre-commit] WARN: gitleaks not installed locally; CI enforces gitleaks." >&2
 fi

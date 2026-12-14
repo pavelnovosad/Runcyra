@@ -114,7 +114,7 @@ def comprehensive_audit():
         print(f"  ==> Total Triangles: {total_tris} | Bounds Z: [{min_z_col:+.4f}m, {max_z_col:+.4f}m] | Center: ({collection_stats[col_name]['centroid'][0]:.1f}, {collection_stats[col_name]['centroid'][1]:.1f})")
 
     # 3. Grounding Verification
-    print("\n--- 3. GROUNDING VERIFICATION ($Z \in [-0.010m, +0.010m]$) ---")
+    print("\n--- 3. GROUNDING VERIFICATION ($Z \\in [-0.010m, +0.010m]$) ---")
     for col_name, stats in collection_stats.items():
         z_min = stats["bounds_z"][0]
         # Check if baseline is grounded at 0m

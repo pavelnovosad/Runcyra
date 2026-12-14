@@ -17,7 +17,7 @@ class MonetizationService {
         'Limited analytics (7-day history)',
         'Single sport type',
         'Basic leaderboard',
-        'Standard Strava sync'
+        'Standard Strava sync',
       ],
       limits: {
         activitiesPerMonth: 20,
@@ -26,8 +26,8 @@ class MonetizationService {
         trainingPlans: 1,
         aiInsights: false,
         advancedAnalytics: false,
-        webhookSync: false
-      }
+        webhookSync: false,
+      },
     },
     pro: {
       id: 'pro',
@@ -43,7 +43,7 @@ class MonetizationService {
         'Performance predictions',
         'Training plan generator',
         'Advanced leaderboard',
-        'Priority Strava sync'
+        'Priority Strava sync',
       ],
       limits: {
         activitiesPerMonth: -1, // unlimited
@@ -52,8 +52,8 @@ class MonetizationService {
         trainingPlans: 5,
         aiInsights: true,
         advancedAnalytics: true,
-        webhookSync: true
-      }
+        webhookSync: true,
+      },
     },
     elite: {
       id: 'elite',
@@ -69,7 +69,7 @@ class MonetizationService {
         'Global benchmarking',
         'Social competition',
         'Priority support',
-        'Early feature access'
+        'Early feature access',
       ],
       limits: {
         activitiesPerMonth: -1,
@@ -81,9 +81,9 @@ class MonetizationService {
         webhookSync: true,
         injuryPrediction: true,
         raceStrategy: true,
-        globalRankings: true
-      }
-    }
+        globalRankings: true,
+      },
+    },
   };
 
   /**
@@ -105,14 +105,14 @@ class MonetizationService {
     const tier = this.getTier(tierId);
 
     const featureMap = {
-      'ai_coaching': ['pro', 'elite'],
-      'advanced_analytics': ['pro', 'elite'],
-      'injury_prediction': ['elite'],
-      'race_strategy': ['elite'],
-      'unlimited_activities': ['pro', 'elite'],
-      'global_rankings': ['elite'],
-      'training_plans': ['pro', 'elite'],
-      'custom_plans': ['elite']
+      ai_coaching: ['pro', 'elite'],
+      advanced_analytics: ['pro', 'elite'],
+      injury_prediction: ['elite'],
+      race_strategy: ['elite'],
+      unlimited_activities: ['pro', 'elite'],
+      global_rankings: ['elite'],
+      training_plans: ['pro', 'elite'],
+      custom_plans: ['elite'],
     };
 
     const allowedTiers = featureMap[feature] || ['free', 'pro', 'elite'];
@@ -123,12 +123,15 @@ class MonetizationService {
       currentTier: tierId,
       requiredTier: allowedTiers[0],
       upgradeRequired: !hasAccess,
-      featureName: this.formatFeatureName(feature)
+      featureName: this.formatFeatureName(feature),
     };
   }
 
   static formatFeatureName(feature) {
-    return feature.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+    return feature
+      .split('_')
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(' ');
   }
 
   /**
@@ -148,18 +151,18 @@ class MonetizationService {
         used: usage.activitiesThisMonth,
         limit_value: limits.activitiesPerMonth,
         exceeded: true,
-        resetDate: this.getNextMonthReset()
+        resetDate: this.getNextMonthReset(),
       });
     }
 
     return {
-      withinLimits: status.filter(s => s.exceeded).length === 0,
-      exceededLimits: status.filter(s => s.exceeded),
-      warningLimits: status.filter(s => !s.exceeded && s.used > s.limit_value * 0.8),
+      withinLimits: status.filter((s) => s.exceeded).length === 0,
+      exceededLimits: status.filter((s) => s.exceeded),
+      warningLimits: status.filter((s) => !s.exceeded && s.used > s.limit_value * 0.8),
       tier: tierId,
-      upgradeMessage: status.some(s => s.exceeded)
+      upgradeMessage: status.some((s) => s.exceeded)
         ? `Upgrade to ${tierId === 'free' ? 'Pro' : 'Elite'} for unlimited access`
-        : null
+        : null,
     };
   }
 
@@ -185,8 +188,10 @@ class MonetizationService {
         billingCycle,
         pricePerMonth: monthlyEquivalent.toFixed(2),
         totalBilled: tier.annualPrice,
-        savings: ((tier.price * 12) - tier.annualPrice).toFixed(2),
-        savingsPercent: Math.round(((tier.price * 12 - tier.annualPrice) / (tier.price * 12)) * 100)
+        savings: (tier.price * 12 - tier.annualPrice).toFixed(2),
+        savingsPercent: Math.round(
+          ((tier.price * 12 - tier.annualPrice) / (tier.price * 12)) * 100
+        ),
       };
     }
 
@@ -196,7 +201,7 @@ class MonetizationService {
       pricePerMonth: tier.price,
       totalBilled: tier.price,
       savings: null,
-      savingsPercent: null
+      savingsPercent: null,
     };
   }
 
@@ -214,27 +219,29 @@ class MonetizationService {
       mode: 'subscription',
       customerId: null, // Would be set from Stripe
       clientReferenceId: userId,
-      lineItems: [{
-        price_data: {
-          currency: 'usd',
-          recurring: {
-            interval: billingCycle === 'annual' ? 'year' : 'month'
+      lineItems: [
+        {
+          price_data: {
+            currency: 'usd',
+            recurring: {
+              interval: billingCycle === 'annual' ? 'year' : 'month',
+            },
+            product_data: {
+              name: `${tier.name} Plan`,
+              description: tier.features.slice(0, 3).join(', '),
+            },
+            unit_amount: Math.round(price.totalBilled * 100),
           },
-          product_data: {
-            name: `${tier.name} Plan`,
-            description: tier.features.slice(0, 3).join(', ')
-          },
-          unit_amount: Math.round(price.totalBilled * 100)
+          quantity: 1,
         },
-        quantity: 1
-      }],
+      ],
       success_url: successUrl || 'https://app.example.com/success',
       cancel_url: cancelUrl || 'https://app.example.com/cancel',
       metadata: {
         tier: tierId,
         billingCycle,
-        userId
-      }
+        userId,
+      },
     };
   }
 
@@ -246,7 +253,9 @@ class MonetizationService {
    * @returns {Object} Refund calculation
    */
   static calculateProration(startDate, cancelDate, priceMonthly) {
-    const daysUsed = Math.floor((cancelDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
+    const daysUsed = Math.floor(
+      (cancelDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)
+    );
     const daysInPeriod = 30;
     const percentUsed = daysUsed / daysInPeriod;
 
@@ -258,7 +267,7 @@ class MonetizationService {
       percentUsed: Math.round(percentUsed * 100),
       amountCharged: amountCharged.toFixed(2),
       refundAmount: refundAmount.toFixed(2),
-      nextBillingDate: null
+      nextBillingDate: null,
     };
   }
 
@@ -271,7 +280,7 @@ class MonetizationService {
     const order = ['free', 'pro', 'elite'];
     const currentIndex = order.indexOf(currentTierId);
 
-    return order.slice(currentIndex + 1).map(tierId => {
+    return order.slice(currentIndex + 1).map((tierId) => {
       const tier = this.getTier(tierId);
       return {
         tierId,
@@ -279,7 +288,7 @@ class MonetizationService {
         monthlyPrice: tier.price,
         annualPrice: tier.annualPrice,
         featuresGained: this.getNewFeatures(currentTierId, tierId),
-        priceDifference: tier.price
+        priceDifference: tier.price,
       };
     });
   }
@@ -288,7 +297,7 @@ class MonetizationService {
     const fromTier = this.getTier(fromTierId);
     const toTier = this.getTier(toTierId);
 
-    return toTier.features.filter(f => !fromTier.features.includes(f));
+    return toTier.features.filter((f) => !fromTier.features.includes(f));
   }
 
   /**
@@ -304,13 +313,13 @@ class MonetizationService {
       tierId,
       period: 'current_month',
       tracked: new Date().toISOString(),
-      featureUsage: featuresUsed.map(f => ({
+      featureUsage: featuresUsed.map((f) => ({
         feature: f,
         count: 1,
-        lastUsed: new Date().toISOString()
+        lastUsed: new Date().toISOString(),
       })),
       billingEligible: tierId === 'elite',
-      quotaUsed: this.calculateQuotaUsage(featuresUsed, tierId)
+      quotaUsed: this.calculateQuotaUsage(featuresUsed, tierId),
     };
   }
 
@@ -319,7 +328,7 @@ class MonetizationService {
     return {
       activities: featuresUsed.includes('activity') ? 1 : 0,
       predictions: featuresUsed.includes('prediction') ? 1 : 0,
-      aiInsights: featuresUsed.includes('ai_coach') ? 1 : 0
+      aiInsights: featuresUsed.includes('ai_coach') ? 1 : 0,
     };
   }
 }

@@ -10,24 +10,28 @@ const compression = require('compression');
 
 function createApp(dbPool) {
   const app = express();
-  
+
   // Enable gzip compression for heavy telemetry route arrays to optimize mobile cellular data usage
-  app.use(compression({
-    threshold: 1024,
-    filter: (req, res) => {
-      if (req.headers['x-no-compression']) return false;
-      return compression.filter(req, res);
-    }
-  }));
-  
+  app.use(
+    compression({
+      threshold: 1024,
+      filter: (req, res) => {
+        if (req.headers['x-no-compression']) return false;
+        return compression.filter(req, res);
+      },
+    })
+  );
+
   // Make pool available to controllers
   app.set('db', dbPool);
   app.set('requestHistory', []);
 
-  
   // Enable trust proxy only when explicitly configured behind a reverse proxy
-  app.set('trust proxy', process.env.TRUST_PROXY === 'true' || process.env.TRUST_PROXY === '1' ? 1 : false);
-  
+  app.set(
+    'trust proxy',
+    process.env.TRUST_PROXY === 'true' || process.env.TRUST_PROXY === '1' ? 1 : false
+  );
+
   // Security response headers.
   //
   // middleware/securityHeaders.js was written and exported but never mounted, so
@@ -60,8 +64,8 @@ function createApp(dbPool) {
         database: dbStatus,
         ai: 'operational',
         gamification: 'operational',
-        monetization: 'operational'
-      }
+        monetization: 'operational',
+      },
     });
   });
 
@@ -69,7 +73,7 @@ function createApp(dbPool) {
   app.get('/health/live', (req, res) => {
     res.json({
       status: 'ok',
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
   });
 
@@ -87,13 +91,13 @@ function createApp(dbPool) {
       res.json({
         status: 'ready',
         timestamp: new Date().toISOString(),
-        services: { database: 'connected' }
+        services: { database: 'connected' },
       });
     } else {
       res.status(503).json({
         status: 'not_ready',
         timestamp: new Date().toISOString(),
-        services: { database: 'disconnected' }
+        services: { database: 'disconnected' },
       });
     }
   });
@@ -117,33 +121,41 @@ function createApp(dbPool) {
   app.use('/api/v1/auth', authLimiter);
   app.use('/webhook', webhookLimiter);
   app.use('/api/v1/webhook', webhookLimiter);
-  
+
   // Middleware
   const configuredOrigin = process.env.FRONTEND_URL;
-  app.use(cors({
-    origin: (origin, callback) => {
-      // Allow requests with no origin (mobile apps, server-to-server, curl)
-      if (!origin) return callback(null, true);
+  app.use(
+    cors({
+      origin: (origin, callback) => {
+        // Allow requests with no origin (mobile apps, server-to-server, curl)
+        if (!origin) return callback(null, true);
 
-      if (process.env.NODE_ENV !== 'production') {
-        return callback(null, true);
-      }
-
-      if (configuredOrigin && configuredOrigin !== '*') {
-        const allowed = configuredOrigin.split(',').map(s => s.trim());
-        if (allowed.includes(origin)) {
+        if (process.env.NODE_ENV !== 'production') {
           return callback(null, true);
         }
-        return callback(new Error('CORS blocked: Origin not allowed'));
-      }
 
-      return callback(null, true);
-    },
-    credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Request-ID', 'x-signature'],
-    maxAge: 86400,
-  }));
+        if (configuredOrigin && configuredOrigin !== '*') {
+          const allowed = configuredOrigin.split(',').map((s) => s.trim());
+          if (allowed.includes(origin)) {
+            return callback(null, true);
+          }
+          return callback(new Error('CORS blocked: Origin not allowed'));
+        }
+
+        return callback(null, true);
+      },
+      credentials: true,
+      methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+      allowedHeaders: [
+        'Content-Type',
+        'Authorization',
+        'X-Requested-With',
+        'X-Request-ID',
+        'x-signature',
+      ],
+      maxAge: 86400,
+    })
+  );
 
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: true, limit: '1mb' }));
@@ -155,16 +167,27 @@ function createApp(dbPool) {
   // process with no DEV_CONTROL_TOKEN never holds request bodies in memory at
   // all. Bodies are redacted on the way in as well: /api/v1/auth/* matches the
   // capture filter, so sign-in payloads would otherwise land here verbatim.
-  const { devControlsEnabled, requireDevControl, redactBody } = require('./middleware/devControlGuard');
+  const {
+    devControlsEnabled,
+    requireDevControl,
+    redactBody,
+  } = require('./middleware/devControlGuard');
   const devControlsAvailable = devControlsEnabled();
 
   app.use((req, res, next) => {
     // Only capture POST requests starting with /api/ that aren't developer controls
-    if (devControlsAvailable && req.method === 'POST' && req.path.startsWith('/api/') && !req.path.includes('/dev/control')) {
+    if (
+      devControlsAvailable &&
+      req.method === 'POST' &&
+      req.path.startsWith('/api/') &&
+      !req.path.includes('/dev/control')
+    ) {
       const history = app.get('requestHistory') || [];
       const crypto = require('crypto');
-      const reqId = crypto.randomUUID ? crypto.randomUUID() : Date.now().toString() + Math.random().toString().slice(2, 6);
-      
+      const reqId = crypto.randomUUID
+        ? crypto.randomUUID()
+        : Date.now().toString() + Math.random().toString().slice(2, 6);
+
       history.push({
         id: reqId,
         timestamp: new Date().toISOString(),
@@ -172,8 +195,8 @@ function createApp(dbPool) {
         method: req.method,
         body: redactBody(req.body || {}),
         headers: {
-          'content-type': req.headers['content-type']
-        }
+          'content-type': req.headers['content-type'],
+        },
       });
       if (history.length > 50) {
         history.shift();
@@ -182,7 +205,7 @@ function createApp(dbPool) {
     }
     next();
   });
-  
+
   // Register global XSS input sanitizer to completely neutralize persistent/reflected attacks
   const { sanitizeInputMiddleware } = require('./middleware/validator');
   app.use(sanitizeInputMiddleware);
@@ -200,8 +223,8 @@ function createApp(dbPool) {
         webhooks: '/webhook/*',
         ai: '/api/ai/*',
         gamification: '/api/gamification/*',
-        subscription: '/api/gamification/subscription/*'
-      }
+        subscription: '/api/gamification/subscription/*',
+      },
     });
   });
 
@@ -247,7 +270,11 @@ function createApp(dbPool) {
   app.use('/dev/control', requireDevControl, devRoutes);
 
   // Disconnect endpoint (mounted at root level for Flutter compatibility)
-  app.post('/disconnect/strava', require('./middleware/auth').authenticate, require('./controllers/authController').disconnect);
+  app.post(
+    '/disconnect/strava',
+    require('./middleware/auth').authenticate,
+    require('./controllers/authController').disconnect
+  );
 
   // Leaderboard sync endpoint (internal use).
   //
@@ -268,59 +295,68 @@ function createApp(dbPool) {
   });
 
   // Centralized global error handling middleware
-  app.use((
-    /** @type {Error & { status?: number; statusCode?: number; type?: string; code?: string }} */ err,
-    req,
-    res,
-    next
-  ) => {
-    // 1. JSON parsing syntax error
-    if (err instanceof SyntaxError && (err.status === 400 || err.statusCode === 400) && 'body' in err) {
-      return res.status(400).json({ error: 'Malformed JSON payload', code: 'BAD_REQUEST' });
-    }
-    if (err instanceof SyntaxError) {
-      return res.status(400).json({ error: 'Invalid request syntax', code: 'BAD_REQUEST' });
-    }
+  app.use(
+    (
+      /** @type {Error & { status?: number; statusCode?: number; type?: string; code?: string }} */ err,
+      req,
+      res,
+      next
+    ) => {
+      // 1. JSON parsing syntax error
+      if (
+        err instanceof SyntaxError &&
+        (err.status === 400 || err.statusCode === 400) &&
+        'body' in err
+      ) {
+        return res.status(400).json({ error: 'Malformed JSON payload', code: 'BAD_REQUEST' });
+      }
+      if (err instanceof SyntaxError) {
+        return res.status(400).json({ error: 'Invalid request syntax', code: 'BAD_REQUEST' });
+      }
 
-    // 2. Payload size limit exceeded (e.g. body > 10MB)
-    if (err.type === 'entity.too.large' || err.status === 413 || err.statusCode === 413) {
-      return res.status(413).json({ error: 'Payload exceeds size limit (10MB)', code: 'PAYLOAD_TOO_LARGE' });
-    }
+      // 2. Payload size limit exceeded (e.g. body > 10MB)
+      if (err.type === 'entity.too.large' || err.status === 413 || err.statusCode === 413) {
+        return res
+          .status(413)
+          .json({ error: 'Payload exceeds size limit (10MB)', code: 'PAYLOAD_TOO_LARGE' });
+      }
 
-    // 3. URI decoding error (e.g. malformed %-encoding in URL parameters)
-    if (err instanceof URIError) {
-      return res.status(400).json({ error: 'Malformed URL encoding', code: 'BAD_REQUEST' });
-    }
+      // 3. URI decoding error (e.g. malformed %-encoding in URL parameters)
+      if (err instanceof URIError) {
+        return res.status(400).json({ error: 'Malformed URL encoding', code: 'BAD_REQUEST' });
+      }
 
-    // 4. Call stack limit / recursion errors from adversarial payloads
-    if (err instanceof RangeError) {
-      return res.status(400).json({ error: 'Payload complexity exceeds permitted limits', code: 'BAD_REQUEST' });
-    }
+      // 4. Call stack limit / recursion errors from adversarial payloads
+      if (err instanceof RangeError) {
+        return res
+          .status(400)
+          .json({ error: 'Payload complexity exceeds permitted limits', code: 'BAD_REQUEST' });
+      }
 
-    // 5. Default fallback
-    const statusCode = err.status || err.statusCode || 500;
-    if (statusCode >= 500) {
-      console.error('Unhandled server error:', err);
-      return res.status(statusCode).json({
-        error: 'Internal server error',
-        code: 'INTERNAL_SERVER_ERROR'
+      // 5. Default fallback
+      const statusCode = err.status || err.statusCode || 500;
+      if (statusCode >= 500) {
+        console.error('Unhandled server error:', err);
+        return res.status(statusCode).json({
+          error: 'Internal server error',
+          code: 'INTERNAL_SERVER_ERROR',
+        });
+      }
+
+      res.status(statusCode).json({
+        error:
+          process.env.NODE_ENV === 'production' ? 'Request failed' : err.message || 'Request error',
+        code: err.code || 'BAD_REQUEST',
       });
     }
-
-    res.status(statusCode).json({
-      error: process.env.NODE_ENV === 'production'
-        ? 'Request failed'
-        : (err.message || 'Request error'),
-      code: err.code || 'BAD_REQUEST'
-    });
-  });
+  );
 
   // 404 handler
   app.use((req, res) => {
     res.status(404).json({
       error: 'Not found',
       path: req.path,
-      method: req.method
+      method: req.method,
     });
   });
 

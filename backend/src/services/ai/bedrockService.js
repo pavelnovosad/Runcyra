@@ -1,6 +1,6 @@
 /**
  * AWS Bedrock AI Completion Service
- * 
+ *
  * Invokes Bedrock models (e.g. Claude, Llama, Titan) if AWS credentials are set,
  * or signals local fallback.
  */
@@ -22,7 +22,7 @@ class BedrockService {
       process.env.AWS_SECRET_ACCESS_KEY &&
       process.env.AWS_REGION
     );
-    
+
     this.modelId = process.env.AWS_BEDROCK_MODEL_ID || 'anthropic.claude-3-haiku-20240307-v1:0';
     this.timeoutMs = parseInt(process.env.BEDROCK_TIMEOUT_MS || '8000', 10);
 
@@ -32,8 +32,8 @@ class BedrockService {
           region: process.env.AWS_REGION,
           credentials: {
             accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-            secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY
-          }
+            secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+          },
         });
         console.log(`[BedrockService] Initialized Bedrock Client targeting model: ${this.modelId}`);
       } catch (e) {
@@ -41,7 +41,9 @@ class BedrockService {
         this.isConfigured = false;
       }
     } else {
-      console.log('[BedrockService] AWS credentials not fully set or SDK missing. Relying on local sports science fallback.');
+      console.log(
+        '[BedrockService] AWS credentials not fully set or SDK missing. Relying on local sports science fallback.'
+      );
     }
   }
 
@@ -66,7 +68,7 @@ class BedrockService {
 
     try {
       let body;
-      
+
       // Choose request payload schema based on model family
       if (this.modelId.includes('anthropic.claude')) {
         body = JSON.stringify({
@@ -79,18 +81,20 @@ class BedrockService {
               content: [
                 {
                   type: 'text',
-                  text: prompt
-                }
-              ]
-            }
+                  text: prompt,
+                },
+              ],
+            },
           ],
-          temperature: 0.7
+          temperature: 0.7,
         });
       } else if (this.modelId.includes('meta.llama')) {
         body = JSON.stringify({
-          prompt: systemPrompt ? `${systemPrompt}\n\nUser: ${prompt}\nAssistant:` : `User: ${prompt}\nAssistant:`,
+          prompt: systemPrompt
+            ? `${systemPrompt}\n\nUser: ${prompt}\nAssistant:`
+            : `User: ${prompt}\nAssistant:`,
           max_gen_len: 500,
-          temperature: 0.7
+          temperature: 0.7,
         });
       } else {
         // Amazon Titan or default fallback
@@ -98,8 +102,8 @@ class BedrockService {
           inputText: systemPrompt ? `${systemPrompt}\n\n${prompt}` : prompt,
           textGenerationConfig: {
             maxTokenCount: 500,
-            temperature: 0.7
-          }
+            temperature: 0.7,
+          },
         });
       }
 
@@ -107,7 +111,7 @@ class BedrockService {
         modelId: this.modelId,
         contentType: 'application/json',
         accept: 'application/json',
-        body: body
+        body: body,
       });
 
       const response = await this.client.send(command, {
@@ -125,7 +129,9 @@ class BedrockService {
       }
     } catch (error) {
       if (error?.name === 'AbortError' || controller.signal.aborted) {
-        console.warn(`[BedrockService] Request timed out after ${effectiveTimeout}ms; falling back.`);
+        console.warn(
+          `[BedrockService] Request timed out after ${effectiveTimeout}ms; falling back.`
+        );
         return null;
       }
       console.error('[BedrockService] Error invoking model:', error.message);

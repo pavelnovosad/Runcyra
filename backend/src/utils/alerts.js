@@ -8,14 +8,14 @@ const raiseSystemAlert = async (alertType, severity, message, details = {}) => {
   if (process.env.NODE_ENV === 'test') {
     return;
   }
-  
+
   console.warn(`🚨 [SYSTEM ALERT] [${severity.toUpperCase()}] ${alertType}: ${message}`);
 
   // Prevent infinite query loops if pg is failing to connect
   if (alertType.startsWith('db_') || alertType.includes('database')) {
     return;
   }
-  
+
   try {
     const sql = `
       INSERT INTO system_alerts (alert_type, severity, message, details)
@@ -25,7 +25,7 @@ const raiseSystemAlert = async (alertType, severity, message, details = {}) => {
       alertType,
       severity,
       message,
-      JSON.stringify(details)
+      JSON.stringify(details),
     ]);
   } catch (err) {
     console.error(`[ALERT SYSTEM FAILURE] Failed to write system alert: ${err.message}`);

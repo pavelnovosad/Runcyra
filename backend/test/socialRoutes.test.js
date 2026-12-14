@@ -116,7 +116,9 @@ function request(baseUrl, { method = 'GET', path = '/', headers = {}, body = nul
         port: target.port,
         path: target.pathname + target.search,
         headers: {
-          ...(payload ? { 'Content-Type': 'application/json', 'Content-Length': payload.length } : {}),
+          ...(payload
+            ? { 'Content-Type': 'application/json', 'Content-Length': payload.length }
+            : {}),
           ...headers,
         },
       },
@@ -339,7 +341,11 @@ async function run() {
     const stoppedBeaconGet = await request(baseUrl, {
       path: '/api/social/beacon/tok_abc123',
     });
-    assert.equal(stoppedBeaconGet.status, 404, 'Stopped beacon must return 404 instead of leaking coordinates');
+    assert.equal(
+      stoppedBeaconGet.status,
+      404,
+      'Stopped beacon must return 404 instead of leaking coordinates'
+    );
 
     const stoppedBeaconCheers = await request(baseUrl, {
       path: '/api/social/beacon/tok_abc123/cheers',

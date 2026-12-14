@@ -10,7 +10,7 @@ const TokenService = require('../src/services/tokenService');
 const TEST_PORT = process.env.TEST_PORT || 3001;
 const client = axios.create({
   baseURL: `http://localhost:${TEST_PORT}`,
-  validateStatus: () => true
+  validateStatus: () => true,
 });
 
 async function executeChaosTest() {
@@ -20,14 +20,14 @@ async function executeChaosTest() {
   // The chaos sweep is about how they behave when the database drops, not about
   // whether they answer to strangers — so authenticate as the id being read.
   const chaosAuth = {
-    headers: { Authorization: `Bearer ${TokenService.generateToken('user-chaos-id')}` }
+    headers: { Authorization: `Bearer ${TokenService.generateToken('user-chaos-id')}` },
   };
-  
+
   // 1. Simulate a database dropout by overriding pool query behavior
   console.log('  1. Inducing database network outage (ECONNREFUSED)...');
-  
+
   const originalQuery = database.pool.query;
-  database.pool.query = async function() {
+  database.pool.query = async function () {
     const error = new Error('Database connection refused');
     error.classification = 'DB_CONNECTION_FAILURE';
     error.code = 'ECONNREFUSED';
@@ -38,15 +38,22 @@ async function executeChaosTest() {
     // 2. Execute core queries expecting graceful degraded state recovery
     console.log('  2. Verifying graceful degradation of activities endpoint...');
     const resAct = await client.get('/activities/user-chaos-id', chaosAuth);
-    
+
     assert.equal(resAct.status, 503, 'Should degrade gracefully returning 503 Service Unavailable');
     assert.equal(resAct.data.degraded, true, 'Response must identify itself as degraded');
-    assert.equal(resAct.data.code, 'DB_CONNECTION_FAILURE', 'Should return DB_CONNECTION_FAILURE classification');
-    assert.ok(Array.isArray(resAct.data.activities), 'Activities list must return an empty fallback array');
-    
+    assert.equal(
+      resAct.data.code,
+      'DB_CONNECTION_FAILURE',
+      'Should return DB_CONNECTION_FAILURE classification'
+    );
+    assert.ok(
+      Array.isArray(resAct.data.activities),
+      'Activities list must return an empty fallback array'
+    );
+
     console.log('  3. Verifying graceful degradation of gamification profiles...');
     const resProf = await client.get('/api/gamification/profile/user-chaos-id', chaosAuth);
-    
+
     assert.equal(resProf.status, 503);
     assert.equal(resProf.data.degraded, true);
     assert.ok(resProf.data.level, 'Should fall back to a default level snapshot');
@@ -64,7 +71,7 @@ async function executeChaosTest() {
   process.exit(0);
 }
 
-executeChaosTest().catch(err => {
+executeChaosTest().catch((err) => {
   console.error('Chaos test sweep crashed:', err);
   process.exit(1);
 });

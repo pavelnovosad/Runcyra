@@ -13,15 +13,15 @@ const aiAuth = {
 
 const client = axios.create({
   baseURL: `http://localhost:${TEST_PORT}`,
-  validateStatus: () => true
+  validateStatus: () => true,
 });
 
 async function executeLoadTest() {
   console.log('🚀 INITIALIZING CONCURRENT LOAD TEST SWEEP...');
-  
+
   const totalRequests = 50;
   const requests = [];
-  
+
   const start = Date.now();
 
   for (let i = 0; i < totalRequests; i++) {
@@ -33,30 +33,32 @@ async function executeLoadTest() {
   }
 
   console.log(`  Sending ${totalRequests} concurrent load requests to the server...`);
-  
+
   let successCount = 0;
   let failureCount = 0;
   const latencies = [];
 
-  const responses = await Promise.all(requests.map(async p => {
-    const reqStart = Date.now();
-    try {
-      const res = await p;
-      const duration = Date.now() - reqStart;
-      latencies.push(duration);
-      if (res.status === 200 || res.status === 503) {
-        // Both standard execution and graceful degradation are correct outcomes
-        successCount++;
-      } else {
+  const responses = await Promise.all(
+    requests.map(async (p) => {
+      const reqStart = Date.now();
+      try {
+        const res = await p;
+        const duration = Date.now() - reqStart;
+        latencies.push(duration);
+        if (res.status === 200 || res.status === 503) {
+          // Both standard execution and graceful degradation are correct outcomes
+          successCount++;
+        } else {
+          failureCount++;
+        }
+        return res;
+      } catch (err) {
+        console.error('  [LOAD TEST REQ ERROR]:', err.message, err.code);
         failureCount++;
+        return null;
       }
-      return res;
-    } catch (err) {
-      console.error('  [LOAD TEST REQ ERROR]:', err.message, err.code);
-      failureCount++;
-      return null;
-    }
-  }));
+    })
+  );
 
   const totalDuration = Date.now() - start;
   const avgLatency = latencies.reduce((a, b) => a + b, 0) / latencies.length;
@@ -85,7 +87,7 @@ async function executeLoadTest() {
 }
 
 // Start load test runner
-executeLoadTest().catch(err => {
+executeLoadTest().catch((err) => {
   console.error('Load test runner crashed:', err);
   process.exit(1);
 });

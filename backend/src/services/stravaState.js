@@ -31,10 +31,7 @@ const config = require('../config/strava');
 const DEFAULT_TTL_MS = 10 * 60 * 1000; // an OAuth round trip, not a session
 
 function sign(payload) {
-  return crypto
-    .createHmac('sha256', config.jwt.secret)
-    .update(payload)
-    .digest('base64url');
+  return crypto.createHmac('sha256', config.jwt.secret).update(payload).digest('base64url');
 }
 
 /**

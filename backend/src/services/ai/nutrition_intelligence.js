@@ -13,21 +13,10 @@ class NutritionIntelligenceService {
    * @returns {Object} Analysis results
    */
   static analyzeNutrition(foodLogs, trainingData) {
-    const {
-      dailyCalories,
-      macros,
-      hydration,
-      mealTiming,
-      trainingLoad,
-      trainingIntensity
-    } = foodLogs;
+    const { dailyCalories, macros, hydration, mealTiming, trainingLoad, trainingIntensity } =
+      foodLogs;
 
-    const {
-      todaysLoad,
-      weeklyLoad,
-      fatigueScore,
-      upcomingRaceDays
-    } = trainingData;
+    const { todaysLoad, weeklyLoad, fatigueScore, upcomingRaceDays } = trainingData;
 
     // Calculate calorie needs based on training
     const calorieNeeds = this.calculateCalorieNeeds(trainingLoad, trainingIntensity);
@@ -71,7 +60,7 @@ class NutritionIntelligenceService {
         hydrationAnalysis,
         trainingIntensity,
         upcomingRaceDays
-      )
+      ),
     };
   }
 
@@ -101,16 +90,16 @@ class NutritionIntelligenceService {
 
     // Distribution (training-aware)
     let carbRatio = 0.55;
-    let proteinRatio = 0.20;
+    let proteinRatio = 0.2;
     let fatRatio = 0.25;
 
     if (workoutType === 'threshold_day' || workoutType === 'long_run') {
       carbRatio = 0.65;
       proteinRatio = 0.15;
-      fatRatio = 0.20;
+      fatRatio = 0.2;
     } else if (workoutType === 'recovery_day') {
       carbRatio = 0.45;
-      proteinRatio = 0.30;
+      proteinRatio = 0.3;
       fatRatio = 0.25;
     }
 
@@ -125,8 +114,8 @@ class NutritionIntelligenceService {
       distribution: {
         carbs: { calories: carbCalories, grams: Math.round(carbCalories / 4) },
         protein: { calories: proteinCalories, grams: Math.round(proteinCalories / 4) },
-        fat: { calories: fatCalories, grams: Math.round(fatCalories / 9) }
-      }
+        fat: { calories: fatCalories, grams: Math.round(fatCalories / 9) },
+      },
     };
   }
 
@@ -157,7 +146,7 @@ class NutritionIntelligenceService {
       deficit: deficit,
       deficitPercent: Math.round(deficitPercent),
       status,
-      assessment: this.getBalanceAssessment(status, deficit)
+      assessment: this.getBalanceAssessment(status, deficit),
     };
   }
 
@@ -170,30 +159,35 @@ class NutritionIntelligenceService {
   static analyzeMacros(macros, intensity) {
     const { carbs = 0, protein = 0, fat = 0 } = macros;
 
-    const totalMacros = (carbs * 4) + (protein * 4) + (fat * 9);
+    const totalMacros = carbs * 4 + protein * 4 + fat * 9;
     if (totalMacros === 0) {
       return {
         status: 'no_data',
-        assessment: 'No nutrition data available for analysis'
+        assessment: 'No nutrition data available for analysis',
       };
     }
 
-    const carbPercent = Math.round((carbs * 4 / totalMacros) * 100);
-    const proteinPercent = Math.round((protein * 4 / totalMacros) * 100);
-    const fatPercent = Math.round((fat * 9 / totalMacros) * 100);
+    const carbPercent = Math.round(((carbs * 4) / totalMacros) * 100);
+    const proteinPercent = Math.round(((protein * 4) / totalMacros) * 100);
+    const fatPercent = Math.round(((fat * 9) / totalMacros) * 100);
 
     // Target ranges based on training intensity
     const targets = this.getMacroTargets(intensity);
 
     const carbAssessment = this.assessMacro(carbPercent, targets.carbs.min, targets.carbs.max);
-    const proteinAssessment = this.assessMacro(proteinPercent, targets.protein.min, targets.protein.max);
+    const proteinAssessment = this.assessMacro(
+      proteinPercent,
+      targets.protein.min,
+      targets.protein.max
+    );
     const fatAssessment = this.assessMacro(fatPercent, targets.fat.min, targets.fat.max);
 
-    const overallStatus = (carbAssessment.status === 'good' &&
-                          proteinAssessment.status === 'good' &&
-                          fatAssessment.status === 'good')
-      ? 'balanced'
-      : 'needs_adjustment';
+    const overallStatus =
+      carbAssessment.status === 'good' &&
+      proteinAssessment.status === 'good' &&
+      fatAssessment.status === 'good'
+        ? 'balanced'
+        : 'needs_adjustment';
 
     return {
       intake: { carbs, protein, fat },
@@ -203,7 +197,7 @@ class NutritionIntelligenceService {
       proteinAssessment,
       fatAssessment,
       overallStatus,
-      assessment: this.getMacroAssessment(overallStatus, carbAssessment, proteinAssessment)
+      assessment: this.getMacroAssessment(overallStatus, carbAssessment, proteinAssessment),
     };
   }
 
@@ -242,7 +236,7 @@ class NutritionIntelligenceService {
       deficit: Math.max(0, deficit),
       percentMet,
       status,
-      recommendation: this.getHydrationRecommendation(status, deficit)
+      recommendation: this.getHydrationRecommendation(status, deficit),
     };
   }
 
@@ -264,7 +258,7 @@ class NutritionIntelligenceService {
         type: 'low_calorie_intake',
         severity: 'high',
         description: 'Calorie intake is significantly below training requirements',
-        impact: 'May impair recovery and adaptation'
+        impact: 'May impair recovery and adaptation',
       });
     }
 
@@ -276,7 +270,7 @@ class NutritionIntelligenceService {
         type: 'insufficient_carbs',
         severity: 'high',
         description: `Carb intake (${carbs}g) below recommended ${minCarbs}g for training load`,
-        impact: 'May limit glycogen replenishment and performance'
+        impact: 'May limit glycogen replenishment and performance',
       });
     }
 
@@ -287,7 +281,7 @@ class NutritionIntelligenceService {
         type: 'insufficient_protein',
         severity: 'medium',
         description: `Protein intake (${protein}g) below optimal for muscle recovery`,
-        impact: 'May impair muscle repair and adaptation'
+        impact: 'May impair muscle repair and adaptation',
       });
     }
 
@@ -297,7 +291,7 @@ class NutritionIntelligenceService {
         type: 'no_pre_workout',
         severity: 'medium',
         description: 'No nutrition before training session detected',
-        impact: 'May reduce training quality'
+        impact: 'May reduce training quality',
       });
     }
 
@@ -307,22 +301,19 @@ class NutritionIntelligenceService {
         type: 'no_post_workout',
         severity: 'high',
         description: 'No post-workout nutrition detected within 30-60 min',
-        impact: 'Critical window for recovery nutrition missed'
+        impact: 'Critical window for recovery nutrition missed',
       });
     }
 
     // Overall assessment
-    const hasHighSeverity = indicators.some(i => i.severity === 'high');
-    const status = indicators.length === 0
-      ? 'adequate'
-      : hasHighSeverity
-        ? 'under_fueled'
-        : 'suboptimal';
+    const hasHighSeverity = indicators.some((i) => i.severity === 'high');
+    const status =
+      indicators.length === 0 ? 'adequate' : hasHighSeverity ? 'under_fueled' : 'suboptimal';
 
     return {
       indicators,
       status,
-      riskLevel: hasHighSeverity ? 'high' : indicators.length > 0 ? 'medium' : 'low'
+      riskLevel: hasHighSeverity ? 'high' : indicators.length > 0 ? 'medium' : 'low',
     };
   }
 
@@ -341,20 +332,22 @@ class NutritionIntelligenceService {
     if (calorieBalance.status === 'significant_deficit') {
       feedback.push({
         area: 'calories',
-        message: 'Your calorie intake is too low for today\'s training load. This can lead to fatigue, poor recovery, and increased injury risk. Consider adding nutrient-dense foods.',
-        priority: 'high'
+        message:
+          "Your calorie intake is too low for today's training load. This can lead to fatigue, poor recovery, and increased injury risk. Consider adding nutrient-dense foods.",
+        priority: 'high',
       });
     } else if (calorieBalance.status === 'moderate_deficit') {
       feedback.push({
         area: 'calories',
-        message: 'You\'re slightly under-fueled for today. Try adding an extra snack or larger portions at meals.',
-        priority: 'medium'
+        message:
+          "You're slightly under-fueled for today. Try adding an extra snack or larger portions at meals.",
+        priority: 'medium',
       });
     } else if (calorieBalance.status === 'balanced') {
       feedback.push({
         area: 'calories',
         message: 'Your calorie intake matches your training well. Great job!',
-        priority: 'low'
+        priority: 'low',
       });
     }
 
@@ -364,7 +357,7 @@ class NutritionIntelligenceService {
         feedback.push({
           area: 'carbs',
           message: `Your carb intake needs adjustment. Aim for ${macroAnalysis.targets.carbs.min}-${macroAnalysis.targets.carbs.max}% of calories from carbohydrates.`,
-          priority: 'medium'
+          priority: 'medium',
         });
       }
     }
@@ -374,7 +367,7 @@ class NutritionIntelligenceService {
       feedback.push({
         area: 'hydration',
         message: hydrationAnalysis.recommendation,
-        priority: hydrationAnalysis.status === 'significantly_dehydrated' ? 'high' : 'medium'
+        priority: hydrationAnalysis.status === 'significantly_dehydrated' ? 'high' : 'medium',
       });
     }
 
@@ -383,18 +376,24 @@ class NutritionIntelligenceService {
       feedback.push({
         area: 'timing',
         message: 'Prioritize nutrition around your training sessions - fuel before, recover after.',
-        priority: 'high'
+        priority: 'high',
       });
     }
 
     return {
-      summary: feedback.length === 0
-        ? 'Nutrition looks good for today'
-        : feedback.length === 1
-          ? 'One area to improve'
-          : 'Multiple nutrition areas need attention',
+      summary:
+        feedback.length === 0
+          ? 'Nutrition looks good for today'
+          : feedback.length === 1
+            ? 'One area to improve'
+            : 'Multiple nutrition areas need attention',
       feedback,
-      overallScore: this.calculateNutritionScore(calorieBalance, macroAnalysis, hydrationAnalysis, underFueling)
+      overallScore: this.calculateNutritionScore(
+        calorieBalance,
+        macroAnalysis,
+        hydrationAnalysis,
+        underFueling
+      ),
     };
   }
 
@@ -410,16 +409,18 @@ class NutritionIntelligenceService {
     if (underFueling.riskLevel === 'high') {
       warnings.push({
         type: 'under_fueling_risk',
-        message: 'High risk of under-fueling detected. This can severely impact your training adaptation and performance.',
-        action: 'Increase calorie intake by 300-500 calories, focusing on nutrient-dense foods'
+        message:
+          'High risk of under-fueling detected. This can severely impact your training adaptation and performance.',
+        action: 'Increase calorie intake by 300-500 calories, focusing on nutrient-dense foods',
       });
     }
 
     if (hydration.status === 'significantly_dehydrated') {
       warnings.push({
         type: 'dehydration_risk',
-        message: 'Significant dehydration detected. This can impair cognition, performance, and recovery.',
-        action: 'Drink 16-24 oz of water immediately and maintain hydration throughout the day'
+        message:
+          'Significant dehydration detected. This can impair cognition, performance, and recovery.',
+        action: 'Drink 16-24 oz of water immediately and maintain hydration throughout the day',
       });
     }
 
@@ -435,7 +436,13 @@ class NutritionIntelligenceService {
    * @param {number} upcomingRaceDays - Days until race
    * @returns {Array} Recommendations
    */
-  static generateRecommendations(calorieBalance, macroAnalysis, hydrationAnalysis, intensity, upcomingRaceDays) {
+  static generateRecommendations(
+    calorieBalance,
+    macroAnalysis,
+    hydrationAnalysis,
+    intensity,
+    upcomingRaceDays
+  ) {
     const recommendations = [];
 
     // Pre-race carb loading
@@ -443,7 +450,7 @@ class NutritionIntelligenceService {
       recommendations.push({
         type: 'carb_loading',
         message: `Race in ${upcomingRaceDays} days. Consider carb loading strategy - increase carbs to 60-70% of calories in final 2-3 days before race.`,
-        priority: 'high'
+        priority: 'high',
       });
     }
 
@@ -451,8 +458,9 @@ class NutritionIntelligenceService {
     if (intensity === 'high') {
       recommendations.push({
         type: 'high_carb',
-        message: 'High intensity training day. Aim for 6-10g carbs per kg body weight. Include banana, oats, rice, or pasta.',
-        priority: 'high'
+        message:
+          'High intensity training day. Aim for 6-10g carbs per kg body weight. Include banana, oats, rice, or pasta.',
+        priority: 'high',
       });
     }
 
@@ -461,23 +469,25 @@ class NutritionIntelligenceService {
       recommendations.push({
         type: 'hydration',
         message: `Drink an additional ${Math.ceil(hydrationAnalysis.deficit)} oz water spread throughout the day. Include electrolytes during training.`,
-        priority: 'medium'
+        priority: 'medium',
       });
     }
 
     // Recovery nutrition
     recommendations.push({
       type: 'recovery',
-      message: 'Post-workout: Within 30-60 min, consume protein (20-30g) and carbs (1g per kg body weight) for optimal recovery.',
-      priority: 'high'
+      message:
+        'Post-workout: Within 30-60 min, consume protein (20-30g) and carbs (1g per kg body weight) for optimal recovery.',
+      priority: 'high',
     });
 
     // Timing recommendations
     if (intensity !== 'low') {
       recommendations.push({
         type: 'pre_workout',
-        message: 'Pre-workout (1-2 hours before): 1g carb per kg body weight with some protein. Example: banana with protein shake.',
-        priority: 'medium'
+        message:
+          'Pre-workout (1-2 hours before): 1g carb per kg body weight with some protein. Example: banana with protein shake.',
+        priority: 'medium',
       });
     }
 
@@ -487,10 +497,11 @@ class NutritionIntelligenceService {
   // Helper methods
   static getBalanceAssessment(status, deficit) {
     const assessments = {
-      'significant_deficit': `You're consuming ${Math.abs(Math.round(deficit))} fewer calories than your body needs for today's training. This deficit can lead to fatigue, decreased performance, and impaired recovery.`,
-      'moderate_deficit': `Slight calorie deficit of ${Math.abs(Math.round(deficit))} calories. Consider adding a nutritious snack to better support your training.`,
-      'balanced': 'Your calorie intake matches your energy expenditure well. This supports optimal training adaptation.',
-      'surplus': `Calorie surplus of ${Math.abs(Math.round(deficit))} calories. This is fine periodically but watch for unwanted weight gain if consistent.`
+      significant_deficit: `You're consuming ${Math.abs(Math.round(deficit))} fewer calories than your body needs for today's training. This deficit can lead to fatigue, decreased performance, and impaired recovery.`,
+      moderate_deficit: `Slight calorie deficit of ${Math.abs(Math.round(deficit))} calories. Consider adding a nutritious snack to better support your training.`,
+      balanced:
+        'Your calorie intake matches your energy expenditure well. This supports optimal training adaptation.',
+      surplus: `Calorie surplus of ${Math.abs(Math.round(deficit))} calories. This is fine periodically but watch for unwanted weight gain if consistent.`,
     };
     return assessments[status];
   }
@@ -500,19 +511,19 @@ class NutritionIntelligenceService {
       return {
         carbs: { min: 55, max: 65 },
         protein: { min: 15, max: 20 },
-        fat: { min: 20, max: 25 }
+        fat: { min: 20, max: 25 },
       };
     } else if (intensity === 'medium') {
       return {
         carbs: { min: 50, max: 60 },
         protein: { min: 20, max: 25 },
-        fat: { min: 20, max: 25 }
+        fat: { min: 20, max: 25 },
       };
     }
     return {
       carbs: { min: 45, max: 55 },
       protein: { min: 20, max: 30 },
-      fat: { min: 25, max: 35 }
+      fat: { min: 25, max: 35 },
     };
   }
 
@@ -582,24 +593,35 @@ class NutritionIntelligenceService {
    */
   static getFuelingWindows(workoutType, trainingLoad = 50) {
     const advice = {
-      preWorkout: 'Consume 1-2g carbs per kg bodyweight 2 hours before training. Limit fats and fiber to avoid gastric distress.',
+      preWorkout:
+        'Consume 1-2g carbs per kg bodyweight 2 hours before training. Limit fats and fiber to avoid gastric distress.',
       intraWorkout: 'No intake required. Hydrate with water or electrolytes.',
-      postWorkout: 'Consume 20-30g high-quality protein and 50-80g fast-acting carbohydrates within 45 minutes of finishing.',
-      sleepRecovery: 'Consider 25-30g slow-digesting casein protein before sleep to stimulate overnight muscle protein synthesis.'
+      postWorkout:
+        'Consume 20-30g high-quality protein and 50-80g fast-acting carbohydrates within 45 minutes of finishing.',
+      sleepRecovery:
+        'Consider 25-30g slow-digesting casein protein before sleep to stimulate overnight muscle protein synthesis.',
     };
 
     if (workoutType === 'long_run' || trainingLoad > 120) {
-      advice.preWorkout = 'Carbohydrate focus: 100g low-glycemic carbohydrates 3 hours before. Keep hydration high (16-24 oz water).';
-      advice.intraWorkout = 'Enforce fueling: Target 60-90g carbohydrates per hour (gels/chews/drink mix) with 20 oz electrolyte fluids.';
-      advice.postWorkout = 'Enforce recovery: 4:1 Carb-to-Protein ratio immediately post-run to restore muscle glycogen and jumpstart repair.';
+      advice.preWorkout =
+        'Carbohydrate focus: 100g low-glycemic carbohydrates 3 hours before. Keep hydration high (16-24 oz water).';
+      advice.intraWorkout =
+        'Enforce fueling: Target 60-90g carbohydrates per hour (gels/chews/drink mix) with 20 oz electrolyte fluids.';
+      advice.postWorkout =
+        'Enforce recovery: 4:1 Carb-to-Protein ratio immediately post-run to restore muscle glycogen and jumpstart repair.';
     } else if (workoutType === 'threshold_day' || trainingLoad > 75) {
-      advice.preWorkout = 'High-intensity prep: 60-80g fast-digesting carbohydrates (banana, toast) 90 mins before.';
-      advice.intraWorkout = 'Lactate buffering: Sip electrolyte solution with 30g carbs per hour if training exceeds 60 mins.';
-      advice.postWorkout = 'Muscle synthesis: 30g protein and 60g carbs immediately. Follow with anti-inflammatory recovery meals.';
+      advice.preWorkout =
+        'High-intensity prep: 60-80g fast-digesting carbohydrates (banana, toast) 90 mins before.';
+      advice.intraWorkout =
+        'Lactate buffering: Sip electrolyte solution with 30g carbs per hour if training exceeds 60 mins.';
+      advice.postWorkout =
+        'Muscle synthesis: 30g protein and 60g carbs immediately. Follow with anti-inflammatory recovery meals.';
     } else if (workoutType === 'recovery_day') {
-      advice.preWorkout = 'Restoration: Standard balanced meals. No pre-workout specific supplementation needed.';
+      advice.preWorkout =
+        'Restoration: Standard balanced meals. No pre-workout specific supplementation needed.';
       advice.intraWorkout = 'None: Hydrate to baseline with pure water.';
-      advice.postWorkout = 'Repair focus: Normal protein-rich meal. Keep carbohydrate density moderate.';
+      advice.postWorkout =
+        'Repair focus: Normal protein-rich meal. Keep carbohydrate density moderate.';
     }
 
     return advice;
@@ -615,7 +637,8 @@ class NutritionIntelligenceService {
       return {
         detected: false,
         warnings: [],
-        message: 'Awaiting more data. Log nutrition consistently for at least 3 days to enable drift alerts.'
+        message:
+          'Awaiting more data. Log nutrition consistently for at least 3 days to enable drift alerts.',
       };
     }
 
@@ -624,7 +647,7 @@ class NutritionIntelligenceService {
     let consecutiveLowCarbDays = 0;
     let consecutiveLowHydrationDays = 0;
 
-    dailyLogs.forEach(log => {
+    dailyLogs.forEach((log) => {
       const macros = log.macros || {};
       const carbs = macros.carbs || 0;
       const protein = macros.protein || 0;
@@ -653,7 +676,7 @@ class NutritionIntelligenceService {
       warnings.push({
         type: 'consecutive_low_protein',
         severity: 'high',
-        message: `Protein intake has been low (${consecutiveLowProteinDays} consecutive days). Muscle recovery and protein synthesis may be compromised.`
+        message: `Protein intake has been low (${consecutiveLowProteinDays} consecutive days). Muscle recovery and protein synthesis may be compromised.`,
       });
     }
 
@@ -661,7 +684,7 @@ class NutritionIntelligenceService {
       warnings.push({
         type: 'consecutive_low_carbs',
         severity: 'high',
-        message: `Carbohydrate levels have been low (${consecutiveLowCarbDays} consecutive days). Muscle glycogen stores are depleted, which raises risk of early exhaustion/bonking.`
+        message: `Carbohydrate levels have been low (${consecutiveLowCarbDays} consecutive days). Muscle glycogen stores are depleted, which raises risk of early exhaustion/bonking.`,
       });
     }
 
@@ -669,16 +692,17 @@ class NutritionIntelligenceService {
       warnings.push({
         type: 'chronic_dehydration',
         severity: 'medium',
-        message: `Hydration goals missed for ${consecutiveLowHydrationDays} days. Systemic blood plasma levels might be lower, increasing cardiac strain.`
+        message: `Hydration goals missed for ${consecutiveLowHydrationDays} days. Systemic blood plasma levels might be lower, increasing cardiac strain.`,
       });
     }
 
     return {
       detected: warnings.length > 0,
       warnings,
-      message: warnings.length > 0
-        ? 'Nutritional drift detected! Check your consecutive targets.'
-        : 'Macronutrient trends are stable and support recovery.'
+      message:
+        warnings.length > 0
+          ? 'Nutritional drift detected! Check your consecutive targets.'
+          : 'Macronutrient trends are stable and support recovery.',
     };
   }
 
@@ -689,46 +713,50 @@ class NutritionIntelligenceService {
    */
   static getMealTemplate(templateName) {
     const templates = {
-      'pre_race_breakfast': {
+      pre_race_breakfast: {
         title: 'Pre-Race Glycogen Breakfast',
-        description: 'High carb, low fiber, low fat, easy to digest breakfast to eat 2-3 hours before a race.',
+        description:
+          'High carb, low fiber, low fat, easy to digest breakfast to eat 2-3 hours before a race.',
         options: [
           'Large bowl of oatmeal with banana slices, honey, and a pinch of salt.',
           'Two slices of white toast with jam and a small glass of orange juice.',
-          'White rice cooked with maple syrup and a small handful of raisins.'
+          'White rice cooked with maple syrup and a small handful of raisins.',
         ],
-        targetMacros: { carbs: '100-120g', protein: '10-15g', fat: '5g' }
+        targetMacros: { carbs: '100-120g', protein: '10-15g', fat: '5g' },
       },
-      'recovery_dinner': {
+      recovery_dinner: {
         title: 'Optimal Glycogen & Muscle Recovery Dinner',
-        description: 'Rich in lean protein for muscle synthesis and complex carbohydrates to replenish depleted stores.',
+        description:
+          'Rich in lean protein for muscle synthesis and complex carbohydrates to replenish depleted stores.',
         options: [
           'Grilled chicken breast, sweet potato mash, steamed broccoli with olive oil.',
           'Baked salmon file, wild brown rice, roasted asparagus.',
-          'Tofu stir-fry with quinoa, mixed peppers, snap peas, and sesame ginger sauce.'
+          'Tofu stir-fry with quinoa, mixed peppers, snap peas, and sesame ginger sauce.',
         ],
-        targetMacros: { carbs: '80-100g', protein: '35-45g', fat: '15-20g' }
+        targetMacros: { carbs: '80-100g', protein: '35-45g', fat: '15-20g' },
       },
-      'travel_day': {
+      travel_day: {
         title: 'Nutrient-Dense Travel Nutrition',
-        description: 'Portable, shelf-stable, low-sodium foods to prevent bloating and keep energy consistent during travel.',
+        description:
+          'Portable, shelf-stable, low-sodium foods to prevent bloating and keep energy consistent during travel.',
         options: [
           'Rice cakes with almond butter and honey.',
           'Homemade trail mix: pretzels, dried cherries, pumpkin seeds.',
-          'Protein bars (at least 20g protein, <10g sugar) with a bottle of mineral water.'
+          'Protein bars (at least 20g protein, <10g sugar) with a bottle of mineral water.',
         ],
-        targetMacros: { carbs: '50g', protein: '25g', fat: '12g' }
+        targetMacros: { carbs: '50g', protein: '25g', fat: '12g' },
       },
-      'heat_day': {
+      heat_day: {
         title: 'High-Temperature Hydration & Minerals',
-        description: 'Foods high in potassium, magnesium, and sodium to offset sweat electrolyte losses.',
+        description:
+          'Foods high in potassium, magnesium, and sodium to offset sweat electrolyte losses.',
         options: [
           'Watermelon salad with feta cheese and mint.',
           'Coconut water smoothie with spinach and frozen mango.',
-          'Salted pretzels with hummus alongside 24 oz of electrolyte fluid.'
+          'Salted pretzels with hummus alongside 24 oz of electrolyte fluid.',
         ],
-        targetMacros: { carbs: '40g', protein: '10g', fat: '8g', electrolytes: 'high' }
-      }
+        targetMacros: { carbs: '40g', protein: '10g', fat: '8g', electrolytes: 'high' },
+      },
     };
 
     return templates[templateName] || templates['recovery_dinner'];
@@ -741,11 +769,42 @@ class NutritionIntelligenceService {
    */
   static parseGoodEnoughLog(estimateBlock) {
     const templates = {
-      'light_snack': { calories: 250, carbs: 35, protein: 8, fat: 8, description: 'Estimated light snack' },
-      'recovery_dinner': { calories: 850, carbs: 110, protein: 45, fat: 22, description: 'Estimated recovery meal (high carb/protein)' },
-      'hydration_blast': { calories: 100, carbs: 22, protein: 0, fat: 0, hydrationOunces: 24, description: 'Electrolyte hydration beverage' },
-      'pre_race_breakfast': { calories: 500, carbs: 100, protein: 12, fat: 6, description: 'Carb-focused pre-race energy breakfast' },
-      'standard_lunch': { calories: 600, carbs: 70, protein: 35, fat: 18, description: 'Balanced lunch block' }
+      light_snack: {
+        calories: 250,
+        carbs: 35,
+        protein: 8,
+        fat: 8,
+        description: 'Estimated light snack',
+      },
+      recovery_dinner: {
+        calories: 850,
+        carbs: 110,
+        protein: 45,
+        fat: 22,
+        description: 'Estimated recovery meal (high carb/protein)',
+      },
+      hydration_blast: {
+        calories: 100,
+        carbs: 22,
+        protein: 0,
+        fat: 0,
+        hydrationOunces: 24,
+        description: 'Electrolyte hydration beverage',
+      },
+      pre_race_breakfast: {
+        calories: 500,
+        carbs: 100,
+        protein: 12,
+        fat: 6,
+        description: 'Carb-focused pre-race energy breakfast',
+      },
+      standard_lunch: {
+        calories: 600,
+        carbs: 70,
+        protein: 35,
+        fat: 18,
+        description: 'Balanced lunch block',
+      },
     };
     return templates[estimateBlock] || templates['standard_lunch'];
   }

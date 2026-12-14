@@ -16,21 +16,25 @@ class SyncService {
    */
   static async queueActivity(stravaAthleteId, stravaActivityId) {
     const alreadyQueued = this.queue.some(
-      item =>
-        item.stravaAthleteId === stravaAthleteId &&
-        item.stravaActivityId === stravaActivityId
+      (item) =>
+        item.stravaAthleteId === stravaAthleteId && item.stravaActivityId === stravaActivityId
     );
     if (!alreadyQueued) {
       this.queue.push({ stravaAthleteId, stravaActivityId });
     }
-    
+
     let jobId = uuidv4();
     let acceptedAt = new Date().toISOString();
-    
+
     try {
       const connection = await StravaConnection.findByStravaAthleteId(stravaAthleteId);
       const userId = connection ? connection.user_id : null;
-      const job = await syncJobsRepo.createOrUpdateJob(stravaAthleteId, stravaActivityId, 'queued', userId);
+      const job = await syncJobsRepo.createOrUpdateJob(
+        stravaAthleteId,
+        stravaActivityId,
+        'queued',
+        userId
+      );
       if (job) {
         jobId = job.id;
         acceptedAt = job.created_at || acceptedAt;
@@ -38,13 +42,13 @@ class SyncService {
     } catch (dbErr) {
       console.warn('Failed to persist sync job to DB, proceeding in degraded mode:', dbErr.message);
     }
-    
+
     this.processQueue();
-    
+
     return {
       jobId,
       acceptedAt,
-      statusEndpoint: `/api/v1/activities/sync/status/${jobId}`
+      statusEndpoint: `/api/v1/activities/sync/status/${jobId}`,
     };
   }
 
@@ -54,20 +58,28 @@ class SyncService {
   static async queueFullSync(connection) {
     const stravaAthleteId = connection.strava_athlete_id;
     const userId = connection.user_id;
-    
+
     let jobId = uuidv4();
     let acceptedAt = new Date().toISOString();
-    
+
     try {
-      const job = await syncJobsRepo.createOrUpdateJob(stravaAthleteId, 'full_sync', 'queued', userId);
+      const job = await syncJobsRepo.createOrUpdateJob(
+        stravaAthleteId,
+        'full_sync',
+        'queued',
+        userId
+      );
       if (job) {
         jobId = job.id;
         acceptedAt = job.created_at || acceptedAt;
       }
     } catch (dbErr) {
-      console.warn('Failed to persist full sync job to DB, proceeding in degraded mode:', dbErr.message);
+      console.warn(
+        'Failed to persist full sync job to DB, proceeding in degraded mode:',
+        dbErr.message
+      );
     }
-    
+
     // Process in background asynchronously
     (async () => {
       try {
@@ -86,20 +98,29 @@ class SyncService {
         raiseSystemAlert('background_sync_failure', 'error', `Full sync failed: ${err.message}`, {
           stravaAthleteId,
           userId,
-          error: err.message
-        }).catch(e => {
-          console.error('[SYNC ALERT ERROR] Failed to raise system alert for full sync failure:', e.message);
+          error: err.message,
+        }).catch((e) => {
+          console.error(
+            '[SYNC ALERT ERROR] Failed to raise system alert for full sync failure:',
+            e.message
+          );
         });
         try {
-          await syncJobsRepo.updateJobStatus(stravaAthleteId, 'full_sync', 'failed', err.message, true);
+          await syncJobsRepo.updateJobStatus(
+            stravaAthleteId,
+            'full_sync',
+            'failed',
+            err.message,
+            true
+          );
         } catch (dbErr) {}
       }
     })();
-    
+
     return {
       jobId,
       acceptedAt,
-      statusEndpoint: `/api/v1/activities/sync/status/${jobId}`
+      statusEndpoint: `/api/v1/activities/sync/status/${jobId}`,
     };
   }
 
@@ -113,7 +134,7 @@ class SyncService {
       'distance_by_second',
     ];
 
-    return detailedFields.some(field => {
+    return detailedFields.some((field) => {
       const value = activity?.[field];
       return Array.isArray(value) ? value.length > 0 : Boolean(value);
     });
@@ -177,7 +198,12 @@ class SyncService {
       if (!connection) {
         console.log(`No connection found for Strava athlete ${stravaAthleteId}`);
         try {
-          await syncJobsRepo.updateJobStatus(stravaAthleteId, stravaActivityId, 'failed', 'No Strava connection found');
+          await syncJobsRepo.updateJobStatus(
+            stravaAthleteId,
+            stravaActivityId,
+            'failed',
+            'No Strava connection found'
+          );
         } catch (dbErr) {}
         return;
       }
@@ -211,7 +237,7 @@ class SyncService {
 
         await this.syncSplits(existing.id, activityData);
         console.log(`Activity ${stravaActivityId} already synced`);
-        
+
         try {
           await syncJobsRepo.updateJobStatus(stravaAthleteId, stravaActivityId, 'completed');
         } catch (dbErr) {}
@@ -248,14 +274,18 @@ class SyncService {
         averageHeartrate: activityData.average_heartrate,
         maxHeartrate: activityData.max_heartrate,
         routePoints: detail.routePoints.length > 1 ? detail.routePoints : routePoints,
-        startLatlng: activityData.start_latlng ? {
-          latitude: activityData.start_latlng[0],
-          longitude: activityData.start_latlng[1],
-        } : null,
-        endLatlng: activityData.end_latlng ? {
-          latitude: activityData.end_latlng[0],
-          longitude: activityData.end_latlng[1],
-        } : null,
+        startLatlng: activityData.start_latlng
+          ? {
+              latitude: activityData.start_latlng[0],
+              longitude: activityData.start_latlng[1],
+            }
+          : null,
+        endLatlng: activityData.end_latlng
+          ? {
+              latitude: activityData.end_latlng[0],
+              longitude: activityData.end_latlng[1],
+            }
+          : null,
         minElevation: detail.minElevation,
         maxElevation: detail.maxElevation,
         totalElevationLoss: detail.totalElevationLoss,
@@ -274,17 +304,17 @@ class SyncService {
 
       // Fetch and store splits if available
       await this.syncSplits(activity.id, activityData);
-      
+
       try {
         await syncJobsRepo.updateJobStatus(stravaAthleteId, stravaActivityId, 'completed');
       } catch (dbErr) {}
     } catch (error) {
       console.error('Failed inside syncActivity:', error);
-      
+
       // Classify error and retry criteria
       let isRetryable = true;
       let errorMsg = error.message || 'Unknown sync error';
-      
+
       if (error.response) {
         const status = error.response.status;
         if (status === 429) {
@@ -301,17 +331,31 @@ class SyncService {
       }
 
       const { raiseSystemAlert } = require('../utils/alerts');
-      raiseSystemAlert('background_sync_failure', 'warning', `Background activity sync failed: ${errorMsg}`, {
-        stravaAthleteId,
-        stravaActivityId,
-        error: errorMsg,
-        isRetryable
-      }).catch(err => {
-        console.error('[SYNC ALERT ERROR] Failed to raise system alert for activity sync failure:', err.message);
+      raiseSystemAlert(
+        'background_sync_failure',
+        'warning',
+        `Background activity sync failed: ${errorMsg}`,
+        {
+          stravaAthleteId,
+          stravaActivityId,
+          error: errorMsg,
+          isRetryable,
+        }
+      ).catch((err) => {
+        console.error(
+          '[SYNC ALERT ERROR] Failed to raise system alert for activity sync failure:',
+          err.message
+        );
       });
 
       try {
-        await syncJobsRepo.updateJobStatus(stravaAthleteId, stravaActivityId, 'failed', errorMsg, isRetryable);
+        await syncJobsRepo.updateJobStatus(
+          stravaAthleteId,
+          stravaActivityId,
+          'failed',
+          errorMsg,
+          isRetryable
+        );
       } catch (dbErr) {}
 
       error.isRetryable = isRetryable;
@@ -335,12 +379,13 @@ class SyncService {
         elevation_difference:
           typeof lap.total_elevation_gain === 'number'
             ? lap.total_elevation_gain
-            : (typeof lap.elevation_difference === 'number' ? lap.elevation_difference : 0),
-        average_heartrate:
-          typeof lap.average_heartrate === 'number' ? lap.average_heartrate : null,
+            : typeof lap.elevation_difference === 'number'
+              ? lap.elevation_difference
+              : 0,
+        average_heartrate: typeof lap.average_heartrate === 'number' ? lap.average_heartrate : null,
         split_number: index + 1,
       }))
-      .filter(split => split.distance > 0);
+      .filter((split) => split.distance > 0);
 
     return formattedSplits.length > 1 ? formattedSplits : [];
   }
@@ -404,9 +449,7 @@ class SyncService {
         heartRate: typeof heartRateSeries[i] === 'number' ? heartRateSeries[i] : null,
         speedKmh: typeof speedSeries[i] === 'number' ? speedSeries[i] * 3.6 : null,
         paceSeconds:
-          typeof speedSeries[i] === 'number' && speedSeries[i] > 0
-            ? 1000 / speedSeries[i]
-            : null,
+          typeof speedSeries[i] === 'number' && speedSeries[i] > 0 ? 1000 / speedSeries[i] : null,
         power: typeof wattsSeries[i] === 'number' ? wattsSeries[i] : null,
       });
     }
@@ -436,8 +479,10 @@ class SyncService {
           totalElevationLoss += lastElevation - sample.elevation;
         }
         lastElevation = sample.elevation;
-        minElevation = minElevation == null ? sample.elevation : Math.min(minElevation, sample.elevation);
-        maxElevation = maxElevation == null ? sample.elevation : Math.max(maxElevation, sample.elevation);
+        minElevation =
+          minElevation == null ? sample.elevation : Math.min(minElevation, sample.elevation);
+        maxElevation =
+          maxElevation == null ? sample.elevation : Math.max(maxElevation, sample.elevation);
       }
       if (sample?.heartRate != null) {
         lastHeartRate = sample.heartRate;
@@ -483,12 +528,12 @@ class SyncService {
       averagePower: powerCount > 0 ? powerSum / powerCount : null,
       maxPower,
       bestPace,
-      heartRateBySecond: heartRateBySecond.some(value => value > 0) ? heartRateBySecond : null,
-      paceBySecond: paceBySecond.some(value => value > 0) ? paceBySecond : null,
-      speedBySecond: speedBySecond.some(value => value > 0) ? speedBySecond : null,
-      powerBySecond: powerBySecond.some(value => value > 0) ? powerBySecond : null,
-      elevationBySecond: elevationBySecond.some(value => value !== 0) ? elevationBySecond : null,
-      distanceBySecond: distanceBySecond.some(value => value > 0) ? distanceBySecond : null,
+      heartRateBySecond: heartRateBySecond.some((value) => value > 0) ? heartRateBySecond : null,
+      paceBySecond: paceBySecond.some((value) => value > 0) ? paceBySecond : null,
+      speedBySecond: speedBySecond.some((value) => value > 0) ? speedBySecond : null,
+      powerBySecond: powerBySecond.some((value) => value > 0) ? powerBySecond : null,
+      elevationBySecond: elevationBySecond.some((value) => value !== 0) ? elevationBySecond : null,
+      distanceBySecond: distanceBySecond.some((value) => value > 0) ? distanceBySecond : null,
     };
   }
 

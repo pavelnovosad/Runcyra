@@ -92,25 +92,16 @@ test('production with a token still rejects a caller that sends none', () => {
 });
 
 test('production with a token rejects the wrong token', () => {
-  assert.equal(
-    callGuard({ nodeEnv: 'production', token: 'sekret', header: 'wrong' }),
-    404,
-  );
+  assert.equal(callGuard({ nodeEnv: 'production', token: 'sekret', header: 'wrong' }), 404);
 });
 
 test('a token of a different length is rejected, not crashed on', () => {
   // timingSafeEqual throws on length mismatch if called naively.
-  assert.equal(
-    callGuard({ nodeEnv: 'production', token: 'sekret', header: 'x' }),
-    404,
-  );
+  assert.equal(callGuard({ nodeEnv: 'production', token: 'sekret', header: 'x' }), 404);
 });
 
 test('production with the correct token lets the request through', () => {
-  assert.equal(
-    callGuard({ nodeEnv: 'production', token: 'sekret', header: 'sekret' }),
-    'next',
-  );
+  assert.equal(callGuard({ nodeEnv: 'production', token: 'sekret', header: 'sekret' }), 'next');
 });
 
 test('only a known local environment opens the surface', () => {
@@ -224,7 +215,7 @@ test('security headers middleware is actually mounted', () => {
   // headers never reached a single response.
   assert.ok(
     /app\.use\(require\('\.\/middleware\/securityHeaders'\)\)/.test(appSource),
-    'securityHeaders must be mounted in app.js',
+    'securityHeaders must be mounted in app.js'
   );
 });
 

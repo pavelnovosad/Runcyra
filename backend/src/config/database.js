@@ -6,7 +6,8 @@
 const { dbClient } = require('../core/database/DatabaseClient');
 
 module.exports = {
-  query: (text, params, retries, timeoutMs, callback) => dbClient.query(text, params, retries, timeoutMs, callback),
+  query: (text, params, retries, timeoutMs, callback) =>
+    dbClient.query(text, params, retries, timeoutMs, callback),
   getClient: () => dbClient.getClient(),
   pool: dbClient.pool,
 };

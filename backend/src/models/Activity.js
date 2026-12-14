@@ -53,7 +53,7 @@ class Activity {
       const paceMinPerKm = distanceKm > 0 ? (movingTime || 0) / 60 / distanceKm : 5;
       const paceEfficiency = Math.max(0.5, Math.min(2.0, 5 / paceMinPerKm));
       const durationHours = (movingTime || 0) / 3600;
-      return Math.round(distanceKm * paceEfficiency * durationHours / 100);
+      return Math.round((distanceKm * paceEfficiency * durationHours) / 100);
     }
   }
 

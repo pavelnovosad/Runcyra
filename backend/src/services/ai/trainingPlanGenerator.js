@@ -10,8 +10,8 @@ class TrainingPlanGenerator {
     this.planTemplates = {
       '5k': TrainingPlanGenerator.get5KPlanTemplate(),
       '10k': TrainingPlanGenerator.get10KPlanTemplate(),
-      'halfmarathon': TrainingPlanGenerator.getHalfMarathonTemplate(),
-      'marathon': TrainingPlanGenerator.getMarathonTemplate()
+      halfmarathon: TrainingPlanGenerator.getHalfMarathonTemplate(),
+      marathon: TrainingPlanGenerator.getMarathonTemplate(),
     };
   }
 
@@ -27,7 +27,7 @@ class TrainingPlanGenerator {
       currentFitness,
       weeksUntilGoal,
       trainingDays = [1, 2, 3, 4, 5, 6],
-      injuryRisk = 'low'
+      injuryRisk = 'low',
     } = goalConfig;
 
     // Adjust plan based on current fitness and goal
@@ -39,7 +39,7 @@ class TrainingPlanGenerator {
       weeksUntilGoal,
       weeks: plan,
       estimatedDate: this.calculateGoalDate(weeksUntilGoal),
-      principles: this.getTrainingPrinciples(targetDistance)
+      principles: this.getTrainingPrinciples(targetDistance),
     };
   }
 
@@ -47,8 +47,8 @@ class TrainingPlanGenerator {
     const weekTemplates = {
       '5k': this.get5KWeekTemplates(fitness.level),
       '10k': this.get10KWeekTemplates(fitness.level),
-      'halfmarathon': this.getHalfMarathonTemplates(fitness.level),
-      'marathon': this.getMarathonTemplates(fitness.level)
+      halfmarathon: this.getHalfMarathonTemplates(fitness.level),
+      marathon: this.getMarathonTemplates(fitness.level),
     };
 
     const templates = weekTemplates[distance] || weekTemplates['5k'];
@@ -102,12 +102,12 @@ class TrainingPlanGenerator {
     return {
       weekNumber: weekNum,
       focus: template.focus,
-      days: template.days.map(day => ({
+      days: template.days.map((day) => ({
         ...day,
-        duration: day.duration ? Math.round(day.duration * loadMultiplier) : undefined
+        duration: day.duration ? Math.round(day.duration * loadMultiplier) : undefined,
       })),
       totalLoad: Math.round(template.baseLoad * loadMultiplier),
-      recovery: weekNum % 4 === 0 // Every 4th week is recovery
+      recovery: weekNum % 4 === 0, // Every 4th week is recovery
     };
   }
 
@@ -121,53 +121,150 @@ class TrainingPlanGenerator {
         baseLoad: baseVolume,
         days: [
           { day: 'Monday', type: 'rest', description: 'Complete rest or cross-training' },
-          { day: 'Tuesday', type: 'intervals', name: 'VO2max Intervals', duration: baseVolume * 0.5, intensity: 'high', description: '6-8 x 800m at 5K pace with 400m jog recovery' },
-          { day: 'Wednesday', type: 'easy', name: 'Recovery Run', duration: baseVolume * 0.4, intensity: 'low', description: 'Easy conversational pace' },
-          { day: 'Thursday', type: 'tempo', name: 'Tempo Run', duration: baseVolume * 0.55, intensity: 'medium', description: '20-25 min at threshold pace' },
+          {
+            day: 'Tuesday',
+            type: 'intervals',
+            name: 'VO2max Intervals',
+            duration: baseVolume * 0.5,
+            intensity: 'high',
+            description: '6-8 x 800m at 5K pace with 400m jog recovery',
+          },
+          {
+            day: 'Wednesday',
+            type: 'easy',
+            name: 'Recovery Run',
+            duration: baseVolume * 0.4,
+            intensity: 'low',
+            description: 'Easy conversational pace',
+          },
+          {
+            day: 'Thursday',
+            type: 'tempo',
+            name: 'Tempo Run',
+            duration: baseVolume * 0.55,
+            intensity: 'medium',
+            description: '20-25 min at threshold pace',
+          },
           { day: 'Friday', type: 'rest', description: 'Rest or yoga/mobility' },
-          { day: 'Saturday', type: 'long', name: 'Long Run', duration: baseVolume * 0.8, intensity: 'moderate', description: 'Easy pace, focus on time on feet' },
-          { day: 'Sunday', type: 'easy', name: 'Recovery Run', duration: baseVolume * 0.3, intensity: 'low', description: 'Very easy, movement-based' }
-        ]
+          {
+            day: 'Saturday',
+            type: 'long',
+            name: 'Long Run',
+            duration: baseVolume * 0.8,
+            intensity: 'moderate',
+            description: 'Easy pace, focus on time on feet',
+          },
+          {
+            day: 'Sunday',
+            type: 'easy',
+            name: 'Recovery Run',
+            duration: baseVolume * 0.3,
+            intensity: 'low',
+            description: 'Very easy, movement-based',
+          },
+        ],
       },
       buildWeek: {
         focus: 'Speed Development',
         baseLoad: baseVolume * 1.1,
         days: [
           { day: 'Monday', type: 'rest' },
-          { day: 'Tuesday', type: 'intervals', name: '5K Pace Intervals', duration: baseVolume * 0.55, intensity: 'high', description: '5 x 1km at 5K pace, 90s recovery' },
+          {
+            day: 'Tuesday',
+            type: 'intervals',
+            name: '5K Pace Intervals',
+            duration: baseVolume * 0.55,
+            intensity: 'high',
+            description: '5 x 1km at 5K pace, 90s recovery',
+          },
           { day: 'Wednesday', type: 'easy', duration: baseVolume * 0.35, intensity: 'low' },
-          { day: 'Thursday', type: 'tempo', name: 'Progressive Tempo', duration: baseVolume * 0.5, intensity: 'medium', description: 'Build from easy to threshold over 25 min' },
+          {
+            day: 'Thursday',
+            type: 'tempo',
+            name: 'Progressive Tempo',
+            duration: baseVolume * 0.5,
+            intensity: 'medium',
+            description: 'Build from easy to threshold over 25 min',
+          },
           { day: 'Friday', type: 'rest' },
-          { day: 'Saturday', type: 'long', name: 'Long Run', duration: baseVolume * 0.9, intensity: 'moderate' },
-          { day: 'Sunday', type: 'easy', duration: baseVolume * 0.3, intensity: 'low' }
-        ]
+          {
+            day: 'Saturday',
+            type: 'long',
+            name: 'Long Run',
+            duration: baseVolume * 0.9,
+            intensity: 'moderate',
+          },
+          { day: 'Sunday', type: 'easy', duration: baseVolume * 0.3, intensity: 'low' },
+        ],
       },
       peakWeek: {
         focus: 'Race Simulation',
         baseLoad: baseVolume * 1.15,
         days: [
           { day: 'Monday', type: 'rest' },
-          { day: 'Tuesday', type: 'intervals', name: 'Speed Play', duration: baseVolume * 0.5, intensity: 'high', description: '8-10 x 30s fast/90s easy (cruise控制的快跑)' },
+          {
+            day: 'Tuesday',
+            type: 'intervals',
+            name: 'Speed Play',
+            duration: baseVolume * 0.5,
+            intensity: 'high',
+            description: '8-10 x 30s fast/90s easy (cruise控制的快跑)',
+          },
           { day: 'Wednesday', type: 'easy', duration: baseVolume * 0.35, intensity: 'low' },
-          { day: 'Thursday', type: 'tempo', name: 'Race Pace', duration: baseVolume * 0.45, intensity: 'high', description: '15 min at target 5K pace' },
+          {
+            day: 'Thursday',
+            type: 'tempo',
+            name: 'Race Pace',
+            duration: baseVolume * 0.45,
+            intensity: 'high',
+            description: '15 min at target 5K pace',
+          },
           { day: 'Friday', type: 'rest' },
-          { day: 'Saturday', type: 'long', name: 'Progressive Long', duration: baseVolume * 0.7, intensity: 'moderate', description: 'Start easy, finish at goal 5K pace' },
-          { day: 'Sunday', type: 'easy', duration: baseVolume * 0.25, intensity: 'low' }
-        ]
+          {
+            day: 'Saturday',
+            type: 'long',
+            name: 'Progressive Long',
+            duration: baseVolume * 0.7,
+            intensity: 'moderate',
+            description: 'Start easy, finish at goal 5K pace',
+          },
+          { day: 'Sunday', type: 'easy', duration: baseVolume * 0.25, intensity: 'low' },
+        ],
       },
       taperWeek: {
         focus: 'Final Preparation',
         baseLoad: baseVolume * 0.6,
         days: [
           { day: 'Monday', type: 'rest' },
-          { day: 'Tuesday', type: 'intervals', name: 'Sharpening', duration: baseVolume * 0.3, intensity: 'medium', description: '4 x 400m at 5K pace, full recovery' },
+          {
+            day: 'Tuesday',
+            type: 'intervals',
+            name: 'Sharpening',
+            duration: baseVolume * 0.3,
+            intensity: 'medium',
+            description: '4 x 400m at 5K pace, full recovery',
+          },
           { day: 'Wednesday', type: 'easy', duration: baseVolume * 0.25, intensity: 'low' },
           { day: 'Thursday', type: 'rest' },
-          { day: 'Friday', type: 'easy', name: 'Pre-race Run', duration: 20, intensity: 'very_low', description: 'Easy 20 min, a few strides' },
+          {
+            day: 'Friday',
+            type: 'easy',
+            name: 'Pre-race Run',
+            duration: 20,
+            intensity: 'very_low',
+            description: 'Easy 20 min, a few strides',
+          },
           { day: 'Saturday', type: 'rest' },
-          { day: 'Sunday', type: 'race', name: 'RACE DAY', duration: 0, intensity: 'max', description: 'Give it everything!' }
-        ]
-      }
+          {
+            day: 'Sunday',
+            type: 'race',
+            name: 'RACE DAY',
+            duration: 0,
+            intensity: 'max',
+            description: 'Give it everything!',
+          },
+        ],
+      },
     };
   }
 
@@ -182,16 +279,20 @@ class TrainingPlanGenerator {
       baseWeek: {
         ...base.baseWeek,
         focus: '10K Base Building',
-        days: base.baseWeek.days.map(d => {
+        days: base.baseWeek.days.map((d) => {
           if (d.type === 'intervals') {
-            return { ...d, name: '10K Pace Intervals', description: '5-6 x 1km at 10K pace, 90s recovery' };
+            return {
+              ...d,
+              name: '10K Pace Intervals',
+              description: '5-6 x 1km at 10K pace, 90s recovery',
+            };
           }
           return d;
-        })
+        }),
       },
       buildWeek: base.buildWeek,
       peakWeek: base.peakWeek,
-      taperWeek: base.taperWeek
+      taperWeek: base.taperWeek,
     };
   }
 
@@ -208,53 +309,130 @@ class TrainingPlanGenerator {
         baseLoad: baseVolume,
         days: [
           { day: 'Monday', type: 'rest' },
-          { day: 'Tuesday', type: 'tempo', name: 'Threshold Run', duration: baseVolume * 0.5, intensity: 'medium', description: '25-30 min at half marathon pace' },
+          {
+            day: 'Tuesday',
+            type: 'tempo',
+            name: 'Threshold Run',
+            duration: baseVolume * 0.5,
+            intensity: 'medium',
+            description: '25-30 min at half marathon pace',
+          },
           { day: 'Wednesday', type: 'easy', duration: baseVolume * 0.35, intensity: 'low' },
-          { day: 'Thursday', type: 'intervals', name: 'Speed Development', duration: baseVolume * 0.4, intensity: 'high', description: '6 x 3 min at 5K pace, 90s recovery' },
+          {
+            day: 'Thursday',
+            type: 'intervals',
+            name: 'Speed Development',
+            duration: baseVolume * 0.4,
+            intensity: 'high',
+            description: '6 x 3 min at 5K pace, 90s recovery',
+          },
           { day: 'Friday', type: 'rest' },
-          { day: 'Saturday', type: 'long', name: 'Long Run', duration: baseVolume * 1.0, intensity: 'moderate', description: 'Build to 18-20 km at easy pace' },
-          { day: 'Sunday', type: 'easy', duration: baseVolume * 0.3, intensity: 'low' }
-        ]
+          {
+            day: 'Saturday',
+            type: 'long',
+            name: 'Long Run',
+            duration: baseVolume * 1.0,
+            intensity: 'moderate',
+            description: 'Build to 18-20 km at easy pace',
+          },
+          { day: 'Sunday', type: 'easy', duration: baseVolume * 0.3, intensity: 'low' },
+        ],
       },
       buildWeek: {
         focus: 'Building Endurance',
         baseLoad: baseVolume * 1.1,
         days: [
           { day: 'Monday', type: 'rest' },
-          { day: 'Tuesday', type: 'tempo', name: 'Progressive Tempo', duration: baseVolume * 0.5, intensity: 'medium', description: '30 min building to half marathon pace' },
+          {
+            day: 'Tuesday',
+            type: 'tempo',
+            name: 'Progressive Tempo',
+            duration: baseVolume * 0.5,
+            intensity: 'medium',
+            description: '30 min building to half marathon pace',
+          },
           { day: 'Wednesday', type: 'easy', duration: baseVolume * 0.3, intensity: 'low' },
-          { day: 'Thursday', type: 'intervals', name: 'VO2max', duration: baseVolume * 0.45, intensity: 'high', description: '5 x 1km at 5K pace' },
+          {
+            day: 'Thursday',
+            type: 'intervals',
+            name: 'VO2max',
+            duration: baseVolume * 0.45,
+            intensity: 'high',
+            description: '5 x 1km at 5K pace',
+          },
           { day: 'Friday', type: 'rest' },
-          { day: 'Saturday', type: 'long', name: 'Long Run', duration: baseVolume * 1.1, intensity: 'moderate', description: '2 hr+ at conversational pace' },
-          { day: 'Sunday', type: 'easy', duration: baseVolume * 0.25, intensity: 'low' }
-        ]
+          {
+            day: 'Saturday',
+            type: 'long',
+            name: 'Long Run',
+            duration: baseVolume * 1.1,
+            intensity: 'moderate',
+            description: '2 hr+ at conversational pace',
+          },
+          { day: 'Sunday', type: 'easy', duration: baseVolume * 0.25, intensity: 'low' },
+        ],
       },
       peakWeek: {
         focus: 'Race Specificity',
         baseLoad: baseVolume * 1.15,
         days: [
           { day: 'Monday', type: 'rest' },
-          { day: 'Tuesday', type: 'tempo', name: 'Race Pace', duration: baseVolume * 0.4, intensity: 'high', description: '30 min at half marathon goal pace' },
+          {
+            day: 'Tuesday',
+            type: 'tempo',
+            name: 'Race Pace',
+            duration: baseVolume * 0.4,
+            intensity: 'high',
+            description: '30 min at half marathon goal pace',
+          },
           { day: 'Wednesday', type: 'easy', duration: baseVolume * 0.3, intensity: 'low' },
-          { day: 'Thursday', type: 'intervals', name: 'Speed', duration: baseVolume * 0.35, intensity: 'high', description: '6 x 800m at 5K pace' },
+          {
+            day: 'Thursday',
+            type: 'intervals',
+            name: 'Speed',
+            duration: baseVolume * 0.35,
+            intensity: 'high',
+            description: '6 x 800m at 5K pace',
+          },
           { day: 'Friday', type: 'rest' },
-          { day: 'Saturday', type: 'long', name: 'Race Simulation', duration: baseVolume * 0.9, intensity: 'moderate', description: '16-18 km with last 5km at goal pace' },
-          { day: 'Sunday', type: 'easy', duration: baseVolume * 0.25, intensity: 'low' }
-        ]
+          {
+            day: 'Saturday',
+            type: 'long',
+            name: 'Race Simulation',
+            duration: baseVolume * 0.9,
+            intensity: 'moderate',
+            description: '16-18 km with last 5km at goal pace',
+          },
+          { day: 'Sunday', type: 'easy', duration: baseVolume * 0.25, intensity: 'low' },
+        ],
       },
       taperWeek: {
         focus: 'Final Preparation',
         baseLoad: baseVolume * 0.5,
         days: [
           { day: 'Monday', type: 'rest' },
-          { day: 'Tuesday', type: 'tempo', name: 'Final Sharpening', duration: baseVolume * 0.25, intensity: 'medium', description: '20 min with 10 min at goal pace' },
+          {
+            day: 'Tuesday',
+            type: 'tempo',
+            name: 'Final Sharpening',
+            duration: baseVolume * 0.25,
+            intensity: 'medium',
+            description: '20 min with 10 min at goal pace',
+          },
           { day: 'Wednesday', type: 'easy', duration: baseVolume * 0.2, intensity: 'low' },
           { day: 'Thursday', type: 'rest' },
-          { day: 'Friday', type: 'easy', name: 'Pre-race', duration: 25, intensity: 'very_low', description: 'Easy run with 4 strides' },
+          {
+            day: 'Friday',
+            type: 'easy',
+            name: 'Pre-race',
+            duration: 25,
+            intensity: 'very_low',
+            description: 'Easy run with 4 strides',
+          },
           { day: 'Saturday', type: 'rest' },
-          { day: 'Sunday', type: 'race', name: 'RACE DAY', duration: 0, intensity: 'max' }
-        ]
-      }
+          { day: 'Sunday', type: 'race', name: 'RACE DAY', duration: 0, intensity: 'max' },
+        ],
+      },
     };
   }
 
@@ -271,53 +449,137 @@ class TrainingPlanGenerator {
         baseLoad: baseVolume,
         days: [
           { day: 'Monday', type: 'rest' },
-          { day: 'Tuesday', type: 'tempo', name: 'Marathon Pace', duration: baseVolume * 0.45, intensity: 'medium', description: '30-35 min at marathon goal pace' },
+          {
+            day: 'Tuesday',
+            type: 'tempo',
+            name: 'Marathon Pace',
+            duration: baseVolume * 0.45,
+            intensity: 'medium',
+            description: '30-35 min at marathon goal pace',
+          },
           { day: 'Wednesday', type: 'easy', duration: baseVolume * 0.3, intensity: 'low' },
-          { day: 'Thursday', type: 'intervals', name: 'Aerobic Power', duration: baseVolume * 0.4, intensity: 'high', description: '5 x 3 min at 10K pace, 90s recovery' },
+          {
+            day: 'Thursday',
+            type: 'intervals',
+            name: 'Aerobic Power',
+            duration: baseVolume * 0.4,
+            intensity: 'high',
+            description: '5 x 3 min at 10K pace, 90s recovery',
+          },
           { day: 'Friday', type: 'rest' },
-          { day: 'Saturday', type: 'long', name: 'Long Run', duration: baseVolume * 1.2, intensity: 'moderate', description: '2.5-3 hr easy, focus on nutrition practice' },
-          { day: 'Sunday', type: 'easy', duration: baseVolume * 0.25, intensity: 'low' }
-        ]
+          {
+            day: 'Saturday',
+            type: 'long',
+            name: 'Long Run',
+            duration: baseVolume * 1.2,
+            intensity: 'moderate',
+            description: '2.5-3 hr easy, focus on nutrition practice',
+          },
+          { day: 'Sunday', type: 'easy', duration: baseVolume * 0.25, intensity: 'low' },
+        ],
       },
       buildWeek: {
         focus: 'Building Mileage',
         baseLoad: baseVolume * 1.1,
         days: [
           { day: 'Monday', type: 'rest' },
-          { day: 'Tuesday', type: 'tempo', name: 'Progressive', duration: baseVolume * 0.45, intensity: 'medium', description: '40 min building from easy to marathon pace' },
+          {
+            day: 'Tuesday',
+            type: 'tempo',
+            name: 'Progressive',
+            duration: baseVolume * 0.45,
+            intensity: 'medium',
+            description: '40 min building from easy to marathon pace',
+          },
           { day: 'Wednesday', type: 'easy', duration: baseVolume * 0.25, intensity: 'low' },
-          { day: 'Thursday', type: 'intervals', name: 'Speed', duration: baseVolume * 0.35, intensity: 'high', description: '6-8 x 1km at 5K pace' },
+          {
+            day: 'Thursday',
+            type: 'intervals',
+            name: 'Speed',
+            duration: baseVolume * 0.35,
+            intensity: 'high',
+            description: '6-8 x 1km at 5K pace',
+          },
           { day: 'Friday', type: 'rest' },
-          { day: 'Saturday', type: 'long', name: 'Long Run', duration: baseVolume * 1.3, intensity: 'moderate', description: '3+ hours, practice race nutrition' },
-          { day: 'Sunday', type: 'easy', duration: baseVolume * 0.3, intensity: 'low' }
-        ]
+          {
+            day: 'Saturday',
+            type: 'long',
+            name: 'Long Run',
+            duration: baseVolume * 1.3,
+            intensity: 'moderate',
+            description: '3+ hours, practice race nutrition',
+          },
+          { day: 'Sunday', type: 'easy', duration: baseVolume * 0.3, intensity: 'low' },
+        ],
       },
       peakWeek: {
         focus: 'Peak Fitness',
         baseLoad: baseVolume * 1.15,
         days: [
           { day: 'Monday', type: 'rest' },
-          { day: 'Tuesday', type: 'tempo', name: 'MP Simulator', duration: baseVolume * 0.4, intensity: 'high', description: '40 min including 20 min at marathon goal pace' },
+          {
+            day: 'Tuesday',
+            type: 'tempo',
+            name: 'MP Simulator',
+            duration: baseVolume * 0.4,
+            intensity: 'high',
+            description: '40 min including 20 min at marathon goal pace',
+          },
           { day: 'Wednesday', type: 'easy', duration: baseVolume * 0.25, intensity: 'low' },
-          { day: 'Thursday', type: 'intervals', name: 'Final Speed', duration: baseVolume * 0.3, intensity: 'high', description: '5 x 1 mile at 10K pace' },
+          {
+            day: 'Thursday',
+            type: 'intervals',
+            name: 'Final Speed',
+            duration: baseVolume * 0.3,
+            intensity: 'high',
+            description: '5 x 1 mile at 10K pace',
+          },
           { day: 'Friday', type: 'rest' },
-          { day: 'Saturday', type: 'long', name: 'Final Long Run', duration: baseVolume * 0.9, intensity: 'moderate', description: '2-2.5 hr, last 10K at goal marathon pace' },
-          { day: 'Sunday', type: 'easy', duration: baseVolume * 0.2, intensity: 'low' }
-        ]
+          {
+            day: 'Saturday',
+            type: 'long',
+            name: 'Final Long Run',
+            duration: baseVolume * 0.9,
+            intensity: 'moderate',
+            description: '2-2.5 hr, last 10K at goal marathon pace',
+          },
+          { day: 'Sunday', type: 'easy', duration: baseVolume * 0.2, intensity: 'low' },
+        ],
       },
       taperWeek: {
         focus: 'Marathon Taper',
         baseLoad: baseVolume * 0.55,
         days: [
           { day: 'Monday', type: 'rest' },
-          { day: 'Tuesday', type: 'tempo', name: 'Sharpening', duration: baseVolume * 0.25, intensity: 'medium', description: '30 min with 20 min at marathon pace' },
+          {
+            day: 'Tuesday',
+            type: 'tempo',
+            name: 'Sharpening',
+            duration: baseVolume * 0.25,
+            intensity: 'medium',
+            description: '30 min with 20 min at marathon pace',
+          },
           { day: 'Wednesday', type: 'easy', duration: baseVolume * 0.2, intensity: 'low' },
           { day: 'Thursday', type: 'rest' },
-          { day: 'Friday', type: 'easy', name: 'Final Run', duration: 30, intensity: 'very_low', description: '30 min very easy, a few strides' },
+          {
+            day: 'Friday',
+            type: 'easy',
+            name: 'Final Run',
+            duration: 30,
+            intensity: 'very_low',
+            description: '30 min very easy, a few strides',
+          },
           { day: 'Saturday', type: 'rest' },
-          { day: 'Sunday', type: 'race', name: 'RACE DAY', duration: 0, intensity: 'max', description: 'You\'ve done the work. Execute your plan!' }
-        ]
-      }
+          {
+            day: 'Sunday',
+            type: 'race',
+            name: 'RACE DAY',
+            duration: 0,
+            intensity: 'max',
+            description: "You've done the work. Execute your plan!",
+          },
+        ],
+      },
     };
   }
 
@@ -332,12 +594,12 @@ class TrainingPlanGenerator {
       modified[phase] = {
         ...week,
         baseLoad: week.baseLoad * 0.85,
-        days: week.days.map(day => {
+        days: week.days.map((day) => {
           if (day.type === 'intervals') {
             return { ...day, duration: (day.duration || 0) * 0.8 };
           }
           return day;
-        })
+        }),
       };
     }
     return modified;
@@ -351,10 +613,30 @@ class TrainingPlanGenerator {
 
   static getTrainingPrinciples(distance) {
     const principles = {
-      '5k': ['VO2max development is key', 'Speed work 2x per week', 'Recovery is essential for speed', 'Quality over quantity'],
-      '10k': ['Balance speed and endurance', 'Threshold pace is critical', 'Build aerobic base', 'Race-specific sharpening'],
-      'halfmarathon': ['Aerobic endurance foundation', 'Race pace practice', 'Long runs build stamina', 'Progressive training'],
-      'marathon': ['High volume tolerance', 'Fat adaptation', 'Practice nutrition', 'Mental preparation']
+      '5k': [
+        'VO2max development is key',
+        'Speed work 2x per week',
+        'Recovery is essential for speed',
+        'Quality over quantity',
+      ],
+      '10k': [
+        'Balance speed and endurance',
+        'Threshold pace is critical',
+        'Build aerobic base',
+        'Race-specific sharpening',
+      ],
+      halfmarathon: [
+        'Aerobic endurance foundation',
+        'Race pace practice',
+        'Long runs build stamina',
+        'Progressive training',
+      ],
+      marathon: [
+        'High volume tolerance',
+        'Fat adaptation',
+        'Practice nutrition',
+        'Mental preparation',
+      ],
     };
     return principles[distance] || principles['5k'];
   }
@@ -375,7 +657,7 @@ class TrainingPlanGenerator {
       sleepHours = 7.5,
       missedSessions = 0,
       weather = {},
-      upcomingRace = null
+      upcomingRace = null,
     } = currentStatus;
 
     // Get today's workout
@@ -385,18 +667,24 @@ class TrainingPlanGenerator {
     const todayName = dayNames[dayOfWeek];
 
     if (plan && Array.isArray(plan.days)) {
-      todayWorkout = plan.days.find(d => d.day === todayName) || plan.days[0];
+      todayWorkout = plan.days.find((d) => d.day === todayName) || plan.days[0];
     } else if (plan && plan.days) {
       todayWorkout = plan.days[todayName] || plan.days[0];
     } else {
-      todayWorkout = { day: todayName, type: 'easy', duration: 30, intensity: 'low', name: 'Recovery Run' };
+      todayWorkout = {
+        day: todayName,
+        type: 'easy',
+        duration: 30,
+        intensity: 'low',
+        name: 'Recovery Run',
+      };
     }
 
     if (todayWorkout.type === 'rest') {
       return {
         ...todayWorkout,
         adjusted: false,
-        reason: 'Rest day. Recovery remains top priority.'
+        reason: 'Rest day. Recovery remains top priority.',
       };
     }
 
@@ -453,7 +741,9 @@ class TrainingPlanGenerator {
     }
 
     // Calculate final duration
-    let finalDuration = todayWorkout.duration ? Math.round(todayWorkout.duration * durationMultiplier) : 30;
+    let finalDuration = todayWorkout.duration
+      ? Math.round(todayWorkout.duration * durationMultiplier)
+      : 30;
     if (finalDuration < 15 && todayWorkout.type !== 'rest') {
       finalDuration = 15;
     }
@@ -465,10 +755,17 @@ class TrainingPlanGenerator {
       duration: finalDuration,
       adjusted: isAdjusted,
       reason: isAdjusted ? `Adapted plan: ${reasons.join(', ')}` : 'Normal training state',
-      modifications: isAdjusted ? [
-        { field: 'duration', original: todayWorkout.duration, current: finalDuration, multiplier: Math.round(durationMultiplier * 100) / 100 },
-        { field: 'intensity', action: intensityChange }
-      ] : []
+      modifications: isAdjusted
+        ? [
+            {
+              field: 'duration',
+              original: todayWorkout.duration,
+              current: finalDuration,
+              multiplier: Math.round(durationMultiplier * 100) / 100,
+            },
+            { field: 'intensity', action: intensityChange },
+          ]
+        : [],
     };
   }
 
@@ -478,11 +775,7 @@ class TrainingPlanGenerator {
    * @returns {Object} Maturity status details
    */
   static getTrainingMaturity(athleteProfile = {}) {
-    const {
-      loggedWorkoutsCount = 0,
-      weeksActive = 0,
-      consistencyScore = 0.5
-    } = athleteProfile;
+    const { loggedWorkoutsCount = 0, weeksActive = 0, consistencyScore = 0.5 } = athleteProfile;
 
     let level = 'new athlete';
     let description = 'App is in onboarding state and gathering initial baseline biometrics.';
@@ -490,11 +783,13 @@ class TrainingPlanGenerator {
 
     if (loggedWorkoutsCount > 30 && weeksActive > 8 && consistencyScore > 0.7) {
       level = 'trustworthy personalization';
-      description = 'Robust training history. AI models can safely perform highly personalized adjustments.';
+      description =
+        'Robust training history. AI models can safely perform highly personalized adjustments.';
       trustFactor = 0.95;
     } else if (loggedWorkoutsCount > 10 && weeksActive > 3) {
       level = 'learning phase';
-      description = 'Learning baseline responses. System is refining pacing and recovery boundaries.';
+      description =
+        'Learning baseline responses. System is refining pacing and recovery boundaries.';
       trustFactor = 0.8;
     }
 
@@ -503,7 +798,7 @@ class TrainingPlanGenerator {
       description,
       trustFactor,
       loggedWorkoutsCount,
-      weeksActive
+      weeksActive,
     };
   }
 
@@ -518,7 +813,7 @@ class TrainingPlanGenerator {
       avgSleepHours = 7.5,
       vo2Max = 50,
       recentInjuryCount = 0,
-      highIntensityHeartRateRatio = 0.3
+      highIntensityHeartRateRatio = 0.3,
     } = trainingLogs;
 
     let primaryType = 'highly consistent';
@@ -526,13 +821,22 @@ class TrainingPlanGenerator {
 
     if (avgSleepHours < 7.0) {
       primaryType = 'low sleep resilience';
-      traits = ['High fatigue spikes when sleep is insufficient', 'Prone to cardiovascular drift under sleep restriction'];
+      traits = [
+        'High fatigue spikes when sleep is insufficient',
+        'Prone to cardiovascular drift under sleep restriction',
+      ];
     } else if (recentInjuryCount > 1) {
       primaryType = 'fragile but talented';
-      traits = ['High VO2max efficiency but vulnerable to overload', 'Requires strictly enforced rest days'];
+      traits = [
+        'High VO2max efficiency but vulnerable to overload',
+        'Requires strictly enforced rest days',
+      ];
     } else if (highIntensityHeartRateRatio > 0.4) {
       primaryType = 'speed-biased';
-      traits = ['Performs exceptionally well in threshold workouts', 'Faster cardiovascular drift on long runs'];
+      traits = [
+        'Performs exceptionally well in threshold workouts',
+        'Faster cardiovascular drift on long runs',
+      ];
     } else if (adherenceRate > 0.9) {
       primaryType = 'highly consistent';
       traits = ['Excellent compliance', 'Predictable adaptation curve'];
@@ -548,8 +852,8 @@ class TrainingPlanGenerator {
         adherenceRate,
         avgSleepHours,
         vo2Max,
-        recentInjuryCount
-      }
+        recentInjuryCount,
+      },
     };
   }
 
@@ -564,11 +868,11 @@ class TrainingPlanGenerator {
   static handleMissedSession(plan, weekNum, dayName, recoveryChoice) {
     if (!plan || !plan.weeks) return plan;
 
-    const weekIndex = plan.weeks.findIndex(w => w.weekNumber === weekNum);
+    const weekIndex = plan.weeks.findIndex((w) => w.weekNumber === weekNum);
     if (weekIndex === -1) return plan;
 
     const week = plan.weeks[weekIndex];
-    const dayIndex = week.days.findIndex(d => d.day.toLowerCase() === dayName.toLowerCase());
+    const dayIndex = week.days.findIndex((d) => d.day.toLowerCase() === dayName.toLowerCase());
     if (dayIndex === -1) return plan;
 
     const missedWorkout = week.days[dayIndex];
@@ -587,21 +891,24 @@ class TrainingPlanGenerator {
           ...missedWorkout,
           day: updatedDays[restDayIndex].day,
           rescheduledFrom: dayName,
-          status: 'rescheduled'
+          status: 'rescheduled',
         };
         actionTaken = `Rescheduled missed ${missedWorkout.name || missedWorkout.type} to ${updatedDays[restDayIndex].day}`;
       } else {
         actionTaken = `No rest days left in week. Missed session deleted.`;
       }
     } else if (recoveryChoice === 'shorten') {
-      const nextActiveIndex = updatedDays.findIndex((d, idx) => idx > dayIndex && d.type !== 'rest');
+      const nextActiveIndex = updatedDays.findIndex(
+        (d, idx) => idx > dayIndex && d.type !== 'rest'
+      );
       if (nextActiveIndex !== -1) {
         const nextWorkout = updatedDays[nextActiveIndex];
         if (nextWorkout.duration) {
           updatedDays[nextActiveIndex] = {
             ...nextWorkout,
             duration: Math.round(nextWorkout.duration * 0.8),
-            description: `${nextWorkout.description || ''} (Shortened by 20% to compensate for missed session)`.trim()
+            description:
+              `${nextWorkout.description || ''} (Shortened by 20% to compensate for missed session)`.trim(),
           };
           actionTaken = `Shortened next workout (${nextWorkout.day}) by 20% to manage load.`;
         }
@@ -613,14 +920,14 @@ class TrainingPlanGenerator {
         const prevDayData = updatedDays[i - 1];
         updatedDays[i] = {
           ...prevDayData,
-          day: updatedDays[i].day
+          day: updatedDays[i].day,
         };
       }
       if (dayIndex + 1 < updatedDays.length) {
         updatedDays[dayIndex + 1] = {
           day: updatedDays[dayIndex + 1].day,
           type: 'rest',
-          description: 'Inserted recovery day due to missed session shift'
+          description: 'Inserted recovery day due to missed session shift',
         };
       }
       actionTaken = `Shifted remaining workouts in the week forward by 1 day.`;
@@ -630,7 +937,7 @@ class TrainingPlanGenerator {
 
     updatedWeeks[weekIndex] = {
       ...week,
-      days: updatedDays
+      days: updatedDays,
     };
 
     return {
@@ -640,8 +947,8 @@ class TrainingPlanGenerator {
         weekNumber: weekNum,
         day: dayName,
         choice: recoveryChoice,
-        details: actionTaken
-      }
+        details: actionTaken,
+      },
     };
   }
 
@@ -667,19 +974,23 @@ class TrainingPlanGenerator {
     if (completionRatio >= 0.9 && completionRatio <= 1.15) {
       if (hrDrift > 10) {
         grade = 'junk fatigue session';
-        description = 'Completed scheduled duration, but high cardiac drift (>10%) indicates overreaching and accumulated fatigue.';
+        description =
+          'Completed scheduled duration, but high cardiac drift (>10%) indicates overreaching and accumulated fatigue.';
       } else {
         grade = 'nailed it';
-        description = intensity === 'high'
-          ? 'Excellent execution! Maintained required intensity and target duration perfectly.'
-          : 'Perfect execution of target aerobic duration.';
+        description =
+          intensity === 'high'
+            ? 'Excellent execution! Maintained required intensity and target duration perfectly.'
+            : 'Perfect execution of target aerobic duration.';
       }
     } else if (completionRatio < 0.6) {
       grade = 'red flag effort';
-      description = 'Severe under-completion. Session cut short. Check for acute pain, injury, or underlying systemic exhaustion.';
+      description =
+        'Severe under-completion. Session cut short. Check for acute pain, injury, or underlying systemic exhaustion.';
     } else if (completionRatio > 1.25) {
       grade = 'red flag effort';
-      description = 'Exceeded planned volume by >25%. High risk of building junk fatigue and compromising upcoming key workouts.';
+      description =
+        'Exceeded planned volume by >25%. High risk of building junk fatigue and compromising upcoming key workouts.';
     }
 
     return {
@@ -687,8 +998,8 @@ class TrainingPlanGenerator {
       description,
       metrics: {
         completionRatio: Math.round(completionRatio * 100) / 100,
-        hrDriftPercent: hrDrift
-      }
+        hrDriftPercent: hrDrift,
+      },
     };
   }
 
@@ -706,14 +1017,18 @@ class TrainingPlanGenerator {
     let recommendation = 'Keep fueling balanced and sleep 7.5+ hours.';
 
     if (grading.grade === 'junk fatigue session') {
-      recoveryImpact = 'High cardiac drift indicates systemic stress. Autonomic nervous system needs 36-48 hours of recovery.';
-      recommendation = 'Suggest replacing tomorrow\'s training with a complete rest day or a very easy Zone 1 recovery session.';
+      recoveryImpact =
+        'High cardiac drift indicates systemic stress. Autonomic nervous system needs 36-48 hours of recovery.';
+      recommendation =
+        "Suggest replacing tomorrow's training with a complete rest day or a very easy Zone 1 recovery session.";
     } else if (grading.grade === 'red flag effort') {
-      recoveryImpact = 'Abnormal session ending or volume overload. Muscle and endocrine systems need deep restoration.';
-      recommendation = 'Enforce a rest day. Focus on hydration, low-impact stretching, and 9+ hours of sleep.';
+      recoveryImpact =
+        'Abnormal session ending or volume overload. Muscle and endocrine systems need deep restoration.';
+      recommendation =
+        'Enforce a rest day. Focus on hydration, low-impact stretching, and 9+ hours of sleep.';
     } else if (grading.grade === 'nailed it') {
       recoveryImpact = 'Healthy adaptation response. Recovery curve is positive.';
-      recommendation = 'Awesome work! Tomorrow\'s session can proceed as scheduled.';
+      recommendation = "Awesome work! Tomorrow's session can proceed as scheduled.";
     }
 
     return {
@@ -723,10 +1038,11 @@ class TrainingPlanGenerator {
       recommendation,
       insights: {
         driftType: hrDrift > 8 ? 'Elevated cardiac drift' : 'Stable cardiovascular response',
-        driftDetails: hrDrift > 8
-          ? 'Heart rate drifted upwards in the second half of the workout without an increase in pace. This points to dehydration or fatigue.'
-          : 'Heart rate remained stable relative to pacing, showing a strong cardiovascular steady state.'
-      }
+        driftDetails:
+          hrDrift > 8
+            ? 'Heart rate drifted upwards in the second half of the workout without an increase in pace. This points to dehydration or fatigue.'
+            : 'Heart rate remained stable relative to pacing, showing a strong cardiovascular steady state.',
+      },
     };
   }
 
@@ -740,29 +1056,31 @@ class TrainingPlanGenerator {
       completedCount = 0,
       totalCount = 0,
       directFeedbackOpenRate = 0.8,
-      explanationClickRate = 0.2
+      explanationClickRate = 0.2,
     } = historicalCompliance;
 
     const complianceRate = totalCount > 0 ? completedCount / totalCount : 0.8;
-    
+
     let preferredStyle = 'science coach';
     let description = 'Athlete responds well to physiological reasoning and research-backed data.';
 
     if (complianceRate < 0.6) {
       preferredStyle = 'gentle recovery coach';
-      description = 'Athlete has lower compliance. Use gentle, encouragement-focused guidance emphasizing rest and mental wellbeing.';
+      description =
+        'Athlete has lower compliance. Use gentle, encouragement-focused guidance emphasizing rest and mental wellbeing.';
     } else if (directFeedbackOpenRate > 0.7 && explanationClickRate < 0.3) {
       preferredStyle = 'concise coach';
       description = 'Athlete prefers direct, brief recommendations with minimal background text.';
     } else if (complianceRate > 0.85) {
       preferredStyle = 'race-day coach';
-      description = 'Highly consistent athlete. Use high-performance tips, pacing strategies, and active goal-oriented language.';
+      description =
+        'Highly consistent athlete. Use high-performance tips, pacing strategies, and active goal-oriented language.';
     }
 
     return {
       preferredStyle,
       description,
-      complianceRate: Math.round(complianceRate * 100) / 100
+      complianceRate: Math.round(complianceRate * 100) / 100,
     };
   }
 }

@@ -15,7 +15,7 @@ router.get('/inspect-sync', async (req, res) => {
   try {
     const pool = req.app.get('db');
     const result = await pool.query('SELECT status, COUNT(*) FROM sync_jobs GROUP BY status', []);
-    
+
     const stats = result.rows.reduce((acc, row) => {
       acc[row.status] = parseInt(row.count, 10);
       return acc;
@@ -30,7 +30,7 @@ router.get('/inspect-sync', async (req, res) => {
       lastSyncedTimestamp: new Date().toISOString(),
       status: processingCount > 0 ? 'processing' : 'idle',
       pendingTransactions: queuedCount,
-      stats
+      stats,
     });
   } catch (error) {
     res.json({
@@ -40,7 +40,7 @@ router.get('/inspect-sync', async (req, res) => {
       status: 'idle',
       pendingTransactions: 0,
       degraded: true,
-      error: error.message
+      error: error.message,
     });
   }
 });
@@ -55,7 +55,7 @@ router.get('/stats', async (req, res) => {
       syncJobs: 0,
       featureUsage: 0,
       nutritionLogs: 0,
-      leaderboard: 0
+      leaderboard: 0,
     };
 
     let featurePopularity = [];
@@ -83,25 +83,34 @@ router.get('/stats', async (req, res) => {
       tableCounts.leaderboard = parseInt(leaderboardRes.rows[0].count, 10);
 
       // Query feature popularity
-      const popRes = await pool.query('SELECT feature_name as name, COUNT(*) as count FROM feature_usage GROUP BY feature_name ORDER BY count DESC', []);
-      featurePopularity = popRes.rows.map(r => ({ name: r.name, count: parseInt(r.count, 10) }));
+      const popRes = await pool.query(
+        'SELECT feature_name as name, COUNT(*) as count FROM feature_usage GROUP BY feature_name ORDER BY count DESC',
+        []
+      );
+      featurePopularity = popRes.rows.map((r) => ({ name: r.name, count: parseInt(r.count, 10) }));
 
       // Query sync jobs statistics
-      const syncStatsRes = await pool.query('SELECT status, COUNT(*) FROM sync_jobs GROUP BY status', []);
-      syncStatsRes.rows.forEach(r => {
+      const syncStatsRes = await pool.query(
+        'SELECT status, COUNT(*) FROM sync_jobs GROUP BY status',
+        []
+      );
+      syncStatsRes.rows.forEach((r) => {
         if (syncStats[r.status] !== undefined) {
           syncStats[r.status] = parseInt(r.count, 10);
         }
       });
 
       // Query unresolved alerts count (last 24 hours)
-      const alertsRes = await pool.query(`
+      const alertsRes = await pool.query(
+        `
         SELECT alert_type, COUNT(*) 
         FROM system_alerts 
         WHERE resolved = false AND created_at >= NOW() - INTERVAL '24 hours'
         GROUP BY alert_type
-      `, []);
-      alertsRes.rows.forEach(r => {
+      `,
+        []
+      );
+      alertsRes.rows.forEach((r) => {
         const count = parseInt(r.count, 10);
         recentAlertsCount += count;
         if (r.alert_type === 'ai_failure') {
@@ -116,21 +125,26 @@ router.get('/stats', async (req, res) => {
     if (featurePopularity.length === 0) {
       try {
         const memoryFeatureUsage = req.app.get('memoryFeatureUsage') || {};
-        featurePopularity = Object.keys(memoryFeatureUsage).map(name => ({
-          name,
-          count: memoryFeatureUsage[name]
-        })).sort((a, b) => b.count - a.count);
+        featurePopularity = Object.keys(memoryFeatureUsage)
+          .map((name) => ({
+            name,
+            count: memoryFeatureUsage[name],
+          }))
+          .sort((a, b) => b.count - a.count);
       } catch (_) {}
     }
 
     // Calculate latency metrics from in-memory history
     const latencyHistory = req.app.get('latencyStats') || [];
-    const averageLatency = latencyHistory.length > 0
-      ? Math.round(latencyHistory.reduce((sum, h) => sum + h.durationMs, 0) / latencyHistory.length)
-      : 0;
+    const averageLatency =
+      latencyHistory.length > 0
+        ? Math.round(
+            latencyHistory.reduce((sum, h) => sum + h.durationMs, 0) / latencyHistory.length
+          )
+        : 0;
 
     const categories = { auth: [], activities: [], gamification: [], ai: [], other: [] };
-    latencyHistory.forEach(h => {
+    latencyHistory.forEach((h) => {
       const path = h.path.toLowerCase();
       if (path.includes('/auth')) categories.auth.push(h.durationMs);
       else if (path.includes('/activities')) categories.activities.push(h.durationMs);
@@ -140,11 +154,12 @@ router.get('/stats', async (req, res) => {
     });
 
     const latencyBreakdown = {};
-    Object.keys(categories).forEach(cat => {
+    Object.keys(categories).forEach((cat) => {
       const durations = categories[cat];
-      latencyBreakdown[cat] = durations.length > 0
-        ? Math.round(durations.reduce((sum, d) => sum + d, 0) / durations.length)
-        : null;
+      latencyBreakdown[cat] =
+        durations.length > 0
+          ? Math.round(durations.reduce((sum, d) => sum + d, 0) / durations.length)
+          : null;
     });
 
     // Compute Product Health Score (0-100)
@@ -152,13 +167,13 @@ router.get('/stats', async (req, res) => {
     if (dbClient.isDegraded) {
       healthScore -= 40;
     }
-    
+
     const totalSyncs = syncStats.completed + syncStats.failed;
     if (totalSyncs > 0) {
       const syncFailureRate = syncStats.failed / totalSyncs;
       healthScore -= Math.round(syncFailureRate * 30);
     }
-    
+
     healthScore -= Math.min(recentAlertsCount * 5, 30);
     healthScore = Math.max(0, healthScore);
 
@@ -173,9 +188,9 @@ router.get('/stats', async (req, res) => {
       latencyStats: {
         averageMs: averageLatency,
         breakdownMs: latencyBreakdown,
-        sampleCount: latencyHistory.length
+        sampleCount: latencyHistory.length,
       },
-      recentUnresolvedAlerts: recentAlertsCount
+      recentUnresolvedAlerts: recentAlertsCount,
     });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -197,7 +212,7 @@ router.post('/replay-request', async (req, res) => {
 
   const { requestId } = req.body;
   const reqToReplay = requestId
-    ? history.find(h => h.id === requestId)
+    ? history.find((h) => h.id === requestId)
     : history[history.length - 1];
 
   if (!reqToReplay) {
@@ -214,15 +229,15 @@ router.post('/replay-request', async (req, res) => {
       data: reqToReplay.body,
       headers: {
         'content-type': 'application/json',
-        'x-replay-origin': reqToReplay.id
+        'x-replay-origin': reqToReplay.id,
       },
-      validateStatus: () => true
+      validateStatus: () => true,
     });
 
     res.json({
       replayedRequest: reqToReplay,
       statusCode: response.status,
-      data: response.data
+      data: response.data,
     });
   } catch (err) {
     res.status(500).json({ error: 'Failed to replay request', details: err.message });

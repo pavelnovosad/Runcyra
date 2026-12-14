@@ -139,10 +139,11 @@ const triggerSync = async (req, res, next) => {
     } catch (stravaError) {
       console.error('Strava credentials or connection failed:', stravaError);
       return res.status(502).json({
-        message: 'Strava API authentication or connection failed. Please reconnect your Strava account.',
+        message:
+          'Strava API authentication or connection failed. Please reconnect your Strava account.',
         status: 'failed',
         error: stravaError.message,
-        code: 'STRAVA_API_FAILURE'
+        code: 'STRAVA_API_FAILURE',
       });
     }
 
@@ -154,7 +155,7 @@ const triggerSync = async (req, res, next) => {
       status: 'processing',
       jobId: result.jobId,
       acceptedAt: result.acceptedAt,
-      statusEndpoint: result.statusEndpoint
+      statusEndpoint: result.statusEndpoint,
     });
   } catch (error) {
     return handleDBError(
@@ -176,15 +177,15 @@ const getSyncHistory = async (req, res, next) => {
     const { limit = 50, offset = 0 } = req.query;
 
     const history = await syncJobsRepo.getJobsByUserId(userId, parseInt(limit), parseInt(offset));
-    
+
     return res.json({
       success: true,
       history: history || [],
       metadata: {
         limit: parseInt(limit),
         offset: parseInt(offset),
-        count: (history || []).length
-      }
+        count: (history || []).length,
+      },
     });
   } catch (error) {
     return handleDBError(res, error, { history: [] }, 'Failed to retrieve sync history.');
@@ -197,9 +198,7 @@ const getSyncHistory = async (req, res, next) => {
  */
 const getSyncStatus = async (req, res, next) => {
   try {
-    const connection = req.user?.id
-      ? await StravaConnection.findByUserId(req.user.id)
-      : null;
+    const connection = req.user?.id ? await StravaConnection.findByUserId(req.user.id) : null;
 
     const sql = 'SELECT * FROM sync_jobs WHERE id = $1;';
     const result = await syncJobsRepo.query('GetSyncJobById', sql, [req.params.jobId]);
@@ -222,7 +221,7 @@ const getSyncStatus = async (req, res, next) => {
       retryCount: job.retry_count,
       errorMessage: job.error_message,
       createdAt: job.created_at,
-      updatedAt: job.updated_at
+      updatedAt: job.updated_at,
     });
   } catch (error) {
     return handleDBError(res, error, {}, 'Failed to retrieve sync status.');
@@ -292,8 +291,8 @@ function formatSplit(split) {
     avgPower: null,
     avgSpeed:
       parseFloat(split.distance) > 0 && split.moving_time > 0
-          ? ((parseFloat(split.distance) / 1000) / split.moving_time) * 3600
-          : null,
+        ? (parseFloat(split.distance) / 1000 / split.moving_time) * 3600
+        : null,
   };
 }
 

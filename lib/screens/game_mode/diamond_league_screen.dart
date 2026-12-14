@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 /// Flutter Diamond League Circuit Standings & Trophy Cup Screen.
@@ -52,8 +53,9 @@ class _RivalItem {
 }
 
 class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
-  static const primaryCyan = Color(0xFF00D1FA);
-  static const goldAccent = Color(0xFFFFD700);
+  static const primaryCyan = Color(0xFF0284C7);
+  static const goldAccent = Color(0xFFB45309);
+  static const successEmerald = Color(0xFF059669);
   static final RegExp _nonDigitRe = RegExp(r'[^0-9]');
 
   int _selectedTab = 0; // 0: Meets, 1: Standings
@@ -268,10 +270,11 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF161A22),
+        backgroundColor: AppTheme.shellSurface,
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: goldAccent, width: 1.5),
+          side: const BorderSide(color: AppTheme.shellBorder, width: 1.0),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -279,9 +282,9 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
             Container(
               width: 90,
               height: 90,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Color(0x33FFD700),
+                color: goldAccent.withValues(alpha: 0.14),
               ),
               child: const Icon(
                 Icons.emoji_events,
@@ -294,7 +297,7 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
               'Diamond League Champion'.tr(),
               textAlign: TextAlign.center,
               style: const TextStyle(
-                color: goldAccent,
+                color: AppTheme.shellText,
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
                 letterSpacing: 0.8,
@@ -304,7 +307,7 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
             Text(
               'Congratulations! You won the Diamond Trophy.'.tr(),
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white70, fontSize: 14),
+              style: const TextStyle(color: AppTheme.shellMuted, fontSize: 14),
             ),
             const SizedBox(height: 22),
             ElevatedButton(
@@ -313,8 +316,8 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
                 Navigator.of(ctx).pop();
               },
               style: ElevatedButton.styleFrom(
-                backgroundColor: goldAccent,
-                foregroundColor: Colors.black,
+                backgroundColor: const Color(0xFFD97706),
+                foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -342,9 +345,11 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
       builder: (ctx) => Container(
         padding: const EdgeInsets.all(22),
         decoration: const BoxDecoration(
-          color: Color(0xFF131720),
+          color: AppTheme.shellSurface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-          border: Border(top: BorderSide(color: Color(0x3300D1FA), width: 1.5)),
+          border: Border(
+            top: BorderSide(color: AppTheme.shellBorder, width: 1.0),
+          ),
         ),
         child: SafeArea(
           child: Column(
@@ -367,17 +372,17 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
                         style: const TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                          color: AppTheme.shellText,
                         ),
                       ),
                     ],
                   ),
                   Text(
                     meet.date,
-                    style: TextStyle(
-                      color: Colors.grey.shade400,
+                    style: const TextStyle(
+                      color: AppTheme.shellMuted,
                       fontWeight: FontWeight.w600,
-                      fontFeatures: const [ui.FontFeature.tabularFigures()],
+                      fontFeatures: [ui.FontFeature.tabularFigures()],
                     ),
                   ),
                 ],
@@ -385,17 +390,18 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
               const SizedBox(height: 6),
               Text(
                 meet.stadium,
-                style: TextStyle(color: Colors.grey.shade400, fontSize: 13),
+                style: const TextStyle(
+                  color: AppTheme.shellMuted,
+                  fontSize: 13,
+                ),
               ),
               const SizedBox(height: 18),
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.04),
+                  color: AppTheme.shellBackground,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.08),
-                  ),
+                  border: Border.all(color: AppTheme.shellBorder),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -404,8 +410,8 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
                       children: [
                         Text(
                           'Prize Purse'.tr(),
-                          style: TextStyle(
-                            color: Colors.grey.shade400,
+                          style: const TextStyle(
+                            color: AppTheme.shellMuted,
                             fontSize: 11,
                           ),
                         ),
@@ -425,8 +431,8 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
                       children: [
                         Text(
                           'Points Table'.tr(),
-                          style: TextStyle(
-                            color: Colors.grey.shade400,
+                          style: const TextStyle(
+                            color: AppTheme.shellMuted,
                             fontSize: 11,
                           ),
                         ),
@@ -446,8 +452,8 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
                       children: [
                         Text(
                           'Current Event'.tr(),
-                          style: TextStyle(
-                            color: Colors.grey.shade400,
+                          style: const TextStyle(
+                            color: AppTheme.shellMuted,
                             fontSize: 11,
                           ),
                         ),
@@ -455,7 +461,7 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
                         const Text(
                           '100m Dash',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: AppTheme.shellText,
                             fontWeight: FontWeight.bold,
                             fontSize: 14,
                           ),
@@ -471,10 +477,10 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   decoration: BoxDecoration(
-                    color: const Color(0x222ECC71),
+                    color: successEmerald.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: const Color(0xFF2ECC71).withValues(alpha: 0.4),
+                      color: successEmerald.withValues(alpha: 0.35),
                     ),
                   ),
                   child: Center(
@@ -485,7 +491,7 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
                         'prize': meet.prize,
                       }),
                       style: const TextStyle(
-                        color: Color(0xFF2ECC71),
+                        color: successEmerald,
                         fontWeight: FontWeight.bold,
                         fontSize: 14,
                         fontFeatures: [ui.FontFeature.tabularFigures()],
@@ -502,11 +508,11 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
                       Navigator.of(ctx).pop();
                       _simulateMeet(meet);
                     },
-                    icon: const Icon(Icons.flash_on, color: Colors.black),
+                    icon: const Icon(Icons.flash_on, color: Colors.white),
                     label: Text(
                       'Simulate Meet'.tr(),
                       style: const TextStyle(
-                        color: Colors.black,
+                        color: Colors.white,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 0.8,
                       ),
@@ -531,7 +537,7 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
     final combinedStandings = _getCombinedLeaderboard();
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppTheme.shellBackground,
       appBar: AppBar(
         title: Text(
           'DIAMOND LEAGUE CIRCUIT'.tr(),
@@ -540,379 +546,374 @@ class _DiamondLeagueScreenState extends State<DiamondLeagueScreen> {
             letterSpacing: 1.2,
           ),
         ),
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppTheme.shellBackground,
+        foregroundColor: AppTheme.shellText,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
       ),
-      body: ColoredBox(
-        color: const Color(0xFFF2F2F7),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Trophy Banner Card
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20.0),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF1F2937), Color(0xFF111827)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Trophy Banner Card
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(20.0),
+              decoration: BoxDecoration(
+                color: AppTheme.shellSurface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: goldAccent.withValues(alpha: 0.35)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.04),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
                   ),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: goldAccent.withValues(alpha: 0.6)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.emoji_events, size: 54, color: goldAccent),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'DIAMOND TROPHY RACE'.tr(),
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            _isQualified
-                                ? 'QUALIFIED FOR BRUSSELS FINAL ({pts} PTS)'
-                                      .trWith({'pts': '$_totalPoints'})
-                                : '{pts} pts needed to qualify'.trWith({
-                                    'pts': '${math.max(0, 14 - _totalPoints)}',
-                                  }),
-                            style: TextStyle(
-                              color: _isQualified
-                                  ? const Color(0xFF2ECC71)
-                                  : Colors.orange,
-                              fontWeight: FontWeight.bold,
-                              fontFeatures: const [
-                                ui.FontFeature.tabularFigures(),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${'Prize Money'.tr()}: \$$_totalPrizeMoney',
-                            style: TextStyle(
-                              color: Colors.grey.shade400,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              fontFeatures: const [
-                                ui.FontFeature.tabularFigures(),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+                ],
               ),
-              const SizedBox(height: 20),
-
-              // Segmented Tabs: Meets / Standings
-              Container(
-                decoration: BoxDecoration(
-                  color: const Color(0xFF141822),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.08),
+              child: Row(
+                children: [
+                  const Icon(Icons.emoji_events, size: 54, color: goldAccent),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'DIAMOND TROPHY RACE'.tr(),
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.shellText,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          _isQualified
+                              ? 'QUALIFIED FOR BRUSSELS FINAL ({pts} PTS)'
+                                    .trWith({'pts': '$_totalPoints'})
+                              : '{pts} pts needed to qualify'.trWith({
+                                  'pts': '${math.max(0, 14 - _totalPoints)}',
+                                }),
+                          style: TextStyle(
+                            color: _isQualified
+                                ? successEmerald
+                                : const Color(0xFFC2410C),
+                            fontWeight: FontWeight.bold,
+                            fontFeatures: const [
+                              ui.FontFeature.tabularFigures(),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${'Prize Money'.tr()}: \$$_totalPrizeMoney',
+                          style: const TextStyle(
+                            color: AppTheme.shellMuted,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            fontFeatures: [ui.FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                padding: const EdgeInsets.all(4),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: CyraFocusableTap(
-                        onTap: () {
-                          HapticService.selection();
-                          setState(() => _selectedTab = 0);
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                          decoration: BoxDecoration(
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+
+            // Segmented Tabs: Meets / Standings
+            Container(
+              decoration: BoxDecoration(
+                color: AppTheme.shellSurface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppTheme.shellBorder),
+              ),
+              padding: const EdgeInsets.all(4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: CyraFocusableTap(
+                      onTap: () {
+                        HapticService.selection();
+                        setState(() => _selectedTab = 0);
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(
+                          color: _selectedTab == 0
+                              ? primaryCyan.withValues(alpha: 0.12)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
                             color: _selectedTab == 0
-                                ? primaryCyan.withValues(alpha: 0.2)
+                                ? primaryCyan.withValues(alpha: 0.5)
                                 : Colors.transparent,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
+                          ),
+                        ),
+                        child: Center(
+                          child: Text(
+                            'Meets'.tr(),
+                            style: TextStyle(
                               color: _selectedTab == 0
-                                  ? primaryCyan.withValues(alpha: 0.6)
-                                  : Colors.transparent,
-                            ),
-                          ),
-                          child: Center(
-                            child: Text(
-                              'Meets'.tr(),
-                              style: TextStyle(
-                                color: _selectedTab == 0
-                                    ? Colors.white
-                                    : Colors.white60,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13,
-                              ),
+                                  ? primaryCyan
+                                  : AppTheme.shellMuted,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
                             ),
                           ),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: CyraFocusableTap(
-                        onTap: () {
-                          HapticService.selection();
-                          setState(() => _selectedTab = 1);
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                          decoration: BoxDecoration(
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: CyraFocusableTap(
+                      onTap: () {
+                        HapticService.selection();
+                        setState(() => _selectedTab = 1);
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(
+                          color: _selectedTab == 1
+                              ? primaryCyan.withValues(alpha: 0.12)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
                             color: _selectedTab == 1
-                                ? primaryCyan.withValues(alpha: 0.2)
+                                ? primaryCyan.withValues(alpha: 0.5)
                                 : Colors.transparent,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: _selectedTab == 1
-                                  ? primaryCyan.withValues(alpha: 0.6)
-                                  : Colors.transparent,
-                            ),
                           ),
-                          child: Center(
-                            child: Text(
-                              'Standings'.tr(),
-                              style: TextStyle(
-                                color: _selectedTab == 1
-                                    ? Colors.white
-                                    : Colors.white60,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13,
-                              ),
+                        ),
+                        child: Center(
+                          child: Text(
+                            'Standings'.tr(),
+                            style: TextStyle(
+                              color: _selectedTab == 1
+                                  ? primaryCyan
+                                  : AppTheme.shellMuted,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+
+            if (_selectedTab == 0) ...[
+              Text(
+                'SEASON MEETS'.tr(),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.shellText,
                 ),
               ),
-              const SizedBox(height: 18),
-
-              if (_selectedTab == 0) ...[
-                Text(
-                  'SEASON MEETS'.tr(),
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white70,
+              const SizedBox(height: 12),
+              ..._meets.map((m) {
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  decoration: BoxDecoration(
+                    color: AppTheme.shellSurface,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: m.isFinal
+                          ? goldAccent.withValues(alpha: 0.5)
+                          : AppTheme.shellBorder,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                ..._meets.map((m) {
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xDD161A22),
+                  child: ListTile(
+                    onTap: () => _openMeetDetails(m),
+                    shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: m.isFinal
-                            ? goldAccent.withValues(alpha: 0.7)
-                            : Colors.white.withValues(alpha: 0.08),
+                    ),
+                    leading: CircleAvatar(
+                      backgroundColor: m.isFinal
+                          ? goldAccent.withValues(alpha: 0.12)
+                          : primaryCyan.withValues(alpha: 0.12),
+                      child: Icon(
+                        m.isFinal ? Icons.diamond : Icons.location_on,
+                        color: m.isFinal ? goldAccent : primaryCyan,
                       ),
                     ),
-                    child: ListTile(
-                      onTap: () => _openMeetDetails(m),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      leading: CircleAvatar(
-                        backgroundColor: m.isFinal
-                            ? goldAccent.withValues(alpha: 0.2)
-                            : primaryCyan.withValues(alpha: 0.2),
-                        child: Icon(
-                          m.isFinal ? Icons.diamond : Icons.location_on,
-                          color: m.isFinal ? goldAccent : primaryCyan,
-                        ),
-                      ),
-                      title: Text(
-                        m.city,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                      subtitle: Text(
-                        '${m.stadium} • ${m.date}',
-                        style: TextStyle(
-                          color: Colors.grey[400],
-                          fontFeatures: const [ui.FontFeature.tabularFigures()],
-                        ),
-                      ),
-                      trailing: Text(
-                        m.done ? '+${m.pts} PTS' : 'UPCOMING'.tr(),
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: m.done
-                              ? const Color(0xFF2ECC71)
-                              : Colors.white38,
-                          fontFeatures: const [ui.FontFeature.tabularFigures()],
-                        ),
+                    title: Text(
+                      m.city,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.shellText,
                       ),
                     ),
-                  );
-                }),
-              ] else ...[
-                Text(
-                  'Standings'.tr(),
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white70,
+                    subtitle: Text(
+                      '${m.stadium} • ${m.date}',
+                      style: const TextStyle(
+                        color: AppTheme.shellMuted,
+                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    trailing: Text(
+                      m.done ? '+${m.pts} PTS' : 'UPCOMING'.tr(),
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: m.done ? successEmerald : AppTheme.shellMuted,
+                        fontFeatures: const [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
                   ),
+                );
+              }),
+            ] else ...[
+              Text(
+                'Standings'.tr(),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.shellText,
                 ),
-                const SizedBox(height: 12),
-                ListView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: combinedStandings.length,
-                  itemBuilder: (context, index) {
-                    final athlete = combinedStandings[index];
-                    final rank = index + 1;
-                    final isQualifiedCutoff = rank <= 8;
+              ),
+              const SizedBox(height: 12),
+              ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: combinedStandings.length,
+                itemBuilder: (context, index) {
+                  final athlete = combinedStandings[index];
+                  final rank = index + 1;
+                  final isQualifiedCutoff = rank <= 8;
 
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
-                      ),
-                      decoration: BoxDecoration(
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: athlete.isUser
+                          ? primaryCyan.withValues(alpha: 0.08)
+                          : AppTheme.shellSurface,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
                         color: athlete.isUser
-                            ? primaryCyan.withValues(alpha: 0.12)
-                            : const Color(0xDD161A22),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: athlete.isUser
-                              ? primaryCyan.withValues(alpha: 0.6)
-                              : isQualifiedCutoff
-                              ? Colors.white.withValues(alpha: 0.1)
-                              : Colors.white.withValues(alpha: 0.04),
-                        ),
+                            ? primaryCyan.withValues(alpha: 0.5)
+                            : AppTheme.shellBorder,
                       ),
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: 32,
-                            child: Text(
-                              '#$rank',
-                              style: TextStyle(
-                                color: athlete.isUser
-                                    ? primaryCyan
-                                    : rank <= 3
-                                    ? goldAccent
-                                    : Colors.white60,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 14,
-                                fontFeatures: const [
-                                  ui.FontFeature.tabularFigures(),
+                    ),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 32,
+                          child: Text(
+                            '#$rank',
+                            style: TextStyle(
+                              color: athlete.isUser
+                                  ? primaryCyan
+                                  : rank <= 3
+                                  ? goldAccent
+                                  : AppTheme.shellMuted,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                              fontFeatures: const [
+                                ui.FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Text(
+                                    athlete.name,
+                                    style: TextStyle(
+                                      color: athlete.isUser
+                                          ? primaryCyan
+                                          : AppTheme.shellText,
+                                      fontWeight: athlete.isUser
+                                          ? FontWeight.w800
+                                          : FontWeight.w600,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 5,
+                                      vertical: 1,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppTheme.shellBackground,
+                                      borderRadius: BorderRadius.circular(4),
+                                      border: Border.all(
+                                        color: AppTheme.shellBorder,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      athlete.country,
+                                      style: const TextStyle(
+                                        color: AppTheme.shellMuted,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ),
                                 ],
                               ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Text(
-                                      athlete.name,
-                                      style: TextStyle(
-                                        color: athlete.isUser
-                                            ? primaryCyan
-                                            : Colors.white,
-                                        fontWeight: athlete.isUser
-                                            ? FontWeight.w800
-                                            : FontWeight.w600,
-                                        fontSize: 14,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 5,
-                                        vertical: 1,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white.withValues(
-                                          alpha: 0.08,
-                                        ),
-                                        borderRadius: BorderRadius.circular(4),
-                                      ),
-                                      child: Text(
-                                        athlete.country,
-                                        style: TextStyle(
-                                          color: Colors.grey.shade400,
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '\$${athlete.prizeMoney}',
+                                style: const TextStyle(
+                                  color: AppTheme.shellMuted,
+                                  fontSize: 11,
+                                  fontFeatures: [
+                                    ui.FontFeature.tabularFigures(),
                                   ],
                                 ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  '\$${athlete.prizeMoney}',
-                                  style: TextStyle(
-                                    color: Colors.grey.shade500,
-                                    fontSize: 11,
-                                    fontFeatures: const [
-                                      ui.FontFeature.tabularFigures(),
-                                    ],
-                                  ),
-                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isQualifiedCutoff
+                                ? successEmerald.withValues(alpha: 0.12)
+                                : AppTheme.shellBackground,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '${athlete.points} PTS',
+                            style: TextStyle(
+                              color: isQualifiedCutoff
+                                  ? successEmerald
+                                  : AppTheme.shellMuted,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                              fontFeatures: const [
+                                ui.FontFeature.tabularFigures(),
                               ],
                             ),
                           ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isQualifiedCutoff
-                                  ? const Color(0x222ECC71)
-                                  : Colors.white.withValues(alpha: 0.05),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              '${athlete.points} PTS',
-                              style: TextStyle(
-                                color: isQualifiedCutoff
-                                    ? const Color(0xFF2ECC71)
-                                    : Colors.white38,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13,
-                                fontFeatures: const [
-                                  ui.FontFeature.tabularFigures(),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              ],
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
             ],
-          ),
+          ],
         ),
       ),
     );

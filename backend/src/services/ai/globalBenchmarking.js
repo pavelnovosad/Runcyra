@@ -17,7 +17,7 @@ class GlobalBenchmarkingEngine {
         '20-29_female': { p25: 38, p50: 42, p75: 48, p90: 54, p95: 58 },
         '30-39_female': { p25: 36, p50: 40, p75: 46, p90: 52, p95: 56 },
         '40-49_female': { p25: 34, p50: 38, p75: 44, p90: 50, p95: 54 },
-        '50-59_female': { p25: 32, p50: 36, p75: 42, p90: 48, p95: 52 }
+        '50-59_female': { p25: 32, p50: 36, p75: 42, p90: 48, p95: 52 },
       },
       // Race time percentiles (minutes) for 5K
       fiveK: {
@@ -28,7 +28,7 @@ class GlobalBenchmarkingEngine {
         '20-29_female': { p25: 32, p50: 27, p75: 24, p90: 22, p95: 21 },
         '30-39_female': { p25: 34, p50: 29, p75: 25, p90: 23, p95: 22 },
         '40-49_female': { p25: 37, p50: 31, p75: 27, p90: 24, p95: 23 },
-        '50-59_female': { p25: 40, p50: 34, p75: 30, p90: 27, p95: 25 }
+        '50-59_female': { p25: 40, p50: 34, p75: 30, p90: 27, p95: 25 },
       },
       // Marathon percentiles
       marathon: {
@@ -39,9 +39,9 @@ class GlobalBenchmarkingEngine {
         '20-29_female': { p25: 300, p50: 260, p75: 225, p90: 200, p95: 190 },
         '30-39_female': { p25: 320, p50: 275, p75: 240, p90: 215, p95: 200 },
         '40-49_female': { p25: 350, p50: 300, p75: 260, p90: 230, p95: 215 },
-        '50-59_female': { p25: 380, p50: 330, p75: 285, p90: 255, p95: 240 }
-      }
-    }
+        '50-59_female': { p25: 380, p50: 330, p75: 285, p90: 255, p95: 240 },
+      },
+    },
   };
 
   /**
@@ -58,7 +58,7 @@ class GlobalBenchmarkingEngine {
     return {
       vo2max: this.compareVO2max(vo2max, category, benchmarks),
       raceTimes: this.compareRaceTimes(raceTimes, category, benchmarks),
-      overall: this.calculateOverallPercentile(athleteData, benchmarks)
+      overall: this.calculateOverallPercentile(athleteData, benchmarks),
     };
   }
 
@@ -71,7 +71,7 @@ class GlobalBenchmarkingEngine {
       percentile,
       percentileLabel: this.getPercentileLabel(percentile),
       comparison: this.getVO2maxComparison(vo2max, category),
-      improvementSuggestion: this.suggestVO2maxImprovement(vo2max, vo2Data)
+      improvementSuggestion: this.suggestVO2maxImprovement(vo2max, vo2Data),
     };
   }
 
@@ -91,7 +91,7 @@ class GlobalBenchmarkingEngine {
         timeMinutes,
         percentile,
         percentileLabel: this.getPercentileLabel(percentile),
-        comparison: this.getTimeComparison(timeMinutes, categoryData)
+        comparison: this.getTimeComparison(timeMinutes, categoryData),
       };
     }
 
@@ -126,13 +126,13 @@ class GlobalBenchmarkingEngine {
     }
 
     // Consistency contributes 20%
-    score += (consistency * 100) * 0.2;
+    score += consistency * 100 * 0.2;
     weights += 0.2;
 
     return {
       overallPercentile: Math.round(score / weights),
       percentileLabel: this.getPercentileLabel(Math.round(score / weights)),
-      category: this.getCategoryLabel(score / weights)
+      category: this.getCategoryLabel(score / weights),
     };
   }
 
@@ -178,8 +178,8 @@ class GlobalBenchmarkingEngine {
         p50: 'Better than 50% of similar athletes',
         p75: 'Better than 75% of similar athletes - excellent!',
         p90: 'Top 10% - elite level VO2max',
-        p95: 'Top 5% - world-class potential'
-      }
+        p95: 'Top 5% - world-class potential',
+      },
     };
 
     const data = comparisons[category] || comparisons['30-39_male'];
@@ -196,8 +196,9 @@ class GlobalBenchmarkingEngine {
 
   static suggestVO2maxImprovement(vo2max, benchmarkData) {
     const gap = benchmarkData.p75 - vo2max;
-    if (gap <= 0) return 'You\'re in great shape! Focus on race-specific training.';
-    if (gap < 5) return `Add ${Math.round(gap)} ml/kg/min to reach top 25%. Speed work and tempo runs will help.`;
+    if (gap <= 0) return "You're in great shape! Focus on race-specific training.";
+    if (gap < 5)
+      return `Add ${Math.round(gap)} ml/kg/min to reach top 25%. Speed work and tempo runs will help.`;
     return `Significant gap to top performers. Build aerobic base with consistent easy running first.`;
   }
 

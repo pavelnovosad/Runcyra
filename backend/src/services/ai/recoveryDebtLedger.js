@@ -13,16 +13,16 @@ class RecoveryDebtLedger {
    */
   static calculateDebt(data = {}) {
     const {
-      recentAcuteLoad = 350,   // Chronic Training Load (ATL)
-      chronicLoad = 280,       // Chronic Training Load (CTL)
+      recentAcuteLoad = 350, // Chronic Training Load (ATL)
+      chronicLoad = 280, // Chronic Training Load (CTL)
       averageSleepQuality = 75,
       completedInterventions = [],
-      missedSleepMinutes = 0
+      missedSleepMinutes = 0,
     } = data;
 
     // 1. Compute training strain ratio (ACWR - Acute to Chronic Workload Ratio)
     const acwr = chronicLoad > 0 ? recentAcuteLoad / chronicLoad : 1.0;
-    
+
     // 2. Base strain debt from ACWR
     let strainDebt = 0;
     if (acwr > 1.5) {
@@ -40,8 +40,8 @@ class RecoveryDebtLedger {
     // 5. Repayments (from completed interventions)
     let totalRepaid = 0;
     const repaymentLog = [];
-    
-    completedInterventions.forEach(item => {
+
+    completedInterventions.forEach((item) => {
       let value = 0;
       switch (item.type) {
         case 'sauna':
@@ -76,7 +76,8 @@ class RecoveryDebtLedger {
           type: 'sleep_extension',
           priority: 'high',
           impact: 12,
-          description: 'Sleep extension: Add 60-90 minutes of sleep tonight to offset autonomic deficit.'
+          description:
+            'Sleep extension: Add 60-90 minutes of sleep tonight to offset autonomic deficit.',
         });
       }
       if (strainDebt > 10) {
@@ -84,29 +85,32 @@ class RecoveryDebtLedger {
           type: 'active_recovery_run',
           priority: 'high',
           impact: 10,
-          description: 'Active recovery run: Perform a 30-min Zone 1 run to flush lactate and promote capillary flow.'
+          description:
+            'Active recovery run: Perform a 30-min Zone 1 run to flush lactate and promote capillary flow.',
         });
         interventionQueue.push({
           type: 'sauna',
           priority: 'medium',
           impact: 8,
-          description: 'Sauna therapy: 15-20 mins moderate heat to stimulate heat shock proteins and plasma volume.'
+          description:
+            'Sauna therapy: 15-20 mins moderate heat to stimulate heat shock proteins and plasma volume.',
         });
       }
-      
+
       // Fallback defaults
       if (interventionQueue.length < 2) {
         interventionQueue.push({
           type: 'dynamic_mobility',
           priority: 'low',
           impact: 6,
-          description: 'Dynamic mobility: 15 mins targeting hip flexors and thoracic spine.'
+          description: 'Dynamic mobility: 15 mins targeting hip flexors and thoracic spine.',
         });
         interventionQueue.push({
           type: 'breathing_session',
           priority: 'low',
           impact: 5,
-          description: 'Coherent breathing: 10 mins box breathing at 5.5s cycles to activate parasympathetic system.'
+          description:
+            'Coherent breathing: 10 mins box breathing at 5.5s cycles to activate parasympathetic system.',
         });
       }
     }
@@ -118,11 +122,11 @@ class RecoveryDebtLedger {
         sleepDebt: Math.round(sleepDebt),
         grossDebt: Math.round(grossDebt),
         totalRepaid: Math.round(totalRepaid),
-        netDebt: Math.round(netDebt)
+        netDebt: Math.round(netDebt),
       },
       status: netDebt > 30 ? 'CRITICAL_DEFICIT' : netDebt > 15 ? 'DEBT_ACCUMULATED' : 'BALANCED',
       repaymentLog,
-      interventionQueue
+      interventionQueue,
     };
   }
 }

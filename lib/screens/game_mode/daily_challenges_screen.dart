@@ -84,44 +84,38 @@ class _DailyChallengesScreenState extends State<DailyChallengesScreen>
     final dailyComplete = _daily.where((c) => c.completed).length;
     final weeklyComplete = _weekly.where((c) => c.completed).length;
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppTheme.shellBackground,
       extendBodyBehindAppBar: true,
       appBar: _buildAppBar(),
-      body: ColoredBox(
-        color: const Color(0xFFF2F2F7),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            children: [
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  16,
-                  MediaQuery.paddingOf(context).top + kToolbarHeight + 16,
-                  16,
-                  12,
-                ),
-                child: _buildHeroCard(
-                  dailyComplete: dailyComplete,
-                  weeklyComplete: weeklyComplete,
-                ),
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                16,
+                MediaQuery.paddingOf(context).top + kToolbarHeight + 16,
+                16,
+                12,
               ),
-              Expanded(
-                child: TabBarView(
-                  controller: _tabCtrl,
-                  children: [
-                    _buildList(
-                      _daily,
-                      emptyMsg: 'No daily challenges available',
-                    ),
-                    _buildList(
-                      _weekly,
-                      emptyMsg: 'No weekly challenges available',
-                    ),
-                  ],
-                ),
+              child: _buildHeroCard(
+                dailyComplete: dailyComplete,
+                weeklyComplete: weeklyComplete,
               ),
-            ],
-          ),
+            ),
+            Expanded(
+              child: TabBarView(
+                controller: _tabCtrl,
+                children: [
+                  _buildList(_daily, emptyMsg: 'No daily challenges available'),
+                  _buildList(
+                    _weekly,
+                    emptyMsg: 'No weekly challenges available',
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

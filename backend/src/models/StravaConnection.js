@@ -2,18 +2,14 @@ const db = require('../config/database');
 
 class StravaConnection {
   static async findByUserId(userId) {
-    const result = await db.query(
-      'SELECT * FROM strava_connections WHERE user_id = $1',
-      [userId]
-    );
+    const result = await db.query('SELECT * FROM strava_connections WHERE user_id = $1', [userId]);
     return result.rows[0] || null;
   }
 
   static async findByStravaAthleteId(stravaAthleteId) {
-    const result = await db.query(
-      'SELECT * FROM strava_connections WHERE strava_athlete_id = $1',
-      [stravaAthleteId]
-    );
+    const result = await db.query('SELECT * FROM strava_connections WHERE strava_athlete_id = $1', [
+      stravaAthleteId,
+    ]);
     return result.rows[0] || null;
   }
 
@@ -31,7 +27,15 @@ class StravaConnection {
        (user_id, strava_athlete_id, access_token, refresh_token, token_expires_at, athlete_name, athlete_avatar)
        VALUES ($1, $2, $3, $4, $5, $6, $7)
        RETURNING *`,
-      [userId, stravaAthleteId, accessToken, refreshToken, tokenExpiresAt, athleteName, athleteAvatar]
+      [
+        userId,
+        stravaAthleteId,
+        accessToken,
+        refreshToken,
+        tokenExpiresAt,
+        athleteName,
+        athleteAvatar,
+      ]
     );
     return result.rows[0];
   }

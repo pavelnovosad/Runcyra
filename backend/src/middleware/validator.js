@@ -25,10 +25,18 @@ const validatePhysiologicalMetrics = (req, res, next) => {
 
   if (maxHeartRate !== undefined && maxHeartRate !== null) {
     const val = Number(maxHeartRate);
-    if (isNaN(val) || !isFinite(val) || !Number.isInteger(val) || val < 30 || val > 240 || val === 50) {
-      errors.maxHeartRate = val === 50
-        ? 'Max Heart Rate cannot be 50 bpm (division by zero risk)'
-        : 'Max Heart Rate must be an integer between 30 and 240 bpm';
+    if (
+      isNaN(val) ||
+      !isFinite(val) ||
+      !Number.isInteger(val) ||
+      val < 30 ||
+      val > 240 ||
+      val === 50
+    ) {
+      errors.maxHeartRate =
+        val === 50
+          ? 'Max Heart Rate cannot be 50 bpm (division by zero risk)'
+          : 'Max Heart Rate must be an integer between 30 and 240 bpm';
     }
   }
 
@@ -41,10 +49,18 @@ const validatePhysiologicalMetrics = (req, res, next) => {
 
   if (maxHeartrate !== undefined && maxHeartrate !== null) {
     const val = Number(maxHeartrate);
-    if (isNaN(val) || !isFinite(val) || !Number.isInteger(val) || val < 30 || val > 240 || val === 50) {
-      errors.maxHeartrate = val === 50
-        ? 'Max Heart Rate cannot be 50 bpm (division by zero risk)'
-        : 'Max Heart Rate must be an integer between 30 and 240 bpm';
+    if (
+      isNaN(val) ||
+      !isFinite(val) ||
+      !Number.isInteger(val) ||
+      val < 30 ||
+      val > 240 ||
+      val === 50
+    ) {
+      errors.maxHeartrate =
+        val === 50
+          ? 'Max Heart Rate cannot be 50 bpm (division by zero risk)'
+          : 'Max Heart Rate must be an integer between 30 and 240 bpm';
     }
   }
 
@@ -71,7 +87,13 @@ const validatePhysiologicalMetrics = (req, res, next) => {
 
   if (lactateThresholdPace !== undefined && lactateThresholdPace !== null) {
     let isValid = false;
-    if (typeof lactateThresholdPace === 'number' && !isNaN(lactateThresholdPace) && isFinite(lactateThresholdPace) && lactateThresholdPace >= 2.0 && lactateThresholdPace <= 15.0) {
+    if (
+      typeof lactateThresholdPace === 'number' &&
+      !isNaN(lactateThresholdPace) &&
+      isFinite(lactateThresholdPace) &&
+      lactateThresholdPace >= 2.0 &&
+      lactateThresholdPace <= 15.0
+    ) {
       isValid = true;
     } else if (typeof lactateThresholdPace === 'string') {
       const match = lactateThresholdPace.match(/^(\d{1,2}):(\d{2})$/);
@@ -85,7 +107,8 @@ const validatePhysiologicalMetrics = (req, res, next) => {
       }
     }
     if (!isValid) {
-      errors.lactateThresholdPace = 'Lactate threshold pace must be a valid pace between 2:00 and 15:00 min/km';
+      errors.lactateThresholdPace =
+        'Lactate threshold pace must be a valid pace between 2:00 and 15:00 min/km';
     }
   }
 
@@ -94,7 +117,7 @@ const validatePhysiologicalMetrics = (req, res, next) => {
       error: 'Physiological safety bounds validation failed',
       code: 'VALIDATION_ERROR',
       details: errors,
-      degraded: false
+      degraded: false,
     });
   }
 
@@ -141,7 +164,7 @@ const validateProfileMetrics = (req, res, next) => {
     return res.status(422).json({
       error: 'Profile input constraints validation failed',
       code: 'VALIDATION_ERROR',
-      details: errors
+      details: errors,
     });
   }
 
@@ -252,7 +275,7 @@ const sanitizeInputMiddleware = (req, res, next) => {
     if (err instanceof RangeError) {
       return res.status(400).json({
         error: 'Payload complexity exceeds permitted limits',
-        code: 'BAD_REQUEST'
+        code: 'BAD_REQUEST',
       });
     }
     next(err);

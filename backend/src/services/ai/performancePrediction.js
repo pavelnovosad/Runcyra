@@ -35,7 +35,7 @@ class PerformancePredictionEngine {
    */
   static predictPerformance(fitnessData = {}) {
     const data = fitnessData || {};
-    
+
     // 1. Guard and clean VO2max (between 10 and 100)
     let cleanVO2max = parseFloat(data.vo2max);
     if (isNaN(cleanVO2max) || cleanVO2max <= 0) {
@@ -65,15 +65,21 @@ class PerformancePredictionEngine {
     let parsedTrainingAge = parseInt(data.trainingAge, 10);
     if (isNaN(parsedTrainingAge)) parsedTrainingAge = 12;
     const cleanTrainingAge = Math.min(1000, Math.max(1, parsedTrainingAge));
-    const recentRaceTimes = Array.isArray(data.recentRaceTimes) ? data.recentRaceTimes : 
-                           (Array.isArray(data.recentRaces) ? data.recentRaces : []);
+    const recentRaceTimes = Array.isArray(data.recentRaceTimes)
+      ? data.recentRaceTimes
+      : Array.isArray(data.recentRaces)
+        ? data.recentRaces
+        : [];
 
     // Adjust predictions based on form and fatigue
     const formFactor = 1 + (cleanForm - 50) / 200; // 0.75 to 1.25
     const fatigueFactor = 1 + (cleanFatigue - 50) / 100; // 0.5 to 1.5
-    
+
     // Limit racePace to prevent unreal bounds
-    const racePace = Math.min(15.0, Math.max(2.0, cleanPace * (1 / formFactor) * (1 / fatigueFactor)));
+    const racePace = Math.min(
+      15.0,
+      Math.max(2.0, cleanPace * (1 / formFactor) * (1 / fatigueFactor))
+    );
 
     // Get recent race adjustments if available
     const recentAdjustment = this.calculateRecentRaceAdjustment(recentRaceTimes);
@@ -83,11 +89,14 @@ class PerformancePredictionEngine {
       fiveK: this.predictFromThreshold(racePace, 5, recentAdjustment),
       tenK: this.predictFromThreshold(racePace, 10, recentAdjustment),
       halfMarathon: this.predictFromThreshold(racePace, 21.0975, recentAdjustment),
-      marathon: this.predictFromThreshold(racePace, 42.195, recentAdjustment)
+      marathon: this.predictFromThreshold(racePace, 42.195, recentAdjustment),
     };
 
     // Calculate VO2max efficiency (how well they use their VO2max) using marathon timeSeconds
-    const vo2maxEfficiency = this.calculateVO2maxEfficiency(predictions.marathon.timeSeconds, cleanVO2max);
+    const vo2maxEfficiency = this.calculateVO2maxEfficiency(
+      predictions.marathon.timeSeconds,
+      cleanVO2max
+    );
 
     return {
       predictions,
@@ -97,10 +106,10 @@ class PerformancePredictionEngine {
         vo2max: cleanVO2max,
         lactateThresholdPace: cleanPace,
         recentRaceTimes,
-        trainingAge: cleanTrainingAge
+        trainingAge: cleanTrainingAge,
       }),
       modelVersion: '1.2.0',
-      modelType: 'calculated_heuristics'
+      modelType: 'calculated_heuristics',
     };
   }
 
@@ -124,13 +133,13 @@ class PerformancePredictionEngine {
     const adjustedTimeSeconds = predictedTimeSeconds * (1 - recentAdjustment * 0.1);
 
     // Calculate actual pace for this specific distance in minutes/km
-    const averagePaceMinPerKm = (adjustedTimeSeconds / distanceKm) / 60;
+    const averagePaceMinPerKm = adjustedTimeSeconds / distanceKm / 60;
 
     return {
       timeSeconds: Math.round(adjustedTimeSeconds),
       timeFormatted: this.formatTime(adjustedTimeSeconds),
       paceMinPerKm: averagePaceMinPerKm.toFixed(2),
-      paceMinPerMile: (averagePaceMinPerKm * 1.60934).toFixed(2)
+      paceMinPerMile: (averagePaceMinPerKm * 1.60934).toFixed(2),
     };
   }
 
@@ -145,7 +154,7 @@ class PerformancePredictionEngine {
     let totalDeviation = 0;
     let validCount = 0;
 
-    raceTimes.forEach(race => {
+    raceTimes.forEach((race) => {
       if (!race || typeof race !== 'object') return;
       const actual = parseFloat(race.actualSeconds);
       const predicted = parseFloat(race.predictedSeconds);
@@ -159,7 +168,7 @@ class PerformancePredictionEngine {
       }
     });
 
-    return validCount > 0 ? (totalDeviation / validCount) : 0;
+    return validCount > 0 ? totalDeviation / validCount : 0;
   }
 
   /**
@@ -233,9 +242,10 @@ class PerformancePredictionEngine {
     const targetPace = targetTimeSeconds / distanceKm;
 
     // Split the race into segments
-    const segments = distance === 'marathon' || distance === 'halfmarathon'
-      ? ['start', 'firstHalf', 'secondHalf', 'finish']
-      : ['start', 'middle', 'finish'];
+    const segments =
+      distance === 'marathon' || distance === 'halfmarathon'
+        ? ['start', 'firstHalf', 'secondHalf', 'finish']
+        : ['start', 'middle', 'finish'];
 
     const strategy = {};
     segments.forEach((segment, i) => {
@@ -304,7 +314,7 @@ class PerformancePredictionEngine {
         paceModifier,
         splitTimeSeconds: Math.round(splitTime),
         splitTimeFormatted: this.formatTime(splitTime),
-        paceMinPerKm: (targetPace * paceModifier).toFixed(2)
+        paceMinPerKm: (targetPace * paceModifier).toFixed(2),
       };
     });
 
@@ -313,7 +323,7 @@ class PerformancePredictionEngine {
       targetPaceMinPerKm: targetPace.toFixed(2),
       targetPaceMinPerMile: (targetPace * 1.60934).toFixed(2),
       splits: strategy,
-      strategyType: distance === 'marathon' ? 'negative' : 'even'
+      strategyType: distance === 'marathon' ? 'negative' : 'even',
     };
   }
 
@@ -326,8 +336,8 @@ class PerformancePredictionEngine {
     const distances = {
       '5k': 5,
       '10k': 10,
-      'halfmarathon': 21.0975,
-      'marathon': 42.195
+      halfmarathon: 21.0975,
+      marathon: 42.195,
     };
     return distances[distance.toLowerCase()] || 0;
   }
@@ -367,7 +377,7 @@ class PerformancePredictionEngine {
       tenKCeiling: this.formatTime(ceilingPaceSeconds * 10),
       fiveKCeiling: this.formatTime(ceilingPaceSeconds * 5),
       improvementPotential: Math.round((vo2maxCeiling - currentVO2max) * 10) / 10,
-      timeToImprovement: yearsTraining < 3 ? '2-3 years' : '6-12 months'
+      timeToImprovement: yearsTraining < 3 ? '2-3 years' : '6-12 months',
     };
   }
 
@@ -386,7 +396,7 @@ class PerformancePredictionEngine {
     const len = points.length;
     const factor = Math.floor(len / targetPointsCount) || 1;
     const downsampled = [];
-    
+
     // Always keep the start point
     downsampled.push(points[0]);
 
@@ -413,7 +423,7 @@ class PerformancePredictionEngine {
       garmin: 0.9,
       appleWatch: 0.8,
       appleHealth: 0.7,
-      phoneInference: 0.4
+      phoneInference: 0.4,
     };
 
     const resolved = {
@@ -421,29 +431,39 @@ class PerformancePredictionEngine {
       restingHr: null,
       sleepMinutes: null,
       conflicts: [],
-      confidence: 1.0
+      confidence: 1.0,
     };
 
     // 1. Resolve Heart Rate / HRV Conflicts
     const hrvSources = [];
     if (sensorData.garmin && sensorData.garmin.hrv) {
-      hrvSources.push({ val: sensorData.garmin.hrv, source: 'garmin', weight: trustWeights.garmin });
+      hrvSources.push({
+        val: sensorData.garmin.hrv,
+        source: 'garmin',
+        weight: trustWeights.garmin,
+      });
     }
     if (sensorData.appleWatch && sensorData.appleWatch.hrv) {
-      hrvSources.push({ val: sensorData.appleWatch.hrv, source: 'appleWatch', weight: trustWeights.appleWatch });
+      hrvSources.push({
+        val: sensorData.appleWatch.hrv,
+        source: 'appleWatch',
+        weight: trustWeights.appleWatch,
+      });
     }
-    
+
     if (hrvSources.length > 1) {
       const diff = Math.abs(hrvSources[0].val - hrvSources[1].val);
       if (diff > 15) {
-        resolved.conflicts.push(`HRV conflict detected: ${hrvSources[0].source} (${hrvSources[0].val}ms) vs ${hrvSources[1].source} (${hrvSources[1].val}ms)`);
+        resolved.conflicts.push(
+          `HRV conflict detected: ${hrvSources[0].source} (${hrvSources[0].val}ms) vs ${hrvSources[1].source} (${hrvSources[1].val}ms)`
+        );
         resolved.confidence = 0.75;
       }
-      
+
       // Weight average
       let totalWeight = 0;
       let weightedSum = 0;
-      hrvSources.forEach(s => {
+      hrvSources.forEach((s) => {
         weightedSum += s.val * s.weight;
         totalWeight += s.weight;
       });
@@ -455,21 +475,33 @@ class PerformancePredictionEngine {
     // 2. Resolve Sleep Conflicts
     const sleepSources = [];
     if (sensorData.appleHealth && sensorData.appleHealth.sleepMinutes) {
-      sleepSources.push({ val: sensorData.appleHealth.sleepMinutes, source: 'appleHealth', weight: trustWeights.appleHealth });
+      sleepSources.push({
+        val: sensorData.appleHealth.sleepMinutes,
+        source: 'appleHealth',
+        weight: trustWeights.appleHealth,
+      });
     }
     if (sensorData.garmin && sensorData.garmin.sleepMinutes) {
-      sleepSources.push({ val: sensorData.garmin.sleepMinutes, source: 'garmin', weight: trustWeights.garmin });
+      sleepSources.push({
+        val: sensorData.garmin.sleepMinutes,
+        source: 'garmin',
+        weight: trustWeights.garmin,
+      });
     }
 
     if (sleepSources.length > 1) {
       const diff = Math.abs(sleepSources[0].val - sleepSources[1].val);
       if (diff > 60) {
-        resolved.conflicts.push(`Sleep duration conflict detected: ${sleepSources[0].source} (${sleepSources[0].val}m) vs ${sleepSources[1].source} (${sleepSources[1].val}m)`);
+        resolved.conflicts.push(
+          `Sleep duration conflict detected: ${sleepSources[0].source} (${sleepSources[0].val}m) vs ${sleepSources[1].source} (${sleepSources[1].val}m)`
+        );
         resolved.confidence = Math.min(resolved.confidence, 0.7);
       }
-      
+
       // Sleep goes to the highest trusted source
-      const bestSource = sleepSources.reduce((prev, current) => (prev.weight > current.weight) ? prev : current);
+      const bestSource = sleepSources.reduce((prev, current) =>
+        prev.weight > current.weight ? prev : current
+      );
       resolved.sleepMinutes = bestSource.val;
     } else if (sleepSources.length === 1) {
       resolved.sleepMinutes = sleepSources[0].val;

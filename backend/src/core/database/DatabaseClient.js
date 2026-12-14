@@ -7,7 +7,7 @@ const {
   DbConnectionError,
   DbQueryError,
   DbTimeoutError,
-  DbConstraintError
+  DbConstraintError,
 } = require('../errors/DatabaseErrors');
 
 class DatabaseClient {
@@ -19,9 +19,15 @@ class DatabaseClient {
       process.env.DB_SSL === 'true';
 
     const poolMax = process.env.DB_POOL_MAX ? parseInt(process.env.DB_POOL_MAX, 10) : 20;
-    const poolIdleTimeout = process.env.DB_POOL_IDLE_TIMEOUT ? parseInt(process.env.DB_POOL_IDLE_TIMEOUT, 10) : 30000;
-    const poolConnTimeout = process.env.DB_POOL_CONN_TIMEOUT ? parseInt(process.env.DB_POOL_CONN_TIMEOUT, 10) : 1000;
-    const statementTimeout = process.env.DB_STATEMENT_TIMEOUT ? parseInt(process.env.DB_STATEMENT_TIMEOUT, 10) : 5000;
+    const poolIdleTimeout = process.env.DB_POOL_IDLE_TIMEOUT
+      ? parseInt(process.env.DB_POOL_IDLE_TIMEOUT, 10)
+      : 30000;
+    const poolConnTimeout = process.env.DB_POOL_CONN_TIMEOUT
+      ? parseInt(process.env.DB_POOL_CONN_TIMEOUT, 10)
+      : 1000;
+    const statementTimeout = process.env.DB_STATEMENT_TIMEOUT
+      ? parseInt(process.env.DB_STATEMENT_TIMEOUT, 10)
+      : 5000;
 
     this.pool = new Pool({
       connectionString: process.env.DATABASE_URL,
@@ -38,8 +44,20 @@ class DatabaseClient {
 
     // Globally patch pool.query to route to our query parser/executor
     const self = this;
-    this.pool.query = function (operationNameOrSql, paramsOrSql, retriesOrParams, timeoutMsOrRetries, callbackOrTimeout) {
-      return self.query(operationNameOrSql, paramsOrSql, retriesOrParams, timeoutMsOrRetries, callbackOrTimeout);
+    this.pool.query = function (
+      operationNameOrSql,
+      paramsOrSql,
+      retriesOrParams,
+      timeoutMsOrRetries,
+      callbackOrTimeout
+    ) {
+      return self.query(
+        operationNameOrSql,
+        paramsOrSql,
+        retriesOrParams,
+        timeoutMsOrRetries,
+        callbackOrTimeout
+      );
     };
   }
 
@@ -53,10 +71,16 @@ class DatabaseClient {
    *   1. query(operationName, sqlText, params, options) -- Standard named instrumentation
    *   2. query(sqlText, params, retries, timeoutMs, callback) -- Legacy patched pool.query compatibility
    */
-  async query(operationNameOrSql, paramsOrSql, retriesOrParams, timeoutMsOrRetries, callbackOrTimeout) {
+  async query(
+    operationNameOrSql,
+    paramsOrSql,
+    retriesOrParams,
+    timeoutMsOrRetries,
+    callbackOrTimeout
+  ) {
     // Determine if it is a named operation call:
     // A named operation starts with a standard identifier and does NOT contain SQL commands.
-    const isNamedOperation = 
+    const isNamedOperation =
       typeof operationNameOrSql === 'string' &&
       !operationNameOrSql.toUpperCase().includes('SELECT ') &&
       !operationNameOrSql.toUpperCase().includes('INSERT ') &&
@@ -102,8 +126,8 @@ class DatabaseClient {
 
     if (actualCallback) {
       this.executeResilientQuery('LegacyAnonymousQuery', sqlText, actualParams, options)
-        .then(res => actualCallback(null, res))
-        .catch(err => actualCallback(err));
+        .then((res) => actualCallback(null, res))
+        .catch((err) => actualCallback(err));
       return;
     }
 
@@ -120,7 +144,7 @@ class DatabaseClient {
     }
     const retries = options.retries ?? 2;
     const timeoutMs = options.timeoutMs ?? 1500;
-    
+
     let attempt = 0;
     const start = Date.now();
 
@@ -130,7 +154,7 @@ class DatabaseClient {
       let timeoutId;
       try {
         client = await this.pool.connect();
-        
+
         const timeoutPromise = new Promise((_, reject) => {
           timeoutId = setTimeout(() => {
             reject(new Error('DATABASE_TIMEOUT'));
@@ -139,18 +163,18 @@ class DatabaseClient {
 
         const queryPromise = client.query(sqlText, params);
         const result = await Promise.race([queryPromise, timeoutPromise]);
-        
+
         clearTimeout(timeoutId);
         client.release();
 
         const duration = Date.now() - start;
-        console.log(`[DB QUERY] [${operationName}] Duration: ${duration}ms | Attempt: ${attempt}/${retries}`);
+        console.log(
+          `[DB QUERY] [${operationName}] Duration: ${duration}ms | Attempt: ${attempt}/${retries}`
+        );
         return result;
       } catch (error) {
         if (timeoutId) clearTimeout(timeoutId);
-        const isTimeoutError =
-          error.message === 'DATABASE_TIMEOUT' ||
-          error.code === '57014';
+        const isTimeoutError = error.message === 'DATABASE_TIMEOUT' || error.code === '57014';
         if (client) {
           try {
             // Destroy timed-out clients instead of returning busy connections to the pool.
@@ -158,10 +182,10 @@ class DatabaseClient {
           } catch (_) {}
         }
 
-        const isConnectionError = 
-          error.code === 'ENOTFOUND' || 
-          error.code === 'EADDRNOTAVAIL' || 
-          error.code === 'ECONNREFUSED' || 
+        const isConnectionError =
+          error.code === 'ENOTFOUND' ||
+          error.code === 'EADDRNOTAVAIL' ||
+          error.code === 'ECONNREFUSED' ||
           error.code === 'ETIMEDOUT' ||
           error.code === 'ECONNRESET' ||
           error.code === '08000' || // connection_exception
@@ -178,42 +202,63 @@ class DatabaseClient {
           error.message.includes('terminating connection');
 
         if (isConnectionError && !isTimeoutError && attempt < retries) {
-          console.warn(`[DB RETRY] [${operationName}] failed (attempt ${attempt}/${retries}). Retrying in 150ms... Reason: ${error.message}`);
-          await new Promise(resolve => setTimeout(resolve, 150));
+          console.warn(
+            `[DB RETRY] [${operationName}] failed (attempt ${attempt}/${retries}). Retrying in 150ms... Reason: ${error.message}`
+          );
+          await new Promise((resolve) => setTimeout(resolve, 150));
           continue;
         }
 
         const duration = Date.now() - start;
-        console.error(`[DB ERROR] [${operationName}] Duration: ${duration}ms | Attempt: ${attempt} | Code: ${error.code || 'N/A'} | Message: ${error.message}`);
+        console.error(
+          `[DB ERROR] [${operationName}] Duration: ${duration}ms | Attempt: ${attempt} | Code: ${error.code || 'N/A'} | Message: ${error.message}`
+        );
 
         // Asynchronously register operational alert
         try {
           const { raiseSystemAlert } = require('../../utils/alerts');
-          raiseSystemAlert('db_query_error', 'warning', `Database query [${operationName}] failed: ${error.message}`, {
-            operation: operationName,
-            durationMs: duration,
-            code: error.code,
-            message: error.message
-          }).catch(() => {});
+          raiseSystemAlert(
+            'db_query_error',
+            'warning',
+            `Database query [${operationName}] failed: ${error.message}`,
+            {
+              operation: operationName,
+              durationMs: duration,
+              code: error.code,
+              message: error.message,
+            }
+          ).catch(() => {});
         } catch (_) {}
 
         if (error.message === 'DATABASE_TIMEOUT') {
-          const timeoutErr = new DbTimeoutError(`Query [${operationName}] timed out after ${timeoutMs}ms`, error);
+          const timeoutErr = new DbTimeoutError(
+            `Query [${operationName}] timed out after ${timeoutMs}ms`,
+            error
+          );
           throw timeoutErr;
         }
 
         if (isConnectionError) {
-          const connErr = new DbConnectionError(`Database connection failed on query [${operationName}]: ${error.message}`, error);
+          const connErr = new DbConnectionError(
+            `Database connection failed on query [${operationName}]: ${error.message}`,
+            error
+          );
           throw connErr;
         }
 
         const isConstraint = error.code && error.code.startsWith('23');
         if (isConstraint) {
-          const constErr = new DbConstraintError(`Database constraints violated on query [${operationName}]: ${error.message}`, error);
+          const constErr = new DbConstraintError(
+            `Database constraints violated on query [${operationName}]: ${error.message}`,
+            error
+          );
           throw constErr;
         }
 
-        const queryErr = new DbQueryError(`Database query [${operationName}] failed: ${error.message}`, error);
+        const queryErr = new DbQueryError(
+          `Database query [${operationName}] failed: ${error.message}`,
+          error
+        );
         throw queryErr;
       }
     }
@@ -228,5 +273,5 @@ const dbClientInstance = new DatabaseClient();
 
 module.exports = {
   DatabaseClient,
-  dbClient: dbClientInstance
+  dbClient: dbClientInstance,
 };

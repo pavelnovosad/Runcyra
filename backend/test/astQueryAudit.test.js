@@ -1,6 +1,6 @@
 /**
  * Requirement R3: AST Query Audit & SQL Injection Immunity Test
- * 
+ *
  * Scans all JavaScript files across backend/src/ and backend/*.js using static AST/lexical analysis.
  * Asserts that EVERY database query uses 100% static SQL text with $1..$n placeholders,
  * with ZERO dynamic template literal interpolation (${...}) and ZERO raw string concatenation (+).
@@ -50,7 +50,11 @@ function isSqlStatement(content) {
   if (!SQL_VERBS_REGEX.test(content)) return false;
   const trimmed = content.trim();
   // Starts with SQL command
-  if (/^(SELECT|INSERT\s+INTO|UPDATE|DELETE\s+FROM|CREATE\s+TABLE|CREATE\s+INDEX|ALTER\s+TABLE|DROP\s+TABLE|TRUNCATE|WITH)\b/i.test(trimmed)) {
+  if (
+    /^(SELECT|INSERT\s+INTO|UPDATE|DELETE\s+FROM|CREATE\s+TABLE|CREATE\s+INDEX|ALTER\s+TABLE|DROP\s+TABLE|TRUNCATE|WITH)\b/i.test(
+      trimmed
+    )
+  ) {
     return true;
   }
   // Or contains core SQL structure: (SELECT/UPDATE/INSERT) and (FROM/INTO/SET/WHERE/VALUES)
@@ -194,14 +198,18 @@ function auditFile(filePath) {
     }
 
     // Check query calls: (db|pool|client|dbClient|this).query(...)
-    if (code.slice(i, i + 6) === '.query' && (code[i + 6] === '(' || /^\s*\(/.test(code.slice(i + 6, i + 15)))) {
+    if (
+      code.slice(i, i + 6) === '.query' &&
+      (code[i + 6] === '(' || /^\s*\(/.test(code.slice(i + 6, i + 15)))
+    ) {
       const callStart = i;
       const lineNo = code.slice(0, callStart).split('\n').length;
 
       // Check caller prefix before .query
       const beforeQuery = code.slice(Math.max(0, i - 30), i).trim();
       const isBaseRepoQuery = /(?:this|\bBaseRepository)\s*$/.test(beforeQuery);
-      const isPoolOrDbQuery = /(?:db|dbPool|pool|client|dbClient|req\.app\.get\(['"]db['"]\))\s*$/.test(beforeQuery);
+      const isPoolOrDbQuery =
+        /(?:db|dbPool|pool|client|dbClient|req\.app\.get\(['"]db['"]\))\s*$/.test(beforeQuery);
 
       if (isBaseRepoQuery || isPoolOrDbQuery) {
         // Find opening parenthesis
@@ -299,7 +307,9 @@ async function runAudit() {
   const rootJsFiles = findJsFiles(BACKEND_DIR, false);
   const allFiles = srcJsFiles.concat(rootJsFiles);
 
-  console.log(`[+] Discovered ${allFiles.length} JavaScript files across backend/src and backend/*.js`);
+  console.log(
+    `[+] Discovered ${allFiles.length} JavaScript files across backend/src and backend/*.js`
+  );
 
   let totalQueries = 0;
   const allViolations = [];
@@ -325,7 +335,9 @@ async function runAudit() {
 
   // 2. Report Violations
   if (allViolations.length > 0) {
-    console.error('\n❌ AST QUERY AUDIT FAILED! The following dynamic query violations were detected:');
+    console.error(
+      '\n❌ AST QUERY AUDIT FAILED! The following dynamic query violations were detected:'
+    );
     for (const v of allViolations) {
       console.error(`\n  [VIOLATION] ${v.file}:${v.line} (${v.type})`);
       console.error(`  Message: ${v.message}`);
@@ -367,10 +379,19 @@ async function runAudit() {
     const res = await ActivitiesRepository.update(activityId, updatePayload);
     assert.ok(capturedQuery, 'query() should have been called');
     assert.equal(capturedQuery.opName, 'UpdateActivity');
-    assert.ok(!capturedQuery.sql.includes('${'), 'SQL MUST NOT contain dynamic template literal interpolations');
+    assert.ok(
+      !capturedQuery.sql.includes('${'),
+      'SQL MUST NOT contain dynamic template literal interpolations'
+    );
     assert.ok(!capturedQuery.sql.includes('+'), 'SQL MUST NOT contain string concatenations');
-    assert.ok(capturedQuery.sql.includes('UPDATE activities SET'), 'SQL must be an UPDATE on activities');
-    assert.ok(capturedQuery.sql.includes('name = COALESCE($1, name)'), 'SQL must use PostgreSQL COALESCE');
+    assert.ok(
+      capturedQuery.sql.includes('UPDATE activities SET'),
+      'SQL must be an UPDATE on activities'
+    );
+    assert.ok(
+      capturedQuery.sql.includes('name = COALESCE($1, name)'),
+      'SQL must use PostgreSQL COALESCE'
+    );
     assert.ok(capturedQuery.sql.includes('WHERE id = $28'), 'SQL must parameterize ID as $28');
     assert.equal(capturedQuery.params.length, 28, 'Params array must have exactly 28 elements');
     assert.equal(capturedQuery.params[0], 'Morning Tempo Run');
@@ -383,7 +404,9 @@ async function runAudit() {
     const emptyRes = await ActivitiesRepository.update(activityId, {});
     assert.equal(emptyRes, null, 'Empty update payload must return null');
 
-    console.log('✓ ActivitiesRepository.update query contract verified (100% static COALESCE with 28 params)');
+    console.log(
+      '✓ ActivitiesRepository.update query contract verified (100% static COALESCE with 28 params)'
+    );
   } finally {
     ActivitiesRepository.query = originalQuery;
   }
@@ -402,29 +425,70 @@ async function runAudit() {
   try {
     const activityId = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
     const splits = [
-      { split_number: 1, distance: 1000, elapsed_time: 245, moving_time: 240, average_heartrate: 150 },
-      { split_number: 2, distance: 1000, elapsed_time: 250, moving_time: 248, average_heartrate: 155 },
-      { split_number: 3, distance: 1000, elapsed_time: 235, moving_time: 235, average_heartrate: 160 },
+      {
+        split_number: 1,
+        distance: 1000,
+        elapsed_time: 245,
+        moving_time: 240,
+        average_heartrate: 150,
+      },
+      {
+        split_number: 2,
+        distance: 1000,
+        elapsed_time: 250,
+        moving_time: 248,
+        average_heartrate: 155,
+      },
+      {
+        split_number: 3,
+        distance: 1000,
+        elapsed_time: 235,
+        moving_time: 235,
+        average_heartrate: 160,
+      },
     ];
 
     await ActivitySplit.createBatch(activityId, splits);
     assert.ok(capturedDbQuery, 'db.query() should have been called');
-    assert.ok(!capturedDbQuery.sql.includes('${'), 'SQL MUST NOT contain dynamic template literal interpolations');
+    assert.ok(
+      !capturedDbQuery.sql.includes('${'),
+      'SQL MUST NOT contain dynamic template literal interpolations'
+    );
     assert.ok(!capturedDbQuery.sql.includes('+'), 'SQL MUST NOT contain string concatenations');
-    assert.ok(capturedDbQuery.sql.includes('INSERT INTO activity_splits'), 'SQL must be an INSERT INTO activity_splits');
+    assert.ok(
+      capturedDbQuery.sql.includes('INSERT INTO activity_splits'),
+      'SQL must be an INSERT INTO activity_splits'
+    );
     assert.ok(capturedDbQuery.sql.includes('UNNEST('), 'SQL must use PostgreSQL UNNEST');
-    assert.ok(capturedDbQuery.sql.includes('$1::uuid[]'), 'SQL must cast parameters to typed arrays');
-    assert.equal(capturedDbQuery.params.length, 8, 'Params array must have exactly 8 array parameters');
-    assert.equal(capturedDbQuery.params[0].length, 3, 'Activity ID array length must match splits count');
+    assert.ok(
+      capturedDbQuery.sql.includes('$1::uuid[]'),
+      'SQL must cast parameters to typed arrays'
+    );
+    assert.equal(
+      capturedDbQuery.params.length,
+      8,
+      'Params array must have exactly 8 array parameters'
+    );
+    assert.equal(
+      capturedDbQuery.params[0].length,
+      3,
+      'Activity ID array length must match splits count'
+    );
     assert.deepEqual(capturedDbQuery.params[1], [1, 2, 3], 'Split numbers must match input');
     assert.deepEqual(capturedDbQuery.params[2], [1000, 1000, 1000], 'Distances must match input');
-    assert.deepEqual(capturedDbQuery.params[7], [150, 155, 160], 'Average heart rates must match input');
+    assert.deepEqual(
+      capturedDbQuery.params[7],
+      [150, 155, 160],
+      'Average heart rates must match input'
+    );
 
     // Test empty splits returns []
     const emptySplits = await ActivitySplit.createBatch(activityId, []);
     assert.deepEqual(emptySplits, [], 'Empty splits array must return [] without db query');
 
-    console.log('✓ ActivitySplit.createBatch query contract verified (100% static UNNEST with 8 array params)');
+    console.log(
+      '✓ ActivitySplit.createBatch query contract verified (100% static UNNEST with 8 array params)'
+    );
   } finally {
     db.query = originalDbQuery;
   }
@@ -438,7 +502,11 @@ async function runAudit() {
   fs.writeFileSync(tempBadPath1, fakeBadFile1);
   try {
     const res1 = auditFile(tempBadPath1);
-    assert.equal(res1.violations.length, 1, 'Scanner must detect dynamic template interpolation in SQL');
+    assert.equal(
+      res1.violations.length,
+      1,
+      'Scanner must detect dynamic template interpolation in SQL'
+    );
     assert.equal(res1.violations[0].type, 'DYNAMIC_TEMPLATE_INTERPOLATION');
   } finally {
     fs.unlinkSync(tempBadPath1);
@@ -457,14 +525,16 @@ async function runAudit() {
     fs.unlinkSync(tempBadPath2);
   }
 
-  console.log('✓ Scanner vulnerability detection capability verified (detected both template and concatenation attacks)');
+  console.log(
+    '✓ Scanner vulnerability detection capability verified (detected both template and concatenation attacks)'
+  );
 
   console.log('\n==================================================');
   console.log('  AST QUERY AUDIT PASSED: 0 VIOLATIONS (IMMUNITY CONFIRMED)');
   console.log('==================================================\n');
 }
 
-runAudit().catch(err => {
+runAudit().catch((err) => {
   console.error('\n❌ AST Query Audit encountered an unexpected error:');
   console.error(err);
   process.exit(1);

@@ -5,12 +5,12 @@
 
 module.exports = (req, res, next) => {
   const start = Date.now();
-  
+
   res.on('finish', () => {
     const durationMs = Date.now() - start;
     const userId = req.userId || req.user?.id || req.params?.userId || 'anonymous';
     const degraded = res.locals.degraded || res.statusCode === 503;
-    
+
     const logData = {
       timestamp: new Date().toISOString(),
       requestId: req.id || 'N/A',
@@ -21,7 +21,7 @@ module.exports = (req, res, next) => {
       durationMs,
       degraded,
     };
-    
+
     console.log(JSON.stringify(logData));
 
     // Record latency metrics for the admin stats dashboard
@@ -32,7 +32,7 @@ module.exports = (req, res, next) => {
         method: req.method,
         durationMs,
         statusCode: res.statusCode,
-        timestamp: logData.timestamp
+        timestamp: logData.timestamp,
       });
       if (stats.length > 100) {
         stats.shift();
@@ -40,6 +40,6 @@ module.exports = (req, res, next) => {
       req.app.set('latencyStats', stats);
     } catch (_) {}
   });
-  
+
   next();
 };

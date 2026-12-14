@@ -19,7 +19,7 @@ class AthleteDevelopmentModel {
       consistency,
       injuryHistory,
       age,
-      yearsOfSeriousTraining
+      yearsOfSeriousTraining,
     } = athleteData;
 
     // Estimate current trajectory
@@ -29,7 +29,7 @@ class AthleteDevelopmentModel {
     const projections = {
       threeMonth: this.projectFitness(currentFitness, monthlyImprovement, 3),
       sixMonth: this.projectFitness(currentFitness, monthlyImprovement, 6),
-      twelveMonth: this.projectFitness(currentFitness, monthlyImprovement, 12)
+      twelveMonth: this.projectFitness(currentFitness, monthlyImprovement, 12),
     };
 
     // Identify potential bottlenecks
@@ -44,7 +44,7 @@ class AthleteDevelopmentModel {
       projections,
       bottlenecks,
       ceiling,
-      timeline: this.generateTimeline(projections)
+      timeline: this.generateTimeline(projections),
     };
   }
 
@@ -64,7 +64,7 @@ class AthleteDevelopmentModel {
     }
 
     // Adjust for consistency
-    monthlyVO2max *= (0.7 + consistency * 0.6);
+    monthlyVO2max *= 0.7 + consistency * 0.6;
 
     // Adjust for recent rate if available
     if (recentImprovementRate !== undefined) {
@@ -74,26 +74,27 @@ class AthleteDevelopmentModel {
     return {
       vo2max: Math.round(monthlyVO2max * 100) / 100,
       paceImprovementMinPerKm: Math.round(monthlyVO2max * 0.05 * 100) / 100, // Approximate
-      confidence: consistency > 0.8 ? 'high' : consistency > 0.6 ? 'medium' : 'low'
+      confidence: consistency > 0.8 ? 'high' : consistency > 0.6 ? 'medium' : 'low',
     };
   }
 
   static projectFitness(currentFitness, monthlyImprovement, months) {
-    const projectedVO2max = currentFitness.vo2max + (monthlyImprovement.vo2max * months);
+    const projectedVO2max = currentFitness.vo2max + monthlyImprovement.vo2max * months;
 
     return {
       projectedVO2max: Math.round(projectedVO2max * 10) / 10,
       projectedMarathonTime: this.estimateMarathonTime(projectedVO2max),
       projectedHalfTime: this.estimateHalfTime(projectedVO2max),
       improvement: Math.round((projectedVO2max - currentFitness.vo2max) * 10) / 10,
-      improvementPercent: Math.round(((projectedVO2max - currentFitness.vo2max) / currentFitness.vo2max) * 1000) / 10
+      improvementPercent:
+        Math.round(((projectedVO2max - currentFitness.vo2max) / currentFitness.vo2max) * 1000) / 10,
     };
   }
 
   static estimateMarathonTime(vo2max) {
     // Jack Daniels formula approximation
     const vo2maxCost = 3.5; // ml/kg/min per m/min
-    const maxSpeed = (vo2max / vo2maxCost) * 1000 / 60; // km/h
+    const maxSpeed = ((vo2max / vo2maxCost) * 1000) / 60; // km/h
 
     // Marathon pace typically 85-90% of max
     const marathonPace = maxSpeed * 0.87;
@@ -108,16 +109,14 @@ class AthleteDevelopmentModel {
 
   static estimateHalfTime(vo2max) {
     const vo2maxCost = 3.5;
-    const maxSpeed = (vo2max / vo2maxCost) * 1000 / 60;
-    const halfPace = maxSpeed * 0.90;
+    const maxSpeed = ((vo2max / vo2maxCost) * 1000) / 60;
+    const halfPace = maxSpeed * 0.9;
     const timeHours = 21.0975 / halfPace;
 
     const hours = Math.floor(timeHours);
     const minutes = Math.floor((timeHours - hours) * 60);
 
-    return hours > 0
-      ? `${hours}:${minutes.toString().padStart(2, '0')}`
-      : `${minutes}`;
+    return hours > 0 ? `${hours}:${minutes.toString().padStart(2, '0')}` : `${minutes}`;
   }
 
   static identifyBottlenecks(data) {
@@ -130,7 +129,7 @@ class AthleteDevelopmentModel {
         severity: 'high',
         description: 'Training only 3-4 days limits adaptation ceiling',
         suggestion: 'Adding 1-2 training days could significantly accelerate progress',
-        potentialImpact: '15-20% improvement in trajectory'
+        potentialImpact: '15-20% improvement in trajectory',
       });
     }
 
@@ -141,7 +140,7 @@ class AthleteDevelopmentModel {
         severity: 'medium',
         description: 'Aerobic base may be limiting further development',
         suggestion: 'Gradually increase weekly volume by 10% per month',
-        potentialImpact: '10-15% improvement potential'
+        potentialImpact: '10-15% improvement potential',
       });
     }
 
@@ -152,7 +151,7 @@ class AthleteDevelopmentModel {
         severity: 'medium',
         description: 'Limited speed work may cap VO2max ceiling',
         suggestion: 'Add 1 quality speed session per week',
-        potentialImpact: '5-10% improvement in race performance'
+        potentialImpact: '5-10% improvement in race performance',
       });
     }
 
@@ -163,7 +162,7 @@ class AthleteDevelopmentModel {
         severity: 'high',
         description: 'Recovery is limiting training adaptation',
         suggestion: 'Prioritize sleep quality and stress management',
-        potentialImpact: 'Could unlock 20%+ improvement if addressed'
+        potentialImpact: 'Could unlock 20%+ improvement if addressed',
       });
     }
 
@@ -174,7 +173,7 @@ class AthleteDevelopmentModel {
         severity: 'high',
         description: 'Inconsistent training limits compounding gains',
         suggestion: 'Focus on building habits rather than intensity',
-        potentialImpact: 'Consistency is the #1 factor for long-term improvement'
+        potentialImpact: 'Consistency is the #1 factor for long-term improvement',
       });
     }
 
@@ -214,8 +213,13 @@ class AthleteDevelopmentModel {
       roomForImprovement: Math.round(roomForImprovement * 10) / 10,
       improvementPotential: Math.round(improvementPercent * 10) / 10,
       realisticCeilingMarathon: this.estimateMarathonTime(vo2maxCeiling),
-      timelineEstimate: roomForImprovement > 10 ? '2-3 years' : roomForImprovement > 5 ? '1-2 years' : '6-12 months',
-      keyToUnlocking: this.suggestKeyFactor(data)
+      timelineEstimate:
+        roomForImprovement > 10
+          ? '2-3 years'
+          : roomForImprovement > 5
+            ? '1-2 years'
+            : '6-12 months',
+      keyToUnlocking: this.suggestKeyFactor(data),
     };
   }
 
@@ -236,7 +240,7 @@ class AthleteDevelopmentModel {
       milestones.push({
         time: '3 months',
         achievement: 'Sub-25 min 5K potential',
-        vo2max: projections.threeMonth.projectedVO2max
+        vo2max: projections.threeMonth.projectedVO2max,
       });
     }
 
@@ -244,7 +248,7 @@ class AthleteDevelopmentModel {
       milestones.push({
         time: '6 months',
         achievement: 'Sub-20 min 5K / Sub-1:30 half marathon potential',
-        vo2max: projections.sixMonth.projectedVO2max
+        vo2max: projections.sixMonth.projectedVO2max,
       });
     }
 
@@ -252,7 +256,7 @@ class AthleteDevelopmentModel {
       milestones.push({
         time: '12 months',
         achievement: 'Elite amateur potential (sub-3 marathon)',
-        vo2max: projections.twelveMonth.projectedVO2max
+        vo2max: projections.twelveMonth.projectedVO2max,
       });
     }
 

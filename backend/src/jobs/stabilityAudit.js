@@ -11,7 +11,7 @@ async function runStabilityAudit() {
   const reportPath =
     process.env.STABILITY_AUDIT_REPORT_PATH ||
     path.join(os.tmpdir(), 'stability_audit_report.json');
-  
+
   const report = {
     timestamp: new Date().toISOString(),
     status: 'HEALTHY',
@@ -19,9 +19,9 @@ async function runStabilityAudit() {
       databaseConnection: 'UNKNOWN',
       slowQueries: [],
       syncJobsHealth: {},
-      featureUsageOverview: []
+      featureUsageOverview: [],
     },
-    recommendations: []
+    recommendations: [],
   };
 
   // 1. Test database connection
@@ -31,7 +31,9 @@ async function runStabilityAudit() {
   } catch (err) {
     report.checks.databaseConnection = 'DEGRADED';
     report.status = 'DEGRADED';
-    report.recommendations.push('Database connection is currently degraded. Please verify AWS RDS connectivity.');
+    report.recommendations.push(
+      'Database connection is currently degraded. Please verify AWS RDS connectivity.'
+    );
   }
 
   // 2. Audit slow-running queries and sync failures if DB is online
@@ -47,14 +49,16 @@ async function runStabilityAudit() {
       report.checks.syncJobsHealth = syncResult.rows.reduce((acc, row) => {
         acc[row.status] = {
           count: parseInt(row.count),
-          avgRetries: parseFloat(row.avg_retries)
+          avgRetries: parseFloat(row.avg_retries),
         };
         return acc;
       }, {});
 
       const failedSyncs = report.checks.syncJobsHealth.failed?.count || 0;
       if (failedSyncs > 5) {
-        report.recommendations.push(`High number of failed sync activities (${failedSyncs}). Review Strava API webhook logs.`);
+        report.recommendations.push(
+          `High number of failed sync activities (${failedSyncs}). Review Strava API webhook logs.`
+        );
       }
     } catch (err) {
       console.warn('Failed to query sync stats for audit:', err.message);
@@ -71,9 +75,11 @@ async function runStabilityAudit() {
       const usageResult = await dbClient.query('AuditFeatureUsage', usageSql);
       report.checks.featureUsageOverview = usageResult.rows;
 
-      const lowUseFeatures = usageResult.rows.filter(f => parseInt(f.usage_count) < 10);
+      const lowUseFeatures = usageResult.rows.filter((f) => parseInt(f.usage_count) < 10);
       if (lowUseFeatures.length > 0) {
-        report.recommendations.push(`The following features have extremely low engagement and are recommended for pruning: ${lowUseFeatures.map(f => f.feature_name).join(', ')}.`);
+        report.recommendations.push(
+          `The following features have extremely low engagement and are recommended for pruning: ${lowUseFeatures.map((f) => f.feature_name).join(', ')}.`
+        );
       }
     } catch (err) {
       console.warn('Failed to query feature usage stats for audit:', err.message);
@@ -98,7 +104,7 @@ async function runStabilityAudit() {
 if (require.main === module) {
   runStabilityAudit()
     .then(() => process.exit(0))
-    .catch(err => {
+    .catch((err) => {
       console.error('Audit failed:', err);
       process.exit(1);
     });

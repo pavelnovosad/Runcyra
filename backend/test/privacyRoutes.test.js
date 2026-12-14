@@ -74,7 +74,9 @@ async function run() {
           err.code = '08006';
           throw err;
         }
-        return { rows: [{ id: userId, email: 'runner@example.com', created_at: '2026-01-01T00:00:00Z' }] };
+        return {
+          rows: [{ id: userId, email: 'runner@example.com', created_at: '2026-01-01T00:00:00Z' }],
+        };
       }
       if (sql.includes('FROM nutrition_analysis')) {
         if (simulateNutritionError) {

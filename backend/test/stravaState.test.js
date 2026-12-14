@@ -95,29 +95,29 @@ test('a tampered expiry is rejected', () => {
 test('exchange no longer reads a user id or email from the request body', () => {
   const source = fs.readFileSync(
     path.join(__dirname, '../src/controllers/authController.js'),
-    'utf8',
+    'utf8'
   );
   const exchange = source.slice(source.indexOf('const exchangeCode'));
 
   assert.ok(
     !/const \{ code, userId, email \} = req\.body/.test(exchange),
-    'exchangeCode must not destructure userId/email from the body',
+    'exchangeCode must not destructure userId/email from the body'
   );
   assert.ok(
     /preferredUserId: req\.userId/.test(exchange),
-    'exchangeCode must take its subject from the verified token',
+    'exchangeCode must take its subject from the verified token'
   );
 });
 
 test('the callback verifies the state instead of trusting it', () => {
   const source = fs.readFileSync(
     path.join(__dirname, '../src/controllers/authController.js'),
-    'utf8',
+    'utf8'
   );
 
   assert.ok(
     !/const userId = state;/.test(source),
-    'the callback must not use the state as a user id directly',
+    'the callback must not use the state as a user id directly'
   );
   assert.ok(/verifyState\(state\)/.test(source), 'the callback must verify the state');
 });
@@ -126,14 +126,14 @@ test('findOrCreate does not re-address an existing user', () => {
   const source = fs.readFileSync(path.join(__dirname, '../src/models/User.js'), 'utf8');
   const findOrCreate = source.slice(
     source.indexOf('static async findOrCreate'),
-    source.indexOf('static async update'),
+    source.indexOf('static async update')
   );
 
   // This is what let a lookup naming someone else's id move their account to an
   // attacker's email address.
   assert.ok(
     !/this\.update\(user\.id, \{ email \}\)/.test(findOrCreate),
-    'findOrCreate must not overwrite an existing row’s email',
+    'findOrCreate must not overwrite an existing row’s email'
   );
 });
 
@@ -146,11 +146,11 @@ test('the ai router requires a token', () => {
 
   const controller = fs.readFileSync(
     path.join(__dirname, '../src/controllers/aiController.js'),
-    'utf8',
+    'utf8'
   );
   assert.ok(
     !/req\.query\.userId|req\.body\.userId/.test(controller),
-    'aiController must take the subject from req.userId, not the request',
+    'aiController must take the subject from req.userId, not the request'
   );
 });
 

@@ -46,7 +46,11 @@ test('Webhook token comparison is constant-time and rejects mismatches', () => {
 
   assert.ok(safeCheck(expectedToken), 'Valid token must match');
   assert.equal(safeCheck('wrong_token'), false, 'Wrong token must fail');
-  assert.equal(safeCheck('secure_strava_webhook_token_9989'), false, 'One char difference must fail');
+  assert.equal(
+    safeCheck('secure_strava_webhook_token_9989'),
+    false,
+    'One char difference must fail'
+  );
   assert.equal(safeCheck(''), false, 'Empty token must fail');
   assert.equal(safeCheck(null), false, 'Null token must fail');
 });
@@ -64,7 +68,9 @@ test('AI Guard validates and sanitizes both message and question', () => {
     },
   };
   let next1Called = false;
-  validateAiMessage(req1, res1, () => { next1Called = true; });
+  validateAiMessage(req1, res1, () => {
+    next1Called = true;
+  });
   assert.equal(status1, 400);
   assert.equal(next1Called, false);
 
@@ -80,7 +86,9 @@ test('AI Guard validates and sanitizes both message and question', () => {
     },
   };
   let next2Called = false;
-  validateAiMessage(req2, res2, () => { next2Called = true; });
+  validateAiMessage(req2, res2, () => {
+    next2Called = true;
+  });
   assert.equal(status2, 400);
   assert.equal(next2Called, false);
 
@@ -89,7 +97,9 @@ test('AI Guard validates and sanitizes both message and question', () => {
     userId: 'u3',
   };
   let next3Called = false;
-  validateAiMessage(req3, res1, () => { next3Called = true; });
+  validateAiMessage(req3, res1, () => {
+    next3Called = true;
+  });
   assert.ok(next3Called, 'Legitimate running question must pass');
   assert.ok(req3.body.message.includes('půlmaratonu'));
 });
@@ -97,9 +107,15 @@ test('AI Guard validates and sanitizes both message and question', () => {
 test('activityController enforces user_id ownership check (IDOR fix)', () => {
   const fs = require('fs');
   const path = require('path');
-  const src = fs.readFileSync(path.join(__dirname, '../src/controllers/activityController.js'), 'utf8');
+  const src = fs.readFileSync(
+    path.join(__dirname, '../src/controllers/activityController.js'),
+    'utf8'
+  );
 
-  assert.ok(/activity\.user_id !== req\.userId/.test(src), 'activityController must check activity ownership');
+  assert.ok(
+    /activity\.user_id !== req\.userId/.test(src),
+    'activityController must check activity ownership'
+  );
 });
 
 test('aiController enforces chat session ownership (IDOR fix)', () => {
@@ -115,7 +131,10 @@ test('privacy route revokes JWT token on erasure', () => {
   const path = require('path');
   const src = fs.readFileSync(path.join(__dirname, '../src/routes/privacy.js'), 'utf8');
 
-  assert.ok(/TokenService\.blacklistToken/.test(src), 'privacy.js must revoke the active JWT on account delete');
+  assert.ok(
+    /TokenService\.blacklistToken/.test(src),
+    'privacy.js must revoke the active JWT on account delete'
+  );
 });
 
 test('app.js configures trust proxy, secure CORS, and HTTP compression', () => {
@@ -123,9 +142,18 @@ test('app.js configures trust proxy, secure CORS, and HTTP compression', () => {
   const path = require('path');
   const src = fs.readFileSync(path.join(__dirname, '../src/app.js'), 'utf8');
 
-  assert.ok(/app\.set\('trust proxy',\s*process\.env\.TRUST_PROXY/.test(src), 'app.js must gate trust proxy on env config');
-  assert.ok(!/origin:\s*process\.env\.FRONTEND_URL\s*\|\|\s*'\*'/.test(src), 'app.js must not allow wildcard origin with credentials');
-  assert.ok(/app\.use\(compression\(/.test(src), 'app.js must mount HTTP compression middleware');
+  assert.ok(
+    /app\.set\(\s*'trust proxy',\s*process\.env\.TRUST_PROXY/.test(src),
+    'app.js must gate trust proxy on env config'
+  );
+  assert.ok(
+    !/origin:\s*process\.env\.FRONTEND_URL\s*\|\|\s*'\*'/.test(src),
+    'app.js must not allow wildcard origin with credentials'
+  );
+  assert.ok(
+    /app\.use\(\s*compression\(/.test(src),
+    'app.js must mount HTTP compression middleware'
+  );
 });
 
 test('app.js shares single authLimiter and webhookLimiter across legacy and /api/v1 mounts', () => {
@@ -133,14 +161,38 @@ test('app.js shares single authLimiter and webhookLimiter across legacy and /api
   const path = require('path');
   const src = fs.readFileSync(path.join(__dirname, '../src/app.js'), 'utf8');
 
-  assert.ok(/const authLimiter\s*=\s*rateLimiter\(\{\s*scope:\s*'auth'/.test(src), 'app.js must instantiate a single authLimiter');
-  assert.ok(/app\.use\('\/auth',\s*authLimiter\)/.test(src), 'app.js must mount authLimiter on /auth');
-  assert.ok(/app\.use\('\/api\/v1\/auth',\s*authLimiter\)/.test(src), 'app.js must share authLimiter on /api/v1/auth');
-  assert.ok(/const webhookLimiter\s*=\s*rateLimiter\(\{\s*scope:\s*'webhook'/.test(src), 'app.js must instantiate a single webhookLimiter');
-  assert.ok(/app\.use\('\/webhook',\s*webhookLimiter\)/.test(src), 'app.js must mount webhookLimiter on /webhook');
-  assert.ok(/app\.use\('\/api\/v1\/webhook',\s*webhookLimiter\)/.test(src), 'app.js must share webhookLimiter on /api/v1/webhook');
-  assert.ok(!/scope:\s*'auth-v1'/.test(src), 'app.js must not split auth-v1 into a separate bucket');
-  assert.ok(!/scope:\s*'webhook-v1'/.test(src), 'app.js must not split webhook-v1 into a separate bucket');
+  assert.ok(
+    /const authLimiter\s*=\s*rateLimiter\(\{\s*scope:\s*'auth'/.test(src),
+    'app.js must instantiate a single authLimiter'
+  );
+  assert.ok(
+    /app\.use\('\/auth',\s*authLimiter\)/.test(src),
+    'app.js must mount authLimiter on /auth'
+  );
+  assert.ok(
+    /app\.use\('\/api\/v1\/auth',\s*authLimiter\)/.test(src),
+    'app.js must share authLimiter on /api/v1/auth'
+  );
+  assert.ok(
+    /const webhookLimiter\s*=\s*rateLimiter\(\{\s*scope:\s*'webhook'/.test(src),
+    'app.js must instantiate a single webhookLimiter'
+  );
+  assert.ok(
+    /app\.use\('\/webhook',\s*webhookLimiter\)/.test(src),
+    'app.js must mount webhookLimiter on /webhook'
+  );
+  assert.ok(
+    /app\.use\('\/api\/v1\/webhook',\s*webhookLimiter\)/.test(src),
+    'app.js must share webhookLimiter on /api/v1/webhook'
+  );
+  assert.ok(
+    !/scope:\s*'auth-v1'/.test(src),
+    'app.js must not split auth-v1 into a separate bucket'
+  );
+  assert.ok(
+    !/scope:\s*'webhook-v1'/.test(src),
+    'app.js must not split webhook-v1 into a separate bucket'
+  );
 });
 
 test('rateLimiter.js supports distributed Redis rate limiting with memory fallback', () => {
@@ -148,9 +200,15 @@ test('rateLimiter.js supports distributed Redis rate limiting with memory fallba
   const path = require('path');
   const src = fs.readFileSync(path.join(__dirname, '../src/middleware/rateLimiter.js'), 'utf8');
 
-  assert.ok(/redis\.incr\(redisKey\)/.test(src), 'rateLimiter must use redis.incr for distributed rate limiting');
+  assert.ok(
+    /redis\.incr\(redisKey\)/.test(src),
+    'rateLimiter must use redis.incr for distributed rate limiting'
+  );
   assert.ok(/redis\.pExpire\(redisKey/.test(src), 'rateLimiter must expire redis keys');
-  assert.ok(/activeTimestamps/.test(src), 'rateLimiter must retain in-memory sliding window fallback');
+  assert.ok(
+    /activeTimestamps/.test(src),
+    'rateLimiter must retain in-memory sliding window fallback'
+  );
 });
 
 test('migrate.js defines compound index on activities for fast queries', () => {
@@ -158,16 +216,25 @@ test('migrate.js defines compound index on activities for fast queries', () => {
   const path = require('path');
   const src = fs.readFileSync(path.join(__dirname, '../src/config/migrate.js'), 'utf8');
 
-  assert.ok(/idx_activities_user_id_start_date/.test(src), 'migrate.js must create compound index on activities');
+  assert.ok(
+    /idx_activities_user_id_start_date/.test(src),
+    'migrate.js must create compound index on activities'
+  );
 });
 
 test('Lambda verify_hmac includes anti-replay timestamp verification', () => {
   const fs = require('fs');
   const path = require('path');
-  const src = fs.readFileSync(path.join(__dirname, '../../infrastructure/aws-terraform/lambda/lambda_function.py'), 'utf8');
+  const src = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/lambda/lambda_function.py'),
+    'utf8'
+  );
 
   assert.ok(/client_timestamp/.test(src), 'Lambda must check client_timestamp');
-  assert.ok(/abs\(now_val - ts_val\) > 300/.test(src), 'Lambda must enforce 5-minute replay window');
+  assert.ok(
+    /abs\(now_val - ts_val\) > 300/.test(src),
+    'Lambda must enforce 5-minute replay window'
+  );
 });
 
 async function run() {

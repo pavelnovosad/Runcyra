@@ -5,6 +5,7 @@ import '../../models/user_profile.dart';
 import '../../services/haptic_service.dart';
 import '../../services/monetization/athlete_wealth_service.dart';
 import '../../services/monetization/monetization_service.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/ads/ad_banner_widget.dart';
 
 /// Flutter Currency Vault & Athlete Wealth In-App Store Screen.
@@ -225,33 +226,36 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF07182F),
+        backgroundColor: AppTheme.shellSurface,
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: Color(0xFFFFD700), width: 1.5),
+          side: const BorderSide(color: AppTheme.shellBorder, width: 1.0),
         ),
         title: Row(
           children: [
-            const Icon(Icons.stars_rounded, color: Color(0xFFFFD700), size: 28),
+            const Icon(Icons.stars_rounded, color: Color(0xFFB45309), size: 28),
             const SizedBox(width: 10),
-            Text(
-              title,
-              style: const TextStyle(
-                color: Color(0xFFFFD700),
-                fontWeight: FontWeight.bold,
+            Expanded(
+              child: Text(
+                title,
+                style: const TextStyle(
+                  color: AppTheme.shellText,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ],
         ),
         content: Text(
           message,
-          style: const TextStyle(color: Colors.white70, height: 1.4),
+          style: const TextStyle(color: AppTheme.shellMuted, height: 1.4),
         ),
         actions: [
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFFFD700),
-              foregroundColor: Colors.black,
+              backgroundColor: AppTheme.blueAccent,
+              foregroundColor: Colors.white,
             ),
             onPressed: () {
               HapticService.selection();
@@ -269,11 +273,11 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const primaryCyan = Color(0xFF00D1FA);
-    const goldAccent = Color(0xFFFFD700);
+    const primaryCyan = Color(0xFF0284C7);
+    const goldAccent = Color(0xFFB45309);
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppTheme.shellBackground,
       appBar: AppBar(
         title: Text(
           'ATHLETE WEALTH & STORE'.tr(),
@@ -283,11 +287,13 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
             fontSize: 18,
           ),
         ),
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppTheme.shellBackground,
+        foregroundColor: AppTheme.shellText,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh_rounded, color: Colors.white70),
+            icon: const Icon(Icons.refresh_rounded, color: AppTheme.shellText),
             tooltip: 'Refresh balance'.tr(),
             onPressed: () async {
               await HapticService.selection();
@@ -297,77 +303,77 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
           ),
         ],
       ),
-      body: ColoredBox(
-        color: const Color(0xFFF2F2F7),
-        child: ValueListenableBuilder<AthleteWealthState>(
-          valueListenable: _wealthService.stateNotifier,
-          builder: (context, wealth, _) {
-            return ValueListenableBuilder<SubscriptionTier>(
-              valueListenable: _monetizationService.subscriptionTierNotifier,
-              builder: (context, tier, _) {
-                return SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16.0,
-                    vertical: 12.0,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // 1. VIP Membership Status Card
-                      _buildVipMembershipCard(tier, goldAccent, primaryCyan),
-                      const SizedBox(height: 16),
+      body: ValueListenableBuilder<AthleteWealthState>(
+        valueListenable: _wealthService.stateNotifier,
+        builder: (context, wealth, _) {
+          return ValueListenableBuilder<SubscriptionTier>(
+            valueListenable: _monetizationService.subscriptionTierNotifier,
+            builder: (context, tier, _) {
+              return SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16.0,
+                  vertical: 12.0,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // 1. VIP Membership Status Card
+                    _buildVipMembershipCard(tier, goldAccent, primaryCyan),
+                    const SizedBox(height: 16),
 
-                      // 2. Real-time Balances
-                      _buildBalancesRow(wealth, primaryCyan, goldAccent),
-                      const SizedBox(height: 20),
+                    // 2. Real-time Balances
+                    _buildBalancesRow(wealth, primaryCyan, goldAccent),
+                    const SizedBox(height: 20),
 
-                      // 3. Rewarded Video Ad Free Zone
-                      _buildFreeGemsAdBanner(wealth, primaryCyan, goldAccent),
-                      const SizedBox(height: 18),
+                    // 3. Rewarded Video Ad Free Zone
+                    _buildFreeGemsAdBanner(wealth, primaryCyan, goldAccent),
+                    const SizedBox(height: 18),
 
-                      // 4. Starter Pack Banner (-80% deal)
-                      _buildStarterPackBanner(wealth, primaryCyan, goldAccent),
-                      const SizedBox(height: 18),
+                    // 4. Starter Pack Banner (-80% deal)
+                    _buildStarterPackBanner(wealth, primaryCyan, goldAccent),
+                    const SizedBox(height: 18),
 
-                      // 5. Streak Shield Card (Retention saver)
-                      _buildStreakShieldCard(wealth, primaryCyan, goldAccent),
-                      const SizedBox(height: 24),
+                    // 5. Streak Shield Card (Retention saver)
+                    _buildStreakShieldCard(wealth, primaryCyan, goldAccent),
+                    const SizedBox(height: 24),
 
-                      // 6. In-App Purchase Gem Store
-                      Text(
-                        'DIAMOND GEM VAULT 💎'.tr(),
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w900,
-                          color: goldAccent,
-                          letterSpacing: 1.2,
-                        ),
+                    // 6. In-App Purchase Gem Store
+                    Text(
+                      'DIAMOND GEM VAULT 💎'.tr(),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w900,
+                        color: goldAccent,
+                        letterSpacing: 1.2,
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Official in-app purchases for immediate gear and recovery upgrades.'
-                            .tr(),
-                        style: TextStyle(fontSize: 12, color: Colors.grey[400]),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Official in-app purchases for immediate gear and recovery upgrades.'
+                          .tr(),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppTheme.shellMuted,
                       ),
-                      const SizedBox(height: 12),
+                    ),
+                    const SizedBox(height: 12),
 
-                      _buildGemPacksGrid(goldAccent, primaryCyan),
-                      const SizedBox(height: 24),
+                    _buildGemPacksGrid(goldAccent, primaryCyan),
+                    const SizedBox(height: 24),
 
-                      // 5. Currency Exchange Booth
-                      _buildExchangeBooth(wealth, primaryCyan, goldAccent),
-                      const SizedBox(height: 24),
+                    // 5. Currency Exchange Booth
+                    _buildExchangeBooth(wealth, primaryCyan, goldAccent),
+                    const SizedBox(height: 24),
 
-                      // 6. AdMob Banner (collapses for PRO/PLUS)
-                      const AdBannerWidget(),
-                      const SizedBox(height: 32),
-                    ],
-                  ),
-                );
-              },
-            );
-          },
-        ),
+                    // 6. AdMob Banner (collapses for PRO/PLUS)
+                    const AdBannerWidget(),
+                    const SizedBox(height: 32),
+                  ],
+                ),
+              );
+            },
+          );
+        },
       ),
     );
   }
@@ -387,20 +393,19 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(20.0),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: isElite
-              ? [const Color(0xFF06283D), const Color(0xFF161618)]
-              : (isPro
-                    ? [const Color(0xFF2A2208), const Color(0xFF141820)]
-                    : [const Color(0xFF0B192E), const Color(0xFF161618)]),
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: AppTheme.shellSurface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: accentColor.withValues(alpha: 0.6),
-          width: 1.5,
+          color: accentColor.withValues(alpha: 0.35),
+          width: 1.2,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -427,7 +432,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: accentColor.withValues(alpha: 0.2),
+                  color: accentColor.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
@@ -453,7 +458,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
             style: const TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: AppTheme.shellText,
             ),
           ),
           const SizedBox(height: 4),
@@ -464,15 +469,15 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                       ? 'Weekly sponsor dividend: +25,000 EC / +50 💎'.tr()
                       : 'Upgrade to Runcyra PRO or ELITE and get regular gems and coins.'
                             .tr()),
-            style: TextStyle(fontSize: 12, color: Colors.grey[400]),
+            style: const TextStyle(fontSize: 12, color: AppTheme.shellMuted),
           ),
           if (!isPro) ...[
             const SizedBox(height: 16),
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: goldAccent,
-                foregroundColor: Colors.black,
-                elevation: 6,
+                backgroundColor: const Color(0xFFD97706),
+                foregroundColor: Colors.white,
+                elevation: 0,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,
                   vertical: 11,
@@ -515,9 +520,9 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFF141820),
+              color: AppTheme.shellSurface,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: primaryCyan.withValues(alpha: 0.4)),
+              border: Border.all(color: primaryCyan.withValues(alpha: 0.28)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -529,7 +534,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                   style: const TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white60,
+                    color: AppTheme.shellMuted,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -538,7 +543,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                   style: const TextStyle(
                     fontSize: 19,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: AppTheme.shellText,
                     fontFeatures: [ui.FontFeature.tabularFigures()],
                   ),
                 ),
@@ -551,9 +556,9 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFF141820),
+              color: AppTheme.shellSurface,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: goldAccent.withValues(alpha: 0.4)),
+              border: Border.all(color: goldAccent.withValues(alpha: 0.28)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -565,7 +570,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                   style: const TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white60,
+                    color: AppTheme.shellMuted,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -600,23 +605,21 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF161F30),
+        color: AppTheme.shellSurface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: const Color(0xFF38BDF8).withValues(alpha: 0.5),
-        ),
+        border: Border.all(color: primaryCyan.withValues(alpha: 0.3)),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFF38BDF8).withValues(alpha: 0.15),
+              color: primaryCyan.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.ondemand_video_rounded,
-              color: Color(0xFF38BDF8),
+              color: primaryCyan,
               size: 26,
             ),
           ),
@@ -629,7 +632,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                   'Daily Free Reward'.tr(),
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: Colors.white,
+                    color: AppTheme.shellText,
                     fontSize: 14,
                   ),
                 ),
@@ -639,7 +642,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                       .trWith({'count': '$adsRemaining'}),
                   style: const TextStyle(
                     fontSize: 11,
-                    color: Colors.white70,
+                    color: AppTheme.shellMuted,
                     fontFeatures: [ui.FontFeature.tabularFigures()],
                   ),
                 ),
@@ -649,8 +652,8 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
           const SizedBox(width: 8),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF38BDF8),
-              foregroundColor: Colors.black,
+              backgroundColor: primaryCyan,
+              foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
@@ -677,15 +680,15 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: const Color(0xFF141E28),
+          color: AppTheme.shellSurface,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.white12),
+          border: Border.all(color: AppTheme.shellBorder),
         ),
         child: Row(
           children: [
             const Icon(
               Icons.check_circle_rounded,
-              color: Color(0xFF10B981),
+              color: Color(0xFF059669),
               size: 22,
             ),
             const SizedBox(width: 10),
@@ -694,7 +697,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                 'Olympic Starter Pack activated ✓ (Thank you for your support!)'
                     .tr(),
                 style: const TextStyle(
-                  color: Colors.white70,
+                  color: AppTheme.shellText,
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
                 ),
@@ -709,21 +712,17 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF2E1C05), Color(0xFF17192A), Color(0xFF161618)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: AppTheme.shellSurface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: goldAccent.withValues(alpha: 0.8),
-          width: 1.5,
+          color: goldAccent.withValues(alpha: 0.45),
+          width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: goldAccent.withValues(alpha: 0.15),
+            color: goldAccent.withValues(alpha: 0.08),
             blurRadius: 16,
-            spreadRadius: 1,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -736,9 +735,9 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: goldAccent.withValues(alpha: 0.2),
+                  color: goldAccent.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: goldAccent.withValues(alpha: 0.5)),
+                  border: Border.all(color: goldAccent.withValues(alpha: 0.35)),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -767,7 +766,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEF4444),
+                  color: const Color(0xFFDC2626),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
@@ -789,21 +788,21 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
             style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
-              color: Colors.white,
+              color: AppTheme.shellText,
             ),
           ),
           const SizedBox(height: 4),
           Text(
             'Exclusive bundle for a rocket start and streak protection.'.tr(),
-            style: TextStyle(fontSize: 12, color: Colors.grey[300]),
+            style: const TextStyle(fontSize: 12, color: AppTheme.shellMuted),
           ),
           const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.35),
+              color: AppTheme.shellBackground,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: Colors.white10),
+              border: Border.all(color: AppTheme.shellBorder),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -838,7 +837,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                     'Originally {price}'.trWith({'price': '199 Kč'}),
                     style: const TextStyle(
                       fontSize: 11,
-                      color: Colors.white38,
+                      color: AppTheme.shellMuted,
                       decoration: TextDecoration.lineThrough,
                       fontFeatures: [ui.FontFeature.tabularFigures()],
                     ),
@@ -858,9 +857,9 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
               const Spacer(),
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: goldAccent,
-                  foregroundColor: Colors.black,
-                  elevation: 4,
+                  backgroundColor: const Color(0xFFD97706),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 18,
                     vertical: 12,
@@ -875,7 +874,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                         height: 16,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.black,
+                          color: Colors.white,
                         ),
                       )
                     : const Icon(Icons.flash_on_rounded, size: 18),
@@ -905,10 +904,10 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF0F2236),
+        color: AppTheme.shellSurface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: const Color(0xFF38BDF8).withValues(alpha: 0.5),
+          color: primaryCyan.withValues(alpha: 0.35),
           width: 1.2,
         ),
       ),
@@ -920,14 +919,10 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF38BDF8).withValues(alpha: 0.2),
+                  color: primaryCyan.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(
-                  Icons.shield_rounded,
-                  color: Color(0xFF38BDF8),
-                  size: 22,
-                ),
+                child: Icon(Icons.shield_rounded, color: primaryCyan, size: 22),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -936,10 +931,10 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                   children: [
                     Text(
                       'STREAK SHIELD 🛡️'.tr(),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w900,
-                        color: Color(0xFF38BDF8),
+                        color: primaryCyan,
                         letterSpacing: 0.8,
                       ),
                     ),
@@ -948,7 +943,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                       'Running streak protection'.tr(),
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: AppTheme.shellText,
                         fontSize: 14,
                       ),
                     ),
@@ -961,21 +956,19 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.black38,
+                  color: primaryCyan.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: const Color(0xFF38BDF8).withValues(alpha: 0.6),
-                  ),
+                  border: Border.all(color: primaryCyan.withValues(alpha: 0.3)),
                 ),
                 child: Text(
                   '{count}x IN STOCK'.trWith({
                     'count': '${wealth.streakShields}',
                   }),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF38BDF8),
-                    fontFeatures: [ui.FontFeature.tabularFigures()],
+                    color: primaryCyan,
+                    fontFeatures: const [ui.FontFeature.tabularFigures()],
                   ),
                 ),
               ),
@@ -985,9 +978,9 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
           Text(
             'Missed a day due to illness or fatigue? The shield activates automatically and your streak stays intact.'
                 .tr(),
-            style: TextStyle(
+            style: const TextStyle(
               fontSize: 12,
-              color: Colors.grey[300],
+              color: AppTheme.shellMuted,
               height: 1.3,
             ),
           ),
@@ -999,22 +992,25 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                 children: [
                   Text(
                     'Price: '.tr(),
-                    style: const TextStyle(fontSize: 13, color: Colors.white70),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppTheme.shellMuted,
+                    ),
                   ),
-                  const Text(
+                  Text(
                     "25 💎",
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFFFFD700),
-                      fontFeatures: [ui.FontFeature.tabularFigures()],
+                      color: goldAccent,
+                      fontFeatures: const [ui.FontFeature.tabularFigures()],
                     ),
                   ),
                 ],
               ),
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0284C7),
+                  backgroundColor: primaryCyan,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
@@ -1087,19 +1083,16 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
         final badge = pack['badge'] as String?;
         final isPopular = badge == 'MOST POPULAR';
         final isBest = badge == 'BEST VALUE';
+        final accent = isBest ? goldAccent : primaryCyan;
 
         return Container(
           margin: const EdgeInsets.only(bottom: 12),
           decoration: BoxDecoration(
-            color: const Color(0xFF141820),
+            color: AppTheme.shellSurface,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: isPopular
-                  ? primaryCyan
-                  : isBest
-                  ? goldAccent
-                  : Colors.white24,
-              width: (isPopular || isBest) ? 1.5 : 1.0,
+              color: (isPopular || isBest) ? accent : AppTheme.shellBorder,
+              width: (isPopular || isBest) ? 1.4 : 1.0,
             ),
           ),
           child: Padding(
@@ -1108,11 +1101,10 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
               children: [
                 CircleAvatar(
                   radius: 24,
-                  backgroundColor: (isBest ? goldAccent : primaryCyan)
-                      .withValues(alpha: 0.15),
+                  backgroundColor: accent.withValues(alpha: 0.12),
                   child: Icon(
                     pack['icon'] as IconData,
-                    color: isBest ? goldAccent : primaryCyan,
+                    color: accent,
                     size: 26,
                   ),
                 ),
@@ -1123,12 +1115,14 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                     children: [
                       Row(
                         children: [
-                          Text(
-                            (pack['title'] as String).tr(),
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 15,
-                              color: Colors.white,
+                          Flexible(
+                            child: Text(
+                              (pack['title'] as String).tr(),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
+                                color: AppTheme.shellText,
+                              ),
                             ),
                           ),
                           if (badge != null) ...[
@@ -1139,8 +1133,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: (isBest ? goldAccent : primaryCyan)
-                                    .withValues(alpha: 0.2),
+                                color: accent.withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
@@ -1148,7 +1141,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                                 style: TextStyle(
                                   fontSize: 9,
                                   fontWeight: FontWeight.w900,
-                                  color: isBest ? goldAccent : primaryCyan,
+                                  color: accent,
                                 ),
                               ),
                             ),
@@ -1161,20 +1154,23 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                           'gems': '${pack['gems']}',
                           'credits': _formatNumber(pack['bonusCredits'] as int),
                         }),
-                        style: TextStyle(
-                          color: Colors.grey[300],
+                        style: const TextStyle(
+                          color: AppTheme.shellMuted,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          fontFeatures: const [ui.FontFeature.tabularFigures()],
+                          fontFeatures: [ui.FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(width: 8),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: isBest ? goldAccent : primaryCyan,
-                    foregroundColor: Colors.black,
+                    backgroundColor: isBest
+                        ? const Color(0xFFD97706)
+                        : primaryCyan,
+                    foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
                       vertical: 10,
@@ -1214,11 +1210,11 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
     Color primaryCyan,
     Color goldAccent,
   ) {
-    return Card(
-      color: const Color(0xFF141820),
-      shape: RoundedRectangleBorder(
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.shellSurface,
         borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: Colors.white12),
+        border: Border.all(color: AppTheme.shellBorder),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16.0),
@@ -1227,18 +1223,14 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
           children: [
             Row(
               children: [
-                const Icon(
-                  Icons.swap_horiz_rounded,
-                  color: Color(0xFF00D1FA),
-                  size: 22,
-                ),
+                Icon(Icons.swap_horiz_rounded, color: primaryCyan, size: 22),
                 const SizedBox(width: 8),
                 Text(
                   'EXCHANGE: GEMS TO ENERGY'.tr(),
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
-                    color: Colors.white70,
+                    color: AppTheme.shellMuted,
                     letterSpacing: 1.0,
                   ),
                 ),
@@ -1248,32 +1240,35 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Exchange 10 💎 for 15,000 EC'.tr(),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                        fontSize: 14,
-                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Exchange 10 💎 for 15,000 EC'.tr(),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.shellText,
+                          fontSize: 14,
+                          fontFeatures: [ui.FontFeature.tabularFigures()],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Instant conversion with no fees'.tr(),
-                      style: const TextStyle(
-                        color: Colors.white38,
-                        fontSize: 11,
+                      const SizedBox(height: 2),
+                      Text(
+                        'Instant conversion with no fees'.tr(),
+                        style: const TextStyle(
+                          color: AppTheme.shellMuted,
+                          fontSize: 11,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
+                const SizedBox(width: 8),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: primaryCyan,
-                    foregroundColor: Colors.black,
+                    foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
                     ),
@@ -1326,14 +1321,14 @@ class _StarterPackItem extends StatelessWidget {
           title,
           style: const TextStyle(
             fontWeight: FontWeight.bold,
-            color: Colors.white,
+            color: AppTheme.shellText,
             fontSize: 13,
             fontFeatures: [ui.FontFeature.tabularFigures()],
           ),
         ),
         Text(
           subtitle,
-          style: const TextStyle(color: Colors.white60, fontSize: 10),
+          style: const TextStyle(color: AppTheme.shellMuted, fontSize: 10),
         ),
       ],
     );
@@ -1345,6 +1340,6 @@ class _StarterPackDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(width: 1, height: 32, color: Colors.white12);
+    return Container(width: 1, height: 32, color: AppTheme.hairline);
   }
 }

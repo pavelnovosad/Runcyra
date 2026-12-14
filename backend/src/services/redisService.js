@@ -26,7 +26,7 @@ function withRedisTimeout(promise, timeoutMs = 150) {
  */
 function getRedisClient() {
   const redisUrl = process.env.REDIS_URL || 'redis://localhost:6379';
-  
+
   if (redisClient) {
     return redisClient;
   }
@@ -51,8 +51,8 @@ function getRedisClient() {
             return false; // stop reconnecting
           }
           return Math.min(retries * 200, 2000); // progressive delay
-        }
-      }
+        },
+      },
     });
 
     redisClient.on('connect', () => {
@@ -72,7 +72,9 @@ function getRedisClient() {
 
     // Fire the async connect
     redisClient.connect().catch((err) => {
-      console.warn(`⚠️ Redis Client: Direct connect failed (${err.message}). Continuing in fallback mode.`);
+      console.warn(
+        `⚠️ Redis Client: Direct connect failed (${err.message}). Continuing in fallback mode.`
+      );
       isRedisConnecting = false;
     });
 

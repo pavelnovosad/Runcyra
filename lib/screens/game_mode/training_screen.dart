@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
 import '../../services/game_mode/unity_bridge.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/effects/effects.dart';
 import '../wellness/gym_anatomy_atlas_screen.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
@@ -246,55 +247,52 @@ class _TrainingScreenState extends State<TrainingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppTheme.shellBackground,
       appBar: _buildAppBar(),
-      body: ColoredBox(
-        color: const Color(0xFFF2F2F7),
-        child: Column(
-          children: [
-            _buildStatusBar(),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.all(14),
-                children: [
-                  if (_coachAdvice != null)
-                    _buildCoachAdviceCard(_coachAdvice!),
-                  if (_trainingLoad > 75) _buildOvertrainingWarning(),
-                  _buildAnatomyAtlasBanner(context),
-                  const SizedBox(height: 10),
-                  _buildStartBlockBanner(context),
-                  const SizedBox(height: 14),
-                  ..._sessions.map(
-                    (s) => Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _TrainingCard(
-                        session: s,
-                        energy: _energy,
-                        coins: _coins,
-                        injuryStatus: _injuryStatus,
-                        onStart: () => _startTraining(s),
-                      ),
+      body: Column(
+        children: [
+          _buildStatusBar(),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(14),
+              children: [
+                if (_coachAdvice != null) _buildCoachAdviceCard(_coachAdvice!),
+                if (_trainingLoad > 75) _buildOvertrainingWarning(),
+                _buildAnatomyAtlasBanner(context),
+                const SizedBox(height: 10),
+                _buildStartBlockBanner(context),
+                const SizedBox(height: 14),
+                ..._sessions.map(
+                  (s) => Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: _TrainingCard(
+                      session: s,
+                      energy: _energy,
+                      coins: _coins,
+                      injuryStatus: _injuryStatus,
+                      onStart: () => _startTraining(s),
                     ),
                   ),
-                  const SizedBox(height: 24),
-                ],
-              ),
+                ),
+                const SizedBox(height: 24),
+              ],
             ),
-            if (_lastOutcome != null) _buildOutcomeBanner(_lastOutcome!),
-          ],
-        ),
+          ),
+          if (_lastOutcome != null) _buildOutcomeBanner(_lastOutcome!),
+        ],
       ),
     );
   }
 
   PreferredSizeWidget _buildAppBar() => AppBar(
-    backgroundColor: Colors.transparent,
-    foregroundColor: _text,
+    backgroundColor: AppTheme.shellBackground,
+    foregroundColor: AppTheme.shellText,
+    surfaceTintColor: Colors.transparent,
     elevation: 0,
     title: Text(
       'TRAINING'.tr(),
       style: const TextStyle(
-        color: _cyan,
+        color: AppTheme.shellText,
         fontWeight: FontWeight.w700,
         letterSpacing: 1.5,
         fontSize: 15,
@@ -311,10 +309,10 @@ class _TrainingScreenState extends State<TrainingScreen> {
               'Load: {load}%'.trWith({'load': _trainingLoad}),
               style: TextStyle(
                 color: _trainingLoad > 75
-                    ? _red
+                    ? const Color(0xFFDC2626)
                     : _trainingLoad > 50
-                    ? _orange
-                    : _sub,
+                    ? const Color(0xFFC2410C)
+                    : AppTheme.shellMuted,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
                 fontFeatures: const [ui.FontFeature.tabularFigures()],

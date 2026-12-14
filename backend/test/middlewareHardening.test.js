@@ -65,7 +65,9 @@ async function runTests() {
       const req = { path: `/random-flood-${i}/x`, method: 'GET', userId: null, app: sharedApp };
       const res = makeMockRes(404);
       let nextCalled = false;
-      featureTracker(req, res, () => { nextCalled = true; });
+      featureTracker(req, res, () => {
+        nextCalled = true;
+      });
       assert.equal(nextCalled, true);
       res.emit('finish');
     }
@@ -88,7 +90,11 @@ async function runTests() {
       featureTracker(req, res, () => {});
       res.emit('finish');
     }
-    assert.equal(dbWrites, 1, 'Repeated featureTracker DB writes must be throttled to 1 per 60s window');
+    assert.equal(
+      dbWrites,
+      1,
+      'Repeated featureTracker DB writes must be throttled to 1 per 60s window'
+    );
 
     // 4. performanceBudget skips health probes and throttles repeated latency alerts per route
     let alertCalls = 0;
@@ -105,7 +111,11 @@ async function runTests() {
         performanceBudget(req, res, () => {});
         res.writeHead(200);
       }
-      assert.equal(alertCalls, 1, 'Repeated slow-route latency alerts must be throttled to 1 per 60s');
+      assert.equal(
+        alertCalls,
+        1,
+        'Repeated slow-route latency alerts must be throttled to 1 per 60s'
+      );
     } finally {
       process.hrtime = realHrtime;
     }
@@ -130,8 +140,12 @@ async function runTests() {
     };
     let next1 = false;
     let next2 = false;
-    await optionalAuth(authReq, authRes, () => { next1 = true; });
-    await authenticate(authReq, authRes, () => { next2 = true; });
+    await optionalAuth(authReq, authRes, () => {
+      next1 = true;
+    });
+    await authenticate(authReq, authRes, () => {
+      next2 = true;
+    });
     assert.equal(next1, true);
     assert.equal(next2, true);
     assert.equal(authReq.userId, 'athlete-99');
@@ -146,14 +160,19 @@ async function runTests() {
       let receivedSignal = null;
       bedrockService.isConfigured = true;
       bedrockService.client = {
-        send: (_cmd, opts) => new Promise((_, reject) => {
-          receivedSignal = opts?.abortSignal;
-          opts?.abortSignal?.addEventListener('abort', () => {
-            const err = new Error('Request aborted');
-            err.name = 'AbortError';
-            reject(err);
-          }, { once: true });
-        }),
+        send: (_cmd, opts) =>
+          new Promise((_, reject) => {
+            receivedSignal = opts?.abortSignal;
+            opts?.abortSignal?.addEventListener(
+              'abort',
+              () => {
+                const err = new Error('Request aborted');
+                err.name = 'AbortError';
+                reject(err);
+              },
+              { once: true }
+            );
+          }),
       };
       const result = await bedrockService.getCompletion('Test prompt', 'System', { timeoutMs: 30 });
       assert.equal(result, null, 'Timed-out Bedrock call must resolve cleanly to null fallback');
@@ -175,14 +194,20 @@ async function runTests() {
     const sanitizedHuge = sanitizeString(hugeScript);
     const elapsedMs = Date.now() - t0;
     assert.equal(sanitizedHuge, '');
-    assert.ok(elapsedMs < 100, `sanitizeString took ${elapsedMs}ms on 100KB input (expected <100ms)`);
+    assert.ok(
+      elapsedMs < 100,
+      `sanitizeString took ${elapsedMs}ms on 100KB input (expected <100ms)`
+    );
 
     const repeatOpenAngles = '<'.repeat(200000);
     const tOpen0 = Date.now();
     const sanitizedOpenAngles = sanitizeString(repeatOpenAngles);
     const elapsedOpenMs = Date.now() - tOpen0;
     assert.equal(sanitizedOpenAngles, repeatOpenAngles);
-    assert.ok(elapsedOpenMs < 100, `sanitizeString took ${elapsedOpenMs}ms on 200KB unclosed '<' input (expected <100ms)`);
+    assert.ok(
+      elapsedOpenMs < 100,
+      `sanitizeString took ${elapsedOpenMs}ms on 200KB unclosed '<' input (expected <100ms)`
+    );
 
     // 8. handleWebhook verifies POST hub.verify_token and fails closed when STRAVA_WEBHOOK_SUBSCRIPTION_ID is unset
     const { handleWebhook } = require('../src/controllers/webhookController');
@@ -195,24 +220,42 @@ async function runTests() {
       const challengeRes = makeMockRes(200);
       challengeRes.status = (code) => {
         challengeRes.statusCode = code;
-        return { json: (body) => { challengeRes._body = body; return challengeRes; } };
+        return {
+          json: (body) => {
+            challengeRes._body = body;
+            return challengeRes;
+          },
+        };
       };
       await handleWebhook(
         { body: { hub: { mode: 'subscribe', challenge: 'evil-echo', verify_token: 'wrong' } } },
         challengeRes
       );
-      assert.equal(challengeRes.statusCode, 403, 'POST hub.challenge without valid token must be rejected with 403');
+      assert.equal(
+        challengeRes.statusCode,
+        403,
+        'POST hub.challenge without valid token must be rejected with 403'
+      );
 
       const eventRes = makeMockRes(200);
       eventRes.status = (code) => {
         eventRes.statusCode = code;
-        return { json: (body) => { eventRes._body = body; return eventRes; } };
+        return {
+          json: (body) => {
+            eventRes._body = body;
+            return eventRes;
+          },
+        };
       };
       await handleWebhook(
         { body: { owner_id: 1, object_id: 2, aspect_type: 'create', object_type: 'activity' } },
         eventRes
       );
-      assert.equal(eventRes.statusCode, 503, 'POST webhook event must fail closed when subscription id env is unset');
+      assert.equal(
+        eventRes.statusCode,
+        503,
+        'POST webhook event must fail closed when subscription id env is unset'
+      );
     } finally {
       if (origSubId === undefined) delete process.env.STRAVA_WEBHOOK_SUBSCRIPTION_ID;
       else process.env.STRAVA_WEBHOOK_SUBSCRIPTION_ID = origSubId;

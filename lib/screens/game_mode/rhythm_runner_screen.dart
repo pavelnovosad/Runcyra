@@ -6,6 +6,7 @@ import '../../models/game_mode_athlete.dart';
 import '../../services/game_mode_service.dart';
 import '../../services/haptic_service.dart';
 import '../../services/effects/celebration_service.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/effects/particle_explosion_painter.dart';
 import '../../localization/app_strings.dart';
 
@@ -445,35 +446,32 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: ColoredBox(
-        color: const Color(0xFFF2F2F7),
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: Column(
-                children: [
-                  _buildHeaderHud(),
-                  Expanded(
-                    child: Row(
-                      children: [
-                        Expanded(flex: 3, child: _buildStoryAudioDashboard()),
-                        Expanded(flex: 4, child: _buildRhythmExergameTrack()),
-                      ],
-                    ),
+      backgroundColor: AppTheme.shellBackground,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: Column(
+              children: [
+                _buildHeaderHud(),
+                Expanded(
+                  child: Row(
+                    children: [
+                      Expanded(flex: 3, child: _buildStoryAudioDashboard()),
+                      Expanded(flex: 4, child: _buildRhythmExergameTrack()),
+                    ],
                   ),
-                ],
+                ),
+              ],
+            ),
+          ),
+          if (_activeCelebration != null)
+            Positioned.fill(
+              child: ParticleExplosionOverlay(
+                type: _activeCelebration!,
+                onFinished: () => setState(() => _activeCelebration = null),
               ),
             ),
-            if (_activeCelebration != null)
-              Positioned.fill(
-                child: ParticleExplosionOverlay(
-                  type: _activeCelebration!,
-                  onFinished: () => setState(() => _activeCelebration = null),
-                ),
-              ),
-          ],
-        ),
+        ],
       ),
     );
   }
@@ -490,7 +488,7 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
               tooltip: 'Back'.tr(),
               icon: const Icon(
                 Icons.arrow_back_ios_new_rounded,
-                color: Colors.white,
+                color: AppTheme.shellText,
               ),
               onPressed: () {
                 _stopAdventure();
@@ -500,34 +498,34 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.05),
+                color: AppTheme.shellSurface,
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+                border: Border.all(color: AppTheme.shellBorder),
               ),
               child: Row(
                 children: [
                   const Icon(
                     Icons.emoji_events_rounded,
-                    color: Color(0xFFFFB703),
+                    color: Color(0xFFB45309),
                     size: 16,
                   ),
                   const SizedBox(width: 8),
                   Text(
                     'Score: {score}'.trWith({'score': _score.toString()}),
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: AppTheme.shellText,
                       fontSize: 14,
                       fontWeight: FontWeight.w900,
                       fontFeatures: [ui.FontFeature.tabularFigures()],
                     ),
                   ),
                   const SizedBox(width: 14),
-                  const VerticalDivider(color: Colors.white24, width: 1),
+                  const VerticalDivider(color: AppTheme.hairline, width: 1),
                   const SizedBox(width: 14),
                   Text(
                     'Combo: x{count}'.trWith({'count': _combo}),
                     style: const TextStyle(
-                      color: Color(0xFF38BDF8),
+                      color: Color(0xFF0284C7),
                       fontSize: 14,
                       fontWeight: FontWeight.w900,
                       fontFeatures: [ui.FontFeature.tabularFigures()],
@@ -548,27 +546,31 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
         color: _isChaseActive
-            ? const Color(0xFFEF4444).withValues(alpha: 0.22)
-            : Colors.white.withValues(alpha: 0.05),
+            ? const Color(0xFFEF4444).withValues(alpha: 0.14)
+            : AppTheme.shellSurface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: _isChaseActive
               ? const Color(0xFFEF4444)
-              : Colors.white.withValues(alpha: 0.10),
+              : AppTheme.shellBorder,
         ),
       ),
       child: Row(
         children: [
           Icon(
             _isChaseActive ? Icons.warning_amber_rounded : Icons.timer_rounded,
-            color: _isChaseActive ? const Color(0xFFEF4444) : Colors.white70,
+            color: _isChaseActive
+                ? const Color(0xFFDC2626)
+                : AppTheme.shellMuted,
             size: 16,
           ),
           const SizedBox(width: 8),
           Text(
             _formatDuration(_secondsRemaining),
             style: TextStyle(
-              color: _isChaseActive ? const Color(0xFFEF4444) : Colors.white,
+              color: _isChaseActive
+                  ? const Color(0xFFDC2626)
+                  : AppTheme.shellText,
               fontSize: 14,
               fontWeight: FontWeight.bold,
               fontFeatures: const [ui.FontFeature.tabularFigures()],

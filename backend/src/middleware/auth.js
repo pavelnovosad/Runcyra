@@ -44,7 +44,7 @@ const optionalAuth = async (req, res, next) => {
 
   if (authHeader && authHeader.startsWith('Bearer ')) {
     const token = authHeader.substring(7);
-    
+
     // Check blacklist first
     const isBlacklisted = await TokenService.isTokenBlacklisted(token);
     if (!isBlacklisted) {

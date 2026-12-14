@@ -11,6 +11,7 @@ import '../utils/safe_url_launcher.dart';
 import '../localization/app_strings.dart';
 import '../models/top_list_entry.dart';
 import '../services/haptic_service.dart';
+import '../widgets/app_cinematic_background.dart';
 import '../widgets/cyra/cyra.dart';
 
 class AthleteSpotlightScreen extends StatefulWidget {
@@ -256,13 +257,14 @@ class _AthleteSpotlightScreenState extends State<AthleteSpotlightScreen> {
     final storyline = _storyline(entry);
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppTheme.shellBackground,
       extendBodyBehindAppBar: true,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        foregroundColor: Colors.white,
+        foregroundColor: AppTheme.shellText,
         elevation: 0,
         scrolledUnderElevation: 0,
+        flexibleSpace: const AppTopChromeVeil(),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 10),
@@ -277,8 +279,9 @@ class _AthleteSpotlightScreenState extends State<AthleteSpotlightScreen> {
             child: TextButton.icon(
               onPressed: _isLoadingFollowState ? null : _toggleFollow,
               style: TextButton.styleFrom(
-                foregroundColor: Colors.white,
-                backgroundColor: Colors.white.withValues(alpha: 0.10),
+                foregroundColor: AppTheme.shellText,
+                backgroundColor: AppTheme.shellSurface,
+                side: const BorderSide(color: AppTheme.shellBorder),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(999),
                 ),
@@ -294,174 +297,170 @@ class _AthleteSpotlightScreenState extends State<AthleteSpotlightScreen> {
           ),
         ],
       ),
-      body: ColoredBox(
-        color: const Color(0xFFF2F2F7),
-        child: SafeArea(
-          top: false,
-          child: ListView(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              MediaQuery.paddingOf(context).top + kToolbarHeight + 12,
-              16,
-              32,
-            ),
-            children: [
-              CyraCard(
-                elevation: CyraElevation.e2,
-                glow: accent.withValues(alpha: 0.16),
-                padding: const EdgeInsets.all(22),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        CyraBadge(
-                          label: entry.discipline.toUpperCase(),
-                          accent: accent,
-                          variant: CyraBadgeVariant.glow,
-                        ),
-                        CyraBadge(
-                          label: entry.countryCode.toUpperCase(),
-                          accent: AppTheme.cyanAccent,
-                          variant: CyraBadgeVariant.subtle,
-                        ),
-                        CyraBadge(
-                          label: entry.year,
-                          accent: AppTheme.shellMuted,
-                          variant: CyraBadgeVariant.subtle,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    Text(
-                      entry.athleteName,
-                      style: const TextStyle(
-                        color: AppTheme.shellText,
-                        fontSize: 28,
-                        fontWeight: FontWeight.w900,
-                        height: 1.05,
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(
+            16,
+            MediaQuery.paddingOf(context).top + kToolbarHeight + 12,
+            16,
+            32,
+          ),
+          children: [
+            CyraCard(
+              elevation: CyraElevation.e2,
+              glow: accent.withValues(alpha: 0.16),
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      CyraBadge(
+                        label: entry.discipline.toUpperCase(),
+                        accent: accent,
+                        variant: CyraBadgeVariant.glow,
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      '${entry.mark} • ${entry.venue} • ${DateFormat('d MMM yyyy').format(entry.date)}',
-                      style: TextStyle(
-                        color: AppTheme.shellText.withValues(alpha: 0.78),
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
+                      CyraBadge(
+                        label: entry.countryCode.toUpperCase(),
+                        accent: AppTheme.cyanAccent,
+                        variant: CyraBadgeVariant.subtle,
                       ),
-                    ),
-                    if (entry.wind != null &&
-                        entry.wind!.trim().isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        'Wind {wind}'.trWith({'wind': entry.wind}),
-                        style: const TextStyle(
-                          color: AppTheme.shellMuted,
-                          fontSize: 13,
-                        ),
+                      CyraBadge(
+                        label: entry.year,
+                        accent: AppTheme.shellMuted,
+                        variant: CyraBadgeVariant.subtle,
                       ),
                     ],
-                    const SizedBox(height: 16),
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    entry.athleteName,
+                    style: const TextStyle(
+                      color: AppTheme.shellText,
+                      fontSize: 28,
+                      fontWeight: FontWeight.w900,
+                      height: 1.05,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '${entry.mark} • ${entry.venue} • ${DateFormat('d MMM yyyy').format(entry.date)}',
+                    style: TextStyle(
+                      color: AppTheme.shellText.withValues(alpha: 0.78),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if (entry.wind != null && entry.wind!.trim().isNotEmpty) ...[
+                    const SizedBox(height: 6),
                     Text(
-                      storyline,
-                      style: TextStyle(
-                        color: AppTheme.shellText.withValues(alpha: 0.88),
-                        height: 1.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  Expanded(
-                    child: _metricCard(
-                      title: 'Rank',
-                      value: '#${entry.rank}',
-                      accent: accent,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _metricCard(
-                      title: 'Mark',
-                      value: entry.mark,
-                      accent: AppTheme.cyanAccent,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: _metricCard(
-                      title: 'Age',
-                      value: age == null ? '--' : '$age',
-                      accent: AppTheme.goldAccent,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _metricCard(
-                      title: 'Environment',
-                      value: entry.environment.toUpperCase(),
-                      accent: AppTheme.greenAccent,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              CyraCard(
-                elevation: CyraElevation.e1,
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Why this profile matters'.tr(),
+                      'Wind {wind}'.trWith({'wind': entry.wind}),
                       style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: AppTheme.shellText,
+                        color: AppTheme.shellMuted,
+                        fontSize: 13,
                       ),
                     ),
-                    const SizedBox(height: 14),
-                    _bullet(
-                      'This athlete is currently shaping the ${entry.discipline} story in your selected top-list lane.',
-                    ),
-                    _bullet(
-                      'Following them turns athletics browsing into a recurring watchlist instead of one-off leaderboard checking.',
-                    ),
-                    _bullet(
-                      'Their next notable result can become a future trigger for personalized editorial or rivalry surfaces.',
-                    ),
                   ],
+                  const SizedBox(height: 16),
+                  Text(
+                    storyline,
+                    style: TextStyle(
+                      color: AppTheme.shellText.withValues(alpha: 0.88),
+                      height: 1.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Expanded(
+                  child: _metricCard(
+                    title: 'Rank',
+                    value: '#${entry.rank}',
+                    accent: accent,
+                  ),
                 ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _metricCard(
+                    title: 'Mark',
+                    value: entry.mark,
+                    accent: AppTheme.cyanAccent,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: _metricCard(
+                    title: 'Age',
+                    value: age == null ? '--' : '$age',
+                    accent: AppTheme.goldAccent,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _metricCard(
+                    title: 'Environment',
+                    value: entry.environment.toUpperCase(),
+                    accent: AppTheme.greenAccent,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            CyraCard(
+              elevation: CyraElevation.e1,
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Why this profile matters'.tr(),
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.shellText,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  _bullet(
+                    'This athlete is currently shaping the ${entry.discipline} story in your selected top-list lane.',
+                  ),
+                  _bullet(
+                    'Following them turns athletics browsing into a recurring watchlist instead of one-off leaderboard checking.',
+                  ),
+                  _bullet(
+                    'Their next notable result can become a future trigger for personalized editorial or rivalry surfaces.',
+                  ),
+                ],
               ),
-              const SizedBox(height: 20),
-              CyraButton(
-                onPressed: _openAthleteCardStudio,
-                icon: Icons.ios_share_rounded,
-                label: 'Share athlete card'.tr(),
-                variant: CyraButtonVariant.primary,
-                accent: AppTheme.cyanAccent,
-                expand: true,
-              ),
-              const SizedBox(height: 12),
-              CyraButton(
-                onPressed: _openWorldAthleticsProfile,
-                icon: Icons.open_in_new_rounded,
-                label: 'Open World Athletics profile'.tr(),
-                variant: CyraButtonVariant.ghost,
-                expand: true,
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 20),
+            CyraButton(
+              onPressed: _openAthleteCardStudio,
+              icon: Icons.ios_share_rounded,
+              label: 'Share athlete card'.tr(),
+              variant: CyraButtonVariant.primary,
+              accent: AppTheme.cyanAccent,
+              expand: true,
+            ),
+            const SizedBox(height: 12),
+            CyraButton(
+              onPressed: _openWorldAthleticsProfile,
+              icon: Icons.open_in_new_rounded,
+              label: 'Open World Athletics profile'.tr(),
+              variant: CyraButtonVariant.ghost,
+              expand: true,
+            ),
+          ],
         ),
       ),
     );

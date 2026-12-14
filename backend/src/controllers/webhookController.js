@@ -3,7 +3,8 @@ const config = require('../config/strava');
 const SyncService = require('../services/syncService');
 
 const hasValidVerifyToken = (providedToken) => {
-  const expectedToken = config.strava?.webhookVerifyToken || process.env.STRAVA_WEBHOOK_VERIFY_TOKEN || '';
+  const expectedToken =
+    config.strava?.webhookVerifyToken || process.env.STRAVA_WEBHOOK_VERIFY_TOKEN || '';
   const providedStr = typeof providedToken === 'string' ? providedToken : '';
   const expectedBuf = Buffer.from(expectedToken, 'utf-8');
   const providedBuf = Buffer.from(providedStr, 'utf-8');
@@ -20,8 +21,15 @@ const hasValidVerifyToken = (providedToken) => {
  */
 const handleWebhook = async (req, res) => {
   try {
-    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body) || Object.keys(req.body).length === 0) {
-      return res.status(400).json({ error: 'Invalid or missing JSON payload', code: 'BAD_REQUEST' });
+    if (
+      !req.body ||
+      typeof req.body !== 'object' ||
+      Array.isArray(req.body) ||
+      Object.keys(req.body).length === 0
+    ) {
+      return res
+        .status(400)
+        .json({ error: 'Invalid or missing JSON payload', code: 'BAD_REQUEST' });
     }
 
     const { hub } = req.body;
@@ -36,13 +44,7 @@ const handleWebhook = async (req, res) => {
     }
 
     // Handle the webhook event
-    const {
-      owner_id,
-      object_id,
-      aspect_type,
-      object_type,
-      subscription_id,
-    } = req.body;
+    const { owner_id, object_id, aspect_type, object_type, subscription_id } = req.body;
 
     if (!hub && !object_type && !aspect_type) {
       return res.status(400).json({ error: 'Malformed webhook event shape', code: 'BAD_REQUEST' });
@@ -116,7 +118,12 @@ const handleWebhook = async (req, res) => {
  */
 const verifyWebhook = async (req, res) => {
   try {
-    const { 'hub.mode': mode, 'hub.topic': topic, 'hub.challenge': challenge, 'hub.verify_token': verifyToken } = req.query || {};
+    const {
+      'hub.mode': mode,
+      'hub.topic': topic,
+      'hub.challenge': challenge,
+      'hub.verify_token': verifyToken,
+    } = req.query || {};
 
     console.log('Webhook verification:', { mode, topic, verifyToken });
 

@@ -123,18 +123,38 @@ async function runTests() {
     assert.deepEqual(listQuery.params, ['user-1', 500, 0]);
 
     // 2. Date-range queries omit SELECT * and heavy columns & enforce LIMIT
-    await Activity.findByUserIdAndDateRange('user-1', new Date('2026-01-01'), new Date('2026-12-31'), { limit: 5000 });
+    await Activity.findByUserIdAndDateRange(
+      'user-1',
+      new Date('2026-01-01'),
+      new Date('2026-12-31'),
+      { limit: 5000 }
+    );
     const rangeQuery = capturedQueries[capturedQueries.length - 1];
     assert.equal(rangeQuery.name, 'FindActivitiesByUserIdAndDateRange');
-    assert.equal(/SELECT\s+\*/i.test(rangeQuery.sql), false, 'findByUserIdAndDateRange must not use SELECT *');
+    assert.equal(
+      /SELECT\s+\*/i.test(rangeQuery.sql),
+      false,
+      'findByUserIdAndDateRange must not use SELECT *'
+    );
     for (const col of HEAVY_COLUMNS) {
-      assert.equal(rangeQuery.sql.includes(col), false, `findByUserIdAndDateRange must omit ${col}`);
+      assert.equal(
+        rangeQuery.sql.includes(col),
+        false,
+        `findByUserIdAndDateRange must omit ${col}`
+      );
     }
-    assert.ok(/\bLIMIT\s+\$4\b/i.test(rangeQuery.sql), 'findByUserIdAndDateRange must enforce LIMIT $4');
+    assert.ok(
+      /\bLIMIT\s+\$4\b/i.test(rangeQuery.sql),
+      'findByUserIdAndDateRange must enforce LIMIT $4'
+    );
     assert.equal(rangeQuery.params[3], 1000);
 
     // Default date-range limit is 500
-    await Activity.findByUserIdAndDateRange('user-1', new Date('2026-01-01'), new Date('2026-12-31'));
+    await Activity.findByUserIdAndDateRange(
+      'user-1',
+      new Date('2026-01-01'),
+      new Date('2026-12-31')
+    );
     const defaultRangeQuery = capturedQueries[capturedQueries.length - 1];
     assert.equal(defaultRangeQuery.params[3], 500);
 
@@ -143,7 +163,9 @@ async function runTests() {
     await activityController.getActivities(
       { params: { userId: 'user-1' }, query: { limit: '25', offset: '0' } },
       listRes,
-      (err) => { throw err; }
+      (err) => {
+        throw err;
+      }
     );
     assert.equal(listRes.body.activities.length, 1);
     const listItem = listRes.body.activities[0];
@@ -161,7 +183,9 @@ async function runTests() {
     await activityController.getActivity(
       { params: { activityId: 42 }, userId: 'user-1' },
       detailRes,
-      (err) => { throw err; }
+      (err) => {
+        throw err;
+      }
     );
     for (const key of HEAVY_RESPONSE_KEYS) {
       assert.equal(
@@ -194,11 +218,9 @@ async function runTests() {
     };
 
     const weeklyRes = createMockRes();
-    await statsController.getWeeklyStats(
-      { params: { userId: 'user-1' } },
-      weeklyRes,
-      (err) => { throw err; }
-    );
+    await statsController.getWeeklyStats({ params: { userId: 'user-1' } }, weeklyRes, (err) => {
+      throw err;
+    });
     assert.equal(capturedQueries.length, 1, 'getWeeklyStats must issue only 1 SQL query');
     assert.equal(capturedQueries[0].name, 'FindActivitiesByUserIdAndDateRange');
     assert.equal(weeklyRes.body.weekly.length, 12);

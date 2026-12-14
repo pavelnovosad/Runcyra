@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../../services/haptic_service.dart';
+import '../../theme/app_theme.dart';
 import '../../localization/app_strings.dart';
 
 /// Welcome-back screen shown after the player returns from offline.
@@ -61,98 +62,95 @@ class _OfflineProgressScreenState extends State<OfflineProgressScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: ColoredBox(
-        color: const Color(0xFFF2F2F7),
-        child: FadeTransition(
-          opacity: _fade,
-          child: SafeArea(
-            child: Column(
-              children: [
-                _buildHeader(),
-                Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                    children: [
-                      _buildElapsedBanner(),
-                      const SizedBox(height: 12),
-                      if (widget.data.energyGained > 0)
-                        _buildGainCard(
-                          icon: Icons.bolt,
-                          colour: _cyan,
-                          label: 'Recovered Energy'.tr(),
-                          value: '+${widget.data.energyGained}',
-                          sub: '{current}/100 energy now'.trWith({
-                            'current': widget.data.energyAfter,
-                          }),
-                        ),
-                      if (widget.data.coinsGained > 0)
-                        _buildGainCard(
-                          icon: Icons.monetization_on_outlined,
-                          colour: _gold,
-                          label: 'Sponsor Payout'.tr(),
-                          value: '+${widget.data.coinsGained}',
-                          sub: 'Weekly contract earnings'.tr(),
-                        ),
-                      if (widget.data.xpGained > 0)
-                        _buildGainCard(
-                          icon: Icons.fitness_center,
-                          colour: _cyan,
-                          label: 'Training Progress'.tr(),
-                          value: '+${widget.data.xpGained} XP',
-                          sub: 'Your athlete kept training'.tr(),
-                        ),
-                      if (widget.data.injuryProgress)
-                        _buildGainCard(
-                          icon: Icons.healing,
-                          colour: _green,
-                          label: 'Injury Healed'.tr(),
-                          value: '✓',
-                          sub: 'Fully recovered and ready'.tr(),
-                        ),
-                      if (!widget.data.injuryProgress &&
-                          widget.data.injuryStatus != 'healthy')
-                        _buildGainCard(
-                          icon: Icons.medical_services_outlined,
-                          colour: _orange,
-                          label: 'Injury Treatment'.tr(),
-                          value: widget.data.injuryStatus,
-                          sub: 'Recovery continued while away'.tr(),
-                        ),
-                      if (widget.data.fanDelta != 0)
-                        _buildGainCard(
-                          icon: widget.data.fanDelta > 0
-                              ? Icons.trending_up
-                              : Icons.trending_down,
-                          colour: widget.data.fanDelta > 0 ? _green : _red,
-                          label: 'Fan Base'.tr(),
-                          value:
-                              '${widget.data.fanDelta > 0 ? '+' : ''}${widget.data.fanDelta}',
-                          sub: '{total} total fans'.trWith({
-                            'total': widget.data.fansAfter,
-                          }),
-                        ),
-                      if (widget.data.weeksAdvanced > 0)
-                        _buildGainCard(
-                          icon: Icons.calendar_month_outlined,
-                          colour: _sub,
-                          label: 'Weeks Advanced'.tr(),
-                          value: '${widget.data.weeksAdvanced}',
-                          sub: 'Currently in Week {week} of season'.trWith({
-                            'week': widget.data.currentWeek,
-                          }),
-                        ),
-                      if (widget.data.rivalNotes.isNotEmpty) ...[
-                        const SizedBox(height: 8),
-                        _buildRivalSection(),
-                      ],
-                      const SizedBox(height: 24),
+      backgroundColor: AppTheme.shellBackground,
+      body: FadeTransition(
+        opacity: _fade,
+        child: SafeArea(
+          child: Column(
+            children: [
+              _buildHeader(),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                  children: [
+                    _buildElapsedBanner(),
+                    const SizedBox(height: 12),
+                    if (widget.data.energyGained > 0)
+                      _buildGainCard(
+                        icon: Icons.bolt,
+                        colour: _cyan,
+                        label: 'Recovered Energy'.tr(),
+                        value: '+${widget.data.energyGained}',
+                        sub: '{current}/100 energy now'.trWith({
+                          'current': widget.data.energyAfter,
+                        }),
+                      ),
+                    if (widget.data.coinsGained > 0)
+                      _buildGainCard(
+                        icon: Icons.monetization_on_outlined,
+                        colour: _gold,
+                        label: 'Sponsor Payout'.tr(),
+                        value: '+${widget.data.coinsGained}',
+                        sub: 'Weekly contract earnings'.tr(),
+                      ),
+                    if (widget.data.xpGained > 0)
+                      _buildGainCard(
+                        icon: Icons.fitness_center,
+                        colour: _cyan,
+                        label: 'Training Progress'.tr(),
+                        value: '+${widget.data.xpGained} XP',
+                        sub: 'Your athlete kept training'.tr(),
+                      ),
+                    if (widget.data.injuryProgress)
+                      _buildGainCard(
+                        icon: Icons.healing,
+                        colour: _green,
+                        label: 'Injury Healed'.tr(),
+                        value: '✓',
+                        sub: 'Fully recovered and ready'.tr(),
+                      ),
+                    if (!widget.data.injuryProgress &&
+                        widget.data.injuryStatus != 'healthy')
+                      _buildGainCard(
+                        icon: Icons.medical_services_outlined,
+                        colour: _orange,
+                        label: 'Injury Treatment'.tr(),
+                        value: widget.data.injuryStatus,
+                        sub: 'Recovery continued while away'.tr(),
+                      ),
+                    if (widget.data.fanDelta != 0)
+                      _buildGainCard(
+                        icon: widget.data.fanDelta > 0
+                            ? Icons.trending_up
+                            : Icons.trending_down,
+                        colour: widget.data.fanDelta > 0 ? _green : _red,
+                        label: 'Fan Base'.tr(),
+                        value:
+                            '${widget.data.fanDelta > 0 ? '+' : ''}${widget.data.fanDelta}',
+                        sub: '{total} total fans'.trWith({
+                          'total': widget.data.fansAfter,
+                        }),
+                      ),
+                    if (widget.data.weeksAdvanced > 0)
+                      _buildGainCard(
+                        icon: Icons.calendar_month_outlined,
+                        colour: _sub,
+                        label: 'Weeks Advanced'.tr(),
+                        value: '${widget.data.weeksAdvanced}',
+                        sub: 'Currently in Week {week} of season'.trWith({
+                          'week': widget.data.currentWeek,
+                        }),
+                      ),
+                    if (widget.data.rivalNotes.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      _buildRivalSection(),
                     ],
-                  ),
+                    const SizedBox(height: 24),
+                  ],
                 ),
-                _buildContinueButton(context),
-              ],
-            ),
+              ),
+              _buildContinueButton(context),
+            ],
           ),
         ),
       ),

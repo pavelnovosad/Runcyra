@@ -12,7 +12,7 @@ class SportsScienceModels {
    * @returns {number} VO2max value
    */
   static calculateVO2max(speedMetersPerMin) {
-    return (speedMetersPerMin * 3.5) + 3.5;
+    return speedMetersPerMin * 3.5 + 3.5;
   }
 
   /**
@@ -24,14 +24,21 @@ class SportsScienceModels {
    */
   static calculateAdjustedVO2max(baseVO2max, factors = {}) {
     const {
-      terrainFactor = 1.0,      // 0.9-1.1 based on terrain
-      fatigueFactor = 1.0,      // 0.8-1.2 based on fatigue state
-      consistencyFactor = 1.0,   // 0.9-1.1 based on training consistency
-      adaptationFactor = 1.0,    // 0.95-1.15 based on adaptation
-      altitudeFactor = 1.0       // 0.85-1.0 based on altitude
+      terrainFactor = 1.0, // 0.9-1.1 based on terrain
+      fatigueFactor = 1.0, // 0.8-1.2 based on fatigue state
+      consistencyFactor = 1.0, // 0.9-1.1 based on training consistency
+      adaptationFactor = 1.0, // 0.95-1.15 based on adaptation
+      altitudeFactor = 1.0, // 0.85-1.0 based on altitude
     } = factors;
 
-    return baseVO2max * terrainFactor * fatigueFactor * consistencyFactor * adaptationFactor * altitudeFactor;
+    return (
+      baseVO2max *
+      terrainFactor *
+      fatigueFactor *
+      consistencyFactor *
+      adaptationFactor *
+      altitudeFactor
+    );
   }
 
   /**
@@ -60,7 +67,7 @@ class SportsScienceModels {
       paceMinPerMile: (thresholdPaceMinPerKm * 1.60934).toFixed(2),
       vo2maxPercent: Math.round(vo2maxPercent * 100),
       heartRate: heartRate,
-      description: 'Best sustainable effort for 20-60 minutes'
+      description: 'Best sustainable effort for 20-60 minutes',
     };
   }
 
@@ -98,7 +105,7 @@ class SportsScienceModels {
     if (pace && pace > 0) {
       const paceEfficiency = Math.max(0.5, Math.min(2.0, 5 / pace)); // 5 min/km = 1.0 efficiency
       const durationHours = duration / 60;
-      return Math.round(distance * paceEfficiency * durationHours / 100);
+      return Math.round((distance * paceEfficiency * durationHours) / 100);
     }
 
     // Basic estimation from duration alone
@@ -114,11 +121,11 @@ class SportsScienceModels {
    */
   static calculateFormScore(metrics) {
     const {
-      fitnessTrend = 0,        // -10 to +10
-      recoveryScore = 50,      // 0-100
-      vo2maxTrend = 0,        // -5 to +5
-      consistency = 0.5,      // 0-1
-      fatiguePenalty = 0     // 0-30
+      fitnessTrend = 0, // -10 to +10
+      recoveryScore = 50, // 0-100
+      vo2maxTrend = 0, // -5 to +5
+      consistency = 0.5, // 0-1
+      fatiguePenalty = 0, // 0-30
     } = metrics;
 
     const fitnessContribution = fitnessTrend * 2;
@@ -127,9 +134,18 @@ class SportsScienceModels {
     const consistencyContribution = (consistency - 0.5) * 20;
     const fatigueDeduction = Math.min(fatiguePenalty, 30);
 
-    const formScore = Math.max(0, Math.min(100,
-      50 + fitnessContribution + recoveryContribution + vo2maxContribution + consistencyContribution - fatigueDeduction
-    ));
+    const formScore = Math.max(
+      0,
+      Math.min(
+        100,
+        50 +
+          fitnessContribution +
+          recoveryContribution +
+          vo2maxContribution +
+          consistencyContribution -
+          fatigueDeduction
+      )
+    );
 
     let formState;
     if (formScore >= 85) formState = 'Peaking';
@@ -146,8 +162,8 @@ class SportsScienceModels {
         recoveryContribution: Math.round(recoveryContribution * 10) / 10,
         vo2maxContribution: Math.round(vo2maxContribution),
         consistencyContribution: Math.round(consistencyContribution),
-        fatigueDeduction: Math.round(fatigueDeduction)
-      }
+        fatigueDeduction: Math.round(fatigueDeduction),
+      },
     };
   }
 
@@ -229,7 +245,7 @@ class SportsScienceModels {
       phase,
       description,
       recommendation,
-      confidence: Math.round(Math.abs(fitnessTrend) * 10 + (100 - fatigueTrend) * 0.5)
+      confidence: Math.round(Math.abs(fitnessTrend) * 10 + (100 - fatigueTrend) * 0.5),
     };
   }
 
@@ -240,11 +256,11 @@ class SportsScienceModels {
    */
   static calculateHeartRateZones(maxHR) {
     const zones = [
-      { zone: 1, name: 'Recovery', min: Math.round(maxHR * 0.50), max: Math.round(maxHR * 0.60) },
-      { zone: 2, name: 'Endurance', min: Math.round(maxHR * 0.60), max: Math.round(maxHR * 0.70) },
-      { zone: 3, name: 'Tempo', min: Math.round(maxHR * 0.70), max: Math.round(maxHR * 0.80) },
-      { zone: 4, name: 'Threshold', min: Math.round(maxHR * 0.80), max: Math.round(maxHR * 0.90) },
-      { zone: 5, name: 'VO2max', min: Math.round(maxHR * 0.90), max: maxHR }
+      { zone: 1, name: 'Recovery', min: Math.round(maxHR * 0.5), max: Math.round(maxHR * 0.6) },
+      { zone: 2, name: 'Endurance', min: Math.round(maxHR * 0.6), max: Math.round(maxHR * 0.7) },
+      { zone: 3, name: 'Tempo', min: Math.round(maxHR * 0.7), max: Math.round(maxHR * 0.8) },
+      { zone: 4, name: 'Threshold', min: Math.round(maxHR * 0.8), max: Math.round(maxHR * 0.9) },
+      { zone: 5, name: 'VO2max', min: Math.round(maxHR * 0.9), max: maxHR },
     ];
     return zones;
   }
@@ -260,12 +276,12 @@ class SportsScienceModels {
       { zone: 2, name: 'Endurance', pace: thresholdPaceMinPerKm * 1.15 },
       { zone: 3, name: 'Tempo', pace: thresholdPaceMinPerKm * 1.05 },
       { zone: 4, name: 'Threshold', pace: thresholdPaceMinPerKm * 1.0 },
-      { zone: 5, name: 'VO2max', pace: thresholdPaceMinPerKm * 0.9 }
+      { zone: 5, name: 'VO2max', pace: thresholdPaceMinPerKm * 0.9 },
     ];
-    return zones.map(z => ({
+    return zones.map((z) => ({
       ...z,
       paceMinPerKm: z.pace.toFixed(2),
-      paceMinPerMile: (z.pace * 1.60934).toFixed(2)
+      paceMinPerMile: (z.pace * 1.60934).toFixed(2),
     }));
   }
 }

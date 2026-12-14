@@ -19,11 +19,10 @@ class TokenService {
    * Generate JWT token for user
    */
   static generateToken(userId) {
-    return jwt.sign(
-      { userId },
-      config.jwt.secret,
-      { algorithm: 'HS256', expiresIn: config.jwt.expiresIn }
-    );
+    return jwt.sign({ userId }, config.jwt.secret, {
+      algorithm: 'HS256',
+      expiresIn: config.jwt.expiresIn,
+    });
   }
 
   /**
@@ -58,10 +57,7 @@ class TokenService {
 
       const redis = getRedisClient();
       if (redis && redis.isReady) {
-        await withRedisTimeout(
-          redis.set(`blacklist:${token}`, '1', { EX: remainingSeconds }),
-          150
-        );
+        await withRedisTimeout(redis.set(`blacklist:${token}`, '1', { EX: remainingSeconds }), 150);
         console.log(`✓ TokenService: Token blacklisted in Redis for ${remainingSeconds}s.`);
       } else {
         recordInMemoryBlacklist(token, remainingSeconds);

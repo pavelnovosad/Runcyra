@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import '../services/haptic_service.dart';
+import '../theme/app_theme.dart';
 
 enum AppBackgroundVariant {
   profile,
@@ -81,13 +82,13 @@ class AppSectionScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF2F2F7),
+      backgroundColor: AppTheme.shellBackground,
       extendBodyBehindAppBar: extendBodyBehindAppBar,
       appBar: title == null && actions == null && appBarBottom == null
           ? null
           : AppBar(
               backgroundColor: Colors.transparent,
-              foregroundColor: const Color(0xFF1C1C1E),
+              foregroundColor: AppTheme.shellText,
               elevation: 0,
               scrolledUnderElevation: 0,
               flexibleSpace: const AppTopChromeVeil(),

@@ -1,16 +1,22 @@
 target-version = "py312"
 line-length = 100
 exclude = [
+    ".agents",
     ".dart_tool",
     ".git",
     "build",
+    "futuristic_athletics_stadium",
     "infrastructure/aws-terraform/lambda/redis*",
+    "ios/Pods",
+    "macos/Pods",
     "node_modules",
     "scripts/_pass4_helpers_block.py",
+    "skills",
+    "stadium_v2",
 ]
 
 [lint]
-select = ["E9", "F63", "F7", "F82"]
+select = ["E711", "E712", "E9", "F63", "F7", "F82"]
 
 [lint.per-file-ignores]
 "scripts/generate_tokyo_stadium.py" = ["F821"]

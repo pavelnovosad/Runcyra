@@ -16,7 +16,7 @@ class CompetitionEngine {
       type, // 'distance', 'time', 'consistency'
       target,
       duration, // days
-      participants = []
+      participants = [],
     } = challengeData;
 
     return {
@@ -29,7 +29,7 @@ class CompetitionEngine {
       endDate: this.calculateEndDate(duration),
       participants: participants.length > 0 ? participants : [{ userId: creatorId, progress: 0 }],
       status: 'active',
-      createdAt: new Date().toISOString()
+      createdAt: new Date().toISOString(),
     };
   }
 
@@ -40,13 +40,16 @@ class CompetitionEngine {
    * @returns {Object} Updated challenge
    */
   static joinChallenge(challenge, userId) {
-    if (challenge.participants.find(p => p.userId === userId)) {
+    if (challenge.participants.find((p) => p.userId === userId)) {
       return { error: 'Already joined' };
     }
 
     return {
       ...challenge,
-      participants: [...challenge.participants, { userId, progress: 0, joinedAt: new Date().toISOString() }]
+      participants: [
+        ...challenge.participants,
+        { userId, progress: 0, joinedAt: new Date().toISOString() },
+      ],
     };
   }
 
@@ -58,13 +61,13 @@ class CompetitionEngine {
    * @returns {Object} Updated challenge
    */
   static updateProgress(challenge, userId, progress) {
-    const participants = challenge.participants.map(p =>
+    const participants = challenge.participants.map((p) =>
       p.userId === userId ? { ...p, progress, lastUpdate: new Date().toISOString() } : p
     );
 
     return {
       ...challenge,
-      participants
+      participants,
     };
   }
 
@@ -78,7 +81,7 @@ class CompetitionEngine {
       .sort((a, b) => b.progress - a.progress)
       .map((p, index) => ({
         rank: index + 1,
-        ...p
+        ...p,
       }));
   }
 
@@ -103,7 +106,7 @@ class CompetitionEngine {
       athlete1Performance: Math.round(perf1 * 100) / 100,
       athlete2Performance: Math.round(perf2 * 100) / 100,
       advantage: winner === athlete1.userId ? 'athlete1' : 'athlete2',
-      predictedNext: this.predictNextRaceOutcome(perf1, perf2)
+      predictedNext: this.predictNextRaceOutcome(perf1, perf2),
     };
   }
 
@@ -121,8 +124,8 @@ class CompetitionEngine {
 
     return {
       likelyWinner: perf1 < perf2 ? 'athlete1' : 'athlete2',
-      confidence: Math.min(95, 50 + (difference * 10)),
-      expectedMargin: Math.round(difference * 0.8 * 10) / 10
+      confidence: Math.min(95, 50 + difference * 10),
+      expectedMargin: Math.round(difference * 0.8 * 10) / 10,
     };
   }
 
@@ -133,7 +136,7 @@ class CompetitionEngine {
    * @returns {Object} Race predictions
    */
   static generateRacePredictions(athleteData, upcomingRaces) {
-    return upcomingRaces.map(race => {
+    return upcomingRaces.map((race) => {
       const prediction = this.predictRacePerformance(athleteData, race.distance);
 
       return {
@@ -143,7 +146,7 @@ class CompetitionEngine {
         confidence: prediction.confidence,
         comparison: race.targetTime
           ? this.compareToTarget(prediction.timeSeconds, race.targetTime)
-          : null
+          : null,
       };
     });
   }
@@ -159,7 +162,7 @@ class CompetitionEngine {
       timeSeconds: Math.round(timeSeconds),
       timeFormatted: this.formatTime(timeSeconds),
       paceMinPerKm: pace.toFixed(2),
-      confidence: 70 + (athleteData.recentRaces?.length || 0) * 5
+      confidence: 70 + (athleteData.recentRaces?.length || 0) * 5,
     };
   }
 
@@ -169,7 +172,7 @@ class CompetitionEngine {
       differenceSeconds: Math.round(difference),
       differenceFormatted: this.formatTime(Math.abs(difference)),
       beatTarget: difference < 0,
-      percentDifference: Math.round((difference / targetSeconds) * 100 * 10) / 10
+      percentDifference: Math.round((difference / targetSeconds) * 100 * 10) / 10,
     };
   }
 
@@ -180,27 +183,27 @@ class CompetitionEngine {
    * @returns {Object} Competition summary
    */
   static getWeeklySummary(challenges, weeklyStats) {
-    const activeChallenges = challenges.filter(c => c.status === 'active');
-    const completedChallenges = challenges.filter(c => c.status === 'completed');
+    const activeChallenges = challenges.filter((c) => c.status === 'active');
+    const completedChallenges = challenges.filter((c) => c.status === 'completed');
 
     return {
       activeChallenges: activeChallenges.length,
-      challengesWon: completedChallenges.filter(c => c.winner === weeklyStats.userId).length,
+      challengesWon: completedChallenges.filter((c) => c.winner === weeklyStats.userId).length,
       rankingChanges: weeklyStats.rankingChange || 0,
       competitionsEntered: completedChallenges.length,
-      topFinishes: this.getTopFinishes(completedChallenges, weeklyStats.userId)
+      topFinishes: this.getTopFinishes(completedChallenges, weeklyStats.userId),
     };
   }
 
   static getTopFinishes(completedChallenges, userId) {
     return completedChallenges
-      .filter(c => c.participants.find(p => p.userId === userId))
-      .map(c => {
+      .filter((c) => c.participants.find((p) => p.userId === userId))
+      .map((c) => {
         const standings = this.getLeaderboard(c);
-        const userStanding = standings.find(s => s.userId === userId);
+        const userStanding = standings.find((s) => s.userId === userId);
         return { challengeId: c.id, rank: userStanding?.rank || 0 };
       })
-      .filter(s => s.rank <= 3);
+      .filter((s) => s.rank <= 3);
   }
 
   static generateId() {

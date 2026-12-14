@@ -10,7 +10,8 @@ class NutritionRepository extends BaseRepository {
   }
 
   async logNutrition(userId, data) {
-    const { date, mealType, calories, carbs, protein, fat, fiber, sodium, hydration, mealTime } = data;
+    const { date, mealType, calories, carbs, protein, fat, fiber, sodium, hydration, mealTime } =
+      data;
     const sql = `
       INSERT INTO nutrition_logs (user_id, date, meal_type, calories, carbs, protein, fat, fiber, sodium, hydration, meal_time)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
@@ -27,11 +28,19 @@ class NutritionRepository extends BaseRepository {
         updated_at = NOW()
       RETURNING *
     `;
-    const result = await this.query(
-      'LogNutritionEntry',
-      sql,
-      [userId, date, mealType, calories, carbs, protein, fat, fiber, sodium, hydration, mealTime]
-    );
+    const result = await this.query('LogNutritionEntry', sql, [
+      userId,
+      date,
+      mealType,
+      calories,
+      carbs,
+      protein,
+      fat,
+      fiber,
+      sodium,
+      hydration,
+      mealTime,
+    ]);
     return result.rows[0];
   }
 
@@ -47,19 +56,17 @@ class NutritionRepository extends BaseRepository {
       FROM nutrition_logs
       WHERE user_id = $1 AND date = $2
     `;
-    const result = await this.query(
-      'GetDailyNutritionSummary',
-      sql,
-      [userId, date]
+    const result = await this.query('GetDailyNutritionSummary', sql, [userId, date]);
+    return (
+      result.rows[0] || {
+        total_calories: 0,
+        total_carbs: 0,
+        total_protein: 0,
+        total_fat: 0,
+        total_hydration: 0,
+        meal_count: 0,
+      }
     );
-    return result.rows[0] || {
-      total_calories: 0,
-      total_carbs: 0,
-      total_protein: 0,
-      total_fat: 0,
-      total_hydration: 0,
-      meal_count: 0
-    };
   }
 
   async insertAnalysis(userId, date, analysis) {
@@ -84,23 +91,20 @@ class NutritionRepository extends BaseRepository {
         warnings = EXCLUDED.warnings
       RETURNING *
     `;
-    const result = await this.query(
-      'InsertNutritionAnalysis',
-      sql,
-      [
-        userId, date,
-        analysis.calorieBalance.deficit,
-        analysis.calorieBalance.needs,
-        analysis.calorieBalance.deficit,
-        analysis.macroAnalysis.overallStatus,
-        analysis.hydrationAnalysis.status,
-        analysis.feedback.overallScore,
-        analysis.underFuelingIndicators.riskLevel,
-        JSON.stringify(analysis.feedback.feedback),
-        JSON.stringify(analysis.recommendations),
-        JSON.stringify(analysis.warnings)
-      ]
-    );
+    const result = await this.query('InsertNutritionAnalysis', sql, [
+      userId,
+      date,
+      analysis.calorieBalance.deficit,
+      analysis.calorieBalance.needs,
+      analysis.calorieBalance.deficit,
+      analysis.macroAnalysis.overallStatus,
+      analysis.hydrationAnalysis.status,
+      analysis.feedback.overallScore,
+      analysis.underFuelingIndicators.riskLevel,
+      JSON.stringify(analysis.feedback.feedback),
+      JSON.stringify(analysis.recommendations),
+      JSON.stringify(analysis.warnings),
+    ]);
     return result.rows[0];
   }
 
@@ -111,11 +115,7 @@ class NutritionRepository extends BaseRepository {
       WHERE user_id = $1 AND date >= NOW() - INTERVAL '1 day' * $2
       ORDER BY date DESC
     `;
-    const result = await this.query(
-      'GetNutritionHistory',
-      sql,
-      [userId, parseInt(days, 10)]
-    );
+    const result = await this.query('GetNutritionHistory', sql, [userId, parseInt(days, 10)]);
     return result.rows;
   }
 }

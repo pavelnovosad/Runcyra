@@ -157,7 +157,9 @@ router.get('/me', authenticate, async (req, res) => {
       {
         key: 'profile',
         isObject: true,
-        promise: db.query('SELECT id, email, created_at FROM users WHERE id = $1 LIMIT 1', [userId]),
+        promise: db.query('SELECT id, email, created_at FROM users WHERE id = $1 LIMIT 1', [
+          userId,
+        ]),
       },
       {
         key: 'activities',
@@ -261,12 +263,16 @@ router.get('/me', authenticate, async (req, res) => {
       const result = settled[i];
       if (result.status === 'fulfilled') {
         const rows = result.value?.rows || [];
-        exportPayload[key] = isObject ? rows[0] ?? null : rows;
+        exportPayload[key] = isObject ? (rows[0] ?? null) : rows;
       } else {
         const errCode = result.reason?.code;
         if (errCode !== '42P01') {
           partialErrors.push(key);
-          console.error(`[GDPR] Export section ${key} failed for user`, userId, result.reason?.message || errCode);
+          console.error(
+            `[GDPR] Export section ${key} failed for user`,
+            userId,
+            result.reason?.message || errCode
+          );
         }
         exportPayload[key] = isObject ? null : [];
       }
@@ -280,7 +286,10 @@ router.get('/me', authenticate, async (req, res) => {
       exportPayload.partialErrors = partialErrors;
     }
 
-    res.setHeader('Content-Disposition', `attachment; filename="runcyra-data-export-${userId}.json"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="runcyra-data-export-${userId}.json"`
+    );
     res.json(exportPayload);
   } catch (err) {
     console.error('[GDPR] Export failed for user', userId, err.message);

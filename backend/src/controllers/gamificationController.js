@@ -26,37 +26,45 @@ const getProfile = async (req, res) => {
     );
 
     const activities = activitiesResult.rows.slice().reverse();
-    const activityDates = activities.map(a => a.start_date);
+    const activityDates = activities.map((a) => a.start_date);
     const totalRuns = activities.length;
-    
+
     // Sum total distance (in meters in DB, converted to km)
-    const totalDistanceMeters = activities.reduce((sum, a) => sum + (parseFloat(a.distance) || 0), 0);
+    const totalDistanceMeters = activities.reduce(
+      (sum, a) => sum + (parseFloat(a.distance) || 0),
+      0
+    );
     const totalDistance = Math.round(totalDistanceMeters / 10) / 100; // in km
 
-    const farthestRun = activities.length > 0 ? Math.max(...activities.map(a => parseFloat(a.distance) || 0)) : 0;
+    const farthestRun =
+      activities.length > 0 ? Math.max(...activities.map((a) => parseFloat(a.distance) || 0)) : 0;
 
     // Calculate streaks
     const streak = GamificationService.calculateStreaks(activityDates);
 
     // Estimate fast times
-    const fiveKTimes = activities.filter(a => parseFloat(a.distance) >= 5000).map(a => a.moving_time);
-    const marathonTimes = activities.filter(a => parseFloat(a.distance) >= 42195).map(a => a.moving_time);
+    const fiveKTimes = activities
+      .filter((a) => parseFloat(a.distance) >= 5000)
+      .map((a) => a.moving_time);
+    const marathonTimes = activities
+      .filter((a) => parseFloat(a.distance) >= 42195)
+      .map((a) => a.moving_time);
 
     const times = {
       fiveK: fiveKTimes.length > 0 ? Math.min(...fiveKTimes) : null,
-      marathon: marathonTimes.length > 0 ? Math.min(...marathonTimes) : null
+      marathon: marathonTimes.length > 0 ? Math.min(...marathonTimes) : null,
     };
 
     const distances = {
       marathon: farthestRun,
-      halfMarathon: farthestRun >= 21097 ? farthestRun : 0
+      halfMarathon: farthestRun >= 21097 ? farthestRun : 0,
     };
 
     // Calculate weekly volume (last 7 days)
     const sevenDaysAgo = new Date();
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
     const weeklyVolumeMeters = activities
-      .filter(a => new Date(a.start_date) >= sevenDaysAgo)
+      .filter((a) => new Date(a.start_date) >= sevenDaysAgo)
       .reduce((sum, a) => sum + (parseFloat(a.distance) || 0), 0);
     const weeklyVolume = Math.round(weeklyVolumeMeters / 10) / 100; // in km
 
@@ -68,24 +76,24 @@ const getProfile = async (req, res) => {
       distances,
       times,
       weeklyVolume,
-      unlockedAchievements: []
+      unlockedAchievements: [],
     };
 
     // Run checkAchievements to see what they have unlocked
     const achievementCheck = GamificationService.checkAchievements(athleteStats);
-    
+
     // Give 50 XP per run + achievement XP
     const baseXP = totalRuns * 50;
     const totalXP = baseXP + achievementCheck.totalXP;
 
-    const unlockedAchievementIds = achievementCheck.newAchievements.map(a => a.id);
+    const unlockedAchievementIds = achievementCheck.newAchievements.map((a) => a.id);
     athleteStats.unlockedAchievements = unlockedAchievementIds;
     athleteStats.totalXP = totalXP;
 
     const level = GamificationService.calculateLevel(totalXP);
     const progress = GamificationService.getProgressToNextAchievements({
       ...athleteStats,
-      farthestRun
+      farthestRun,
     });
 
     res.json({
@@ -100,14 +108,26 @@ const getProfile = async (req, res) => {
         longestStreak: streak.longestStreak,
         totalDistance,
         totalXP,
-        unlockedAchievements: unlockedAchievementIds
-      }
+        unlockedAchievements: unlockedAchievementIds,
+      },
     });
   } catch (error) {
     const fallback = {
       userId,
-      level: { level: 1, totalXP: 0, xpForCurrentLevel: 0, xpForNextLevel: 1000, progressPercent: 0 },
-      streak: { currentStreak: 0, longestStreak: 0, lastActivity: null, streakActive: false, streakWarning: false },
+      level: {
+        level: 1,
+        totalXP: 0,
+        xpForCurrentLevel: 0,
+        xpForNextLevel: 1000,
+        progressPercent: 0,
+      },
+      streak: {
+        currentStreak: 0,
+        longestStreak: 0,
+        lastActivity: null,
+        streakActive: false,
+        streakWarning: false,
+      },
       achievements: [],
       progressToNext: [],
       stats: {
@@ -116,10 +136,15 @@ const getProfile = async (req, res) => {
         longestStreak: 0,
         totalDistance: 0,
         totalXP: 0,
-        unlockedAchievements: []
-      }
+        unlockedAchievements: [],
+      },
     };
-    return handleDBError(res, error, fallback, 'Gamification profile service is temporarily degraded due to database connection or query issues.');
+    return handleDBError(
+      res,
+      error,
+      fallback,
+      'Gamification profile service is temporarily degraded due to database connection or query issues.'
+    );
   }
 };
 
@@ -139,14 +164,14 @@ const getGlobalLeaderboard = async (req, res) => {
         message: 'Leaderboard served from 60s cache.',
         lastUpdated: leaderboardCache.lastUpdated,
         windowRadius: 100,
-        currentUser: cached.find(u => u.userId === req.query.userId) || {},
+        currentUser: cached.find((u) => u.userId === req.query.userId) || {},
         top200: cached.slice(0, 200),
-        aroundUser: cached
+        aroundUser: cached,
       });
     }
 
     const pool = req.app.get('db') || require('../config/database').pool;
-    
+
     const result = await pool.query(`
       SELECT 
         u.id as user_id, 
@@ -162,7 +187,7 @@ const getGlobalLeaderboard = async (req, res) => {
       LIMIT 200
     `);
 
-    const leaderboard = result.rows.map(row => {
+    const leaderboard = result.rows.map((row) => {
       const activityDates = row.activity_dates;
       const streak = GamificationService.calculateStreaks(activityDates);
 
@@ -172,7 +197,7 @@ const getGlobalLeaderboard = async (req, res) => {
         longestStreak: streak.longestStreak,
         currentStreak: streak.currentStreak,
         distances: { marathon: row.farthest_run },
-        unlockedAchievements: []
+        unlockedAchievements: [],
       };
 
       const achievementCheck = GamificationService.checkAchievements(statsForAchievements);
@@ -184,7 +209,7 @@ const getGlobalLeaderboard = async (req, res) => {
         totalXP,
         level: Math.floor(totalXP / 1000) + 1,
         totalDistance: Math.round(row.total_distance / 10) / 100, // in km
-        currentStreak: streak.currentStreak
+        currentStreak: streak.currentStreak,
       };
     });
 
@@ -211,16 +236,21 @@ const getGlobalLeaderboard = async (req, res) => {
       message: 'Leaderboard successfully synced with database.',
       lastUpdated,
       windowRadius: 100,
-      currentUser: leaderboard.find(u => u.userId === req.query.userId) || {},
+      currentUser: leaderboard.find((u) => u.userId === req.query.userId) || {},
       top200: leaderboard.slice(0, 200),
-      aroundUser: leaderboard
+      aroundUser: leaderboard,
     });
   } catch (error) {
     const fallback = {
       top200: [],
-      aroundUser: []
+      aroundUser: [],
     };
-    return handleDBError(res, error, fallback, 'Leaderboard service is temporarily degraded due to database connection or query issues.');
+    return handleDBError(
+      res,
+      error,
+      fallback,
+      'Leaderboard service is temporarily degraded due to database connection or query issues.'
+    );
   }
 };
 
@@ -253,7 +283,7 @@ const createChallenge = async (req, res) => {
       type,
       target,
       duration,
-      participants
+      participants,
     });
 
     res.json(challenge);
@@ -432,5 +462,5 @@ module.exports = {
   checkAccess,
   getPricing,
   checkUsageLimits,
-  getUpgrades
+  getUpgrades,
 };

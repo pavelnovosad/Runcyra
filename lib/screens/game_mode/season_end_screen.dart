@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_theme.dart';
 import '../../localization/app_strings.dart';
 
 /// Season-end summary screen.
@@ -66,35 +67,32 @@ class _SeasonEndScreenState extends State<SeasonEndScreen>
   Widget build(BuildContext context) {
     final d = widget.data;
     return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: ColoredBox(
-        color: const Color(0xFFF2F2F7),
-        child: FadeTransition(
-          opacity: _fade,
-          child: SlideTransition(
-            position: _slide,
-            child: SafeArea(
-              child: Column(
-                children: [
-                  Expanded(
-                    child: ListView(
-                      padding: const EdgeInsets.all(20),
-                      children: [
-                        const SizedBox(height: 12),
-                        _buildTierCard(d),
-                        const SizedBox(height: 16),
-                        _buildStatsGrid(d),
-                        const SizedBox(height: 16),
-                        _buildBonusCard(d),
-                        const SizedBox(height: 16),
-                        _buildCoachCard(d),
-                        const SizedBox(height: 24),
-                      ],
-                    ),
+      backgroundColor: AppTheme.shellBackground,
+      body: FadeTransition(
+        opacity: _fade,
+        child: SlideTransition(
+          position: _slide,
+          child: SafeArea(
+            child: Column(
+              children: [
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.all(20),
+                    children: [
+                      const SizedBox(height: 12),
+                      _buildTierCard(d),
+                      const SizedBox(height: 16),
+                      _buildStatsGrid(d),
+                      const SizedBox(height: 16),
+                      _buildBonusCard(d),
+                      const SizedBox(height: 16),
+                      _buildCoachCard(d),
+                      const SizedBox(height: 24),
+                    ],
                   ),
-                  _buildActionBar(d),
-                ],
-              ),
+                ),
+                _buildActionBar(d),
+              ],
             ),
           ),
         ),

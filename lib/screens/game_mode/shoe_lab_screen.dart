@@ -34,8 +34,8 @@ class _ShoeLabScreenState extends State<ShoeLabScreen> {
     return SpikePinType.steelNeedle;
   }
 
-  final Color _primaryColor = AppTheme.cyanAccent;
-  final Color _accentColor = const Color(0xFFFFD700);
+  final Color _primaryColor = AppTheme.blueAccent;
+  final Color _accentColor = const Color(0xFFB45309);
 
   final List<String> _pinOptions = [
     "Ceramic Pyramid (6mm Dry)",
@@ -50,7 +50,7 @@ class _ShoeLabScreenState extends State<ShoeLabScreen> {
     double weightGrams = 120.0 + (_carbonRigidity * 15.0) + 12.0;
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppTheme.shellBackground,
       appBar: AppBar(
         title: Text(
           'SHOE LAB & CARBON FORGE'.tr(),
@@ -59,321 +59,311 @@ class _ShoeLabScreenState extends State<ShoeLabScreen> {
             letterSpacing: 1.2,
           ),
         ),
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppTheme.shellBackground,
+        foregroundColor: AppTheme.shellText,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
       ),
-      body: ColoredBox(
-        color: const Color(0xFFF2F2F7),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Preview Card
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(24.0),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      _primaryColor.withValues(alpha: 0.25),
-                      const Color(0xFF161A22),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Preview Card
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(24.0),
+              decoration: BoxDecoration(
+                color: AppTheme.shellSurface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppTheme.shellBorder),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.04),
+                    blurRadius: 16,
+                    offset: const Offset(0, 4),
                   ),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: _primaryColor.withValues(alpha: 0.5),
-                  ),
-                ),
-                child: Column(
-                  children: [
-                    // Animated Carbon Plate Visualizer
-                    ShoePlateFatigueVisualizer(
-                      rigidity: _carbonRigidity,
-                      mileageKm: 340.0,
-                      maxMileageKm: 600.0,
-                      accentColor: _primaryColor,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      _shoeName,
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Carbon plate rigidity: {pct}%'.trWith({
-                        'pct': (_carbonRigidity * 100).toStringAsFixed(0),
-                      }),
-                      style: TextStyle(color: Colors.grey[400]),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: [
-                        _buildMetric(
-                          'ENERGY RETURN'.tr(),
-                          "+${((energyReturn - 1.0) * 100).toStringAsFixed(1)}%",
-                          _accentColor,
-                        ),
-                        _buildMetric(
-                          'WEIGHT'.tr(),
-                          "${weightGrams.toStringAsFixed(0)}g",
-                          Colors.white,
-                        ),
-                        _buildMetric(
-                          'SPIKE PINS'.tr(),
-                          _selectedPin.tr().split(' ')[0],
-                          _primaryColor,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+                ],
               ),
-              const SizedBox(height: 24),
-
-              // Carbon Rigidity Slider
-              Text(
-                'CARBON PLATE RIGIDITY'.tr(),
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white70,
-                ),
-              ),
-              Slider(
-                value: _carbonRigidity,
-                min: 0.1,
-                max: 1.0,
-                divisions: 18,
-                activeColor: _primaryColor,
-                inactiveColor: AppTheme.shellSurfaceAlt,
-                onChangeStart: (_) => HapticService.selection(),
-                onChanged: (v) => setState(() => _carbonRigidity = v),
-              ),
-              const SizedBox(height: 16),
-
-              // Spike Pin Selector
-              Text(
-                'SPIKE PIN CONFIGURATION'.tr(),
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white70,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: AppTheme.shellSurface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.08),
-                  ),
-                ),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: _selectedPin,
-                    isExpanded: true,
-                    dropdownColor: AppTheme.shellSurface,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                    ),
-                    items: _pinOptions
-                        .map(
-                          (p) =>
-                              DropdownMenuItem(value: p, child: Text(p.tr())),
-                        )
-                        .toList(),
-                    onChanged: (v) {
-                      HapticService.selection();
-                      setState(() => _selectedPin = v ?? _selectedPin);
-                    },
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // 3D Outsole Biomechanics & Exploded Structure Section
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              child: Column(
                 children: [
+                  // Animated Carbon Plate Visualizer
+                  ShoePlateFatigueVisualizer(
+                    rigidity: _carbonRigidity,
+                    mileageKm: 340.0,
+                    maxMileageKm: 600.0,
+                    accentColor: _primaryColor,
+                  ),
+                  const SizedBox(height: 8),
                   Text(
+                    _shoeName,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.shellText,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Carbon plate rigidity: {pct}%'.trWith({
+                      'pct': (_carbonRigidity * 100).toStringAsFixed(0),
+                    }),
+                    style: const TextStyle(color: AppTheme.shellMuted),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: [
+                      _buildMetric(
+                        'ENERGY RETURN'.tr(),
+                        "+${((energyReturn - 1.0) * 100).toStringAsFixed(1)}%",
+                        _accentColor,
+                      ),
+                      _buildMetric(
+                        'WEIGHT'.tr(),
+                        "${weightGrams.toStringAsFixed(0)}g",
+                        AppTheme.shellText,
+                      ),
+                      _buildMetric(
+                        'SPIKE PINS'.tr(),
+                        _selectedPin.tr().split(' ')[0],
+                        _primaryColor,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+
+            // Carbon Rigidity Slider
+            Text(
+              'CARBON PLATE RIGIDITY'.tr(),
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.shellText,
+              ),
+            ),
+            Slider(
+              value: _carbonRigidity,
+              min: 0.1,
+              max: 1.0,
+              divisions: 18,
+              activeColor: _primaryColor,
+              inactiveColor: AppTheme.shellSurfaceAlt,
+              onChangeStart: (_) => HapticService.selection(),
+              onChanged: (v) => setState(() => _carbonRigidity = v),
+            ),
+            const SizedBox(height: 16),
+
+            // Spike Pin Selector
+            Text(
+              'SPIKE PIN CONFIGURATION'.tr(),
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.shellText,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppTheme.shellSurface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppTheme.shellBorder),
+              ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  value: _selectedPin,
+                  isExpanded: true,
+                  dropdownColor: AppTheme.shellSurface,
+                  iconEnabledColor: AppTheme.shellText,
+                  style: const TextStyle(
+                    color: AppTheme.shellText,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  items: _pinOptions
+                      .map(
+                        (p) => DropdownMenuItem(value: p, child: Text(p.tr())),
+                      )
+                      .toList(),
+                  onChanged: (v) {
+                    HapticService.selection();
+                    setState(() => _selectedPin = v ?? _selectedPin);
+                  },
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+
+            // 3D Outsole Biomechanics & Exploded Structure Section
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
                     '3D FOOT STRIKE & OUTSOLE BIOMECHANICS'.tr(),
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white70,
+                      color: AppTheme.shellText,
                     ),
                   ),
-                  TextButton.icon(
-                    onPressed: () {
-                      HapticService.selection();
-                      setState(
-                        () => _show3DBiomechanics = !_show3DBiomechanics,
-                      );
-                    },
-                    icon: Icon(
-                      _show3DBiomechanics
-                          ? Icons.expand_less
-                          : Icons.view_in_ar,
+                ),
+                TextButton.icon(
+                  onPressed: () {
+                    HapticService.selection();
+                    setState(() => _show3DBiomechanics = !_show3DBiomechanics);
+                  },
+                  icon: Icon(
+                    _show3DBiomechanics ? Icons.expand_less : Icons.view_in_ar,
+                    color: _primaryColor,
+                    size: 18,
+                  ),
+                  label: Text(
+                    _show3DBiomechanics ? 'HIDE 3D'.tr() : 'SHOW 3D'.tr(),
+                    style: TextStyle(
                       color: _primaryColor,
-                      size: 18,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
                     ),
-                    label: Text(
-                      _show3DBiomechanics ? 'HIDE 3D'.tr() : 'SHOW 3D'.tr(),
-                      style: TextStyle(
-                        color: _primaryColor,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+            if (_show3DBiomechanics) ...[
+              const SizedBox(height: 10),
+              // 3D Studio Selector Tabs
+              Row(
+                children: [
+                  Expanded(
+                    child: CyraFocusableTap(
+                      onTap: () {
+                        HapticService.selection();
+                        setState(() => _selected3DMode = 0);
+                      },
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        decoration: BoxDecoration(
+                          color: _selected3DMode == 0
+                              ? _primaryColor.withValues(alpha: 0.12)
+                              : AppTheme.shellSurface,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: _selected3DMode == 0
+                                ? _primaryColor
+                                : AppTheme.shellBorder,
+                          ),
+                        ),
+                        child: Center(
+                          child: Text(
+                            'STRIKE MAP'.tr(),
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: _selected3DMode == 0
+                                  ? _primaryColor
+                                  : AppTheme.shellMuted,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: CyraFocusableTap(
+                      onTap: () {
+                        HapticService.selection();
+                        setState(() => _selected3DMode = 1);
+                      },
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        decoration: BoxDecoration(
+                          color: _selected3DMode == 1
+                              ? _primaryColor.withValues(alpha: 0.12)
+                              : AppTheme.shellSurface,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: _selected3DMode == 1
+                                ? _primaryColor
+                                : AppTheme.shellBorder,
+                          ),
+                        ),
+                        child: Center(
+                          child: Text(
+                            '3D EXPLODED MODEL'.tr(),
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: _selected3DMode == 1
+                                  ? _primaryColor
+                                  : AppTheme.shellMuted,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
                 ],
               ),
-              if (_show3DBiomechanics) ...[
-                const SizedBox(height: 10),
-                // 3D Studio Selector Tabs
-                Row(
-                  children: [
-                    Expanded(
-                      child: CyraFocusableTap(
-                        onTap: () {
-                          HapticService.selection();
-                          setState(() => _selected3DMode = 0);
-                        },
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          decoration: BoxDecoration(
-                            color: _selected3DMode == 0
-                                ? _primaryColor.withValues(alpha: 0.15)
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: _selected3DMode == 0
-                                  ? _primaryColor
-                                  : Colors.white12,
-                            ),
-                          ),
-                          child: Center(
-                            child: Text(
-                              'STRIKE MAP'.tr(),
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: _selected3DMode == 0
-                                    ? _primaryColor
-                                    : Colors.white54,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: CyraFocusableTap(
-                        onTap: () {
-                          HapticService.selection();
-                          setState(() => _selected3DMode = 1);
-                        },
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          decoration: BoxDecoration(
-                            color: _selected3DMode == 1
-                                ? _primaryColor.withValues(alpha: 0.15)
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: _selected3DMode == 1
-                                  ? _primaryColor
-                                  : Colors.white12,
-                            ),
-                          ),
-                          child: Center(
-                            child: Text(
-                              '3D EXPLODED MODEL'.tr(),
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                                color: _selected3DMode == 1
-                                    ? _primaryColor
-                                    : Colors.white54,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+              const SizedBox(height: 12),
+              if (_selected3DMode == 0)
+                const Spatial3DFootStrikeMap(
+                  height: 320,
+                  strikeType: FootStrikeType.midfootStrike,
+                )
+              else
+                Spatial3DExplodedShoe(
+                  height: 380,
+                  carbonRigidity: _carbonRigidity,
+                  pinType: _currentSpikePinType,
                 ),
-                const SizedBox(height: 12),
-                if (_selected3DMode == 0)
-                  const Spatial3DFootStrikeMap(
-                    height: 320,
-                    strikeType: FootStrikeType.midfootStrike,
-                  )
-                else
-                  Spatial3DExplodedShoe(
-                    height: 380,
-                    carbonRigidity: _carbonRigidity,
-                    pinType: _currentSpikePinType,
-                  ),
-              ],
-              const SizedBox(height: 24),
+            ],
+            const SizedBox(height: 24),
 
-              // Save Prototype Button
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _primaryColor,
-                    foregroundColor: const Color(0xFF050A12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    elevation: 0,
-                    shadowColor: _primaryColor.withValues(alpha: 0.4),
+            // Save Prototype Button
+            SizedBox(
+              width: double.infinity,
+              height: 52,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _primaryColor,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
                   ),
-                  onPressed: () {
-                    HapticService.heavy();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Prototype "{name}" has been forged for competition!'
-                              .trWith({'name': _shoeName}),
-                        ),
+                  elevation: 0,
+                  shadowColor: _primaryColor.withValues(alpha: 0.4),
+                ),
+                onPressed: () {
+                  HapticService.heavy();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'Prototype "{name}" has been forged for competition!'
+                            .trWith({'name': _shoeName}),
                       ),
-                    );
-                  },
-                  child: Text(
-                    'FORGE CUSTOM SPIKES'.tr(),
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.5,
                     ),
+                  );
+                },
+                child: Text(
+                  'FORGE CUSTOM SPIKES'.tr(),
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: 0.5,
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

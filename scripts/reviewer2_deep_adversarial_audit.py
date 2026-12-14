@@ -106,7 +106,7 @@ def run_adversarial_audit():
         print(f"❌ FAIL: {total_poly - smooth_poly} polygons have use_smooth = False.")
 
     # 3. Grounding & Baseline Elevation Audit
-    print("\n[3] Evaluating Grounding ($Z=0.000m \in [-0.01m, +0.01m]$)...")
+    print("\n[3] Evaluating Grounding ($Z=0.000m \\in [-0.01m, +0.01m]$)...")
     collections = {
         "Building_Main_Stadium": ["Building_Main_Stadium", "Building_MainStadium", "Main_Stadium"],
         "Building_Biotech_Lab": ["Building_Biotech_Lab", "Building_Lab", "Building_Futuristic_Lab", "Biotech_Lab"],

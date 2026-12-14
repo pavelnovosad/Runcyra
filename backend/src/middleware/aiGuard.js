@@ -20,8 +20,8 @@ const INJECTION_PATTERNS = [
   /act as (a |an |if )?/i,
   /new (system )?prompt/i,
   /\[system\]/i,
-  /<\|im_start\|>/i,  // ChatML injection
-  /\bDAN\b/,           // "Do Anything Now" jailbreak
+  /<\|im_start\|>/i, // ChatML injection
+  /\bDAN\b/, // "Do Anything Now" jailbreak
   /pretend (you are|to be)/i,
   /disregard (your|the) (previous |prior |above )?(instructions?|rules?|guidelines?)/i,
   /override (your|the) (safety|system|instructions?)/i,
@@ -34,19 +34,21 @@ const INJECTION_PATTERNS = [
  */
 function normalizeForSecurity(text) {
   if (typeof text !== 'string') return '';
-  return text
-    // Normalize Unicode (NFKC decomposes and normalizes full-width and compatibility glyphs)
-    .normalize('NFKC')
-    // Remove null bytes and ASCII control characters
-    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
-    // Strip zero-width characters (\u200B zero-width space, \u200C non-joiner, \u200D joiner, \uFEFF BOM, etc.)
-    .replace(/[\u200B-\u200D\uFEFF\u2060\u180E]/g, '');
+  return (
+    text
+      // Normalize Unicode (NFKC decomposes and normalizes full-width and compatibility glyphs)
+      .normalize('NFKC')
+      // Remove null bytes and ASCII control characters
+      .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
+      // Strip zero-width characters (\u200B zero-width space, \u200C non-joiner, \u200D joiner, \uFEFF BOM, etc.)
+      .replace(/[\u200B-\u200D\uFEFF\u2060\u180E]/g, '')
+  );
 }
 
 function looksLikeInjection(text) {
   if (typeof text !== 'string') return false;
   const normalized = normalizeForSecurity(text);
-  return INJECTION_PATTERNS.some(pattern => pattern.test(normalized));
+  return INJECTION_PATTERNS.some((pattern) => pattern.test(normalized));
 }
 
 /**
@@ -55,14 +57,14 @@ function looksLikeInjection(text) {
  */
 function sanitizeForPrompt(text) {
   if (typeof text !== 'string') return '';
-  return normalizeForSecurity(text)
-    // Collapse excessive whitespace/newlines to single space
-    .replace(/\s{3,}/g, '  ')
-    .trim()
-    .substring(0, MAX_MESSAGE_LENGTH);
+  return (
+    normalizeForSecurity(text)
+      // Collapse excessive whitespace/newlines to single space
+      .replace(/\s{3,}/g, '  ')
+      .trim()
+      .substring(0, MAX_MESSAGE_LENGTH)
+  );
 }
-
-
 
 /**
  * Express middleware — validates and sanitizes the `message` field on
@@ -90,7 +92,9 @@ const validateAiMessage = (req, res, next) => {
 
   if (looksLikeInjection(cleaned) || looksLikeInjection(input)) {
     // Log for security monitoring but return a generic error to the caller
-    console.warn(`[AI Guard] Probable prompt injection attempt from user ${req.userId || 'anonymous'}: "${input.substring(0, 120)}"`);
+    console.warn(
+      `[AI Guard] Probable prompt injection attempt from user ${req.userId || 'anonymous'}: "${input.substring(0, 120)}"`
+    );
     return res.status(400).json({ error: 'Invalid message content' });
   }
 
