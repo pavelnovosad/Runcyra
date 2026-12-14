@@ -854,7 +854,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
           child: Container(
             decoration: BoxDecoration(
-              color: const Color(0xFF161618).withValues(alpha: 0.65),
+              color: AppTheme.primaryLightGray.withValues(alpha: 0.65),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
             ),

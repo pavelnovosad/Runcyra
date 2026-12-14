@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
 import '../../services/api/api_client.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra_card.dart';
 import '../../services/native/metrickit_telemetry_service.dart';
@@ -234,7 +235,7 @@ class _SystemHealthScreenState extends State<SystemHealthScreen> {
         showDialog(
           context: context,
           builder: (context) => AlertDialog(
-            backgroundColor: const Color(0xFF161618),
+            backgroundColor: AppTheme.primaryLightGray,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(24),
               side: BorderSide(
@@ -709,7 +710,7 @@ class _SystemHealthScreenState extends State<SystemHealthScreen> {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: const Color(0xFF161618).withValues(alpha: 0.4),
+        color: AppTheme.primaryLightGray.withValues(alpha: 0.4),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.white.withValues(alpha: 0.03)),
       ),
@@ -809,7 +810,7 @@ class _SystemHealthScreenState extends State<SystemHealthScreen> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFF161618).withValues(alpha: 0.4),
+        color: AppTheme.primaryLightGray.withValues(alpha: 0.4),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.white.withValues(alpha: 0.03)),
       ),

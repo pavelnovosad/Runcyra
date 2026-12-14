@@ -259,7 +259,7 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 12),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color(0xFF141416),
+        color: AppTheme.primaryLightGray,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: Colors.white.withValues(alpha: 0.08),
@@ -305,7 +305,7 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
           hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.45)),
           prefixIcon: const Icon(Icons.search, color: Colors.white54),
           filled: true,
-          fillColor: const Color(0xFF141416),
+          fillColor: AppTheme.primaryLightGray,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
             borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
@@ -570,7 +570,7 @@ class _RecipeCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        color: const Color(0xFF141416),
+        color: AppTheme.primaryLightGray,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: Colors.white.withValues(alpha: 0.08),

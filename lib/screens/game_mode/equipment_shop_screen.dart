@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 
 import '../../localization/app_strings.dart';
+import '../../theme/app_theme.dart';
 import '../../localization/czech_plurals.dart';
 import '../../models/equipment_catalog.dart';
 import '../../models/shop_browsing.dart';
@@ -277,7 +278,7 @@ class _EquipmentShopScreenState extends State<EquipmentShopScreen>
       SnackBar(
         backgroundColor: isError
             ? const Color(0xFF2A1220)
-            : const Color(0xFF161618),
+            : AppTheme.primaryLightGray,
         content: Text(
           message,
           style: TextStyle(color: isError ? ShopTokens.deal : ShopTokens.text),

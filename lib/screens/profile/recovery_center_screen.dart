@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../localization/app_strings.dart';
 import '../../models/athlete_identity_profile.dart';
+import '../../theme/app_theme.dart';
 import '../../models/performance_center_snapshot.dart';
 import '../../models/recovery_center_models.dart';
 import '../../models/user_profile.dart';
@@ -32,7 +33,7 @@ class RecoveryCenterScreen extends StatefulWidget {
 class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
   // Apple OLED & Surface Design Tokens
   static const Color _bgOLED = Color(0xFF000000);
-  static const Color _cardBg = Color(0xFF141416);
+  static const Color _cardBg = AppTheme.primaryLightGray;
   static const Color _cardElevated = Color(0xFF1C1C1E);
   static const Color _borderColor = Color(0x14FFFFFF); // 0.08 alpha
   static const Color _textPrimary = Colors.white;

@@ -347,7 +347,7 @@ class _NutritionCommandCenterScreenState
             return Container(
               height: MediaQuery.of(context).size.height * 0.88,
               decoration: BoxDecoration(
-                color: const Color(0xFF141416),
+                color: AppTheme.primaryLightGray,
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(28),
                 ),

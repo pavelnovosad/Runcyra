@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_theme.dart';
 import '../../services/sensors/ble_heart_rate_service.dart';
 import '../../services/training/coach_action_service.dart';
 import '../../services/wellness/hrv_readiness_diagnostic_service.dart';
@@ -144,7 +145,7 @@ class _HrvReadinessDiagnosticScreenState
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        backgroundColor: const Color(0xFF141416),
+        backgroundColor: AppTheme.primaryLightGray,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
@@ -182,7 +183,7 @@ class _HrvReadinessDiagnosticScreenState
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        backgroundColor: const Color(0xFF141416),
+        backgroundColor: AppTheme.primaryLightGray,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),

@@ -5,6 +5,7 @@ import '../../models/challenge_hub_models.dart';
 import '../../models/user_profile.dart';
 import '../../services/challenges/challenge_hub_service.dart';
 import '../../localization/app_strings.dart';
+import '../../theme/app_theme.dart';
 
 class ChallengeControlCenterScreen extends StatefulWidget {
   const ChallengeControlCenterScreen({super.key, required this.profile});
@@ -906,7 +907,7 @@ class _ChallengeControlCenterScreenState
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF161618),
+      backgroundColor: AppTheme.primaryLightGray,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),

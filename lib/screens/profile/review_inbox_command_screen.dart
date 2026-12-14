@@ -6,6 +6,7 @@ import '../../models/review_inbox_models.dart';
 import '../../models/user_profile.dart';
 import '../../services/community/community_command_service.dart';
 import '../../services/review/review_inbox_service.dart';
+import '../../theme/app_theme.dart';
 import '../../localization/app_strings.dart';
 
 class ReviewInboxCommandScreen extends StatefulWidget {
@@ -428,7 +429,7 @@ class _ReviewInboxCommandScreenState extends State<ReviewInboxCommandScreen> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: const Color(0xFF161618),
+      backgroundColor: AppTheme.primaryLightGray,
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setSheetState) {

@@ -398,7 +398,7 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
             child: DropdownButton<String>(
               value: value,
               isExpanded: true,
-              dropdownColor: const Color(0xFF161618),
+              dropdownColor: AppTheme.primaryLightGray,
               style: const TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.w600,

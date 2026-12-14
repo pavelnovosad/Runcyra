@@ -381,7 +381,7 @@ class _TrainingScreenState extends State<TrainingScreen> {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: const Color(0xFF141416),
+          color: AppTheme.primaryLightGray,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
         ),

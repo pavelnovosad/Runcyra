@@ -6,6 +6,7 @@ import '../../models/resource_vault_models.dart';
 import '../../models/user_profile.dart';
 import '../../services/resources/resource_vault_service.dart';
 import '../../localization/app_strings.dart';
+import '../../theme/app_theme.dart';
 
 class ResourceVaultCommandScreen extends StatefulWidget {
   const ResourceVaultCommandScreen({super.key, required this.profile});
@@ -429,7 +430,7 @@ class _ResourceVaultCommandScreenState
   Future<void> _showResourceDetail(ResourceVaultItem item) async {
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: const Color(0xFF161618),
+      backgroundColor: AppTheme.primaryLightGray,
       builder: (context) {
         return Padding(
           padding: const EdgeInsets.all(16),

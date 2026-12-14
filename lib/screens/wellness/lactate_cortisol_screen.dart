@@ -1497,7 +1497,7 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
   Widget _buildGlassmorphicCard({required Widget child}) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF141416),
+        color: AppTheme.primaryLightGray,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
       ),
@@ -1515,7 +1515,7 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF141416),
+        color: AppTheme.primaryLightGray,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
       ),

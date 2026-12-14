@@ -947,7 +947,7 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                       children: [
                         Expanded(
                           child: DropdownButton<String>(
-                            dropdownColor: const Color(0xFF161618),
+                            dropdownColor: AppTheme.primaryLightGray,
                             value: _selectedIngredient1,
                             style: const TextStyle(
                               color: _neonCyan,
@@ -977,7 +977,7 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                         const SizedBox(width: 8),
                         Expanded(
                           child: DropdownButton<String>(
-                            dropdownColor: const Color(0xFF161618),
+                            dropdownColor: AppTheme.primaryLightGray,
                             value: _selectedIngredient2,
                             style: const TextStyle(
                               color: _neonGold,

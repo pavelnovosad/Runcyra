@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../models/aero_wind_radar_models.dart';
 import '../../models/race_pacing_fuel_models.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/weather/wind_vector_compass_painter.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 
@@ -25,7 +26,7 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
     with SingleTickerProviderStateMixin {
   // Apple HIG & Figma UI3 Dark Palette
   static const Color _bgDark = Colors.black;
-  static const Color _cardBg = Color(0xFF141416);
+  static const Color _cardBg = AppTheme.primaryLightGray;
   static const Color _cardBgAlt = Color(0xFF1E1E22);
   static const Color _neonCyan = Color(0xFF38BDF8);
   static const Color _neonSky = Color(0xFF38BDF8);

@@ -153,9 +153,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                         Icon(
                           icon,
                           size: 14,
-                          color: isSelected
-                              ? const Color(0xFF111113)
-                              : gradient[0],
+                          color: isSelected ? Colors.white : gradient[0],
                         ),
                         const SizedBox(width: 5),
                         Text(name),
@@ -168,12 +166,10 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                         _savePersona(key);
                       }
                     },
-                    selectedColor: const Color(0xFFF2F2F5),
-                    backgroundColor: AppTheme.primaryLightGray,
+                    selectedColor: AppTheme.blueAccent,
+                    backgroundColor: AppTheme.shellSurface,
                     labelStyle: TextStyle(
-                      color: isSelected
-                          ? const Color(0xFF111113)
-                          : const Color(0xFFAEAEB2),
+                      color: isSelected ? Colors.white : _textPrimary,
                       fontSize: 11.5,
                       fontWeight: isSelected
                           ? FontWeight.w700
@@ -184,7 +180,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                       side: BorderSide(
                         color: isSelected
                             ? Colors.transparent
-                            : Colors.white.withValues(alpha: 0.08),
+                            : AppTheme.shellBorder,
                       ),
                     ),
                     showCheckmark: false,
@@ -202,10 +198,9 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
     );
   }
 
-  static const Color _cardBg = AppTheme.primaryLightGray;
-  static const Color _cardSubtle = Color(0xFF1E1E22);
-  static const Color _textWhite = Colors.white;
-  static const Color _textMuted = Color(0xFF8E8E93);
+  static const Color _cardBg = AppTheme.shellSurface;
+  static const Color _textPrimary = AppTheme.shellText;
+  static const Color _textMuted = AppTheme.shellMuted;
 
   @override
   void initState() {
@@ -445,7 +440,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                     semanticLabel: 'Back'.tr(),
                     icon: const Icon(
                       Icons.arrow_back_ios_new,
-                      color: _textWhite,
+                      color: _textPrimary,
                       size: 16,
                     ),
                     onTap: () {
@@ -462,7 +457,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              color: _textWhite,
+                              color: _textPrimary,
                               fontWeight: FontWeight.w600,
                               fontSize: 17,
                               letterSpacing: -0.3,
@@ -475,14 +470,14 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                           height: 6,
                           decoration: const BoxDecoration(
                             shape: BoxShape.circle,
-                            color: Color(0xFF30D158),
+                            color: Color(0xFF059669),
                           ),
                         ),
                         const SizedBox(width: 5),
                         const Text(
                           '24/7',
                           style: TextStyle(
-                            color: Color(0xFF8E8E93),
+                            color: _textMuted,
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                           ),
@@ -494,7 +489,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                     semanticLabel: 'New chat'.tr(),
                     icon: const Icon(
                       Icons.add_comment_rounded,
-                      color: Colors.white,
+                      color: _textPrimary,
                       size: 18,
                     ),
                     onTap: () {
@@ -528,7 +523,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<ChatSession>(
                       value: _currentSession,
-                      dropdownColor: AppTheme.primaryLightGray,
+                      dropdownColor: AppTheme.shellSurface,
                       isExpanded: true,
                       hint: Text(
                         'Vyberte konverzaci...'.tr(),
@@ -536,7 +531,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                       ),
                       icon: const Icon(
                         Icons.keyboard_arrow_down,
-                        color: Color(0xFF8E8E93),
+                        color: _textMuted,
                       ),
                       items: _sessions.map((session) {
                         return DropdownMenuItem<ChatSession>(
@@ -545,7 +540,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                             session.title,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              color: _textWhite,
+                              color: _textPrimary,
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                             ),
@@ -573,7 +568,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                   _isLoadingSessions || _isLoadingMessages
                       ? const Center(
                           child: CircularProgressIndicator(
-                            color: Colors.white70,
+                            color: AppTheme.blueAccent,
                           ),
                         )
                       : _messages.isEmpty
@@ -610,15 +605,13 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                               vertical: 7,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF1C1C20),
+                              color: AppTheme.shellSurface,
                               borderRadius: BorderRadius.circular(999),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.14),
-                              ),
+                              border: Border.all(color: AppTheme.shellBorder),
                               boxShadow: [
                                 BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.45),
-                                  blurRadius: 14,
+                                  color: Colors.black.withValues(alpha: 0.08),
+                                  blurRadius: 12,
                                   offset: const Offset(0, 4),
                                 ),
                               ],
@@ -629,13 +622,13 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                                 Icon(
                                   Icons.arrow_downward_rounded,
                                   size: 14,
-                                  color: Colors.white,
+                                  color: _textPrimary,
                                 ),
                                 SizedBox(width: 6),
                                 Text(
                                   'Novější',
                                   style: TextStyle(
-                                    color: Colors.white,
+                                    color: _textPrimary,
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -722,7 +715,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                 const Text(
                   'Tréninkový konzultant',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: _textPrimary,
                     fontSize: 28,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.9,
@@ -769,7 +762,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                                 Text(
                                   item.title,
                                   style: const TextStyle(
-                                    color: Colors.white,
+                                    color: _textPrimary,
                                     fontSize: 14.5,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: -0.2,
@@ -788,7 +781,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                           ),
                           const Icon(
                             Icons.arrow_forward_rounded,
-                            color: Color(0xFF636366),
+                            color: _textMuted,
                             size: 16,
                           ),
                         ],
@@ -828,18 +821,15 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                   vertical: 7,
                 ),
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryLightGray,
+                  color: AppTheme.shellSurface,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.09),
-                    width: 0.8,
-                  ),
+                  border: Border.all(color: AppTheme.shellBorder, width: 0.8),
                 ),
                 child: Center(
                   child: Text(
                     text,
                     style: const TextStyle(
-                      color: Color(0xFFE5E5EA),
+                      color: _textPrimary,
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
                     ),
@@ -934,23 +924,20 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
               height: 32,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: const Color(0xFF18181B),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.12),
-                  width: 0.9,
-                ),
+                color: AppTheme.shellSurface,
+                border: Border.all(color: AppTheme.shellBorder, width: 0.9),
               ),
-              child: Icon(icon, color: const Color(0xFFE5DFD5), size: 16),
+              child: Icon(icon, color: AppTheme.blueAccent, size: 16),
             ),
           ],
           Flexible(
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               decoration: BoxDecoration(
-                color: isCoach ? _cardBg : _cardSubtle,
+                color: isCoach ? _cardBg : AppTheme.blueAccent,
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.08),
+                  color: isCoach ? AppTheme.shellBorder : Colors.transparent,
                   width: 0.8,
                 ),
               ),
@@ -968,8 +955,8 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                             : 'YOU'.tr(),
                         style: TextStyle(
                           color: isCoach
-                              ? const Color(0xFFD1D1D6)
-                              : const Color(0xFF8E8E93),
+                              ? _textMuted
+                              : Colors.white.withValues(alpha: 0.82),
                           fontSize: 9.5,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.9,
@@ -981,7 +968,10 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                           children: [
                             if (isPlaying) ...[
                               const _PulsingSoundwave(
-                                colors: [Color(0xFFE5DFD5), Color(0xFF9E9E9B)],
+                                colors: [
+                                  AppTheme.blueAccent,
+                                  Color(0xFF0284C7),
+                                ],
                               ),
                               const SizedBox(width: 8),
                             ],
@@ -992,7 +982,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                                 isPlaying
                                     ? Icons.volume_up_rounded
                                     : Icons.volume_mute_rounded,
-                                color: const Color(0xFFE5DFD5),
+                                color: _textMuted,
                                 size: 16,
                               ),
                               padding: EdgeInsets.zero,
@@ -1009,11 +999,11 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                   const SizedBox(height: 4),
                   Text(
                     msg.message,
-                    style: const TextStyle(
-                      color: _textWhite,
+                    style: TextStyle(
+                      color: isCoach ? _textPrimary : Colors.white,
                       fontSize: 13.5,
                       height: 1.45,
-                      fontFeatures: [ui.FontFeature.tabularFigures()],
+                      fontFeatures: const [ui.FontFeature.tabularFigures()],
                     ),
                   ),
                   if (isCoach) ...[
@@ -1030,11 +1020,9 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.05),
+                              color: AppTheme.shellBackground,
                               borderRadius: BorderRadius.circular(999),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.08),
-                              ),
+                              border: Border.all(color: AppTheme.shellBorder),
                             ),
                             child: Stack(
                               alignment: Alignment.center,
@@ -1063,8 +1051,8 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                                           : Icons.copy_rounded,
                                       size: 12,
                                       color: _copiedMessageId == msg.id
-                                          ? const Color(0xFF30D158)
-                                          : const Color(0xFF9A9AA0),
+                                          ? const Color(0xFF059669)
+                                          : _textMuted,
                                     ),
                                     const SizedBox(width: 4),
                                     Text(
@@ -1073,8 +1061,8 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                                           : 'Kopírovat',
                                       style: TextStyle(
                                         color: _copiedMessageId == msg.id
-                                            ? const Color(0xFF30D158)
-                                            : const Color(0xFF9A9AA0),
+                                            ? const Color(0xFF059669)
+                                            : _textMuted,
                                         fontSize: 11,
                                         fontWeight: FontWeight.w600,
                                       ),
@@ -1108,7 +1096,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
       child: TopLitSurface(
         borderRadius: 28,
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-        backgroundColor: AppTheme.primaryLightGray,
+        backgroundColor: AppTheme.shellSurface,
         shadows: const <BoxShadow>[],
         child: Row(
           children: [
@@ -1116,7 +1104,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
               key: const Key('mic_recording_toggle'),
               icon: const Icon(
                 Icons.mic_none_rounded,
-                color: Color(0xFFD1D1D6),
+                color: _textMuted,
                 size: 21,
               ),
               onPressed: () {
@@ -1132,7 +1120,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                   controller: _messageController,
                   maxLines: null,
                   style: const TextStyle(
-                    color: _textWhite,
+                    color: _textPrimary,
                     fontSize: 14,
                     fontFeatures: [ui.FontFeature.tabularFigures()],
                   ),
@@ -1167,25 +1155,21 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                   height: 38,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: _isSending
-                        ? Colors.white.withValues(alpha: 0.14)
-                        : (_hasInputText
-                              ? const Color(0xFFF5F5F7)
-                              : Colors.white.withValues(alpha: 0.10)),
+                    color: (_isSending || _hasInputText)
+                        ? AppTheme.blueAccent
+                        : AppTheme.shellSurfaceAlt,
                   ),
                   child: _isSending
                       ? const Padding(
                           padding: EdgeInsets.all(10),
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white70,
+                            color: Colors.white,
                           ),
                         )
                       : Icon(
                           Icons.arrow_upward_rounded,
-                          color: _hasInputText
-                              ? const Color(0xFF111113)
-                              : Colors.white38,
+                          color: _hasInputText ? Colors.white : _textMuted,
                           size: 19,
                         ),
                 ),
@@ -1240,9 +1224,9 @@ class _CoachThinkingPillState extends State<_CoachThinkingPill>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
-        color: AppTheme.primaryLightGray,
+        color: AppTheme.shellSurface,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+        border: Border.all(color: AppTheme.shellBorder),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1256,7 +1240,7 @@ class _CoachThinkingPillState extends State<_CoachThinkingPill>
                 height: 8,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: const Color(0xFF38BDF8).withValues(alpha: opacity),
+                  color: AppTheme.blueAccent.withValues(alpha: opacity),
                 ),
               );
             },
@@ -1265,7 +1249,7 @@ class _CoachThinkingPillState extends State<_CoachThinkingPill>
           const Text(
             'Analyzuji tvou telemetrii...',
             style: TextStyle(
-              color: Color(0xFFD1D1D6),
+              color: AppTheme.shellText,
               fontSize: 12,
               fontWeight: FontWeight.w600,
               letterSpacing: -0.1,
@@ -1473,7 +1457,7 @@ class _LiveVoiceRecordingModalState extends State<_LiveVoiceRecordingModal>
           Text(
             listeningText,
             style: const TextStyle(
-              color: Colors.white,
+              color: AppTheme.shellText,
               fontSize: 16,
               fontWeight: FontWeight.w600,
               letterSpacing: -0.2,
@@ -1499,7 +1483,7 @@ class _LiveVoiceRecordingModalState extends State<_LiveVoiceRecordingModal>
                     width: 4,
                     height: height,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE5DFD5),
+                      color: AppTheme.blueAccent,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   );
@@ -1512,7 +1496,7 @@ class _LiveVoiceRecordingModalState extends State<_LiveVoiceRecordingModal>
             _currentTranscript.isEmpty ? '...' : _currentTranscript,
             textAlign: TextAlign.center,
             style: const TextStyle(
-              color: Colors.white,
+              color: AppTheme.shellText,
               fontSize: 14,
               fontStyle: FontStyle.italic,
             ),
@@ -1528,7 +1512,7 @@ class _LiveVoiceRecordingModalState extends State<_LiveVoiceRecordingModal>
               },
               child: Text(
                 'Cancel'.tr(),
-                style: TextStyle(color: Colors.white.withValues(alpha: 0.6)),
+                style: const TextStyle(color: AppTheme.shellMuted),
               ),
             ),
           const SizedBox(height: 8),

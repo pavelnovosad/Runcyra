@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra_card.dart';
+import '../../theme/app_theme.dart';
 import '../../models/user_profile.dart';
 import '../../models/equipment_intelligence_models.dart';
 import '../../services/training/training_service.dart';
@@ -1067,7 +1068,7 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen> {
                   'Žádné zranění (Optimální běh)',
                   style: const TextStyle(color: _textWhite, fontSize: 12),
                 ),
-                dropdownColor: const Color(0xFF161618),
+                dropdownColor: AppTheme.primaryLightGray,
                 icon: const Icon(
                   Icons.keyboard_arrow_down_rounded,
                   color: _neonCyan,
@@ -1394,7 +1395,7 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen> {
                           child: DropdownButton<String>(
                             value: _simulatedShoeAId,
                             isExpanded: true,
-                            dropdownColor: const Color(0xFF161618),
+                            dropdownColor: AppTheme.primaryLightGray,
                             icon: const Icon(
                               Icons.keyboard_arrow_down_rounded,
                               color: _neonCyan,
@@ -1459,7 +1460,7 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen> {
                           child: DropdownButton<String>(
                             value: _simulatedShoeBId,
                             isExpanded: true,
-                            dropdownColor: const Color(0xFF161618),
+                            dropdownColor: AppTheme.primaryLightGray,
                             icon: const Icon(
                               Icons.keyboard_arrow_down_rounded,
                               color: _neonCyan,
@@ -1667,7 +1668,7 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFF161618).withValues(alpha: 0.6),
+        color: AppTheme.primaryLightGray.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: item.isRetired

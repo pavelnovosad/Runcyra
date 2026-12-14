@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/athlete_trophy_case_models.dart';
 import '../../services/athlete/athlete_trophy_case_service.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/effects/spatial_3d_tilt_card.dart';
 import '../../widgets/effects/spatial_3d_trophy_showcase.dart';
 import '../../widgets/social/cinematic_reel_story_modal.dart';
@@ -220,7 +221,7 @@ class _AthleteHolographicTrophyScreenState
                     radius: 1.2,
                     colors: [
                       Color(0xFF1E1B4B),
-                      Color(0xFF161618),
+                      AppTheme.primaryLightGray,
                       Color(0xFF030712),
                     ],
                   ),

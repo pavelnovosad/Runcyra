@@ -1581,7 +1581,7 @@ class _ZoneTachometerPainter extends CustomPainter {
 
     // Draw the center hub
     final hubPaint = Paint()
-      ..color = const Color(0xFF161618)
+      ..color = AppTheme.primaryLightGray
       ..style = PaintingStyle.fill;
     canvas.drawCircle(center, 18, hubPaint);
 

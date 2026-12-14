@@ -194,7 +194,7 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: const Color(0xFF161618),
+          backgroundColor: AppTheme.primaryLightGray,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
             side: const BorderSide(color: _neonPink),

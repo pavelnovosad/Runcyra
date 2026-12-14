@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import '../../theme/app_theme.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../services/crash_reporting_service.dart';
 import '../../services/privacy/privacy_consent_service.dart';
@@ -39,7 +40,7 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
   static const Color _neonCyan = Color(0xFF5AC8FA);
   static const Color _neonRed = Color(0xFFFF453A);
   static const Color _shell = Color(0xFF0C0C0E);
-  static const Color _surface = Color(0xFF141416);
+  static const Color _surface = AppTheme.primaryLightGray;
 
   Map<DataCategory, bool> _consents = {};
   bool _loading = true;

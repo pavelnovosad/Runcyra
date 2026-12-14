@@ -3682,9 +3682,8 @@ class _TrainingSessionDetailScreenState
                                       vertical: 6,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: const Color(
-                                        0xFF141416,
-                                      ).withValues(alpha: 0.90),
+                                      color: AppTheme.primaryLightGray
+                                          .withValues(alpha: 0.90),
                                       borderRadius: BorderRadius.circular(18),
                                       border: Border.all(
                                         color: _colorRouteByPace
@@ -3738,9 +3737,8 @@ class _TrainingSessionDetailScreenState
                                     width: 36,
                                     height: 36,
                                     decoration: BoxDecoration(
-                                      color: const Color(
-                                        0xFF141416,
-                                      ).withValues(alpha: 0.90),
+                                      color: AppTheme.primaryLightGray
+                                          .withValues(alpha: 0.90),
                                       shape: BoxShape.circle,
                                       border: Border.all(
                                         color: Colors.white.withValues(

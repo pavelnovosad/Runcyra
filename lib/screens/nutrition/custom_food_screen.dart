@@ -296,7 +296,7 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
                         Expanded(
                           child: DropdownButtonFormField<String>(
                             initialValue: _servingUnitController.text,
-                            dropdownColor: const Color(0xFF161618),
+                            dropdownColor: AppTheme.primaryLightGray,
                             style: const TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.w600,

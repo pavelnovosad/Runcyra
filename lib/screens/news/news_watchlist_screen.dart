@@ -157,9 +157,9 @@ class _Hero extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: <Color>[
-            Color(0xFF161618),
+            AppTheme.shellText,
             Color(0xFF1D4ED8),
-            Color(0xFF161618),
+            AppTheme.shellText,
           ],
         ),
         border: Border.all(color: Colors.white.withValues(alpha: 0.08)),

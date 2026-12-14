@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
 import '../../models/race_pacing_fuel_models.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_theme.dart';
 import '../../services/training/race_pacing_strategizer_service.dart';
 import '../training/activity_recording_screen.dart';
 import 'aero_wind_radar_screen.dart';
@@ -30,7 +31,7 @@ class TacticalRacePacingScreen extends StatefulWidget {
 
 class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
   static const Color _bgDark = Colors.black;
-  static const Color _cardBg = Color(0xFF141416);
+  static const Color _cardBg = AppTheme.primaryLightGray;
   static const Color _cardSubtle = Color(0xFF1E1E22);
   static const Color _brandOrange = Color(0xFFFF5E3A);
   static const Color _accentSky = Color(0xFF38BDF8);

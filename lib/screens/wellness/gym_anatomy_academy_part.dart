@@ -1700,7 +1700,7 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
                 bottom: MediaQuery.of(context).viewInsets.bottom + 24,
               ),
               decoration: const BoxDecoration(
-                color: Color(0xFF161618),
+                color: AppTheme.primaryLightGray,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
                 border: Border(top: BorderSide(color: _neonGold, width: 1.5)),
               ),
@@ -1939,7 +1939,7 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
                       ),
                       child: DropdownButton<String>(
                         value: primaryMuscle,
-                        dropdownColor: const Color(0xFF161618),
+                        dropdownColor: AppTheme.primaryLightGray,
                         iconEnabledColor: _neonGold,
                         underline: const SizedBox(),
                         isExpanded: true,

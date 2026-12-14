@@ -551,7 +551,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: const Color(0xFF161618),
+          backgroundColor: AppTheme.primaryLightGray,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(28),
             side: const BorderSide(color: Colors.white10),
@@ -815,7 +815,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
           const SizedBox(height: 6),
           DropdownButtonHideUnderline(
             child: DropdownButton<ContrastProtocol>(
-              dropdownColor: const Color(0xFF161618),
+              dropdownColor: AppTheme.primaryLightGray,
               value: _selectedProtocol,
               icon: const Icon(
                 Icons.keyboard_arrow_down_rounded,

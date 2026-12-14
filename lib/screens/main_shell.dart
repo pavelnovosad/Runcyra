@@ -1996,7 +1996,7 @@ class _WorkspaceLaneTile extends StatelessWidget {
                   activeIcon: icon,
                   active: true,
                   accent: lane.accent,
-                  background: const Color(0xFF161618),
+                  background: AppTheme.primaryLightGray,
                   size: 18,
                 ),
                 const SizedBox(width: 12),

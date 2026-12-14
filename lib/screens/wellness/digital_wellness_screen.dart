@@ -300,7 +300,7 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
       context: context,
       barrierDismissible: false,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF161618),
+        backgroundColor: AppTheme.primaryLightGray,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(28),
           side: const BorderSide(color: _neonCyan, width: 2.0),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_theme.dart';
 import '../../localization/app_strings.dart';
 import '../../widgets/effects/effects.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
@@ -910,7 +911,7 @@ class _Special3DEffectsShowcaseScreenState
                     end: Alignment.bottomRight,
                     colors: [
                       Color(0xFF1E1B4B),
-                      Color(0xFF161618),
+                      AppTheme.primaryLightGray,
                       Color(0xFF030712),
                     ],
                   ),
@@ -1077,7 +1078,7 @@ class _Special3DEffectsShowcaseScreenState
                     end: Alignment.bottomRight,
                     colors: [
                       color.withValues(alpha: 0.35),
-                      const Color(0xFF161618),
+                      AppTheme.primaryLightGray,
                     ],
                   ),
                   borderRadius: BorderRadius.circular(20.0),
@@ -1311,7 +1312,7 @@ class _Special3DEffectsShowcaseScreenState
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF161618),
+        color: AppTheme.primaryLightGray,
         borderRadius: BorderRadius.circular(16.0),
         border: Border.all(color: color, width: 1.5),
         gradient: LinearGradient(
@@ -1555,7 +1556,7 @@ class _Special3DEffectsShowcaseScreenState
       margin: const EdgeInsets.only(bottom: 16.0),
       padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
-        color: const Color(0xFF161618).withValues(alpha: 0.85),
+        color: AppTheme.primaryLightGray.withValues(alpha: 0.85),
         borderRadius: BorderRadius.circular(20.0),
         border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
         boxShadow: const [

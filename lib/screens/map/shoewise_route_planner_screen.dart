@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../models/equipment_intelligence_models.dart';
+import '../../theme/app_theme.dart';
 import '../../models/training_session.dart';
 import '../../models/user_profile.dart';
 import '../../services/equipment_intelligence_service.dart';
@@ -48,7 +49,7 @@ class _ShoewiseRoutePlannerScreenState
 
   // Apple Minimalist Modern Palette (iOS Human Interface Guidelines)
   static const Color _darkBg = Color(0xFF000000);
-  static const Color _cardBg = Color(0xFF141416);
+  static const Color _cardBg = AppTheme.primaryLightGray;
   static const Color _cardSurface = Color(0xFF1C1C1E);
   static const Color _appleBlue = Color(0xFF0A84FF);
   static const Color _appleIndigo = Color(0xFF5E5CE6);

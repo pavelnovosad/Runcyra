@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/running_biomechanics_models.dart';
 import '../../services/haptic_service.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/biomechanics/foot_strike_heatmap_painter.dart';
 
 class BiomechanicsLabScreen extends StatefulWidget {
@@ -16,7 +17,7 @@ class BiomechanicsLabScreen extends StatefulWidget {
 
 class _BiomechanicsLabScreenState extends State<BiomechanicsLabScreen> {
   static const Color _bgDark = Colors.black;
-  static const Color _cardBg = Color(0xFF141416);
+  static const Color _cardBg = AppTheme.primaryLightGray;
   static const Color _cardSubtle = Color(0xFF1E1E22);
   static const Color _accentSky = Color(0xFF38BDF8);
   static const Color _accentOrange = Color(0xFFFF5E3A);

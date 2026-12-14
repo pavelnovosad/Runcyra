@@ -214,7 +214,7 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
       // Award XP or Morale increase
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: const Color(0xFF161618),
+          backgroundColor: AppTheme.primaryLightGray,
           content: Text(
             'Adventure completed! You earned +250 XP and +15 Morale!'.tr(),
             style: const TextStyle(
@@ -640,7 +640,7 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? const Color(0xFF161618).withValues(alpha: 0.65)
+                            ? AppTheme.primaryLightGray.withValues(alpha: 0.65)
                             : Colors.white.withValues(alpha: 0.03),
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(
@@ -758,7 +758,7 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF161618).withValues(alpha: 0.8),
+        color: AppTheme.primaryLightGray.withValues(alpha: 0.8),
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
       ),

@@ -849,7 +849,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
       ar: false,
       autoRotate: false,
       cameraControls: true,
-      backgroundColor: const Color(0xFF141416),
+      backgroundColor: AppTheme.primaryLightGray,
       shadowIntensity: 0.75,
       exposure: 1.15,
       cameraOrbit: orbit,
@@ -2888,7 +2888,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                     height: canvasHeight,
                     width: double.infinity,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF141416),
+                      color: AppTheme.primaryLightGray,
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
                         color: Colors.black.withValues(alpha: 0.08),

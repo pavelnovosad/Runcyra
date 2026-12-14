@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../models/track_oval_tactics_models.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/track/track_oval_visualizer_painter.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 
@@ -25,7 +26,7 @@ class _TrackOvalTacticsScreenState extends State<TrackOvalTacticsScreen>
     with SingleTickerProviderStateMixin {
   // Apple HIG & Figma UI3 Standard
   static const Color _bgDark = Colors.black;
-  static const Color _cardBg = Color(0xFF141416);
+  static const Color _cardBg = AppTheme.primaryLightGray;
   static const Color _neonCyan = Color(0xFF38BDF8);
   static const Color _neonGold = Color(0xFFFFD60A);
   static const Color _neonGreen = Color(0xFF30D158);
