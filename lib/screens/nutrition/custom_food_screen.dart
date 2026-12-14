@@ -195,12 +195,9 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
               12 + MediaQuery.paddingOf(context).bottom,
             ),
             decoration: BoxDecoration(
-              color: const Color(0xFF131315).withValues(alpha: 0.90),
-              border: Border(
-                top: BorderSide(
-                  color: Colors.white.withValues(alpha: 0.10),
-                  width: 1.0,
-                ),
+              color: AppTheme.shellSurface.withValues(alpha: 0.94),
+              border: const Border(
+                top: BorderSide(color: AppTheme.shellBorder, width: 1.0),
               ),
             ),
             child: CyraButton(
@@ -245,7 +242,7 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 16,
-                        color: Colors.white,
+                        color: AppTheme.shellText,
                         letterSpacing: -0.2,
                       ),
                     ),
@@ -271,15 +268,15 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 17,
-                        color: Colors.white,
+                        color: AppTheme.shellText,
                       ),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       _referenceHelpText,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 12.5,
-                        color: Colors.white.withValues(alpha: 0.65),
+                        color: AppTheme.shellMuted,
                       ),
                     ),
                     const SizedBox(height: 14),
@@ -296,9 +293,9 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
                         Expanded(
                           child: DropdownButtonFormField<String>(
                             initialValue: _servingUnitController.text,
-                            dropdownColor: AppTheme.primaryLightGray,
+                            dropdownColor: AppTheme.shellSurface,
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: AppTheme.shellText,
                               fontWeight: FontWeight.w600,
                             ),
                             items: _allowedUnits
@@ -308,7 +305,7 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
                                     child: Text(
                                       unit,
                                       style: const TextStyle(
-                                        color: Colors.white,
+                                        color: AppTheme.shellText,
                                       ),
                                     ),
                                   ),
@@ -322,25 +319,25 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
                             },
                             decoration: InputDecoration(
                               labelText: 'Unit'.tr(),
-                              labelStyle: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.6),
+                              labelStyle: const TextStyle(
+                                color: AppTheme.shellMuted,
                               ),
                               prefixIcon: const Icon(
                                 Icons.straighten,
-                                color: Colors.white54,
+                                color: AppTheme.shellMuted,
                               ),
                               filled: true,
-                              fillColor: Colors.white.withValues(alpha: 0.06),
+                              fillColor: AppTheme.shellSurface,
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
-                                borderSide: BorderSide(
-                                  color: Colors.white.withValues(alpha: 0.08),
+                                borderSide: const BorderSide(
+                                  color: AppTheme.shellBorder,
                                 ),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(16),
-                                borderSide: BorderSide(
-                                  color: Colors.white.withValues(alpha: 0.08),
+                                borderSide: const BorderSide(
+                                  color: AppTheme.shellBorder,
                                 ),
                               ),
                               focusedBorder: OutlineInputBorder(
@@ -436,12 +433,9 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF131722).withValues(alpha: 0.85),
+        color: AppTheme.shellSurface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.08),
-          width: 0.8,
-        ),
+        border: Border.all(color: AppTheme.shellBorder, width: 0.9),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -541,9 +535,9 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
             const SizedBox(width: 5),
             Text(
               label,
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 11,
-                color: Colors.white.withValues(alpha: 0.6),
+                color: AppTheme.shellMuted,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -555,7 +549,7 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
           style: const TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w800,
-            color: Colors.white,
+            color: AppTheme.shellText,
             fontFeatures: [ui.FontFeature.tabularFigures()],
           ),
         ),
@@ -572,20 +566,20 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
     return TextFormField(
       controller: controller,
       validator: validator,
-      style: const TextStyle(color: Colors.white, fontSize: 15),
+      style: const TextStyle(color: AppTheme.shellText, fontSize: 15),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: TextStyle(color: Colors.white.withValues(alpha: 0.6)),
-        prefixIcon: Icon(icon, color: Colors.white54, size: 20),
+        labelStyle: const TextStyle(color: AppTheme.shellMuted),
+        prefixIcon: Icon(icon, color: AppTheme.shellMuted, size: 20),
         filled: true,
-        fillColor: const Color(0xFF131722).withValues(alpha: 0.85),
+        fillColor: AppTheme.shellSurface,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+          borderSide: const BorderSide(color: AppTheme.shellBorder),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+          borderSide: const BorderSide(color: AppTheme.shellBorder),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
@@ -606,25 +600,25 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
       validator: (val) => val == null || val.isEmpty ? 'Required'.tr() : null,
       onChanged: (_) => setState(() {}),
       style: const TextStyle(
-        color: Colors.white,
+        color: AppTheme.shellText,
         fontSize: 15,
         fontWeight: FontWeight.w700,
         fontFeatures: [ui.FontFeature.tabularFigures()],
       ),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: TextStyle(color: Colors.white.withValues(alpha: 0.6)),
+        labelStyle: const TextStyle(color: AppTheme.shellMuted),
         suffixText: suffix,
-        suffixStyle: TextStyle(color: Colors.white.withValues(alpha: 0.5)),
+        suffixStyle: const TextStyle(color: AppTheme.shellMuted),
         filled: true,
-        fillColor: const Color(0xFF131722).withValues(alpha: 0.85),
+        fillColor: AppTheme.shellSurface,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+          borderSide: const BorderSide(color: AppTheme.shellBorder),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+          borderSide: const BorderSide(color: AppTheme.shellBorder),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
@@ -637,12 +631,9 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
   Widget _buildGuideCard(Color accent) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF131722).withValues(alpha: 0.85),
+        color: AppTheme.shellSurface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.08),
-          width: 0.8,
-        ),
+        border: Border.all(color: AppTheme.shellBorder, width: 0.9),
       ),
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -665,7 +656,7 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
                 style: const TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 14.5,
-                  color: Colors.white,
+                  color: AppTheme.shellText,
                   letterSpacing: -0.2,
                 ),
               ),
@@ -674,10 +665,10 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
           const SizedBox(height: 8),
           Text(
             _guideDescription,
-            style: TextStyle(
+            style: const TextStyle(
               fontSize: 12.5,
               height: 1.4,
-              color: Colors.white.withValues(alpha: 0.65),
+              color: AppTheme.shellMuted,
             ),
           ),
         ],

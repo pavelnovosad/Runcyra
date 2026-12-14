@@ -693,7 +693,7 @@ class _AddEditTrainingSessionScreenState
                 Text(
                   message,
                   style: const TextStyle(
-                    color: Color(0xFFE2E8F0),
+                    color: AppTheme.shellText,
                     fontSize: 11,
                     height: 1.35,
                   ),
@@ -714,32 +714,23 @@ class _AddEditTrainingSessionScreenState
     return InputDecoration(
       labelText: labelText,
       hintText: hintText,
-      labelStyle: TextStyle(
-        color: Colors.white.withValues(alpha: 0.60),
-        fontSize: 13.5,
-      ),
+      labelStyle: const TextStyle(color: AppTheme.shellMuted, fontSize: 13.5),
       hintStyle: TextStyle(
-        color: Colors.white.withValues(alpha: 0.35),
+        color: AppTheme.shellMuted.withValues(alpha: 0.65),
         fontSize: 13.5,
       ),
       prefixIcon: prefixIcon,
-      prefixIconColor: Colors.white.withValues(alpha: 0.70),
+      prefixIconColor: AppTheme.shellMuted,
       filled: true,
-      fillColor: AppTheme.primaryLightGray,
+      fillColor: AppTheme.shellSurface,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(
-          color: Colors.white.withValues(alpha: 0.08),
-          width: 0.8,
-        ),
+        borderSide: const BorderSide(color: AppTheme.shellBorder, width: 0.9),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(
-          color: Colors.white.withValues(alpha: 0.08),
-          width: 0.8,
-        ),
+        borderSide: const BorderSide(color: AppTheme.shellBorder, width: 0.9),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
@@ -789,12 +780,9 @@ class _AddEditTrainingSessionScreenState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppTheme.primaryLightGray,
+        color: AppTheme.shellSurface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.08),
-          width: 0.8,
-        ),
+        border: Border.all(color: AppTheme.shellBorder, width: 0.9),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -809,7 +797,7 @@ class _AddEditTrainingSessionScreenState
                   Text(
                     'Perceived Exertion (RPE)'.tr(),
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: AppTheme.shellText,
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
@@ -864,9 +852,7 @@ class _AddEditTrainingSessionScreenState
                             : stepColor.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: isSelected
-                              ? stepColor
-                              : Colors.white.withValues(alpha: 0.06),
+                          color: isSelected ? stepColor : AppTheme.shellBorder,
                           width: isSelected ? 1.5 : 0.8,
                         ),
                       ),
@@ -874,7 +860,7 @@ class _AddEditTrainingSessionScreenState
                       child: Text(
                         '$step',
                         style: TextStyle(
-                          color: isSelected ? Colors.black : Colors.white70,
+                          color: isSelected ? Colors.black : AppTheme.shellText,
                           fontSize: 13,
                           fontWeight: isSelected
                               ? FontWeight.w800
@@ -891,8 +877,8 @@ class _AddEditTrainingSessionScreenState
           const SizedBox(height: 10),
           Text(
             descriptions[_perceivedExertion] ?? '',
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.65),
+            style: const TextStyle(
+              color: AppTheme.shellMuted,
               fontSize: 12,
               fontWeight: FontWeight.w500,
             ),
@@ -923,12 +909,9 @@ class _AddEditTrainingSessionScreenState
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
       decoration: BoxDecoration(
-        color: AppTheme.primaryLightGray,
+        color: AppTheme.shellSurface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.08),
-          width: 0.8,
-        ),
+        border: Border.all(color: AppTheme.shellBorder, width: 0.9),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -967,13 +950,13 @@ class _AddEditTrainingSessionScreenState
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                       decoration: BoxDecoration(
                         color: selected
-                            ? const Color(0xFFFF5E3A).withValues(alpha: 0.16)
-                            : const Color(0xFF1C1C1E),
+                            ? const Color(0xFFFF5E3A).withValues(alpha: 0.14)
+                            : AppTheme.shellBackground,
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
                           color: selected
                               ? const Color(0xFFFF5E3A)
-                              : Colors.white.withValues(alpha: 0.08),
+                              : AppTheme.shellBorder,
                           width: selected ? 1.2 : 0.8,
                         ),
                       ),
@@ -992,8 +975,8 @@ class _AddEditTrainingSessionScreenState
                             type.displayName,
                             style: TextStyle(
                               color: selected
-                                  ? Colors.white
-                                  : Colors.white.withValues(alpha: 0.72),
+                                  ? const Color(0xFFFF5E3A)
+                                  : AppTheme.shellText,
                               fontSize: 12.5,
                               fontWeight: selected
                                   ? FontWeight.w700
@@ -1037,12 +1020,9 @@ class _AddEditTrainingSessionScreenState
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: AppTheme.primaryLightGray,
+          color: AppTheme.shellSurface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.08),
-            width: 0.8,
-          ),
+          border: Border.all(color: AppTheme.shellBorder, width: 0.9),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1053,12 +1033,9 @@ class _AddEditTrainingSessionScreenState
                   width: 32,
                   height: 32,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1C1C1E),
+                    color: AppTheme.shellBackground,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.06),
-                      width: 0.8,
-                    ),
+                    border: Border.all(color: AppTheme.shellBorder, width: 0.8),
                   ),
                   child: Icon(
                     selected != null
@@ -1089,7 +1066,7 @@ class _AddEditTrainingSessionScreenState
                         selected?.name ?? 'No equipment'.tr(),
                         style: TextStyle(
                           color: selected != null
-                              ? Colors.white
+                              ? AppTheme.shellText
                               : const Color(0xFF8E8E93),
                           fontSize: 14.5,
                           fontWeight: FontWeight.w700,
@@ -1126,7 +1103,7 @@ class _AddEditTrainingSessionScreenState
                 child: LinearProgressIndicator(
                   value: wearRatio,
                   minHeight: 4,
-                  backgroundColor: Colors.white.withValues(alpha: 0.08),
+                  backgroundColor: AppTheme.shellBorder,
                   valueColor: AlwaysStoppedAnimation<Color>(barColor),
                 ),
               ),
@@ -1141,7 +1118,7 @@ class _AddEditTrainingSessionScreenState
     HapticService.selection();
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppTheme.primaryLightGray,
+      backgroundColor: AppTheme.shellSurface,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -1163,7 +1140,7 @@ class _AddEditTrainingSessionScreenState
                       width: 36,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.25),
+                        color: AppTheme.shellBorder,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -1172,7 +1149,7 @@ class _AddEditTrainingSessionScreenState
                   Text(
                     'Equipment'.tr(),
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: AppTheme.shellText,
                       fontSize: 18,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.3,
@@ -1260,12 +1237,10 @@ class _AddEditTrainingSessionScreenState
         decoration: BoxDecoration(
           color: isSelected
               ? const Color(0xFFFF5E3A).withValues(alpha: 0.12)
-              : const Color(0xFF1C1C1E),
+              : AppTheme.shellBackground,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: isSelected
-                ? const Color(0xFFFF5E3A)
-                : Colors.white.withValues(alpha: 0.06),
+            color: isSelected ? const Color(0xFFFF5E3A) : AppTheme.shellBorder,
             width: 0.8,
           ),
         ),
@@ -1289,7 +1264,7 @@ class _AddEditTrainingSessionScreenState
                         child: Text(
                           title,
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: AppTheme.shellText,
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                           ),
@@ -1304,8 +1279,9 @@ class _AddEditTrainingSessionScreenState
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.08),
+                            color: AppTheme.shellSurface,
                             borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: AppTheme.shellBorder),
                           ),
                           child: Text(
                             'Default'.tr(),
@@ -1356,12 +1332,9 @@ class _AddEditTrainingSessionScreenState
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppTheme.primaryLightGray,
+        color: AppTheme.shellSurface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.08),
-          width: 0.8,
-        ),
+        border: Border.all(color: AppTheme.shellBorder, width: 0.9),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1415,22 +1388,18 @@ class _AddEditTrainingSessionScreenState
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: isSelected
-                            ? zoneColor.withValues(alpha: 0.18)
-                            : const Color(0xFF1C1C1E),
+                            ? zoneColor.withValues(alpha: 0.16)
+                            : AppTheme.shellBackground,
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
-                          color: isSelected
-                              ? zoneColor
-                              : Colors.white.withValues(alpha: 0.06),
+                          color: isSelected ? zoneColor : AppTheme.shellBorder,
                           width: isSelected ? 1.2 : 0.8,
                         ),
                       ),
                       child: Text(
                         'Z$zone',
                         style: TextStyle(
-                          color: isSelected
-                              ? zoneColor
-                              : Colors.white.withValues(alpha: 0.65),
+                          color: isSelected ? zoneColor : AppTheme.shellMuted,
                           fontSize: 12.5,
                           fontWeight: FontWeight.w800,
                           fontFeatures: const [ui.FontFeature.tabularFigures()],
@@ -1527,7 +1496,7 @@ class _AddEditTrainingSessionScreenState
                         height: 180,
                         decoration: BoxDecoration(
                           border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.1),
+                            color: AppTheme.shellBorder,
                             width: 1,
                           ),
                           borderRadius: BorderRadius.circular(20),
@@ -1594,10 +1563,8 @@ class _AddEditTrainingSessionScreenState
                             icon: const Icon(Icons.refresh_rounded),
                             label: Text('Change route'.tr()),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.white.withValues(
-                                alpha: 0.1,
-                              ),
-                              foregroundColor: Colors.white,
+                              backgroundColor: AppTheme.shellSurface,
+                              foregroundColor: AppTheme.shellText,
                             ),
                           ),
                         ),
@@ -1620,16 +1587,16 @@ class _AddEditTrainingSessionScreenState
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(
+                          const Icon(
                             Icons.map_outlined,
-                            color: Colors.white.withValues(alpha: 0.6),
+                            color: AppTheme.shellMuted,
                             size: 24,
                           ),
                           const SizedBox(width: 12),
                           Text(
                             'Import route from file'.tr(),
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.8),
+                            style: const TextStyle(
+                              color: AppTheme.shellText,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -1659,8 +1626,8 @@ class _AddEditTrainingSessionScreenState
                           const SizedBox(width: 12),
                           Text(
                             'Record route live with GPS'.tr(),
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.8),
+                            style: const TextStyle(
+                              color: AppTheme.shellText,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -1697,13 +1664,15 @@ class _AddEditTrainingSessionScreenState
                         TextFormField(
                           controller: _trainingTagController,
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: AppTheme.shellText,
                             fontSize: 14,
                           ),
                           decoration: InputDecoration(
                             hintText: 'Easy run, intervals, race...'.tr(),
                             hintStyle: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.35),
+                              color: AppTheme.shellMuted.withValues(
+                                alpha: 0.65,
+                              ),
                               fontSize: 13.5,
                             ),
                             border: InputBorder.none,
@@ -1742,17 +1711,17 @@ class _AddEditTrainingSessionScreenState
                                         ? FontWeight.w700
                                         : FontWeight.w500,
                                     color: isSelected
-                                        ? Colors.black
-                                        : Colors.white.withValues(alpha: 0.85),
+                                        ? Colors.white
+                                        : AppTheme.shellText,
                                   ),
                                 ),
                                 selected: isSelected,
-                                selectedColor: const Color(0xFF38BDF8),
-                                backgroundColor: const Color(0xFF1C1F2B),
+                                selectedColor: const Color(0xFF0A84FF),
+                                backgroundColor: AppTheme.shellBackground,
                                 side: BorderSide(
                                   color: isSelected
                                       ? Colors.transparent
-                                      : Colors.white.withValues(alpha: 0.08),
+                                      : AppTheme.shellBorder,
                                   width: 0.8,
                                 ),
                                 shape: RoundedRectangleBorder(
@@ -1776,16 +1745,14 @@ class _AddEditTrainingSessionScreenState
                             ActionChip(
                               label: Text(
                                 'Clear'.tr(),
-                                style: TextStyle(
+                                style: const TextStyle(
                                   fontSize: 11.5,
-                                  color: Colors.white.withValues(alpha: 0.50),
+                                  color: AppTheme.shellMuted,
                                 ),
                               ),
-                              backgroundColor: Colors.white.withValues(
-                                alpha: 0.05,
-                              ),
-                              side: BorderSide(
-                                color: Colors.white.withValues(alpha: 0.08),
+                              backgroundColor: AppTheme.shellBackground,
+                              side: const BorderSide(
+                                color: AppTheme.shellBorder,
                                 width: 0.8,
                               ),
                               shape: RoundedRectangleBorder(
@@ -1816,7 +1783,7 @@ class _AddEditTrainingSessionScreenState
                   TextFormField(
                     controller: _distanceController,
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: AppTheme.shellText,
                       fontSize: 15,
                       fontFeatures: [ui.FontFeature.tabularFigures()],
                     ),
@@ -1844,7 +1811,7 @@ class _AddEditTrainingSessionScreenState
                   TextFormField(
                     controller: _durationDisplayController,
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: AppTheme.shellText,
                       fontSize: 15,
                       fontFeatures: [ui.FontFeature.tabularFigures()],
                     ),
@@ -1874,11 +1841,13 @@ class _AddEditTrainingSessionScreenState
                         vertical: 10,
                       ),
                       decoration: BoxDecoration(
-                        color: AppTheme.primaryLightGray,
+                        color: AppTheme.shellSurface,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: const Color(0xFF38BDF8).withValues(alpha: 0.3),
-                          width: 0.8,
+                          color: const Color(
+                            0xFF0A84FF,
+                          ).withValues(alpha: 0.35),
+                          width: 0.9,
                         ),
                       ),
                       child: Row(
@@ -1886,13 +1855,13 @@ class _AddEditTrainingSessionScreenState
                           const Icon(
                             Icons.speed_rounded,
                             size: 18,
-                            color: Color(0xFF38BDF8),
+                            color: Color(0xFF0A84FF),
                           ),
                           const SizedBox(width: 8),
-                          Text(
+                          const Text(
                             'Vypočtené průměrné tempo: ',
                             style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.70),
+                              color: AppTheme.shellMuted,
                               fontSize: 13,
                               fontWeight: FontWeight.w500,
                             ),
@@ -1900,7 +1869,7 @@ class _AddEditTrainingSessionScreenState
                           Text(
                             _computedLivePace!,
                             style: const TextStyle(
-                              color: Color(0xFF38BDF8),
+                              color: Color(0xFF0A84FF),
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
                               fontFeatures: [ui.FontFeature.tabularFigures()],
@@ -1940,11 +1909,11 @@ class _AddEditTrainingSessionScreenState
                   // Optional fields
                   Container(
                     decoration: BoxDecoration(
-                      color: AppTheme.primaryLightGray,
+                      color: AppTheme.shellSurface,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.08),
-                        width: 0.8,
+                        color: AppTheme.shellBorder,
+                        width: 0.9,
                       ),
                     ),
                     child: Theme(
@@ -1955,18 +1924,18 @@ class _AddEditTrainingSessionScreenState
                         title: Text(
                           'Advanced Metrics'.tr(),
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: AppTheme.shellText,
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                         leading: const Icon(
                           Icons.show_chart,
-                          color: Color(0xFF38BDF8),
+                          color: Color(0xFF0A84FF),
                           size: 20,
                         ),
-                        iconColor: Colors.white70,
-                        collapsedIconColor: Colors.white38,
+                        iconColor: AppTheme.shellText,
+                        collapsedIconColor: AppTheme.shellMuted,
                         children: [
                           Padding(
                             padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
@@ -1975,7 +1944,7 @@ class _AddEditTrainingSessionScreenState
                                 TextFormField(
                                   controller: _avgHeartRateController,
                                   style: const TextStyle(
-                                    color: Colors.white,
+                                    color: AppTheme.shellText,
                                     fontFeatures: [
                                       ui.FontFeature.tabularFigures(),
                                     ],
@@ -1990,7 +1959,7 @@ class _AddEditTrainingSessionScreenState
                                 TextFormField(
                                   controller: _maxHeartRateController,
                                   style: const TextStyle(
-                                    color: Colors.white,
+                                    color: AppTheme.shellText,
                                     fontFeatures: [
                                       ui.FontFeature.tabularFigures(),
                                     ],
@@ -2005,7 +1974,7 @@ class _AddEditTrainingSessionScreenState
                                 TextFormField(
                                   controller: _avgPaceController,
                                   style: const TextStyle(
-                                    color: Colors.white,
+                                    color: AppTheme.shellText,
                                     fontFeatures: [
                                       ui.FontFeature.tabularFigures(),
                                     ],
@@ -2023,7 +1992,7 @@ class _AddEditTrainingSessionScreenState
                                 TextFormField(
                                   controller: _elevationController,
                                   style: const TextStyle(
-                                    color: Colors.white,
+                                    color: AppTheme.shellText,
                                     fontFeatures: [
                                       ui.FontFeature.tabularFigures(),
                                     ],
@@ -2049,7 +2018,10 @@ class _AddEditTrainingSessionScreenState
                   // Notes
                   TextFormField(
                     controller: _notesController,
-                    style: const TextStyle(color: Colors.white, fontSize: 14),
+                    style: const TextStyle(
+                      color: AppTheme.shellText,
+                      fontSize: 14,
+                    ),
                     decoration: _buildInputDecoration(
                       labelText: 'Notes'.tr(),
                       prefixIcon: const Icon(Icons.note),

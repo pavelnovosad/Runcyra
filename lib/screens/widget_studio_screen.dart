@@ -94,14 +94,17 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
             actions: [
               IconButton(
                 tooltip: 'Export'.tr(),
-                icon: const Icon(Icons.ios_share_rounded, color: Colors.white),
+                icon: const Icon(
+                  Icons.ios_share_rounded,
+                  color: AppTheme.shellText,
+                ),
                 onPressed: _exportNativeSurfaces,
               ),
               IconButton(
                 tooltip: 'Create'.tr(),
                 icon: const Icon(
                   Icons.add_circle_outline_rounded,
-                  color: Colors.white,
+                  color: AppTheme.shellText,
                 ),
                 onPressed: _openComposer,
               ),
@@ -144,15 +147,15 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: <Color>[Color(0xFF1E1E22), AppTheme.primaryLightGray],
-        ),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.08),
-          width: 0.8,
-        ),
+        color: AppTheme.shellSurface,
+        border: Border.all(color: AppTheme.shellBorder, width: 0.9),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -164,7 +167,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                 Text(
                   'Surfaces that show the right thing first.'.tr(),
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: Colors.white,
+                    color: AppTheme.shellText,
                     fontWeight: FontWeight.w900,
                     height: 1.08,
                   ),
@@ -173,7 +176,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                 Text(
                   snapshot.studioSummary,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.76),
+                    color: AppTheme.shellMuted,
                     height: 1.46,
                   ),
                 ),
@@ -201,9 +204,9 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.06),
+              color: AppTheme.shellSurface,
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: metric.accent.withValues(alpha: 0.18)),
+              border: Border.all(color: metric.accent.withValues(alpha: 0.25)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -213,7 +216,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                     Text(
                       metric.label,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: Colors.white,
+                        color: AppTheme.shellText,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -231,7 +234,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                 Text(
                   '${metric.value} ${metric.unit}',
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: AppTheme.shellText,
                     fontWeight: FontWeight.w900,
                     fontSize: 28,
                     fontFeatures: <ui.FontFeature>[
@@ -246,14 +249,14 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                     value: metric.progress.clamp(0.0, 1.0),
                     minHeight: 8,
                     color: metric.accent,
-                    backgroundColor: Colors.white.withValues(alpha: 0.10),
+                    backgroundColor: AppTheme.shellBorder,
                   ),
                 ),
                 const SizedBox(height: 10),
                 Text(
                   metric.summary,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.72),
+                    color: AppTheme.shellMuted,
                     height: 1.45,
                   ),
                 ),
@@ -290,9 +293,9 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.06),
+            color: AppTheme.shellSurface,
             borderRadius: BorderRadius.circular(26),
-            border: Border.all(color: accent.withValues(alpha: 0.22)),
+            border: Border.all(color: accent.withValues(alpha: 0.25)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -307,7 +310,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                           'Surface payload bridge'.tr(),
                           style: Theme.of(context).textTheme.titleMedium
                               ?.copyWith(
-                                color: Colors.white,
+                                color: AppTheme.shellText,
                                 fontWeight: FontWeight.w900,
                               ),
                         ),
@@ -318,7 +321,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                                   .tr(),
                           style: Theme.of(context).textTheme.bodyMedium
                               ?.copyWith(
-                                color: Colors.white.withValues(alpha: 0.72),
+                                color: AppTheme.shellMuted,
                                 height: 1.45,
                               ),
                         ),
@@ -370,7 +373,6 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
 
   Widget _buildLiveActivityShowcase() {
     const Color neonCyan = Color(0xFF0A84FF);
-    const Color darkBg = Colors.black;
 
     // Define templates content
     String mainTitle = '';
@@ -422,15 +424,8 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(24),
-            gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFF1E1E22), AppTheme.primaryLightGray],
-            ),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.08),
-              width: 0.8,
-            ),
+            color: AppTheme.shellSurface,
+            border: Border.all(color: AppTheme.shellBorder, width: 0.9),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -680,7 +675,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                       LinearProgressIndicator(
                         value: _syncProgress,
                         color: neonCyan,
-                        backgroundColor: Colors.white10,
+                        backgroundColor: AppTheme.shellBorder,
                         minHeight: 4,
                       ),
                     ],
@@ -692,11 +687,11 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _isSyncingLiveActivity
-                      ? Colors.white10
+                      ? AppTheme.shellBorder
                       : neonCyan,
                   foregroundColor: _isSyncingLiveActivity
-                      ? Colors.white30
-                      : darkBg,
+                      ? AppTheme.shellMuted
+                      : Colors.white,
                   minimumSize: const Size.fromHeight(48),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
@@ -788,23 +783,25 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           decoration: BoxDecoration(
             color: active
-                ? color.withValues(alpha: 0.15)
-                : Colors.white.withValues(alpha: 0.02),
+                ? color.withValues(alpha: 0.14)
+                : AppTheme.shellBackground,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: active ? color.withValues(alpha: 0.5) : Colors.white10,
+              color: active
+                  ? color.withValues(alpha: 0.5)
+                  : AppTheme.shellBorder,
               width: active ? 1.5 : 1.0,
             ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, color: active ? color : Colors.white, size: 14),
+              Icon(icon, color: active ? color : AppTheme.shellText, size: 14),
               const SizedBox(width: 6),
               Text(
                 label,
                 style: TextStyle(
-                  color: active ? color : Colors.white,
+                  color: active ? color : AppTheme.shellText,
                   fontWeight: FontWeight.bold,
                   fontSize: 10,
                 ),
@@ -830,9 +827,9 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.06),
+              color: AppTheme.shellSurface,
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: preset.accent.withValues(alpha: 0.18)),
+              border: Border.all(color: preset.accent.withValues(alpha: 0.25)),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -850,7 +847,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                               preset.title,
                               style: Theme.of(context).textTheme.titleMedium
                                   ?.copyWith(
-                                    color: Colors.white,
+                                    color: AppTheme.shellText,
                                     fontWeight: FontWeight.w800,
                                   ),
                             ),
@@ -868,7 +865,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                       Text(
                         preset.family.label,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Colors.white.withValues(alpha: 0.62),
+                          color: AppTheme.shellMuted,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -876,7 +873,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                       Text(
                         preset.summary,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Colors.white.withValues(alpha: 0.72),
+                          color: AppTheme.shellMuted,
                           height: 1.45,
                         ),
                       ),
@@ -912,9 +909,9 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.06),
+              color: AppTheme.shellSurface,
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: creator.accent.withValues(alpha: 0.18)),
+              border: Border.all(color: creator.accent.withValues(alpha: 0.25)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -930,7 +927,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                             creator.title,
                             style: Theme.of(context).textTheme.titleMedium
                                 ?.copyWith(
-                                  color: Colors.white,
+                                  color: AppTheme.shellText,
                                   fontWeight: FontWeight.w800,
                                 ),
                           ),
@@ -948,7 +945,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                             creator.caption,
                             style: Theme.of(context).textTheme.bodyMedium
                                 ?.copyWith(
-                                  color: Colors.white.withValues(alpha: 0.72),
+                                  color: AppTheme.shellMuted,
                                   height: 1.45,
                                 ),
                           ),
@@ -1091,7 +1088,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppTheme.primaryLightGray,
+      backgroundColor: AppTheme.shellSurface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -1144,7 +1141,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                             'Edit card details'.tr(),
                             style: Theme.of(context).textTheme.titleLarge
                                 ?.copyWith(
-                                  color: Colors.white,
+                                  color: AppTheme.shellText,
                                   fontWeight: FontWeight.w900,
                                 ),
                           ),
@@ -1152,7 +1149,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                             tooltip: 'Close'.tr(),
                             icon: const Icon(
                               Icons.close,
-                              color: Colors.white70,
+                              color: AppTheme.shellMuted,
                             ),
                             onPressed: () => Navigator.of(context).pop(),
                           ),
@@ -1186,7 +1183,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                       Text(
                         'Platform / Layout'.tr().toUpperCase(),
                         style: const TextStyle(
-                          color: Colors.white54,
+                          color: AppTheme.shellMuted,
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
                         ),
@@ -1194,8 +1191,8 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                       const SizedBox(height: 8),
                       DropdownButtonFormField<SurfaceFamily>(
                         initialValue: family,
-                        dropdownColor: const Color(0xFF111827),
-                        style: const TextStyle(color: Colors.white),
+                        dropdownColor: AppTheme.shellSurface,
+                        style: const TextStyle(color: AppTheme.shellText),
                         decoration: _decoration('Platform / Layout'.tr()),
                         items:
                             [
@@ -1222,7 +1219,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                       Text(
                         'Card Theme'.tr().toUpperCase(),
                         style: const TextStyle(
-                          color: Colors.white54,
+                          color: AppTheme.shellMuted,
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
                         ),
@@ -1230,8 +1227,8 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                       const SizedBox(height: 8),
                       DropdownButtonFormField<CreatorCardTheme>(
                         initialValue: cardTheme,
-                        dropdownColor: const Color(0xFF111827),
-                        style: const TextStyle(color: Colors.white),
+                        dropdownColor: AppTheme.shellSurface,
+                        style: const TextStyle(color: AppTheme.shellText),
                         decoration: _decoration('Card Theme'.tr()),
                         items:
                             [
@@ -1267,7 +1264,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                       Text(
                         'Accent Color'.tr().toUpperCase(),
                         style: const TextStyle(
-                          color: Colors.white54,
+                          color: AppTheme.shellMuted,
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
                         ),
@@ -1298,7 +1295,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                                       color: color,
                                       border: isSelected
                                           ? Border.all(
-                                              color: Colors.white,
+                                              color: AppTheme.shellText,
                                               width: 2.5,
                                             )
                                           : null,
@@ -1315,8 +1312,10 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                           Expanded(
                             child: OutlinedButton.icon(
                               style: OutlinedButton.styleFrom(
-                                foregroundColor: Colors.white,
-                                side: const BorderSide(color: Colors.white30),
+                                foregroundColor: AppTheme.shellText,
+                                side: const BorderSide(
+                                  color: AppTheme.shellBorder,
+                                ),
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 14,
                                 ),
@@ -1372,7 +1371,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                                       height: 16,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2,
-                                        color: Colors.white,
+                                        color: AppTheme.shellText,
                                       ),
                                     )
                                   : const Icon(Icons.share_rounded),
@@ -1796,7 +1795,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                color: Colors.white,
+                color: AppTheme.shellText,
                 fontWeight: FontWeight.w700,
                 fontSize: 11,
               ),
@@ -1835,7 +1834,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
           Text(
             value,
             style: const TextStyle(
-              color: Colors.white,
+              color: AppTheme.shellText,
               fontWeight: FontWeight.w700,
               fontFeatures: <ui.FontFeature>[ui.FontFeature.tabularFigures()],
             ),
@@ -1861,7 +1860,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppTheme.primaryLightGray,
+      backgroundColor: AppTheme.shellSurface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
@@ -1889,7 +1888,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                     Text(
                       'Live Glassmorphic Editor'.tr(),
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: Colors.white,
+                        color: AppTheme.shellText,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
@@ -1905,7 +1904,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                           padding: const EdgeInsets.all(18),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(24),
-                            color: Colors.white.withValues(alpha: opacity),
+                            color: themeColor.withValues(alpha: opacity),
                             border: Border.all(
                               color: themeColor.withValues(
                                 alpha: opacity * 2.5,
@@ -1914,9 +1913,9 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: themeColor.withValues(alpha: 0.18),
+                                color: themeColor.withValues(alpha: 0.14),
                                 blurRadius: blurRadius,
-                                spreadRadius: 2,
+                                spreadRadius: 1,
                               ),
                             ],
                           ),
@@ -1963,7 +1962,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                                     ? 'RECOVERY: 84% READY'
                                     : primaryController.text,
                                 style: TextStyle(
-                                  color: Colors.white,
+                                  color: AppTheme.shellText,
                                   fontSize: fontSize,
                                   fontWeight: FontWeight.w900,
                                 ),
@@ -1973,7 +1972,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                                     ? 'Únava nízká • Spánek optimální'
                                     : secondaryController.text,
                                 style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.74),
+                                  color: AppTheme.shellMuted,
                                   fontSize: fontSize * 0.8,
                                   fontWeight: FontWeight.bold,
                                 ),
@@ -1990,8 +1989,8 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                     const SizedBox(height: 12),
                     DropdownButtonFormField<SurfaceFamily>(
                       initialValue: family,
-                      dropdownColor: const Color(0xFF111827),
-                      style: const TextStyle(color: Colors.white),
+                      dropdownColor: AppTheme.shellSurface,
+                      style: const TextStyle(color: AppTheme.shellText),
                       decoration: _decoration('Surface type'.tr()),
                       items: SurfaceFamily.values
                           .map(
@@ -2014,8 +2013,8 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
                       initialValue: priority,
-                      dropdownColor: const Color(0xFF111827),
-                      style: const TextStyle(color: Colors.white),
+                      dropdownColor: AppTheme.shellSurface,
+                      style: const TextStyle(color: AppTheme.shellText),
                       decoration: _decoration('Priority label'.tr()),
                       items: [
                         DropdownMenuItem(
@@ -2047,7 +2046,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                     Text(
                       'HALO BLUR (GLOW)'.tr(),
                       style: const TextStyle(
-                        color: Colors.white54,
+                        color: AppTheme.shellMuted,
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
                       ),
@@ -2062,7 +2061,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                     Text(
                       'GLASS OPACITY'.tr(),
                       style: const TextStyle(
-                        color: Colors.white54,
+                        color: AppTheme.shellMuted,
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
                       ),
@@ -2077,7 +2076,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                     Text(
                       'METRIC FONT SIZE'.tr(),
                       style: const TextStyle(
-                        color: Colors.white54,
+                        color: AppTheme.shellMuted,
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
                       ),
@@ -2095,7 +2094,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                     Text(
                       'THEME ACCENT COLOR'.tr(),
                       style: const TextStyle(
-                        color: Colors.white54,
+                        color: AppTheme.shellMuted,
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
                       ),
@@ -2126,7 +2125,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                                     color: color,
                                     border: isSelected
                                         ? Border.all(
-                                            color: Colors.white,
+                                            color: AppTheme.shellText,
                                             width: 2.5,
                                           )
                                         : null,
@@ -2285,7 +2284,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
   Widget _field(TextEditingController controller, String label) {
     return TextField(
       controller: controller,
-      style: const TextStyle(color: Colors.white),
+      style: const TextStyle(color: AppTheme.shellText),
       decoration: _decoration(label),
     );
   }
@@ -2293,10 +2292,17 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
   InputDecoration _decoration(String label) {
     return InputDecoration(
       labelText: label,
-      labelStyle: const TextStyle(color: Colors.white70),
+      labelStyle: const TextStyle(color: AppTheme.shellMuted),
       filled: true,
-      fillColor: Colors.white.withValues(alpha: 0.06),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+      fillColor: AppTheme.shellBackground,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: AppTheme.shellBorder),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: const BorderSide(color: AppTheme.shellBorder),
+      ),
     );
   }
 
@@ -2307,7 +2313,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
         Text(
           title.tr(),
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            color: Colors.white,
+            color: AppTheme.shellText,
             fontWeight: FontWeight.w900,
           ),
         ),
@@ -2315,7 +2321,7 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
         Text(
           body.tr(),
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: Colors.white.withValues(alpha: 0.68),
+            color: AppTheme.shellMuted,
             height: 1.45,
           ),
         ),

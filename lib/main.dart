@@ -40,6 +40,7 @@ import 'services/privacy/privacy_consent_service.dart';
 import 'services/privacy/tracking_transparency_service.dart';
 import 'services/training/training_service.dart';
 import 'widgets/common/error_boundary.dart';
+import 'widgets/cyra/cyra_focusable_tap.dart';
 import 'services/native/metrickit_telemetry_service.dart';
 
 void main() {
@@ -144,95 +145,113 @@ class _CyraErrorFallback extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(20),
         alignment: Alignment.center,
-        color: const Color(0xFF0C0C0E),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            const Icon(
-              Icons.cloud_off_rounded,
-              color: Color(0xFF64748B),
-              size: 36,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'This section hit a snag.\nTry again in a moment.'.tr(),
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Color(0xFF94A3B8),
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                height: 1.4,
+        color: AppTheme.shellBackground,
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 420),
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: AppTheme.shellSurface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppTheme.shellBorder),
+            boxShadow: <BoxShadow>[
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.05),
+                blurRadius: 16,
+                offset: const Offset(0, 4),
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Kód: $errorCode',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Color(0xFF64748B),
-                fontSize: 11,
-                fontWeight: FontWeight.w500,
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              const Icon(
+                Icons.cloud_off_rounded,
+                color: AppTheme.shellMuted,
+                size: 36,
               ),
-            ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 10,
-              runSpacing: 8,
-              alignment: WrapAlignment.center,
-              children: <Widget>[
-                GestureDetector(
-                  onTap: () {
-                    AppRefreshService.instance.bump();
-                    Navigator.maybeOf(context)?.maybePop();
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF007AFF),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Text(
-                      'Zkusit znovu',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
+              const SizedBox(height: 12),
+              Text(
+                'This section hit a snag.\nTry again in a moment.'.tr(),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppTheme.shellText,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  height: 1.4,
                 ),
-                GestureDetector(
-                  onTap: () => unawaited(
-                    _launchSupportEmail('RunCyra Error Report ($errorCode)'),
-                  ),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.16),
-                      ),
-                    ),
-                    child: const Text(
-                      'Kontaktovat podporu',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '${'Code'.tr()}: $errorCode',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppTheme.shellMuted,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
                 ),
-              ],
-            ),
-          ],
+              ),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                children: <Widget>[
+                  CyraFocusableTap(
+                    semanticLabel: 'Retry'.tr(),
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () {
+                      AppRefreshService.instance.bump();
+                      Navigator.maybeOf(context)?.maybePop();
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.blueAccent,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        'Retry'.tr(),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                  CyraFocusableTap(
+                    semanticLabel: 'Contact support'.tr(),
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: () => unawaited(
+                      _launchSupportEmail('RunCyra Error Report ($errorCode)'),
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.shellBackground,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppTheme.shellBorder),
+                      ),
+                      child: Text(
+                        'Contact support'.tr(),
+                        style: const TextStyle(
+                          color: AppTheme.shellText,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

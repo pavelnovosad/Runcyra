@@ -1643,6 +1643,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                             ),
                           ),
                           IconButton(
+                            tooltip: 'Close'.tr(sheetCtx),
                             onPressed: () => Navigator.of(sheetCtx).pop(),
                             icon: const Icon(
                               Icons.close_rounded,

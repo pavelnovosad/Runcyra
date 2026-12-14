@@ -259,12 +259,9 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 12),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppTheme.primaryLightGray,
+        color: AppTheme.shellSurface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.08),
-          width: 0.8,
-        ),
+        border: Border.all(color: AppTheme.shellBorder, width: 0.9),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -272,7 +269,7 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
           Text(
             'Build meals that are actually good.'.tr(),
             style: const TextStyle(
-              color: Colors.white,
+              color: AppTheme.shellText,
               fontSize: 20,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.4,
@@ -282,8 +279,8 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
           Text(
             'Pick breakfast, snack, lunch, dinner, dessert or workout meals, narrow it down by goal and time, then save 1 serving straight to Library.'
                 .tr(),
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.70),
+            style: const TextStyle(
+              color: AppTheme.shellMuted,
               height: 1.4,
               fontSize: 13.5,
             ),
@@ -299,20 +296,20 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
       child: TextField(
         controller: _searchController,
         onChanged: (value) => setState(() => _query = value),
-        style: const TextStyle(color: Colors.white),
+        style: const TextStyle(color: AppTheme.shellText),
         decoration: InputDecoration(
           hintText: 'Search chicken, oats, sweet, pasta...'.tr(),
-          hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.45)),
-          prefixIcon: const Icon(Icons.search, color: Colors.white54),
+          hintStyle: const TextStyle(color: AppTheme.shellMuted),
+          prefixIcon: const Icon(Icons.search, color: AppTheme.shellMuted),
           filled: true,
-          fillColor: AppTheme.primaryLightGray,
+          fillColor: AppTheme.shellSurface,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+            borderSide: const BorderSide(color: AppTheme.shellBorder),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
+            borderSide: const BorderSide(color: AppTheme.shellBorder),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
@@ -339,17 +336,17 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
         HapticService.selection();
         onSelected(value);
       },
-      backgroundColor: Colors.white.withValues(alpha: 0.05),
-      selectedColor: const Color(0xFFFF9F0A).withValues(alpha: 0.25),
+      backgroundColor: AppTheme.shellSurface,
+      selectedColor: const Color(0xFFFF9F0A).withValues(alpha: 0.16),
       checkmarkColor: const Color(0xFFFF9F0A),
       side: BorderSide(
         color: selected
             ? const Color(0xFFFF9F0A).withValues(alpha: 0.5)
-            : Colors.white.withValues(alpha: 0.08),
+            : AppTheme.shellBorder,
       ),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       labelStyle: TextStyle(
-        color: selected ? Colors.white : Colors.white.withValues(alpha: 0.7),
+        color: selected ? AppTheme.shellText : AppTheme.shellMuted,
         fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
       ),
     );
@@ -367,7 +364,7 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
                 '${_filteredRecipes.length} ${'recipes'.tr()}',
                 style: const TextStyle(
                   fontWeight: FontWeight.w800,
-                  color: Colors.white,
+                  color: AppTheme.shellText,
                   fontFeatures: [ui.FontFeature.tabularFigures()],
                 ),
               ),
@@ -507,12 +504,12 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
                     decoration: BoxDecoration(
                       color: isActive
                           ? const Color(0xFFFF9F0A).withValues(alpha: 0.16)
-                          : const Color(0xFF1C1C1E),
+                          : AppTheme.shellSurface,
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
                         color: isActive
                             ? const Color(0xFFFF9F0A)
-                            : Colors.white.withValues(alpha: 0.08),
+                            : AppTheme.shellBorder,
                         width: isActive ? 1.1 : 0.8,
                       ),
                     ),
@@ -521,7 +518,7 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
                       style: TextStyle(
                         color: isActive
                             ? const Color(0xFFFF9F0A)
-                            : Colors.white.withValues(alpha: 0.72),
+                            : AppTheme.shellText,
                         fontSize: 12,
                         fontWeight: isActive
                             ? FontWeight.w700
@@ -570,12 +567,9 @@ class _RecipeCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        color: AppTheme.primaryLightGray,
+        color: AppTheme.shellSurface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.08),
-          width: 0.8,
-        ),
+        border: Border.all(color: AppTheme.shellBorder, width: 0.9),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
@@ -610,14 +604,14 @@ class _RecipeCard extends StatelessWidget {
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
                             letterSpacing: -0.3,
-                            color: Colors.white,
+                            color: AppTheme.shellText,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           recipe.localizedSubtitle,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.65),
+                          style: const TextStyle(
+                            color: AppTheme.shellMuted,
                             fontSize: 12.5,
                             height: 1.3,
                           ),
@@ -652,13 +646,11 @@ class _RecipeCard extends StatelessWidget {
                                 'protein': recipe.proteinPerServing
                                     .toStringAsFixed(0),
                               }),
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.80),
+                          style: const TextStyle(
+                            color: AppTheme.shellText,
                             fontSize: 12.5,
                             fontWeight: FontWeight.w700,
-                            fontFeatures: const [
-                              ui.FontFeature.tabularFigures(),
-                            ],
+                            fontFeatures: [ui.FontFeature.tabularFigures()],
                           ),
                         ),
                       ],
@@ -703,17 +695,17 @@ class _RecipeCard extends StatelessWidget {
                           vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF1E1E22),
+                          color: AppTheme.shellBackground,
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.06),
+                            color: AppTheme.shellBorder,
                             width: 0.8,
                           ),
                         ),
                         child: Text(
                           goal.displayName,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.8),
+                          style: const TextStyle(
+                            color: AppTheme.shellText,
                             fontWeight: FontWeight.w600,
                             fontSize: 11.5,
                           ),
@@ -760,19 +752,16 @@ class _RecipeCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xFF1E1E22),
+        color: AppTheme.shellBackground,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.06),
-          width: 0.8,
-        ),
+        border: Border.all(color: AppTheme.shellBorder, width: 0.8),
       ),
       child: Text(
         value,
         style: const TextStyle(
           fontWeight: FontWeight.w600,
           fontSize: 11.5,
-          color: Colors.white,
+          color: AppTheme.shellText,
           fontFeatures: [ui.FontFeature.tabularFigures()],
         ),
       ),
@@ -842,8 +831,8 @@ class RecipeDetailScreen extends StatelessWidget {
                           children: [
                             Text(
                               recipe.localizedSubtitle,
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.7),
+                              style: const TextStyle(
+                                color: AppTheme.shellMuted,
                                 height: 1.35,
                                 fontSize: 15,
                               ),
@@ -897,10 +886,8 @@ class RecipeDetailScreen extends StatelessWidget {
                                               .tr()
                                         : 'Save 1 serving to Library and it becomes a quick-log meal with all nutrition values pre-filled.'
                                               .tr(),
-                                    style: TextStyle(
-                                      color: Colors.white.withValues(
-                                        alpha: 0.8,
-                                      ),
+                                    style: const TextStyle(
+                                      color: AppTheme.shellText,
                                       height: 1.35,
                                     ),
                                   ),
@@ -923,7 +910,7 @@ class RecipeDetailScreen extends StatelessWidget {
                         'Per serving'.tr(),
                         style: const TextStyle(
                           fontWeight: FontWeight.w800,
-                          color: Colors.white,
+                          color: AppTheme.shellText,
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -962,7 +949,7 @@ class RecipeDetailScreen extends StatelessWidget {
                         'Whole recipe'.tr(),
                         style: const TextStyle(
                           fontWeight: FontWeight.w800,
-                          color: Colors.white,
+                          color: AppTheme.shellText,
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -1023,12 +1010,10 @@ class RecipeDetailScreen extends StatelessWidget {
                                 Expanded(
                                   child: Text(
                                     '${ingredient.displayAmount} • ${ingredient.food.name}',
-                                    style: TextStyle(
+                                    style: const TextStyle(
                                       height: 1.35,
-                                      color: Colors.white.withValues(
-                                        alpha: 0.9,
-                                      ),
-                                      fontFeatures: const [
+                                      color: AppTheme.shellText,
+                                      fontFeatures: [
                                         ui.FontFeature.tabularFigures(),
                                       ],
                                     ),
@@ -1074,9 +1059,9 @@ class RecipeDetailScreen extends StatelessWidget {
                             Expanded(
                               child: Text(
                                 entry.value,
-                                style: TextStyle(
+                                style: const TextStyle(
                                   height: 1.4,
-                                  color: Colors.white.withValues(alpha: 0.9),
+                                  color: AppTheme.shellText,
                                 ),
                               ),
                             ),
@@ -1091,9 +1076,9 @@ class RecipeDetailScreen extends StatelessWidget {
                   title: 'Why this works'.tr(),
                   child: Text(
                     recipe.localizedFinish,
-                    style: TextStyle(
+                    style: const TextStyle(
                       height: 1.45,
-                      color: Colors.white.withValues(alpha: 0.9),
+                      color: AppTheme.shellText,
                     ),
                   ),
                 ),
@@ -1111,12 +1096,9 @@ class RecipeDetailScreen extends StatelessWidget {
         filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
         child: Container(
           decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: 0.85),
-            border: Border(
-              top: BorderSide(
-                color: Colors.white.withValues(alpha: 0.08),
-                width: 0.5,
-              ),
+            color: AppTheme.shellSurface.withValues(alpha: 0.92),
+            border: const Border(
+              top: BorderSide(color: AppTheme.shellBorder, width: 0.8),
             ),
           ),
           padding: EdgeInsets.fromLTRB(
@@ -1181,14 +1163,14 @@ class RecipeDetailScreen extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.06),
+        color: AppTheme.shellBackground,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        border: Border.all(color: AppTheme.shellBorder),
       ),
       child: Text(
         label,
         style: const TextStyle(
-          color: Colors.white,
+          color: AppTheme.shellText,
           fontWeight: FontWeight.w600,
           fontFeatures: [ui.FontFeature.tabularFigures()],
         ),
@@ -1201,9 +1183,9 @@ class RecipeDetailScreen extends StatelessWidget {
       width: 150,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.04),
+        color: AppTheme.shellBackground,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+        border: Border.all(color: AppTheme.shellBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1212,17 +1194,14 @@ class RecipeDetailScreen extends StatelessWidget {
             value,
             style: const TextStyle(
               fontWeight: FontWeight.w800,
-              color: Colors.white,
+              color: AppTheme.shellText,
               fontFeatures: [ui.FontFeature.tabularFigures()],
             ),
           ),
           const SizedBox(height: 4),
           Text(
             label,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.6),
-              fontSize: 12,
-            ),
+            style: const TextStyle(color: AppTheme.shellMuted, fontSize: 12),
           ),
         ],
       ),
@@ -1303,7 +1282,7 @@ class _SectionCard extends StatelessWidget {
             style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w800,
-              color: Colors.white,
+              color: AppTheme.shellText,
             ),
           ),
           const SizedBox(height: 14),

@@ -124,12 +124,9 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
               12 + MediaQuery.paddingOf(context).bottom,
             ),
             decoration: BoxDecoration(
-              color: const Color(0xFF0C0C0E).withValues(alpha: 0.85),
-              border: Border(
-                top: BorderSide(
-                  color: Colors.white.withValues(alpha: 0.10),
-                  width: 1.0,
-                ),
+              color: AppTheme.shellSurface.withValues(alpha: 0.94),
+              border: const Border(
+                top: BorderSide(color: AppTheme.shellBorder, width: 1.0),
               ),
             ),
             child: CyraButton(
@@ -162,8 +159,8 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
                 Text(
                   'Using Mifflin-St Jeor equation and athletic multipliers for precision intake planning.'
                       .tr(),
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.70),
+                  style: const TextStyle(
+                    color: AppTheme.shellMuted,
                     fontSize: 14,
                     height: 1.4,
                   ),
@@ -180,10 +177,10 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
                     children: [
                       Text(
                         'BIOMETRICS'.tr(),
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: Colors.white.withValues(alpha: 0.60),
+                          color: AppTheme.shellMuted,
                           letterSpacing: 0.5,
                         ),
                       ),
@@ -263,10 +260,10 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
                     children: [
                       Text(
                         'TRAINING & GOAL'.tr(),
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: Colors.white.withValues(alpha: 0.60),
+                          color: AppTheme.shellMuted,
                           letterSpacing: 0.5,
                         ),
                       ),
@@ -332,7 +329,7 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
               label,
               style: const TextStyle(
                 fontWeight: FontWeight.w600,
-                color: Colors.white,
+                color: AppTheme.shellText,
                 fontSize: 14,
               ),
             ),
@@ -350,9 +347,9 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
         SliderTheme(
           data: SliderTheme.of(context).copyWith(
             activeTrackColor: _accent,
-            inactiveTrackColor: Colors.white.withValues(alpha: 0.12),
-            thumbColor: Colors.white,
-            overlayColor: _accent.withValues(alpha: 0.20),
+            inactiveTrackColor: AppTheme.shellBorder,
+            thumbColor: _accent,
+            overlayColor: _accent.withValues(alpha: 0.16),
             trackHeight: 4,
           ),
           child: Slider(
@@ -380,33 +377,33 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
       children: [
         Text(
           label,
-          style: TextStyle(
+          style: const TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            color: Colors.white.withValues(alpha: 0.8),
+            color: AppTheme.shellText,
           ),
         ),
         const SizedBox(height: 8),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.05),
+            color: AppTheme.shellBackground,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+            border: Border.all(color: AppTheme.shellBorder),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 14),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
               value: value,
               isExpanded: true,
-              dropdownColor: AppTheme.primaryLightGray,
+              dropdownColor: AppTheme.shellSurface,
               style: const TextStyle(
-                color: Colors.white,
+                color: AppTheme.shellText,
                 fontWeight: FontWeight.w600,
                 fontSize: 14,
               ),
-              icon: Icon(
+              icon: const Icon(
                 Icons.keyboard_arrow_down_rounded,
-                color: Colors.white.withValues(alpha: 0.6),
+                color: AppTheme.shellMuted,
               ),
               items: items.entries
                   .map(
@@ -438,28 +435,18 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            const Color(0xFF131A29).withValues(alpha: 0.85),
-            const Color(0xFF0C101D).withValues(alpha: 0.95),
-          ],
-        ),
+        color: AppTheme.shellSurface,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.08),
-          width: 0.8,
-        ),
+        border: Border.all(color: AppTheme.shellBorder, width: 0.9),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.35),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
           ),
           BoxShadow(
             color: _accent.withValues(alpha: 0.08),
-            blurRadius: 24,
+            blurRadius: 20,
             spreadRadius: -2,
           ),
         ],
@@ -477,7 +464,7 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 1.0,
-                  color: Color(0xFF94A3B8),
+                  color: AppTheme.shellMuted,
                 ),
               ),
               Container(
@@ -569,12 +556,12 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
               curve: AppMotion.emphasized,
               builder: (context, v, _) => Text(
                 v.toStringAsFixed(0),
-                style: TextStyle(
+                style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
-                  color: Colors.white,
+                  color: AppTheme.shellText,
                   letterSpacing: -0.3,
-                  fontFeatures: const [ui.FontFeature.tabularFigures()],
+                  fontFeatures: [ui.FontFeature.tabularFigures()],
                 ),
               ),
             ),

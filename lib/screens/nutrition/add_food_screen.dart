@@ -193,10 +193,10 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                 if (widget.category == NutritionCategory.meal) ...[
                   Text(
                     'Meal slot'.tr(),
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: Colors.white.withValues(alpha: 0.65),
+                      color: AppTheme.shellMuted,
                       letterSpacing: 0.5,
                     ),
                   ),
@@ -219,10 +219,10 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                 if (widget.category == NutritionCategory.supplement) ...[
                   Text(
                     'Timing'.tr(),
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: Colors.white.withValues(alpha: 0.65),
+                      color: AppTheme.shellMuted,
                       letterSpacing: 0.5,
                     ),
                   ),
@@ -253,21 +253,21 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                               ),
                               decoration: BoxDecoration(
                                 color: isSelected
-                                    ? accent.withValues(alpha: 0.22)
-                                    : Colors.white.withValues(alpha: 0.05),
+                                    ? accent.withValues(alpha: 0.14)
+                                    : AppTheme.shellBackground,
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
                                   color: isSelected
                                       ? accent
-                                      : Colors.white.withValues(alpha: 0.10),
+                                      : AppTheme.shellBorder,
                                 ),
                               ),
                               child: Text(
                                 t.tr(),
                                 style: TextStyle(
                                   color: isSelected
-                                      ? Colors.white
-                                      : Colors.white70,
+                                      ? accent
+                                      : AppTheme.shellText,
                                   fontWeight: isSelected
                                       ? FontWeight.w700
                                       : FontWeight.w500,
@@ -285,11 +285,9 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.05),
+                    color: AppTheme.shellBackground,
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.10),
-                    ),
+                    border: Border.all(color: AppTheme.shellBorder),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -299,10 +297,10 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                         children: [
                           Text(
                             '${_amountFieldLabel()} (${food.servingUnit ?? _defaultUnitForCategory()})',
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: Colors.white.withValues(alpha: 0.60),
+                              color: AppTheme.shellMuted,
                             ),
                           ),
                           Text(
@@ -329,7 +327,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                                     decimal: true,
                                   ),
                               style: const TextStyle(
-                                color: Colors.white,
+                                color: AppTheme.shellText,
                                 fontSize: 24,
                                 fontWeight: FontWeight.w800,
                                 fontFeatures: [ui.FontFeature.tabularFigures()],
@@ -340,7 +338,9 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                                 border: InputBorder.none,
                                 hintText: '0',
                                 hintStyle: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.3),
+                                  color: AppTheme.shellMuted.withValues(
+                                    alpha: 0.5,
+                                  ),
                                 ),
                               ),
                               onChanged: (_) => setDialogState(() {}),
@@ -401,7 +401,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                     style: const TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: 13,
-                      color: Colors.white,
+                      color: AppTheme.shellText,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -409,11 +409,9 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                     height: 100,
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.04),
+                      color: AppTheme.shellBackground,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.08),
-                      ),
+                      border: Border.all(color: AppTheme.shellBorder),
                     ),
                     child: ListView(
                       children: food.ingredients
@@ -422,10 +420,10 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                               padding: const EdgeInsets.only(bottom: 6),
                               child: Text(
                                 '• ${ingredient.food.name} - ${ingredient.amount.toStringAsFixed(0)} ${ingredient.food.servingUnit ?? 'g'}',
-                                style: TextStyle(
+                                style: const TextStyle(
                                   fontSize: 12,
-                                  color: Colors.white.withValues(alpha: 0.75),
-                                  fontFeatures: const [
+                                  color: AppTheme.shellMuted,
+                                  fontFeatures: [
                                     ui.FontFeature.tabularFigures(),
                                   ],
                                 ),
@@ -528,14 +526,14 @@ class _AddFoodScreenState extends State<AddFoodScreen>
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.08),
+          color: AppTheme.shellSurface,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+          border: Border.all(color: AppTheme.shellBorder),
         ),
         child: Text(
           label,
           style: const TextStyle(
-            color: Colors.white,
+            color: AppTheme.shellText,
             fontSize: 11,
             fontWeight: FontWeight.w700,
           ),
@@ -661,13 +659,13 @@ class _AddFoodScreenState extends State<AddFoodScreen>
         style: const TextStyle(
           fontSize: 18,
           fontWeight: FontWeight.w700,
-          color: Colors.white,
+          color: AppTheme.shellText,
         ),
       ),
       actions: [
         IconButton(
           tooltip: 'Scan code'.tr(),
-          icon: const Icon(Icons.qr_code_scanner, color: Colors.white),
+          icon: const Icon(Icons.qr_code_scanner, color: AppTheme.shellText),
           onPressed: _openScanner,
         ),
         const SizedBox(width: 4),
@@ -746,17 +744,14 @@ class _AddFoodScreenState extends State<AddFoodScreen>
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFF131722).withValues(alpha: 0.85),
+        color: AppTheme.shellSurface,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.08),
-          width: 0.8,
-        ),
+        border: Border.all(color: AppTheme.shellBorder, width: 0.9),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.20),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -814,11 +809,11 @@ class _AddFoodScreenState extends State<AddFoodScreen>
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.04),
+            color: AppTheme.shellBackground,
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
-              color: accent.withValues(alpha: 0.20),
-              width: 0.6,
+              color: accent.withValues(alpha: 0.22),
+              width: 0.8,
             ),
           ),
           child: Column(
@@ -829,7 +824,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
               Text(
                 label,
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: AppTheme.shellText,
                   fontWeight: FontWeight.w700,
                   fontSize: 12,
                   letterSpacing: -0.1,
@@ -854,16 +849,16 @@ class _AddFoodScreenState extends State<AddFoodScreen>
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
           child: Container(
             decoration: BoxDecoration(
-              color: AppTheme.primaryLightGray.withValues(alpha: 0.65),
+              color: AppTheme.shellSurface,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
+              border: Border.all(color: AppTheme.shellBorder),
             ),
             child: Row(
               children: [
                 const SizedBox(width: 14),
-                Icon(
+                const Icon(
                   Icons.search_rounded,
-                  color: Colors.white.withValues(alpha: 0.6),
+                  color: AppTheme.shellMuted,
                   size: 20,
                 ),
                 const SizedBox(width: 10),
@@ -873,14 +868,14 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                     onChanged: (_) => setState(() {}),
                     onSubmitted: _search,
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: AppTheme.shellText,
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
                     ),
                     decoration: InputDecoration(
                       hintText: widget.category.databaseHint,
-                      hintStyle: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.40),
+                      hintStyle: const TextStyle(
+                        color: AppTheme.shellMuted,
                         fontSize: 13.5,
                       ),
                       border: InputBorder.none,
@@ -893,7 +888,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                     tooltip: 'Vymazat vyhledávání',
                     icon: const Icon(
                       Icons.clear_rounded,
-                      color: Colors.white54,
+                      color: AppTheme.shellMuted,
                       size: 18,
                     ),
                     onPressed: () {
@@ -966,7 +961,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                                     widget.category.createLabel,
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w700,
-                                      color: Colors.white,
+                                      color: AppTheme.shellText,
                                       fontSize: 14,
                                     ),
                                   ),
@@ -974,19 +969,17 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                                   Text(
                                     'Add your own item to the database and library'
                                         .tr(),
-                                    style: TextStyle(
-                                      color: Colors.white.withValues(
-                                        alpha: 0.55,
-                                      ),
+                                    style: const TextStyle(
+                                      color: AppTheme.shellMuted,
                                       fontSize: 12,
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                            Icon(
+                            const Icon(
                               Icons.chevron_right_rounded,
-                              color: Colors.white.withValues(alpha: 0.4),
+                              color: AppTheme.shellMuted,
                             ),
                           ],
                         ),
@@ -1029,7 +1022,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                                         : widget.category.recipeLabel,
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w700,
-                                      color: Colors.white,
+                                      color: AppTheme.shellText,
                                       fontSize: 14,
                                     ),
                                   ),
@@ -1040,19 +1033,17 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                                               .tr()
                                         : 'Build a complete item from ingredients and exact amounts'
                                               .tr(),
-                                    style: TextStyle(
-                                      color: Colors.white.withValues(
-                                        alpha: 0.55,
-                                      ),
+                                    style: const TextStyle(
+                                      color: AppTheme.shellMuted,
                                       fontSize: 12,
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                            Icon(
+                            const Icon(
                               Icons.chevron_right_rounded,
-                              color: Colors.white.withValues(alpha: 0.4),
+                              color: AppTheme.shellMuted,
                             ),
                           ],
                         ),
@@ -1095,7 +1086,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                     'Use "{query}"'.trWith({'query': query}),
                     style: const TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                      color: AppTheme.shellText,
                       fontSize: 15,
                     ),
                   ),
@@ -1105,18 +1096,15 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                         .trWith({
                           'category': widget.category.displayName.toLowerCase(),
                         }),
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.65),
+                    style: const TextStyle(
+                      color: AppTheme.shellMuted,
                       fontSize: 12,
                     ),
                   ),
                 ],
               ),
             ),
-            Icon(
-              Icons.chevron_right_rounded,
-              color: Colors.white.withValues(alpha: 0.5),
-            ),
+            const Icon(Icons.chevron_right_rounded, color: AppTheme.shellMuted),
           ],
         ),
       ),
@@ -1149,15 +1137,12 @@ class _AddFoodScreenState extends State<AddFoodScreen>
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: Container(
         decoration: BoxDecoration(
-          color: const Color(0xFF131722).withValues(alpha: 0.85),
+          color: AppTheme.shellSurface,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: 0.07),
-            width: 0.8,
-          ),
+          border: Border.all(color: AppTheme.shellBorder, width: 0.9),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.20),
+              color: Colors.black.withValues(alpha: 0.04),
               blurRadius: 10,
               offset: const Offset(0, 3),
             ),
@@ -1199,7 +1184,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontWeight: FontWeight.w700,
-                            color: Colors.white,
+                            color: AppTheme.shellText,
                             fontSize: 14.5,
                             letterSpacing: -0.2,
                           ),
@@ -1209,12 +1194,10 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                           _subtitle(food),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.5),
+                          style: const TextStyle(
+                            color: AppTheme.shellMuted,
                             fontSize: 12,
-                            fontFeatures: const [
-                              ui.FontFeature.tabularFigures(),
-                            ],
+                            fontFeatures: [ui.FontFeature.tabularFigures()],
                           ),
                         ),
                         const SizedBox(height: 5),
@@ -1283,7 +1266,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                               : Icons.favorite_border_rounded,
                           color: isFavorite
                               ? const Color(0xFFEF4444)
-                              : Colors.white.withValues(alpha: 0.35),
+                              : AppTheme.shellMuted,
                           size: 18,
                         ),
                         onPressed: () {
@@ -1305,7 +1288,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                               : Icons.bookmark_border_rounded,
                           color: isInLibrary
                               ? const Color(0xFFF59E0B)
-                              : Colors.white.withValues(alpha: 0.35),
+                              : AppTheme.shellMuted,
                           size: 18,
                         ),
                         onPressed: () {
@@ -1359,10 +1342,10 @@ class _AddFoodScreenState extends State<AddFoodScreen>
         const SizedBox(height: 2),
         Text(
           label,
-          style: TextStyle(
+          style: const TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w600,
-            color: Colors.white.withValues(alpha: 0.60),
+            color: AppTheme.shellMuted,
           ),
         ),
       ],
@@ -1442,10 +1425,10 @@ class _AddFoodScreenState extends State<AddFoodScreen>
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFF131722).withValues(alpha: 0.9),
+        color: AppTheme.shellSurface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: const Color(0xFF34D399).withValues(alpha: 0.30),
+          color: const Color(0xFF34D399).withValues(alpha: 0.35),
         ),
       ),
       child: Row(
@@ -1471,7 +1454,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
           Expanded(
             child: TextField(
               controller: _nlpController,
-              style: const TextStyle(color: Colors.white, fontSize: 13),
+              style: const TextStyle(color: AppTheme.shellText, fontSize: 13),
               decoration: const InputDecoration(
                 hintText: 'Např. "3 vejce, 2 krajíce chleba a banán"...',
                 hintStyle: TextStyle(color: Color(0xFF8E8E93), fontSize: 12),
@@ -1613,7 +1596,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                   title: Text(
                     '${item.food.name} (${item.amountGramsOrMl.round()} ${item.food.servingUnit ?? 'g'})',
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: AppTheme.shellText,
                       fontWeight: FontWeight.w600,
                       fontSize: 13.5,
                     ),

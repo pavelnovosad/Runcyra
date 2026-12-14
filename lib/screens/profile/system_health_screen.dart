@@ -235,13 +235,13 @@ class _SystemHealthScreenState extends State<SystemHealthScreen> {
         showDialog(
           context: context,
           builder: (context) => AlertDialog(
-            backgroundColor: AppTheme.primaryLightGray,
+            backgroundColor: AppTheme.shellSurface,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(24),
               side: BorderSide(
                 color: success
-                    ? _neonGreen.withValues(alpha: 0.2)
-                    : _neonPink.withValues(alpha: 0.2),
+                    ? _neonGreen.withValues(alpha: 0.3)
+                    : _neonPink.withValues(alpha: 0.3),
               ),
             ),
             title: Row(
@@ -254,7 +254,7 @@ class _SystemHealthScreenState extends State<SystemHealthScreen> {
                 Text(
                   'REPLAY RESULT: {code}'.trWith({'code': code}),
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: AppTheme.shellText,
                     fontWeight: FontWeight.bold,
                     fontSize: 14,
                     letterSpacing: 0.8,
@@ -271,7 +271,7 @@ class _SystemHealthScreenState extends State<SystemHealthScreen> {
                       ? res['data'].toString()
                       : 'No response content returned.',
                   style: const TextStyle(
-                    color: Colors.white70,
+                    color: AppTheme.shellMuted,
                     fontFamily: 'monospace',
                     fontSize: 11,
                   ),
@@ -319,7 +319,7 @@ class _SystemHealthScreenState extends State<SystemHealthScreen> {
                     tooltip: 'Back'.tr(),
                     icon: const Icon(
                       Icons.arrow_back_ios_new,
-                      color: Colors.white,
+                      color: AppTheme.shellText,
                       size: 20,
                     ),
                     onPressed: () => Navigator.of(context).pop(),
@@ -328,8 +328,8 @@ class _SystemHealthScreenState extends State<SystemHealthScreen> {
                     child: Text(
                       'CYBER DECK: SYSTEM HEALTH'.tr(),
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.white,
+                      style: const TextStyle(
+                        color: AppTheme.shellText,
                         fontSize: 13,
                         fontWeight: FontWeight.w900,
                         letterSpacing: 1.5,
@@ -559,7 +559,7 @@ class _SystemHealthScreenState extends State<SystemHealthScreen> {
                             ? 'DATABASE STATUS: ONLINE'
                             : 'DATABASE STATUS: DISCONNECTED',
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: AppTheme.shellText,
                           fontSize: 13,
                           fontWeight: FontWeight.w900,
                         ),
@@ -571,13 +571,14 @@ class _SystemHealthScreenState extends State<SystemHealthScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.white12,
+                  color: AppTheme.shellBackground,
                   borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: AppTheme.shellBorder),
                 ),
                 child: Text(
                   'v$_systemVersion',
                   style: const TextStyle(
-                    color: Colors.white70,
+                    color: AppTheme.shellMuted,
                     fontSize: 10,
                     fontFamily: 'monospace',
                   ),
@@ -585,7 +586,7 @@ class _SystemHealthScreenState extends State<SystemHealthScreen> {
               ),
             ],
           ),
-          const Divider(color: Colors.white10, height: 24),
+          const Divider(color: AppTheme.hairline, height: 24),
 
           // Switch to simulate database outage / degraded mode
           Row(
@@ -597,8 +598,8 @@ class _SystemHealthScreenState extends State<SystemHealthScreen> {
                   children: [
                     Text(
                       'Simulate DB Outage (Degraded Mode)'.tr(),
-                      style: TextStyle(
-                        color: Colors.white,
+                      style: const TextStyle(
+                        color: AppTheme.shellText,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -607,8 +608,8 @@ class _SystemHealthScreenState extends State<SystemHealthScreen> {
                     Text(
                       'Toggles client-side and server-side fallback resilience mechanisms.'
                           .tr(),
-                      style: TextStyle(
-                        color: Colors.grey.shade500,
+                      style: const TextStyle(
+                        color: AppTheme.shellMuted,
                         fontSize: 10,
                       ),
                     ),
@@ -619,8 +620,8 @@ class _SystemHealthScreenState extends State<SystemHealthScreen> {
                 value: _isDegradedSimulation,
                 activeThumbColor: _neonPink,
                 activeTrackColor: _neonPink.withValues(alpha: 0.2),
-                inactiveThumbColor: Colors.grey.shade400,
-                inactiveTrackColor: Colors.white12,
+                inactiveThumbColor: AppTheme.shellMuted,
+                inactiveTrackColor: AppTheme.shellBorder,
                 onChanged: _toggleDegradedSimulation,
               ),
             ],
@@ -710,9 +711,9 @@ class _SystemHealthScreenState extends State<SystemHealthScreen> {
     return Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: AppTheme.primaryLightGray.withValues(alpha: 0.4),
+        color: AppTheme.shellBackground,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.03)),
+        border: Border.all(color: AppTheme.shellBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -723,7 +724,7 @@ class _SystemHealthScreenState extends State<SystemHealthScreen> {
           Text(
             val.toString(),
             style: const TextStyle(
-              color: Colors.white,
+              color: AppTheme.shellText,
               fontSize: 15,
               fontWeight: FontWeight.w900,
               fontFamily: 'monospace',
@@ -810,9 +811,9 @@ class _SystemHealthScreenState extends State<SystemHealthScreen> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppTheme.primaryLightGray.withValues(alpha: 0.4),
+        color: AppTheme.shellBackground,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.03)),
+        border: Border.all(color: AppTheme.shellBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -829,7 +830,7 @@ class _SystemHealthScreenState extends State<SystemHealthScreen> {
           Text(
             value,
             style: const TextStyle(
-              color: Colors.white,
+              color: AppTheme.shellText,
               fontSize: 20,
               fontWeight: FontWeight.w900,
               fontFamily: 'monospace',
@@ -895,7 +896,7 @@ class _SystemHealthScreenState extends State<SystemHealthScreen> {
                   ? 10
                   : _requestHistory.length, // Show up to 10 latest trace lines
               separatorBuilder: (_, index) =>
-                  const Divider(color: Colors.white10, height: 16),
+                  const Divider(color: AppTheme.hairline, height: 16),
               itemBuilder: (context, index) {
                 final req = _requestHistory[index];
                 final String method = req['method'] ?? 'POST';
@@ -937,7 +938,7 @@ class _SystemHealthScreenState extends State<SystemHealthScreen> {
                           Text(
                             path,
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: AppTheme.shellText,
                               fontSize: 11,
                               fontWeight: FontWeight.bold,
                               fontFamily: 'monospace',
@@ -999,8 +1000,8 @@ class _SystemHealthScreenState extends State<SystemHealthScreen> {
               children: [
                 Text(
                   'ANALYTICS & PRODUCT HEALTH'.tr(),
-                  style: TextStyle(
-                    color: Colors.white,
+                  style: const TextStyle(
+                    color: AppTheme.shellText,
                     fontSize: 13,
                     fontWeight: FontWeight.w900,
                   ),
@@ -1009,7 +1010,10 @@ class _SystemHealthScreenState extends State<SystemHealthScreen> {
                 Text(
                   'Inspect feature popularity, live latency budgets, and health scores.'
                       .tr(),
-                  style: TextStyle(color: Colors.grey.shade500, fontSize: 10),
+                  style: const TextStyle(
+                    color: AppTheme.shellMuted,
+                    fontSize: 10,
+                  ),
                 ),
               ],
             ),

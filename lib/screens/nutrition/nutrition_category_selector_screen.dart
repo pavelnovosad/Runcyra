@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../localization/app_strings.dart';
 import '../../models/nutrition_models.dart';
 import '../../services/haptic_service.dart';
 import '../../widgets/app_cinematic_background.dart';
@@ -35,17 +36,18 @@ class NutritionCategorySelectorScreen extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: IconButton(
-                  tooltip: 'Zavřít',
+                  tooltip: 'Close'.tr(),
                   icon: Container(
                     width: 32,
                     height: 32,
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.08),
+                      color: AppTheme.shellSurface,
                       shape: BoxShape.circle,
+                      border: Border.all(color: AppTheme.shellBorder),
                     ),
                     child: const Icon(
                       Icons.close_rounded,
-                      color: Colors.white,
+                      color: AppTheme.shellText,
                       size: 18,
                     ),
                   ),
@@ -185,12 +187,9 @@ class NutritionCategorySelectorScreen extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
           decoration: BoxDecoration(
-            color: const Color(0xFF131722).withValues(alpha: 0.85),
+            color: AppTheme.shellSurface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.08),
-              width: 0.7,
-            ),
+            border: Border.all(color: AppTheme.shellBorder, width: 0.9),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -208,7 +207,7 @@ class NutritionCategorySelectorScreen extends StatelessWidget {
               Text(
                 label,
                 style: const TextStyle(
-                  color: Colors.white,
+                  color: AppTheme.shellText,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -0.2,
@@ -248,17 +247,14 @@ class NutritionCategorySelectorScreen extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: const Color(0xFF131722).withValues(alpha: 0.85),
+            color: AppTheme.shellSurface,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.08),
-              width: 0.8,
-            ),
+            border: Border.all(color: AppTheme.shellBorder, width: 0.9),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.20),
-                blurRadius: 14,
-                offset: const Offset(0, 4),
+                color: Colors.black.withValues(alpha: 0.04),
+                blurRadius: 12,
+                offset: const Offset(0, 3),
               ),
             ],
           ),
@@ -285,7 +281,7 @@ class NutritionCategorySelectorScreen extends StatelessWidget {
                     Text(
                       category.title,
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: AppTheme.shellText,
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -0.2,
@@ -298,8 +294,8 @@ class NutritionCategorySelectorScreen extends StatelessWidget {
                           : category == NutritionCategory.drink
                           ? 'Voda, izotonické nápoje, koktejly & hydratace'
                           : 'Proteiny, kreatin, vitamíny & elektrolyty',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.55),
+                      style: const TextStyle(
+                        color: AppTheme.shellMuted,
                         fontSize: 12.5,
                         height: 1.3,
                       ),
@@ -307,9 +303,9 @@ class NutritionCategorySelectorScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(
+              const Icon(
                 Icons.chevron_right_rounded,
-                color: Colors.white.withValues(alpha: 0.35),
+                color: AppTheme.shellMuted,
                 size: 22,
               ),
             ],
@@ -336,11 +332,11 @@ class NutritionCategorySelectorScreen extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: const Color(0xFF131722).withValues(alpha: 0.85),
+            color: AppTheme.shellSurface,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: const Color(0xFFFF9F0A).withValues(alpha: 0.20),
-              width: 0.8,
+              color: const Color(0xFFFF9F0A).withValues(alpha: 0.28),
+              width: 0.9,
             ),
           ),
           child: Row(
@@ -370,17 +366,17 @@ class NutritionCategorySelectorScreen extends StatelessWidget {
                     Text(
                       'Fitness Kuchařka',
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: AppTheme.shellText,
                         fontSize: 15.5,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -0.2,
                       ),
                     ),
                     const SizedBox(height: 3),
-                    Text(
+                    const Text(
                       'Prozkoumej hotové recepty s makry a bleskovým zápisem.',
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.55),
+                        color: AppTheme.shellMuted,
                         fontSize: 12,
                         height: 1.3,
                       ),
@@ -388,9 +384,9 @@ class NutritionCategorySelectorScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(
+              const Icon(
                 Icons.chevron_right_rounded,
-                color: Colors.white.withValues(alpha: 0.35),
+                color: AppTheme.shellMuted,
                 size: 22,
               ),
             ],
@@ -418,12 +414,9 @@ class NutritionCategorySelectorScreen extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: const Color(0xFF131722).withValues(alpha: 0.85),
+            color: AppTheme.shellSurface,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.08),
-              width: 0.8,
-            ),
+            border: Border.all(color: AppTheme.shellBorder, width: 0.9),
           ),
           child: Row(
             children: [
@@ -452,17 +445,17 @@ class NutritionCategorySelectorScreen extends StatelessWidget {
                     Text(
                       'Sestavit vlastní recept',
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: AppTheme.shellText,
                         fontSize: 15.5,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -0.2,
                       ),
                     ),
                     const SizedBox(height: 3),
-                    Text(
+                    const Text(
                       'Kombinuj suroviny a vytvoř si vlastní nutriční šablonu.',
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.55),
+                        color: AppTheme.shellMuted,
                         fontSize: 12,
                         height: 1.3,
                       ),
@@ -470,9 +463,9 @@ class NutritionCategorySelectorScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(
+              const Icon(
                 Icons.chevron_right_rounded,
-                color: Colors.white.withValues(alpha: 0.35),
+                color: AppTheme.shellMuted,
                 size: 22,
               ),
             ],
