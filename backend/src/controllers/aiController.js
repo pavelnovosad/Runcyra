@@ -424,7 +424,7 @@ const getDailyAI = async (req, res) => {
       console.warn('Daily AI user query failed, using fallback user profile.');
     }
 
-    // Calculate training load from recent activities
+    // Calculate training load from recent activities (no synthetic load fabrication on empty history)
     const recentLoads = activitiesResult.rows.map((a) =>
       SportsScienceModels.calculateTRIMP({
         duration: a.moving_time ?? a.elapsed_time ?? a.duration ?? 0,
@@ -433,9 +433,6 @@ const getDailyAI = async (req, res) => {
         maxHeartRate: user.max_heart_rate,
       })
     );
-    if (recentLoads.length === 0) {
-      recentLoads.push(45, 50, 60);
-    }
 
     // Get current fatigue
     const fatigueScore = SportsScienceModels.calculateFatigueScore(
@@ -597,11 +594,13 @@ const getWeeklyAI = async (req, res) => {
       console.warn('Weekly AI user query failed.');
     }
 
-    // Calculate weekly metrics
-    const totalLoad =
-      activitiesResult.rows.reduce((sum, a) => sum + (a.training_load || 0), 0) || 300;
-    const fitnessChange = activitiesResult.rows.length > 0 ? 2.5 : 0.5;
-    const fatigueChange = totalLoad > 500 ? 15 : 5;
+    // Calculate weekly metrics from real logged activities (zero when none logged)
+    const totalLoad = activitiesResult.rows.reduce(
+      (sum, a) => sum + (parseFloat(a.training_load) || 0),
+      0
+    );
+    const fitnessChange = activitiesResult.rows.length > 0 ? 2.5 : 0;
+    const fatigueChange = totalLoad > 500 ? 15 : activitiesResult.rows.length > 0 ? 5 : 0;
 
     // Get weekly summary
     const weeklyData = {
@@ -609,9 +608,9 @@ const getWeeklyAI = async (req, res) => {
       loadDistribution: { highIntensity: 0.3, longRun: 0.25 },
       fitnessChange,
       fatigueChange,
-      vo2maxChange: 0.5,
-      trainingDays: activitiesResult.rows.length || 4,
-      restDays: 7 - (activitiesResult.rows.length || 4),
+      vo2maxChange: activitiesResult.rows.length > 0 ? 0.5 : 0,
+      trainingDays: activitiesResult.rows.length,
+      restDays: Math.max(0, 7 - activitiesResult.rows.length),
     };
 
     const summary = AICoachService.generateWeeklySummary(weeklyData);
@@ -643,7 +642,7 @@ const getWeeklyAI = async (req, res) => {
 
     // Upgraded: Maturity & Typology
     const athleteProfile = {
-      loggedWorkoutsCount: activitiesResult.rows.length || 15,
+      loggedWorkoutsCount: activitiesResult.rows.length,
       weeksActive: user.training_age_weeks || 12,
       consistencyScore: 0.85,
     };

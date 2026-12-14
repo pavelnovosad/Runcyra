@@ -607,6 +607,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     _intervalController.onCountdownTick = null;
     _intervalController.onDistanceWarning = null;
     unawaited(LiveBroadcastService.instance.stopBroadcast());
+    LiveBeaconService.instance.stopBeacon();
     _recordingService.removeListener(_onRecordingServiceUpdate);
     _intervalController.dispose();
     _mapController.dispose();
@@ -1234,6 +1235,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
 
     if (shouldDiscard == true) {
       unawaited(LiveBroadcastService.instance.stopBroadcast());
+      LiveBeaconService.instance.stopBeacon();
       AiPaceAudioCoachService.instance.stopCadenceMetronome();
       _splitBannerDismissTimer?.cancel();
       _lastSeenSplitsCount = 0;
@@ -1920,7 +1922,8 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                                                 .instance
                                                                 .lastSyncError
                                                                 .value ??
-                                                            'Live Beacon se nepodařilo publikovat na server. Odkaz nebyl sdílen.',
+                                                            'Failed to publish Live Beacon to server. Link was not shared.'
+                                                                .tr(context),
                                                       ),
                                                       backgroundColor: Color(
                                                         0xFFB91C1C,
@@ -2007,7 +2010,8 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                                   .instance
                                                   .lastSyncError
                                                   .value ??
-                                              'Live Beacon se nepodařilo publikovat na server. Odkaz nebyl sdílen.',
+                                              'Failed to publish Live Beacon to server. Link was not shared.'
+                                                  .tr(context),
                                         ),
                                         backgroundColor: const Color(
                                           0xFFB91C1C,

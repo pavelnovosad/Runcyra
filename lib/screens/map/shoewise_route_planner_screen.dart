@@ -1,9 +1,7 @@
-import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../models/equipment_intelligence_models.dart';
 import '../../theme/app_theme.dart';
@@ -11,12 +9,11 @@ import '../../models/training_session.dart';
 import '../../models/user_profile.dart';
 import '../../services/equipment_intelligence_service.dart';
 import '../../services/map/ai_shoewise_route_planner_service.dart';
-import '../../services/map/saved_routes_service.dart';
 import '../../services/weather/weather_service.dart';
 import '../../services/equipment/weather_gear_advisor_service.dart';
 import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
-import '../training/activity_recording_screen.dart';
+import 'mapy_route_planner_screen.dart';
 
 class ShoewiseRoutePlannerScreen extends StatefulWidget {
   final UserProfile profile;
@@ -75,28 +72,10 @@ class _ShoewiseRoutePlannerScreenState
               item.category == EquipmentCategory.spikes,
         )
         .toList();
-    if (_shoes.isEmpty) {
-      _shoes = [
-        EquipmentItem(
-          id: 'shoe_1',
-          name: 'Nike Vaporfly Next% 3',
-          brand: EquipmentBrand.nike,
-          category: EquipmentCategory.runningShoes,
-          totalDistance: 120.0,
-          addedAt: DateTime.now().subtract(const Duration(days: 90)),
-        ),
-        EquipmentItem(
-          id: 'shoe_2',
-          name: 'Adidas Solarglide 6',
-          brand: EquipmentBrand.adidas,
-          category: EquipmentCategory.runningShoes,
-          totalDistance: 720.0,
-          addedAt: DateTime.now().subtract(const Duration(days: 300)),
-        ),
-      ];
+    _selectedShoe = _shoes.isNotEmpty ? _shoes.first : null;
+    if (_selectedShoe != null) {
+      _generateRoute();
     }
-    _selectedShoe = _shoes.first;
-    _generateRoute();
     _loadWeatherAndGearAdvisor();
   }
 
@@ -205,20 +184,6 @@ class _ShoewiseRoutePlannerScreenState
         ),
         actions: [
           IconButton(
-            tooltip: 'Exportovat GPX'.tr(),
-            icon: const Icon(
-              Icons.ios_share_rounded,
-              color: _textWhite,
-              size: 20,
-            ),
-            onPressed: _plannedRoute == null
-                ? null
-                : () {
-                    HapticService.selection();
-                    _showExportOptionsSheet(_plannedRoute!);
-                  },
-          ),
-          IconButton(
             tooltip: 'Nápověda',
             icon: const Icon(
               Icons.info_outline_rounded,
@@ -312,117 +277,140 @@ class _ShoewiseRoutePlannerScreenState
           ),
           const SizedBox(height: 12),
 
-          // Clean Apple-style Shoe Selector Dropdown
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-            decoration: BoxDecoration(
-              color: _cardSurface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.08),
-                width: 0.6,
-              ),
-            ),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<EquipmentItem>(
-                dropdownColor: _cardBg,
-                isExpanded: true,
-                value: _selectedShoe,
-                icon: const Icon(
-                  Icons.unfold_more_rounded,
-                  color: _textMuted,
-                  size: 20,
+          // Clean Apple-style Shoe Selector Dropdown or honest empty-state notice
+          if (_shoes.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: _cardSurface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.08),
+                  width: 0.6,
                 ),
-                items: _shoes.map((shoe) {
-                  final usage = _getShoeUsage(shoe);
-                  final wearPercent = usage?.wearPercentage ?? 0.0;
-                  final isCarbon = usage?.isCarbonPlated ?? false;
-                  final brandColor = shoe.brand?.color ?? _appleCyan;
+              ),
+              child: Text(
+                'Add running shoes in your profile to plan shoe-matched routes.'
+                    .tr(context),
+                style: const TextStyle(
+                  color: _textMuted,
+                  fontSize: 13,
+                  height: 1.4,
+                ),
+              ),
+            )
+          else
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              decoration: BoxDecoration(
+                color: _cardSurface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.08),
+                  width: 0.6,
+                ),
+              ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<EquipmentItem>(
+                  dropdownColor: _cardBg,
+                  isExpanded: true,
+                  value: _selectedShoe,
+                  icon: const Icon(
+                    Icons.unfold_more_rounded,
+                    color: _textMuted,
+                    size: 20,
+                  ),
+                  items: _shoes.map((shoe) {
+                    final usage = _getShoeUsage(shoe);
+                    final wearPercent = usage?.wearPercentage ?? 0.0;
+                    final isCarbon = usage?.isCarbonPlated ?? false;
+                    final brandColor = shoe.brand?.color ?? _appleCyan;
 
-                  return DropdownMenuItem<EquipmentItem>(
-                    value: shoe,
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: brandColor,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            shoe.name,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: _textWhite,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 13.5,
-                              letterSpacing: -0.2,
-                            ),
-                          ),
-                        ),
-                        if (isCarbon) ...[
-                          const SizedBox(width: 6),
+                    return DropdownMenuItem<EquipmentItem>(
+                      value: shoe,
+                      child: Row(
+                        children: [
                           Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
+                            width: 8,
+                            height: 8,
                             decoration: BoxDecoration(
-                              color: _applePurple.withValues(alpha: 0.18),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(
-                                color: _applePurple.withValues(alpha: 0.35),
-                                width: 0.5,
+                              color: brandColor,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              shoe.name,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: _textWhite,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13.5,
+                                letterSpacing: -0.2,
                               ),
                             ),
-                            child: const Text(
-                              'CARBON',
-                              style: TextStyle(
-                                color: _applePurple,
-                                fontSize: 8.5,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.4,
+                          ),
+                          if (isCarbon) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
                               ),
+                              decoration: BoxDecoration(
+                                color: _applePurple.withValues(alpha: 0.18),
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(
+                                  color: _applePurple.withValues(alpha: 0.35),
+                                  width: 0.5,
+                                ),
+                              ),
+                              child: const Text(
+                                'CARBON',
+                                style: TextStyle(
+                                  color: _applePurple,
+                                  fontSize: 8.5,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.4,
+                                ),
+                              ),
+                            ),
+                          ],
+                          const SizedBox(width: 8),
+                          Text(
+                            '(${wearPercent.toStringAsFixed(0)}% opotřebení)',
+                            style: const TextStyle(
+                              color: _textMuted,
+                              fontSize: 11.5,
+                              fontFeatures: [ui.FontFeature.tabularFigures()],
                             ),
                           ),
                         ],
-                        const SizedBox(width: 8),
-                        Text(
-                          '(${wearPercent.toStringAsFixed(0)}% opotřebení)',
-                          style: const TextStyle(
-                            color: _textMuted,
-                            fontSize: 11.5,
-                            fontFeatures: [ui.FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }).toList(),
-                onChanged: (val) {
-                  if (val != null) {
-                    HapticService.selection();
-                    setState(() {
-                      _selectedShoe = val;
-                      if (_currentWeather != null) {
-                        _gearPlan = WeatherGearAdvisorService.instance
-                            .buildPlan(
-                              weather: _currentWeather!,
-                              shoe: val,
-                              targetDistanceKm: _targetDistance,
-                            );
-                      }
-                    });
-                    _generateRoute();
-                  }
-                },
+                      ),
+                    );
+                  }).toList(),
+                  onChanged: (val) {
+                    if (val != null) {
+                      HapticService.selection();
+                      setState(() {
+                        _selectedShoe = val;
+                        if (_currentWeather != null) {
+                          _gearPlan = WeatherGearAdvisorService.instance
+                              .buildPlan(
+                                weather: _currentWeather!,
+                                shoe: val,
+                                targetDistanceKm: _targetDistance,
+                              );
+                        }
+                      });
+                      _generateRoute();
+                    }
+                  },
+                ),
               ),
             ),
-          ),
 
           if (_selectedShoe != null)
             _buildShoeFoamDegradationMeter(_selectedShoe!),
@@ -1894,7 +1882,29 @@ class _ShoewiseRoutePlannerScreenState
         ),
         const SizedBox(height: 18),
 
-        // Primary Action: Start Activity Navigation
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: _cardSurface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.08),
+              width: 0.6,
+            ),
+          ),
+          child: Text(
+            'Illustrative preview loop — open Road Route Planner for turn-by-turn navigation & GPX export.'
+                .tr(context),
+            style: const TextStyle(
+              color: _textMuted,
+              fontSize: 12,
+              height: 1.4,
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+
+        // Primary Action: Open real road/trail MapyRoutePlannerScreen
         ElevatedButton(
           style: ElevatedButton.styleFrom(
             backgroundColor: _appleBlue,
@@ -1910,24 +1920,18 @@ class _ShoewiseRoutePlannerScreenState
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => ActivityRecordingScreen(
-                  initialGuidedRoute: route.coordinates.length >= 2
-                      ? route.coordinates
-                      : null,
-                  initialGuidedRouteName: route.title,
-                  initialActivityType: ActivityType.running,
-                ),
+                builder: (_) => MapyRoutePlannerScreen(profile: widget.profile),
               ),
             );
           },
-          child: const Row(
+          child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.play_arrow_rounded, size: 20),
-              SizedBox(width: 6),
+              const Icon(Icons.alt_route_rounded, size: 20),
+              const SizedBox(width: 6),
               Text(
-                'SPUSTIT BĚH PO TÉTO TRASE',
-                style: TextStyle(
+                'Open Road Route Planner'.tr(context),
+                style: const TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.3,
@@ -1938,78 +1942,27 @@ class _ShoewiseRoutePlannerScreenState
         ),
         const SizedBox(height: 10),
 
-        // Secondary Action Row (GPX Export & Copy Summary)
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: _textWhite,
-                  side: BorderSide(
-                    color: Colors.white.withValues(alpha: 0.12),
-                    width: 0.6,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-                icon: const Icon(Icons.share_outlined, size: 16),
-                label: const Text(
-                  'Export GPX',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                ),
-                onPressed: () {
-                  HapticService.selection();
-                  _exportGpxFile(route);
-                },
-              ),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: _textWhite,
+            side: BorderSide(
+              color: Colors.white.withValues(alpha: 0.12),
+              width: 0.6,
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: _textWhite,
-                  side: BorderSide(
-                    color: Colors.white.withValues(alpha: 0.12),
-                    width: 0.6,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                ),
-                icon: const Icon(Icons.copy_rounded, size: 16),
-                label: const Text(
-                  'Kopírovat',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                ),
-                onPressed: () {
-                  HapticService.selection();
-                  _copyRouteSummary(route);
-                },
-              ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
             ),
-            const SizedBox(width: 8),
-            IconButton.filledTonal(
-              tooltip: 'Uložit do mých tras',
-              style: IconButton.styleFrom(
-                backgroundColor: _cardSurface,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              icon: const Icon(
-                Icons.bookmark_border_rounded,
-                color: _appleCyan,
-                size: 19,
-              ),
-              onPressed: () {
-                HapticService.selection();
-                _saveRouteLocally(route);
-              },
-            ),
-          ],
+            padding: const EdgeInsets.symmetric(vertical: 12),
+          ),
+          icon: const Icon(Icons.copy_rounded, size: 16),
+          label: Text(
+            'Copy summary'.tr(context),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          ),
+          onPressed: () {
+            HapticService.selection();
+            _copyRouteSummary(route);
+          },
         ),
         const SizedBox(height: 28),
       ],
@@ -2163,40 +2116,6 @@ class _ShoewiseRoutePlannerScreenState
 
   // ── EXPORT & SHARING HELPERS ───────────────────────────────────────────────
 
-  void _exportGpxFile(ShoewiseRoute route) async {
-    try {
-      final gpxString = route.toGpx();
-      final bytes = utf8.encode(gpxString);
-      final filename =
-          'trasa_${route.distanceKm.toStringAsFixed(0)}km_${DateTime.now().millisecondsSinceEpoch}.gpx';
-
-      final xFile = XFile.fromData(
-        bytes,
-        name: filename,
-        mimeType: 'application/gpx+xml',
-      );
-
-      await Share.shareXFiles(
-        [xFile],
-        subject: route.title,
-        text: 'Běžecká trasa navržená pro ${route.recommendedShoeName}',
-      );
-    } catch (_) {
-      // Fallback: Copy GPX text to clipboard
-      await Clipboard.setData(ClipboardData(text: route.toGpx()));
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          backgroundColor: _appleBlue,
-          content: Text(
-            'GPX data zkopírována do schránky (připraveno pro Garmin / Strava)',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-          ),
-        ),
-      );
-    }
-  }
-
   void _copyRouteSummary(ShoewiseRoute route) {
     Clipboard.setData(ClipboardData(text: route.toShareSummary()));
     ScaffoldMessenger.of(context).showSnackBar(
@@ -2207,131 +2126,6 @@ class _ShoewiseRoutePlannerScreenState
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
       ),
-    );
-  }
-
-  Future<void> _saveRouteLocally(ShoewiseRoute route) async {
-    try {
-      if (route.coordinates.length < 2) return;
-      final now = DateTime.now();
-      final saved = SavedRoute(
-        id: 'shoewise_${now.microsecondsSinceEpoch}',
-        name: route.title.trim().isNotEmpty
-            ? route.title.trim()
-            : 'Shoewise trasa ${route.distanceKm.toStringAsFixed(1)} km',
-        distanceKm: route.distanceKm,
-        elevationGainMeters: route.elevationGainMeters,
-        activityType: ActivityType.running,
-        savedAt: now,
-        source: 'shoewise',
-        points: route.coordinates,
-      );
-      await const SavedRoutesService().save(saved);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          backgroundColor: _appleBlue,
-          content: Text(
-            'Trasa „${saved.name}“ uložena do knihovny tras',
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-      );
-    } catch (_) {
-      // ignore
-    }
-  }
-
-  void _showExportOptionsSheet(ShoewiseRoute route) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: _cardBg,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 36,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Export a sdílení trasy',
-                  style: TextStyle(
-                    color: _textWhite,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const CircleAvatar(
-                    backgroundColor: Color(0xFF1E2638),
-                    child: Icon(
-                      Icons.file_download_outlined,
-                      color: _appleCyan,
-                      size: 20,
-                    ),
-                  ),
-                  title: const Text(
-                    'Exportovat standardní GPX soubor',
-                    style: TextStyle(color: Colors.white, fontSize: 13.5),
-                  ),
-                  subtitle: const Text(
-                    'Kompatibilní s Garmin Connect, Strava, Apple Watch, Suunto',
-                    style: TextStyle(color: _textMuted, fontSize: 11),
-                  ),
-                  onTap: () {
-                    Navigator.pop(context);
-                    _exportGpxFile(route);
-                  },
-                ),
-                const Divider(color: Colors.white12, height: 16),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const CircleAvatar(
-                    backgroundColor: Color(0xFF1E2638),
-                    child: Icon(
-                      Icons.copy_rounded,
-                      color: _appleGreen,
-                      size: 20,
-                    ),
-                  ),
-                  title: const Text(
-                    'Kopírovat textový rozbor trasy',
-                    style: TextStyle(color: Colors.white, fontSize: 13.5),
-                  ),
-                  subtitle: const Text(
-                    'Vzdálenost, převýšení, povrch a doporučené tempo',
-                    style: TextStyle(color: _textMuted, fontSize: 11),
-                  ),
-                  onTap: () {
-                    Navigator.pop(context);
-                    _copyRouteSummary(route);
-                  },
-                ),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 

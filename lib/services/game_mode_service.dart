@@ -1,5 +1,3 @@
-import 'dart:async';
-import 'crash_reporting_service.dart';
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/game_mode_athlete.dart';
 import '../models/user_profile.dart';
 import 'aws/aws_backup_service.dart';
+import 'monetization/monetization_service.dart';
 
 class GameModeService {
   static const String _athleteKey = 'game_mode_athlete_v2';
@@ -21,20 +20,11 @@ class GameModeService {
   }
 
   Future<GameModeAthlete> getAthlete({required String profileName}) async {
-    // Sync with UserProfile.isPro status
-    bool isPro = false;
-    try {
-      final profile = await UserProfileService().getProfile();
-      isPro = profile.isPro;
-    } catch (e, st) {
-      unawaited(
-        CrashReportingService.instance.recordError(
-          e,
-          st,
-          reason: 'game_mode_service_error',
-        ),
-      );
-    }
+    final isPro = MonetizationService
+        .instance
+        .subscriptionTierNotifier
+        .value
+        .isProOrHigher;
 
     final cached = _athleteCache;
     if (cached != null) {

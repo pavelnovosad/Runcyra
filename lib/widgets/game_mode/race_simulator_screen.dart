@@ -7336,10 +7336,11 @@ extension _RaceStateMonetization on _RaceSimulatorScreenState {
         sourceFeature: 'race_simulator_pro',
         onPurchased: () async {
           try {
-            final profileService = UserProfileService();
-            final profile = await profileService.getProfile();
-            final isProUser =
-                profile.isPro; // Evaluates if tier == SubscriptionTier.pro
+            final isProUser = MonetizationService
+                .instance
+                .subscriptionTierNotifier
+                .value
+                .isProOrHigher;
 
             final updatedAthlete = _athlete.copyWith(isPro: isProUser);
             updateAthlete(updatedAthlete);

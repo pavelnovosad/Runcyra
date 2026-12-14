@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
@@ -5,6 +6,7 @@ import '../../models/user_profile.dart';
 import '../../services/haptic_service.dart';
 import '../../services/monetization/athlete_wealth_service.dart';
 import '../../services/monetization/monetization_service.dart';
+import '../../services/payment/payment_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/ads/ad_banner_widget.dart';
 
@@ -23,12 +25,40 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
   final MonetizationService _monetizationService = MonetizationService.instance;
 
   bool _isProcessingPurchase = false;
+  final Map<String, String> _storePrices = {};
 
   @override
   void initState() {
     super.initState();
     _wealthService.initialize();
     _monetizationService.initialize();
+    unawaited(_loadStorePrices());
+  }
+
+  Future<void> _loadStorePrices() async {
+    final offerings = await PaymentService.instance.getOfferingsSafely();
+    final packages = offerings?.current?.availablePackages;
+    if (packages == null || packages.isEmpty) return;
+    final resolved = <String, String>{};
+    for (final pkg in packages) {
+      final id = pkg.identifier.toLowerCase();
+      final prodId = pkg.storeProduct.identifier.toLowerCase();
+      final priceStr = pkg.storeProduct.priceString;
+      for (final key in const [
+        'starter_pack_39',
+        'gem_pack_50',
+        'gem_pack_150',
+        'gem_pack_500',
+        'gem_pack_1500',
+      ]) {
+        if (id.contains(key) || prodId.contains(key)) {
+          resolved[key] = priceStr;
+        }
+      }
+    }
+    if (resolved.isNotEmpty && mounted) {
+      setState(() => _storePrices.addAll(resolved));
+    }
   }
 
   Future<void> _buyGemPack({
@@ -855,7 +885,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                     ),
                   ),
                   Text(
-                    'See store price'.tr(),
+                    _storePrices['starter_pack_39'] ?? 'See store price'.tr(),
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w900,
@@ -1057,7 +1087,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
         'title': 'Pouch of Diamonds',
         'gems': 50,
         'bonusCredits': 5000,
-        'price': fallbackPriceLabel,
+        'price': _storePrices['gem_pack_50'] ?? fallbackPriceLabel,
         'badge': null,
         'icon': Icons.diamond_outlined,
       },
@@ -1066,7 +1096,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
         'title': 'Sack of Diamonds',
         'gems': 170, // 150 + 20 bonus
         'bonusCredits': 15000,
-        'price': fallbackPriceLabel,
+        'price': _storePrices['gem_pack_150'] ?? fallbackPriceLabel,
         'badge': 'MOST POPULAR',
         'icon': Icons.diamond_rounded,
       },
@@ -1075,7 +1105,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
         'title': 'Chest of Diamonds',
         'gems': 600, // 500 + 100 bonus
         'bonusCredits': 50000,
-        'price': fallbackPriceLabel,
+        'price': _storePrices['gem_pack_500'] ?? fallbackPriceLabel,
         'badge': 'BEST VALUE',
         'icon': Icons.auto_awesome_rounded,
       },
@@ -1084,7 +1114,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
         'title': 'Olympic Safe',
         'gems': 2000, // 1500 + 500 bonus
         'bonusCredits': 200000,
-        'price': fallbackPriceLabel,
+        'price': _storePrices['gem_pack_1500'] ?? fallbackPriceLabel,
         'badge': 'VIP MAX',
         'icon': Icons.workspace_premium_rounded,
       },

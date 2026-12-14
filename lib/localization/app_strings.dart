@@ -3219,6 +3219,16 @@ class AppStrings {
       'UNLOCK IN PRO': 'ODEMKNOUT V PRO',
       'UNLOCK IN PLUS': 'ODEMKNOUT V PLUS',
       'Data not available.': 'Data nejsou dostupná.',
+      'No synced weekly telemetry available yet. Connect to sync your recent runs.':
+          'Zatím nemáš synchronizovanou týdenní telemetrii. Připoj se a synchronizuj své běhy.',
+      'Failed to publish Live Beacon to server. Link was not shared.':
+          'Live Beacon se nepodařilo publikovat na server. Odkaz nebyl sdílen.',
+      'Add running shoes in your profile to plan shoe-matched routes.':
+          'Přidej si v profilu běžecké boty, aby šlo plánovat trasy podle opotřebení obuvi.',
+      'Illustrative preview loop — open Road Route Planner for turn-by-turn navigation & GPX export.':
+          'Ilustrativní náhled okruhu — pro reálnou navigaci po cestách a export GPX otevři Plánovač tras.',
+      'Open Road Route Planner': 'Otevřít Plánovač tras po cestách',
+      'Copy summary': 'Kopírovat souhrn',
       'Offline': 'Offline',
       'Online': 'Online',
       'REMOVE ADS WITH PLUS': 'ODSTRANIT REKLAMY S PLUS ⚡',
@@ -7764,6 +7774,16 @@ class AppStrings {
       'UNLOCK IN PRO': 'IN PRO FREISCHALTEN',
       'UNLOCK IN PLUS': 'IN PLUS FREISCHALTEN',
       'Data not available.': 'Daten sind nicht verfügbar.',
+      'No synced weekly telemetry available yet. Connect to sync your recent runs.':
+          'Noch keine synchronisierte Wochentelemetrie verfügbar. Verbinde dich, um deine letzten Läufe zu synchronisieren.',
+      'Failed to publish Live Beacon to server. Link was not shared.':
+          'Live Beacon konnte nicht auf dem Server veröffentlicht werden. Link wurde nicht geteilt.',
+      'Add running shoes in your profile to plan shoe-matched routes.':
+          'Füge in deinem Profil Laufschuhe hinzu, um schuhbasierte Routen zu planen.',
+      'Illustrative preview loop — open Road Route Planner for turn-by-turn navigation & GPX export.':
+          'Illustrativer Vorschau-Rundkurs — öffne den Routenplaner für echte Navigation & GPX-Export.',
+      'Open Road Route Planner': 'Straßen-Routenplaner öffnen',
+      'Copy summary': 'Zusammenfassung kopieren',
       'Offline': 'Offline',
       'Online': 'Online',
       'REMOVE ADS WITH PLUS': 'WERBUNG MIT PLUS ENTFERNEN ⚡',
@@ -12363,6 +12383,16 @@ class AppStrings {
       'UNLOCK IN PRO': 'DESBLOQUEAR EN PRO',
       'UNLOCK IN PLUS': 'DESBLOQUEAR EN PLUS',
       'Data not available.': 'Datos no disponibles.',
+      'No synced weekly telemetry available yet. Connect to sync your recent runs.':
+          'Aún no hay telemetría semanal sincronizada. Conéctate para sincronizar tus carreras recientes.',
+      'Failed to publish Live Beacon to server. Link was not shared.':
+          'No se pudo publicar Live Beacon en el servidor. No se compartió el enlace.',
+      'Add running shoes in your profile to plan shoe-matched routes.':
+          'Añade zapatillas en tu perfil para planificar rutas adaptadas a tu calzado.',
+      'Illustrative preview loop — open Road Route Planner for turn-by-turn navigation & GPX export.':
+          'Bucle ilustrativo de vista previa: abre el planificador real para navegación y exportación GPX.',
+      'Open Road Route Planner': 'Abrir planificador por carretera',
+      'Copy summary': 'Copiar resumen',
       'Offline': 'Sin conexión',
       'Online': 'En línea',
       'REMOVE ADS WITH PLUS': 'ELIMINAR ANUNCIOS CON PLUS ⚡',

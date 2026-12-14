@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../localization/app_strings.dart';
 import '../../models/chat_models.dart';
 import '../api/api_client.dart';
 import '../api/endpoints.dart';
@@ -183,7 +184,7 @@ class AiChatService {
       } else {
         // datanerd / default
         simulatedResponse =
-            'Omlouvám se, server je momentálně nedostupný. Na základě analýzy vašich biometrických dat a aktuálního tréninkového zatížení (ACWR = 1.15) doporučuji zaměřit se na stabilizaci aerobního prahu v zóně 2. Dbejte na hydrataci a dostatečný příjem sacharidů.';
+            'Omlouvám se, server je momentálně nedostupný. Zkontrolujte prosím připojení k internetu a zkuste dotaz odeslat znovu.';
         simulatedSuggestions = <String>[
           'Jaký je můj poměr ACWR?',
           'Vysvětli trénink v zóně 2',
@@ -373,13 +374,14 @@ class AiChatService {
     }
     return AthleteStoryResponse(
       story:
-          'Tento mikroyklus přinesl solidní konzistenci. Celkem jsi zaznamenal 3 jednotek, ujel/uběhl 31.2 km s celkovou dobou zátěže 2h 45m. Tréninkový stres dosáhl 195 TSS při průměrné tepové frekvenci 144 bpm. Poměr akutního a chronického zatížení (ACWR) je na hodnotě 1.12, což značí stabilní vývoj kondice bez extrémních výkyvů.',
-      runsCount: 3,
-      totalDistanceKm: 31.2,
-      totalTimeFormatted: '2h 45m',
-      totalTss: 195,
-      acwr: 1.12,
-      avgHeartRate: 144,
+          'No synced weekly telemetry available yet. Connect to sync your recent runs.'
+              .tr(),
+      runsCount: 0,
+      totalDistanceKm: 0.0,
+      totalTimeFormatted: '0m',
+      totalTss: 0,
+      acwr: 0.0,
+      avgHeartRate: 0,
     );
   }
 }
