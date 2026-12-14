@@ -21,3 +21,4 @@ select = ["E711", "E712", "E713", "E714", "E722", "E9", "F404", "F60", "F63", "F
 
 [lint.per-file-ignores]
 "scripts/generate_tokyo_stadium.py" = ["F821"]
+"packages/fit_tool/scripts/fit/tests/test_record.py" = ["F821"]
