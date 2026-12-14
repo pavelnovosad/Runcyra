@@ -161,6 +161,9 @@ class BleHeartRateService {
   Future<void> disconnect() async {
     try {
       await _channel.invokeMethod<void>('disconnect');
+      state.value = const BleHrSensorState(statusMessage: 'Disconnected');
+    } on MissingPluginException {
+      state.value = const BleHrSensorState(statusMessage: 'Disconnected');
     } catch (e, st) {
       unawaited(
         CrashReportingService.instance.recordError(
@@ -169,8 +172,10 @@ class BleHeartRateService {
           reason: 'ble_hr_disconnect_failed',
         ),
       );
+      state.value = state.value.copyWith(
+        statusMessage: 'BLE disconnect failed',
+      );
     }
-    state.value = const BleHrSensorState(statusMessage: 'Odpojeno');
   }
 
   @visibleForTesting

@@ -341,6 +341,18 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
           reason: 'activity_recording_screen_error',
         ),
       );
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(
+            content: Text('Could not load territory overview.'.tr(context)),
+            behavior: SnackBarBehavior.floating,
+            action: SnackBarAction(
+              label: 'Retry'.tr(context),
+              onPressed: () => unawaited(_loadTerritorySnapshot()),
+            ),
+          ),
+        );
+      }
     }
   }
 
@@ -472,6 +484,14 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
           reason: 'activity_recording_screen_error',
         ),
       );
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(
+            content: Text('Could not save auto-pause preference.'.tr(context)),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     }
   }
 
@@ -812,6 +832,18 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
           reason: 'activity_recording_screen_error',
         ),
       );
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(
+            content: Text('Could not load live segments.'.tr(context)),
+            behavior: SnackBarBehavior.floating,
+            action: SnackBarAction(
+              label: 'Retry'.tr(context),
+              onPressed: () => unawaited(_loadSegmentsCatalog()),
+            ),
+          ),
+        );
+      }
     }
   }
 
@@ -1095,6 +1127,16 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
             reason: 'activity_recording_screen_error',
           ),
         );
+        if (mounted) {
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+            SnackBar(
+              content: Text(
+                'Session saved locally, but route sync failed.'.tr(context),
+              ),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
       }
       unawaited(PlatformHealthReader.instance.writeWorkoutSession(session));
       await _notifyShoeWearStatusIfApplicable(session);

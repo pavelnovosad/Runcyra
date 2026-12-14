@@ -385,6 +385,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
   ) {
     final isElite = tier.isElite;
     final isPro = tier.isProOrHigher;
+    final isPlus = tier == SubscriptionTier.plus;
     final accentColor = isElite
         ? primaryCyan
         : (isPro ? goldAccent : primaryCyan);
@@ -418,7 +419,9 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                     ? 'ELITE VIP ACTIVE'.tr()
                     : (isPro
                           ? 'VIP MEMBERSHIP ACTIVE'.tr()
-                          : 'STANDARD ACCOUNT'.tr()),
+                          : (isPlus
+                                ? 'PLUS MEMBERSHIP ACTIVE'.tr()
+                                : 'STANDARD ACCOUNT'.tr())),
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
@@ -438,7 +441,11 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                 child: Text(
                   isElite
                       ? 'ELITE VIP 👑'.tr()
-                      : (isPro ? 'OLYMPIC PRO'.tr() : 'FREE ATHLETE'.tr()),
+                      : (isPro
+                            ? 'OLYMPIC PRO'.tr()
+                            : (isPlus
+                                  ? 'RUNCYRA PLUS'.tr()
+                                  : 'FREE ATHLETE'.tr())),
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
@@ -454,7 +461,10 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                 ? '25% Boutique Discount & VIP Status'.tr()
                 : (isPro
                       ? '15% Boutique Discount & 3D Races'.tr()
-                      : 'Unlock premium boutique discounts and 3D races'.tr()),
+                      : (isPlus
+                            ? 'Ad-free experience & 2x XP boost active'.tr()
+                            : 'Unlock premium boutique discounts and 3D races'
+                                  .tr())),
             style: const TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.bold,
@@ -467,8 +477,11 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                 ? 'Monthly sponsor dividend: +50,000 EC / +500 💎'.tr()
                 : (isPro
                       ? 'Weekly sponsor dividend: +25,000 EC / +50 💎'.tr()
-                      : 'Upgrade to Runcyra PRO or ELITE and get regular gems and coins.'
-                            .tr()),
+                      : (isPlus
+                            ? 'Upgrade to PRO or ELITE for boutique discounts and recurring rewards.'
+                                  .tr()
+                            : 'Upgrade to Runcyra PRO or ELITE and get regular gems and coins.'
+                                  .tr())),
             style: const TextStyle(fontSize: 12, color: AppTheme.shellMuted),
           ),
           if (!isPro) ...[
@@ -834,21 +847,20 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Originally {price}'.trWith({'price': '199 Kč'}),
+                    'Limited offer -80%'.tr(),
                     style: const TextStyle(
                       fontSize: 11,
                       color: AppTheme.shellMuted,
-                      decoration: TextDecoration.lineThrough,
                       fontFeatures: [ui.FontFeature.tabularFigures()],
                     ),
                   ),
                   Text(
-                    "39 Kč",
+                    'See store price'.tr(),
                     style: TextStyle(
-                      fontSize: 22,
+                      fontSize: 18,
                       fontWeight: FontWeight.w900,
                       color: goldAccent,
-                      letterSpacing: 0.5,
+                      letterSpacing: 0.3,
                       fontFeatures: const [ui.FontFeature.tabularFigures()],
                     ),
                   ),
@@ -879,11 +891,10 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                       )
                     : const Icon(Icons.flash_on_rounded, size: 18),
                 label: Text(
-                  'GET FOR {price}'.trWith({'price': '39 Kč'}),
+                  'Unlock in Store'.tr(),
                   style: const TextStyle(
                     fontWeight: FontWeight.w900,
                     letterSpacing: 0.8,
-                    fontFeatures: [ui.FontFeature.tabularFigures()],
                   ),
                 ),
                 onPressed: _isProcessingPurchase ? null : _buyStarterPack,
@@ -1039,13 +1050,14 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
   }
 
   Widget _buildGemPacksGrid(Color goldAccent, Color primaryCyan) {
+    final fallbackPriceLabel = 'See store price'.tr();
     final packs = [
       {
         'id': 'gem_pack_50',
         'title': 'Pouch of Diamonds',
         'gems': 50,
         'bonusCredits': 5000,
-        'price': '49 Kč',
+        'price': fallbackPriceLabel,
         'badge': null,
         'icon': Icons.diamond_outlined,
       },
@@ -1054,7 +1066,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
         'title': 'Sack of Diamonds',
         'gems': 170, // 150 + 20 bonus
         'bonusCredits': 15000,
-        'price': '129 Kč',
+        'price': fallbackPriceLabel,
         'badge': 'MOST POPULAR',
         'icon': Icons.diamond_rounded,
       },
@@ -1063,7 +1075,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
         'title': 'Chest of Diamonds',
         'gems': 600, // 500 + 100 bonus
         'bonusCredits': 50000,
-        'price': '349 Kč',
+        'price': fallbackPriceLabel,
         'badge': 'BEST VALUE',
         'icon': Icons.auto_awesome_rounded,
       },
@@ -1072,7 +1084,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
         'title': 'Olympic Safe',
         'gems': 2000, // 1500 + 500 bonus
         'bonusCredits': 200000,
-        'price': '899 Kč',
+        'price': fallbackPriceLabel,
         'badge': 'VIP MAX',
         'icon': Icons.workspace_premium_rounded,
       },

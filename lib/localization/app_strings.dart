@@ -3216,6 +3216,56 @@ class AppStrings {
       'OWNED': 'VLASTNĚNO',
       'PRESTIGE {prestige}': 'PRESTIŽ {prestige}',
       'SPONSORED': 'SPONZORSKÉ',
+      'REMOVE ADS WITH PLUS': 'ODSTRANIT REKLAMY S PLUS ⚡',
+      'Failed to calculate route. Please try again.':
+          'Nepodařilo se vypočítat trasu. Zkuste to prosím znovu.',
+      'Could not load territory overview.':
+          'Nepodařilo se načíst přehled teritorií.',
+      'Could not save auto-pause preference.':
+          'Nepodařilo se uložit nastavení automatické pauzy.',
+      'Could not load live segments.': 'Nepodařilo se načíst živé segmenty.',
+      'Session saved locally, but route sync failed.':
+          'Trénink byl uložen lokálně, ale synchronizace trasy selhala.',
+      'PLUS MEMBERSHIP ACTIVE': 'ČLENSTVÍ PLUS AKTIVNÍ',
+      'RUNCYRA PLUS': 'RUNCYRA PLUS',
+      'Ad-free experience & 2x XP boost active':
+          'Prostředí bez reklam a 2× XP boost aktivní',
+      'Upgrade to PRO or ELITE for boutique discounts and recurring rewards.':
+          'Přejděte na PRO nebo ELITE pro slevy v butiku a pravidelné odměny.',
+      'Limited offer -80%': 'Časově omezená nabídka -80 %',
+      'Unlock in Store': 'Odemknout v obchodě',
+      'Help Center': 'Centrum nápovědy',
+      'Support and bug report': 'Podpora a nahlášení chyby',
+      'Need help or hit an issue? We attach a non-personal diagnostics summary (reports: {count}, backup status: {error}).':
+          'Potřebujete poradit nebo jste narazili na problém? Připojíme souhrn diagnostiky bez osobních údajů (hlášení: {count}, stav zálohy: {error}).',
+      'Need help or hit an issue? We attach a non-personal diagnostics summary (reports: {count}).':
+          'Potřebujete poradit nebo jste narazili na problém? Připojíme souhrn diagnostiky bez osobních údajů (hlášení: {count}).',
+      'Report a bug': 'Nahlásit chybu',
+      'Frequently Asked Questions (FAQ)': 'Časté dotazy (FAQ)',
+      'RunCyra — Bug report': 'RunCyra — Nahlášení chyby',
+      'RunCyra — Support inquiry': 'RunCyra — Dotaz na podporu',
+      'Please describe what happened:': 'Popište prosím, co se stalo:',
+      '--- Diagnostics (non-personal data) ---':
+          '--- Diagnostika (bez osobních údajů) ---',
+      'Recorded session errors: {count}': 'Zaznamenané chyby v relaci: {count}',
+      'Pending backup changes: {pending}': 'Čekající změny zálohy: {pending}',
+      'Syncing with Strava or Garmin': 'Synchronizace se Stravou nebo Garminem',
+      'Open Connected Services in Settings and select Strava or Garmin. If your token expired, tap Disconnect and re-authorize access. New workouts are downloaded automatically when you return to the app.':
+          'V Nastavení otevřete sekci Připojené služby a vyberte Strava nebo Garmin. Pokud token vypršel, klepněte na Odpojit a znovu povolte přístup. Nové tréninky se stahují automaticky po návratu do aplikace.',
+      'Cloud backup and data restore': 'Cloudová záloha a obnova dat',
+      'Your workouts and settings are encrypted and backed up to AWS when signed in with Google or Apple. When offline, changes wait in a queue and upload once connection returns.':
+          'Vaše tréninky a nastavení se šifrovaně zálohují do AWS při přihlášení účtem Google nebo Apple. Pokud jste v offline režimu, změny čekají ve frontě a nahrají se po obnovení připojení.',
+      'Live Beacon and location sharing': 'Live Beacon a sdílení polohy',
+      'A Live Beacon link can only be shared after the session upload is confirmed by the server. Privacy home zones automatically mask start and finish coordinates before sending.':
+          'Odkaz na Live Beacon lze sdílet až po potvrzeném nahrání relace na server. Domovské zóny soukromí automaticky maskují startovní a cílové souřadnice před odesláním.',
+      'RunCyra Pro subscription and restore purchases':
+          'Předplatné RunCyra Pro a obnovení nákupu',
+      'Manage your subscription directly in the App Store or Google Play. If Pro benefits do not appear on a new device, use the Restore Purchases button on the subscription screen.':
+          'Předplatné spravujete přímo v App Store nebo Google Play. Pokud se výhody Pro nezobrazí na novém zařízení, použijte tlačítko Obnovit nákupy na obrazovce předplatného.',
+      'Account deletion and personal data export (GDPR)':
+          'Smazání účtu a export osobních údajů (GDPR)',
+      'In Settings -> Privacy & Data (GDPR) you can export all your data to JSON or permanently delete your cloud profile and local records after biometric verification.':
+          'V Nastavení -> Soukromí a data (GDPR) můžete exportovat všechna svá data do JSON nebo po biometrickém ověření trvale odstranit cloudový profil i lokální záznamy.',
       'need {coins} more': 'chybí {coins}',
       'DAILY\nDEAL': 'NABÍDKA\nDNE',
       'ALREADY OWNED': 'UŽ VLASTNÍŠ',
@@ -7706,6 +7756,59 @@ class AppStrings {
       'OWNED': 'IM BESITZ',
       'PRESTIGE {prestige}': 'PRESTIGE {prestige}',
       'SPONSORED': 'GESPONSERT',
+      'REMOVE ADS WITH PLUS': 'WERBUNG MIT PLUS ENTFERNEN ⚡',
+      'Failed to calculate route. Please try again.':
+          'Route konnte nicht berechnet werden. Bitte erneut versuchen.',
+      'Could not load territory overview.':
+          'Gebietsübersicht konnte nicht geladen werden.',
+      'Could not save auto-pause preference.':
+          'Auto-Pause-Einstellung konnte nicht gespeichert werden.',
+      'Could not load live segments.':
+          'Live-Segmente konnten nicht geladen werden.',
+      'Session saved locally, but route sync failed.':
+          'Training lokal gespeichert, aber Routensynchronisierung fehlgeschlagen.',
+      'PLUS MEMBERSHIP ACTIVE': 'PLUS-MITGLIEDSCHAFT AKTIV',
+      'RUNCYRA PLUS': 'RUNCYRA PLUS',
+      'Ad-free experience & 2x XP boost active':
+          'Werbefreies Erlebnis & 2x XP-Boost aktiv',
+      'Upgrade to PRO or ELITE for boutique discounts and recurring rewards.':
+          'Upgrade auf PRO oder ELITE für Boutique-Rabatte und wiederkehrende Belohnungen.',
+      'Limited offer -80%': 'Zeitlich begrenztes Angebot -80 %',
+      'Unlock in Store': 'Im Store freischalten',
+      'Help Center': 'Hilfecenter',
+      'Support and bug report': 'Support & Fehlerbericht',
+      'Need help or hit an issue? We attach a non-personal diagnostics summary (reports: {count}, backup status: {error}).':
+          'Benötigst du Hilfe oder ist ein Fehler aufgetreten? Wir fügen eine nicht-personenbezogene Diagnosezusammenfassung bei (Meldungen: {count}, Backup-Status: {error}).',
+      'Need help or hit an issue? We attach a non-personal diagnostics summary (reports: {count}).':
+          'Benötigst du Hilfe oder ist ein Fehler aufgetreten? Wir fügen eine nicht-personenbezogene Diagnosezusammenfassung bei (Meldungen: {count}).',
+      'Report a bug': 'Fehler melden',
+      'Frequently Asked Questions (FAQ)': 'Häufig gestellte Fragen (FAQ)',
+      'RunCyra — Bug report': 'RunCyra — Fehlerbericht',
+      'RunCyra — Support inquiry': 'RunCyra — Supportanfrage',
+      'Please describe what happened:': 'Bitte beschreibe, was passiert ist:',
+      '--- Diagnostics (non-personal data) ---':
+          '--- Diagnose (ohne personenbezogene Daten) ---',
+      'Recorded session errors: {count}': 'Erfasste Sitzungsfehler: {count}',
+      'Pending backup changes: {pending}':
+          'Ausstehende Backup-Änderungen: {pending}',
+      'Syncing with Strava or Garmin':
+          'Synchronisierung mit Strava oder Garmin',
+      'Open Connected Services in Settings and select Strava or Garmin. If your token expired, tap Disconnect and re-authorize access. New workouts are downloaded automatically when you return to the app.':
+          'Öffne in den Einstellungen Verbundene Dienste und wähle Strava oder Garmin. Wenn das Token abgelaufen ist, tippe auf Trennen und autorisiere den Zugriff erneut. Neue Trainings werden bei Rückkehr zur App automatisch geladen.',
+      'Cloud backup and data restore': 'Cloud-Backup & Datenwiederherstellung',
+      'Your workouts and settings are encrypted and backed up to AWS when signed in with Google or Apple. When offline, changes wait in a queue and upload once connection returns.':
+          'Deine Trainings und Einstellungen werden bei Anmeldung mit Google oder Apple verschlüsselt in AWS gesichert. Offline warten Änderungen in der Warteschlange und werden bei Verbindung hochgeladen.',
+      'Live Beacon and location sharing': 'Live Beacon & Standortfreigabe',
+      'A Live Beacon link can only be shared after the session upload is confirmed by the server. Privacy home zones automatically mask start and finish coordinates before sending.':
+          'Ein Live-Beacon-Link kann erst geteilt werden, wenn der Upload vom Server bestätigt wurde. Private Heimzonen maskieren Start- und Zielkoordinaten automatisch vor dem Senden.',
+      'RunCyra Pro subscription and restore purchases':
+          'RunCyra Pro-Abo & Käufe wiederherstellen',
+      'Manage your subscription directly in the App Store or Google Play. If Pro benefits do not appear on a new device, use the Restore Purchases button on the subscription screen.':
+          'Verwalte dein Abo direkt im App Store oder bei Google Play. Falls Pro-Vorteile auf einem neuen Gerät nicht erscheinen, nutze Käufe wiederherstellen auf dem Abo-Bildschirm.',
+      'Account deletion and personal data export (GDPR)':
+          'Kontolöschung & Datenexport (DSGVO)',
+      'In Settings -> Privacy & Data (GDPR) you can export all your data to JSON or permanently delete your cloud profile and local records after biometric verification.':
+          'Unter Einstellungen -> Datenschutz & Daten (DSGVO) kannst du alle Daten als JSON exportieren oder dein Cloud-Profil und lokale Daten nach biometrischer Prüfung dauerhaft löschen.',
       'need {coins} more': 'fehlen noch {coins}',
       'DAILY\nDEAL': 'ANGEBOT\nDES TAGES',
       'ALREADY OWNED': 'BEREITS IM BESITZ',
@@ -12247,6 +12350,60 @@ class AppStrings {
       'OWNED': 'EN PROPIEDAD',
       'PRESTIGE {prestige}': 'PRESTIGIO {prestige}',
       'SPONSORED': 'PATROCINADO',
+      'REMOVE ADS WITH PLUS': 'ELIMINAR ANUNCIOS CON PLUS ⚡',
+      'Failed to calculate route. Please try again.':
+          'No se pudo calcular la ruta. Inténtalo de nuevo.',
+      'Could not load territory overview.':
+          'No se pudo cargar el resumen de territorios.',
+      'Could not save auto-pause preference.':
+          'No se pudo guardar la preferencia de pausa automática.',
+      'Could not load live segments.':
+          'No se pudieron cargar los segmentos en vivo.',
+      'Session saved locally, but route sync failed.':
+          'Sesión guardada localmente, pero falló la sincronización de ruta.',
+      'PLUS MEMBERSHIP ACTIVE': 'MEMBRESÍA PLUS ACTIVA',
+      'RUNCYRA PLUS': 'RUNCYRA PLUS',
+      'Ad-free experience & 2x XP boost active':
+          'Experiencia sin anuncios y doble XP activos',
+      'Upgrade to PRO or ELITE for boutique discounts and recurring rewards.':
+          'Actualiza a PRO o ELITE para descuentos en la boutique y recompensas periódicas.',
+      'Limited offer -80%': 'Oferta limitada -80%',
+      'Unlock in Store': 'Desbloquear en tienda',
+      'Help Center': 'Centro de ayuda',
+      'Support and bug report': 'Soporte e informe de errores',
+      'Need help or hit an issue? We attach a non-personal diagnostics summary (reports: {count}, backup status: {error}).':
+          '¿Necesitas ayuda o encontraste un problema? Adjuntamos un resumen de diagnóstico sin datos personales (informes: {count}, estado de copia: {error}).',
+      'Need help or hit an issue? We attach a non-personal diagnostics summary (reports: {count}).':
+          '¿Necesitas ayuda o encontraste un problema? Adjuntamos un resumen de diagnóstico sin datos personales (informes: {count}).',
+      'Report a bug': 'Informar de un error',
+      'Frequently Asked Questions (FAQ)': 'Preguntas frecuentes (FAQ)',
+      'RunCyra — Bug report': 'RunCyra — Informe de error',
+      'RunCyra — Support inquiry': 'RunCyra — Consulta de soporte',
+      'Please describe what happened:': 'Por favor, describe qué ocurrió:',
+      '--- Diagnostics (non-personal data) ---':
+          '--- Diagnóstico (sin datos personales) ---',
+      'Recorded session errors: {count}':
+          'Errores registrados en la sesión: {count}',
+      'Pending backup changes: {pending}':
+          'Cambios de copia pendientes: {pending}',
+      'Syncing with Strava or Garmin': 'Sincronización con Strava o Garmin',
+      'Open Connected Services in Settings and select Strava or Garmin. If your token expired, tap Disconnect and re-authorize access. New workouts are downloaded automatically when you return to the app.':
+          'Abre Servicios conectados en Ajustes y selecciona Strava o Garmin. Si tu token caducó, pulsa Desconectar y vuelve a autorizar el acceso. Los nuevos entrenamientos se descargan automáticamente al volver a la app.',
+      'Cloud backup and data restore':
+          'Copia de seguridad en la nube y restauración',
+      'Your workouts and settings are encrypted and backed up to AWS when signed in with Google or Apple. When offline, changes wait in a queue and upload once connection returns.':
+          'Tus entrenamientos y ajustes se guardan cifrados en AWS al iniciar sesión con Google o Apple. Sin conexión, los cambios esperan en cola y se suben al volver la conexión.',
+      'Live Beacon and location sharing': 'Live Beacon y ubicación compartida',
+      'A Live Beacon link can only be shared after the session upload is confirmed by the server. Privacy home zones automatically mask start and finish coordinates before sending.':
+          'El enlace de Live Beacon solo se puede compartir cuando el servidor confirma la subida. Las zonas de privacidad ocultan automáticamente las coordenadas de inicio y fin.',
+      'RunCyra Pro subscription and restore purchases':
+          'Suscripción RunCyra Pro y restaurar compras',
+      'Manage your subscription directly in the App Store or Google Play. If Pro benefits do not appear on a new device, use the Restore Purchases button on the subscription screen.':
+          'Gestiona tu suscripción directamente en App Store o Google Play. Si los beneficios Pro no aparecen en un dispositivo nuevo, usa Restaurar compras en la pantalla de suscripción.',
+      'Account deletion and personal data export (GDPR)':
+          'Eliminación de cuenta y exportación de datos (RGPD)',
+      'In Settings -> Privacy & Data (GDPR) you can export all your data to JSON or permanently delete your cloud profile and local records after biometric verification.':
+          'En Ajustes -> Privacidad y datos (RGPD) puedes exportar todos tus datos a JSON o eliminar permanentemente tu perfil en la nube y registros locales tras verificación biométrica.',
       'need {coins} more': 'faltan {coins}',
       'DAILY\nDEAL': 'OFERTA\nDEL DÍA',
       'ALREADY OWNED': 'YA EN PROPIEDAD',

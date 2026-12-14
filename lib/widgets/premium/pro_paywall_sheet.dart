@@ -269,11 +269,13 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
     try {
       final success = await PaymentService.instance.restorePurchases();
       if (success) {
+        final restoredTier = await PaymentService.instance
+            .checkSubscriptionTier();
         await MonetizationService.instance.refreshSubscriptionStatus();
         widget.onPurchaseCompleted();
         if (mounted) {
           Navigator.of(context).pop();
-          _showWelcomeDialog();
+          _showWelcomeDialog(tierOverride: restoredTier);
         }
       } else {
         if (mounted) {
@@ -294,10 +296,16 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
     }
   }
 
-  void _showWelcomeDialog() {
+  void _showWelcomeDialog({SubscriptionTier? tierOverride}) {
+    final effectiveTier = tierOverride ?? _selectedTier;
+    final Color tierColor = switch (effectiveTier) {
+      SubscriptionTier.elite => _eliteColor,
+      SubscriptionTier.pro => _proColor,
+      SubscriptionTier.plus || SubscriptionTier.free => _plusColor,
+    };
     String tierName;
     String descText;
-    switch (_selectedTier) {
+    switch (effectiveTier) {
       case SubscriptionTier.elite:
         tierName = 'ELITE VIP';
         descText =
@@ -327,13 +335,13 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24),
             side: BorderSide(
-              color: _activeColor.withValues(alpha: 0.3),
+              color: tierColor.withValues(alpha: 0.3),
               width: 1.5,
             ),
           ),
           title: Row(
             children: <Widget>[
-              Icon(Icons.stars, color: _activeColor, size: 28),
+              Icon(Icons.stars, color: tierColor, size: 28),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -341,7 +349,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                     'tier': tierName,
                   }, dialogContext),
                   style: TextStyle(
-                    color: _activeColor,
+                    color: tierColor,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
@@ -357,10 +365,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
               onPressed: () => Navigator.of(dialogContext).pop(),
               child: Text(
                 'START RUNNING'.tr(dialogContext),
-                style: TextStyle(
-                  color: _activeColor,
-                  fontWeight: FontWeight.w900,
-                ),
+                style: TextStyle(color: tierColor, fontWeight: FontWeight.w900),
               ),
             ),
           ],

@@ -1,4 +1,5 @@
 import '../../services/crash_reporting_service.dart';
+import '../../localization/app_strings.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
@@ -327,9 +328,34 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
           }
         });
       }
-    } catch (e) {
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'mapy_route_recalculate_failed',
+        ),
+      );
       if (mounted && seq == _calculationSequence) {
         setState(() => _isRouteCalculating = false);
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(
+            content: Text(
+              'Failed to calculate route. Please try again.'.tr(context),
+            ),
+            behavior: SnackBarBehavior.floating,
+            action: SnackBarAction(
+              label: 'Retry'.tr(context),
+              onPressed: () => unawaited(
+                _recalculateRoute(
+                  newStops: stops,
+                  newTransportMode: mode,
+                  newBikeSubtype: subtype,
+                ),
+              ),
+            ),
+          ),
+        );
       }
     }
   }

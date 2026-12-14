@@ -1141,7 +1141,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ? 'No ads and double XP boost'.tr(context)
                               : 'Unlock full potential with premium membership'
                                     .tr(context))),
-              valueText: tier.isProOrHigher
+              valueText: tier.isPaid
                   ? 'Manage'.tr(context)
                   : 'Activate'.tr(context),
               onTap: () {

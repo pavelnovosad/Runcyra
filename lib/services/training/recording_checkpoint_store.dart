@@ -151,7 +151,14 @@ class RecordingCheckpoint {
         route: List<LatLng>.unmodifiable(parsedRoute),
         splits: List<Split>.unmodifiable(parsedSplits),
       );
-    } catch (_) {
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'recording_checkpoint_try_from_json_failed',
+        ),
+      );
       return null;
     }
   }
@@ -180,8 +187,15 @@ class RecordingCheckpointStore {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(storageKey, jsonEncode(checkpoint.toJson()));
-    } catch (e) {
+    } catch (e, st) {
       debugPrint('[RecordingCheckpointStore] save failed: $e');
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'recording_checkpoint_save_failed',
+        ),
+      );
     }
   }
 
@@ -215,15 +229,22 @@ class RecordingCheckpointStore {
         return null;
       }
       return checkpoint;
-    } catch (_) {
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'recording_checkpoint_load_failed',
+        ),
+      );
       try {
         final prefs = await SharedPreferences.getInstance();
         await prefs.remove(storageKey);
-      } catch (e, st) {
+      } catch (removeError, removeSt) {
         unawaited(
           CrashReportingService.instance.recordError(
-            e,
-            st,
+            removeError,
+            removeSt,
             reason: 'recording_checkpoint_store_error',
           ),
         );

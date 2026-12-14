@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../localization/app_strings.dart';
 import '../../services/aws/aws_backup_service.dart';
 import '../../services/crash_reporting_service.dart';
 import 'data_privacy_screen.dart';
@@ -27,35 +28,35 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
 
   static const List<({String question, String answer})> _faqItems = [
     (
-      question: 'Synchronizace se Stravou nebo Garminem',
+      question: 'Syncing with Strava or Garmin',
       answer:
-          'V Nastavení otevřete sekci Připojené služby a vyberte Strava nebo Garmin. '
-          'Pokud token vypršel, klepněte na Odpojit a znovu povolte přístup. '
-          'Nové tréninky se stahují automaticky po návratu do aplikace.',
+          'Open Connected Services in Settings and select Strava or Garmin. '
+          'If your token expired, tap Disconnect and re-authorize access. '
+          'New workouts are downloaded automatically when you return to the app.',
     ),
     (
-      question: 'Cloudová záloha a obnova dat',
+      question: 'Cloud backup and data restore',
       answer:
-          'Vaše tréninky a nastavení se šifrovaně zálohují do AWS při přihlášení účtem Google nebo Apple. '
-          'Pokud jste v offline režimu, změny čekají ve frontě a nahrají se po obnovení připojení.',
+          'Your workouts and settings are encrypted and backed up to AWS when signed in with Google or Apple. '
+          'When offline, changes wait in a queue and upload once connection returns.',
     ),
     (
-      question: 'Live Beacon a sdílení polohy',
+      question: 'Live Beacon and location sharing',
       answer:
-          'Odkaz na Live Beacon lze sdílet až po potvrzeném nahrání relace na server. '
-          'Domovské zóny soukromí automaticky maskují startovní a cílové souřadnice před odesláním.',
+          'A Live Beacon link can only be shared after the session upload is confirmed by the server. '
+          'Privacy home zones automatically mask start and finish coordinates before sending.',
     ),
     (
-      question: 'Předplatné RunCyra Pro a obnovení nákupu',
+      question: 'RunCyra Pro subscription and restore purchases',
       answer:
-          'Předplatné spravujete přímo v App Store nebo Google Play. '
-          'Pokud se výhody Pro nezobrazí na novém zařízení, použijte tlačítko Obnovit nákupy na obrazovce předplatného.',
+          'Manage your subscription directly in the App Store or Google Play. '
+          'If Pro benefits do not appear on a new device, use the Restore Purchases button on the subscription screen.',
     ),
     (
-      question: 'Smazání účtu a export osobních údajů (GDPR)',
+      question: 'Account deletion and personal data export (GDPR)',
       answer:
-          'V Nastavení -> Soukromí a data (GDPR) můžete exportovat všechna svá data do JSON '
-          'nebo po biometrickém ověření trvale odstranit cloudový profil i lokální záznamy.',
+          'In Settings -> Privacy & Data (GDPR) you can export all your data to JSON '
+          'or permanently delete your cloud profile and local records after biometric verification.',
     ),
   ];
 
@@ -86,15 +87,21 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
     final reportCount = CrashReportingService.instance.reportCount;
     final lastError = (_syncStatus?.lastError ?? '').trim();
     final subject = isBugReport
-        ? 'RunCyra — Nahlášení chyby'
-        : 'RunCyra — Dotaz na podporu';
+        ? 'RunCyra — Bug report'.tr(context)
+        : 'RunCyra — Support inquiry'.tr(context);
+    final pendingChanges = '${_syncStatus?.pendingChanges ?? false}';
     final bodyLines = <String>[
-      'Popište prosím, co se stalo:',
+      'Please describe what happened:'.tr(context),
       '',
-      '--- Diagnostika (bez osobních údajů) ---',
-      'Zaznamenané chyby v relaci: $reportCount',
-      'Čekající změny zálohy: ${_syncStatus?.pendingChanges ?? false}',
-      if (lastError.isNotEmpty) 'Poslední chyba synchronizace: $lastError',
+      '--- Diagnostics (non-personal data) ---'.tr(context),
+      'Recorded session errors: {count}'.trWith({
+        'count': '$reportCount',
+      }, context),
+      'Pending backup changes: {pending}'.trWith({
+        'pending': pendingChanges,
+      }, context),
+      if (lastError.isNotEmpty)
+        'Last sync error: {error}'.trWith({'error': lastError}, context),
     ];
     final uri = Uri(
       scheme: 'mailto',
@@ -143,9 +150,9 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
         elevation: 0,
         scrolledUnderElevation: 0.5,
         foregroundColor: _inkPrimary,
-        title: const Text(
-          'Centrum nápovědy',
-          style: TextStyle(
+        title: Text(
+          'Help Center'.tr(context),
+          style: const TextStyle(
             color: _inkPrimary,
             fontSize: 17,
             fontWeight: FontWeight.w600,
@@ -159,9 +166,9 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Podpora a nahlášení chyby',
-                  style: TextStyle(
+                Text(
+                  'Support and bug report'.tr(context),
+                  style: const TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
                     color: _inkPrimary,
@@ -170,10 +177,14 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Potřebujete poradit nebo jste narazili na problém? '
-                  'Připojíme souhrn diagnostiky bez osobních údajů '
-                  '(hlášení: $reportCount'
-                  '${lastError != null && lastError.isNotEmpty ? ', stav zálohy: $lastError' : ''}).',
+                  lastError != null && lastError.isNotEmpty
+                      ? 'Need help or hit an issue? We attach a non-personal diagnostics summary (reports: {count}, backup status: {error}).'
+                            .trWith({
+                              'count': '$reportCount',
+                              'error': lastError,
+                            }, context)
+                      : 'Need help or hit an issue? We attach a non-personal diagnostics summary (reports: {count}).'
+                            .trWith({'count': '$reportCount'}, context),
                   style: const TextStyle(
                     fontSize: 14,
                     height: 1.5,
@@ -192,7 +203,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                         foregroundColor: Colors.white,
                       ),
                       icon: const Icon(Icons.bug_report_outlined, size: 18),
-                      label: const Text('Nahlásit chybu'),
+                      label: Text('Report a bug'.tr(context)),
                     ),
                     OutlinedButton.icon(
                       onPressed: () => _launchSupportEmail(isBugReport: false),
@@ -213,7 +224,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                       },
                       style: TextButton.styleFrom(foregroundColor: _inkPrimary),
                       icon: const Icon(Icons.shield_outlined, size: 18),
-                      label: const Text('Soukromí a data (GDPR)'),
+                      label: Text('Privacy & Data (GDPR)'.tr(context)),
                     ),
                   ],
                 ),
@@ -224,9 +235,9 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Časté dotazy (FAQ)',
-                  style: TextStyle(
+                Text(
+                  'Frequently Asked Questions (FAQ)'.tr(context),
+                  style: const TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
                     color: _inkPrimary,
@@ -243,7 +254,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                       tilePadding: EdgeInsets.zero,
                       childrenPadding: const EdgeInsets.only(bottom: 12),
                       title: Text(
-                        item.question,
+                        item.question.tr(context),
                         style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
@@ -254,7 +265,7 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
                         Align(
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            item.answer,
+                            item.answer.tr(context),
                             style: const TextStyle(
                               fontSize: 14,
                               height: 1.5,

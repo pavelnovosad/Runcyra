@@ -129,6 +129,7 @@ class InterstitialAdService {
           reason: 'interstitial_ad_service_error',
         ),
       );
+      return false;
     }
 
     // 2. Frequency capping check
