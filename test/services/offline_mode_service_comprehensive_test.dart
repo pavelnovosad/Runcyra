@@ -72,11 +72,11 @@ void main() {
 
         await service.setOfflineMode(true);
         expect(service.statusTitle, contains('Offline'));
-        expect(service.statusDescription, contains('100% nezávisle'));
+        expect(service.statusDescription, contains('100% offline'));
 
         await service.setOfflineMode(false);
         expect(service.statusTitle, contains('Online'));
-        expect(service.statusDescription, contains('cloudovými službami'));
+        expect(service.statusDescription, contains('cloud services'));
         expect(service.statusDescription, isNot(contains('localhost')));
       },
     );

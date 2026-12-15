@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../localization/app_strings.dart';
 import 'offline_mutation_queue.dart';
 
 /// Central controller for Offline-First operation across the entire RunCyra app.
@@ -92,13 +93,14 @@ class OfflineModeService {
     debugPrint('[OfflineModeService] Offline mode set to: $enabled');
   }
 
-  /// Title describing the current mode in Czech.
+  /// Localized title describing the current mode.
   String get statusTitle => _isOfflineMode
-      ? 'Režim Offline (Plně na zařízení)'
-      : 'Režim Online (Cloudová synchronizace)';
+      ? 'Offline Mode (On-device)'.tr()
+      : 'Online Mode (Cloud Sync)'.tr();
 
-  /// Comprehensive description of the current mode in Czech.
+  /// Localized description of the current mode.
   String get statusDescription => _isOfflineMode
-      ? 'Aplikace a 3D stadion fungují 100% nezávisle na internetu. Všech 26 disciplín, lokální biometrie, fotofiniš, radar i tréninky se ukládají přímo do paměti telefonu.'
-      : 'Aplikace synchronizuje data a zálohy tréninků s cloudovými službami.';
+      ? 'The app works 100% offline. Disciplines, local biometrics, and workouts are saved directly on your device.'
+            .tr()
+      : 'The app syncs your workouts and backups with cloud services.'.tr();
 }

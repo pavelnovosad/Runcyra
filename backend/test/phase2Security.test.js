@@ -393,6 +393,73 @@ test('getGlobalLeaderboard coalesces concurrent cache-miss queries into a single
   assert.equal(res2.top200.length, 1);
 });
 
+test('scheduledJobs executes O(1) set-based SQL queries per job run', async () => {
+  const {
+    dailyAnalyticsJob,
+    weeklyLeaderboardSync,
+    overtrainingDetectionJob,
+  } = require('../src/jobs/scheduledJobs');
+
+  let dailyQueries = 0;
+  await dailyAnalyticsJob({
+    query: async (sql) => {
+      dailyQueries++;
+      if (sql.includes('WITH active_users')) {
+        return {
+          rows: [
+            {
+              user_id: '00000000-0000-0000-0000-000000000001',
+              loads_28: [50, 60, 70],
+              loads_7: [60, 70],
+              count_30: 5,
+              load_30: 250,
+              load_prev_30: 200,
+              active_days_28: 14,
+            },
+            {
+              user_id: '00000000-0000-0000-0000-000000000002',
+              loads_28: [30, 40],
+              loads_7: [40],
+              count_30: 2,
+              load_30: 70,
+              load_prev_30: 0,
+              active_days_28: 6,
+            },
+          ],
+        };
+      }
+      return { rows: [] };
+    },
+  });
+  assert.equal(
+    dailyQueries,
+    2,
+    'dailyAnalyticsJob must execute exactly 2 queries regardless of user count'
+  );
+
+  let weeklyQueries = 0;
+  await weeklyLeaderboardSync({
+    query: async () => {
+      weeklyQueries++;
+      return { rows: [] };
+    },
+  });
+  assert.equal(
+    weeklyQueries,
+    1,
+    'weeklyLeaderboardSync must execute 1 query across all disciplines'
+  );
+
+  let overtrainingQueries = 0;
+  await overtrainingDetectionJob({
+    query: async () => {
+      overtrainingQueries++;
+      return { rows: [{ user_id: 'u1' }, { user_id: 'u2' }] };
+    },
+  });
+  assert.equal(overtrainingQueries, 1, 'overtrainingDetectionJob must execute 1 bulk INSERT query');
+});
+
 async function run() {
   let passed = 0;
   for (const [name, fn] of cases) {

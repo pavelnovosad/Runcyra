@@ -74,7 +74,7 @@ class AiChatService {
         _cacheSessions(sessions);
         return sessions;
       }
-      throw Exception('Neplatný formát odpovědi od serveru');
+      throw Exception('Invalid response format from server'.tr());
     } catch (e) {
       debugPrint(
         '[AiChatService] Chyba při načítání relací, vracím lokální mezipaměť: $e',
@@ -99,7 +99,7 @@ class AiChatService {
         _cacheMessages(sessionId, messages);
         return messages;
       }
-      throw Exception('Neplatný formát odpovědi od serveru');
+      throw Exception('Invalid response format from server'.tr());
     } catch (e) {
       debugPrint(
         '[AiChatService] Chyba při načítání zpráv pro $sessionId, vracím mezipaměť: $e',
@@ -134,7 +134,8 @@ class AiChatService {
         final String resSessionId =
             response['sessionId']?.toString() ?? 'fallback-session-id';
         final String coachText =
-            response['response']?.toString() ?? 'Nepodařilo se získat odpověď.';
+            response['response']?.toString() ??
+            'Could not retrieve a response.'.tr();
 
         // Return structured session info
         return {
@@ -146,9 +147,7 @@ class AiChatService {
           'isOffline': false,
         };
       }
-      throw Exception(
-        'Neplatný formát odpovědi od serveru při odeslání zprávy',
-      );
+      throw Exception('Invalid response format from server'.tr());
     } catch (e) {
       if (kDebugMode) {
         debugPrint(
@@ -265,7 +264,7 @@ class AiChatService {
         _cacheStory(storyResponse);
         return storyResponse;
       }
-      throw Exception('Neplatný formát odpovědi od serveru u Athlete Story');
+      throw Exception('Invalid response format from server'.tr());
     } catch (e) {
       debugPrint(
         '[AiChatService] Chyba při stahování Athlete Story, vracím mezipaměť: $e',
@@ -305,7 +304,7 @@ class AiChatService {
       ChatSession(
         id: 'fallback-session-id',
         userId: userId,
-        title: 'Běžecká příprava a zóna 2 (Offline Cache)',
+        title: 'Running Training & Zone 2 (Offline Cache)'.tr(),
         createdAt: DateTime.now().subtract(const Duration(minutes: 10)),
         updatedAt: DateTime.now().subtract(const Duration(minutes: 4)),
       ),

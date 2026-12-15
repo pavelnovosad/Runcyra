@@ -3244,6 +3244,29 @@ class AppStrings {
           'Omlouvám se, server je momentálně nedostupný. Zkontrolujte prosím připojení k internetu a zkuste dotaz odeslat znovu.',
       'What is my ACWR ratio?': 'Jaký je můj poměr ACWR?',
       'Explain Zone 2 training': 'Vysvětli trénink v zóně 2',
+      'Offline Mode (On-device)': 'Režim Offline (Plně na zařízení)',
+      'Online Mode (Cloud Sync)': 'Režim Online (Cloudová synchronizace)',
+      'The app works 100% offline. Disciplines, local biometrics, and workouts are saved directly on your device.':
+          'Aplikace a 3D stadion fungují 100% nezávisle na internetu. Všech 26 disciplín, lokální biometrie, fotofiniš, radar i tréninky se ukládají přímo do paměti telefonu.',
+      'The app syncs your workouts and backups with cloud services.':
+          'Aplikace synchronizuje data a zálohy tréninků s cloudovými službami.',
+      'Anti-Cheat: Unrealistic maximum running speed ({speed} km/h). Workout was rejected.':
+          'Anti-Cheat: Detekována nereálná maximální rychlost běhu ({speed} km/h). Záznam byl zamítnut.',
+      'Anti-Cheat: Average speed ({speed} km/h) exceeds human biological limits for continuous running.':
+          'Anti-Cheat: Průměrná rychlost ({speed} km/h) překračuje biologické limity člověka pro souvislý běh.',
+      'Anti-Cheat: Mismatch detected between high pace ({speed} km/h) and low heart rate ({hr} bpm). Possible assisted movement.':
+          'Anti-Cheat: Zjištěn nesoulad mezi vysokým tempem ({speed} km/h) a nízkou tepovou frekvencí ({hr} bpm). Podezření na asistovaný pohon.',
+      'Offline mode: Workout was signed locally and queued for sync.':
+          'Režim offline: Trénink byl lokálně podepsán a zařazen do fronty na synchronizaci.',
+      'Workout verified by anti-cheat and saved.':
+          'Trénink byl úspěšně ověřen anti-cheatem a uložen.',
+      'AWS ingestion server is temporarily unavailable. Workout was saved safely locally.':
+          'AWS Ingestion server je dočasně nedostupný. Trénink byl bezpečně uložen lokálně.',
+      'Invalid response format from server':
+          'Neplatný formát odpovědi od serveru',
+      'Could not retrieve a response.': 'Nepodařilo se získat odpověď.',
+      'Running Training & Zone 2 (Offline Cache)':
+          'Běžecká příprava a zóna 2 (Offline Cache)',
       'What are my weak spots?': 'Jaké jsou moje slabé stránky?',
       'Signed in with Google. Data restored from cloud.':
           'Přihlášeno přes Google. Data obnovena z cloudu.',
@@ -7915,6 +7938,30 @@ class AppStrings {
           'Entschuldigung, der Server ist derzeit nicht erreichbar. Bitte prüfe deine Internetverbindung und sende deine Frage erneut.',
       'What is my ACWR ratio?': 'Wie hoch ist mein ACWR-Wert?',
       'Explain Zone 2 training': 'Erkläre Zone-2-Training',
+      'Offline Mode (On-device)': 'Offline-Modus (Auf dem Gerät)',
+      'Online Mode (Cloud Sync)': 'Online-Modus (Cloud-Synchronisierung)',
+      'The app works 100% offline. Disciplines, local biometrics, and workouts are saved directly on your device.':
+          'Die App funktioniert zu 100 % offline. Alle Disziplinen, lokale Biometrie und Trainings werden direkt auf deinem Gerät gespeichert.',
+      'The app syncs your workouts and backups with cloud services.':
+          'Die App synchronisiert deine Trainingsdaten und Backups mit Cloud-Diensten.',
+      'Anti-Cheat: Unrealistic maximum running speed ({speed} km/h). Workout was rejected.':
+          'Anti-Cheat: Unrealistische maximale Laufgeschwindigkeit ({speed} km/h) erkannt. Einheit abgelehnt.',
+      'Anti-Cheat: Average speed ({speed} km/h) exceeds human biological limits for continuous running.':
+          'Anti-Cheat: Durchschnittsgeschwindigkeit ({speed} km/h) überschreitet menschliche Grenzen für kontinuierliches Laufen.',
+      'Anti-Cheat: Mismatch detected between high pace ({speed} km/h) and low heart rate ({hr} bpm). Possible assisted movement.':
+          'Anti-Cheat: Missverhältnis zwischen hohem Tempo ({speed} km/h) und niedriger Herzfrequenz ({hr} bpm) erkannt. Verdacht auf motorisierte Unterstützung.',
+      'Offline mode: Workout was signed locally and queued for sync.':
+          'Offline-Modus: Training wurde lokal signiert und für die Synchronisierung eingereiht.',
+      'Workout verified by anti-cheat and saved.':
+          'Training durch Anti-Cheat überprüft und gespeichert.',
+      'AWS ingestion server is temporarily unavailable. Workout was saved safely locally.':
+          'Der AWS-Ingestion-Server ist vorübergehend nicht erreichbar. Das Training wurde sicher lokal gespeichert.',
+      'Invalid response format from server':
+          'Ungültiges Antwortformat vom Server',
+      'Could not retrieve a response.':
+          'Antwort konnte nicht abgerufen werden.',
+      'Running Training & Zone 2 (Offline Cache)':
+          'Lauftraining & Zone 2 (Offline-Cache)',
       'What are my weak spots?': 'Was sind meine Schwachstellen?',
       'Signed in with Google. Data restored from cloud.':
           'Mit Google angemeldet. Daten aus der Cloud wiederhergestellt.',
@@ -12643,6 +12690,29 @@ class AppStrings {
           'Lo sentimos, el servidor no está disponible en este momento. Comprueba tu conexión a internet e intenta enviar tu consulta de nuevo.',
       'What is my ACWR ratio?': '¿Cuál es mi ratio ACWR?',
       'Explain Zone 2 training': 'Explica el entrenamiento en Zona 2',
+      'Offline Mode (On-device)': 'Modo sin conexión (En el dispositivo)',
+      'Online Mode (Cloud Sync)': 'Modo en línea (Sincronización en la nube)',
+      'The app works 100% offline. Disciplines, local biometrics, and workouts are saved directly on your device.':
+          'La aplicación funciona 100 % sin conexión. Las disciplinas, la biometría local y los entrenamientos se guardan directamente en tu dispositivo.',
+      'The app syncs your workouts and backups with cloud services.':
+          'La aplicación sincroniza tus entrenamientos y copias de seguridad con los servicios en la nube.',
+      'Anti-Cheat: Unrealistic maximum running speed ({speed} km/h). Workout was rejected.':
+          'Antitrampas: Se detectó una velocidad máxima poco realista ({speed} km/h). Entrenamiento rechazado.',
+      'Anti-Cheat: Average speed ({speed} km/h) exceeds human biological limits for continuous running.':
+          'Antitrampas: La velocidad media ({speed} km/h) supera los límites biológicos humanos para correr de forma continua.',
+      'Anti-Cheat: Mismatch detected between high pace ({speed} km/h) and low heart rate ({hr} bpm). Possible assisted movement.':
+          'Antitrampas: Desajuste detectado entre ritmo alto ({speed} km/h) y frecuencia cardíaca baja ({hr} bpm). Posible asistencia mecánica.',
+      'Offline mode: Workout was signed locally and queued for sync.':
+          'Modo sin conexión: El entrenamiento se firmó localmente y se puso en cola para sincronizar.',
+      'Workout verified by anti-cheat and saved.':
+          'Entrenamiento verificado por el sistema antitrampas y guardado.',
+      'AWS ingestion server is temporarily unavailable. Workout was saved safely locally.':
+          'El servidor de ingesta de AWS no está disponible temporalmente. El entrenamiento se guardó localmente de forma segura.',
+      'Invalid response format from server':
+          'Formato de respuesta del servidor no válido',
+      'Could not retrieve a response.': 'No se pudo obtener una respuesta.',
+      'Running Training & Zone 2 (Offline Cache)':
+          'Entrenamiento de carrera y Zona 2 (Caché sin conexión)',
       'What are my weak spots?': '¿Cuáles son mis puntos débiles?',
       'Signed in with Google. Data restored from cloud.':
           'Sesión iniciada con Google. Datos restaurados desde la nube.',

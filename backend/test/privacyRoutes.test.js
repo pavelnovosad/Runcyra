@@ -175,26 +175,65 @@ async function run() {
     const profileErrRes = await requestJson(baseUrl, 'GET', '/api/v1/privacy/me', tokenC);
     assert.equal(profileErrRes.status, 500);
 
-    // Test 5: Durable PostgreSQL token_revocations check rejects tokens across restarts when Redis is offline
-    const restartToken = TokenService.generateToken('user-gdpr-restart');
-    const decodedRestart = TokenService.verifyToken(restartToken);
-    const dbBackedCheck = await TokenService.checkRevocation(
-      restartToken,
-      decodedRestart.userId,
-      decodedRestart.iat,
-      {
-        query: async (sql, params = []) => {
-          if (sql.includes('FROM public.token_revocations')) {
-            return {
-              rows: [{ revocation_key: params[0], revoked_at: Math.floor(Date.now() / 1000) }],
-            };
-          }
+    // Test 5: Durable PostgreSQL token_revocations check persists on Redis failure and enforces on Redis cache miss
+    const redisService = require('../src/services/redisService');
+    const redisClient = redisService.getRedisClient();
+    const origSet = redisClient?.set;
+    const origMGet = redisClient?.mGet;
+    const persistedKeys = [];
+    const trackingDb = {
+      query: async (sql, params = []) => {
+        if (sql.includes('INSERT INTO public.token_revocations')) {
+          persistedKeys.push(params[0]);
           return { rows: [] };
-        },
+        }
+        if (sql.includes('FROM public.token_revocations')) {
+          return {
+            rows: [{ revocation_key: params[0], revoked_at: Math.floor(Date.now() / 1000) }],
+          };
+        }
+        return { rows: [] };
+      },
+    };
+
+    try {
+      if (redisClient) {
+        Object.defineProperty(redisClient, 'isReady', { get: () => true, configurable: true });
+        redisClient.set = async () => {
+          throw new Error('Simulated Redis timeout');
+        };
+        redisClient.mGet = async () => [null, null];
       }
-    );
-    assert.equal(dbBackedCheck.revoked, true);
-    assert.equal(dbBackedCheck.reason, 'token');
+
+      const failRedisTok = TokenService.generateToken('user-gdpr-redis-fail');
+      await TokenService.blacklistToken(failRedisTok, trackingDb);
+      assert.equal(
+        persistedKeys.length,
+        1,
+        'blacklistToken must persist to PostgreSQL even when Redis set throws'
+      );
+
+      const restartToken = TokenService.generateToken('user-gdpr-restart');
+      const decodedRestart = TokenService.verifyToken(restartToken);
+      const dbBackedCheck = await TokenService.checkRevocation(
+        restartToken,
+        decodedRestart.userId,
+        decodedRestart.iat,
+        trackingDb
+      );
+      assert.equal(
+        dbBackedCheck.revoked,
+        true,
+        'checkRevocation must enforce PostgreSQL revocation even when Redis mGet returns cache miss'
+      );
+      assert.equal(dbBackedCheck.reason, 'token');
+    } finally {
+      if (redisClient) {
+        delete redisClient.isReady;
+        if (origSet) redisClient.set = origSet;
+        if (origMGet) redisClient.mGet = origMGet;
+      }
+    }
 
     console.log('privacyRoutes.test.js: all 5 assertions passed.');
   } finally {

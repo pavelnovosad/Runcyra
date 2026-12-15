@@ -6,108 +6,128 @@ const SportsScienceModels = require('../services/ai/sportsScienceModels');
 
 /**
  * Daily analytics job - runs at midnight
- * Calculates fatigue scores, form trends, updates projections
+ * Calculates fatigue scores and form trends using set-based O(1) SQL queries.
  */
 const dailyAnalyticsJob = async (pool) => {
   try {
     console.log('[CRON] Running daily analytics job...');
 
-    // Get bounded batch of active users
-    const users = await pool.query('SELECT id FROM users WHERE is_active = true LIMIT 1000');
+    const aggResult = await pool.query(`
+      WITH active_users AS (
+        SELECT id FROM users WHERE is_active = true LIMIT 1000
+      )
+      SELECT
+        u.id AS user_id,
+        COALESCE(
+          ARRAY_AGG(a.training_load ORDER BY a.start_date DESC)
+            FILTER (WHERE a.start_date > NOW() - INTERVAL '28 days'),
+          ARRAY[]::numeric[]
+        ) AS loads_28,
+        COALESCE(
+          ARRAY_AGG(a.training_load ORDER BY a.start_date DESC)
+            FILTER (WHERE a.start_date > NOW() - INTERVAL '7 days'),
+          ARRAY[]::numeric[]
+        ) AS loads_7,
+        COUNT(a.id) FILTER (WHERE a.start_date > NOW() - INTERVAL '30 days')::int AS count_30,
+        COALESCE(
+          SUM(a.training_load) FILTER (WHERE a.start_date > NOW() - INTERVAL '30 days'),
+          0
+        )::float AS load_30,
+        COALESCE(
+          SUM(a.training_load)
+            FILTER (WHERE a.start_date BETWEEN NOW() - INTERVAL '60 days' AND NOW() - INTERVAL '30 days'),
+          0
+        )::float AS load_prev_30,
+        COUNT(DISTINCT DATE(a.start_date))
+          FILTER (WHERE a.start_date > NOW() - INTERVAL '28 days')::int AS active_days_28
+      FROM active_users u
+      LEFT JOIN activities a
+        ON a.user_id = u.id
+        AND a.start_date > NOW() - INTERVAL '60 days'
+      GROUP BY u.id
+    `);
 
-    const sevenDaysAgoMs = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const rows = aggResult?.rows || [];
+    if (rows.length > 0) {
+      const userIds = [];
+      const fatigueScores = [];
+      const formScores = [];
 
-    for (const user of users.rows) {
-      // Fetch 28-day loads once and derive 7-day loads in memory (eliminates duplicate activities scan)
-      const twentyEightDayLoads = await pool.query(
-        `
-        SELECT training_load, start_date FROM activities
-        WHERE user_id = $1
-        AND start_date > NOW() - INTERVAL '28 days'
-        ORDER BY start_date DESC
-        LIMIT 500
-      `,
-        [user.id]
-      );
+      for (const row of rows) {
+        const loads28 = Array.isArray(row.loads_28) ? row.loads_28.map((v) => Number(v) || 0) : [];
+        const loads7 = Array.isArray(row.loads_7) ? row.loads_7.map((v) => Number(v) || 0) : [];
+        const fatigue = SportsScienceModels.calculateFatigueScore(loads7, loads28);
 
-      const loads28 = twentyEightDayLoads.rows.map((r) => r.training_load || 0);
-      const loads7 = twentyEightDayLoads.rows
-        .filter((r) => r.start_date && new Date(r.start_date).getTime() >= sevenDaysAgoMs)
-        .map((r) => r.training_load || 0);
+        const count30 = Number(row.count_30) || 0;
+        const load30 = Number(row.load_30) || 0;
+        const loadPrev30 = Number(row.load_prev_30) || 0;
+        const fitnessTrend =
+          count30 < 3 ? 0 : loadPrev30 === 0 ? 2 : ((load30 - loadPrev30) / loadPrev30) * 10;
+        const consistency = Math.min(1, (Number(row.active_days_28) || 0) / 20);
 
-      // Calculate fatigue
-      const fatigue = SportsScienceModels.calculateFatigueScore(loads7, loads28);
+        const formData = SportsScienceModels.calculateFormScore({
+          fitnessTrend,
+          recoveryScore: 65,
+          vo2maxTrend: 0,
+          consistency,
+          fatiguePenalty: fatigue - 50,
+        });
 
-      // Run independent trend queries in parallel instead of sequentially
-      const [fitnessTrend, vo2maxTrend, consistency] = await Promise.all([
-        calculateFitnessTrend(pool, user.id),
-        calculateVO2maxTrend(pool, user.id),
-        calculateConsistency(pool, user.id),
-      ]);
+        userIds.push(row.user_id);
+        fatigueScores.push(fatigue);
+        formScores.push(formData.score);
+      }
 
-      // Calculate form score
-      const formData = SportsScienceModels.calculateFormScore({
-        fitnessTrend,
-        recoveryScore: 65,
-        vo2maxTrend,
-        consistency,
-        fatiguePenalty: fatigue - 50,
-      });
-
-      // Update user metrics
       await pool.query(
         `
         UPDATE user_metrics
-        SET fatigue_score = $1,
-            form_score = $2,
+        SET fatigue_score = data.fatigue,
+            form_score = data.form,
             updated_at = NOW()
-        WHERE user_id = $3
+        FROM (
+          SELECT * FROM UNNEST($1::uuid[], $2::numeric[], $3::numeric[])
+        ) AS data(user_id, fatigue, form)
+        WHERE user_metrics.user_id = data.user_id
       `,
-        [fatigue, formData.score, user.id]
+        [userIds, fatigueScores, formScores]
       );
-
-      // Check for achievement unlocks
-      await checkAndUnlockAchievements(pool, user.id);
     }
 
-    console.log(`[CRON] Daily analytics complete for ${users.rows.length} users`);
+    console.log(`[CRON] Daily analytics complete for ${rows.length} users`);
   } catch (error) {
     console.error('[CRON] Daily analytics job failed:', error);
   }
 };
 
 /**
- * Weekly leaderboard sync job
+ * Weekly leaderboard sync job (single set-based query across all disciplines)
  */
 const weeklyLeaderboardSync = async (pool) => {
   try {
     console.log('[CRON] Syncing weekly leaderboards...');
-
-    // Update all discipline leaderboards
     const disciplines = ['running', 'cycling', 'swimming'];
 
-    for (const discipline of disciplines) {
-      await pool.query(
-        `
-        WITH ranked_users AS (
-          SELECT
-            user_id,
-            weekly_distance,
-            ROW_NUMBER() OVER (ORDER BY weekly_distance DESC) as rank
-          FROM user_metrics
-          WHERE discipline = $1
-          AND updated_at > NOW() - INTERVAL '7 days'
-        )
-        UPDATE leaderboard
-        SET rank = ranked_users.rank,
-            updated_at = NOW()
-        FROM ranked_users
-        WHERE leaderboard.user_id = ranked_users.user_id
-        AND leaderboard.discipline = $1
-      `,
-        [discipline]
-      );
-    }
+    await pool.query(
+      `
+      WITH ranked_users AS (
+        SELECT
+          user_id,
+          discipline,
+          weekly_distance,
+          ROW_NUMBER() OVER (PARTITION BY discipline ORDER BY weekly_distance DESC) as rank
+        FROM user_metrics
+        WHERE discipline = ANY($1::text[])
+        AND updated_at > NOW() - INTERVAL '7 days'
+      )
+      UPDATE leaderboard
+      SET rank = ranked_users.rank,
+          updated_at = NOW()
+      FROM ranked_users
+      WHERE leaderboard.user_id = ranked_users.user_id
+      AND leaderboard.discipline = ranked_users.discipline
+    `,
+      [disciplines]
+    );
 
     console.log('[CRON] Leaderboard sync complete');
   } catch (error) {
@@ -116,138 +136,35 @@ const weeklyLeaderboardSync = async (pool) => {
 };
 
 /**
- * Overtraining detection job - runs every 6 hours
+ * Overtraining detection job - runs every 6 hours (bounded single-query insert)
  */
 const overtrainingDetectionJob = async (pool) => {
   try {
     console.log('[CRON] Running overtraining detection...');
 
-    // Find users with dangerous fatigue trends
-    const atRisk = await pool.query(`
-      SELECT user_id, fatigue_score, form_score, acute_load_ratio
+    const flagged = await pool.query(`
+      INSERT INTO notifications (user_id, type, title, body, priority, created_at)
+      SELECT
+        user_id,
+        'overtraining_warning',
+        'Overtraining Warning',
+        'Your training load has been increasing rapidly. Consider taking a recovery day.',
+        'high',
+        NOW()
       FROM user_metrics
       WHERE acute_load_ratio > 1.5
       AND fatigue_score > 70
       AND updated_at > NOW() - INTERVAL '6 hours'
+      LIMIT 500
+      RETURNING user_id
     `);
 
-    for (const user of atRisk.rows) {
-      // Create notification for high-risk users
-      await pool.query(
-        `
-        INSERT INTO notifications (user_id, type, title, body, priority, created_at)
-        VALUES ($1, 'overtraining_warning', 'Overtraining Warning',
-                'Your training load has been increasing rapidly. Consider taking a recovery day.',
-                'high', NOW())
-      `,
-        [user.user_id]
-      );
-    }
-
-    console.log(`[CRON] Overtraining check complete. ${atRisk.rows.length} users flagged.`);
+    const count = flagged?.rows?.length || 0;
+    console.log(`[CRON] Overtraining check complete. ${count} users flagged.`);
   } catch (error) {
     console.error('[CRON] Overtraining detection failed:', error);
   }
 };
-
-/**
- * Calculate fitness trend over last 30 days
- */
-async function calculateFitnessTrend(pool, userId) {
-  try {
-    const result = await pool.query(
-      `
-      SELECT
-        COUNT(*) as total_activities,
-        SUM(training_load) as total_load
-      FROM activities
-      WHERE user_id = $1
-      AND start_date > NOW() - INTERVAL '30 days'
-    `,
-      [userId]
-    );
-
-    const data = result.rows[0];
-    if (!data.total_activities || data.total_activities < 3) return 0;
-
-    // Compare to previous 30 days
-    const prevResult = await pool.query(
-      `
-      SELECT SUM(training_load) as prev_load
-      FROM activities
-      WHERE user_id = $1
-      AND start_date BETWEEN NOW() - INTERVAL '60 days' AND NOW() - INTERVAL '30 days'
-    `,
-      [userId]
-    );
-
-    const currentLoad = data.total_load || 0;
-    const prevLoad = prevResult.rows[0]?.prev_load || 0;
-
-    if (prevLoad === 0) return 2;
-
-    return ((currentLoad - prevLoad) / prevLoad) * 10;
-  } catch {
-    return 0;
-  }
-}
-
-/**
- * Calculate VO2max trend
- */
-async function calculateVO2maxTrend(pool, userId) {
-  try {
-    const result = await pool.query(
-      `
-      SELECT vo2max FROM user_metrics
-      WHERE user_id = $1
-      ORDER BY updated_at DESC
-      LIMIT 30
-    `,
-      [userId]
-    );
-
-    if (result.rows.length < 2) return 0;
-
-    const recent = result.rows.slice(0, 7).reduce((a, r) => a + r.vo2max, 0) / 7;
-    const older = result.rows.slice(-7).reduce((a, r) => a + r.vo2max, 0) / 7;
-
-    return recent - older;
-  } catch {
-    return 0;
-  }
-}
-
-/**
- * Calculate training consistency
- */
-async function calculateConsistency(pool, userId) {
-  try {
-    const result = await pool.query(
-      `
-      SELECT COUNT(DISTINCT DATE(start_date)) as active_days
-      FROM activities
-      WHERE user_id = $1
-      AND start_date > NOW() - INTERVAL '28 days'
-    `,
-      [userId]
-    );
-
-    const activeDays = result.rows[0]?.active_days || 0;
-    return Math.min(1, activeDays / 20); // 20 active days = 100% consistency
-  } catch {
-    return 0.5;
-  }
-}
-
-/**
- * Check and unlock achievements
- */
-async function checkAndUnlockAchievements(pool, userId) {
-  // This would check current stats against achievement criteria
-  // and insert any newly unlocked achievements
-  console.log(`[CRON] Checking achievements for user ${userId}`);
-}
 
 /**
  * Initialize cron schedule using node-cron

@@ -45,18 +45,15 @@ void main() {
       expect(notifiedValue, isTrue);
     });
 
-    test('Provides clear Czech status title and descriptions', () async {
+    test('Provides clear status title and descriptions', () async {
       final service = OfflineModeService.instance;
       await service.setOfflineMode(true);
       expect(service.statusTitle, contains('Offline'));
-      expect(
-        service.statusDescription,
-        contains('100% nezávisle na internetu'),
-      );
+      expect(service.statusDescription, contains('100% offline'));
 
       await service.setOfflineMode(false);
       expect(service.statusTitle, contains('Online'));
-      expect(service.statusDescription, contains('cloudovými službami'));
+      expect(service.statusDescription, contains('cloud services'));
       expect(service.statusDescription, isNot(contains('localhost')));
     });
   });

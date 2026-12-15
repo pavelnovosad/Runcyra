@@ -4,6 +4,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+import '../../localization/app_strings.dart';
 import '../../models/user_profile.dart';
 import '../game_mode_service.dart';
 import '../training/training_service.dart';
@@ -512,7 +513,8 @@ class AwsSyncService {
             "success": true,
             "isValid": false,
             "message":
-                "Anti-Cheat: Detekována nereálná maximální rychlost běhu (${maxSpeed.toStringAsFixed(1)} km/h). Záznam byl zamítnut.",
+                "Anti-Cheat: Unrealistic maximum running speed ({speed} km/h). Workout was rejected."
+                    .trWith({"speed": maxSpeed.toStringAsFixed(1)}),
           };
         }
         if (avgSpeedKmH > 28.0 && durationSeconds > 120) {
@@ -521,7 +523,8 @@ class AwsSyncService {
             "success": true,
             "isValid": false,
             "message":
-                "Anti-Cheat: Průměrná rychlost (${avgSpeedKmH.toStringAsFixed(1)} km/h) překračuje biologické limity člověka pro souvislý běh.",
+                "Anti-Cheat: Average speed ({speed} km/h) exceeds human biological limits for continuous running."
+                    .trWith({"speed": avgSpeedKmH.toStringAsFixed(1)}),
           };
         }
       }
@@ -536,7 +539,11 @@ class AwsSyncService {
           "success": true,
           "isValid": false,
           "message":
-              "Anti-Cheat: Zjištěn nesoulad mezi vysokým tempem (${avgSpeedKmH.toStringAsFixed(1)} km/h) a nízkou tepovou frekvencí (${avgHr.round()} bpm). Podezření na asistovaný pohon.",
+              "Anti-Cheat: Mismatch detected between high pace ({speed} km/h) and low heart rate ({hr} bpm). Possible assisted movement."
+                  .trWith({
+                    "speed": avgSpeedKmH.toStringAsFixed(1),
+                    "hr": avgHr.round().toString(),
+                  }),
         };
       }
 
@@ -570,7 +577,8 @@ class AwsSyncService {
           "success": false,
           "isValid": true,
           "message":
-              "Režim offline: Trénink byl lokálně podepsán a zařazen do fronty na synchronizaci.",
+              "Offline mode: Workout was signed locally and queued for sync."
+                  .tr(),
         };
       }
 
@@ -599,7 +607,7 @@ class AwsSyncService {
           "isValid": decoded["isValid"] ?? true,
           "message":
               decoded["message"] ??
-              "Trénink byl úspěšně ověřen anti-cheatem a uložen.",
+              "Workout verified by anti-cheat and saved.".tr(),
         };
       } else {
         await _enqueueOfflineMutation(
@@ -612,7 +620,8 @@ class AwsSyncService {
           "success": false,
           "isValid": true,
           "message":
-              "AWS Ingestion server je dočasně nedostupný. Trénink byl bezpečně uložen lokálně.",
+              "AWS ingestion server is temporarily unavailable. Workout was saved safely locally."
+                  .tr(),
         };
       }
     } catch (e) {
@@ -635,7 +644,8 @@ class AwsSyncService {
         "success": false,
         "isValid": true,
         "message":
-            "Režim offline: Trénink byl lokálně podepsán a zařazen do fronty na synchronizaci.",
+            "Offline mode: Workout was signed locally and queued for sync."
+                .tr(),
       };
     }
   }

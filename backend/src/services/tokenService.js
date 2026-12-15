@@ -62,12 +62,19 @@ class TokenService {
 
       recordInMemoryBlacklist(token, remainingSeconds);
 
-      const redis = getRedisClient();
-      if (redis && redis.isReady) {
-        await withRedisTimeout(redis.set(`blacklist:${token}`, '1', { EX: remainingSeconds }), 150);
-        console.log(`✓ TokenService: Token blacklisted in Redis for ${remainingSeconds}s.`);
-      } else {
-        console.log(`✓ TokenService: Token blacklisted in-memory for ${remainingSeconds}s.`);
+      try {
+        const redis = getRedisClient();
+        if (redis && redis.isReady) {
+          await withRedisTimeout(
+            redis.set(`blacklist:${token}`, '1', { EX: remainingSeconds }),
+            150
+          );
+          console.log(`✓ TokenService: Token blacklisted in Redis for ${remainingSeconds}s.`);
+        } else {
+          console.log(`✓ TokenService: Token blacklisted in-memory for ${remainingSeconds}s.`);
+        }
+      } catch (redisErr) {
+        console.warn(`⚠️ TokenService Redis blacklist error: ${redisErr.message}`);
       }
 
       if (db && typeof db.query === 'function') {
@@ -223,13 +230,11 @@ class TokenService {
       }
     }
 
-    let checkedRedis = false;
     try {
       const redis = getRedisClient();
       if (redis && redis.isReady) {
         const keys = key ? [`blacklist:${token}`, `revoked_user:${key}`] : [`blacklist:${token}`];
         const values = await withRedisTimeout(redis.mGet(keys), 150);
-        checkedRedis = Array.isArray(values);
         if (Array.isArray(values)) {
           if (values[0] !== null && values[0] !== undefined) {
             return { revoked: true, reason: 'token' };
@@ -243,27 +248,58 @@ class TokenService {
         }
       }
     } catch (_) {
-      checkedRedis = false;
+      // Fall through to PostgreSQL revocation table
     }
 
-    if (!checkedRedis && db && typeof db.query === 'function') {
+    if (db && typeof db.query === 'function') {
       try {
         const tokenKey = `token:${hashToken(token)}`;
         const userKey = key ? `user:${key}` : '';
         const res = await db.query(
-          `SELECT revocation_key, revoked_at
+          `SELECT revocation_key, revoked_at, expires_at
            FROM public.token_revocations
            WHERE revocation_key IN ($1, $2) AND expires_at > NOW()`,
           [tokenKey, userKey]
         );
         for (const row of res?.rows || []) {
           if (row.revocation_key === tokenKey) {
+            const expiresMs = row.expires_at ? new Date(row.expires_at).getTime() : 0;
+            const ttlSeconds = expiresMs
+              ? Math.max(1, Math.floor((expiresMs - Date.now()) / 1000))
+              : 3600;
+            recordInMemoryBlacklist(token, ttlSeconds);
+            try {
+              const redis = getRedisClient();
+              if (redis && redis.isReady) {
+                await withRedisTimeout(
+                  redis.set(`blacklist:${token}`, '1', { EX: ttlSeconds }),
+                  150
+                );
+              }
+            } catch (_) {}
             return { revoked: true, reason: 'token' };
           }
           if (userKey && row.revocation_key === userKey) {
             const dbRevokedAt = Number(row.revoked_at);
-            if (Number.isFinite(dbRevokedAt) && tokenIssuedAt <= dbRevokedAt) {
-              return { revoked: true, reason: 'user' };
+            if (Number.isFinite(dbRevokedAt)) {
+              const existing = memoryRevokedUsers.get(key);
+              if (existing === undefined || dbRevokedAt > existing) {
+                memoryRevokedUsers.set(key, dbRevokedAt);
+              }
+              try {
+                const redis = getRedisClient();
+                if (redis && redis.isReady) {
+                  await withRedisTimeout(
+                    redis.set(`revoked_user:${key}`, String(dbRevokedAt), {
+                      EX: 30 * 24 * 60 * 60,
+                    }),
+                    150
+                  );
+                }
+              } catch (_) {}
+              if (tokenIssuedAt <= dbRevokedAt) {
+                return { revoked: true, reason: 'user' };
+              }
             }
           }
         }
