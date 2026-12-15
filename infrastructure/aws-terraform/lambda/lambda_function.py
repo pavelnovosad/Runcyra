@@ -858,23 +858,24 @@ def lambda_handler(event, context):
             max_speed = float(body.get('max_speed', 0.0))
             avg_hr = float(body.get('avg_hr', 0.0))
             distance = Decimal(str(body.get('distance', 0.0)))
-            duration_raw = body.get('duration_seconds') or body.get('duration')
-            implied_speed = 0.0
-            if duration_raw is not None:
-                try:
-                    duration_sec = float(duration_raw)
-                    if duration_sec > 0:
-                        implied_speed = float(distance) / (duration_sec / 3600.0)
-                except (TypeError, ValueError):
-                    implied_speed = 0.0
+            duration_raw = body.get('duration_seconds') if body.get('duration_seconds') is not None else body.get('duration')
+            if duration_raw is None:
+                return reply(400, {'error': 'Missing or invalid duration_seconds'})
+            try:
+                duration_sec = float(duration_raw)
+            except (TypeError, ValueError):
+                return reply(400, {'error': 'Missing or invalid duration_seconds'})
+            if duration_sec <= 0:
+                return reply(400, {'error': 'Missing or invalid duration_seconds'})
+            implied_speed = float(distance) / (duration_sec / 3600.0)
 
             # Anti-Cheat check
             is_valid = True
             message = "Telemetry signature verified. Run successfully logged."
 
-            if max_speed > 45.0 or implied_speed > 45.0 or distance > Decimal('100'):
+            if max_speed > 45.0 or implied_speed > 45.0 or (implied_speed > 28.0 and duration_sec > 120) or distance > Decimal('100'):
                 is_valid = False
-                message = "Anti-Cheat Flag: Speeds exceeding 45 km/h or distance exceeding 100 km detected."
+                message = "Anti-Cheat Flag: Unrealistic speed or distance exceeding 100 km detected."
             elif avg_hr > 0 and avg_hr < 45.0:
                 message += " Warning: Abnormally low heart rate detected for high speed."
 
@@ -901,6 +902,32 @@ def lambda_handler(event, context):
                             'isValid': True,
                             'awarded': False,
                             'message': 'Telemetry session already processed.',
+                        })
+                    raise
+
+                utc_day = time.strftime('%Y-%m-%d', time.gmtime(now_ts))
+                daily_quota_key = f"telemetry_daily#{user_id}#{utc_day}"
+                try:
+                    table.update_item(
+                        Key={'user_id': daily_quota_key},
+                        UpdateExpression="ADD daily_count :one, daily_km :dist SET updated_at = :now",
+                        ConditionExpression=(
+                            "(attribute_not_exists(daily_count) OR daily_count < :max_runs) "
+                            "AND (attribute_not_exists(daily_km) OR daily_km <= :max_km_before)"
+                        ),
+                        ExpressionAttributeValues={
+                            ':one': Decimal('1'),
+                            ':dist': distance,
+                            ':max_runs': Decimal('6'),
+                            ':max_km_before': Decimal('100') - distance,
+                            ':now': Decimal(str(now_ts)),
+                        },
+                    )
+                except Exception as quota_err:
+                    err_code = getattr(quota_err, 'response', {}).get('Error', {}).get('Code', '')
+                    if err_code == 'ConditionalCheckFailedException' or 'ConditionalCheckFailed' in str(quota_err):
+                        return reply(429, {
+                            'error': 'Daily telemetry quota exceeded (max 6 runs / 100 km per UTC day).'
                         })
                     raise
 

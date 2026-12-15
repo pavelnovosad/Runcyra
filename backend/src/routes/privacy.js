@@ -33,14 +33,14 @@ router.delete('/me', authenticate, async (req, res) => {
   // so external network I/O never holds database locks open.
   try {
     const connRes = await db.query(
-      'SELECT access_token, refresh_token, expires_at FROM strava_connections WHERE user_id = $1 LIMIT 1',
+      'SELECT access_token, refresh_token, token_expires_at FROM strava_connections WHERE user_id = $1 LIMIT 1',
       [userId]
     );
     const connRow = connRes?.rows?.[0];
     if (connRow?.access_token || connRow?.refresh_token) {
       await StravaService.deauthorize(connRow.access_token, {
         refreshToken: connRow.refresh_token,
-        expiresAt: connRow.expires_at,
+        tokenExpiresAt: connRow.token_expires_at,
       });
     }
   } catch (stravaErr) {

@@ -927,9 +927,13 @@ test('StravaService.deauthorize posts to strava.com/oauth/deauthorize, refreshes
   let refreshCalledWith = null;
 
   try {
-    StravaService.refreshAccessToken = async (rt) => {
-      refreshCalledWith = rt;
-      return { access_token: 'fresh-strava-access-token' };
+    StravaService.refreshAccessToken = async (conn) => {
+      refreshCalledWith = conn;
+      return {
+        accessToken: 'fresh-strava-access-token',
+        refreshToken: 'refresh-tok-2',
+        expiresAt: new Date(Date.now() + 3600 * 1000),
+      };
     };
     axios.post = async (url, body) => {
       postedUrl = url;
@@ -939,9 +943,9 @@ test('StravaService.deauthorize posts to strava.com/oauth/deauthorize, refreshes
 
     await StravaService.deauthorize('expired-token', {
       refreshToken: 'refresh-tok-1',
-      expiresAt: Date.now() - 10000,
+      tokenExpiresAt: Date.now() - 10000,
     });
-    assert.equal(refreshCalledWith, 'refresh-tok-1');
+    assert.deepEqual(refreshCalledWith, { refresh_token: 'refresh-tok-1' });
     assert.equal(postedUrl, 'https://www.strava.com/oauth/deauthorize');
     assert.equal(postedBody.access_token, 'fresh-strava-access-token');
 
@@ -952,10 +956,48 @@ test('StravaService.deauthorize posts to strava.com/oauth/deauthorize, refreshes
       () => StravaService.deauthorize('valid-tok'),
       /Failed to deauthorize Strava access/
     );
+
+    const fs = require('fs');
+    const path = require('path');
+    const privacySource = fs.readFileSync(path.join(__dirname, '../src/routes/privacy.js'), 'utf8');
+    assert(privacySource.includes('token_expires_at FROM strava_connections'));
+    assert(!privacySource.includes(', expires_at FROM strava_connections'));
+    const authSource = fs.readFileSync(
+      path.join(__dirname, '../src/controllers/authController.js'),
+      'utf8'
+    );
+    assert(authSource.includes('tokenExpiresAt: connection.token_expires_at'));
   } finally {
     axios.post = origPost;
     StravaService.refreshAccessToken = origRefresh;
   }
+});
+
+test('CD image rollout, Bedrock ECS IAM role auth, and Lambda telemetry daily quota are enforced', () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
+  assert(cdSource.includes('needs: [build-and-push-backend, deploy-infrastructure]'));
+  assert(cdSource.includes('${IMAGE_DIGEST:-}'));
+  assert(cdSource.includes('repo_lower="${GITHUB_REPOSITORY,,}"'));
+
+  const bedrockSource = fs.readFileSync(
+    path.join(__dirname, '../src/services/ai/bedrockService.js'),
+    'utf8'
+  );
+  assert(bedrockSource.includes('AWS_CONTAINER_CREDENTIALS_RELATIVE_URI'));
+  assert(bedrockSource.includes('IAM role chain'));
+
+  const lambdaSource = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/lambda/lambda_function.py'),
+    'utf8'
+  );
+  assert(
+    lambdaSource.includes("return reply(400, {'error': 'Missing or invalid duration_seconds'})")
+  );
+  assert(lambdaSource.includes('telemetry_daily#{user_id}#{utc_day}'));
+  assert(lambdaSource.includes('return reply(429, {'));
 });
 
 test('featureTracker skips feature_usage DB writes on DELETE /privacy/me or when skipFeatureTracking is set', () => {

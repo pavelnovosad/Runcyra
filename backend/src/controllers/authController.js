@@ -361,7 +361,7 @@ const disconnect = async (req, res, next) => {
     // Deauthorize from Strava
     await StravaService.deauthorize(connection.access_token, {
       refreshToken: connection.refresh_token,
-      expiresAt: connection.expires_at,
+      tokenExpiresAt: connection.token_expires_at,
     });
 
     // Delete local connection

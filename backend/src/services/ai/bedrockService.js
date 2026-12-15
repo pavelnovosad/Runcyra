@@ -16,11 +16,17 @@ try {
 
 class BedrockService {
   constructor() {
+    const hasStaticCreds = !!(process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY);
+    const hasIamRoleEnv = !!(
+      process.env.AWS_CONTAINER_CREDENTIALS_RELATIVE_URI ||
+      process.env.AWS_CONTAINER_CREDENTIALS_FULL_URI ||
+      process.env.AWS_WEB_IDENTITY_TOKEN_FILE ||
+      process.env.NODE_ENV === 'production'
+    );
     this.isConfigured = !!(
       BedrockRuntimeClient &&
-      process.env.AWS_ACCESS_KEY_ID &&
-      process.env.AWS_SECRET_ACCESS_KEY &&
-      process.env.AWS_REGION
+      process.env.AWS_REGION &&
+      (hasStaticCreds || hasIamRoleEnv)
     );
 
     this.modelId = process.env.AWS_BEDROCK_MODEL_ID || 'anthropic.claude-3-haiku-20240307-v1:0';
@@ -28,14 +34,18 @@ class BedrockService {
 
     if (this.isConfigured) {
       try {
-        this.client = new BedrockRuntimeClient({
-          region: process.env.AWS_REGION,
-          credentials: {
-            accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-            secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-          },
-        });
-        console.log(`[BedrockService] Initialized Bedrock Client targeting model: ${this.modelId}`);
+        /** @type {{ region: string | undefined; credentials?: { accessKeyId: string; secretAccessKey: string } }} */
+        const clientConfig = { region: process.env.AWS_REGION };
+        if (hasStaticCreds) {
+          clientConfig.credentials = {
+            accessKeyId: /** @type {string} */ (process.env.AWS_ACCESS_KEY_ID),
+            secretAccessKey: /** @type {string} */ (process.env.AWS_SECRET_ACCESS_KEY),
+          };
+        }
+        this.client = new BedrockRuntimeClient(clientConfig);
+        console.log(
+          `[BedrockService] Initialized Bedrock Client (${hasStaticCreds ? 'static credentials' : 'IAM role chain'}) targeting model: ${this.modelId}`
+        );
       } catch (e) {
         console.error('[BedrockService] Failed to initialize Bedrock client:', e.message);
         this.isConfigured = false;

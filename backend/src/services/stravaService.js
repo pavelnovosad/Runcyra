@@ -169,21 +169,23 @@ class StravaService {
    * Deauthorize the application on Strava's OAuth endpoint, refreshing expired
    * access tokens first when a refresh token is supplied.
    * @param {string} accessToken
-   * @param {{ refreshToken?: string | null, expiresAt?: string | number | Date | null }} [options]
+   * @param {{ refreshToken?: string | null, tokenExpiresAt?: string | number | Date | null, expiresAt?: string | number | Date | null }} [options]
    */
   static async deauthorize(accessToken, options = {}) {
-    const { refreshToken, expiresAt } = options || {};
+    const { refreshToken, tokenExpiresAt, expiresAt } = options || {};
+    const effectiveExpiresAt = tokenExpiresAt ?? expiresAt;
     let effectiveToken = accessToken;
 
     try {
-      const expiresMs = expiresAt ? new Date(expiresAt).getTime() : 0;
+      const expiresMs = effectiveExpiresAt ? new Date(effectiveExpiresAt).getTime() : 0;
       const isExpired =
         !effectiveToken ||
         (Number.isFinite(expiresMs) && expiresMs > 0 && expiresMs <= Date.now() + 60 * 1000);
       if (isExpired && refreshToken) {
-        const refreshed = await this.refreshAccessToken(refreshToken);
-        if (refreshed?.access_token) {
-          effectiveToken = refreshed.access_token;
+        const refreshed = await this.refreshAccessToken({ refresh_token: refreshToken });
+        const freshToken = refreshed?.accessToken;
+        if (freshToken) {
+          effectiveToken = freshToken;
         }
       }
       if (!effectiveToken) {
