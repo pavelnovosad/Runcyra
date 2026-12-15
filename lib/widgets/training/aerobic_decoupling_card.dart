@@ -21,6 +21,9 @@ class AerobicDecouplingCard extends StatelessWidget {
 
   const AerobicDecouplingCard({super.key, required this.session});
 
+  static final Expando<_CachedDecouplingResult> _decouplingCache =
+      Expando<_CachedDecouplingResult>('aerobic_decoupling_cache');
+
   static const Color _bgCard = Color(0xFF141416);
   static const Color _borderSubtle = Color(
     0x14FFFFFF,
@@ -327,6 +330,16 @@ class AerobicDecouplingCard extends StatelessWidget {
   }
 
   static _DecouplingData? _resolveDecouplingData(TrainingSession session) {
+    final cached = _decouplingCache[session];
+    if (cached != null) {
+      return cached.result;
+    }
+    final computed = _computeDecouplingData(session);
+    _decouplingCache[session] = _CachedDecouplingResult(computed);
+    return computed;
+  }
+
+  static _DecouplingData? _computeDecouplingData(TrainingSession session) {
     // 1. Try second-by-second measurement first
     final measured = const AerobicDecouplingService().analyze(session);
     if (measured != null) {
@@ -496,6 +509,11 @@ class AerobicDecouplingCard extends StatelessWidget {
       },
     );
   }
+}
+
+class _CachedDecouplingResult {
+  final _DecouplingData? result;
+  const _CachedDecouplingResult(this.result);
 }
 
 class _DecouplingData {

@@ -12,6 +12,7 @@ import 'package:latlong2/latlong.dart' as ll;
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:math' as math;
+import '../../models/map_area.dart';
 import '../../models/map_conquest_season_models.dart';
 import '../../models/nutrition_models.dart';
 import '../../models/split_data.dart';
@@ -63,6 +64,16 @@ import '../../services/export/gpx_export_service.dart';
 import '../../services/training/workout_comparison_service.dart';
 import 'workout_comparison_screen.dart';
 
+MapConquestSeasonSnapshot _buildConquestSnapshotIsolate(
+  ({List<GpsRoute> routes, String scopeLabel, DateTime referenceDate}) args,
+) {
+  return MapConquestSeasonService().build(
+    routes: args.routes,
+    scopeLabel: args.scopeLabel,
+    referenceDate: args.referenceDate,
+  );
+}
+
 class TrainingSessionDetailScreen extends StatefulWidget {
   final TrainingSession session;
 
@@ -79,8 +90,6 @@ class _TrainingSessionDetailScreenState
   final TrainingService _trainingService = TrainingService();
   final UserProfileService _profileService = UserProfileService();
   final MapService _mapService = MapService();
-  final MapConquestSeasonService _mapConquestSeasonService =
-      MapConquestSeasonService();
   final ZoneCalculationService _zoneService = ZoneCalculationService();
   final Vo2MaxEstimationService _vo2Service = Vo2MaxEstimationService();
   final HabitService _habitService = HabitService();
@@ -109,6 +118,9 @@ class _TrainingSessionDetailScreenState
   );
   List<Polyline>? _cachedColoredPolylines;
   bool? _cachedPolylinesColorByPace;
+  List<ll.LatLng>? _cachedRouteLatLngs;
+  _CachedMetabolicComputation? _cachedMetabolic;
+  String? _metabolicCacheKey;
   int _selectedFootstrikeType = 1; // 0 = heel, 1 = midfoot, 2 = forefoot
   final bool _useMetricPace = true; // min/km vs min/mile
   String? _activeOverlayId;
@@ -123,6 +135,7 @@ class _TrainingSessionDetailScreenState
   void initState() {
     super.initState();
     _storytellingSummary = _storytellingService.build(widget.session);
+    _recomputeRouteLatLngs();
     _recomputeColoredPolylines();
     _loadMapDarkModePreference();
     _loadProfile();
@@ -132,8 +145,20 @@ class _TrainingSessionDetailScreenState
   void didUpdateWidget(covariant TrainingSessionDetailScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.session != widget.session) {
+      _cachedMetabolic = null;
+      _metabolicCacheKey = null;
+      _recomputeRouteLatLngs();
       _recomputeColoredPolylines();
     }
+  }
+
+  void _recomputeRouteLatLngs() {
+    final route = widget.session.route;
+    _cachedRouteLatLngs = route == null
+        ? null
+        : List<ll.LatLng>.unmodifiable(
+            route.map((p) => ll.LatLng(p.latitude, p.longitude)),
+          );
   }
 
   void _recomputeColoredPolylines() {
@@ -211,11 +236,73 @@ class _TrainingSessionDetailScreenState
     return profile.equipment.where((e) => e.id == id).firstOrNull?.name;
   }
 
+  Future<List<BestEstimatedEffort>> _safeCalculateBestEfforts() async {
+    try {
+      return await BestEffortsCalculator.calculateEffortsForSession(
+        widget.session,
+        persist: false,
+      );
+    } catch (e) {
+      debugPrint('[DetailScreen] Error computing best efforts: $e');
+      return const [];
+    }
+  }
+
+  Future<MatchedRouteCluster?> _safeMatchRouteCluster() async {
+    if (widget.session.route == null || widget.session.route!.length < 8) {
+      return null;
+    }
+    try {
+      return await RouteFingerprintMatcher.matchOrClusterSession(
+        widget.session,
+        temperatureCelsius: 14.0,
+        weatherCondition: 'ideální',
+        persist: false,
+      );
+    } catch (e) {
+      debugPrint('[DetailScreen] Error matching route cluster: $e');
+      return null;
+    }
+  }
+
+  List<GpsRoute> _buildInMemoryRoutes(List<TrainingSession> sessions) {
+    final routes = <GpsRoute>[];
+    for (final session in sessions) {
+      final rawRoute = session.route;
+      if (rawRoute == null || rawRoute.isEmpty) continue;
+      final points = rawRoute
+          .map((p) => ll.LatLng(p.latitude, p.longitude))
+          .toList(growable: false);
+      routes.add(
+        GpsRoute(
+          id: session.id,
+          points: points,
+          isClosedLoop: points.length >= 3 && _routeCloses(rawRoute),
+          recordedAt: session.dateTime,
+          sessionId: session.id,
+          trainingType: null,
+          activityType: session.activityType.storageKey,
+        ),
+      );
+    }
+    return routes;
+  }
+
   Future<void> _loadProfile() async {
-    final profile = await _profileService.getProfile();
-    final allActivities = await _trainingService.getAllTrainingSessions();
-    await _mapService.syncRoutesFromSessions();
-    final routes = await _mapService.getAllRoutes();
+    final results = await Future.wait<dynamic>([
+      _profileService.getProfile(),
+      _trainingService.getAllTrainingSessions(),
+      _mapService.getAllRoutes(),
+      _safeCalculateBestEfforts(),
+      _safeMatchRouteCluster(),
+    ]);
+
+    final profile = results[0] as UserProfile;
+    final allActivities = results[1] as List<TrainingSession>;
+    final storedRoutes = results[2] as List<GpsRoute>;
+    final efforts = results[3] as List<BestEstimatedEffort>;
+    final cluster = results[4] as MatchedRouteCluster?;
+
     final zoneConfig = _buildZoneConfig(profile);
     final summary = _vo2Service.buildSummary(
       activities: allActivities,
@@ -224,30 +311,22 @@ class _TrainingSessionDetailScreenState
       profile: profile,
       ensureIncluded: widget.session,
     );
-    final conquestSnapshot = _mapConquestSeasonService.build(
-      routes: routes,
-      scopeLabel: profile.context.seasonalGoalA.trim().isEmpty
-          ? 'Training focus'
-          : profile.context.seasonalGoalA.trim(),
-      referenceDate: widget.session.dateTime,
-    );
 
-    // Module 2 & 3: Calculate Best Estimated Efforts and Route Matcher
-    List<BestEstimatedEffort> efforts = [];
-    MatchedRouteCluster? cluster;
-    try {
-      efforts = await BestEffortsCalculator.calculateEffortsForSession(
-        widget.session,
-      );
-      if (widget.session.route != null && widget.session.route!.length >= 8) {
-        cluster = await RouteFingerprintMatcher.matchOrClusterSession(
-          widget.session,
-          temperatureCelsius: 14.0,
-          weatherCondition: 'ideální',
-        );
+    MapConquestSeasonSnapshot? conquestSnapshot;
+    if (_supportsConquestContribution) {
+      final effectiveRoutes = storedRoutes.isNotEmpty
+          ? storedRoutes
+          : _buildInMemoryRoutes(allActivities);
+      if (effectiveRoutes.isNotEmpty) {
+        final scopeLabel = profile.context.seasonalGoalA.trim().isEmpty
+            ? 'Training focus'
+            : profile.context.seasonalGoalA.trim();
+        conquestSnapshot = await compute(_buildConquestSnapshotIsolate, (
+          routes: effectiveRoutes,
+          scopeLabel: scopeLabel,
+          referenceDate: widget.session.dateTime,
+        ));
       }
-    } catch (e) {
-      debugPrint('[DetailScreen] Error computing efforts/routes: $e');
     }
 
     if (mounted) {
@@ -1187,148 +1266,108 @@ class _TrainingSessionDetailScreenState
             padding: EdgeInsets.only(
               bottom: MediaQuery.paddingOf(context).bottom + 36,
             ),
-            sliver: SliverList(
-              delegate: SliverChildListDelegate([
-                // Hero section - Activity type + date with Haptic Touch
-                _buildActivityHeader(),
-
-                // Map (Hero GPS route immediately beneath header)
-                if (widget.session.route != null &&
-                    widget.session.route!.isNotEmpty)
-                  _buildMapSection(),
-
-                // Main stats card (Premium telemetry HUD)
-                _buildPremiumStatsCard(),
-
-                // Combined workout analysis + splits widget (1 km splits table)
-                if (widget.session.splitsData != null &&
-                    widget.session.splitsData!.splits.isNotEmpty)
-                  WorkoutAnalysisWidget(session: widget.session),
-
-                // Cardiovascular Aerobic Decoupling (Pw:HR / Pace:HR drift analysis)
-                AerobicDecouplingCard(session: widget.session),
-
-                // Heart rate + Pace/Speed zone visualizations
-                _buildZoneVisualizationSection(),
-
-                _buildVo2MaxSection(),
-
-                // HR Graph
-                if (widget.session.heartRateBySecond != null &&
-                    widget.session.heartRateBySecond!.isNotEmpty)
-                  _buildGraphCard(
-                    title: 'Heart Rate',
-                    icon: Icons.favorite,
-                    iconColor: Colors.red,
-                    graph: _buildHeartRateGraph(),
-                  ),
-
-                // Pace/Speed Graph
-                if ((widget.session.activityType.isCyclingLike &&
-                        widget.session.speedBySecond != null &&
-                        widget.session.speedBySecond!.isNotEmpty) ||
-                    (!widget.session.activityType.isCyclingLike &&
-                        widget.session.paceBySecond != null &&
-                        widget.session.paceBySecond!.isNotEmpty))
-                  _buildGraphCard(
-                    title: widget.session.activityType.isCyclingLike
-                        ? 'Speed'
-                        : 'Pace',
-                    icon: Icons.speed,
-                    iconColor: widget.session.activityType.isCyclingLike
-                        ? Colors.orange
-                        : Colors.blue,
-                    graph: _buildPaceGraph(),
-                  ),
-
-                // Elevation Graph (if elevation data exists)
-                if (widget.session.elevationBySecond != null &&
-                    widget.session.elevationBySecond!.isNotEmpty)
-                  _buildElevationCard(),
-
-                // Power Graph (if power data exists)
-                if (widget.session.powerBySecond != null &&
-                    widget.session.powerBySecond!.isNotEmpty)
-                  _buildGraphCard(
-                    title: 'Power',
-                    icon: Icons.bolt,
-                    iconColor: Colors.purple,
-                    graph: _buildPowerGraph(),
-                  ),
-
-                if (widget.session.tymeMinuteVolumeBySecond != null &&
-                    widget.session.tymeMinuteVolumeBySecond!.isNotEmpty)
-                  _buildGraphCard(
-                    title: 'Tymewear Minute Volume',
-                    icon: Icons.air_rounded,
-                    iconColor: Colors.teal,
-                    graph: _buildTymeMinuteVolumeGraph(),
-                  ),
-
-                if (widget.session.tymeBreathRateBySecond != null &&
-                    widget.session.tymeBreathRateBySecond!.isNotEmpty)
-                  _buildGraphCard(
-                    title: 'Tymewear Breath Rate',
-                    icon: Icons.monitor_heart_outlined,
-                    iconColor: Color(0xFF5AC8FA),
-                    graph: _buildTymeBreathRateGraph(),
-                  ),
-
-                if (widget.session.tymeTidalVolumeBySecond != null &&
-                    widget.session.tymeTidalVolumeBySecond!.isNotEmpty)
-                  _buildGraphCard(
-                    title: 'Tymewear Tidal Volume',
-                    icon: Icons.waves_rounded,
-                    iconColor: Colors.indigo,
-                    graph: _buildTymeTidalVolumeGraph(),
-                  ),
-
-                // Metabolic Profile & Ventilation Section (Tymewear & Substrates)
-                _buildMetabolicProfileAndVentilationSection(),
-
-                // Module 2: Best Estimated Efforts (Athletic & Road Bests with Anti-Downhill Guard)
-                if (_calculatedBestEfforts.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  BestEffortsSection(
-                    efforts: _calculatedBestEfforts,
-                    fullRoute: widget.session.route
-                        ?.map((p) => ll.LatLng(p.latitude, p.longitude))
-                        .toList(),
-                  ),
-                ],
-
-                // Module 3: Next-Gen Matched Runs & Interactive Ghost Duel
-                if (_matchedRouteCluster != null) ...[
-                  const SizedBox(height: 16),
-                  MatchedRunHistoryCard(cluster: _matchedRouteCluster!),
-                ],
-
-                // Detailed Metrics
-                _buildDetailedMetricsCard(),
-
-                // Gear/Equipment
-                _buildGearCard(),
-
-                // Description/Notes
-                if (widget.session.notes != null &&
-                    widget.session.notes!.isNotEmpty)
-                  _buildNotesCard(),
-
-                // Gait & Biomechanical Analysis Simulator
-                _buildBiomechanicsGaitCard(),
-
-                _buildPostSessionStoryCard(),
-
-                _buildPerformanceCardEntry(),
-
-                _buildOverlayStudioEntryCard(),
-
-                const SizedBox(height: 32),
-              ]),
-            ),
+            sliver: SliverList(delegate: _buildLazySectionDelegate()),
           ),
         ],
       ),
+    );
+  }
+
+  SliverChildBuilderDelegate _buildLazySectionDelegate() {
+    final sectionBuilders = <Widget Function()>[
+      _buildActivityHeader,
+      if (widget.session.route != null && widget.session.route!.isNotEmpty)
+        _buildMapSection,
+      _buildPremiumStatsCard,
+      if (widget.session.splitsData != null &&
+          widget.session.splitsData!.splits.isNotEmpty)
+        () => WorkoutAnalysisWidget(session: widget.session),
+      () => AerobicDecouplingCard(session: widget.session),
+      _buildZoneVisualizationSection,
+      _buildVo2MaxSection,
+      if (widget.session.heartRateBySecond != null &&
+          widget.session.heartRateBySecond!.isNotEmpty)
+        () => _buildGraphCard(
+          title: 'Heart Rate',
+          icon: Icons.favorite,
+          iconColor: Colors.red,
+          graph: _buildHeartRateGraph(),
+        ),
+      if ((widget.session.activityType.isCyclingLike &&
+              widget.session.speedBySecond != null &&
+              widget.session.speedBySecond!.isNotEmpty) ||
+          (!widget.session.activityType.isCyclingLike &&
+              widget.session.paceBySecond != null &&
+              widget.session.paceBySecond!.isNotEmpty))
+        () => _buildGraphCard(
+          title: widget.session.activityType.isCyclingLike ? 'Speed' : 'Pace',
+          icon: Icons.speed,
+          iconColor: widget.session.activityType.isCyclingLike
+              ? Colors.orange
+              : Colors.blue,
+          graph: _buildPaceGraph(),
+        ),
+      if (widget.session.elevationBySecond != null &&
+          widget.session.elevationBySecond!.isNotEmpty)
+        _buildElevationCard,
+      if (widget.session.powerBySecond != null &&
+          widget.session.powerBySecond!.isNotEmpty)
+        () => _buildGraphCard(
+          title: 'Power',
+          icon: Icons.bolt,
+          iconColor: Colors.purple,
+          graph: _buildPowerGraph(),
+        ),
+      if (widget.session.tymeMinuteVolumeBySecond != null &&
+          widget.session.tymeMinuteVolumeBySecond!.isNotEmpty)
+        () => _buildGraphCard(
+          title: 'Tymewear Minute Volume',
+          icon: Icons.air_rounded,
+          iconColor: Colors.teal,
+          graph: _buildTymeMinuteVolumeGraph(),
+        ),
+      if (widget.session.tymeBreathRateBySecond != null &&
+          widget.session.tymeBreathRateBySecond!.isNotEmpty)
+        () => _buildGraphCard(
+          title: 'Tymewear Breath Rate',
+          icon: Icons.monitor_heart_outlined,
+          iconColor: const Color(0xFF5AC8FA),
+          graph: _buildTymeBreathRateGraph(),
+        ),
+      if (widget.session.tymeTidalVolumeBySecond != null &&
+          widget.session.tymeTidalVolumeBySecond!.isNotEmpty)
+        () => _buildGraphCard(
+          title: 'Tymewear Tidal Volume',
+          icon: Icons.waves_rounded,
+          iconColor: Colors.indigo,
+          graph: _buildTymeTidalVolumeGraph(),
+        ),
+      _buildMetabolicProfileAndVentilationSection,
+      if (_calculatedBestEfforts.isNotEmpty) ...[
+        () => const SizedBox(height: 16),
+        () => BestEffortsSection(
+          efforts: _calculatedBestEfforts,
+          fullRoute: _cachedRouteLatLngs,
+        ),
+      ],
+      if (_matchedRouteCluster != null) ...[
+        () => const SizedBox(height: 16),
+        () => MatchedRunHistoryCard(cluster: _matchedRouteCluster!),
+      ],
+      _buildDetailedMetricsCard,
+      _buildGearCard,
+      if (widget.session.notes != null && widget.session.notes!.isNotEmpty)
+        _buildNotesCard,
+      _buildBiomechanicsGaitCard,
+      _buildPostSessionStoryCard,
+      _buildPerformanceCardEntry,
+      _buildOverlayStudioEntryCard,
+      () => const SizedBox(height: 32),
+    ];
+
+    return SliverChildBuilderDelegate(
+      (context, index) => sectionBuilders[index](),
+      childCount: sectionBuilders.length,
     );
   }
 
@@ -5011,193 +5050,35 @@ class _TrainingSessionDetailScreenState
       );
     }
 
-    // Athlete biometric baseline
-    const heightCm = 178.0;
-    const weightKg = 70.0;
-    final age = _profile?.birthYear != null
-        ? (DateTime.now().year - _profile!.birthYear!).clamp(16, 90)
-        : 28;
-    final gender = _profile?.gender == AthleteGender.female ? 'FEMALE' : 'MALE';
     final restingHr = _profile?.zoneConfig.restingHeartRate.toDouble() ?? 48.0;
     final maxHr = _profile?.zoneConfig.maxHeartRate.toDouble() ?? 190.0;
+    final vo2Current = _vo2Summary?.currentVo2max;
+    final cacheKey =
+        '${widget.session.id}:${_profile?.birthYear}:${_profile?.gender.name}:$restingHr:$maxHr:$vo2Current';
 
-    final durationHours = movingSeconds / 3600.0;
-    final avgSpeedKmh = 3600.0 / avgPace;
+    final computed =
+        (_cachedMetabolic != null && _metabolicCacheKey == cacheKey)
+        ? _cachedMetabolic!
+        : _computeMetabolicProfile(
+            avgPace: avgPace,
+            avgHr: avgHr,
+            movingSeconds: movingSeconds,
+            restingHr: restingHr,
+            maxHr: maxHr,
+            knownVo2Max: vo2Current,
+          );
+    _cachedMetabolic = computed;
+    _metabolicCacheKey = cacheKey;
 
-    // VT1: Aerobic Ceiling (~70-74% HRmax, boundary of FatMax)
-    final vt1Hr = (restingHr + (maxHr - restingHr) * 0.70).clamp(110.0, 160.0);
-    final vt1SpeedKmh = (avgSpeedKmh * (vt1Hr / avgHr)).clamp(6.0, 22.0);
-
-    // VT2: Anaerobic Threshold / RCP (~88% HRmax, glycolytic onset)
-    final vt2Hr = (restingHr + (maxHr - restingHr) * 0.88).clamp(
-      vt1Hr + 10.0,
-      maxHr,
-    );
-    final vt2SpeedKmh = (avgSpeedKmh * (vt2Hr / avgHr)).clamp(
-      vt1SpeedKmh + 0.5,
-      25.0,
-    );
-
-    // Substrate Oxidation (g of fat vs g of carbohydrate/glycogen)
-    double totalFatGrams = 0.0;
-    double totalChoGrams = 0.0;
-    int secondsUnderVt1 = 0;
-    int secondsBetweenVt1Vt2 = 0;
-    int secondsAboveVt2 = 0;
-
-    final hrBySec = widget.session.heartRateBySecond;
-    if (hrBySec != null && hrBySec.isNotEmpty) {
-      for (final hr in hrBySec) {
-        final dHr = hr.toDouble();
-        if (dHr < vt1Hr) {
-          secondsUnderVt1++;
-        } else if (dHr < vt2Hr) {
-          secondsBetweenVt1Vt2++;
-        } else {
-          secondsAboveVt2++;
-        }
-
-        final intensity = ((dHr - restingHr) / math.max(1.0, maxHr - restingHr))
-            .clamp(0.1, 1.15);
-        final rer = (0.72 + 0.35 * math.pow(intensity, 2.2)).clamp(0.72, 1.15);
-        final speedMPerMin = avgSpeedKmh * (1000.0 / 60.0);
-        final vo2Demand = math.max(
-          12.0,
-          -4.60 +
-              (0.182258 * speedMPerMin) +
-              (0.000104 * speedMPerMin * speedMPerMin),
-        );
-        final sub = VentilatoryThresholdEngineService.computeSubstrateOxidation(
-          vo2MlKgMin: vo2Demand,
-          bodyMassKg: weightKg,
-          rer: rer,
-        );
-        totalFatGrams += (sub['fatOxidationGramsPerHour'] ?? 0.0) / 3600.0;
-        totalChoGrams += (sub['choOxidationGramsPerHour'] ?? 0.0) / 3600.0;
-      }
-    } else {
-      if (avgHr < vt1Hr) {
-        secondsUnderVt1 = (movingSeconds * 0.75).round();
-        secondsBetweenVt1Vt2 = (movingSeconds * 0.20).round();
-        secondsAboveVt2 = math.max(
-          0,
-          movingSeconds - secondsUnderVt1 - secondsBetweenVt1Vt2,
-        );
-      } else if (avgHr < vt2Hr) {
-        secondsUnderVt1 = (movingSeconds * 0.30).round();
-        secondsBetweenVt1Vt2 = (movingSeconds * 0.55).round();
-        secondsAboveVt2 = math.max(
-          0,
-          movingSeconds - secondsUnderVt1 - secondsBetweenVt1Vt2,
-        );
-      } else {
-        secondsUnderVt1 = (movingSeconds * 0.10).round();
-        secondsBetweenVt1Vt2 = (movingSeconds * 0.30).round();
-        secondsAboveVt2 = math.max(
-          0,
-          movingSeconds - secondsUnderVt1 - secondsBetweenVt1Vt2,
-        );
-      }
-
-      final intensity = ((avgHr - restingHr) / math.max(1.0, maxHr - restingHr))
-          .clamp(0.1, 1.15);
-      final rer = (0.72 + 0.35 * math.pow(intensity, 2.2)).clamp(0.72, 1.15);
-      final speedMPerMin = avgSpeedKmh * (1000.0 / 60.0);
-      final vo2Demand = math.max(
-        12.0,
-        -4.60 +
-            (0.182258 * speedMPerMin) +
-            (0.000104 * speedMPerMin * speedMPerMin),
-      );
-      final sub = VentilatoryThresholdEngineService.computeSubstrateOxidation(
-        vo2MlKgMin: vo2Demand,
-        bodyMassKg: weightKg,
-        rer: rer,
-      );
-      totalFatGrams = (sub['fatOxidationGramsPerHour'] ?? 38.0) * durationHours;
-      totalChoGrams = (sub['choOxidationGramsPerHour'] ?? 95.0) * durationHours;
-    }
-
-    final fatGramsInt = math.max(4, totalFatGrams.round());
-    final choGramsInt = math.max(12, totalChoGrams.round());
-
-    final stages = [
-      {
-        'speedKmh': vt1SpeedKmh * 0.65,
-        'heartRateBpm': restingHr + (vt1Hr - restingHr) * 0.55,
-      },
-      {
-        'speedKmh': vt1SpeedKmh * 0.82,
-        'heartRateBpm': restingHr + (vt1Hr - restingHr) * 0.78,
-      },
-      {'speedKmh': vt1SpeedKmh, 'heartRateBpm': vt1Hr},
-      {
-        'speedKmh': (vt1SpeedKmh + vt2SpeedKmh) / 2,
-        'heartRateBpm': (vt1Hr + vt2Hr) / 2,
-      },
-      {'speedKmh': vt2SpeedKmh, 'heartRateBpm': vt2Hr},
-      {
-        'speedKmh': vt2SpeedKmh * 1.12,
-        'heartRateBpm': math.min(maxHr, vt2Hr + 14.0),
-      },
-    ];
-
-    VentilatoryThresholdProfile profile;
-    try {
-      profile = VentilatoryThresholdEngineService.detectThresholdsFromRampTest(
-        stageSamples: stages,
-        runnerHeightCm: heightCm,
-        runnerAgeYears: age,
-        runnerWeightKg: weightKg,
-        runnerGender: gender,
-        restingHeartRateBpm: restingHr,
-        maxHeartRateBpm: maxHr,
-        knownVo2MaxMlKgMin: _vo2Summary?.currentVo2max,
-      );
-    } catch (_) {
-      profile = VentilatoryThresholdEngineService.detectThresholdsFromRampTest(
-        stageSamples: const [
-          {
-            'speedKmh': 8.0,
-            'heartRateBpm': 122.0,
-            'minuteVentilationLmin': 28.5,
-          },
-          {
-            'speedKmh': 10.0,
-            'heartRateBpm': 138.0,
-            'minuteVentilationLmin': 38.6,
-          },
-          {
-            'speedKmh': 12.0,
-            'heartRateBpm': 149.0,
-            'minuteVentilationLmin': 48.4,
-          },
-          {
-            'speedKmh': 14.0,
-            'heartRateBpm': 166.0,
-            'minuteVentilationLmin': 70.2,
-          },
-          {
-            'speedKmh': 16.0,
-            'heartRateBpm': 184.0,
-            'minuteVentilationLmin': 128.0,
-          },
-        ],
-        runnerHeightCm: heightCm,
-        runnerAgeYears: age,
-        runnerWeightKg: weightKg,
-        restingHeartRateBpm: restingHr,
-        maxHeartRateBpm: maxHr,
-      );
-    }
-
-    final totalSec = math.max(
-      1,
-      secondsUnderVt1 + secondsBetweenVt1Vt2 + secondsAboveVt2,
-    );
-    final pctUnderVt1 = (secondsUnderVt1 / totalSec * 100).round();
-    final pctBetween = (secondsBetweenVt1Vt2 / totalSec * 100).round();
-    final pctAboveVt2 = (secondsAboveVt2 / totalSec * 100).round();
+    final fatGramsInt = computed.fatGramsInt;
+    final choGramsInt = computed.choGramsInt;
+    final secondsUnderVt1 = computed.secondsUnderVt1;
+    final secondsBetweenVt1Vt2 = computed.secondsBetweenVt1Vt2;
+    final secondsAboveVt2 = computed.secondsAboveVt2;
+    final profile = computed.profile;
+    final pctUnderVt1 = computed.pctUnderVt1;
+    final pctBetween = computed.pctBetween;
+    final pctAboveVt2 = computed.pctAboveVt2;
 
     return Container(
       margin: const EdgeInsets.only(top: 20),
@@ -6721,4 +6602,213 @@ class _FootstrikeHeatmapPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _FootstrikeHeatmapPainter oldDelegate) =>
       oldDelegate.footstrikeType != footstrikeType;
+}
+
+extension on _TrainingSessionDetailScreenState {
+  _CachedMetabolicComputation _computeMetabolicProfile({
+    required double avgPace,
+    required double avgHr,
+    required int movingSeconds,
+    required double restingHr,
+    required double maxHr,
+    required double? knownVo2Max,
+  }) {
+    const heightCm = 178.0;
+    const weightKg = 70.0;
+    final age = _profile?.birthYear != null
+        ? (DateTime.now().year - _profile!.birthYear!).clamp(16, 90)
+        : 28;
+    final gender = _profile?.gender == AthleteGender.female ? 'FEMALE' : 'MALE';
+
+    final durationHours = movingSeconds / 3600.0;
+    final avgSpeedKmh = 3600.0 / avgPace;
+    final vt1Hr = (restingHr + (maxHr - restingHr) * 0.70).clamp(110.0, 160.0);
+    final vt1SpeedKmh = (avgSpeedKmh * (vt1Hr / avgHr)).clamp(6.0, 22.0);
+    final vt2Hr = (restingHr + (maxHr - restingHr) * 0.88).clamp(
+      vt1Hr + 10.0,
+      maxHr,
+    );
+    final vt2SpeedKmh = (avgSpeedKmh * (vt2Hr / avgHr)).clamp(
+      vt1SpeedKmh + 0.5,
+      25.0,
+    );
+
+    double totalFatGrams = 0.0;
+    double totalChoGrams = 0.0;
+    int secondsUnderVt1 = 0;
+    int secondsBetweenVt1Vt2 = 0;
+    int secondsAboveVt2 = 0;
+
+    final speedMPerMin = avgSpeedKmh * (1000.0 / 60.0);
+    final vo2Demand = math.max(
+      12.0,
+      -4.60 +
+          (0.182258 * speedMPerMin) +
+          (0.000104 * speedMPerMin * speedMPerMin),
+    );
+    final hrSpan = math.max(1.0, maxHr - restingHr);
+
+    final hrBySec = widget.session.heartRateBySecond;
+    if (hrBySec != null && hrBySec.isNotEmpty) {
+      for (final hr in hrBySec) {
+        final dHr = hr.toDouble();
+        if (dHr < vt1Hr) {
+          secondsUnderVt1++;
+        } else if (dHr < vt2Hr) {
+          secondsBetweenVt1Vt2++;
+        } else {
+          secondsAboveVt2++;
+        }
+
+        final intensity = ((dHr - restingHr) / hrSpan).clamp(0.1, 1.15);
+        final rer = (0.72 + 0.35 * math.pow(intensity, 2.2)).clamp(0.72, 1.15);
+        final sub = VentilatoryThresholdEngineService.computeSubstrateOxidation(
+          vo2MlKgMin: vo2Demand,
+          bodyMassKg: weightKg,
+          rer: rer,
+        );
+        totalFatGrams += (sub['fatOxidationGramsPerHour'] ?? 0.0) / 3600.0;
+        totalChoGrams += (sub['choOxidationGramsPerHour'] ?? 0.0) / 3600.0;
+      }
+    } else {
+      if (avgHr < vt1Hr) {
+        secondsUnderVt1 = (movingSeconds * 0.75).round();
+        secondsBetweenVt1Vt2 = (movingSeconds * 0.20).round();
+      } else if (avgHr < vt2Hr) {
+        secondsUnderVt1 = (movingSeconds * 0.30).round();
+        secondsBetweenVt1Vt2 = (movingSeconds * 0.55).round();
+      } else {
+        secondsUnderVt1 = (movingSeconds * 0.10).round();
+        secondsBetweenVt1Vt2 = (movingSeconds * 0.30).round();
+      }
+      secondsAboveVt2 = math.max(
+        0,
+        movingSeconds - secondsUnderVt1 - secondsBetweenVt1Vt2,
+      );
+
+      final intensity = ((avgHr - restingHr) / hrSpan).clamp(0.1, 1.15);
+      final rer = (0.72 + 0.35 * math.pow(intensity, 2.2)).clamp(0.72, 1.15);
+      final sub = VentilatoryThresholdEngineService.computeSubstrateOxidation(
+        vo2MlKgMin: vo2Demand,
+        bodyMassKg: weightKg,
+        rer: rer,
+      );
+      totalFatGrams = (sub['fatOxidationGramsPerHour'] ?? 38.0) * durationHours;
+      totalChoGrams = (sub['choOxidationGramsPerHour'] ?? 95.0) * durationHours;
+    }
+
+    final fatGramsInt = math.max(4, totalFatGrams.round());
+    final choGramsInt = math.max(12, totalChoGrams.round());
+
+    final stages = [
+      {
+        'speedKmh': vt1SpeedKmh * 0.65,
+        'heartRateBpm': restingHr + (vt1Hr - restingHr) * 0.55,
+      },
+      {
+        'speedKmh': vt1SpeedKmh * 0.82,
+        'heartRateBpm': restingHr + (vt1Hr - restingHr) * 0.78,
+      },
+      {'speedKmh': vt1SpeedKmh, 'heartRateBpm': vt1Hr},
+      {
+        'speedKmh': (vt1SpeedKmh + vt2SpeedKmh) / 2,
+        'heartRateBpm': (vt1Hr + vt2Hr) / 2,
+      },
+      {'speedKmh': vt2SpeedKmh, 'heartRateBpm': vt2Hr},
+      {
+        'speedKmh': vt2SpeedKmh * 1.12,
+        'heartRateBpm': math.min(maxHr, vt2Hr + 14.0),
+      },
+    ];
+
+    VentilatoryThresholdProfile profile;
+    try {
+      profile = VentilatoryThresholdEngineService.detectThresholdsFromRampTest(
+        stageSamples: stages,
+        runnerHeightCm: heightCm,
+        runnerAgeYears: age,
+        runnerWeightKg: weightKg,
+        runnerGender: gender,
+        restingHeartRateBpm: restingHr,
+        maxHeartRateBpm: maxHr,
+        knownVo2MaxMlKgMin: knownVo2Max,
+      );
+    } catch (_) {
+      profile = VentilatoryThresholdEngineService.detectThresholdsFromRampTest(
+        stageSamples: const [
+          {
+            'speedKmh': 8.0,
+            'heartRateBpm': 122.0,
+            'minuteVentilationLmin': 28.5,
+          },
+          {
+            'speedKmh': 10.0,
+            'heartRateBpm': 138.0,
+            'minuteVentilationLmin': 38.6,
+          },
+          {
+            'speedKmh': 12.0,
+            'heartRateBpm': 149.0,
+            'minuteVentilationLmin': 48.4,
+          },
+          {
+            'speedKmh': 14.0,
+            'heartRateBpm': 166.0,
+            'minuteVentilationLmin': 70.2,
+          },
+          {
+            'speedKmh': 16.0,
+            'heartRateBpm': 184.0,
+            'minuteVentilationLmin': 128.0,
+          },
+        ],
+        runnerHeightCm: heightCm,
+        runnerAgeYears: age,
+        runnerWeightKg: weightKg,
+        restingHeartRateBpm: restingHr,
+        maxHeartRateBpm: maxHr,
+      );
+    }
+
+    final totalSec = math.max(
+      1,
+      secondsUnderVt1 + secondsBetweenVt1Vt2 + secondsAboveVt2,
+    );
+
+    return _CachedMetabolicComputation(
+      fatGramsInt: fatGramsInt,
+      choGramsInt: choGramsInt,
+      secondsUnderVt1: secondsUnderVt1,
+      secondsBetweenVt1Vt2: secondsBetweenVt1Vt2,
+      secondsAboveVt2: secondsAboveVt2,
+      pctUnderVt1: (secondsUnderVt1 / totalSec * 100).round(),
+      pctBetween: (secondsBetweenVt1Vt2 / totalSec * 100).round(),
+      pctAboveVt2: (secondsAboveVt2 / totalSec * 100).round(),
+      profile: profile,
+    );
+  }
+}
+
+class _CachedMetabolicComputation {
+  final int fatGramsInt;
+  final int choGramsInt;
+  final int secondsUnderVt1;
+  final int secondsBetweenVt1Vt2;
+  final int secondsAboveVt2;
+  final int pctUnderVt1;
+  final int pctBetween;
+  final int pctAboveVt2;
+  final VentilatoryThresholdProfile profile;
+
+  const _CachedMetabolicComputation({
+    required this.fatGramsInt,
+    required this.choGramsInt,
+    required this.secondsUnderVt1,
+    required this.secondsBetweenVt1Vt2,
+    required this.secondsAboveVt2,
+    required this.pctUnderVt1,
+    required this.pctBetween,
+    required this.pctAboveVt2,
+    required this.profile,
+  });
 }

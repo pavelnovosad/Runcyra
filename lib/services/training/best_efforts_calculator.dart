@@ -21,8 +21,9 @@ class BestEffortsCalculator {
 
   /// Calculates best estimated efforts for all eligible distances from a training session.
   static Future<List<BestEstimatedEffort>> calculateEffortsForSession(
-    TrainingSession session,
-  ) async {
+    TrainingSession session, {
+    bool persist = true,
+  }) async {
     // 1. Build cumulative distance and elevation time-series arrays
     final ({
       List<double> distances,
@@ -67,8 +68,10 @@ class BestEffortsCalculator {
       }
     }
 
-    // 4. Update historical PR store with any newly achieved records
-    await _updateHistoricalRecords(efforts);
+    // 4. Update historical PR store with any newly achieved records when persisting
+    if (persist) {
+      await _updateHistoricalRecords(efforts);
+    }
 
     return efforts;
   }

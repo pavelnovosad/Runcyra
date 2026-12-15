@@ -168,6 +168,7 @@ class RouteFingerprintMatcher {
     TrainingSession session, {
     double? temperatureCelsius,
     String? weatherCondition,
+    bool persist = true,
   }) async {
     final clusters = await getClusters();
     final result = await Isolate.run(
@@ -178,7 +179,9 @@ class RouteFingerprintMatcher {
         weatherCondition: weatherCondition ?? 'ideální',
       ),
     );
-    await _saveClusters(result.clusters);
+    if (persist) {
+      await _saveClusters(result.clusters);
+    }
     return result.matched;
   }
 
