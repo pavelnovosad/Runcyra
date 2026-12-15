@@ -1,10 +1,12 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:latlong2/latlong.dart' as ll;
 import 'package:share_plus/share_plus.dart';
 
 import '../../models/training_session.dart';
 import '../../services/haptic_service.dart';
+import '../privacy/privacy_geofence_service.dart';
 
 /// Clean, robust GPX 1.1 exporter for running and athletics activities.
 ///
@@ -19,8 +21,19 @@ class GpxExportService {
   const GpxExportService();
 
   /// Generates valid GPX 1.1 XML string from a [TrainingSession].
-  String generateGpx(TrainingSession session) {
-    final route = session.route ?? const [];
+  /// Applies [PrivacyGeofenceService.maskPolylineForExport] by default.
+  String generateGpx(TrainingSession session, {bool applyPrivacyMask = true}) {
+    final rawRoute = session.route ?? const <LatLng>[];
+    final route = (applyPrivacyMask && rawRoute.isNotEmpty)
+        ? PrivacyGeofenceService.instance
+              .maskPolylineForExport(
+                rawRoute
+                    .map((p) => ll.LatLng(p.latitude, p.longitude))
+                    .toList(),
+              )
+              .map((p) => LatLng(latitude: p.latitude, longitude: p.longitude))
+              .toList()
+        : rawRoute;
     final startTime = session.dateTime.toUtc();
     final durationSeconds = session.duration.inSeconds > 0
         ? session.duration.inSeconds
@@ -133,6 +146,7 @@ class GpxExportService {
     }
 
     try {
+      await PrivacyGeofenceService.instance.init();
       final gpxString = generateGpx(session);
       final bytes = utf8.encode(gpxString);
 

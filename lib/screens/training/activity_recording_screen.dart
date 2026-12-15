@@ -54,6 +54,16 @@ import 'training_session_detail_screen.dart';
 import '../../services/audio/ai_pace_audio_coach_service.dart';
 import '../../services/native/watch_connectivity_service.dart';
 
+SavedRoute? _parseGpxRouteIsolate(
+  ({String xmlContent, String fallbackName, ActivityType activityType}) args,
+) {
+  return SavedRoutesService.parseGpxRoute(
+    args.xmlContent,
+    fallbackName: args.fallbackName,
+    activityType: args.activityType,
+  );
+}
+
 class ActivityRecordingScreen extends StatefulWidget {
   static bool isScreenOpen = false;
   final bool returnSessionOnly;
@@ -2800,16 +2810,48 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
         allowedExtensions: const <String>['gpx'],
-        withData: true,
+        withData: kIsWeb,
       );
       if (result == null || result.files.isEmpty) return;
 
       final file = result.files.first;
+      if (file.size > SavedRoutesService.maxGpxBytes) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('GPX file exceeds maximum supported size (25 MB).'),
+            backgroundColor: Color(0xFFFF453A),
+          ),
+        );
+        return;
+      }
+
       String? xmlContent;
       if (file.bytes != null) {
+        if (file.bytes!.length > SavedRoutesService.maxGpxBytes) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('GPX file exceeds maximum supported size (25 MB).'),
+              backgroundColor: Color(0xFFFF453A),
+            ),
+          );
+          return;
+        }
         xmlContent = utf8.decode(file.bytes!, allowMalformed: true);
       } else if (!kIsWeb && file.path != null) {
-        xmlContent = await File(file.path!).readAsString();
+        final localFile = File(file.path!);
+        if (await localFile.length() > SavedRoutesService.maxGpxBytes) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('GPX file exceeds maximum supported size (25 MB).'),
+              backgroundColor: Color(0xFFFF453A),
+            ),
+          );
+          return;
+        }
+        xmlContent = await localFile.readAsString();
       }
       if (xmlContent == null) return;
 
@@ -2817,11 +2859,11 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
         RegExp(r'\.gpx$', caseSensitive: false),
         '',
       );
-      final parsed = SavedRoutesService.parseGpxRoute(
-        xmlContent,
+      final parsed = await compute(_parseGpxRouteIsolate, (
+        xmlContent: xmlContent,
         fallbackName: fallbackTitle,
         activityType: _selectedType,
-      );
+      ));
       if (parsed == null) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
@@ -3142,6 +3184,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
 
   Future<void> _exportSavedRouteGpx(SavedRoute route) async {
     try {
+      await PrivacyGeofenceService.instance.init();
       final gpxXml = SavedRoutesService.toGpxXml(route);
       final safeBase = route.name
           .toLowerCase()

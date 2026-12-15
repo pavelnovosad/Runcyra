@@ -2,10 +2,12 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:latlong2/latlong.dart' as ll;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xml/xml.dart';
 
 import '../../models/training_session.dart';
+import '../privacy/privacy_geofence_service.dart';
 
 @immutable
 class SavedRoute {
@@ -133,6 +135,7 @@ class SavedRoutesService {
 
   static const String storageKey = 'runcyra_saved_routes_v1';
   static const int maxSavedRoutes = 50;
+  static const int maxGpxBytes = 25 * 1024 * 1024;
 
   Future<List<SavedRoute>> loadAll() async {
     try {
@@ -225,7 +228,18 @@ class SavedRoutesService {
     return updatedRoute;
   }
 
-  static String toGpxXml(SavedRoute route) {
+  static String toGpxXml(SavedRoute route, {bool applyPrivacyMask = true}) {
+    final pointsToExport = (applyPrivacyMask && route.points.isNotEmpty)
+        ? PrivacyGeofenceService.instance
+              .maskPolylineForExport(
+                route.points
+                    .map((p) => ll.LatLng(p.latitude, p.longitude))
+                    .toList(),
+              )
+              .map((p) => LatLng(latitude: p.latitude, longitude: p.longitude))
+              .toList()
+        : route.points;
+
     final builder = XmlBuilder();
     builder.processing('xml', 'version="1.0" encoding="UTF-8"');
     builder.element(
@@ -253,7 +267,7 @@ class SavedRoutesService {
             builder.element(
               'trkseg',
               nest: () {
-                for (final pt in route.points) {
+                for (final pt in pointsToExport) {
                   builder.element(
                     'trkpt',
                     attributes: <String, String>{
@@ -276,7 +290,9 @@ class SavedRoutesService {
     String? fallbackName,
     ActivityType activityType = ActivityType.running,
   }) {
-    if (xmlContent.trim().isEmpty) return null;
+    if (xmlContent.length > maxGpxBytes || xmlContent.trim().isEmpty) {
+      return null;
+    }
     try {
       final document = XmlDocument.parse(xmlContent);
       final rootName = document.rootElement.name.local.toLowerCase();

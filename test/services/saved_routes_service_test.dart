@@ -197,7 +197,7 @@ void main() {
           ],
         );
 
-        final xml = SavedRoutesService.toGpxXml(route);
+        final xml = SavedRoutesService.toGpxXml(route, applyPrivacyMask: false);
         expect(xml, contains('xmlns="http://www.topografix.com/GPX/1/1"'));
         expect(xml, contains('Vltava &amp; Šárka &lt;10km'));
 
@@ -207,6 +207,37 @@ void main() {
         expect(parsed.points.length, 2);
         expect(parsed.points.first.latitude, closeTo(50.101234, 1e-6));
         expect(parsed.points.last.longitude, closeTo(14.398765, 1e-6));
+      },
+    );
+
+    test(
+      'toGpxXml masks start and end perimeters by default and parseGpxRoute enforces maxGpxBytes',
+      () {
+        final longRoute = SavedRoute(
+          id: 'route_gpx_privacy',
+          name: 'Masked Route',
+          distanceKm: 0.78,
+          elevationGainMeters: 10,
+          activityType: ActivityType.running,
+          savedAt: DateTime.utc(2026, 11, 24, 9, 0),
+          source: 'planner',
+          points: List<LatLng>.generate(
+            8,
+            (i) => LatLng(
+              latitude: 50.080000 + (i * 0.0010),
+              longitude: 14.420000,
+            ),
+          ),
+        );
+
+        final maskedXml = SavedRoutesService.toGpxXml(longRoute);
+        expect(maskedXml, contains('<trkpt'));
+        expect(maskedXml, isNot(contains('lat="50.080000"')));
+        expect(maskedXml, isNot(contains('lat="50.087000"')));
+
+        expect(SavedRoutesService.maxGpxBytes, 25 * 1024 * 1024);
+        final oversized = 'a' * (SavedRoutesService.maxGpxBytes + 1);
+        expect(SavedRoutesService.parseGpxRoute(oversized), isNull);
       },
     );
   });

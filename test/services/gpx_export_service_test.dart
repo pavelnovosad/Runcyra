@@ -27,7 +27,10 @@ void main() {
           heartRateBySecond: [142.0, 145.0, 148.0],
         );
 
-        final gpx = GpxExportService.instance.generateGpx(session);
+        final gpx = GpxExportService.instance.generateGpx(
+          session,
+          applyPrivacyMask: false,
+        );
 
         expect(gpx, contains('<?xml version="1.0" encoding="UTF-8"?>'));
         expect(gpx, contains('<gpx version="1.1"'));
@@ -57,6 +60,31 @@ void main() {
       expect(gpx, contains('<trkseg>'));
       expect(gpx, contains('</trkseg>'));
       expect(gpx, isNot(contains('<trkpt')));
+    });
+
+    test('generateGpx masks start and end privacy perimeters by default', () {
+      // 8 points spaced ~111m apart (~778m total) so 100m start/end buffers trim endpoints
+      final longRoute = List<LatLng>.generate(
+        8,
+        (i) => LatLng(latitude: 50.080000 + (i * 0.0010), longitude: 14.420000),
+      );
+
+      final session = TrainingSession(
+        id: 's_privacy_gpx',
+        dateTime: DateTime.utc(2026, 6, 15, 8, 30, 0),
+        activityType: ActivityType.running,
+        distance: 0.78,
+        duration: const Duration(minutes: 4),
+        heartRateZone: 2,
+        paceZone: 2,
+        perceivedExertion: 4,
+        route: longRoute,
+      );
+
+      final gpx = GpxExportService.instance.generateGpx(session);
+      expect(gpx, contains('<trkpt'));
+      expect(gpx, isNot(contains('lat="50.080000"')));
+      expect(gpx, isNot(contains('lat="50.087000"')));
     });
   });
 }
