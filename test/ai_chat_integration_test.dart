@@ -126,7 +126,7 @@ void main() {
         expect(result['sessionId'], 'sess_1');
         expect(
           result['response'],
-          contains('Omlouvám se, server je momentálně nedostupný'),
+          contains('Sorry, the server is currently unavailable'),
         );
         expect(result['suggestions'], isNotEmpty);
       },

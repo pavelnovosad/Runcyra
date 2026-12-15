@@ -164,36 +164,40 @@ class AiChatService {
       final normalizedPersona = (persona ?? 'DataNerd').toLowerCase();
       if (normalizedPersona == 'sergeant') {
         simulatedResponse =
-            'Žádné výmluvy! Tréninkový plán je jasně daný. Pokud cítíš únavu, překonej ji mentální silou, ale pokud kolabuješ, zapiš si lehčí den. Hlavní je disciplína a splnění předepsaných úseků!';
+            'Server connection is offline. Stay disciplined and focus on safe completion of your planned session once connected again.'
+                .tr();
         simulatedSuggestions = <String>[
-          'Dej mi těžkou výzvu!',
-          'Jak překonám únavu?',
-          'Proč běžet block starts?',
+          'Give me a tough challenge!'.tr(),
+          'How do I push through fatigue?'.tr(),
+          'Why run block starts?'.tr(),
         ];
       } else if (normalizedPersona == 'zen') {
         simulatedResponse =
-            'Dýchej zhluboka. Regenerace je stejně důležitá jako samotný trénink. Naslouchej svému tělu, netlač na sílu a najdi svůj vnitřní rytmus a klid.';
+            'Server connection is offline. Take a deep breath, prioritize recovery, and check your connection before asking again.'
+                .tr();
         simulatedSuggestions = <String>[
-          'Jak dnes správně dýchat?',
-          'Jak zklidnit mysl před závodem?',
-          'Co dělat při bolesti lýtka?',
+          'How should I breathe today?'.tr(),
+          'How to calm my mind before a race?'.tr(),
+          'What to do for calf tightness?'.tr(),
         ];
       } else if (normalizedPersona == 'cheerleader') {
         simulatedResponse =
-            'Ahoj! Jsi naprosto úžasný/á! Každý trénink tě posouvá blíž k tvým snům. Věř si, odvedl/a jsi skvělou práci a já jsem na tebe neuvěřitelně hrdý/á! Jen tak dál! 🔥👏';
+            'Offline right now, but keep showing up! Check your connection and try sending your message again soon.'
+                .tr();
         simulatedSuggestions = <String>[
-          'Potřebuji povzbudit!',
-          'Jak oslavit dnešní trénink?',
-          'Doporučení pro hydrataci',
+          'I need encouragement!'.tr(),
+          'How to celebrate today\'s workout?'.tr(),
+          'Hydration recommendations'.tr(),
         ];
       } else {
         // datanerd / default
         simulatedResponse =
-            'Omlouvám se, server je momentálně nedostupný. Zkontrolujte prosím připojení k internetu a zkuste dotaz odeslat znovu.';
+            'Sorry, the server is currently unavailable. Please check your internet connection and try sending your question again.'
+                .tr();
         simulatedSuggestions = <String>[
-          'Jaký je můj poměr ACWR?',
-          'Vysvětli trénink v zóně 2',
-          'Jaké jsou moje slabé stránky?',
+          'What is my ACWR ratio?'.tr(),
+          'Explain Zone 2 training'.tr(),
+          'What are my weak spots?'.tr(),
         ];
       }
 

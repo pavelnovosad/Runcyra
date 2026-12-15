@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../localization/app_strings.dart';
 import '../api/api_client.dart';
 import '../api/api_config.dart';
 import '../audio/ai_pace_audio_coach_service.dart';
@@ -34,7 +35,7 @@ class BeaconCheer {
         : null;
     return BeaconCheer(
       id: (json['id'] as String? ?? '').trim(),
-      senderName: (json['sender_name'] ?? json['senderName'] ?? 'Fanoušek')
+      senderName: (json['sender_name'] ?? json['senderName'] ?? 'Fan'.tr())
           .toString()
           .trim(),
       message: (json['message'] ?? '').toString().trim(),
@@ -274,14 +275,16 @@ class LiveBeaconService {
 
     if (syncState.value != LiveBeaconSyncState.synced) {
       lastSyncError.value ??= syncState.value == LiveBeaconSyncState.offline
-          ? 'Live Beacon není dostupný v offline režimu.'
-          : 'Live Beacon se nepodařilo publikovat na server (zkontrolujte připojení nebo přihlášení).';
+          ? 'Live Beacon is unavailable in offline mode.'.tr()
+          : 'Failed to publish Live Beacon to server. Link was not shared.'
+                .tr();
       return false;
     }
 
     try {
       await Share.share(
-        'Sleduj můj živý trénink (${current.athleteName}) na RunCyra Live Beacon: ${current.shareUrl}',
+        'Track my live workout ({athlete}) on RunCyra Live Beacon: {url}'
+            .trWith({'athlete': current.athleteName, 'url': current.shareUrl}),
         subject: 'RunCyra Live Beacon',
       );
       return true;
@@ -400,7 +403,8 @@ class LiveBeaconService {
       if (session.isActive) {
         syncState.value = LiveBeaconSyncState.offline;
         lastSyncError.value =
-            'Live Beacon vyžaduje online backend a připojení k internetu.';
+            'Live Beacon requires an active backend and internet connection.'
+                .tr();
       }
       return;
     }
@@ -478,7 +482,8 @@ class LiveBeaconService {
       if (activeBeacon.value?.token == session.token && session.isActive) {
         syncState.value = LiveBeaconSyncState.error;
         lastSyncError.value =
-            'Live Beacon se nepodařilo publikovat na server. Zkuste to znovu nebo připojte backend účet.';
+            'Failed to publish Live Beacon to server. Link was not shared.'
+                .tr();
       }
       unawaited(
         CrashReportingService.instance.recordError(

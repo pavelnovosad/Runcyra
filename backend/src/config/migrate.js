@@ -18,6 +18,8 @@ const migrate = async () => {
     console.log('Starting database migration...');
 
     await client.query('BEGIN');
+    // Serialize concurrent deployment migrations via transactional advisory lock.
+    await client.query('SELECT pg_advisory_xact_lock(842719301);');
 
     // Create users table
     await client.query(`
@@ -504,6 +506,18 @@ const migrate = async () => {
       CREATE INDEX IF NOT EXISTS idx_live_beacon_cheers_token_created
       ON public.live_beacon_cheers(beacon_token, created_at);
     `);
+
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS public.schema_migrations (
+        version VARCHAR(64) PRIMARY KEY,
+        applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+    `);
+
+    await client.query(
+      'INSERT INTO public.schema_migrations (version) VALUES ($1) ON CONFLICT (version) DO NOTHING;',
+      ['2026-12-15_baseline']
+    );
 
     await client.query('COMMIT');
     console.log('Migration completed successfully!');

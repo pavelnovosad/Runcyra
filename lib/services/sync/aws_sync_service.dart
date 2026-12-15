@@ -8,6 +8,7 @@ import '../../models/user_profile.dart';
 import '../game_mode_service.dart';
 import '../training/training_service.dart';
 import '../aws/aws_auth_service.dart';
+import '../aws/aws_backup_service.dart';
 import '../aws/aws_config.dart';
 import '../security/spki_pinning_service.dart';
 import '../offline/offline_mode_service.dart';
@@ -91,7 +92,11 @@ class AwsSyncService {
       case 'sync_athlete_state':
         return syncAthleteState();
       case 'backup_cloud_data':
-        return backupCloudData(mutation.payload);
+        final backupResult = await AwsBackupService.instance.syncNowDetailed(
+          reason: 'offline_queue_drain',
+          force: true,
+        );
+        return backupResult.success;
       case 'send_telemetry':
         if (OfflineModeService.instance.isOfflineMode ||
             (!AwsConfig.isConfigured && !allowUnconfiguredForTesting)) {
@@ -315,14 +320,19 @@ class AwsSyncService {
   }
 
   /// Backs up the entire user application preferences payload to AWS DynamoDB.
-  Future<bool> backupCloudData(Map<String, dynamic> payload) async {
+  Future<bool> backupCloudData(
+    Map<String, dynamic> payload, {
+    bool enqueueOnFailure = true,
+  }) async {
     if (OfflineModeService.instance.isOfflineMode) {
-      await _enqueueOfflineMutation(
-        'backup_cloud_data',
-        'backup_cloud_data',
-        {'keyCount': payload.length},
-        priority: MutationPriority.critical,
-      );
+      if (enqueueOnFailure && _activeDrainFuture == null) {
+        await _enqueueOfflineMutation(
+          'backup_cloud_data',
+          'backup_cloud_data',
+          {'keyCount': payload.length},
+          priority: MutationPriority.critical,
+        );
+      }
       return false;
     }
     try {
@@ -356,12 +366,14 @@ class AwsSyncService {
         debugPrint(
           "AWS Backup Failed: HTTP ${response.statusCode} - ${response.body}",
         );
-        await _enqueueOfflineMutation(
-          'backup_cloud_data',
-          'backup_cloud_data',
-          {'keyCount': payload.length, 'retry': true},
-          priority: MutationPriority.critical,
-        );
+        if (enqueueOnFailure && _activeDrainFuture == null) {
+          await _enqueueOfflineMutation(
+            'backup_cloud_data',
+            'backup_cloud_data',
+            {'keyCount': payload.length, 'retry': true},
+            priority: MutationPriority.critical,
+          );
+        }
         return false;
       }
     } catch (e, st) {
@@ -371,12 +383,14 @@ class AwsSyncService {
         st,
         reason: 'AWS backup cloud data failed',
       );
-      await _enqueueOfflineMutation(
-        'backup_cloud_data',
-        'backup_cloud_data',
-        {'keyCount': payload.length, 'retry': true},
-        priority: MutationPriority.critical,
-      );
+      if (enqueueOnFailure && _activeDrainFuture == null) {
+        await _enqueueOfflineMutation(
+          'backup_cloud_data',
+          'backup_cloud_data',
+          {'keyCount': payload.length, 'retry': true},
+          priority: MutationPriority.critical,
+        );
+      }
       return false;
     }
   }

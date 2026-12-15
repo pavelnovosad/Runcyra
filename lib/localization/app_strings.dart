@@ -3219,6 +3219,32 @@ class AppStrings {
       'UNLOCK IN PRO': 'ODEMKNOUT V PRO',
       'UNLOCK IN PLUS': 'ODEMKNOUT V PLUS',
       'Data not available.': 'Data nejsou dostupná.',
+      'Send support email to {email}': 'Odeslat e-mail podpoře na {email}',
+      'Fan': 'Fanoušek',
+      'Live Beacon is unavailable in offline mode.':
+          'Live Beacon není dostupný v offline režimu.',
+      'Track my live workout ({athlete}) on RunCyra Live Beacon: {url}':
+          'Sleduj můj živý trénink ({athlete}) na RunCyra Live Beacon: {url}',
+      'Server connection is offline. Stay disciplined and focus on safe completion of your planned session once connected again.':
+          'Připojení k serveru je offline. Drž se disciplíny a po připojení bezpečně dokonči plánovaný trénink.',
+      'Give me a tough challenge!': 'Dej mi těžkou výzvu!',
+      'How do I push through fatigue?': 'Jak překonám únavu?',
+      'Why run block starts?': 'Proč běžet block starts?',
+      'Server connection is offline. Take a deep breath, prioritize recovery, and check your connection before asking again.':
+          'Připojení k serveru je offline. Zhluboka dýchej, dej přednost regeneraci a po obnovení spojení zkus dotaz znovu.',
+      'How should I breathe today?': 'Jak dnes správně dýchat?',
+      'How to calm my mind before a race?': 'Jak zklidnit mysl před závodem?',
+      'What to do for calf tightness?': 'Co dělat při bolesti lýtka?',
+      'Offline right now, but keep showing up! Check your connection and try sending your message again soon.':
+          'Momentálně jsi offline, ale nepolevuj! Zkontroluj připojení a pošli zprávu znovu za chvíli.',
+      'I need encouragement!': 'Potřebuji povzbudit!',
+      'How to celebrate today\'s workout?': 'Jak oslavit dnešní trénink?',
+      'Hydration recommendations': 'Doporučení pro hydrataci',
+      'Sorry, the server is currently unavailable. Please check your internet connection and try sending your question again.':
+          'Omlouvám se, server je momentálně nedostupný. Zkontrolujte prosím připojení k internetu a zkuste dotaz odeslat znovu.',
+      'What is my ACWR ratio?': 'Jaký je můj poměr ACWR?',
+      'Explain Zone 2 training': 'Vysvětli trénink v zóně 2',
+      'What are my weak spots?': 'Jaké jsou moje slabé stránky?',
       'Signed in with Google. Data restored from cloud.':
           'Přihlášeno přes Google. Data obnovena z cloudu.',
       'Google account connected successfully.':
@@ -7862,6 +7888,34 @@ class AppStrings {
       'UNLOCK IN PRO': 'IN PRO FREISCHALTEN',
       'UNLOCK IN PLUS': 'IN PLUS FREISCHALTEN',
       'Data not available.': 'Daten sind nicht verfügbar.',
+      'Send support email to {email}': 'Support-E-Mail an {email} senden',
+      'Fan': 'Fan',
+      'Live Beacon is unavailable in offline mode.':
+          'Live Beacon ist im Offline-Modus nicht verfügbar.',
+      'Track my live workout ({athlete}) on RunCyra Live Beacon: {url}':
+          'Verfolge mein Live-Training ({athlete}) auf RunCyra Live Beacon: {url}',
+      'Server connection is offline. Stay disciplined and focus on safe completion of your planned session once connected again.':
+          'Serververbindung ist offline. Bleib diszipliniert und beende deine geplante Einheit sicher, sobald du wieder verbunden bist.',
+      'Give me a tough challenge!': 'Gib mir eine harte Herausforderung!',
+      'How do I push through fatigue?': 'Wie überwinde ich Müdigkeit?',
+      'Why run block starts?': 'Warum Blockstarts trainieren?',
+      'Server connection is offline. Take a deep breath, prioritize recovery, and check your connection before asking again.':
+          'Serververbindung ist offline. Atme tief durch, priorisiere die Erholung und prüfe deine Verbindung vor dem nächsten Versuch.',
+      'How should I breathe today?': 'Wie sollte ich heute atmen?',
+      'How to calm my mind before a race?':
+          'Wie beruhige ich meinen Kopf vor dem Rennen?',
+      'What to do for calf tightness?': 'Was tun bei Wadenverhärtung?',
+      'Offline right now, but keep showing up! Check your connection and try sending your message again soon.':
+          'Gerade offline, aber bleib dran! Prüfe deine Verbindung und sende die Nachricht bald erneut.',
+      'I need encouragement!': 'Ich brauche Motivation!',
+      'How to celebrate today\'s workout?':
+          'Wie feiere ich das heutige Training?',
+      'Hydration recommendations': 'Empfehlungen zur Flüssigkeitszufuhr',
+      'Sorry, the server is currently unavailable. Please check your internet connection and try sending your question again.':
+          'Entschuldigung, der Server ist derzeit nicht erreichbar. Bitte prüfe deine Internetverbindung und sende deine Frage erneut.',
+      'What is my ACWR ratio?': 'Wie hoch ist mein ACWR-Wert?',
+      'Explain Zone 2 training': 'Erkläre Zone-2-Training',
+      'What are my weak spots?': 'Was sind meine Schwachstellen?',
       'Signed in with Google. Data restored from cloud.':
           'Mit Google angemeldet. Daten aus der Cloud wiederhergestellt.',
       'Google account connected successfully.':
@@ -12561,6 +12615,35 @@ class AppStrings {
       'UNLOCK IN PRO': 'DESBLOQUEAR EN PRO',
       'UNLOCK IN PLUS': 'DESBLOQUEAR EN PLUS',
       'Data not available.': 'Datos no disponibles.',
+      'Send support email to {email}': 'Enviar correo de soporte a {email}',
+      'Fan': 'Aficionado',
+      'Live Beacon is unavailable in offline mode.':
+          'Live Beacon no está disponible sin conexión.',
+      'Track my live workout ({athlete}) on RunCyra Live Beacon: {url}':
+          'Sigue mi entrenamiento en vivo ({athlete}) en RunCyra Live Beacon: {url}',
+      'Server connection is offline. Stay disciplined and focus on safe completion of your planned session once connected again.':
+          'La conexión al servidor está sin conexión. Mantén la disciplina y completa tu sesión cuando recuperes conexión.',
+      'Give me a tough challenge!': '¡Dame un reto difícil!',
+      'How do I push through fatigue?': '¿Cómo supero la fatiga?',
+      'Why run block starts?': '¿Por qué entrenar salidas de tacos?',
+      'Server connection is offline. Take a deep breath, prioritize recovery, and check your connection before asking again.':
+          'El servidor está sin conexión. Respira hondo, prioriza tu recuperación y revisa tu conexión antes de volver a preguntar.',
+      'How should I breathe today?': '¿Cómo debo respirar hoy?',
+      'How to calm my mind before a race?':
+          '¿Cómo calmar la mente antes de una carrera?',
+      'What to do for calf tightness?':
+          '¿Qué hacer ante sobrecarga en el gemelo?',
+      'Offline right now, but keep showing up! Check your connection and try sending your message again soon.':
+          'Sin conexión ahora mismo, ¡pero sigue adelante! Revisa tu conexión e inténtalo de nuevo pronto.',
+      'I need encouragement!': '¡Necesito ánimos!',
+      'How to celebrate today\'s workout?':
+          '¿Cómo celebrar el entrenamiento de hoy?',
+      'Hydration recommendations': 'Recomendaciones de hidratación',
+      'Sorry, the server is currently unavailable. Please check your internet connection and try sending your message again.':
+          'Lo sentimos, el servidor no está disponible en este momento. Comprueba tu conexión a internet e intenta enviar tu consulta de nuevo.',
+      'What is my ACWR ratio?': '¿Cuál es mi ratio ACWR?',
+      'Explain Zone 2 training': 'Explica el entrenamiento en Zona 2',
+      'What are my weak spots?': '¿Cuáles son mis puntos débiles?',
       'Signed in with Google. Data restored from cloud.':
           'Sesión iniciada con Google. Datos restaurados desde la nube.',
       'Google account connected successfully.':

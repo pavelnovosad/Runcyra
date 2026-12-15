@@ -71,7 +71,9 @@ class TermsOfServiceScreen extends StatelessWidget {
       children: [
         Semantics(
           link: true,
-          label: 'Odeslat e-mail podpoře na $_supportEmail',
+          label: 'Send support email to {email}'.trWith({
+            'email': _supportEmail,
+          }, context),
           child: InkWell(
             borderRadius: BorderRadius.circular(10),
             onTap: () => launchUrl(
@@ -112,7 +114,7 @@ class TermsOfServiceScreen extends StatelessWidget {
             );
           },
           icon: const Icon(Icons.help_outline_rounded, size: 16),
-          label: const Text('Centrum nápovědy'),
+          label: Text('Help Center'.tr(context)),
         ),
       ],
     );
