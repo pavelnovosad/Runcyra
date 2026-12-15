@@ -60,11 +60,11 @@ void main() {
         await tester.pump();
 
         // Should show Google sign-in button
-        expect(find.text('Pokračovat přes Google'), findsOneWidget);
+        expect(find.text('Continue with Google'), findsOneWidget);
 
         // Should show legal links required by Apple Review Guidelines 5.1.1 & 5.1.2
-        expect(find.text('Zásadami ochrany soukromí'), findsOneWidget);
-        expect(find.text('Podmínkami služby'), findsOneWidget);
+        expect(find.text('Privacy Policy'), findsOneWidget);
+        expect(find.text('Terms of Service'), findsOneWidget);
       },
     );
   });

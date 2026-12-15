@@ -2,6 +2,7 @@ import 'dart:async';
 import '../../services/crash_reporting_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../localization/app_strings.dart';
 import '../../services/aws/aws_auth_service.dart';
 import '../../services/aws/aws_backup_service.dart';
 import '../../services/haptic_service.dart';
@@ -122,8 +123,10 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
           SnackBar(
             content: Text(
               reconcile?.restored == true
-                  ? 'Přihlášeno přes Google. Data obnovena z cloudu.'
-                  : 'Účet Google byl úspěšně připojen.',
+                  ? 'Signed in with Google. Data restored from cloud.'.tr(
+                      context,
+                    )
+                  : 'Google account connected successfully.'.tr(context),
             ),
             backgroundColor: const Color(0xFF34C759),
             behavior: SnackBarBehavior.floating,
@@ -138,7 +141,9 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Přihlášení přes Google se nezdařilo: $e'),
+            content: Text(
+              'Google sign-in failed: {error}'.trWith({'error': '$e'}, context),
+            ),
             backgroundColor: const Color(0xFFFF3B30),
             behavior: SnackBarBehavior.floating,
           ),
@@ -183,8 +188,10 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
           SnackBar(
             content: Text(
               reconcile?.restored == true
-                  ? 'Přihlášeno přes Apple. Data obnovena z cloudu.'
-                  : 'Účet Apple byl úspěšně připojen.',
+                  ? 'Signed in with Apple. Data restored from cloud.'.tr(
+                      context,
+                    )
+                  : 'Apple account connected successfully.'.tr(context),
             ),
             backgroundColor: const Color(0xFF34C759),
             behavior: SnackBarBehavior.floating,
@@ -199,7 +206,9 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Přihlášení přes Apple se nezdařilo: $e'),
+            content: Text(
+              'Apple sign-in failed: {error}'.trWith({'error': '$e'}, context),
+            ),
             backgroundColor: const Color(0xFFFF3B30),
             behavior: SnackBarBehavior.floating,
           ),
@@ -215,12 +224,13 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
   Future<void> _handleSignOut() async {
     final confirmed = await CyraModal.showActionSheet<bool>(
       context: context,
-      title: 'Odhlásit se z účtu?',
+      title: 'Sign out of account?'.tr(context),
       message:
-          'Data zůstanou bezpečně uložena v cloudu i na zařízení. Cloudová synchronizace bude pozastavena do příštího přihlášení.',
+          'Your data remains safely stored in the cloud and on your device. Cloud sync will pause until you sign in again.'
+              .tr(context),
       actions: [
-        const CyraActionSheetItem<bool>(
-          label: 'Odhlásit se',
+        CyraActionSheetItem<bool>(
+          label: 'Sign out'.tr(context),
           icon: Icons.logout_rounded,
           isDestructive: true,
           value: true,
@@ -237,9 +247,9 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Byli jste úspěšně odhlášeni.'),
-          backgroundColor: Color(0xFF34C759),
+        SnackBar(
+          content: Text('You have been signed out.'.tr(context)),
+          backgroundColor: const Color(0xFF34C759),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -265,8 +275,10 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
         SnackBar(
           content: Text(
             res.success
-                ? 'Cloudová synchronizace proběhla úspěšně.'
-                : 'Záloha byla přeskočena: ${res.error ?? "žádné změny"}',
+                ? 'Cloud sync completed successfully.'.tr(context)
+                : 'Backup skipped: {reason}'.trWith({
+                    'reason': res.error ?? 'no changes'.tr(context),
+                  }, context),
           ),
           backgroundColor: res.success
               ? const Color(0xFF34C759)
@@ -284,12 +296,13 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
 
     final confirmed = await CyraModal.showActionSheet<bool>(
       context: context,
-      title: 'Obnovit data z cloudu?',
+      title: 'Restore data from cloud?'.tr(context),
       message:
-          'Stáhne vaše uložené aktivity, osobní rekordy a nastavení z cloudové zálohy.',
+          'Downloads your saved workouts, personal records, and settings from cloud backup.'
+              .tr(context),
       actions: [
-        const CyraActionSheetItem<bool>(
-          label: 'Stáhnout a obnovit data',
+        CyraActionSheetItem<bool>(
+          label: 'Download and restore data'.tr(context),
           icon: Icons.cloud_download_rounded,
           value: true,
         ),
@@ -317,12 +330,16 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
         SnackBar(
           content: Text(
             res.restored
-                ? 'Data byla úspěšně obnovena z cloudu.'
+                ? 'Data successfully restored from cloud.'.tr(context)
                 : restoreFailed
-                ? 'Obnova ze zálohy se nezdařila${(_syncStatus?.lastError ?? '').isNotEmpty ? ': ${_syncStatus!.lastError}' : '.'}'
+                ? ((_syncStatus?.lastError ?? '').isNotEmpty
+                      ? 'Backup restore failed: {error}'.trWith({
+                          'error': _syncStatus!.lastError!,
+                        }, context)
+                      : 'Backup restore failed.'.tr(context))
                 : res.cloud.exists
-                ? 'Cloudová záloha nalezena, lokální data jsou aktuální.'
-                : 'V cloudu nebyla nalezena žádná záloha.',
+                ? 'Cloud backup found, local data is up to date.'.tr(context)
+                : 'No cloud backup found.'.tr(context),
           ),
           backgroundColor: res.restored
               ? const Color(0xFF34C759)
@@ -345,42 +362,48 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
       builder: (ctx) => AlertDialog(
         backgroundColor: const Color(0xFF1E293B),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(
+            const Icon(
               Icons.warning_amber_rounded,
               color: Color(0xFFFF3B30),
               size: 24,
             ),
-            SizedBox(width: 8),
-            Text(
-              'Trvale smazat účet?',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Permanently delete account?'.tr(ctx),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ],
         ),
-        content: const Text(
-          'Tato akce je nevratná podle směrnic Apple (Guideline 5.1.1) a GDPR. '
-          'Všechna vaše data v cloudu, tréninky, osobní rekordy i místní databáze budou trvale a kompletně odstraněny.',
-          style: TextStyle(color: Colors.white70, fontSize: 14, height: 1.4),
+        content: Text(
+          'This action is irreversible under Apple Guideline 5.1.1 and GDPR. All cloud data, workouts, personal records, and local storage will be permanently deleted.'
+              .tr(ctx),
+          style: const TextStyle(
+            color: Colors.white70,
+            fontSize: 14,
+            height: 1.4,
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text(
-              'Zrušit',
-              style: TextStyle(color: Colors.white60),
+            child: Text(
+              'Cancel'.tr(ctx),
+              style: const TextStyle(color: Colors.white60),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text(
-              'TRVALE SMAZAT',
-              style: TextStyle(
+            child: Text(
+              'DELETE PERMANENTLY'.tr(ctx),
+              style: const TextStyle(
                 color: Color(0xFFFF3B30),
                 fontWeight: FontWeight.bold,
               ),
@@ -400,11 +423,12 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
       if (!deleted) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
+            SnackBar(
               content: Text(
-                'Smazání cloudových dat selhalo. Lokální data nebyla odstraněna — zkontrolujte připojení a zkuste to znovu.',
+                'Failed to delete cloud data. Local data was preserved — check your connection and try again.'
+                    .tr(context),
               ),
-              backgroundColor: Color(0xFFFF3B30),
+              backgroundColor: const Color(0xFFFF3B30),
               behavior: SnackBarBehavior.floating,
             ),
           );
@@ -416,11 +440,12 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Váš účet i veškerá související data byla trvale smazána.',
+              'Your account and all associated data were permanently deleted.'
+                  .tr(context),
             ),
-            backgroundColor: Color(0xFF34C759),
+            backgroundColor: const Color(0xFF34C759),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -431,7 +456,11 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Chyba při mazání účtu: $e'),
+            content: Text(
+              'Account deletion error: {error}'.trWith({
+                'error': '$e',
+              }, context),
+            ),
             backgroundColor: const Color(0xFFFF3B30),
             behavior: SnackBarBehavior.floating,
           ),
@@ -448,7 +477,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
     final sync = _syncStatus;
 
     String formatDate(DateTime? date) {
-      if (date == null) return 'Není k dispozici';
+      if (date == null) return 'Not available'.tr(context);
       final l = date.toLocal();
       String two(int n) => n.toString().padLeft(2, '0');
       return '${l.year}-${two(l.month)}-${two(l.day)} ${two(l.hour)}:${two(l.minute)}';
@@ -482,9 +511,9 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Diagnostika cloudové zálohy',
-                    style: TextStyle(
+                  Text(
+                    'Cloud backup diagnostics'.tr(ctx),
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
@@ -506,42 +535,49 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
               ),
               const SizedBox(height: 12),
               _diagRow(
-                'Lokální úložiště',
+                'Local storage'.tr(ctx),
                 local == null
-                    ? 'Načítání...'
-                    : '${local.meaningfulKeys} klíčů (${local.totalKeys} záznamů)',
+                    ? 'Loading...'.tr(ctx)
+                    : '{keys} keys ({total} entries)'.trWith({
+                        'keys': '${local.meaningfulKeys}',
+                        'total': '${local.totalKeys}',
+                      }, ctx),
                 Icons.phone_iphone_rounded,
                 const Color(0xFF007AFF),
               ),
               _diagRow(
-                'Poslední cloudová záloha',
+                'Last cloud backup'.tr(ctx),
                 cloud == null
-                    ? (_auth.isSignedIn ? 'Ověřování...' : 'Nepřihlášen')
+                    ? (_auth.isSignedIn
+                          ? 'Verifying...'.tr(ctx)
+                          : 'Not signed in'.tr(ctx))
                     : (cloud.exists
                           ? formatDate(cloud.updatedAt)
-                          : 'Záloha nenalezena'),
+                          : 'Backup not found'.tr(ctx)),
                 Icons.cloud_done_rounded,
                 const Color(0xFF34C759),
               ),
               _diagRow(
-                'Poslední obnova dat',
+                'Last data restore'.tr(ctx),
                 formatDate(local?.lastRestoredAt),
                 Icons.restore_rounded,
                 const Color(0xFFAF52DE),
               ),
               _diagRow(
-                'Čekající změny k odeslání',
+                'Pending outgoing changes'.tr(ctx),
                 sync == null
-                    ? 'Načítání...'
-                    : (sync.pendingChanges ? 'Ano' : 'Ne'),
+                    ? 'Loading...'.tr(ctx)
+                    : (sync.pendingChanges
+                          ? 'Changes pending'.tr(ctx)
+                          : 'Up to date'.tr(ctx)),
                 Icons.sync_rounded,
                 const Color(0xFFFF9500),
               ),
               _diagRow(
-                'Poslední chyba synchronizace',
+                'Last sync error'.tr(ctx),
                 (sync?.lastError ?? '').trim().isNotEmpty
                     ? sync!.lastError!.trim()
-                    : 'Žádná',
+                    : 'No errors'.tr(ctx),
                 (sync?.lastError ?? '').trim().isNotEmpty
                     ? Icons.error_outline_rounded
                     : Icons.verified_outlined,
@@ -553,7 +589,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
               SizedBox(
                 width: double.infinity,
                 child: CyraButton(
-                  label: 'Zavřít',
+                  label: 'Close'.tr(ctx),
                   variant: CyraButtonVariant.secondary,
                   onPressed: () => Navigator.pop(ctx),
                 ),
@@ -630,9 +666,10 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
     final avatarUrl = user.userMetadata['avatar_url'] as String?;
 
     return CyraGroupedSection(
-      header: 'PROFIL & CLOUDOVÝ ÚČET',
+      header: 'PROFILE & CLOUD ACCOUNT'.tr(context),
       footer:
-          'Data tréninků, osobních rekordů a biometrie jsou bezpečně šifrována v cloudu.',
+          'Workout data, personal records, and biometrics are encrypted in the cloud.'
+              .tr(context),
       children: [
         // 1. Profile Banner Tile
         Padding(
@@ -712,7 +749,9 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
                                 const GoogleBrandIcon(size: 12),
                               const SizedBox(width: 5),
                               Text(
-                                isApple ? 'Apple ID' : 'Google účet',
+                                isApple
+                                    ? 'Apple ID'
+                                    : 'Google account'.tr(context),
                                 style: const TextStyle(
                                   color: Color(0xFF1C1C1E),
                                   fontSize: 11,
@@ -741,10 +780,10 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
                                 ? Icons.sync_problem_rounded
                                 : Icons.check_circle_rounded;
                             final String badgeLabel = hasError
-                                ? 'Chyba zálohy'
+                                ? 'Backup error'.tr(context)
                                 : isPending
-                                ? 'Čeká na sync'
-                                : 'Záloha aktivní';
+                                ? 'Sync pending'.tr(context)
+                                : 'Backup active'.tr(context);
                             return Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 7,
@@ -791,8 +830,8 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
             icon: Icons.sync_rounded,
             backgroundColor: Color(0xFF007AFF),
           ),
-          title: 'Synchronizovat nyní',
-          subtitle: 'Odeslat nejnovější tréninky do cloudu',
+          title: 'Sync now'.tr(context),
+          subtitle: 'Upload latest workouts to cloud'.tr(context),
           trailing: _isSyncing
               ? const SizedBox(
                   width: 20,
@@ -809,8 +848,8 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
             icon: Icons.cloud_download_rounded,
             backgroundColor: Color(0xFF34C759),
           ),
-          title: 'Obnovit data ze zálohy',
-          subtitle: 'Stáhnout tréninky a osobní rekordy z cloudu',
+          title: 'Restore from backup'.tr(context),
+          subtitle: 'Download workouts and PRs from cloud'.tr(context),
           trailing: _isRestoring
               ? const SizedBox(
                   width: 20,
@@ -828,8 +867,8 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
               icon: Icons.analytics_outlined,
               backgroundColor: Color(0xFF64748B),
             ),
-            title: 'Podrobnosti cloudové zálohy',
-            valueText: 'Zobrazit',
+            title: 'Cloud backup details'.tr(context),
+            valueText: 'View'.tr(context),
             onTap: _showDiagnosticsSheet,
           ),
 
@@ -839,7 +878,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
             icon: Icons.logout_rounded,
             backgroundColor: Color(0xFFFF9500),
           ),
-          title: 'Odhlásit se',
+          title: 'Sign out'.tr(context),
           onTap: _handleSignOut,
         ),
 
@@ -849,9 +888,10 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
             icon: Icons.delete_forever_rounded,
             backgroundColor: Color(0xFFFF3B30),
           ),
-          title: 'Smazat účet a osobní data',
+          title: 'Delete account and personal data'.tr(context),
           subtitle:
-              'Nevratné odstranění účtu a všech dat dle pravidel Apple a GDPR',
+              'Irreversible deletion of account and all data under Apple & GDPR rules'
+                  .tr(context),
           isDestructive: true,
           trailing: _isDeletingAccount
               ? const SizedBox(
@@ -939,9 +979,10 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
         defaultTargetPlatform == TargetPlatform.macOS;
 
     return CyraGroupedSection(
-      header: 'CLOUD ZÁLOHA A SYNCHRONIZACE',
+      header: 'CLOUD BACKUP & SYNC'.tr(context),
       footer:
-          'Přihlášením získáte automatické šifrované zálohování tréninků, biometrie a synchronizaci mezi zařízeními.',
+          'Sign in for automatic encrypted backup of workouts, biometrics, and cross-device sync.'
+              .tr(context),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
@@ -949,9 +990,9 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Header text
-              const Text(
-                'Zálohujte svůj atletický profil',
-                style: TextStyle(
+              Text(
+                'Back up your athlete profile'.tr(context),
+                style: const TextStyle(
                   color: Color(0xFF1C1C1E),
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
@@ -959,10 +1000,10 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
                 ),
               ),
               const SizedBox(height: 6),
-              const Text(
-                'Přihlaste se přes Google nebo Apple pro bezpečné uchování tréninkových dat, '
-                'osobních rekordů a biomechanických analýz.',
-                style: TextStyle(
+              Text(
+                'Sign in with Google or Apple to keep your training data, personal records, and biomechanics safe.'
+                    .tr(context),
+                style: const TextStyle(
                   color: Color(0xFF48484A),
                   fontSize: 13,
                   height: 1.35,
@@ -986,9 +1027,12 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
                 alignment: WrapAlignment.center,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  const Text(
-                    'Přihlášením souhlasíte se ',
-                    style: TextStyle(color: Color(0xFF48484A), fontSize: 11),
+                  Text(
+                    'By signing in, you agree to '.tr(context),
+                    style: const TextStyle(
+                      color: Color(0xFF48484A),
+                      fontSize: 11,
+                    ),
                   ),
                   CyraFocusableTap(
                     onTap: () {
@@ -999,9 +1043,9 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
                         ),
                       );
                     },
-                    child: const Text(
-                      'Zásadami ochrany soukromí',
-                      style: TextStyle(
+                    child: Text(
+                      'Privacy Policy'.tr(context),
+                      style: const TextStyle(
                         color: Color(0xFF0056CC),
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -1010,7 +1054,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
                     ),
                   ),
                   const Text(
-                    ' a ',
+                    ' & ',
                     style: TextStyle(color: Color(0xFF48484A), fontSize: 11),
                   ),
                   CyraFocusableTap(
@@ -1022,19 +1066,15 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
                         ),
                       );
                     },
-                    child: const Text(
-                      'Podmínkami služby',
-                      style: TextStyle(
+                    child: Text(
+                      'Terms of Service'.tr(context),
+                      style: const TextStyle(
                         color: Color(0xFF0056CC),
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                         decoration: TextDecoration.underline,
                       ),
                     ),
-                  ),
-                  const Text(
-                    '.',
-                    style: TextStyle(color: Color(0xFF48484A), fontSize: 11),
                   ),
                 ],
               ),
@@ -1071,16 +1111,16 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
                   valueColor: AlwaysStoppedAnimation(Colors.black),
                 ),
               )
-            : const FittedBox(
+            : FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.apple, size: 22, color: Colors.black),
-                    SizedBox(width: 8),
+                    const Icon(Icons.apple, size: 22, color: Colors.black),
+                    const SizedBox(width: 8),
                     Text(
-                      'Pokračovat s Apple',
-                      style: TextStyle(
+                      'Continue with Apple'.tr(context),
+                      style: const TextStyle(
                         color: Colors.black,
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
@@ -1124,16 +1164,16 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
                   valueColor: AlwaysStoppedAnimation(Colors.white),
                 ),
               )
-            : const FittedBox(
+            : FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    GoogleBrandIcon(size: 19),
-                    SizedBox(width: 10),
+                    const GoogleBrandIcon(size: 19),
+                    const SizedBox(width: 10),
                     Text(
-                      'Pokračovat přes Google',
-                      style: TextStyle(
+                      'Continue with Google'.tr(context),
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 15,
                         fontWeight: FontWeight.w600,

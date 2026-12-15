@@ -3219,6 +3219,87 @@ class AppStrings {
       'UNLOCK IN PRO': 'ODEMKNOUT V PRO',
       'UNLOCK IN PLUS': 'ODEMKNOUT V PLUS',
       'Data not available.': 'Data nejsou dostupná.',
+      'Signed in with Google. Data restored from cloud.':
+          'Přihlášeno přes Google. Data obnovena z cloudu.',
+      'Google account connected successfully.':
+          'Účet Google byl úspěšně připojen.',
+      'Signed in with Apple. Data restored from cloud.':
+          'Přihlášeno přes Apple. Data obnovena z cloudu.',
+      'Apple account connected successfully.':
+          'Účet Apple byl úspěšně připojen.',
+      'Apple sign-in failed: {error}':
+          'Přihlášení přes Apple se nezdařilo: {error}',
+      'Sign out of account?': 'Odhlásit se z účtu?',
+      'Your data remains safely stored in the cloud and on your device. Cloud sync will pause until you sign in again.':
+          'Data zůstanou bezpečně uložena v cloudu i na zařízení. Cloudová synchronizace bude pozastavena do příštího přihlášení.',
+      'You have been signed out.': 'Byli jste úspěšně odhlášeni.',
+      'Cloud sync completed successfully.':
+          'Cloudová synchronizace proběhla úspěšně.',
+      'Backup skipped: {reason}': 'Záloha byla přeskočena: {reason}',
+      'no changes': 'žádné změny',
+      'Restore data from cloud?': 'Obnovit data z cloudu?',
+      'Downloads your saved workouts, personal records, and settings from cloud backup.':
+          'Stáhne vaše uložené aktivity, osobní rekordy a nastavení z cloudové zálohy.',
+      'Download and restore data': 'Stáhnout a obnovit data',
+      'Data successfully restored from cloud.':
+          'Data byla úspěšně obnovena z cloudu.',
+      'Backup restore failed: {error}':
+          'Obnova ze zálohy se nezdařila: {error}',
+      'Backup restore failed.': 'Obnova ze zálohy se nezdařila.',
+      'Cloud backup found, local data is up to date.':
+          'Cloudová záloha nalezena, lokální data jsou aktuální.',
+      'No cloud backup found.': 'V cloudu nebyla nalezena žádná záloha.',
+      'Permanently delete account?': 'Trvale smazat účet?',
+      'This action is irreversible under Apple Guideline 5.1.1 and GDPR. All cloud data, workouts, personal records, and local storage will be permanently deleted.':
+          'Tato akce je nevratná podle směrnic Apple (Guideline 5.1.1) a GDPR. Všechna vaše data v cloudu, tréninky, osobní rekordy i místní databáze budou trvale a kompletně odstraněny.',
+      'DELETE PERMANENTLY': 'TRVALE SMAZAT',
+      'Failed to delete cloud data. Local data was preserved — check your connection and try again.':
+          'Smazání cloudových dat selhalo. Lokální data nebyla odstraněna — zkontrolujte připojení a zkuste to znovu.',
+      'Your account and all associated data were permanently deleted.':
+          'Váš účet i veškerá související data byla trvale smazána.',
+      'Account deletion error: {error}': 'Chyba při mazání účtu: {error}',
+      'Not available': 'Není k dispozici',
+      'Cloud backup diagnostics': 'Diagnostika cloudové zálohy',
+      'Local storage': 'Lokální úložiště',
+      'Loading...': 'Načítání...',
+      '{keys} keys ({total} entries)': '{keys} klíčů ({total} záznamů)',
+      'Last cloud backup': 'Poslední cloudová záloha',
+      'Verifying...': 'Ověřování...',
+      'Not signed in': 'Nepřihlášen',
+      'Backup not found': 'Záloha nenalezena',
+      'Last data restore': 'Poslední obnova dat',
+      'Pending outgoing changes': 'Čekající změny k odeslání',
+      'Changes pending': 'Čeká na odeslání',
+      'Up to date': 'Aktuální',
+      'Last sync error': 'Poslední chyba synchronizace',
+      'No errors': 'Žádná',
+      'PROFILE & CLOUD ACCOUNT': 'PROFIL & CLOUDOVÝ ÚČET',
+      'Workout data, personal records, and biometrics are encrypted in the cloud.':
+          'Data tréninků, osobních rekordů a biometrie jsou bezpečně šifrována v cloudu.',
+      'Google account': 'Google účet',
+      'Backup error': 'Chyba zálohy',
+      'Sync pending': 'Čeká na sync',
+      'Backup active': 'Záloha aktivní',
+      'Sync now': 'Synchronizovat nyní',
+      'Upload latest workouts to cloud':
+          'Odeslat nejnovější tréninky do cloudu',
+      'Restore from backup': 'Obnovit data ze zálohy',
+      'Download workouts and PRs from cloud':
+          'Stáhnout tréninky a osobní rekordy z cloudu',
+      'Cloud backup details': 'Podrobnosti cloudové zálohy',
+      'View': 'Zobrazit',
+      'Delete account and personal data': 'Smazat účet a osobní data',
+      'Irreversible deletion of account and all data under Apple & GDPR rules':
+          'Nevratné odstranění účtu a všech dat dle pravidel Apple a GDPR',
+      'CLOUD BACKUP & SYNC': 'CLOUD ZÁLOHA A SYNCHRONIZACE',
+      'Sign in for automatic encrypted backup of workouts, biometrics, and cross-device sync.':
+          'Přihlášením získáte automatické šifrované zálohování tréninků, biometrie a synchronizaci mezi zařízeními.',
+      'Back up your athlete profile': 'Zálohujte svůj atletický profil',
+      'Sign in with Google or Apple to keep your training data, personal records, and biomechanics safe.':
+          'Přihlaste se přes Google nebo Apple pro bezpečné uchování tréninkových dat, osobních rekordů a biomechanických analýz.',
+      'By signing in, you agree to ': 'Přihlášením souhlasíte s ',
+      'Continue with Apple': 'Pokračovat s Apple',
+      'Continue with Google': 'Pokračovat přes Google',
       'Full effort': 'Plný výkon',
       'Maintenance': 'Udržovací',
       'Today\'s load & intensity': 'Dnešní zátěž & intenzita',
@@ -7781,6 +7862,89 @@ class AppStrings {
       'UNLOCK IN PRO': 'IN PRO FREISCHALTEN',
       'UNLOCK IN PLUS': 'IN PLUS FREISCHALTEN',
       'Data not available.': 'Daten sind nicht verfügbar.',
+      'Signed in with Google. Data restored from cloud.':
+          'Mit Google angemeldet. Daten aus der Cloud wiederhergestellt.',
+      'Google account connected successfully.':
+          'Google-Konto erfolgreich verbunden.',
+      'Signed in with Apple. Data restored from cloud.':
+          'Mit Apple angemeldet. Daten aus der Cloud wiederhergestellt.',
+      'Apple account connected successfully.':
+          'Apple-Konto erfolgreich verbunden.',
+      'Apple sign-in failed: {error}':
+          'Apple-Anmeldung fehlgeschlagen: {error}',
+      'Sign out of account?': 'Vom Konto abmelden?',
+      'Your data remains safely stored in the cloud and on your device. Cloud sync will pause until you sign in again.':
+          'Deine Daten bleiben sicher in der Cloud und auf deinem Gerät gespeichert. Die Synchronisierung pausiert bis zur nächsten Anmeldung.',
+      'You have been signed out.': 'Du wurdest erfolgreich abgemeldet.',
+      'Cloud sync completed successfully.':
+          'Cloud-Synchronisierung erfolgreich abgeschlossen.',
+      'Backup skipped: {reason}': 'Backup übersprungen: {reason}',
+      'no changes': 'keine Änderungen',
+      'Restore data from cloud?': 'Daten aus der Cloud wiederherstellen?',
+      'Downloads your saved workouts, personal records, and settings from cloud backup.':
+          'Lädt deine gespeicherten Trainings, Bestzeiten und Einstellungen aus dem Cloud-Backup.',
+      'Download and restore data': 'Daten laden und wiederherstellen',
+      'Data successfully restored from cloud.':
+          'Daten erfolgreich aus der Cloud wiederhergestellt.',
+      'Backup restore failed: {error}':
+          'Wiederherstellung fehlgeschlagen: {error}',
+      'Backup restore failed.': 'Wiederherstellung fehlgeschlagen.',
+      'Cloud backup found, local data is up to date.':
+          'Cloud-Backup gefunden, lokale Daten sind aktuell.',
+      'No cloud backup found.': 'Kein Cloud-Backup gefunden.',
+      'Permanently delete account?': 'Konto dauerhaft löschen?',
+      'This action is irreversible under Apple Guideline 5.1.1 and GDPR. All cloud data, workouts, personal records, and local storage will be permanently deleted.':
+          'Diese Aktion ist gemäß Apple-Richtlinie 5.1.1 und DSGVO endgültig. Alle Cloud-Daten, Trainings, Rekorde und der lokale Speicher werden dauerhaft gelöscht.',
+      'DELETE PERMANENTLY': 'DAUERHAFT LÖSCHEN',
+      'Failed to delete cloud data. Local data was preserved — check your connection and try again.':
+          'Cloud-Daten konnten nicht gelöscht werden. Lokale Daten blieben erhalten — prüfe deine Verbindung und versuche es erneut.',
+      'Your account and all associated data were permanently deleted.':
+          'Dein Konto und alle zugehörigen Daten wurden dauerhaft gelöscht.',
+      'Account deletion error: {error}':
+          'Fehler beim Löschen des Kontos: {error}',
+      'Not available': 'Nicht verfügbar',
+      'Cloud backup diagnostics': 'Cloud-Backup-Diagnose',
+      'Local storage': 'Lokaler Speicher',
+      'Loading...': 'Wird geladen...',
+      '{keys} keys ({total} entries)': '{keys} Schlüssel ({total} Einträge)',
+      'Last cloud backup': 'Letztes Cloud-Backup',
+      'Verifying...': 'Wird geprüft...',
+      'Not signed in': 'Nicht angemeldet',
+      'Backup not found': 'Backup nicht gefunden',
+      'Last data restore': 'Letzte Wiederherstellung',
+      'Pending outgoing changes': 'Ausstehende Änderungen',
+      'Changes pending': 'Änderungen ausstehend',
+      'Up to date': 'Aktuell',
+      'Last sync error': 'Letzter Synchronisierungsfehler',
+      'No errors': 'Keine',
+      'PROFILE & CLOUD ACCOUNT': 'PROFIL & CLOUD-KONTO',
+      'Workout data, personal records, and biometrics are encrypted in the cloud.':
+          'Trainingsdaten, Bestzeiten und Biometrie sind verschlüsselt in der Cloud gespeichert.',
+      'Google account': 'Google-Konto',
+      'Backup error': 'Backup-Fehler',
+      'Sync pending': 'Sync ausstehend',
+      'Backup active': 'Backup aktiv',
+      'Sync now': 'Jetzt synchronisieren',
+      'Upload latest workouts to cloud':
+          'Neueste Trainings in die Cloud hochladen',
+      'Restore from backup': 'Aus Backup wiederherstellen',
+      'Download workouts and PRs from cloud':
+          'Trainings und Bestzeiten aus der Cloud laden',
+      'Cloud backup details': 'Cloud-Backup-Details',
+      'View': 'Anzeigen',
+      'Delete account and personal data':
+          'Konto & personenbezogene Daten löschen',
+      'Irreversible deletion of account and all data under Apple & GDPR rules':
+          'Endgültige Löschung von Konto und allen Daten gemäß Apple & DSGVO',
+      'CLOUD BACKUP & SYNC': 'CLOUD-BACKUP & SYNC',
+      'Sign in for automatic encrypted backup of workouts, biometrics, and cross-device sync.':
+          'Melde dich für automatische verschlüsselte Backups von Trainings, Biometrie und Geräte-Sync an.',
+      'Back up your athlete profile': 'Sichere dein Athletenprofil',
+      'Sign in with Google or Apple to keep your training data, personal records, and biomechanics safe.':
+          'Melde dich mit Google oder Apple an, um Trainingsdaten, Bestzeiten und Biomechanik sicher aufzubewahren.',
+      'By signing in, you agree to ': 'Mit der Anmeldung akzeptierst du ',
+      'Continue with Apple': 'Mit Apple fortfahren',
+      'Continue with Google': 'Mit Google fortfahren',
       'Full effort': 'Voller Einsatz',
       'Maintenance': 'Erhaltung',
       'Today\'s load & intensity': 'Heutige Belastung & Intensität',
@@ -12397,6 +12561,86 @@ class AppStrings {
       'UNLOCK IN PRO': 'DESBLOQUEAR EN PRO',
       'UNLOCK IN PLUS': 'DESBLOQUEAR EN PLUS',
       'Data not available.': 'Datos no disponibles.',
+      'Signed in with Google. Data restored from cloud.':
+          'Sesión iniciada con Google. Datos restaurados desde la nube.',
+      'Google account connected successfully.':
+          'Cuenta de Google conectada correctamente.',
+      'Signed in with Apple. Data restored from cloud.':
+          'Sesión iniciada con Apple. Datos restaurados desde la nube.',
+      'Apple account connected successfully.':
+          'Cuenta de Apple conectada correctamente.',
+      'Apple sign-in failed: {error}':
+          'Error al iniciar sesión con Apple: {error}',
+      'Sign out of account?': '¿Cerrar sesión?',
+      'Your data remains safely stored in the cloud and on your device. Cloud sync will pause until you sign in again.':
+          'Tus datos permanecen seguros en la nube y en tu dispositivo. La sincronización se pausará hasta el próximo inicio de sesión.',
+      'You have been signed out.': 'Has cerrado sesión correctamente.',
+      'Cloud sync completed successfully.':
+          'Sincronización en la nube completada.',
+      'Backup skipped: {reason}': 'Copia omitida: {reason}',
+      'no changes': 'sin cambios',
+      'Restore data from cloud?': '¿Restaurar datos desde la nube?',
+      'Downloads your saved workouts, personal records, and settings from cloud backup.':
+          'Descarga tus entrenamientos guardados, récords personales y ajustes desde la nube.',
+      'Download and restore data': 'Descargar y restaurar datos',
+      'Data successfully restored from cloud.':
+          'Datos restaurados correctamente desde la nube.',
+      'Backup restore failed: {error}': 'Error al restaurar la copia: {error}',
+      'Backup restore failed.': 'Error al restaurar la copia.',
+      'Cloud backup found, local data is up to date.':
+          'Copia encontrada en la nube; tus datos locales están al día.',
+      'No cloud backup found.': 'No se encontró ninguna copia en la nube.',
+      'Permanently delete account?': '¿Eliminar la cuenta permanentemente?',
+      'This action is irreversible under Apple Guideline 5.1.1 and GDPR. All cloud data, workouts, personal records, and local storage will be permanently deleted.':
+          'Esta acción es irreversible según las normas de Apple 5.1.1 y el RGPD. Se eliminarán permanentemente todos tus datos en la nube, entrenamientos, récords y almacenamiento local.',
+      'DELETE PERMANENTLY': 'ELIMINAR PERMANENTEMENTE',
+      'Failed to delete cloud data. Local data was preserved — check your connection and try again.':
+          'No se pudieron eliminar los datos en la nube. Los datos locales se conservaron; revisa tu conexión e inténtalo de nuevo.',
+      'Your account and all associated data were permanently deleted.':
+          'Tu cuenta y todos los datos asociados se eliminaron permanentemente.',
+      'Account deletion error: {error}': 'Error al eliminar la cuenta: {error}',
+      'Not available': 'No disponible',
+      'Cloud backup diagnostics': 'Diagnóstico de copia en la nube',
+      'Local storage': 'Almacenamiento local',
+      'Loading...': 'Cargando...',
+      '{keys} keys ({total} entries)': '{keys} claves ({total} registros)',
+      'Last cloud backup': 'Última copia en la nube',
+      'Verifying...': 'Verificando...',
+      'Not signed in': 'No conectado',
+      'Backup not found': 'Copia no encontrada',
+      'Last data restore': 'Última restauración',
+      'Pending outgoing changes': 'Cambios pendientes por enviar',
+      'Changes pending': 'Cambios pendientes',
+      'Up to date': 'Al día',
+      'Last sync error': 'Último error de sincronización',
+      'No errors': 'Ninguno',
+      'PROFILE & CLOUD ACCOUNT': 'PERFIL Y CUENTA EN LA NUBE',
+      'Workout data, personal records, and biometrics are encrypted in the cloud.':
+          'Tus entrenamientos, récords y biometría están cifrados de forma segura en la nube.',
+      'Google account': 'Cuenta de Google',
+      'Backup error': 'Error de copia',
+      'Sync pending': 'Sync pendiente',
+      'Backup active': 'Copia activa',
+      'Sync now': 'Sincronizar ahora',
+      'Upload latest workouts to cloud':
+          'Subir los últimos entrenamientos a la nube',
+      'Restore from backup': 'Restaurar desde copia',
+      'Download workouts and PRs from cloud':
+          'Descargar entrenamientos y récords desde la nube',
+      'Cloud backup details': 'Detalles de la copia en la nube',
+      'View': 'Ver',
+      'Delete account and personal data': 'Eliminar cuenta y datos personales',
+      'Irreversible deletion of account and all data under Apple & GDPR rules':
+          'Eliminación irreversible de la cuenta y todos los datos según Apple y RGPD',
+      'CLOUD BACKUP & SYNC': 'COPIA Y SINCRONIZACIÓN EN LA NUBE',
+      'Sign in for automatic encrypted backup of workouts, biometrics, and cross-device sync.':
+          'Inicia sesión para obtener copias cifradas automáticas de entrenamientos, biometría y sincronización entre dispositivos.',
+      'Back up your athlete profile': 'Respalda tu perfil de atleta',
+      'Sign in with Google or Apple to keep your training data, personal records, and biomechanics safe.':
+          'Inicia sesión con Google o Apple para mantener seguros tus entrenamientos, récords personales y análisis biomecánicos.',
+      'By signing in, you agree to ': 'Al iniciar sesión aceptas ',
+      'Continue with Apple': 'Continuar con Apple',
+      'Continue with Google': 'Continuar con Google',
       'Full effort': 'Esfuerzo máximo',
       'Maintenance': 'Mantenimiento',
       'Today\'s load & intensity': 'Carga e intensidad de hoy',

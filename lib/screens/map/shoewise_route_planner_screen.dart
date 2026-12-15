@@ -1920,7 +1920,11 @@ class _ShoewiseRoutePlannerScreenState
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => MapyRoutePlannerScreen(profile: widget.profile),
+                builder: (_) => MapyRoutePlannerScreen(
+                  profile: widget.profile,
+                  initialTargetDistanceKm: _targetDistance,
+                  initialShoeName: _selectedShoe?.name,
+                ),
               ),
             );
           },

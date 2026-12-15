@@ -112,9 +112,9 @@ class ShoewiseRoute {
     this.elevationProfile = const [],
     this.waypoints = const [],
     this.routeObjective = RouteObjective.auto,
-    this.impactLevel = 'Vyvážené',
-    this.localityName = 'Stromovka & Letná',
-    this.surfaceHeadline = 'Smíšený parkový a silniční okruh',
+    this.impactLevel = 'Balanced',
+    this.localityName = 'Local Area',
+    this.surfaceHeadline = 'Mixed park & road preview loop',
   });
 
   /// Generates clean, standard GPX 1.1 XML data ready for Strava, Garmin, Apple Watch or Suunto.
@@ -210,10 +210,10 @@ class AiShoewiseRoutePlannerService {
     final double cushioning = usage?.cushioningIntegrity ?? 1.0;
     final bool isCarbon = usage?.isCarbonPlated ?? false;
 
-    // Detect athlete base location from prior GPS sessions or default to Prague Letná/Stromovka
-    double baseLat = 50.0982;
-    double baseLng = 14.4253;
-    String locality = 'Stromovka & Letná';
+    // Center preview geometry on prior GPS sessions or a neutral reference point.
+    double baseLat = 0.0;
+    double baseLng = 0.0;
+    String locality = 'Local Area';
 
     for (final s in sessions) {
       if (s.route != null && s.route!.isNotEmpty) {
@@ -221,7 +221,7 @@ class AiShoewiseRoutePlannerService {
         if (firstPt.latitude != 0 && firstPt.longitude != 0) {
           baseLat = firstPt.latitude;
           baseLng = firstPt.longitude;
-          locality = 'Tréninkový okruh v tvém okolí';
+          locality = 'Local Training Area';
           break;
         }
       }
@@ -254,14 +254,14 @@ class AiShoewiseRoutePlannerService {
     if (isCarbon &&
         (objective == RouteObjective.auto ||
             objective == RouteObjective.flatTempo)) {
-      title = '🚀 Rychlá Karbonová Dráha: Stromovka Asfalt';
+      title = 'Fast Carbon Road Loop ($locality)';
       softSurface = 10.0;
       hardSurface = 90.0;
       elevationGain = 12.0; // flat
-      impactLevel = 'Optimální pro rychlost';
-      surfaceHeadline = '90% hladký asfalt • 10% zpevněná parková alej';
+      impactLevel = 'Optimal for speed';
+      surfaceHeadline = '90% smooth asphalt • 10% paved park path';
       description =
-          'Vzhledem k tomu, že tvůj model ${selectedShoe.name} disponuje tuhou karbonovou deskou, AI navrhla dokonale rovnou silniční trasu. Trasa Stromovka (90% asfalt) minimalizuje riziko nestability a maximalizuje odrazovou tuhost karbonu pro rozvoj absolutního tempa. Vyhni se měkkému a kamenitému terénu, který by poškodil podrážku!';
+          'Your ${selectedShoe.name} features a stiff carbon plate, so a flat paved profile (90% asphalt) minimizes lateral instability and maximizes energy return while avoiding rough rocky surfaces.';
 
       // Fast elliptical loop
       const int numPoints = 32;
@@ -312,14 +312,14 @@ class AiShoewiseRoutePlannerService {
         ),
       ]);
     } else if (cushioning < 0.40) {
-      title = '🌲 Kloubní Prehab: Stromovka Lesní Stezky';
+      title = 'Joint Prehab Soft Trail Loop ($locality)';
       softSurface = 85.0;
       hardSurface = 15.0;
       elevationGain = 45.0; // moderate hills
-      impactLevel = 'Maximální ochrana kloubů';
-      surfaceHeadline = '85% měkký terén a lesní stezky • 15% zpevněná alej';
+      impactLevel = 'Maximum joint protection';
+      surfaceHeadline = '85% soft trail & grass • 15% packed path';
       description =
-          '⚠️ Pozor: Tvůj model ${selectedShoe.name} má opotřebované tlumení (zbývá pouze ${(cushioning * 100).toStringAsFixed(0)}% integrity). Pro ochranu tvých kloubů (kyčle, kolena a achilovky) před tvrdým asfaltovým rázem AI navrhla trasu vedenou výhradně po měkkých lesních stezkách a travnatých parkových sekcích Stromovky. Ideální pro kompenzační regenerační běh.';
+          'Note: ${selectedShoe.name} has worn midsole cushioning (${(cushioning * 100).toStringAsFixed(0)}% integrity left). A soft-surface trail profile (85% trail/grass) reduces impact shock on knees and Achilles tendons for recovery runs.';
 
       // Wavy trail loop coordinates
       const int numPoints = 32;
@@ -374,14 +374,14 @@ class AiShoewiseRoutePlannerService {
       ]);
     } else {
       // Balanced route
-      title = '🏃‍♂️ Vyvážená Tréninková Zóna: Letná & Výstaviště';
+      title = 'Balanced Mixed-Surface Loop ($locality)';
       softSurface = 40.0;
       hardSurface = 60.0;
       elevationGain = 65.0; // hilly
-      impactLevel = 'Vyvážené zatížení';
-      surfaceHeadline = '60% silnice a nábřeží • 40% parkové stezky';
+      impactLevel = 'Balanced load';
+      surfaceHeadline = '60% paved road • 40% park trail';
       description =
-          'Tvoje obuv ${selectedShoe.name} disponuje zdravým tlumicím jádrem (${(cushioning * 100).toStringAsFixed(0)}% integrity). AI vygenerovala smíšený městský okruh (60% silnice, 40% park) přes Letenské sady. Tato trasa skvěle střídá tvrdý povrch pro odrazovou reaktivitu a měkký povrch pro úlevu šlachám, čímž simuluje pestré závodní podmínky.';
+          'Your ${selectedShoe.name} retains healthy cushioning (${(cushioning * 100).toStringAsFixed(0)}% integrity), suited for a 60% road / 40% park surface mix balancing responsive push-off and tendon relief.';
 
       // Scenic loop with natural curves
       const int numPoints = 32;

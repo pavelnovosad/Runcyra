@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../localization/app_locale_controller.dart';
 import '../../localization/app_strings.dart';
 import '../../models/chat_models.dart';
 import '../api/api_client.dart';
@@ -115,7 +116,11 @@ class AiChatService {
     String? persona,
   }) async {
     try {
-      final body = {'userId': userId, 'message': message};
+      final body = {
+        'userId': userId,
+        'message': message,
+        'locale': AppLocaleController.instance.currentCode,
+      };
       if (sessionId != null && sessionId != 'new') {
         body['sessionId'] = sessionId;
       }

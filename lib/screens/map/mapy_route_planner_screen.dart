@@ -34,8 +34,16 @@ enum PlannerSheetMode {
 class MapyRoutePlannerScreen extends StatefulWidget {
   final UserProfile? profile;
   final LatLng? initialLocation;
+  final double? initialTargetDistanceKm;
+  final String? initialShoeName;
 
-  const MapyRoutePlannerScreen({super.key, this.profile, this.initialLocation});
+  const MapyRoutePlannerScreen({
+    super.key,
+    this.profile,
+    this.initialLocation,
+    this.initialTargetDistanceKm,
+    this.initialShoeName,
+  });
 
   @override
   State<MapyRoutePlannerScreen> createState() => _MapyRoutePlannerScreenState();
@@ -397,6 +405,41 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
 
           // 3. Top Left Overlays: Scale Bar & 3D Pill (IMG_8076.PNG)
           if (!_isMapPickerMode) _buildTopScaleAnd3D(),
+
+          if (!_isMapPickerMode &&
+              (widget.initialShoeName != null ||
+                  widget.initialTargetDistanceKm != null))
+            Positioned(
+              top: MediaQuery.of(context).padding.top + 56,
+              left: 16,
+              right: 80,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF8FAFC).withValues(alpha: 0.94),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                ),
+                child: Text(
+                  [
+                    if (widget.initialShoeName != null &&
+                        widget.initialShoeName!.isNotEmpty)
+                      widget.initialShoeName!,
+                    if (widget.initialTargetDistanceKm != null)
+                      '${widget.initialTargetDistanceKm!.toStringAsFixed(1)} km',
+                  ].join(' • '),
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xFF1C1C1E),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
 
           // 4. Top Right: Runcyra Pro Badge (Green with 3 / Crown)
           if (!_isMapPickerMode) _buildProUnlockedBadge(),

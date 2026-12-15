@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import '../../localization/app_locale_controller.dart';
 import '../security/spki_pinning_service.dart';
 import 'api_config.dart';
 
@@ -80,6 +81,7 @@ class ApiClient {
     final headers = {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
+      'Accept-Language': AppLocaleController.instance.currentCode,
     };
 
     final token = _authToken ?? _globalAuthToken;

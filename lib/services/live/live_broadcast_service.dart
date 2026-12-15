@@ -17,7 +17,7 @@ class LiveBroadcastService extends ChangeNotifier {
 
   static const String _prefPrivacyKey = 'live_run_sharing_privacy';
 
-  LiveSharingPrivacy _privacy = LiveSharingPrivacy.friends;
+  LiveSharingPrivacy _privacy = LiveSharingPrivacy.off;
   bool _isBroadcasting = false;
   String? _currentUserId;
   String? _currentUserName;

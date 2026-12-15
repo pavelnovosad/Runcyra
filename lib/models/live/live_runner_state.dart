@@ -18,10 +18,10 @@ enum LiveSharingPrivacy {
   const LiveSharingPrivacy(this.label, this.description);
 
   static LiveSharingPrivacy fromString(String? value) {
-    if (value == null) return LiveSharingPrivacy.friends;
+    if (value == null) return LiveSharingPrivacy.off;
     return LiveSharingPrivacy.values.firstWhere(
       (e) => e.name == value || e.label == value,
-      orElse: () => LiveSharingPrivacy.friends,
+      orElse: () => LiveSharingPrivacy.off,
     );
   }
 }
