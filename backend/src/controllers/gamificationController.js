@@ -13,7 +13,27 @@ const handleGamificationError = (res, error, context) => {
 };
 
 const LEADERBOARD_CACHE_TTL_MS = 60 * 1000;
+const PROFILE_CACHE_TTL_MS = 30 * 1000;
+const PROFILE_CACHE_MAX_ENTRIES = 500;
+const VALID_SUBSCRIPTION_TIERS = new Set(['free', 'pro', 'elite']);
+
 let leaderboardCache = { entries: null, lastUpdated: null, expiresAt: 0 };
+let leaderboardInFlight = null;
+const profileCache = new Map();
+
+async function resolveServerTier(req) {
+  if (!req.userId) return 'free';
+  try {
+    const pool = req.app?.get?.('db') || require('../config/database').pool;
+    const result = await pool.query('SELECT subscription_tier FROM users WHERE id = $1 LIMIT 1', [
+      req.userId,
+    ]);
+    const tier = String(result?.rows?.[0]?.subscription_tier || 'free').toLowerCase();
+    return VALID_SUBSCRIPTION_TIERS.has(tier) ? tier : 'free';
+  } catch (_) {
+    return 'free';
+  }
+}
 
 /**
  * Get user profile with gamification
@@ -22,42 +42,47 @@ let leaderboardCache = { entries: null, lastUpdated: null, expiresAt: 0 };
 const getProfile = async (req, res) => {
   const { userId } = req.params;
   try {
-    const pool = req.app.get('db') || require('../config/database').pool;
+    const cachedProfile = profileCache.get(userId);
+    if (cachedProfile && Date.now() < cachedProfile.expiresAt) {
+      return res.json(cachedProfile.payload);
+    }
 
-    // 1. Fetch bounded user activities from database (newest 1000, reversed for chronological streak scan)
-    const activitiesResult = await pool.query(
-      'SELECT start_date, distance, moving_time FROM activities WHERE user_id = $1 ORDER BY start_date DESC LIMIT 1000',
+    const pool = req.app?.get?.('db') || require('../config/database').pool;
+
+    // 1. Aggregate user activity stats in SQL instead of fetching up to 1,000 raw rows
+    const statsResult = await pool.query(
+      `
+      SELECT
+        COUNT(*)::int AS total_runs,
+        COALESCE(SUM(distance), 0)::float AS total_distance_meters,
+        COALESCE(MAX(distance), 0)::float AS farthest_run,
+        MIN(moving_time) FILTER (WHERE distance >= 5000) AS best_5k_seconds,
+        MIN(moving_time) FILTER (WHERE distance >= 42195) AS best_marathon_seconds,
+        COALESCE(SUM(distance) FILTER (WHERE start_date >= NOW() - INTERVAL '7 days'), 0)::float AS weekly_volume_meters,
+        COALESCE(
+          ARRAY_AGG(DISTINCT DATE(start_date) ORDER BY DATE(start_date) ASC)
+            FILTER (WHERE start_date >= NOW() - INTERVAL '365 days'),
+          ARRAY[]::date[]
+        ) AS activity_dates
+      FROM activities
+      WHERE user_id = $1
+    `,
       [userId]
     );
 
-    const activities = activitiesResult.rows.slice().reverse();
-    const activityDates = activities.map((a) => a.start_date);
-    const totalRuns = activities.length;
-
-    // Sum total distance (in meters in DB, converted to km)
-    const totalDistanceMeters = activities.reduce(
-      (sum, a) => sum + (parseFloat(a.distance) || 0),
-      0
-    );
+    const row = statsResult.rows[0] || {};
+    const totalRuns = Number(row.total_runs) || 0;
+    const totalDistanceMeters = Number(row.total_distance_meters) || 0;
     const totalDistance = Math.round(totalDistanceMeters / 10) / 100; // in km
-
-    const farthestRun =
-      activities.length > 0 ? Math.max(...activities.map((a) => parseFloat(a.distance) || 0)) : 0;
+    const farthestRun = Number(row.farthest_run) || 0;
+    const activityDates = Array.isArray(row.activity_dates) ? row.activity_dates : [];
 
     // Calculate streaks
     const streak = GamificationService.calculateStreaks(activityDates);
 
-    // Estimate fast times
-    const fiveKTimes = activities
-      .filter((a) => parseFloat(a.distance) >= 5000)
-      .map((a) => a.moving_time);
-    const marathonTimes = activities
-      .filter((a) => parseFloat(a.distance) >= 42195)
-      .map((a) => a.moving_time);
-
     const times = {
-      fiveK: fiveKTimes.length > 0 ? Math.min(...fiveKTimes) : null,
-      marathon: marathonTimes.length > 0 ? Math.min(...marathonTimes) : null,
+      fiveK: row.best_5k_seconds != null ? Number(row.best_5k_seconds) : null,
+      marathon: row.best_marathon_seconds != null ? Number(row.best_marathon_seconds) : null,
     };
 
     const distances = {
@@ -65,12 +90,7 @@ const getProfile = async (req, res) => {
       halfMarathon: farthestRun >= 21097 ? farthestRun : 0,
     };
 
-    // Calculate weekly volume (last 7 days)
-    const sevenDaysAgo = new Date();
-    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-    const weeklyVolumeMeters = activities
-      .filter((a) => new Date(a.start_date) >= sevenDaysAgo)
-      .reduce((sum, a) => sum + (parseFloat(a.distance) || 0), 0);
+    const weeklyVolumeMeters = Number(row.weekly_volume_meters) || 0;
     const weeklyVolume = Math.round(weeklyVolumeMeters / 10) / 100; // in km
 
     // Construct stats for achievement check
@@ -101,7 +121,7 @@ const getProfile = async (req, res) => {
       farthestRun,
     });
 
-    res.json({
+    const payload = {
       userId,
       level,
       streak,
@@ -115,7 +135,18 @@ const getProfile = async (req, res) => {
         totalXP,
         unlockedAchievements: unlockedAchievementIds,
       },
+    };
+
+    if (profileCache.size >= PROFILE_CACHE_MAX_ENTRIES) {
+      const oldestKey = profileCache.keys().next().value;
+      if (oldestKey !== undefined) profileCache.delete(oldestKey);
+    }
+    profileCache.set(userId, {
+      payload,
+      expiresAt: Date.now() + PROFILE_CACHE_TTL_MS,
     });
+
+    res.json(payload);
   } catch (error) {
     const fallback = {
       userId,
@@ -175,63 +206,89 @@ const getGlobalLeaderboard = async (req, res) => {
       });
     }
 
-    const pool = req.app.get('db') || require('../config/database').pool;
+    const pool = req.app?.get?.('db') || require('../config/database').pool;
 
-    const result = await pool.query(`
-      SELECT 
-        u.id as user_id, 
-        u.email,
-        COUNT(a.id)::int as total_runs,
-        COALESCE(SUM(a.distance), 0)::float as total_distance,
-        COALESCE(MAX(a.distance), 0)::float as farthest_run,
-        COALESCE(json_agg(a.start_date ORDER BY a.start_date DESC) FILTER (WHERE a.start_date IS NOT NULL), '[]'::json) as activity_dates
-      FROM users u
-      LEFT JOIN activities a ON u.id = a.user_id
-      GROUP BY u.id, u.email
-      ORDER BY total_distance DESC, total_runs DESC
-      LIMIT 200
-    `);
+    if (!leaderboardInFlight) {
+      leaderboardInFlight = (async () => {
+        const result = await pool.query(`
+          WITH top_totals AS (
+            SELECT
+              user_id,
+              COUNT(*)::int AS total_runs,
+              COALESCE(SUM(distance), 0)::float AS total_distance,
+              COALESCE(MAX(distance), 0)::float AS farthest_run
+            FROM activities
+            GROUP BY user_id
+            ORDER BY total_distance DESC, total_runs DESC
+            LIMIT 200
+          ),
+          recent_dates AS (
+            SELECT
+              a.user_id,
+              ARRAY_AGG(DISTINCT DATE(a.start_date) ORDER BY DATE(a.start_date) DESC) AS activity_dates
+            FROM activities a
+            INNER JOIN top_totals t ON t.user_id = a.user_id
+            WHERE a.start_date >= NOW() - INTERVAL '90 days'
+            GROUP BY a.user_id
+          )
+          SELECT
+            t.user_id,
+            u.email,
+            t.total_runs,
+            t.total_distance,
+            t.farthest_run,
+            COALESCE(r.activity_dates, ARRAY[]::date[]) AS activity_dates
+          FROM top_totals t
+          LEFT JOIN users u ON u.id = t.user_id
+          LEFT JOIN recent_dates r ON r.user_id = t.user_id
+          ORDER BY t.total_distance DESC, t.total_runs DESC
+        `);
 
-    const leaderboard = result.rows.map((row) => {
-      const activityDates = row.activity_dates;
-      const streak = GamificationService.calculateStreaks(activityDates);
+        const entries = result.rows.map((row) => {
+          const activityDates = Array.isArray(row.activity_dates) ? row.activity_dates : [];
+          const streak = GamificationService.calculateStreaks(activityDates);
 
-      // Simple XP formula: 50 XP per run + achievement XP
-      const statsForAchievements = {
-        totalRuns: row.total_runs,
-        longestStreak: streak.longestStreak,
-        currentStreak: streak.currentStreak,
-        distances: { marathon: row.farthest_run },
-        unlockedAchievements: [],
-      };
+          const statsForAchievements = {
+            totalRuns: row.total_runs,
+            longestStreak: streak.longestStreak,
+            currentStreak: streak.currentStreak,
+            distances: { marathon: row.farthest_run },
+            unlockedAchievements: [],
+          };
 
-      const achievementCheck = GamificationService.checkAchievements(statsForAchievements);
-      const totalXP = row.total_runs * 50 + achievementCheck.totalXP;
+          const achievementCheck = GamificationService.checkAchievements(statsForAchievements);
+          const totalXP = row.total_runs * 50 + achievementCheck.totalXP;
 
-      return {
-        userId: row.user_id,
-        username: row.email ? row.email.split('@')[0] : 'Athlete',
-        totalXP,
-        level: Math.floor(totalXP / 1000) + 1,
-        totalDistance: Math.round(row.total_distance / 10) / 100, // in km
-        currentStreak: streak.currentStreak,
-      };
-    });
+          return {
+            userId: row.user_id,
+            username: row.email ? row.email.split('@')[0] : 'Athlete',
+            totalXP,
+            level: Math.floor(totalXP / 1000) + 1,
+            totalDistance: Math.round(row.total_distance / 10) / 100, // in km
+            currentStreak: streak.currentStreak,
+          };
+        });
 
-    // Sort by XP descending
-    leaderboard.sort((a, b) => b.totalXP - a.totalXP);
+        entries.sort((a, b) => b.totalXP - a.totalXP);
+        entries.forEach((item, index) => {
+          item.rank = index + 1;
+        });
 
-    // Assign rank positions
-    leaderboard.forEach((item, index) => {
-      item.rank = index + 1;
-    });
+        const lastUpdated = new Date().toISOString();
+        leaderboardCache = {
+          entries,
+          lastUpdated,
+          expiresAt: Date.now() + LEADERBOARD_CACHE_TTL_MS,
+        };
+        return leaderboardCache;
+      })().finally(() => {
+        leaderboardInFlight = null;
+      });
+    }
 
-    const lastUpdated = new Date().toISOString();
-    leaderboardCache = {
-      entries: leaderboard,
-      lastUpdated,
-      expiresAt: Date.now() + LEADERBOARD_CACHE_TTL_MS,
-    };
+    const freshCache = await leaderboardInFlight;
+    const leaderboard = freshCache.entries;
+    const lastUpdated = freshCache.lastUpdated;
 
     res.json({
       hasRemoteData: true,
@@ -281,7 +338,11 @@ const checkAchievements = async (req, res) => {
  */
 const createChallenge = async (req, res) => {
   try {
-    const { creatorId, type, target, duration, participants } = req.body;
+    const creatorId = req.userId;
+    if (!creatorId) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+    const { type, target, duration, participants } = req.body;
 
     const challenge = CompetitionEngine.createChallenge({
       creatorId,
@@ -303,7 +364,11 @@ const createChallenge = async (req, res) => {
  */
 const joinChallenge = async (req, res) => {
   try {
-    const { challenge, userId } = req.body;
+    const userId = req.userId;
+    if (!userId) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+    const { challenge } = req.body;
 
     const updated = CompetitionEngine.joinChallenge(challenge, userId);
 
@@ -319,7 +384,11 @@ const joinChallenge = async (req, res) => {
  */
 const updateChallengeProgress = async (req, res) => {
   try {
-    const { challenge, userId, progress } = req.body;
+    const userId = req.userId;
+    if (!userId) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+    const { challenge, progress } = req.body;
 
     const updated = CompetitionEngine.updateProgress(challenge, userId, progress);
 
@@ -395,7 +464,8 @@ const getTiers = async (req, res) => {
  */
 const checkAccess = async (req, res) => {
   try {
-    const { tierId, feature } = req.body;
+    const { feature } = req.body;
+    const tierId = await resolveServerTier(req);
 
     const access = MonetizationService.checkFeatureAccess(tierId, feature);
 
@@ -427,7 +497,8 @@ const getPricing = async (req, res) => {
  */
 const checkUsageLimits = async (req, res) => {
   try {
-    const { usage, tierId } = req.body;
+    const { usage } = req.body;
+    const tierId = await resolveServerTier(req);
 
     const limits = MonetizationService.checkUsageLimits(usage, tierId);
 

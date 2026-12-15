@@ -1484,7 +1484,9 @@ Data z mikrocylu:
 Udělej z toho souvislý odstavec (3-4 věty) psaný v tónu zkušeného sportovního vědce, který chválí konzistenci a dává jedno konkrétní doporučení ohledně regenerace nebo stravy do příštího týdne.`;
 
     const systemPrompt = 'Jsi špičkový sportovní fyziolog a trenér pro Runcyra. Odpovídej česky.';
-    storyText = await bedrockService.getCompletion(bedrockPrompt, systemPrompt);
+    storyText = validateCoachOutput(
+      await bedrockService.getCompletion(bedrockPrompt, systemPrompt)
+    );
 
     // Fallback if Bedrock is not configured / fails
     if (!storyText) {

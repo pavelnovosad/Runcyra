@@ -37,6 +37,9 @@ const migrate = async () => {
       ALTER TABLE users ADD COLUMN IF NOT EXISTS estimated_vo2max DECIMAL(5,2);
     `);
     await client.query(`
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS subscription_tier VARCHAR(32) DEFAULT 'free';
+    `);
+    await client.query(`
       ALTER TABLE users ADD COLUMN IF NOT EXISTS threshold_pace DECIMAL(6,2);
     `);
     await client.query(`
@@ -519,6 +522,26 @@ const migrate = async () => {
     await client.query(`
       CREATE INDEX IF NOT EXISTS idx_token_revocations_expires_at
       ON public.token_revocations(expires_at);
+    `);
+
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS idx_sync_jobs_status_updated
+      ON sync_jobs(status, updated_at DESC);
+    `);
+
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS idx_chat_messages_session_created
+      ON chat_messages(session_id, created_at DESC);
+    `);
+
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS idx_system_alerts_resolved_created
+      ON system_alerts(resolved, created_at DESC);
+    `);
+
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS idx_user_metrics_discipline_vo2max
+      ON user_metrics(discipline, vo2max DESC);
     `);
 
     await client.query(`

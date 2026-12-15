@@ -279,6 +279,120 @@ test('Lambda verify_hmac includes anti-replay timestamp verification', () => {
   );
 });
 
+test('gamificationController binds actor identity to req.userId and resolves tier server-side', async () => {
+  const gamificationController = require('../src/controllers/gamificationController');
+
+  let challengeBody = null;
+  await gamificationController.createChallenge(
+    {
+      userId: 'real-athlete-1',
+      body: { creatorId: 'spoofed-creator', type: 'distance', target: 50, duration: 7 },
+    },
+    {
+      status: () => ({ json: (b) => (challengeBody = b) }),
+      json: (b) => {
+        challengeBody = b;
+      },
+    }
+  );
+  assert.equal(challengeBody.creatorId, 'real-athlete-1');
+
+  let joinBody = null;
+  await gamificationController.joinChallenge(
+    {
+      userId: 'real-athlete-2',
+      body: { challenge: challengeBody, userId: 'spoofed-joiner' },
+    },
+    {
+      status: () => ({ json: (b) => (joinBody = b) }),
+      json: (b) => {
+        joinBody = b;
+      },
+    }
+  );
+  assert.ok(
+    joinBody.participants.some((p) => p.userId === 'real-athlete-2'),
+    'joinChallenge must bind to req.userId'
+  );
+  assert.ok(
+    !joinBody.participants.some((p) => p.userId === 'spoofed-joiner'),
+    'joinChallenge must ignore req.body.userId'
+  );
+
+  let progressBody = null;
+  await gamificationController.updateChallengeProgress(
+    {
+      userId: 'real-athlete-2',
+      body: { challenge: joinBody, userId: 'real-athlete-1', progress: 42 },
+    },
+    {
+      status: () => ({ json: (b) => (progressBody = b) }),
+      json: (b) => {
+        progressBody = b;
+      },
+    }
+  );
+  assert.equal(progressBody.participants.find((p) => p.userId === 'real-athlete-2')?.progress, 42);
+  assert.equal(
+    progressBody.participants.find((p) => p.userId === 'real-athlete-1')?.progress,
+    0,
+    'Spoofed body userId must not mutate another athlete progress'
+  );
+
+  let accessBody = null;
+  await gamificationController.checkAccess(
+    {
+      userId: 'free-athlete-2',
+      body: { tierId: 'elite', feature: 'ai_coaching' },
+      app: { get: () => ({ query: async () => ({ rows: [{ subscription_tier: 'free' }] }) }) },
+    },
+    {
+      status: () => ({ json: (b) => (accessBody = b) }),
+      json: (b) => {
+        accessBody = b;
+      },
+    }
+  );
+  assert.equal(accessBody.hasAccess, false, 'Spoofed body tierId must not grant Pro/Elite access');
+  assert.equal(accessBody.currentTier, 'free');
+});
+
+test('getGlobalLeaderboard coalesces concurrent cache-miss queries into a single DB query', async () => {
+  const gamificationController = require('../src/controllers/gamificationController');
+  let queryCalls = 0;
+  const mockDb = {
+    query: async () => {
+      queryCalls++;
+      await new Promise((r) => setTimeout(r, 25));
+      return {
+        rows: [
+          {
+            user_id: 'u-top-1',
+            email: 'pavel@runcyra.app',
+            total_runs: 12,
+            total_distance: 120000,
+            farthest_run: 21100,
+            activity_dates: ['2026-12-14', '2026-12-15'],
+          },
+        ],
+      };
+    },
+  };
+
+  const callLeaderboard = () =>
+    new Promise((resolve) => {
+      gamificationController.getGlobalLeaderboard(
+        { query: {}, app: { get: () => mockDb } },
+        { json: resolve, status: () => ({ json: resolve }) }
+      );
+    });
+
+  const [res1, res2] = await Promise.all([callLeaderboard(), callLeaderboard()]);
+  assert.equal(queryCalls, 1, 'Concurrent cache-miss calls must coalesce into 1 SQL query');
+  assert.equal(res1.top200.length, 1);
+  assert.equal(res2.top200.length, 1);
+});
+
 async function run() {
   let passed = 0;
   for (const [name, fn] of cases) {
