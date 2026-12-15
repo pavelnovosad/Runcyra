@@ -157,6 +157,26 @@ function createApp(dbPool) {
     })
   );
 
+  app.use((req, res, next) => {
+    if (req.method === 'POST' || req.method === 'PUT' || req.method === 'PATCH') {
+      const contentLength = parseInt(String(req.headers['content-length'] || '0'), 10);
+      const hasBody =
+        (Number.isFinite(contentLength) && contentLength > 0) ||
+        Boolean(req.headers['transfer-encoding']);
+      if (hasBody) {
+        const contentType = String(req.headers['content-type'] || '');
+        if (
+          !/^(application\/json|application\/x-www-form-urlencoded|multipart\/form-data)\b/i.test(
+            contentType
+          )
+        ) {
+          return res.status(415).json({ error: 'Unsupported Media Type' });
+        }
+      }
+    }
+    return next();
+  });
+
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 

@@ -13,7 +13,7 @@ const rateLimiter = require('../middleware/rateLimiter');
 router.use(authenticate);
 
 // Rate limit all AI inference calls to prevent quota exhaustion and DoS
-router.use(rateLimiter({ max: 60, windowMs: 60000 }));
+router.use(rateLimiter({ scope: 'ai-coach', max: 20, windowMs: 60000 }));
 
 // ============ DAILY AI ENDPOINTS ============
 

@@ -48,10 +48,67 @@ class BedrockService {
   }
 
   /**
+   * Builds a sanitized Anthropic Claude messages turn array ending with `prompt`.
+   * @param {string} prompt
+   * @param {Array<{ role?: string, content?: string }>} [historyMessages]
+   * @returns {Array<{ role: 'user' | 'assistant', content: Array<{ type: 'text', text: string }> }>}
+   */
+  _buildClaudeMessages(prompt, historyMessages = []) {
+    const turns = [];
+    if (Array.isArray(historyMessages)) {
+      for (const item of historyMessages) {
+        const role =
+          item?.role === 'assistant' ? 'assistant' : item?.role === 'user' ? 'user' : null;
+        const text = typeof item?.content === 'string' ? item.content.trim() : '';
+        if (!role || !text) continue;
+        if (turns.length === 0 && role !== 'user') continue;
+        const last = turns[turns.length - 1];
+        if (last && last.role === role) {
+          last.text = `${last.text}\n${text}`;
+        } else {
+          turns.push({ role, text });
+        }
+      }
+    }
+
+    const last = turns[turns.length - 1];
+    if (last && last.role === 'user') {
+      if (last.text !== prompt.trim()) {
+        last.text = `${last.text}\n${prompt}`;
+      }
+    } else {
+      turns.push({ role: 'user', text: prompt });
+    }
+
+    return turns.map((t) => ({
+      role: t.role,
+      content: [{ type: 'text', text: t.text }],
+    }));
+  }
+
+  /**
+   * Formats conversation history turns as delimited text for Llama / Titan prompts.
+   * @param {Array<{ role?: string, content?: string }>} [historyMessages]
+   * @returns {string}
+   */
+  _formatHistoryBlock(historyMessages = []) {
+    if (!Array.isArray(historyMessages) || historyMessages.length === 0) return '';
+    const lines = [];
+    for (const item of historyMessages) {
+      const role = item?.role === 'assistant' ? 'Assistant' : item?.role === 'user' ? 'User' : null;
+      const text = typeof item?.content === 'string' ? item.content.trim() : '';
+      if (!role || !text) continue;
+      lines.push(`${role}: ${text}`);
+    }
+    if (lines.length === 0) return '';
+    return `<conversation_history>\n${lines.join('\n')}\n</conversation_history>\n\n`;
+  }
+
+  /**
    * Invokes AWS Bedrock for text completion.
    * @param {string} prompt - User message / context description
    * @param {string} systemPrompt - Prompt instructions for system behavior
-   * @param {{ timeoutMs?: number }} [options] - Optional invocation overrides
+   * @param {{ timeoutMs?: number, messages?: Array<{ role: 'user' | 'assistant', content: string }> }} [options] - Optional invocation overrides
    * @returns {Promise<string|null>} Generated response string, or null to trigger local fallback.
    */
   async getCompletion(prompt, systemPrompt = '', options = {}) {
@@ -63,6 +120,7 @@ class BedrockService {
       Number.isFinite(options?.timeoutMs) && options.timeoutMs > 0
         ? options.timeoutMs
         : this.timeoutMs;
+    const historyMessages = Array.isArray(options?.messages) ? options.messages : [];
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), effectiveTimeout);
 
@@ -75,31 +133,25 @@ class BedrockService {
           anthropic_version: 'bedrock-2023-05-31',
           max_tokens: 500,
           system: systemPrompt,
-          messages: [
-            {
-              role: 'user',
-              content: [
-                {
-                  type: 'text',
-                  text: prompt,
-                },
-              ],
-            },
-          ],
+          messages: this._buildClaudeMessages(prompt, historyMessages),
           temperature: 0.7,
         });
       } else if (this.modelId.includes('meta.llama')) {
+        const historyBlock = this._formatHistoryBlock(historyMessages);
         body = JSON.stringify({
           prompt: systemPrompt
-            ? `${systemPrompt}\n\nUser: ${prompt}\nAssistant:`
-            : `User: ${prompt}\nAssistant:`,
+            ? `${systemPrompt}\n\n${historyBlock}User: ${prompt}\nAssistant:`
+            : `${historyBlock}User: ${prompt}\nAssistant:`,
           max_gen_len: 500,
           temperature: 0.7,
         });
       } else {
         // Amazon Titan or default fallback
+        const historyBlock = this._formatHistoryBlock(historyMessages);
         body = JSON.stringify({
-          inputText: systemPrompt ? `${systemPrompt}\n\n${prompt}` : prompt,
+          inputText: systemPrompt
+            ? `${systemPrompt}\n\n${historyBlock}User: ${prompt}`
+            : `${historyBlock}User: ${prompt}`,
           textGenerationConfig: {
             maxTokenCount: 500,
             temperature: 0.7,
@@ -107,12 +159,18 @@ class BedrockService {
         });
       }
 
-      const command = new InvokeModelCommand({
+      const commandInput = {
         modelId: this.modelId,
         contentType: 'application/json',
         accept: 'application/json',
         body: body,
-      });
+      };
+      if (process.env.AWS_BEDROCK_GUARDRAIL_ID && process.env.AWS_BEDROCK_GUARDRAIL_VERSION) {
+        commandInput.guardrailIdentifier = process.env.AWS_BEDROCK_GUARDRAIL_ID;
+        commandInput.guardrailVersion = process.env.AWS_BEDROCK_GUARDRAIL_VERSION;
+      }
+
+      const command = new InvokeModelCommand(commandInput);
 
       const response = await this.client.send(command, {
         abortSignal: controller.signal,

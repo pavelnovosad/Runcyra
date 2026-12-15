@@ -263,7 +263,51 @@ async function runTests() {
       else process.env.STRAVA_WEBHOOK_VERIFY_TOKEN = origVerifyTok;
     }
 
-    console.log('middlewareHardening tests passed (8 test groups).');
+    // -------------------------------------------------------------------------
+    // 9. App Content-Type guard returns 415 for non-empty unsupported POST bodies
+    // -------------------------------------------------------------------------
+    {
+      const http = require('http');
+      const { createApp } = require('../src/app');
+      const app = createApp();
+      const server = http.createServer(app);
+      await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+      const { port } = server.address();
+      try {
+        const sendReq = (headers, body) =>
+          new Promise((resolve, reject) => {
+            const req = http.request(
+              { hostname: '127.0.0.1', port, path: '/api/v1/meets', method: 'POST', headers },
+              (res) => {
+                res.resume();
+                res.on('end', () => resolve(res.statusCode));
+              }
+            );
+            req.on('error', reject);
+            if (body) req.write(body);
+            req.end();
+          });
+
+        const unsupportedStatus = await sendReq(
+          { 'Content-Type': 'text/plain', 'Content-Length': '11' },
+          'hello=world'
+        );
+        assert.equal(unsupportedStatus, 415, 'Non-empty text/plain POST must return 415');
+
+        const emptyPostStatus = await sendReq({ 'Content-Length': '0' });
+        assert.notEqual(emptyPostStatus, 415, 'Empty POST body must not be rejected with 415');
+
+        const jsonPostStatus = await sendReq(
+          { 'Content-Type': 'application/json', 'Content-Length': '2' },
+          '{}'
+        );
+        assert.notEqual(jsonPostStatus, 415, 'application/json POST must pass Content-Type guard');
+      } finally {
+        await new Promise((resolve) => server.close(resolve));
+      }
+    }
+
+    console.log('middlewareHardening tests passed (9 test groups).');
   } finally {
     dbClient.query = origQuery;
     alerts.raiseSystemAlert = origRaiseAlert;

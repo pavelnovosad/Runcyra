@@ -7,6 +7,11 @@ const CompetitionEngine = require('../services/competition/competitionEngine');
 const MonetizationService = require('../services/monetization/monetizationService');
 const { handleDBError } = require('../utils/dbErrorHandler');
 
+const handleGamificationError = (res, error, context) => {
+  console.error(`[Gamification] ${context} failed:`, error?.message || error);
+  return res.status(500).json({ error: 'Internal server error' });
+};
+
 const LEADERBOARD_CACHE_TTL_MS = 60 * 1000;
 let leaderboardCache = { entries: null, lastUpdated: null, expiresAt: 0 };
 
@@ -266,7 +271,7 @@ const checkAchievements = async (req, res) => {
 
     res.json(result);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    return handleGamificationError(res, error, 'checkAchievements');
   }
 };
 
@@ -288,7 +293,7 @@ const createChallenge = async (req, res) => {
 
     res.json(challenge);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    return handleGamificationError(res, error, 'createChallenge');
   }
 };
 
@@ -304,7 +309,7 @@ const joinChallenge = async (req, res) => {
 
     res.json(updated);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    return handleGamificationError(res, error, 'joinChallenge');
   }
 };
 
@@ -320,7 +325,7 @@ const updateChallengeProgress = async (req, res) => {
 
     res.json(updated);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    return handleGamificationError(res, error, 'updateChallengeProgress');
   }
 };
 
@@ -336,7 +341,7 @@ const getChallengeLeaderboard = async (req, res) => {
 
     res.json(leaderboard);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    return handleGamificationError(res, error, 'getChallengeLeaderboard');
   }
 };
 
@@ -352,7 +357,7 @@ const headToHead = async (req, res) => {
 
     res.json(result);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    return handleGamificationError(res, error, 'headToHead');
   }
 };
 
@@ -368,7 +373,7 @@ const racePredictions = async (req, res) => {
 
     res.json(predictions);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    return handleGamificationError(res, error, 'racePredictions');
   }
 };
 
@@ -380,7 +385,7 @@ const getTiers = async (req, res) => {
   try {
     res.json(MonetizationService.tiers);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    return handleGamificationError(res, error, 'getTiers');
   }
 };
 
@@ -396,7 +401,7 @@ const checkAccess = async (req, res) => {
 
     res.json(access);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    return handleGamificationError(res, error, 'checkAccess');
   }
 };
 
@@ -412,7 +417,7 @@ const getPricing = async (req, res) => {
 
     res.json(pricing);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    return handleGamificationError(res, error, 'getPricing');
   }
 };
 
@@ -428,7 +433,7 @@ const checkUsageLimits = async (req, res) => {
 
     res.json(limits);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    return handleGamificationError(res, error, 'checkUsageLimits');
   }
 };
 
@@ -444,7 +449,7 @@ const getUpgrades = async (req, res) => {
 
     res.json(upgrades);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    return handleGamificationError(res, error, 'getUpgrades');
   }
 };
 

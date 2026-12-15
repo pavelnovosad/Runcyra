@@ -13,7 +13,7 @@ const TokenService = require('../services/tokenService');
 const StravaService = require('../services/stravaService');
 
 // Strict rate limit: erasure is one-shot; abuse would cause accidental deletions
-router.use(rateLimiter({ max: 5, windowMs: 60 * 60 * 1000 })); // 5/hour
+router.use(rateLimiter({ scope: 'privacy', max: 5, windowMs: 60 * 60 * 1000 })); // 5/hour
 
 /**
  * DELETE /privacy/me

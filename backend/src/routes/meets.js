@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const rateLimiter = require('../middleware/rateLimiter');
 
-const meetsReadLimiter = rateLimiter({ max: 60, windowMs: 60000 });
+const meetsReadLimiter = rateLimiter({ scope: 'meets-read', max: 60, windowMs: 60000 });
 
 router.get('/', meetsReadLimiter, (req, res) => {
   try {
@@ -217,7 +217,8 @@ router.get('/', meetsReadLimiter, (req, res) => {
 
     res.json(meets);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    console.error('[Meets] Failed to fetch meets:', error?.message || error);
+    res.status(500).json({ error: 'Failed to load meets' });
   }
 });
 

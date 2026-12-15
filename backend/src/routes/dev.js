@@ -33,6 +33,7 @@ router.get('/inspect-sync', async (req, res) => {
       stats,
     });
   } catch (error) {
+    console.error('[DevControl] Sync queue status error:', error?.message || error);
     res.json({
       syncQueueLength: 0,
       activeJobs: 0,
@@ -40,7 +41,7 @@ router.get('/inspect-sync', async (req, res) => {
       status: 'idle',
       pendingTransactions: 0,
       degraded: true,
-      error: error.message,
+      error: 'Sync queue status unavailable',
     });
   }
 });
@@ -193,7 +194,8 @@ router.get('/stats', async (req, res) => {
       recentUnresolvedAlerts: recentAlertsCount,
     });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    console.error('[DevControl] Stats error:', error?.message || error);
+    res.status(500).json({ error: 'Failed to load diagnostics' });
   }
 });
 
@@ -240,7 +242,8 @@ router.post('/replay-request', async (req, res) => {
       data: response.data,
     });
   } catch (err) {
-    res.status(500).json({ error: 'Failed to replay request', details: err.message });
+    console.error('[DevControl] Replay error:', err?.message || err);
+    res.status(500).json({ error: 'Failed to replay request' });
   }
 });
 

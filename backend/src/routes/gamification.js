@@ -5,8 +5,8 @@ const { requireSelf } = require('../middleware/requireSelf');
 const { authenticate } = require('../middleware/auth');
 const rateLimiter = require('../middleware/rateLimiter');
 
-const publicReadLimiter = rateLimiter({ max: 60, windowMs: 60000 });
-const authActionLimiter = rateLimiter({ max: 30, windowMs: 60000 });
+const publicReadLimiter = rateLimiter({ scope: 'gamification-read', max: 60, windowMs: 60000 });
+const authActionLimiter = rateLimiter({ scope: 'gamification-write', max: 30, windowMs: 60000 });
 
 // Gamification endpoints
 // The profile is this athlete's own progression, so it is readable only by
