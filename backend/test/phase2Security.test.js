@@ -1165,6 +1165,37 @@ test('Postgres TLS, production CORS, log redaction, Docker loopback/REDISCLI_AUT
   assert(tfMain.includes('throttling_rate_limit  = 50'));
 });
 
+test('iOS CD release configures App Store Connect API key, ephemeral keychain signing, ExportOptions.plist & Fastlane bundle ID', () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const appfileSrc = fs.readFileSync(path.join(__dirname, '../../fastlane/Appfile'), 'utf8');
+  assert(appfileSrc.includes('app_identifier("com.athletics.athleticsApp")'));
+
+  const fastfileSrc = fs.readFileSync(path.join(__dirname, '../../fastlane/Fastfile'), 'utf8');
+  assert(fastfileSrc.includes('app_store_connect_api_key('));
+  assert(fastfileSrc.includes('api_key: api_key'));
+  assert(fastfileSrc.includes('--export-options-plist=ios/ExportOptions.plist'));
+
+  const exportPlistSrc = fs.readFileSync(
+    path.join(__dirname, '../../ios/ExportOptions.plist'),
+    'utf8'
+  );
+  assert(exportPlistSrc.includes('<string>app-store-connect</string>'));
+  assert(exportPlistSrc.includes('<string>manual</string>'));
+
+  const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
+  assert(cdSource.includes('Select Xcode 26 (iOS 26 SDK)'));
+  assert(cdSource.includes('IOS_DIST_CERT_P12_BASE64'));
+  assert(cdSource.includes('IOS_PROVISIONING_PROFILE_BASE64'));
+  assert(cdSource.includes('APP_STORE_CONNECT_KEY_ID'));
+  assert(cdSource.includes('APP_STORE_CONNECT_ISSUER_ID'));
+  assert(cdSource.includes('APPLE_TEAM_ID'));
+  assert(cdSource.includes('security create-keychain'));
+  assert(cdSource.includes('trap cleanup_ios_signing EXIT'));
+  assert(cdSource.includes('pod install --repo-update'));
+});
+
 async function run() {
   let passed = 0;
   for (const [name, fn] of cases) {

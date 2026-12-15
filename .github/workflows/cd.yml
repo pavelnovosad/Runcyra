@@ -307,14 +307,76 @@ jobs:
         with:
           ruby-version: '3.3'
           bundler-cache: false
+      - name: Select Xcode 26 (iOS 26 SDK)
+        run: |
+          ls -d /Applications/Xcode*.app || true
+          XCODE_APP=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$XCODE_APP" ]; then
+            echo "Selecting $XCODE_APP"
+            sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          fi
+          xcodebuild -version
       - name: Fastlane TestFlight Deploy
         env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          IOS_DIST_CERT_P12_BASE64: ${{ secrets.IOS_DIST_CERT_P12_BASE64 }}
+          IOS_DIST_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
         run: |
-          if [ -z "${APP_STORE_CONNECT_API_KEY:-}" ]; then
-            echo "ERROR: Missing APP_STORE_CONNECT_API_KEY secret for iOS TestFlight release." >&2
-            exit 1
-          fi
-          bundle install --jobs 4 --retry 3
+          for v in APP_STORE_CONNECT_KEY_ID APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_API_KEY APPLE_TEAM_ID IOS_DIST_CERT_P12_BASE64 IOS_DIST_CERT_PASSWORD IOS_PROVISIONING_PROFILE_BASE64; do
+            if [ -z "${!v:-}" ]; then
+              echo "ERROR: Missing required iOS signing/App Store Connect secret: $v" >&2
+              exit 1
+            fi
+          done
+
+          umask 077
+          KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
+          KEYCHAIN_PASS="$(openssl rand -hex 24)"
+          CERT_PATH="$RUNNER_TEMP/dist-cert.p12"
+          PROFILE_TMP="$RUNNER_TEMP/profile.mobileprovision"
+          PROFILE_XML="$RUNNER_TEMP/profile.plist"
+          INSTALLED_PROFILE=""
+          cleanup_ios_signing() {
+            security delete-keychain "$KEYCHAIN_PATH" >/dev/null 2>&1 || true
+            rm -f "$CERT_PATH" "$PROFILE_TMP" "$PROFILE_XML"
+            if [ -n "${INSTALLED_PROFILE:-}" ]; then
+              rm -f "$INSTALLED_PROFILE"
+            fi
+          }
+          trap cleanup_ios_signing EXIT
+
+          printf '%s' "$IOS_DIST_CERT_P12_BASE64" | base64 --decode > "$CERT_PATH"
+          printf '%s' "$IOS_PROVISIONING_PROFILE_BASE64" | base64 --decode > "$PROFILE_TMP"
+
+          security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -P "$IOS_DIST_CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH" login.keychain-db
+
+          security cms -D -i "$PROFILE_TMP" > "$PROFILE_XML"
+          PROFILE_UUID=$(/usr/libexec/PlistBuddy -c "Print :UUID" "$PROFILE_XML")
+          PROFILE_NAME=$(/usr/libexec/PlistBuddy -c "Print :Name" "$PROFILE_XML")
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          INSTALLED_PROFILE="$HOME/Library/MobileDevice/Provisioning Profiles/${PROFILE_UUID}.mobileprovision"
+          cp "$PROFILE_TMP" "$INSTALLED_PROFILE"
+
+          plutil -replace teamID -string "$APPLE_TEAM_ID" ios/ExportOptions.plist
+          python3 - "$PROFILE_NAME" <<'PY'
+          import plistlib, sys
+          with open('ios/ExportOptions.plist', 'rb') as f:
+              data = plistlib.load(f)
+          data['provisioningProfiles'] = {'com.athletics.athleticsApp': sys.argv[1]}
+          with open('ios/ExportOptions.plist', 'wb') as f:
+              plistlib.dump(data, f)
+          PY
+
           flutter pub get
+          (cd ios && (pod install --repo-update || pod install))
+          bundle install --jobs 4 --retry 3
           bundle exec fastlane deploy_ios_testflight skip_audit:true
