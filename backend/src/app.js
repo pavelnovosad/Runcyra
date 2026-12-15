@@ -140,7 +140,7 @@ function createApp(dbPool) {
           return callback(new Error('CORS blocked: Origin not allowed'));
         }
 
-        return callback(null, true);
+        return callback(new Error('CORS blocked: FRONTEND_URL not configured'));
       },
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],

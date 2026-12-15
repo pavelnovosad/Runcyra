@@ -1115,6 +1115,56 @@ test('CI/CD workflows enforce least-privilege permissions, pinned Ruff, verified
   assert(tfMain.includes('final_snapshot_identifier = "runcyra-postgres-production-final"'));
 });
 
+test('Postgres TLS, production CORS, log redaction, Docker loopback/REDISCLI_AUTH, Android dataExtractionRules & API Gateway throttling are enforced', () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const dbClientSrc = fs.readFileSync(
+    path.join(__dirname, '../src/core/database/DatabaseClient.js'),
+    'utf8'
+  );
+  assert(
+    dbClientSrc.includes("rejectUnauthorized: process.env.PG_SSL_REJECT_UNAUTHORIZED !== 'false'")
+  );
+
+  const migrateSrc = fs.readFileSync(path.join(__dirname, '../src/config/migrate.js'), 'utf8');
+  assert(
+    migrateSrc.includes("rejectUnauthorized: process.env.PG_SSL_REJECT_UNAUTHORIZED !== 'false'")
+  );
+
+  const appSrc = fs.readFileSync(path.join(__dirname, '../src/app.js'), 'utf8');
+  assert(appSrc.includes('CORS blocked: FRONTEND_URL not configured'));
+
+  const redisSrc = fs.readFileSync(path.join(__dirname, '../src/services/redisService.js'), 'utf8');
+  assert(redisSrc.includes("redisUrl.replace(/\\/\\/([^@/]+)@/, '//***@')"));
+
+  const webhookSrc = fs.readFileSync(
+    path.join(__dirname, '../src/controllers/webhookController.js'),
+    'utf8'
+  );
+  assert(webhookSrc.includes('hasVerifyToken: Boolean(verifyToken)'));
+  assert(!webhookSrc.includes('{ mode, topic, verifyToken }'));
+
+  const composeSrc = fs.readFileSync(path.join(__dirname, '../../docker-compose.yml'), 'utf8');
+  assert(composeSrc.includes('127.0.0.1:3001:3001'));
+  assert(composeSrc.includes('REDISCLI_AUTH=${REDIS_PASSWORD:?REDIS_PASSWORD must be set}'));
+  assert(!composeSrc.includes('"-a", "${REDIS_PASSWORD'));
+
+  const manifestSrc = fs.readFileSync(
+    path.join(__dirname, '../../android/app/src/main/AndroidManifest.xml'),
+    'utf8'
+  );
+  assert(manifestSrc.includes('android:dataExtractionRules="@xml/data_extraction_rules"'));
+  assert(manifestSrc.includes('android:fullBackupContent="false"'));
+
+  const tfMain = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/main.tf'),
+    'utf8'
+  );
+  assert(tfMain.includes('throttling_burst_limit = 100'));
+  assert(tfMain.includes('throttling_rate_limit  = 50'));
+});
+
 async function run() {
   let passed = 0;
   for (const [name, fn] of cases) {

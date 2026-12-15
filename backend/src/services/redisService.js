@@ -55,7 +55,8 @@ function getRedisClient() {
   }
 
   isRedisConnecting = true;
-  console.log(`🔎 Attempting to initialize Redis connection at: ${redisUrl}`);
+  const safeRedisUrl = redisUrl.replace(/\/\/([^@/]+)@/, '//***@');
+  console.log(`🔎 Attempting to initialize Redis connection at: ${safeRedisUrl}`);
 
   try {
     redisClient = redis.createClient({

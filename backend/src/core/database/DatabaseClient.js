@@ -31,7 +31,9 @@ class DatabaseClient {
 
     this.pool = new Pool({
       connectionString: process.env.DATABASE_URL,
-      ssl: useSsl ? { rejectUnauthorized: false } : false,
+      ssl: useSsl
+        ? { rejectUnauthorized: process.env.PG_SSL_REJECT_UNAUTHORIZED !== 'false' }
+        : false,
       max: poolMax,
       idleTimeoutMillis: poolIdleTimeout,
       connectionTimeoutMillis: poolConnTimeout,

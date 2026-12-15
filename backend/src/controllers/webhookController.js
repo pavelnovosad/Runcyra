@@ -125,7 +125,7 @@ const verifyWebhook = async (req, res) => {
       'hub.verify_token': verifyToken,
     } = req.query || {};
 
-    console.log('Webhook verification:', { mode, topic, verifyToken });
+    console.log('Webhook verification:', { mode, topic, hasVerifyToken: Boolean(verifyToken) });
 
     if (!hasValidVerifyToken(verifyToken)) {
       return res.status(403).json({ error: 'Invalid verify token' });
