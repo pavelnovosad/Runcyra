@@ -68,6 +68,12 @@ const featureTracker = (req, res, next) => {
   res.on('finish', () => {
     const userId = req.userId;
     if (!userId || res.statusCode >= 400) return;
+    if (
+      res.locals?.skipFeatureTracking ||
+      (req.method === 'DELETE' && (reqPath === '/privacy/me' || reqPath === '/api/v1/privacy/me'))
+    ) {
+      return;
+    }
     if (!shouldPersistFeatureWrite(userId, featureName)) return;
 
     const sql = `

@@ -166,16 +166,35 @@ class StravaService {
   }
 
   /**
-   * Deauthorize the application
+   * Deauthorize the application on Strava's OAuth endpoint, refreshing expired
+   * access tokens first when a refresh token is supplied.
+   * @param {string} accessToken
+   * @param {{ refreshToken?: string | null, expiresAt?: string | number | Date | null }} [options]
    */
-  static async deauthorize(accessToken) {
+  static async deauthorize(accessToken, options = {}) {
+    const { refreshToken, expiresAt } = options || {};
+    let effectiveToken = accessToken;
+
     try {
-      await axios.post(`${config.strava.apiUrl}/oauth/deauthorize`, {
-        access_token: accessToken,
+      const expiresMs = expiresAt ? new Date(expiresAt).getTime() : 0;
+      const isExpired =
+        !effectiveToken ||
+        (Number.isFinite(expiresMs) && expiresMs > 0 && expiresMs <= Date.now() + 60 * 1000);
+      if (isExpired && refreshToken) {
+        const refreshed = await this.refreshAccessToken(refreshToken);
+        if (refreshed?.access_token) {
+          effectiveToken = refreshed.access_token;
+        }
+      }
+      if (!effectiveToken) {
+        throw new Error('Missing Strava access token for deauthorization');
+      }
+      await axios.post('https://www.strava.com/oauth/deauthorize', {
+        access_token: effectiveToken,
       });
     } catch (error) {
       console.error('Deauthorize error:', error.response?.data || error.message);
-      // Don't throw - we want to still remove from our DB
+      throw this._wrapError('Failed to deauthorize Strava access', error);
     }
   }
 }

@@ -21,6 +21,9 @@ router.use(rateLimiter({ scope: 'privacy', max: 5, windowMs: 60 * 60 * 1000 }));
  */
 router.delete('/me', authenticate, async (req, res) => {
   const { userId } = req;
+  if (res.locals) {
+    res.locals.skipFeatureTracking = true;
+  }
   const db = req.app.get('db');
   if (!db) {
     return res.status(503).json({ error: 'Database unavailable' });
@@ -30,12 +33,15 @@ router.delete('/me', authenticate, async (req, res) => {
   // so external network I/O never holds database locks open.
   try {
     const connRes = await db.query(
-      'SELECT access_token FROM strava_connections WHERE user_id = $1 LIMIT 1',
+      'SELECT access_token, refresh_token, expires_at FROM strava_connections WHERE user_id = $1 LIMIT 1',
       [userId]
     );
-    const accessToken = connRes?.rows?.[0]?.access_token;
-    if (accessToken) {
-      await StravaService.deauthorize(accessToken);
+    const connRow = connRes?.rows?.[0];
+    if (connRow?.access_token || connRow?.refresh_token) {
+      await StravaService.deauthorize(connRow.access_token, {
+        refreshToken: connRow.refresh_token,
+        expiresAt: connRow.expires_at,
+      });
     }
   } catch (stravaErr) {
     if (stravaErr?.code !== '42P01') {

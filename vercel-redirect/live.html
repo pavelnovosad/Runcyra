@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>RunCyra Live Beacon — Živé sledování</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
   <style>
     :root {
       color-scheme: light;
@@ -201,17 +201,40 @@
       </section>
     </aside>
   </div>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script>
     const params = new URLSearchParams(window.location.search);
     const pathParts = window.location.pathname.split('/').filter(Boolean);
     const token = params.get('token') || pathParts[pathParts.length - 1] || '';
+    const ALLOWED_API_ORIGINS = new Set([
+      'https://api.runcyra.app',
+      'https://api.runcyra.com',
+      window.location.origin,
+    ]);
     const defaultApiBase =
       window.location.hostname === 'runcyra.app' ||
       window.location.hostname.endsWith('.vercel.app')
         ? 'https://api.runcyra.app'
         : '';
-    const apiBase = (params.get('api') || defaultApiBase).replace(/\/+$/, '');
+    function resolveSafeApiBase(rawApiParam, fallbackBase) {
+      if (!rawApiParam) return fallbackBase;
+      try {
+        const parsed = new URL(rawApiParam, window.location.origin);
+        if (parsed.protocol !== 'https:' && parsed.origin !== window.location.origin) {
+          return fallbackBase;
+        }
+        if (!ALLOWED_API_ORIGINS.has(parsed.origin)) {
+          return fallbackBase;
+        }
+        const normalizedPath = parsed.pathname.replace(/\/+$/, '');
+        return normalizedPath && normalizedPath !== '/'
+          ? `${parsed.origin}${normalizedPath}`
+          : parsed.origin;
+      } catch (_) {
+        return fallbackBase;
+      }
+    }
+    const apiBase = resolveSafeApiBase(params.get('api'), defaultApiBase).replace(/\/+$/, '');
     const map = L.map('map').setView([0, 0], 2);
     L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(map);
     let pollTimer = null;

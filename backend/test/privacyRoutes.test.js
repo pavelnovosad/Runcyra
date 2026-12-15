@@ -65,7 +65,7 @@ async function run() {
     getClient: async () => mockClient,
     query: async (sql, params = []) => {
       const userId = params[0];
-      if (sql.includes('SELECT access_token FROM strava_connections')) {
+      if (sql.includes('SELECT access_token') && sql.includes('FROM strava_connections')) {
         return { rows: [{ access_token: 'strava-tok-user-a' }] };
       }
       if (sql.includes('FROM users')) {

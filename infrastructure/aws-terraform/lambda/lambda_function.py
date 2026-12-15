@@ -93,6 +93,10 @@ def respond_html(status_code, html_content, event=None):
         'statusCode': status_code,
         'headers': {
             'Content-Type': 'text/html',
+            'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
+            'Referrer-Policy': 'no-referrer',
+            'X-Content-Type-Options': 'nosniff',
+            'X-Frame-Options': 'DENY',
             'Access-Control-Allow-Origin': origin,
             'Access-Control-Allow-Headers': 'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token,X-Signature',
             'Access-Control-Allow-Methods': 'GET,POST,DELETE,OPTIONS'

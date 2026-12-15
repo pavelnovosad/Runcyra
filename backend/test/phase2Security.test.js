@@ -916,6 +916,109 @@ test('rateLimiter.pipelinedAuthAndLimit verifies JWT revocation and increments r
   }
 });
 
+test('StravaService.deauthorize posts to strava.com/oauth/deauthorize, refreshes expired tokens, and propagates errors', async () => {
+  const axios = require('axios');
+  const StravaService = require('../src/services/stravaService');
+
+  const origPost = axios.post;
+  const origRefresh = StravaService.refreshAccessToken;
+  let postedUrl = null;
+  let postedBody = null;
+  let refreshCalledWith = null;
+
+  try {
+    StravaService.refreshAccessToken = async (rt) => {
+      refreshCalledWith = rt;
+      return { access_token: 'fresh-strava-access-token' };
+    };
+    axios.post = async (url, body) => {
+      postedUrl = url;
+      postedBody = body;
+      return { status: 200, data: {} };
+    };
+
+    await StravaService.deauthorize('expired-token', {
+      refreshToken: 'refresh-tok-1',
+      expiresAt: Date.now() - 10000,
+    });
+    assert.equal(refreshCalledWith, 'refresh-tok-1');
+    assert.equal(postedUrl, 'https://www.strava.com/oauth/deauthorize');
+    assert.equal(postedBody.access_token, 'fresh-strava-access-token');
+
+    axios.post = async () => {
+      throw new Error('Strava network unreachable');
+    };
+    await assert.rejects(
+      () => StravaService.deauthorize('valid-tok'),
+      /Failed to deauthorize Strava access/
+    );
+  } finally {
+    axios.post = origPost;
+    StravaService.refreshAccessToken = origRefresh;
+  }
+});
+
+test('featureTracker skips feature_usage DB writes on DELETE /privacy/me or when skipFeatureTracking is set', () => {
+  const { dbClient } = require('../src/core/database/DatabaseClient');
+  const featureTracker = require('../src/core/middleware/featureTracker');
+  featureTracker._resetForTesting();
+
+  const origQuery = dbClient.query.bind(dbClient);
+  const queries = [];
+  dbClient.query = async (label, sql, params) => {
+    queries.push({ label, sql, params });
+    return { rows: [] };
+  };
+
+  try {
+    const runFinish = (method, path, skipFlag) => {
+      let finishCb = null;
+      const req = { method, path, userId: 'user-gdpr-100' };
+      const res = {
+        statusCode: 200,
+        locals: skipFlag ? { skipFeatureTracking: true } : {},
+        on(ev, cb) {
+          if (ev === 'finish') finishCb = cb;
+        },
+      };
+      featureTracker(req, res, () => {});
+      if (finishCb) finishCb();
+    };
+
+    runFinish('DELETE', '/privacy/me', false);
+    runFinish('GET', '/activities', true);
+    assert.equal(queries.length, 0, 'Erased users must not receive new feature_usage writes');
+  } finally {
+    dbClient.query = origQuery;
+    featureTracker._resetForTesting();
+  }
+});
+
+test('Live Beacon HTML/Vercel config and Lambda respond_html enforce SRI, API allowlist, and CSP headers', () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const liveHtml = fs.readFileSync(path.join(__dirname, '../../vercel-redirect/live.html'), 'utf8');
+  assert(liveHtml.includes('sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY='));
+  assert(liveHtml.includes('sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo='));
+  assert(liveHtml.includes('ALLOWED_API_ORIGINS'));
+  assert(liveHtml.includes('resolveSafeApiBase'));
+
+  const vercelJson = JSON.parse(
+    fs.readFileSync(path.join(__dirname, '../../vercel-redirect/vercel.json'), 'utf8')
+  );
+  const rootHeaders = vercelJson.headers?.[0]?.headers || [];
+  assert(rootHeaders.some((h) => h.key === 'Content-Security-Policy'));
+  assert(rootHeaders.some((h) => h.key === 'Referrer-Policy' && h.value === 'no-referrer'));
+
+  const lambdaSource = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/lambda/lambda_function.py'),
+    'utf8'
+  );
+  assert(lambdaSource.includes("'Content-Security-Policy':"));
+  assert(lambdaSource.includes("'Referrer-Policy': 'no-referrer'"));
+});
+
 async function run() {
   let passed = 0;
   for (const [name, fn] of cases) {
