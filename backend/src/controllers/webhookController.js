@@ -138,7 +138,98 @@ const verifyWebhook = async (req, res) => {
   }
 };
 
+const hasValidRevenueCatSecret = (authHeader) => {
+  const expectedSecret = process.env.REVENUECAT_WEBHOOK_SECRET || '';
+  if (!expectedSecret) return { configured: false, valid: false };
+  const raw = typeof authHeader === 'string' ? authHeader.trim() : '';
+  const provided = raw.startsWith('Bearer ') ? raw.slice(7).trim() : raw;
+  const expectedBuf = Buffer.from(expectedSecret, 'utf-8');
+  const providedBuf = Buffer.from(provided, 'utf-8');
+  const valid =
+    expectedBuf.length > 0 &&
+    expectedBuf.length === providedBuf.length &&
+    crypto.timingSafeEqual(expectedBuf, providedBuf);
+  return { configured: true, valid };
+};
+
+const ACTIVE_REVENUECAT_EVENTS = new Set([
+  'INITIAL_PURCHASE',
+  'RENEWAL',
+  'UNCANCELLATION',
+  'PRODUCT_CHANGE',
+  'NON_RENEWING_PURCHASE',
+]);
+const TERMINAL_REVENUECAT_EVENTS = new Set(['EXPIRATION', 'BILLING_ISSUE', 'SUBSCRIPTION_PAUSED']);
+
+/**
+ * Sync RevenueCat subscription lifecycle events to PostgreSQL users.subscription_tier.
+ * POST /webhook/revenuecat
+ */
+const handleRevenueCatWebhook = async (req, res) => {
+  try {
+    const authCheck = hasValidRevenueCatSecret(req.headers?.authorization);
+    if (!authCheck.configured) {
+      return res
+        .status(503)
+        .json({ error: 'RevenueCat webhook secret not configured', code: 'SERVICE_UNAVAILABLE' });
+    }
+    if (!authCheck.valid) {
+      return res.status(401).json({ error: 'Invalid webhook authorization', code: 'UNAUTHORIZED' });
+    }
+
+    const event = req.body?.event;
+    if (!event || typeof event !== 'object' || Array.isArray(event)) {
+      return res
+        .status(400)
+        .json({ error: 'Malformed RevenueCat event payload', code: 'BAD_REQUEST' });
+    }
+
+    const appUserId = typeof event.app_user_id === 'string' ? event.app_user_id.trim() : '';
+    const eventType = typeof event.type === 'string' ? event.type.trim().toUpperCase() : '';
+    if (!appUserId || !eventType) {
+      return res
+        .status(400)
+        .json({ error: 'Missing event.type or event.app_user_id', code: 'BAD_REQUEST' });
+    }
+
+    let targetTier = null;
+    if (ACTIVE_REVENUECAT_EVENTS.has(eventType)) {
+      const entitlementIds = Array.isArray(event.entitlement_ids)
+        ? event.entitlement_ids.map((e) => String(e).toLowerCase())
+        : [];
+      const singleEntitlement =
+        typeof event.entitlement_id === 'string' ? event.entitlement_id.toLowerCase() : '';
+      const productId = typeof event.product_id === 'string' ? event.product_id.toLowerCase() : '';
+      const isElite =
+        entitlementIds.some((e) => e.includes('elite')) ||
+        singleEntitlement.includes('elite') ||
+        productId.includes('elite');
+      targetTier = isElite ? 'elite' : 'pro';
+    } else if (TERMINAL_REVENUECAT_EVENTS.has(eventType)) {
+      targetTier = 'free';
+    } else {
+      return res.status(200).json({ received: true, ignored: true });
+    }
+
+    const pool = req.app?.get?.('db') || require('../config/database').pool;
+    await pool.query(
+      'UPDATE users SET subscription_tier = $1, updated_at = NOW() WHERE id = $2 RETURNING id, subscription_tier',
+      [targetTier, appUserId]
+    );
+
+    return res.status(200).json({
+      received: true,
+      userId: appUserId,
+      subscriptionTier: targetTier,
+    });
+  } catch (error) {
+    console.error('RevenueCat webhook error:', error);
+    return res.status(500).json({ error: 'Internal server error', code: 'SERVER_ERROR' });
+  }
+};
+
 module.exports = {
   handleWebhook,
   verifyWebhook,
+  handleRevenueCatWebhook,
 };

@@ -5,6 +5,7 @@
 const GamificationService = require('../services/gamification/gamificationService');
 const CompetitionEngine = require('../services/competition/competitionEngine');
 const MonetizationService = require('../services/monetization/monetizationService');
+const { resolveUserSubscriptionTier } = require('../middleware/subscriptionGuard');
 const { handleDBError } = require('../utils/dbErrorHandler');
 
 const handleGamificationError = (res, error, context) => {
@@ -15,25 +16,10 @@ const handleGamificationError = (res, error, context) => {
 const LEADERBOARD_CACHE_TTL_MS = 60 * 1000;
 const PROFILE_CACHE_TTL_MS = 30 * 1000;
 const PROFILE_CACHE_MAX_ENTRIES = 500;
-const VALID_SUBSCRIPTION_TIERS = new Set(['free', 'pro', 'elite']);
 
 let leaderboardCache = { entries: null, lastUpdated: null, expiresAt: 0 };
 let leaderboardInFlight = null;
 const profileCache = new Map();
-
-async function resolveServerTier(req) {
-  if (!req.userId) return 'free';
-  try {
-    const pool = req.app?.get?.('db') || require('../config/database').pool;
-    const result = await pool.query('SELECT subscription_tier FROM users WHERE id = $1 LIMIT 1', [
-      req.userId,
-    ]);
-    const tier = String(result?.rows?.[0]?.subscription_tier || 'free').toLowerCase();
-    return VALID_SUBSCRIPTION_TIERS.has(tier) ? tier : 'free';
-  } catch (_) {
-    return 'free';
-  }
-}
 
 /**
  * Get user profile with gamification
@@ -465,7 +451,7 @@ const getTiers = async (req, res) => {
 const checkAccess = async (req, res) => {
   try {
     const { feature } = req.body;
-    const tierId = await resolveServerTier(req);
+    const tierId = await resolveUserSubscriptionTier(req);
 
     const access = MonetizationService.checkFeatureAccess(tierId, feature);
 
@@ -497,10 +483,20 @@ const getPricing = async (req, res) => {
  */
 const checkUsageLimits = async (req, res) => {
   try {
-    const { usage } = req.body;
-    const tierId = await resolveServerTier(req);
+    const tierId = await resolveUserSubscriptionTier(req);
+    const pool = req.app?.get?.('db') || require('../config/database').pool;
+    const usageResult = await pool.query(
+      `SELECT COUNT(*)::int AS activities_this_month
+       FROM activities
+       WHERE user_id = $1
+         AND start_date >= date_trunc('month', NOW())`,
+      [req.userId]
+    );
+    const serverUsage = {
+      activitiesThisMonth: Number(usageResult?.rows?.[0]?.activities_this_month) || 0,
+    };
 
-    const limits = MonetizationService.checkUsageLimits(usage, tierId);
+    const limits = MonetizationService.checkUsageLimits(serverUsage, tierId);
 
     res.json(limits);
   } catch (error) {

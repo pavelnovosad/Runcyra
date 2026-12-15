@@ -260,6 +260,33 @@ void main() {
           '[{"phone":"123"}]',
         );
         await SecureStorageService.instance.put(
+          'glucose_readings_v1',
+          '[{"mgDl":95}]',
+        );
+        await SecureStorageService.instance.put('training_sessions', [
+          '{"id":"s-1","distance":5.0}',
+        ]);
+        await SecureStorageService.instance.put(
+          'coach_daily_checkins_v1',
+          '{"fatigue":3}',
+        );
+        await SecureStorageService.instance.put(
+          'nutrition_meals',
+          '[{"kcal":500}]',
+        );
+        await SecureStorageService.instance.put(
+          'hydration_entries',
+          '[{"ml":600}]',
+        );
+        await SecureStorageService.instance.put(
+          'supplement_entries',
+          '[{"name":"creatine"}]',
+        );
+        final prefsBefore = await SharedPreferences.getInstance();
+        await prefsBefore.setStringList('gps_routes', [
+          '{"id":"r-1","points":[[50.0,14.0]]}',
+        ]);
+        await SecureStorageService.instance.put(
           'user_profile',
           '{"name":"Pavel"}',
         );
@@ -273,12 +300,26 @@ void main() {
         expect(captured.containsKey('biometric_profile'), isFalse);
         expect(captured.containsKey('medical_notes'), isFalse);
         expect(captured.containsKey('emergency_contacts'), isFalse);
+        expect(captured.containsKey('glucose_readings_v1'), isFalse);
+        expect(captured.containsKey('training_sessions'), isFalse);
+        expect(captured.containsKey('coach_daily_checkins_v1'), isFalse);
+        expect(captured.containsKey('nutrition_meals'), isFalse);
+        expect(captured.containsKey('hydration_entries'), isFalse);
+        expect(captured.containsKey('supplement_entries'), isFalse);
+        expect(captured.containsKey('gps_routes'), isFalse);
         expect(captured['user_profile'], '{"name":"Pavel"}');
 
         await AwsBackupService.instance.restoreLocalStateForTesting({
           'user_profile': '{"name":"Pavel Updated"}',
           'auth_credentials': '{"refresh":"hijacked"}',
           'strava_tokens': '{"access":"hijacked"}',
+          'glucose_readings_v1': '[{"mgDl":999}]',
+          'training_sessions': ['{"id":"injected"}'],
+          'gps_routes': ['{"id":"injected-route"}'],
+          'coach_daily_checkins_v1': '{"fatigue":10}',
+          'nutrition_meals': '[{"kcal":9999}]',
+          'hydration_entries': '[{"ml":9999}]',
+          'supplement_entries': '[{"name":"injected"}]',
           'auth_token': 'injected-bearer',
           'app_offline_mode_enabled': true,
           'athlete_wealth_diamond_gems': 99999,
@@ -294,10 +335,36 @@ void main() {
           '{"access":"secret-strava"}',
         );
         expect(
+          SecureStorageService.instance.get('glucose_readings_v1'),
+          '[{"mgDl":95}]',
+        );
+        expect(SecureStorageService.instance.get('training_sessions'), [
+          '{"id":"s-1","distance":5.0}',
+        ]);
+        expect(
+          SecureStorageService.instance.get('coach_daily_checkins_v1'),
+          '{"fatigue":3}',
+        );
+        expect(
+          SecureStorageService.instance.get('nutrition_meals'),
+          '[{"kcal":500}]',
+        );
+        expect(
+          SecureStorageService.instance.get('hydration_entries'),
+          '[{"ml":600}]',
+        );
+        expect(
+          SecureStorageService.instance.get('supplement_entries'),
+          '[{"name":"creatine"}]',
+        );
+        expect(
           SecureStorageService.instance.get('user_profile'),
           '{"name":"Pavel Updated"}',
         );
         final prefs = await SharedPreferences.getInstance();
+        expect(prefs.getStringList('gps_routes'), [
+          '{"id":"r-1","points":[[50.0,14.0]]}',
+        ]);
         expect(prefs.get('auth_token'), isNull);
         expect(prefs.get('app_offline_mode_enabled'), isNull);
         expect(prefs.get('athlete_wealth_diamond_gems'), isNull);

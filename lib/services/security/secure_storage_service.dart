@@ -70,8 +70,9 @@ class SecureStorageService {
     'runcyra_privacy_zones_v1',
   };
 
-  /// Keys containing credentials, OAuth tokens, or sensitive device-only health/safety
-  /// records that must never be exported in plaintext cloud backup payloads.
+  /// Keys containing credentials, OAuth tokens, or HIPAA/GDPR-sensitive health,
+  /// biometric, nutrition, and raw-GPS records that must never be exported in
+  /// plaintext cloud backup payloads.
   static const Set<String> deviceOnlySecretKeys = {
     'strava_tokens',
     'garmin_tokens',
@@ -80,6 +81,14 @@ class SecureStorageService {
     'medical_notes',
     'emergency_contacts',
     'runcyra_privacy_zones_v1',
+    'glucose_readings_v1',
+    'training_sessions',
+    'gps_routes',
+    'coach_daily_checkins_v1',
+    'nutrition_meals',
+    'nutrition_profile',
+    'hydration_entries',
+    'supplement_entries',
   };
 
   bool isDeviceOnlySecretKey(String key) => deviceOnlySecretKeys.contains(key);

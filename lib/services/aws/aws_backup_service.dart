@@ -151,6 +151,14 @@ class AwsBackupService {
     'auth_token',
     'app_offline_mode_enabled',
     'runcyra_privacy_zones_v1',
+    'glucose_readings_v1',
+    'training_sessions',
+    'gps_routes',
+    'coach_daily_checkins_v1',
+    'nutrition_meals',
+    'nutrition_profile',
+    'hydration_entries',
+    'supplement_entries',
   };
   static const List<String> _excludedKeyPrefixes = [
     'supabase.',

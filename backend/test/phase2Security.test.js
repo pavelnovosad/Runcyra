@@ -534,6 +534,160 @@ test('redisService circuit breaker opens on failure and resets on success', () =
   assert.equal(redisService.isRedisCircuitOpen(), false);
 });
 
+test('requireSubscription enforces DB subscription tiers for Pro and Elite AI features', async () => {
+  const { requireSubscription } = require('../src/middleware/subscriptionGuard');
+
+  const runGuard = async (feature, dbTier) => {
+    let status = 200;
+    let body = null;
+    let nextCalled = false;
+    const req = {
+      userId: 'user-tier-1',
+      app: { get: () => ({ query: async () => ({ rows: [{ subscription_tier: dbTier }] }) }) },
+    };
+    const res = {
+      status: (code) => ({
+        json: (payload) => {
+          status = code;
+          body = payload;
+        },
+      }),
+    };
+    await requireSubscription(feature)(req, res, () => {
+      nextCalled = true;
+    });
+    return { status, body, nextCalled, assignedTier: req.subscriptionTier };
+  };
+
+  const freeCoach = await runGuard('ai_coaching', 'free');
+  assert.equal(freeCoach.status, 403);
+  assert.equal(freeCoach.body.code, 'SUBSCRIPTION_REQUIRED');
+  assert.equal(freeCoach.nextCalled, false);
+
+  const proCoach = await runGuard('ai_coaching', 'pro');
+  assert.equal(proCoach.nextCalled, true);
+  assert.equal(proCoach.assignedTier, 'pro');
+
+  const proInjury = await runGuard('injury_prediction', 'pro');
+  assert.equal(proInjury.status, 403);
+  assert.equal(proInjury.body.requiredTier, 'elite');
+  assert.equal(proInjury.nextCalled, false);
+
+  const eliteInjury = await runGuard('injury_prediction', 'elite');
+  assert.equal(eliteInjury.nextCalled, true);
+  assert.equal(eliteInjury.assignedTier, 'elite');
+});
+
+test('handleRevenueCatWebhook verifies secret and syncs users.subscription_tier in PostgreSQL', async () => {
+  const webhookController = require('../src/controllers/webhookController');
+  const prevSecret = process.env.REVENUECAT_WEBHOOK_SECRET;
+  process.env.REVENUECAT_WEBHOOK_SECRET = 'rc-test-secret-12345';
+
+  const queries = [];
+  const mockDb = {
+    query: async (sql, params) => {
+      queries.push({ sql, params });
+      return { rows: [{ id: params[1], subscription_tier: params[0] }] };
+    },
+  };
+
+  const makeRes = () => {
+    let status = 200;
+    let body = null;
+    return {
+      status: (c) => ({
+        json: (b) => {
+          status = c;
+          body = b;
+        },
+      }),
+      get result() {
+        return { status, body };
+      },
+    };
+  };
+
+  try {
+    const badRes = makeRes();
+    await webhookController.handleRevenueCatWebhook(
+      {
+        headers: { authorization: 'Bearer wrong-secret' },
+        body: {
+          event: { type: 'INITIAL_PURCHASE', app_user_id: 'u-1', product_id: 'pro_monthly' },
+        },
+        app: { get: () => mockDb },
+      },
+      badRes
+    );
+    assert.equal(badRes.result.status, 401);
+    assert.equal(queries.length, 0);
+
+    const eliteRes = makeRes();
+    await webhookController.handleRevenueCatWebhook(
+      {
+        headers: { authorization: 'Bearer rc-test-secret-12345' },
+        body: {
+          event: {
+            type: 'INITIAL_PURCHASE',
+            app_user_id: 'u-rc-1',
+            entitlement_ids: ['elite_coaching'],
+          },
+        },
+        app: { get: () => mockDb },
+      },
+      eliteRes
+    );
+    assert.equal(eliteRes.result.status, 200);
+    assert.equal(eliteRes.result.body.subscriptionTier, 'elite');
+    assert.deepEqual(queries[0].params, ['elite', 'u-rc-1']);
+
+    const expRes = makeRes();
+    await webhookController.handleRevenueCatWebhook(
+      {
+        headers: { authorization: 'Bearer rc-test-secret-12345' },
+        body: { event: { type: 'EXPIRATION', app_user_id: 'u-rc-1' } },
+        app: { get: () => mockDb },
+      },
+      expRes
+    );
+    assert.equal(expRes.result.status, 200);
+    assert.equal(expRes.result.body.subscriptionTier, 'free');
+    assert.deepEqual(queries[1].params, ['free', 'u-rc-1']);
+  } finally {
+    if (prevSecret === undefined) delete process.env.REVENUECAT_WEBHOOK_SECRET;
+    else process.env.REVENUECAT_WEBHOOK_SECRET = prevSecret;
+  }
+});
+
+test('gamificationController.checkUsageLimits ignores spoofed req.body.usage and queries PostgreSQL', async () => {
+  const gamificationController = require('../src/controllers/gamificationController');
+  let usageBody = null;
+  await gamificationController.checkUsageLimits(
+    {
+      userId: 'free-athlete-usage',
+      body: { usage: { activitiesThisMonth: 0 } },
+      app: {
+        get: () => ({
+          query: async (sql) => {
+            if (String(sql).includes('subscription_tier')) {
+              return { rows: [{ subscription_tier: 'free' }] };
+            }
+            return { rows: [{ activities_this_month: 25 }] };
+          },
+        }),
+      },
+    },
+    {
+      status: () => ({ json: (b) => (usageBody = b) }),
+      json: (b) => {
+        usageBody = b;
+      },
+    }
+  );
+  assert.equal(usageBody.withinLimits, false, 'Server DB count > 20 must exceed free tier limit');
+  assert.equal(usageBody.exceededLimits[0].used, 25);
+});
+
 async function run() {
   let passed = 0;
   for (const [name, fn] of cases) {
