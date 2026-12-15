@@ -10,6 +10,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   backend-security-and-tests:
     name: Backend Security & Unit Tests
@@ -44,10 +47,12 @@ jobs:
           bash -n .githooks/pre-commit scripts/*.sh
           shellcheck -S error .githooks/pre-commit scripts/*.sh
           terraform fmt -check -diff -recursive infrastructure/aws-terraform
-          python3 -m pip install --quiet ruff
+          python3 -m pip install --quiet ruff==0.9.10
           ruff check .
-          curl -sSL -o /tmp/gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v8.24.2/gitleaks_8.24.2_linux_x64.tar.gz"
-          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          curl -sSL -o /tmp/gitleaks_8.24.2_linux_x64.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v8.24.2/gitleaks_8.24.2_linux_x64.tar.gz"
+          curl -sSL -o /tmp/gitleaks_8.24.2_checksums.txt "https://github.com/gitleaks/gitleaks/releases/download/v8.24.2/gitleaks_8.24.2_checksums.txt"
+          (cd /tmp && grep "gitleaks_8.24.2_linux_x64.tar.gz" gitleaks_8.24.2_checksums.txt | sha256sum -c -)
+          tar -xzf /tmp/gitleaks_8.24.2_linux_x64.tar.gz -C /tmp gitleaks
           if ! /tmp/gitleaks detect --no-git --source . --config .gitleaks.toml --redact --report-format json --report-path /tmp/gitleaks.json --exit-code 1; then
             python3 -c 'import json; [print("[gitleaks]", x.get("RuleID"), x.get("File"), x.get("StartLine")) for x in json.load(open("/tmp/gitleaks.json"))]'
             exit 1
@@ -80,7 +85,7 @@ jobs:
           '
 
       - name: Audit Production Dependencies
-        run: npm audit --omit=dev --audit-level=high || true
+        run: npm audit --omit=dev --audit-level=high
 
       - name: Run DevControl Guard & Header Security Tests
         env:

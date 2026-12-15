@@ -1087,6 +1087,34 @@ test('DynamoDB telemetry TTL/OwnerUserIndex erasure, filtered leaderboard scan, 
   assert(socialSource.includes('CASE WHEN EXCLUDED.is_active THEN NOW()'));
 });
 
+test('CI/CD workflows enforce least-privilege permissions, pinned Ruff, verified Gitleaks, saved Terraform plan, authenticated webhooks, and RDS protection', () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const ciSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/ci.yml'), 'utf8');
+  assert(ciSource.includes('permissions:\n  contents: read'));
+  assert(ciSource.includes('ruff==0.9.10'));
+  assert(ciSource.includes('sha256sum -c -'));
+  assert(ciSource.includes('npm audit --omit=dev --audit-level=high'));
+  assert(!ciSource.includes('npm audit --omit=dev --audit-level=high || true'));
+
+  const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
+  assert(!cdSource.includes('permissions:\n  contents: read\n  packages: write'));
+  assert(cdSource.includes('terraform plan -input=false -out=tfplan'));
+  assert(cdSource.includes('terraform apply -input=false tfplan'));
+  assert(cdSource.includes('umask 077'));
+  assert(cdSource.includes('BACKEND_DEPLOY_WEBHOOK_TOKEN:-}" ]; then'));
+  assert(!cdSource.includes('auth_header=()'));
+
+  const tfMain = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/main.tf'),
+    'utf8'
+  );
+  assert(tfMain.includes('deletion_protection       = true'));
+  assert(tfMain.includes('skip_final_snapshot       = false'));
+  assert(tfMain.includes('final_snapshot_identifier = "runcyra-postgres-production-final"'));
+});
+
 async function run() {
   let passed = 0;
   for (const [name, fn] of cases) {
