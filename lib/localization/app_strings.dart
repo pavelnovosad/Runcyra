@@ -12639,7 +12639,7 @@ class AppStrings {
       'How to celebrate today\'s workout?':
           '¿Cómo celebrar el entrenamiento de hoy?',
       'Hydration recommendations': 'Recomendaciones de hidratación',
-      'Sorry, the server is currently unavailable. Please check your internet connection and try sending your message again.':
+      'Sorry, the server is currently unavailable. Please check your internet connection and try sending your question again.':
           'Lo sentimos, el servidor no está disponible en este momento. Comprueba tu conexión a internet e intenta enviar tu consulta de nuevo.',
       'What is my ACWR ratio?': '¿Cuál es mi ratio ACWR?',
       'Explain Zone 2 training': 'Explica el entrenamiento en Zona 2',

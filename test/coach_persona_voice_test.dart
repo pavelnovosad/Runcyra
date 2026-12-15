@@ -138,7 +138,10 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
 
       // Verify Sergeant response
-      expect(find.textContaining('Žádné výmluvy!'), findsOneWidget);
+      expect(
+        find.textContaining('Server connection is offline. Stay disciplined'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('simulates voice playback and visual soundwave cues', (
