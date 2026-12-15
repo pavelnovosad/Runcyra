@@ -262,12 +262,14 @@ class AwsAuthService {
       }
     }
 
-    // Save ephemeral dynamic HMAC key in secure storage
-    if (sessionKey != null) {
+    // Save or clear ephemeral dynamic HMAC key in secure storage
+    if (sessionKey != null && sessionKey.isNotEmpty) {
       await _secureStorage.write(
         key: 'runcyra_dynamic_hmac_key',
         value: sessionKey,
       );
+    } else {
+      await _secureStorage.delete(key: 'runcyra_dynamic_hmac_key');
     }
 
     // Update in-memory state
@@ -326,7 +328,7 @@ class AwsAuthService {
         ],
       );
 
-      final appleUid =
+      String appleUid =
           credential.userIdentifier ??
           'apple_${DateTime.now().millisecondsSinceEpoch}';
 
@@ -340,7 +342,53 @@ class AwsAuthService {
         displayName = _displayName ?? 'Apple Athlete';
       }
 
-      final email = credential.email ?? _email ?? '';
+      String email = credential.email ?? _email ?? '';
+      final identityToken = credential.identityToken;
+      String? sessionKey;
+
+      // Exchange Apple identity token with AWS /login to obtain a verified dynamic session key
+      if (AwsConfig.isConfigured &&
+          identityToken != null &&
+          identityToken.isNotEmpty) {
+        try {
+          final requestBody = json.encode({
+            'provider': 'apple',
+            'identityToken': identityToken,
+            'displayName': displayName,
+          });
+          final timestamp = (DateTime.now().millisecondsSinceEpoch ~/ 1000)
+              .toString();
+          final signature = _generateHMACSignature('$requestBody:$timestamp');
+
+          final client = SpkiPinningService.instance.createClient();
+          final response = await client
+              .post(
+                Uri.parse('$_awsEndpoint/login'),
+                headers: {
+                  'Content-Type': 'application/json',
+                  'X-Signature': signature,
+                  'X-Timestamp': timestamp,
+                },
+                body: requestBody,
+              )
+              .timeout(const Duration(seconds: 8));
+
+          if (response.statusCode == 200) {
+            final decoded = json.decode(response.body) as Map<String, dynamic>;
+            appleUid = (decoded['user_id'] as String?) ?? appleUid;
+            final verifiedEmail = decoded['email'] as String?;
+            if (verifiedEmail != null && verifiedEmail.isNotEmpty) {
+              email = verifiedEmail;
+            }
+            displayName = (decoded['display_name'] as String?) ?? displayName;
+            sessionKey = decoded['session_key'] as String?;
+          }
+        } catch (e) {
+          debugPrint(
+            'AWS Apple login exchange failed (proceeding with local Apple session): $e',
+          );
+        }
+      }
 
       // Cache credentials inside AES-encrypted SecureStorageService
       final secureStorage = SecureStorageService.instance;
@@ -350,7 +398,6 @@ class AwsAuthService {
       if (email.isNotEmpty) await secureStorage.put('aws_auth_email', email);
       await secureStorage.put('aws_auth_display_name', displayName);
       await secureStorage.put('aws_auth_photo_url', '');
-      final identityToken = credential.identityToken;
       if (identityToken != null && identityToken.isNotEmpty) {
         await secureStorage.put('aws_oidc_id_token', identityToken);
         _accessToken = identityToken;
@@ -358,6 +405,14 @@ class AwsAuthService {
           await secureStorage.put('auth_token', identityToken);
           ApiClient.setGlobalAuthToken(identityToken);
         }
+      }
+      if (sessionKey != null && sessionKey.isNotEmpty) {
+        await _secureStorage.write(
+          key: 'runcyra_dynamic_hmac_key',
+          value: sessionKey,
+        );
+      } else {
+        await _secureStorage.delete(key: 'runcyra_dynamic_hmac_key');
       }
 
       // Update in-memory state
@@ -496,11 +551,12 @@ class AwsAuthService {
     final List<String> remoteFailures = <String>[];
     final client = SpkiPinningService.instance.createClient();
     try {
-      // 1. Delete remote AWS backup data if endpoint configured and UID present
+      // 1. Delete remote AWS backup data ONLY when an exchanged cloud session key exists
       if (currentUid != null &&
           currentUid.isNotEmpty &&
           AwsConfig.isConfigured &&
-          !AwsConfig.awsEndpoint.contains('REDACTED')) {
+          !AwsConfig.awsEndpoint.contains('REDACTED') &&
+          await AwsSyncService.instance.hasDynamicSessionKey()) {
         try {
           final res = await AwsSyncService.instance.deleteCloudBackup(
             currentUid,

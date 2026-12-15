@@ -123,7 +123,8 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
       //    keys or claim permanent deletion succeeded when cloud deletion fails).
       if (userId != null && userId.isNotEmpty) {
         try {
-          if (AwsConfig.isConfigured) {
+          if (AwsConfig.isConfigured &&
+              await AwsSyncService.instance.hasDynamicSessionKey()) {
             final res = await AwsSyncService.instance.deleteCloudBackup(userId);
             if (res.statusCode < 200 || res.statusCode >= 300) {
               remoteFailures.add('AWS záloha (HTTP ${res.statusCode})');

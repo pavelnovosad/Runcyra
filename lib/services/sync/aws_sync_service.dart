@@ -100,7 +100,8 @@ class AwsSyncService {
         return backupResult.success;
       case 'send_telemetry':
         if (OfflineModeService.instance.isOfflineMode ||
-            (!AwsConfig.isConfigured && !allowUnconfiguredForTesting)) {
+            (!AwsConfig.isConfigured && !allowUnconfiguredForTesting) ||
+            (AwsConfig.isConfigured && !(await hasDynamicSessionKey()))) {
           return false;
         }
         final payload = Map<String, dynamic>.from(mutation.payload);
@@ -131,6 +132,19 @@ class AwsSyncService {
           '[AwsSyncService] Unknown queued action: ${mutation.action}',
         );
         return false;
+    }
+  }
+
+  /// Whether a Lambda-issued dynamic session HMAC key is currently available.
+  Future<bool> hasDynamicSessionKey() async {
+    if (allowUnconfiguredForTesting) return true;
+    try {
+      final dynamicKey = await _secureStorage.read(
+        key: 'runcyra_dynamic_hmac_key',
+      );
+      return dynamicKey != null && dynamicKey.isNotEmpty;
+    } catch (_) {
+      return false;
     }
   }
 
@@ -243,6 +257,9 @@ class AwsSyncService {
       );
       return false;
     }
+    if (AwsConfig.isConfigured && !(await hasDynamicSessionKey())) {
+      return false;
+    }
     try {
       final profile = await UserProfileService().getProfile();
       final athlete = await GameModeService().getAthlete(
@@ -341,6 +358,9 @@ class AwsSyncService {
           priority: MutationPriority.critical,
         );
       }
+      return false;
+    }
+    if (AwsConfig.isConfigured && !(await hasDynamicSessionKey())) {
       return false;
     }
     try {
@@ -446,6 +466,9 @@ class AwsSyncService {
     ({Map<String, dynamic>? payload, DateTime? updatedAt, bool fetchFailed})
   >
   restoreCloudDataDetailed() async {
+    if (AwsConfig.isConfigured && !(await hasDynamicSessionKey())) {
+      return (payload: null, updatedAt: null, fetchFailed: true);
+    }
     try {
       final profile = await UserProfileService().getProfile();
       final userId = await getUserId(profile);
@@ -595,7 +618,8 @@ class AwsSyncService {
       };
       builtPayload = payload;
 
-      if (OfflineModeService.instance.isOfflineMode) {
+      if (OfflineModeService.instance.isOfflineMode ||
+          (AwsConfig.isConfigured && !(await hasDynamicSessionKey()))) {
         await _enqueueOfflineMutation(
           'telemetry_$sessionId',
           'send_telemetry',
@@ -710,6 +734,9 @@ class AwsSyncService {
     required int prestige,
     required int fans,
   }) async {
+    if (AwsConfig.isConfigured && !(await hasDynamicSessionKey())) {
+      return false;
+    }
     try {
       final profile = await UserProfileService().getProfile();
       final userId = await getUserId(profile);

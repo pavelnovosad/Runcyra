@@ -731,6 +731,19 @@ test('gamificationController.checkUsageLimits ignores spoofed req.body.usage and
   assert.equal(usageBody.exceededLimits[0].used, 25);
 });
 
+test('Lambda POST /login verifies Apple RS256 identity tokens and derives SESSION_SECRET key', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const lambdaSource = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/lambda/lambda_function.py'),
+    'utf8'
+  );
+  assert(lambdaSource.includes('def verify_apple_identity_token('));
+  assert(lambdaSource.includes("provider == 'apple'"));
+  assert(lambdaSource.includes("os.environ.get('APPLE_CLIENT_IDS'"));
+  assert(lambdaSource.includes('https://appleid.apple.com/auth/keys'));
+});
+
 async function run() {
   let passed = 0;
   for (const [name, fn] of cases) {

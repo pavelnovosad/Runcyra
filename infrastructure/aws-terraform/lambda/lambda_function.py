@@ -1,3 +1,4 @@
+import base64
 import json
 import boto3
 import time
@@ -133,6 +134,81 @@ def exchange_strava_code(code):
     except Exception as e:
         print(f"Strava Token Exchange failed: {e}")
         return None
+
+
+_APPLE_JWKS_URL = 'https://appleid.apple.com/auth/keys'
+_APPLE_JWKS_CACHE = {'keys': [], 'fetched_at': 0.0}
+_SHA256_DIGEST_INFO = bytes.fromhex('3031300d060960864801650304020105000420')
+
+
+def _b64url_decode(data):
+    padded = data + '=' * ((4 - len(data) % 4) % 4)
+    return base64.urlsafe_b64decode(padded.encode('ascii'))
+
+
+def _get_apple_jwks(force_refresh=False):
+    now = time.time()
+    if not force_refresh and _APPLE_JWKS_CACHE['keys'] and (now - _APPLE_JWKS_CACHE['fetched_at'] < 3600):
+        return _APPLE_JWKS_CACHE['keys']
+    with urllib.request.urlopen(_APPLE_JWKS_URL, timeout=5) as resp:
+        data = json.loads(resp.read().decode('utf-8'))
+    keys = data.get('keys') or []
+    _APPLE_JWKS_CACHE['keys'] = keys
+    _APPLE_JWKS_CACHE['fetched_at'] = now
+    return keys
+
+
+def verify_apple_identity_token(identity_token, allowed_client_ids):
+    """Verify Apple Sign-In RS256 identity token against Apple JWKS using pure stdlib RFC 8017."""
+    parts = identity_token.split('.')
+    if len(parts) != 3:
+        raise ValueError('Malformed JWT structure')
+
+    header = json.loads(_b64url_decode(parts[0]).decode('utf-8'))
+    claims = json.loads(_b64url_decode(parts[1]).decode('utf-8'))
+    signature = _b64url_decode(parts[2])
+
+    if header.get('alg') != 'RS256' or not header.get('kid'):
+        raise ValueError('Unsupported Apple token algorithm or missing kid')
+
+    kid = header['kid']
+    keys = _get_apple_jwks()
+    jwk = next((k for k in keys if k.get('kid') == kid), None)
+    if jwk is None:
+        keys = _get_apple_jwks(force_refresh=True)
+        jwk = next((k for k in keys if k.get('kid') == kid), None)
+    if jwk is None:
+        raise ValueError('Apple signing key not found for kid')
+
+    n_bytes = _b64url_decode(jwk['n'])
+    e_bytes = _b64url_decode(jwk['e'])
+    n = int.from_bytes(n_bytes, 'big')
+    e = int.from_bytes(e_bytes, 'big')
+    k_len = len(n_bytes)
+    if len(signature) != k_len:
+        raise ValueError('Invalid RSA signature length')
+
+    em_int = pow(int.from_bytes(signature, 'big'), e, n)
+    em = em_int.to_bytes(k_len, 'big')
+    signing_input = f'{parts[0]}.{parts[1]}'.encode('ascii')
+    digest = hashlib.sha256(signing_input).digest()
+    t = _SHA256_DIGEST_INFO + digest
+    ps_len = k_len - len(t) - 3
+    if ps_len < 8:
+        raise ValueError('RSA key size too small')
+    expected_em = b'\x00\x01' + (b'\xff' * ps_len) + b'\x00' + t
+    if not hmac.compare_digest(em, expected_em):
+        raise ValueError('Apple identity token signature verification failed')
+
+    if claims.get('iss') != 'https://appleid.apple.com':
+        raise ValueError('Invalid Apple issuer')
+    if claims.get('aud') not in allowed_client_ids:
+        raise ValueError('Invalid Apple audience')
+    if int(claims.get('exp', 0)) <= int(time.time()):
+        raise ValueError('Apple identity token expired')
+    if not claims.get('sub'):
+        raise ValueError('Missing Apple subject claim')
+    return claims
 
 
 def verify_hmac(event, path):
@@ -410,46 +486,72 @@ def lambda_handler(event, context):
                     'athlete_name': item.get('athlete_name')
                 })
 
-        # Route: POST /login (Serverless OAuth2 Google Token Verification)
+        # Route: POST /login (Serverless OAuth2 Google / Apple Token Verification)
         elif path == '/login' and http_method == 'POST':
             body = json.loads(event.get('body', '{}'))
-            id_token = body.get('idToken')
-            if not id_token:
-                return reply(400, {'error': 'Missing idToken in payload'})
+            provider = str(body.get('provider') or 'google').strip().lower()
 
-            # Query Google Tokeninfo API to securely verify and decode the token
-            google_url = f"https://oauth2.googleapis.com/tokeninfo?id_token={id_token}"
-            try:
-                with urllib.request.urlopen(google_url, timeout=5) as response:
-                    google_data = json.loads(response.read().decode('utf-8'))
-            except Exception as oauth_err:
-                print(f"Google Token Verification failed: {oauth_err}")
-                return reply(401, {'error': 'Invalid Google ID Token', 'details': str(oauth_err)})
+            if provider == 'apple':
+                identity_token = body.get('identityToken') or body.get('idToken')
+                if not identity_token:
+                    return reply(400, {'error': 'Missing identityToken in payload'})
 
-            # Enforce audience and email verification claims (fail closed)
-            allowed_client_ids = {
-                cid.strip()
-                for cid in os.environ.get('GOOGLE_CLIENT_IDS', '').split(',')
-                if cid.strip()
-            }
-            if not allowed_client_ids:
-                return reply(503, {'error': 'Google OAuth audience verification is not configured'})
-            if google_data.get('aud') not in allowed_client_ids:
-                return reply(401, {'error': 'Invalid Google ID Token audience'})
-            if google_data.get('email_verified') not in (True, 'true', 'True'):
-                return reply(401, {'error': 'Google account email is not verified'})
+                allowed_apple_ids = {
+                    cid.strip()
+                    for cid in os.environ.get('APPLE_CLIENT_IDS', '').split(',')
+                    if cid.strip()
+                }
+                if not allowed_apple_ids:
+                    return reply(503, {'error': 'Apple OAuth audience verification is not configured'})
+
+                try:
+                    apple_claims = verify_apple_identity_token(identity_token, allowed_apple_ids)
+                except Exception as apple_err:
+                    print(f'Apple Token Verification failed: {apple_err}')
+                    return reply(401, {'error': 'Invalid Apple Identity Token'})
+
+                google_uid = apple_claims.get('sub')
+                email = str(apple_claims.get('email') or '')
+                name = str(body.get('displayName') or 'Apple Athlete')[:64]
+                picture = ''
+            else:
+                id_token = body.get('idToken')
+                if not id_token:
+                    return reply(400, {'error': 'Missing idToken in payload'})
+
+                # Query Google Tokeninfo API to securely verify and decode the token
+                google_url = f"https://oauth2.googleapis.com/tokeninfo?id_token={id_token}"
+                try:
+                    with urllib.request.urlopen(google_url, timeout=5) as response:
+                        google_data = json.loads(response.read().decode('utf-8'))
+                except Exception as oauth_err:
+                    print(f"Google Token Verification failed: {oauth_err}")
+                    return reply(401, {'error': 'Invalid Google ID Token', 'details': str(oauth_err)})
+
+                # Enforce audience and email verification claims (fail closed)
+                allowed_client_ids = {
+                    cid.strip()
+                    for cid in os.environ.get('GOOGLE_CLIENT_IDS', '').split(',')
+                    if cid.strip()
+                }
+                if not allowed_client_ids:
+                    return reply(503, {'error': 'Google OAuth audience verification is not configured'})
+                if google_data.get('aud') not in allowed_client_ids:
+                    return reply(401, {'error': 'Invalid Google ID Token audience'})
+                if google_data.get('email_verified') not in (True, 'true', 'True'):
+                    return reply(401, {'error': 'Google account email is not verified'})
+
+                # Extract user data directly from verified token
+                google_uid = google_data.get('sub')
+                email = google_data.get('email', '')
+                name = google_data.get('name', 'Google Athlete')
+                picture = google_data.get('picture', '')
 
             if not SESSION_SECRET:
                 return reply(503, {'error': 'Session signing secret is not configured'})
 
-            # Extract user data directly from verified token
-            google_uid = google_data.get('sub')
-            email = google_data.get('email', '')
-            name = google_data.get('name', 'Google Athlete')
-            picture = google_data.get('picture', '')
-
             if not google_uid:
-                return reply(400, {'error': 'Failed to retrieve Google user ID from token'})
+                return reply(400, {'error': 'Failed to retrieve verified user ID from token'})
 
             now_ts = int(time.time())
             expires_at = now_ts + 86400

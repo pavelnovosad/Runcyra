@@ -116,4 +116,12 @@ void main() {
       );
     },
   );
+
+  test(
+    'hasDynamicSessionKey fails closed when testing bypass is off and no dynamic key exists',
+    () async {
+      AwsSyncService.instance.allowUnconfiguredForTesting = false;
+      expect(await AwsSyncService.instance.hasDynamicSessionKey(), isFalse);
+    },
+  );
 }

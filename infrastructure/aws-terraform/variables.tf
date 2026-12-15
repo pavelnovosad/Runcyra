@@ -52,3 +52,9 @@ variable "google_client_ids" {
   description = "Comma-separated Google OAuth client IDs permitted for POST /login audience checks"
 }
 
+variable "apple_client_ids" {
+  type        = string
+  default     = ""
+  description = "Comma-separated Apple Sign-In service/bundle IDs permitted for POST /login audience checks"
+}
+

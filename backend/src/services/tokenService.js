@@ -10,18 +10,61 @@ const {
 } = require('./redisService');
 
 const REVOCATION_SYNC_SENTINEL_KEY = 'revocation_synced';
-const REVOCATION_SYNC_TTL_SECONDS = 60;
+const REVOCATION_SYNC_TTL_SECONDS = 15;
 const HYDRATE_BATCH_SIZE = 1000;
 const HYDRATE_MAX_PAGES = 50;
 let redisNeedsRehydrate = false;
 let rehydrateInFlight = null;
+const pendingRedisSyncKeys = new Map();
+let pendingSyncFlushListenerAttached = false;
+let pendingSyncTimer = null;
 
 async function bestEffortClearSentinel(redisClient) {
-  if (!redisClient || !redisClient.isReady || isRedisCircuitOpen()) return;
+  if (!redisClient || !redisClient.isReady) return false;
   try {
     await withRedisTimeout(redisClient.del(REVOCATION_SYNC_SENTINEL_KEY), 150);
+    return true;
   } catch (_) {
-    // Best-effort sentinel clear during Redis degradation/recovery
+    return false;
+  }
+}
+
+function schedulePendingRevocationFlush(redisClient, redisKey, value, exSeconds) {
+  if (pendingRedisSyncKeys.size < 500) {
+    pendingRedisSyncKeys.set(redisKey, { value, exSeconds });
+  }
+  const flushPending = async () => {
+    const active = redisClient && redisClient.isReady ? redisClient : getRedisClient();
+    if (!active || !active.isReady || pendingRedisSyncKeys.size === 0) return;
+    try {
+      await withRedisTimeout(active.del(REVOCATION_SYNC_SENTINEL_KEY), 150);
+      const entries = Array.from(pendingRedisSyncKeys.entries());
+      for (const [k, item] of entries) {
+        await withRedisTimeout(active.set(k, item.value, { EX: item.exSeconds }), 150);
+        pendingRedisSyncKeys.delete(k);
+      }
+      if (pendingRedisSyncKeys.size === 0) {
+        redisNeedsRehydrate = false;
+      }
+    } catch (_) {
+      // Retain pending revocations until Redis stabilizes
+    }
+  };
+  if (redisClient && typeof redisClient.once === 'function' && !pendingSyncFlushListenerAttached) {
+    pendingSyncFlushListenerAttached = true;
+    redisClient.once('ready', () => {
+      pendingSyncFlushListenerAttached = false;
+      flushPending();
+    });
+  }
+  if (!pendingSyncTimer && process.env.NODE_ENV !== 'test') {
+    pendingSyncTimer = setTimeout(() => {
+      pendingSyncTimer = null;
+      if (pendingRedisSyncKeys.size > 0) flushPending();
+    }, 2000);
+    if (typeof pendingSyncTimer.unref === 'function') {
+      pendingSyncTimer.unref();
+    }
   }
 }
 
@@ -88,7 +131,7 @@ class TokenService {
       try {
         const redis = getRedisClient();
         redisClientForClear = redis;
-        if (redis && redis.isReady && !isRedisCircuitOpen()) {
+        if (redis && redis.isReady) {
           await withRedisTimeout(
             redis.set(`blacklist:${token}`, '1', { EX: remainingSeconds }),
             150
@@ -97,13 +140,19 @@ class TokenService {
           console.log(`✓ TokenService: Token blacklisted in Redis for ${remainingSeconds}s.`);
         } else {
           redisNeedsRehydrate = true;
-          await bestEffortClearSentinel(redis);
+          schedulePendingRevocationFlush(redis, `blacklist:${token}`, '1', remainingSeconds);
           console.log(`✓ TokenService: Token blacklisted in-memory for ${remainingSeconds}s.`);
         }
       } catch (redisErr) {
         recordRedisFailure();
         redisNeedsRehydrate = true;
         await bestEffortClearSentinel(redisClientForClear);
+        schedulePendingRevocationFlush(
+          redisClientForClear,
+          `blacklist:${token}`,
+          '1',
+          remainingSeconds
+        );
         console.warn(`⚠️ TokenService Redis blacklist error: ${redisErr.message}`);
       }
 
@@ -168,7 +217,7 @@ class TokenService {
     try {
       const redis = getRedisClient();
       redisClientForClear = redis;
-      if (redis && redis.isReady && !isRedisCircuitOpen()) {
+      if (redis && redis.isReady) {
         // Keep revocation marker for 30 days (exceeding standard JWT TTL)
         await withRedisTimeout(
           redis.set(`revoked_user:${key}`, String(revokedAtSeconds), {
@@ -179,12 +228,23 @@ class TokenService {
         recordRedisSuccess();
       } else {
         redisNeedsRehydrate = true;
-        await bestEffortClearSentinel(redis);
+        schedulePendingRevocationFlush(
+          redis,
+          `revoked_user:${key}`,
+          String(revokedAtSeconds),
+          30 * 24 * 60 * 60
+        );
       }
     } catch (_) {
       recordRedisFailure();
       redisNeedsRehydrate = true;
       await bestEffortClearSentinel(redisClientForClear);
+      schedulePendingRevocationFlush(
+        redisClientForClear,
+        `revoked_user:${key}`,
+        String(revokedAtSeconds),
+        30 * 24 * 60 * 60
+      );
       // In-memory fallback already updated above
     }
 
@@ -264,7 +324,7 @@ class TokenService {
             [cursor, batchSize]
           );
           const rows = res?.rows || [];
-          const writes = [];
+          const writeOps = [];
 
           for (const row of rows) {
             const rKey = String(row.revocation_key || '');
@@ -273,7 +333,7 @@ class TokenService {
             if (rKey.startsWith('token:')) {
               const tokenHash = rKey.slice('token:'.length);
               if (tokenHash) {
-                writes.push(redis.set(`blacklist_hash:${tokenHash}`, '1', { EX: ttlSec }));
+                writeOps.push([`blacklist_hash:${tokenHash}`, '1', ttlSec]);
               }
             } else if (rKey.startsWith('user:')) {
               const uid = rKey.slice('user:'.length);
@@ -283,13 +343,24 @@ class TokenService {
                 if (existing === undefined || dbRevokedAt > existing) {
                   memoryRevokedUsers.set(uid, dbRevokedAt);
                 }
-                writes.push(redis.set(`revoked_user:${uid}`, String(dbRevokedAt), { EX: ttlSec }));
+                writeOps.push([`revoked_user:${uid}`, String(dbRevokedAt), ttlSec]);
               }
             }
           }
 
-          if (writes.length > 0) {
-            await withRedisTimeout(Promise.all(writes), 150);
+          if (writeOps.length > 0) {
+            if (typeof redis.multi === 'function') {
+              const pipeline = redis.multi();
+              for (const [k, v, ttlSec] of writeOps) {
+                pipeline.set(k, v, { EX: ttlSec });
+              }
+              await withRedisTimeout(pipeline.exec(), 150);
+            } else {
+              await withRedisTimeout(
+                Promise.all(writeOps.map(([k, v, ttlSec]) => redis.set(k, v, { EX: ttlSec }))),
+                150
+              );
+            }
           }
 
           if (rows.length < batchSize) {

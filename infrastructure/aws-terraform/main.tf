@@ -374,6 +374,7 @@ resource "aws_lambda_function" "serverless_api" {
       HMAC_SECRET_KEY      = var.hmac_secret_key
       SESSION_SECRET       = var.session_secret
       GOOGLE_CLIENT_IDS    = var.google_client_ids
+      APPLE_CLIENT_IDS     = var.apple_client_ids
     }
   }
 }

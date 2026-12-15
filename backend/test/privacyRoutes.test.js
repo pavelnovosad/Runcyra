@@ -181,6 +181,7 @@ async function run() {
     const origSet = redisClient?.set;
     const origMGet = redisClient?.mGet;
     const origDel = redisClient?.del;
+    const origMulti = redisClient?.multi;
     const persistedKeys = [];
     const trackingDb = {
       query: async (sql, params = []) => {
@@ -319,6 +320,19 @@ async function run() {
           delCalls.push(k);
           return 1;
         };
+        redisClient.multi = () => {
+          const ops = [];
+          return {
+            set(k, v) {
+              ops.push([k, v]);
+              return this;
+            },
+            async exec() {
+              setCalls.push(...ops);
+              return ops.map(() => 'OK');
+            },
+          };
+        };
       }
       const pagedRows = [
         { revocation_key: 'token:a1', revoked_at: 1000, expires_at: new Date(Date.now() + 60000) },
@@ -355,6 +369,29 @@ async function run() {
         setCalls.some(([k, v]) => k === 'revocation_synced' && v === '1'),
         true
       );
+
+      // Test 8: Revocation writes & sentinel invalidation bypass read circuit breaker when redis.isReady
+      redisService.recordRedisFailure();
+      setCalls.length = 0;
+      delCalls.length = 0;
+      const openCircuitTok = TokenService.generateToken('user-open-circuit-write');
+      await TokenService.blacklistToken(openCircuitTok, pagedDb);
+      assert.equal(
+        setCalls.some(([k]) => k === `blacklist:${openCircuitTok}`),
+        true,
+        'blacklistToken must still write to Redis even when read circuit breaker is open'
+      );
+      if (redisClient) {
+        redisClient.set = async () => {
+          throw new Error('set failed while circuit open');
+        };
+      }
+      await TokenService.revokeAllUserTokens('user-open-circuit-clear', pagedDb);
+      assert.equal(
+        delCalls.includes('revocation_synced'),
+        true,
+        'Failed revocation write under open read circuit must still clear revocation_synced sentinel'
+      );
     } finally {
       redisService.resetRedisCircuit();
       if (redisClient) {
@@ -362,6 +399,7 @@ async function run() {
         if (origSet) redisClient.set = origSet;
         if (origMGet) redisClient.mGet = origMGet;
         if (origDel) redisClient.del = origDel;
+        if (origMulti) redisClient.multi = origMulti;
       }
     }
 
