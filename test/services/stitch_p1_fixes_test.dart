@@ -286,6 +286,29 @@ void main() {
         await prefsBefore.setStringList('gps_routes', [
           '{"id":"r-1","points":[[50.0,14.0]]}',
         ]);
+        await prefsBefore.setString('cycle_command_settings_v1', '{"len":28}');
+        await prefsBefore.setString('cycle_command_logs_v1', '[{"day":1}]');
+        await prefsBefore.setString('glucose_checkpoints_v1', '[{"mg":90}]');
+        await prefsBefore.setString('glucose_cgm_connection_v1', '{"id":"c1"}');
+        await prefsBefore.setString('hrv_readiness_history_v1', '[{"rr":850}]');
+        await prefsBefore.setString(
+          'wellness_day_annotation_2026-12-15',
+          '{"note":"sick"}',
+        );
+        await prefsBefore.setString('recovery_checkins_v1', '[{"score":7}]');
+        await prefsBefore.setString('runcyra_saved_routes_v1', '[{"id":"sr"}]');
+        await prefsBefore.setString(
+          'active_recording_checkpoint_v1',
+          '{"lat":50.1}',
+        );
+        await prefsBefore.setString(
+          'runcyra_matched_route_clusters_v1',
+          '[{"c":1}]',
+        );
+        await prefsBefore.setString(
+          'unclassified_health_note_v1',
+          'sensitive-note',
+        );
         await SecureStorageService.instance.put(
           'user_profile',
           '{"name":"Pavel"}',
@@ -307,6 +330,23 @@ void main() {
         expect(captured.containsKey('hydration_entries'), isFalse);
         expect(captured.containsKey('supplement_entries'), isFalse);
         expect(captured.containsKey('gps_routes'), isFalse);
+        expect(captured.containsKey('cycle_command_settings_v1'), isFalse);
+        expect(captured.containsKey('cycle_command_logs_v1'), isFalse);
+        expect(captured.containsKey('glucose_checkpoints_v1'), isFalse);
+        expect(captured.containsKey('glucose_cgm_connection_v1'), isFalse);
+        expect(captured.containsKey('hrv_readiness_history_v1'), isFalse);
+        expect(
+          captured.containsKey('wellness_day_annotation_2026-12-15'),
+          isFalse,
+        );
+        expect(captured.containsKey('recovery_checkins_v1'), isFalse);
+        expect(captured.containsKey('runcyra_saved_routes_v1'), isFalse);
+        expect(captured.containsKey('active_recording_checkpoint_v1'), isFalse);
+        expect(
+          captured.containsKey('runcyra_matched_route_clusters_v1'),
+          isFalse,
+        );
+        expect(captured.containsKey('unclassified_health_note_v1'), isFalse);
         expect(captured['user_profile'], '{"name":"Pavel"}');
 
         await AwsBackupService.instance.restoreLocalStateForTesting({
@@ -320,6 +360,9 @@ void main() {
           'nutrition_meals': '[{"kcal":9999}]',
           'hydration_entries': '[{"ml":9999}]',
           'supplement_entries': '[{"name":"injected"}]',
+          'cycle_command_settings_v1': '{"len":99}',
+          'hrv_readiness_history_v1': '[{"rr":0}]',
+          'wellness_day_annotation_2026-12-15': '{"note":"injected"}',
           'auth_token': 'injected-bearer',
           'app_offline_mode_enabled': true,
           'athlete_wealth_diamond_gems': 99999,
@@ -365,6 +408,16 @@ void main() {
         expect(prefs.getStringList('gps_routes'), [
           '{"id":"r-1","points":[[50.0,14.0]]}',
         ]);
+        expect(prefs.getString('cycle_command_settings_v1'), '{"len":28}');
+        expect(prefs.getString('hrv_readiness_history_v1'), '[{"rr":850}]');
+        expect(
+          prefs.getString('wellness_day_annotation_2026-12-15'),
+          '{"note":"sick"}',
+        );
+        expect(
+          prefs.getString('unclassified_health_note_v1'),
+          'sensitive-note',
+        );
         expect(prefs.get('auth_token'), isNull);
         expect(prefs.get('app_offline_mode_enabled'), isNull);
         expect(prefs.get('athlete_wealth_diamond_gems'), isNull);

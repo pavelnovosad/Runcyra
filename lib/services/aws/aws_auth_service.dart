@@ -15,6 +15,7 @@ import '../api/api_client.dart';
 import '../api/api_config.dart';
 import 'aws_backup_service.dart';
 import 'aws_config.dart';
+import '../sync/aws_sync_service.dart';
 
 /// Thrown when a user explicitly cancels a sign-in or authentication prompt.
 class AuthCanceledException implements Exception {
@@ -110,8 +111,13 @@ class AwsAuthService {
       _email = secureStorage.getString('aws_auth_email');
       _displayName = secureStorage.getString('aws_auth_display_name');
       _photoUrl = secureStorage.getString('aws_auth_photo_url');
-      _accessToken = secureStorage.getString('auth_token');
-      if (_isSignedIn && _accessToken != null && _accessToken!.isNotEmpty) {
+      _accessToken =
+          secureStorage.getString('aws_oidc_id_token') ??
+          secureStorage.getString('auth_token');
+      if (_isSignedIn &&
+          _accessToken != null &&
+          _accessToken!.isNotEmpty &&
+          _isHs256Jwt(_accessToken!)) {
         ApiClient.setGlobalAuthToken(_accessToken);
       }
     } else {
@@ -207,7 +213,9 @@ class AwsAuthService {
     if (AwsConfig.isConfigured && idToken != null && idToken.isNotEmpty) {
       try {
         final requestBody = json.encode({"idToken": idToken});
-        final signature = _generateHMACSignature(requestBody);
+        final timestamp = (DateTime.now().millisecondsSinceEpoch ~/ 1000)
+            .toString();
+        final signature = _generateHMACSignature('$requestBody:$timestamp');
 
         final client = SpkiPinningService.instance.createClient();
         final response = await client
@@ -216,6 +224,7 @@ class AwsAuthService {
               headers: {
                 "Content-Type": "application/json",
                 "X-Signature": signature,
+                "X-Timestamp": timestamp,
               },
               body: requestBody,
             )
@@ -245,9 +254,12 @@ class AwsAuthService {
     await secureStorage.put('aws_auth_display_name', verifiedName);
     await secureStorage.put('aws_auth_photo_url', verifiedPhoto);
     if (idToken != null && idToken.isNotEmpty) {
-      await secureStorage.put('auth_token', idToken);
+      await secureStorage.put('aws_oidc_id_token', idToken);
       _accessToken = idToken;
-      ApiClient.setGlobalAuthToken(idToken);
+      if (_isHs256Jwt(idToken)) {
+        await secureStorage.put('auth_token', idToken);
+        ApiClient.setGlobalAuthToken(idToken);
+      }
     }
 
     // Save ephemeral dynamic HMAC key in secure storage
@@ -340,9 +352,12 @@ class AwsAuthService {
       await secureStorage.put('aws_auth_photo_url', '');
       final identityToken = credential.identityToken;
       if (identityToken != null && identityToken.isNotEmpty) {
-        await secureStorage.put('auth_token', identityToken);
+        await secureStorage.put('aws_oidc_id_token', identityToken);
         _accessToken = identityToken;
-        ApiClient.setGlobalAuthToken(identityToken);
+        if (_isHs256Jwt(identityToken)) {
+          await secureStorage.put('auth_token', identityToken);
+          ApiClient.setGlobalAuthToken(identityToken);
+        }
       }
 
       // Update in-memory state
@@ -432,6 +447,7 @@ class AwsAuthService {
     await secureStorage.remove('aws_auth_email');
     await secureStorage.remove('aws_auth_display_name');
     await secureStorage.remove('aws_auth_photo_url');
+    await secureStorage.remove('aws_oidc_id_token');
     await secureStorage.remove('auth_token');
     _accessToken = null;
     ApiClient.setGlobalAuthToken(null);
@@ -486,24 +502,10 @@ class AwsAuthService {
           AwsConfig.isConfigured &&
           !AwsConfig.awsEndpoint.contains('REDACTED')) {
         try {
-          final endpoint = AwsConfig.awsEndpoint;
-          final hmacKey = AwsConfig.hmacSecretKey;
-          const path = '/backup';
-          final canonical = '$path?user_id=$currentUid';
-          final keyBytes = utf8.encode(hmacKey);
-          final hmacSha256 = Hmac(sha256, keyBytes);
-          final userKey = hmacSha256
-              .convert(utf8.encode(currentUid))
-              .toString();
-          final sig = Hmac(
-            sha256,
-            utf8.encode(userKey),
-          ).convert(utf8.encode(canonical)).toString();
-
-          final uri = Uri.parse('$endpoint$path?user_id=$currentUid');
-          final res = await client
-              .delete(uri, headers: {'x-signature': sig})
-              .timeout(const Duration(seconds: 6));
+          final res = await AwsSyncService.instance.deleteCloudBackup(
+            currentUid,
+            client: client,
+          );
           if (res.statusCode < 200 || res.statusCode >= 300) {
             remoteFailures.add('AWS záloha (HTTP ${res.statusCode})');
             unawaited(
@@ -598,6 +600,7 @@ class AwsAuthService {
     await secureStorage.remove('aws_auth_email');
     await secureStorage.remove('aws_auth_display_name');
     await secureStorage.remove('aws_auth_photo_url');
+    await secureStorage.remove('aws_oidc_id_token');
     await secureStorage.remove('auth_token');
     _accessToken = null;
     ApiClient.setGlobalAuthToken(null);

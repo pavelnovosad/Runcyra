@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'package:crypto/crypto.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -12,6 +11,7 @@ import '../../services/crash_reporting_service.dart';
 import '../../services/privacy/privacy_consent_service.dart';
 import '../../services/aws/aws_auth_service.dart';
 import '../../services/aws/aws_config.dart';
+import '../../services/sync/aws_sync_service.dart';
 import '../../services/security/secure_storage_service.dart';
 import '../../services/security/app_security_service.dart';
 import '../../services/training/training_service.dart';
@@ -123,23 +123,8 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
       //    keys or claim permanent deletion succeeded when cloud deletion fails).
       if (userId != null && userId.isNotEmpty) {
         try {
-          final endpoint = AwsConfig.awsEndpoint;
-          final hmacKey = AwsConfig.hmacSecretKey;
-          if (endpoint.isNotEmpty && !endpoint.contains('REDACTED')) {
-            const path = '/backup';
-            final canonical = '$path?user_id=$userId';
-            final keyBytes = utf8.encode(hmacKey);
-            final hmacSha256 = Hmac(sha256, keyBytes);
-            final userKey = hmacSha256.convert(utf8.encode(userId)).toString();
-            final sig = Hmac(
-              sha256,
-              utf8.encode(userKey),
-            ).convert(utf8.encode(canonical)).toString();
-
-            final uri = Uri.parse('$endpoint$path?user_id=$userId');
-            final res = await http
-                .delete(uri, headers: {'x-signature': sig})
-                .timeout(const Duration(seconds: 5));
+          if (AwsConfig.isConfigured) {
+            final res = await AwsSyncService.instance.deleteCloudBackup(userId);
             if (res.statusCode < 200 || res.statusCode >= 300) {
               remoteFailures.add('AWS záloha (HTTP ${res.statusCode})');
               unawaited(

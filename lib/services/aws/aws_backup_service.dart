@@ -159,12 +159,22 @@ class AwsBackupService {
     'nutrition_profile',
     'hydration_entries',
     'supplement_entries',
+    'cycle_command_settings_v1',
+    'cycle_command_logs_v1',
+    'glucose_checkpoints_v1',
+    'glucose_cgm_connection_v1',
+    'hrv_readiness_history_v1',
+    'recovery_checkins_v1',
+    'runcyra_saved_routes_v1',
+    'active_recording_checkpoint_v1',
+    'runcyra_matched_route_clusters_v1',
   };
   static const List<String> _excludedKeyPrefixes = [
     'supabase.',
     'sb-',
     'flutter.',
     'athlete_wealth_',
+    'wellness_day_annotation_',
   ];
   static const Set<String> _stringListKeys = {
     'training_sessions',
@@ -757,9 +767,9 @@ class AwsBackupService {
     final prefs = await SharedPreferences.getInstance();
     final payload = <String, dynamic>{};
 
-    // 1. Capture non-secure SharedPreferences keys
+    // 1. Capture only explicitly allowlisted non-sensitive SharedPreferences keys
     for (final key in prefs.getKeys()) {
-      if (_shouldExcludeKey(key) ||
+      if (!_isAllowedBackupKey(key) ||
           SecureStorageService.instance.isSecureKey(key)) {
         continue;
       }
@@ -771,11 +781,10 @@ class AwsBackupService {
       }
     }
 
-    // 2. Capture non-secret keys from secure Hive box (never leak OAuth/auth/device secrets)
+    // 2. Capture only allowlisted non-secret keys from secure Hive box (never leak OAuth/health/device secrets)
     await SecureStorageService.instance.init();
     for (final key in SecureStorageService.instance.secureKeys) {
-      if (_shouldExcludeKey(key) ||
-          SecureStorageService.instance.isDeviceOnlySecretKey(key)) {
+      if (!_isAllowedBackupKey(key)) {
         continue;
       }
       final value = SecureStorageService.instance.get(key);
@@ -796,9 +805,9 @@ class AwsBackupService {
   Future<void> _restoreLocalState(Map<String, dynamic> payload) async {
     final prefs = await SharedPreferences.getInstance();
 
-    // 1. Clear SharedPreferences keys not in payload
+    // 1. Clear only allowlisted non-sensitive SharedPreferences keys not in payload
     for (final key in prefs.getKeys().toList(growable: false)) {
-      if (_shouldExcludeKey(key) ||
+      if (!_isAllowedBackupKey(key) ||
           SecureStorageService.instance.isSecureKey(key) ||
           payload.containsKey(key)) {
         continue;
@@ -985,6 +994,14 @@ class AwsBackupService {
   bool _shouldExcludeKey(String key) {
     return _excludedKeys.contains(key) ||
         _excludedKeyPrefixes.any((prefix) => key.startsWith(prefix));
+  }
+
+  bool _isAllowedBackupKey(String key) {
+    if (_shouldExcludeKey(key) ||
+        SecureStorageService.instance.isDeviceOnlySecretKey(key)) {
+      return false;
+    }
+    return _isAllowedRestoreKey(key) || _isMeaningfulKey(key);
   }
 
   bool _isAllowedRestoreKey(String key) {

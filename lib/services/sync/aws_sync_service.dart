@@ -108,8 +108,9 @@ class AwsSyncService {
         final deviceSignatureId =
             payload['device_signature_id']?.toString() ?? '';
         final requestBody = json.encode(payload);
+        final timestamp = _currentTimestampSeconds();
         final signature = await _generateHMACSignature(
-          requestBody,
+          '$requestBody:$timestamp',
           userId: userId.isEmpty ? null : userId,
         );
         final response = await _client
@@ -118,6 +119,7 @@ class AwsSyncService {
               headers: {
                 'Content-Type': 'application/json',
                 'X-Signature': signature,
+                'X-Timestamp': timestamp,
                 'X-Device-Signature-ID': deviceSignatureId,
               },
               body: requestBody,
@@ -157,6 +159,9 @@ class AwsSyncService {
     }
     return targetKey;
   }
+
+  String _currentTimestampSeconds() =>
+      (DateTime.now().millisecondsSinceEpoch ~/ 1000).toString();
 
   /// Securely hashes a payload using HMAC-SHA256 with user-specific derived key or ephemeral session key.
   Future<String> _generateHMACSignature(
@@ -272,8 +277,9 @@ class AwsSyncService {
       };
 
       final requestBody = json.encode(payload);
+      final timestamp = _currentTimestampSeconds();
       final signature = await _generateHMACSignature(
-        requestBody,
+        '$requestBody:$timestamp',
         userId: userId,
       );
 
@@ -283,6 +289,7 @@ class AwsSyncService {
             headers: {
               "Content-Type": "application/json",
               "X-Signature": signature,
+              "X-Timestamp": timestamp,
             },
             body: requestBody,
           )
@@ -342,12 +349,15 @@ class AwsSyncService {
 
       final bodyPayload = {"user_id": userId, "payload": payload};
       final hmacKey = await _resolveHmacKey(userId: userId);
+      final timestamp = _currentTimestampSeconds();
       final encodedAndSigned = await compute(_encodeAndSignBackupPayload, {
         'bodyPayload': bodyPayload,
         'key': hmacKey,
+        'timestamp': timestamp,
       });
       final requestBody = encodedAndSigned['body']!;
       final signature = encodedAndSigned['signature']!;
+      final signedTimestamp = encodedAndSigned['timestamp']!;
 
       final response = await _client
           .post(
@@ -355,6 +365,7 @@ class AwsSyncService {
             headers: {
               "Content-Type": "application/json",
               "X-Signature": signature,
+              "X-Timestamp": signedTimestamp,
             },
             body: requestBody,
           )
@@ -394,6 +405,24 @@ class AwsSyncService {
       }
       return false;
     }
+  }
+
+  /// Deletes the user's cloud backup record using the Lambda freshness-signed DELETE protocol.
+  Future<http.Response> deleteCloudBackup(
+    String userId, {
+    http.Client? client,
+  }) async {
+    final timestamp = _currentTimestampSeconds();
+    final canonical = '/backup?user_id=$userId&timestamp=$timestamp';
+    final signature = await _generateHMACSignature(canonical, userId: userId);
+    final uri = Uri.parse('$_awsEndpoint$canonical');
+    final targetClient = client ?? _client;
+    return targetClient
+        .delete(
+          uri,
+          headers: {'X-Signature': signature, 'X-Timestamp': timestamp},
+        )
+        .timeout(const Duration(seconds: 6));
   }
 
   /// Restores the entire user application preferences from AWS DynamoDB.
@@ -583,8 +612,9 @@ class AwsSyncService {
       }
 
       final requestBody = json.encode(payload);
+      final timestamp = _currentTimestampSeconds();
       final signature = await _generateHMACSignature(
-        requestBody,
+        '$requestBody:$timestamp',
         userId: userId,
       );
 
@@ -594,6 +624,7 @@ class AwsSyncService {
             headers: {
               "Content-Type": "application/json",
               "X-Signature": signature,
+              "X-Timestamp": timestamp,
               "X-Device-Signature-ID": deviceSignatureId,
             },
             body: requestBody,
@@ -686,8 +717,9 @@ class AwsSyncService {
       final payload = {"user_id": userId, "prestige": prestige, "fans": fans};
 
       final requestBody = json.encode(payload);
+      final timestamp = _currentTimestampSeconds();
       final signature = await _generateHMACSignature(
-        requestBody,
+        '$requestBody:$timestamp',
         userId: userId,
       );
 
@@ -697,6 +729,7 @@ class AwsSyncService {
             headers: {
               "Content-Type": "application/json",
               "X-Signature": signature,
+              "X-Timestamp": timestamp,
             },
             body: requestBody,
           )
@@ -713,12 +746,13 @@ class AwsSyncService {
 Map<String, String> _encodeAndSignBackupPayload(Map<String, dynamic> args) {
   final bodyPayload = args['bodyPayload'] as Map<String, dynamic>;
   final key = args['key'] as String;
+  final timestamp = args['timestamp'] as String;
   final requestBody = json.encode(bodyPayload);
   final signature = Hmac(
     sha256,
     utf8.encode(key),
-  ).convert(utf8.encode(requestBody)).toString();
-  return {'body': requestBody, 'signature': signature};
+  ).convert(utf8.encode('$requestBody:$timestamp')).toString();
+  return {'body': requestBody, 'signature': signature, 'timestamp': timestamp};
 }
 
 Map<String, dynamic> _decodeJsonObject(String raw) {
