@@ -48,7 +48,7 @@ void main() {
         targetDistanceKm: 10.0,
       );
 
-      expect(route.title, contains('Karbonová'));
+      expect(route.title, contains('Carbon'));
       expect(route.distanceKm, 10.0);
       expect(route.hardSurfacePercentage, 90.0);
       expect(route.softSurfacePercentage, 10.0);
@@ -85,7 +85,7 @@ void main() {
           targetDistanceKm: 12.0,
         );
 
-        expect(route.title, contains('Vyvážená'));
+        expect(route.title, contains('Balanced'));
         expect(route.distanceKm, 12.0);
         expect(route.hardSurfacePercentage, 60.0);
         expect(route.softSurfacePercentage, 40.0);
