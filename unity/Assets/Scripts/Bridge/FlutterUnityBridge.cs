@@ -63,6 +63,9 @@ public class FlutterUnityBridge : MonoBehaviour
     // on top of it rather than being overwritten by it.
     private int _pendingEnergyCredit;
 
+    /// <summary>True only if the most recent InitializeWorld payload passed HMAC-SHA256 verification.</summary>
+    public bool LastBootstrapVerified { get; private set; }
+
     private void Awake()
     {
         _messageManager = GetComponent<UnityMessageManager>();
@@ -84,6 +87,27 @@ public class FlutterUnityBridge : MonoBehaviour
         }
     }
 
+    /// <summary>Instance wrapper so Unity SendMessage / postMessage can provision the session HMAC key.</summary>
+    public void ConfigureBridgeHmacKey(string key)
+    {
+        SetBridgeHmacKey(key);
+    }
+
+    private static bool FixedTimeEquals(string a, string b)
+    {
+        if (a == null || b == null || a.Length != b.Length)
+        {
+            return false;
+        }
+
+        int diff = 0;
+        for (int i = 0; i < a.Length; i++)
+        {
+            diff |= char.ToLowerInvariant(a[i]) ^ char.ToLowerInvariant(b[i]);
+        }
+        return diff == 0;
+    }
+
     private static bool VerifySignature(string rawJson, string signatureToVerify)
     {
         if (string.IsNullOrEmpty(_bridgeHmacKey) || string.IsNullOrEmpty(signatureToVerify)) return false;
@@ -92,18 +116,18 @@ public class FlutterUnityBridge : MonoBehaviour
             // Strip the signature field to reconstruct the exact signed payload
             int sigIndex = rawJson.LastIndexOf(",\"signature\":");
             if (sigIndex < 0) return false;
-            
+
             string signedPart = rawJson.Substring(0, sigIndex) + "}";
-            
+
             // Compute HMAC-SHA256
             byte[] keyBytes = Encoding.UTF8.GetBytes(_bridgeHmacKey);
             byte[] payloadBytes = Encoding.UTF8.GetBytes(signedPart);
-            
+
             using (var hmac = new HMACSHA256(keyBytes))
             {
                 byte[] hashBytes = hmac.ComputeHash(payloadBytes);
-                string computedSignature = BitConverter.ToString(hashBytes).Replace("-", "").ToLower();
-                return string.Equals(computedSignature, signatureToVerify, StringComparison.OrdinalIgnoreCase);
+                string computedSignature = BitConverter.ToString(hashBytes).Replace("-", "").ToLowerInvariant();
+                return FixedTimeEquals(computedSignature, signatureToVerify);
             }
         }
         catch (Exception e)
@@ -115,147 +139,180 @@ public class FlutterUnityBridge : MonoBehaviour
         }
     }
 
+    /// <summary>Parses and HMAC-verifies a bootstrap JSON payload. Returns false on any parse or signature error.</summary>
+    public static bool VerifyBootstrapPayload(string rawJson, out WorldBootstrap bootstrap)
+    {
+        bootstrap = null;
+        if (string.IsNullOrEmpty(rawJson))
+        {
+            return false;
+        }
+
+        try
+        {
+            var parsed = JsonUtility.FromJson<WorldBootstrap>(rawJson);
+            if (parsed == null)
+            {
+                return false;
+            }
+
+            if (!VerifySignature(rawJson, parsed.signature))
+            {
+                return false;
+            }
+
+            bootstrap = parsed;
+            return true;
+        }
+        catch (Exception e)
+        {
+            GameLog.Error($"[FlutterUnityBridge] Could not parse bootstrap payload: {e.Message}");
+            return false;
+        }
+    }
+
     public void InitializeWorld(string jsonPayload)
     {
-        if (!string.IsNullOrEmpty(jsonPayload))
+        LastBootstrapVerified = false;
+        _pendingEnergyCredit = 0;
+
+        if (!VerifyBootstrapPayload(jsonPayload, out var parsedBootstrap))
         {
-            try
+            GameLog.Error("[Unity] Sync signature verification failed! SafeMode triggered — rejecting unverified bootstrap payload.");
+            _lastBootstrap = null;
+            SendToFlutter(RunCyra.Core.MiniJSONHelper.Serialize(
+                new System.Collections.Generic.Dictionary<string, object>
+                {
+                    ["type"] = "world_ready",
+                    ["scene"] = SceneManager.GetActiveScene().name,
+                    ["verified"] = false,
+                    ["safeMode"] = true
+                }));
+            return;
+        }
+
+        LastBootstrapVerified = true;
+        _lastBootstrap = parsedBootstrap;
+
+        var state = WorldGameStateStore.Load();
+        state.isPro = _lastBootstrap.isPro;
+        if (_lastBootstrap.syncData != null)
+        {
+            state.todayCalories = _lastBootstrap.syncData.todayCalories;
+            state.todayDistanceKm = _lastBootstrap.syncData.todayDistanceKm;
+            state.weeklyAccumulatedKm = _lastBootstrap.syncData.weeklyAccumulatedKm;
+            state.activeSponsorshipId = _lastBootstrap.syncData.activeSponsorshipId;
+
+            // Credited exactly once per sync day; see
+            // SponsorRewardCredit for why the totals cannot simply
+            // be added on every bootstrap.
+            var credit = SponsorRewardCredit.Apply(
+                state,
+                _lastBootstrap.syncData.pendingSponsorCoins,
+                _lastBootstrap.syncData.pendingEnergyRestored,
+                SponsorRewardCredit.DayKeyOf(_lastBootstrap.syncData.lastSyncTimestamp));
+
+            // Held until after the bootstrap's own energy value is
+            // applied below, otherwise the restore is overwritten
+            // before it is ever saved.
+            _pendingEnergyCredit = credit.Energy;
+
+            state.pendingSponsorCoins = credit.Coins;
+            state.pendingEnergyRestored = credit.Energy;
+
+            EvaluateSponsorshipContract(state);
+        }
+        GameLog.Log("[Unity] Sync signature verified. Today: " + state.todayDistanceKm + "km, coins gained: " + state.pendingSponsorCoins);
+
+        state.athleteName = _lastBootstrap.athleteName;
+        state.focusEvent = _lastBootstrap.focusEvent;
+        state.raceStrategy = _lastBootstrap.raceStrategy;
+        state.runnerGender = _lastBootstrap.runnerGender;
+        state.runnerKitKey = _lastBootstrap.runnerKitKey;
+        state.runnerKitColorValue = _lastBootstrap.runnerKitColorValue;
+        state.season = _lastBootstrap.season;
+        state.seasonWeek = _lastBootstrap.seasonWeek;
+        // The bootstrap's energy is the authoritative baseline; the
+        // training restore is added on top of it. Doing this the other
+        // way round meant the restore was computed, logged, and then
+        // silently discarded 54 lines before the state was saved.
+        state.energy = Mathf.Clamp(_lastBootstrap.energy + _pendingEnergyCredit, 0, 100);
+        _pendingEnergyCredit = 0;
+        state.morale = _lastBootstrap.morale;
+        state.form = _lastBootstrap.form;
+        state.prestige = _lastBootstrap.prestige;
+        state.fans = _lastBootstrap.fans;
+        state.initialAtmosphere = _lastBootstrap.initialAtmosphere;
+
+        state.rnaShards = _lastBootstrap.rnaShards;
+        state.glycogenCores = _lastBootstrap.glycogenCores;
+        state.talentPoints = _lastBootstrap.talentPoints;
+        state.actn3Level = _lastBootstrap.actn3Level;
+        state.pparLevel = _lastBootstrap.pparLevel;
+        state.mct1Level = _lastBootstrap.mct1Level;
+        state.aceLevel = _lastBootstrap.aceLevel;
+        state.mstnLevel = _lastBootstrap.mstnLevel;
+        state.reaction = _lastBootstrap.reaction;
+
+        state.activeSkills.Clear();
+        if (_lastBootstrap.activeSkills != null)
+        {
+            foreach (var s in _lastBootstrap.activeSkills)
             {
-                _lastBootstrap = JsonUtility.FromJson<WorldBootstrap>(jsonPayload);
-            }
-            catch (Exception e)
-            {
-                // Malformed payload from the Flutter side must not take the Unity player down.
-                GameLog.Error($"[FlutterUnityBridge] Could not parse bootstrap payload: {e.Message}");
-                return;
-            }
-
-            if (_lastBootstrap != null)
-            {
-                bool isSignatureValid = VerifySignature(jsonPayload, _lastBootstrap.signature);
-                var state = WorldGameStateStore.Load();
-
-                if (isSignatureValid)
-                {
-                    state.isPro = _lastBootstrap.isPro;
-                    if (_lastBootstrap.syncData != null)
-                    {
-                        state.todayCalories = _lastBootstrap.syncData.todayCalories;
-                        state.todayDistanceKm = _lastBootstrap.syncData.todayDistanceKm;
-                        state.weeklyAccumulatedKm = _lastBootstrap.syncData.weeklyAccumulatedKm;
-                        state.activeSponsorshipId = _lastBootstrap.syncData.activeSponsorshipId;
-
-                        // Credited exactly once per sync day; see
-                        // SponsorRewardCredit for why the totals cannot simply
-                        // be added on every bootstrap.
-                        var credit = SponsorRewardCredit.Apply(
-                            state,
-                            _lastBootstrap.syncData.pendingSponsorCoins,
-                            _lastBootstrap.syncData.pendingEnergyRestored,
-                            SponsorRewardCredit.DayKeyOf(_lastBootstrap.syncData.lastSyncTimestamp));
-
-                        // Held until after the bootstrap's own energy value is
-                        // applied below, otherwise the restore is overwritten
-                        // before it is ever saved.
-                        _pendingEnergyCredit = credit.Energy;
-
-                        state.pendingSponsorCoins = credit.Coins;
-                        state.pendingEnergyRestored = credit.Energy;
-                        
-                        EvaluateSponsorshipContract(state);
-                    }
-                    GameLog.Log("[Unity] Sync signature verified. Today: " + state.todayDistanceKm + "km, coins gained: " + state.pendingSponsorCoins);
-                }
-                else
-                {
-                    GameLog.Error("[Unity] Sync signature verification failed! SafeMode triggered.");
-                    state.isPro = _lastBootstrap.isPro; // Allow visual PRO status rendering but block workout data sync
-                    state.pendingSponsorCoins = 0;
-                    state.pendingEnergyRestored = 0;
-                    _pendingEnergyCredit = 0;
-                }
-
-                state.athleteName = _lastBootstrap.athleteName;
-                state.focusEvent = _lastBootstrap.focusEvent;
-                state.raceStrategy = _lastBootstrap.raceStrategy;
-                state.runnerGender = _lastBootstrap.runnerGender;
-                state.runnerKitKey = _lastBootstrap.runnerKitKey;
-                state.runnerKitColorValue = _lastBootstrap.runnerKitColorValue;
-                state.season = _lastBootstrap.season;
-                state.seasonWeek = _lastBootstrap.seasonWeek;
-                // The bootstrap's energy is the authoritative baseline; the
-                // training restore is added on top of it. Doing this the other
-                // way round meant the restore was computed, logged, and then
-                // silently discarded 54 lines before the state was saved.
-                state.energy = Mathf.Clamp(_lastBootstrap.energy + _pendingEnergyCredit, 0, 100);
-                _pendingEnergyCredit = 0;
-                state.morale = _lastBootstrap.morale;
-                state.form = _lastBootstrap.form;
-                state.prestige = _lastBootstrap.prestige;
-                state.fans = _lastBootstrap.fans;
-                state.initialAtmosphere = _lastBootstrap.initialAtmosphere;
-                
-                state.rnaShards = _lastBootstrap.rnaShards;
-                state.glycogenCores = _lastBootstrap.glycogenCores;
-                state.talentPoints = _lastBootstrap.talentPoints;
-                state.actn3Level = _lastBootstrap.actn3Level;
-                state.pparLevel = _lastBootstrap.pparLevel;
-                state.mct1Level = _lastBootstrap.mct1Level;
-                state.aceLevel = _lastBootstrap.aceLevel;
-                state.mstnLevel = _lastBootstrap.mstnLevel;
-                state.reaction = _lastBootstrap.reaction;
-                
-                state.activeSkills.Clear();
-                if (_lastBootstrap.activeSkills != null)
-                {
-                    foreach (var s in _lastBootstrap.activeSkills)
-                    {
-                        state.activeSkills.Add(new WorldActiveSkillEntry { skillId = s });
-                    }
-                }
-                
-                state.unlockedTalents.Clear();
-                if (_lastBootstrap.unlockedTalents != null)
-                {
-                    foreach (var t in _lastBootstrap.unlockedTalents)
-                    {
-                        state.unlockedTalents.Add(t);
-                    }
-                }
-                
-                // Real-world training → athlete development. Gated on a verified signature so a
-                // spoofed distance can't drive progression, and placed after energy/form are set
-                // from the bootstrap so the load-model adjustments below aren't overwritten.
-                if (isSignatureValid && _lastBootstrap.syncData != null)
-                {
-                    var training = TrainingStimulusService.ApplyRealWorldTraining(state);
-                    if (training.applied)
-                    {
-                        SendToFlutter(
-                            "{\"type\":\"training_applied\"" +
-                            ",\"xp\":" + training.xpAwarded +
-                            ",\"km\":" + Mathf.RoundToInt(training.processedKm) +
-                            ",\"trainingType\":\"" + training.trainingType + "\"" +
-                            ",\"overReached\":" + (training.overReached ? "true" : "false") +
-                            "}"
-                        );
-                    }
-                }
-
-                WorldGameStateStore.Save(state);
+                state.activeSkills.Add(new WorldActiveSkillEntry { skillId = s });
             }
         }
 
+        state.unlockedTalents.Clear();
+        if (_lastBootstrap.unlockedTalents != null)
+        {
+            foreach (var t in _lastBootstrap.unlockedTalents)
+            {
+                state.unlockedTalents.Add(t);
+            }
+        }
+
+        // Real-world training → athlete development. Gated on a verified signature so a
+        // spoofed distance can't drive progression, and placed after energy/form are set
+        // from the bootstrap so the load-model adjustments below aren't overwritten.
+        if (_lastBootstrap.syncData != null)
+        {
+            var training = TrainingStimulusService.ApplyRealWorldTraining(state);
+            if (training.applied)
+            {
+                SendToFlutter(RunCyra.Core.MiniJSONHelper.Serialize(
+                    new System.Collections.Generic.Dictionary<string, object>
+                    {
+                        ["type"] = "training_applied",
+                        ["xp"] = training.xpAwarded,
+                        ["km"] = Mathf.RoundToInt(training.processedKm),
+                        ["trainingType"] = training.trainingType?.ToString() ?? string.Empty,
+                        ["overReached"] = training.overReached
+                    }));
+            }
+        }
+
+        WorldGameStateStore.Save(state);
+
         MainMapSceneController.Instance?.ApplyBootstrap(_lastBootstrap);
         StadiumRaceController.Instance?.ApplyBootstrap(_lastBootstrap);
-        SendToFlutter(
-            $"{{\"type\":\"world_ready\",\"scene\":\"{SceneManager.GetActiveScene().name}\"}}"
-        );
+        SendToFlutter(RunCyra.Core.MiniJSONHelper.Serialize(
+            new System.Collections.Generic.Dictionary<string, object>
+            {
+                ["type"] = "world_ready",
+                ["scene"] = SceneManager.GetActiveScene().name,
+                ["verified"] = true
+            }));
     }
 
     public void SelectZone(string zoneId)
     {
-        SendToFlutter($"{{\"type\":\"zone_selected\",\"zone\":\"{zoneId}\"}}");
+        SendToFlutter(RunCyra.Core.MiniJSONHelper.Serialize(
+            new System.Collections.Generic.Dictionary<string, object>
+            {
+                ["type"] = "zone_selected",
+                ["zone"] = zoneId ?? string.Empty
+            }));
     }
 
     public void RequestZoneOpen(string zoneId)
@@ -266,7 +323,12 @@ public class FlutterUnityBridge : MonoBehaviour
             return;
         }
 
-        SendToFlutter($"{{\"type\":\"open_zone\",\"zone\":\"{zoneId}\"}}");
+        SendToFlutter(RunCyra.Core.MiniJSONHelper.Serialize(
+            new System.Collections.Generic.Dictionary<string, object>
+            {
+                ["type"] = "open_zone",
+                ["zone"] = zoneId ?? string.Empty
+            }));
     }
 
     public void RequestStadiumOpen()

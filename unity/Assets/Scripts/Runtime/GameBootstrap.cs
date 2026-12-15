@@ -166,15 +166,34 @@ public static class GameBootstrap
 /// </summary>
 public class WorldBridgeReceiver : MonoBehaviour
 {
+    /// <summary>Called by Flutter: controller.postMessage("WorldBridge","ConfigureBridgeHmacKey",key)</summary>
+    public void ConfigureBridgeHmacKey(string key)
+    {
+        FlutterUnityBridge.SetBridgeHmacKey(key);
+    }
+
     /// <summary>Called by Flutter: controller.postMessage("WorldBridge","InitializeWorld",json)</summary>
     public void InitializeWorld(string json)
     {
-        GameLog.Log($"[WorldBridge] InitializeWorld: {json}");
+        GameLog.Log("[WorldBridge] InitializeWorld received");
+        bool verified = false;
         var fBridge = Object.FindAnyObjectByType<FlutterUnityBridge>();
         if (fBridge != null && fBridge.gameObject != gameObject)
         {
             fBridge.InitializeWorld(json);
+            verified = fBridge.LastBootstrapVerified;
         }
+        else
+        {
+            verified = FlutterUnityBridge.VerifyBootstrapPayload(json, out _);
+        }
+
+        if (!verified)
+        {
+            GameLog.Warn("[WorldBridge] Dropping unverified InitializeWorld forward to CareerController.");
+            return;
+        }
+
         // Forward as a raw career message so CareerController can handle it
         RunCyra.Bridge.FlutterBridgeController.TriggerRawMessage(
             WrapAsType(json, "initialize_world"));

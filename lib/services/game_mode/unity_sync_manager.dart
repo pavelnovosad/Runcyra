@@ -1,5 +1,7 @@
 import 'dart:convert';
+import 'dart:math';
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/game_mode_athlete.dart';
 import '../../utils/calorie_calculator.dart';
@@ -14,15 +16,31 @@ class UnitySyncManager {
 
   final TrainingService _trainingService = TrainingService();
   static const String _secretKey = AwsConfig.hmacSecretKey;
+  static final String _ephemeralSessionKey = _generateEphemeralKey();
+
+  static String _generateEphemeralKey() {
+    final random = Random.secure();
+    final bytes = List<int>.generate(32, (_) => random.nextInt(256));
+    return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+  }
+
+  /// Active HMAC key shared with Unity for this session.
+  /// Uses compile-time [AwsConfig.hmacSecretKey] when present, otherwise a
+  /// per-session 256-bit CSPRNG key provisioned to Unity via ConfigureBridgeHmacKey.
+  String get activeBridgeKey =>
+      _secretKey.isNotEmpty ? _secretKey : _ephemeralSessionKey;
 
   /// Securely hashes a payload using HMAC-SHA256.
   String _generateHMACSignature(String payload) {
-    final keyBytes = utf8.encode(_secretKey);
+    final keyBytes = utf8.encode(activeBridgeKey);
     final payloadBytes = utf8.encode(payload);
     final hmacSha256 = Hmac(sha256, keyBytes);
     final digest = hmacSha256.convert(payloadBytes);
     return digest.toString();
   }
+
+  @visibleForTesting
+  String signPayload(String payload) => _generateHMACSignature(payload);
 
   Future<Map<String, dynamic>> buildSyncPayload(GameModeAthlete athlete) async {
     final today = DateTime.now();
@@ -142,6 +160,7 @@ class UnitySyncManager {
       "fans": athlete.fans,
       "dailyMeetDate": athlete.dailyMeetDate,
       "initialAtmosphere": athlete.isPro ? "golden_hour" : "midday",
+      "isPro": athlete.isPro,
       "currentWeather": mappedWeather,
       "currentWind": windMps,
       "syncData": syncData,

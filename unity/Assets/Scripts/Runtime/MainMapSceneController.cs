@@ -179,12 +179,12 @@ public class MainMapSceneController : MonoBehaviour
 
     public void OnBootstrapJson(string json)
     {
-        if (string.IsNullOrEmpty(json))
+        if (!FlutterUnityBridge.VerifyBootstrapPayload(json, out var bootstrap))
         {
+            GameLog.Error("[MainMapSceneController] Rejecting unverified OnBootstrapJson payload.");
             return;
         }
 
-        var bootstrap = JsonUtility.FromJson<FlutterUnityBridge.WorldBootstrap>(json);
         ApplyBootstrap(bootstrap);
     }
 
@@ -269,7 +269,12 @@ public class MainMapSceneController : MonoBehaviour
     {
         _loadingScene = true;
         var bridge = FindAnyObjectByType<FlutterUnityBridge>();
-        bridge?.SendToFlutterRaw($"{{\"type\":\"scene_loading\",\"scene\":\"{sceneName}\"}}");
+        bridge?.SendToFlutterRaw(RunCyra.Core.MiniJSONHelper.Serialize(
+            new Dictionary<string, object>
+            {
+                ["type"] = "scene_loading",
+                ["scene"] = sceneName ?? string.Empty
+            }));
 
         var operation = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Single);
         if (operation != null)
