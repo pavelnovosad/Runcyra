@@ -165,9 +165,16 @@ class BedrockService {
         accept: 'application/json',
         body: body,
       };
-      if (process.env.AWS_BEDROCK_GUARDRAIL_ID && process.env.AWS_BEDROCK_GUARDRAIL_VERSION) {
-        commandInput.guardrailIdentifier = process.env.AWS_BEDROCK_GUARDRAIL_ID;
-        commandInput.guardrailVersion = process.env.AWS_BEDROCK_GUARDRAIL_VERSION;
+      const guardrailId = (process.env.AWS_BEDROCK_GUARDRAIL_ID || '').trim();
+      const guardrailVersion = (process.env.AWS_BEDROCK_GUARDRAIL_VERSION || '').trim();
+      if (guardrailId && guardrailVersion) {
+        commandInput.guardrailIdentifier = guardrailId;
+        commandInput.guardrailVersion = guardrailVersion;
+      } else if (process.env.NODE_ENV === 'production') {
+        console.warn(
+          '[BedrockService] Refusing unguarded Bedrock call in production: AWS_BEDROCK_GUARDRAIL_ID/VERSION unset.'
+        );
+        return null;
       }
 
       const command = new InvokeModelCommand(commandInput);

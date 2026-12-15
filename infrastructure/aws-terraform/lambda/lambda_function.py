@@ -260,8 +260,9 @@ def verify_hmac(event, path):
             if not user_id:
                 print("Verification Failed: Missing user_id in payload for HMAC verification.")
                 return False
-            h_der = hmac.new(SESSION_SECRET, user_id.encode('utf-8'), hashlib.sha256)
-            key = h_der.hexdigest().encode('utf-8')
+            key = _get_active_session_key(user_id)
+            if key is None:
+                return False
         except Exception as derivation_err:
             print(f"Verification Failed: Key derivation parse exception: {derivation_err}")
             return False
@@ -274,33 +275,35 @@ def verify_hmac(event, path):
         print(f"Verification Failed: Signatures mismatch for {path}.")
         return False
 
-    if path != '/login' and not _is_session_active(user_id):
-        return False
-
     return True
 
 
-def _is_session_active(user_id):
-    """Fail-closed server-side session expiration & revocation check."""
-    if not user_id:
-        return False
+def _get_active_session_key(user_id):
+    """Fails closed unless an unexpired server-side session nonce exists for user_id."""
+    if not SESSION_SECRET or not user_id:
+        return None
     try:
         res = table.get_item(
             Key={'user_id': user_id},
-            ProjectionExpression='session_expires_at',
+            ProjectionExpression='session_expires_at, session_nonce',
         )
         item = res.get('Item') or {}
         expires_at = item.get('session_expires_at')
-        if expires_at is None:
-            print(f"Verification Failed: Missing session_expires_at for user {user_id}.")
-            return False
+        session_nonce = str(item.get('session_nonce') or '').strip()
+        if not session_nonce or expires_at is None:
+            print(f"Verification Failed: Missing active session nonce/expiry for user {user_id}.")
+            return None
         if int(expires_at) <= int(time.time()):
             print(f"Verification Failed: Session expired or revoked for user {user_id}.")
-            return False
-        return True
+            return None
+        return hmac.new(
+            SESSION_SECRET,
+            f"{user_id}:{session_nonce}".encode('utf-8'),
+            hashlib.sha256,
+        ).hexdigest().encode('utf-8')
     except Exception as err:
-        print(f"Verification Failed: Session expiry lookup error: {err}")
-        return False
+        print(f"Verification Failed: Session lookup error: {err}")
+        return None
 
 
 def _sign_strava_state(user_id, ttl_seconds=600):
@@ -389,8 +392,9 @@ def verify_hmac_query(event, path):
         print("Verification Failed: SESSION_SECRET is not configured.")
         return False
 
-    h_der = hmac.new(SESSION_SECRET, user_id.encode('utf-8'), hashlib.sha256)
-    key = h_der.hexdigest().encode('utf-8')
+    key = _get_active_session_key(user_id)
+    if key is None:
+        return False
 
     canonical_ts = f"{path}?user_id={user_id}&timestamp={ts}"
     expected_signature = hmac.new(key, canonical_ts.encode('utf-8'), hashlib.sha256).hexdigest()
@@ -398,9 +402,6 @@ def verify_hmac_query(event, path):
     is_valid = hmac.compare_digest(client_signature, expected_signature)
     if not is_valid:
         print(f"Verification Failed: Read signature mismatch for {path}.")
-        return False
-
-    if not _is_session_active(user_id):
         return False
 
     return True
@@ -647,6 +648,7 @@ def lambda_handler(event, context):
 
             now_ts = int(time.time())
             expires_at = now_ts + 86400
+            session_nonce = secrets.token_hex(16)
 
             # Check if profile already exists in DynamoDB without fetching backup_payload
             db_res = table.get_item(
@@ -677,28 +679,30 @@ def lambda_handler(event, context):
                     'prestige': Decimal('1'),
                     'season': Decimal('1'), # For leaderboard partition key GSI
                     'weekly_accumulated_km': Decimal('0.0'),
+                    'session_nonce': session_nonce,
                     'session_expires_at': Decimal(str(expires_at)),
                     'updated_at': Decimal(str(now_ts))
                 }
                 table.put_item(Item=profile_item)
             else:
-                # Update basic info and active session expiry timestamp
+                # Update basic info, per-session nonce, and active session expiry timestamp
                 table.update_item(
                     Key={'user_id': google_uid},
                     UpdateExpression=(
                         "SET display_name = :name, photo_url = :pic, "
-                        "session_expires_at = :exp, updated_at = :updated"
+                        "session_nonce = :nonce, session_expires_at = :exp, updated_at = :updated"
                     ),
                     ExpressionAttributeValues={
                         ':name': name,
                         ':pic': picture,
+                        ':nonce': session_nonce,
                         ':exp': Decimal(str(expires_at)),
                         ':updated': Decimal(str(now_ts))
                     }
                 )
 
-            # Derive user-specific dynamic session HMAC key securely
-            h_der = hmac.new(SESSION_SECRET, google_uid.encode('utf-8'), hashlib.sha256)
+            # Derive nonced per-session dynamic HMAC key securely
+            h_der = hmac.new(SESSION_SECRET, f"{google_uid}:{session_nonce}".encode('utf-8'), hashlib.sha256)
             session_key = h_der.hexdigest()
 
             return reply(200, {
@@ -721,7 +725,7 @@ def lambda_handler(event, context):
                 return reply(400, {'error': 'Missing user_id'})
             table.update_item(
                 Key={'user_id': user_id},
-                UpdateExpression="SET session_expires_at = :revoked, updated_at = :updated",
+                UpdateExpression="SET session_expires_at = :revoked, updated_at = :updated REMOVE session_nonce",
                 ExpressionAttributeValues={
                     ':revoked': Decimal('0'),
                     ':updated': Decimal(str(int(time.time()))),
@@ -842,29 +846,63 @@ def lambda_handler(event, context):
         elif path == '/telemetry' and http_method == 'POST':
             body = json.loads(event.get('body', '{}'), parse_float=Decimal)
             user_id = body.get('user_id')
-            session_id = body.get('session_id')
-            
-            if not user_id or not session_id:
-                return reply(400, {'error': 'Missing user_id or session_id'})
+            session_id = str(body.get('session_id') or '').strip()
+
+            if not user_id or not session_id or len(session_id) > 128:
+                return reply(400, {'error': 'Missing or invalid user_id or session_id'})
 
             max_speed = float(body.get('max_speed', 0.0))
             avg_hr = float(body.get('avg_hr', 0.0))
             distance = Decimal(str(body.get('distance', 0.0)))
+            duration_raw = body.get('duration_seconds') or body.get('duration')
+            implied_speed = 0.0
+            if duration_raw is not None:
+                try:
+                    duration_sec = float(duration_raw)
+                    if duration_sec > 0:
+                        implied_speed = float(distance) / (duration_sec / 3600.0)
+                except (TypeError, ValueError):
+                    implied_speed = 0.0
 
             # Anti-Cheat check
             is_valid = True
             message = "Telemetry signature verified. Run successfully logged."
-            
-            if max_speed > 45.0:
+
+            if max_speed > 45.0 or implied_speed > 45.0 or distance > Decimal('100'):
                 is_valid = False
-                message = "Anti-Cheat Flag: Speeds exceeding 45 km/h detected (suspected vehicle transport)."
+                message = "Anti-Cheat Flag: Speeds exceeding 45 km/h or distance exceeding 100 km detected."
             elif avg_hr > 0 and avg_hr < 45.0:
                 message += " Warning: Abnormally low heart rate detected for high speed."
 
-            if is_valid and Decimal('0') < distance <= Decimal('250'):
+            awarded = False
+            if is_valid and Decimal('0') < distance <= Decimal('100'):
+                dedup_user_key = f"telemetry#{user_id}#{session_id}"
+                now_ts = int(time.time())
                 try:
-                    earned_xp = Decimal(min(int(distance * 50), 12500))
-                    earned_fans = Decimal(min(int(distance * 10), 2500))
+                    table.put_item(
+                        Item={
+                            'user_id': dedup_user_key,
+                            'session_id': session_id,
+                            'owner_user_id': user_id,
+                            'created_at': Decimal(str(now_ts)),
+                        },
+                        ConditionExpression="attribute_not_exists(user_id)",
+                    )
+                except Exception as dedup_err:
+                    err_code = getattr(dedup_err, 'response', {}).get('Error', {}).get('Code', '')
+                    if err_code == 'ConditionalCheckFailedException' or 'ConditionalCheckFailed' in str(dedup_err):
+                        return reply(200, {
+                            'status': 'duplicate',
+                            'session_id': session_id,
+                            'isValid': True,
+                            'awarded': False,
+                            'message': 'Telemetry session already processed.',
+                        })
+                    raise
+
+                try:
+                    earned_xp = Decimal(min(int(distance * 50), 5000))
+                    earned_fans = Decimal(min(int(distance * 10), 1000))
                     table.update_item(
                         Key={'user_id': user_id},
                         UpdateExpression="ADD weekly_accumulated_km :dist, xp :xp, fans :fans SET updated_at = :updated",
@@ -872,9 +910,10 @@ def lambda_handler(event, context):
                             ':dist': distance,
                             ':xp': earned_xp,
                             ':fans': earned_fans,
-                            ':updated': Decimal(str(int(time.time())))
+                            ':updated': Decimal(str(now_ts))
                         }
                     )
+                    awarded = True
                 except Exception as e:
                     print(f"Failed to increment weekly km: {e}")
 
@@ -882,6 +921,7 @@ def lambda_handler(event, context):
                 'status': 'verified' if is_valid else 'flagged',
                 'session_id': session_id,
                 'isValid': is_valid,
+                'awarded': awarded,
                 'message': message
             })
 

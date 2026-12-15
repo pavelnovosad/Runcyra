@@ -104,6 +104,9 @@ jobs:
     runs-on: ubuntu-latest
     needs: build-and-push-backend
     environment: ${{ inputs.environment || 'production' }}
+    outputs:
+      bedrock_guardrail_id: ${{ steps.tf_apply.outputs.bedrock_guardrail_id }}
+      bedrock_guardrail_version: ${{ steps.tf_apply.outputs.bedrock_guardrail_version }}
     steps:
       - uses: actions/checkout@v4
       - name: Verify Infrastructure Deployment Secrets (Fail-Fast)
@@ -116,9 +119,10 @@ jobs:
           REVENUECAT_WEBHOOK_SECRET: ${{ secrets.REVENUECAT_WEBHOOK_SECRET }}
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
           APPLE_CLIENT_IDS: ${{ vars.APPLE_CLIENT_IDS }}
+          GOOGLE_CLIENT_IDS: ${{ vars.GOOGLE_CLIENT_IDS }}
         run: |
           missing=""
-          for v in AWS_ROLE_TO_ASSUME POSTGRES_PASSWORD HMAC_SECRET_KEY SESSION_SECRET STRAVA_CLIENT_SECRET REVENUECAT_WEBHOOK_SECRET TF_STATE_BUCKET APPLE_CLIENT_IDS; do
+          for v in AWS_ROLE_TO_ASSUME POSTGRES_PASSWORD HMAC_SECRET_KEY SESSION_SECRET STRAVA_CLIENT_SECRET REVENUECAT_WEBHOOK_SECRET TF_STATE_BUCKET APPLE_CLIENT_IDS GOOGLE_CLIENT_IDS; do
             if [ -z "${!v:-}" ]; then missing="$missing $v"; fi
           done
           if [ -n "$missing" ]; then
@@ -131,6 +135,7 @@ jobs:
           aws-region: ${{ vars.AWS_REGION || 'eu-west-1' }}
       - uses: hashicorp/setup-terraform@v3
       - name: Package Vendored Lambda, Init Remote State & Apply Terraform
+        id: tf_apply
         working-directory: infrastructure/aws-terraform
         env:
           TF_VAR_aws_region: ${{ vars.AWS_REGION || 'eu-west-1' }}
@@ -153,6 +158,14 @@ jobs:
             -backend-config="use_lockfile=true"
           terraform validate
           terraform apply -auto-approve -input=false
+          guardrail_id=$(terraform output -raw bedrock_guardrail_id)
+          guardrail_version=$(terraform output -raw bedrock_guardrail_version)
+          if [ -z "$guardrail_id" ] || [ -z "$guardrail_version" ]; then
+            echo "ERROR: Terraform did not export bedrock_guardrail_id / bedrock_guardrail_version." >&2
+            exit 1
+          fi
+          echo "bedrock_guardrail_id=${guardrail_id}" >> "$GITHUB_OUTPUT"
+          echo "bedrock_guardrail_version=${guardrail_version}" >> "$GITHUB_OUTPUT"
       - name: Run PostgreSQL Migrations (Fail-Fast)
         working-directory: backend
         env:
@@ -177,9 +190,16 @@ jobs:
           BACKEND_DEPLOY_WEBHOOK_TOKEN: ${{ secrets.BACKEND_DEPLOY_WEBHOOK_TOKEN }}
           BACKEND_HEALTH_URL: ${{ vars.BACKEND_HEALTH_URL }}
           IMAGE_DIGEST: ${{ needs.build-and-push-backend.outputs.image_digest }}
+          AWS_BEDROCK_GUARDRAIL_ID: ${{ needs.deploy-infrastructure.outputs.bedrock_guardrail_id }}
+          AWS_BEDROCK_GUARDRAIL_VERSION: ${{ needs.deploy-infrastructure.outputs.bedrock_guardrail_version }}
+          REVENUECAT_WEBHOOK_SECRET: ${{ secrets.REVENUECAT_WEBHOOK_SECRET }}
         run: |
           if [ -z "${BACKEND_DEPLOY_WEBHOOK_URL:-}" ] || [ -z "${BACKEND_HEALTH_URL:-}" ]; then
             echo "ERROR: BACKEND_DEPLOY_WEBHOOK_URL secret and BACKEND_HEALTH_URL var are both required." >&2
+            exit 1
+          fi
+          if [ -z "${AWS_BEDROCK_GUARDRAIL_ID:-}" ] || [ -z "${AWS_BEDROCK_GUARDRAIL_VERSION:-}" ] || [ -z "${REVENUECAT_WEBHOOK_SECRET:-}" ]; then
+            echo "ERROR: AWS_BEDROCK_GUARDRAIL_ID, AWS_BEDROCK_GUARDRAIL_VERSION, and REVENUECAT_WEBHOOK_SECRET are required for backend rollout." >&2
             exit 1
           fi
           image_ref="ghcr.io/${{ github.repository }}/backend@${IMAGE_DIGEST}"
@@ -190,7 +210,7 @@ jobs:
           curl -fsSL --max-time 30 -X POST "$BACKEND_DEPLOY_WEBHOOK_URL" \
             -H "Content-Type: application/json" \
             "${auth_header[@]}" \
-            -d "{\"image\":\"${image_ref}\",\"environment\":\"${{ inputs.environment || 'production' }}\"}"
+            -d "{\"image\":\"${image_ref}\",\"environment\":\"${{ inputs.environment || 'production' }}\",\"bedrock_guardrail_id\":\"${AWS_BEDROCK_GUARDRAIL_ID}\",\"bedrock_guardrail_version\":\"${AWS_BEDROCK_GUARDRAIL_VERSION}\",\"revenuecat_webhook_configured\":true}"
           ready_url="${BACKEND_HEALTH_URL%/}/health/ready"
           for attempt in 1 2 3 4 5; do
             if curl -fsSL --max-time 15 "$ready_url"; then

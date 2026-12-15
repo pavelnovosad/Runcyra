@@ -169,6 +169,25 @@ resource "aws_iam_policy" "ecs_task_permissions" {
           aws_dynamodb_table.strava_auth_codes.arn,
           "${aws_dynamodb_table.strava_auth_codes.arn}/index/*"
         ]
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "bedrock:InvokeModel",
+          "bedrock:InvokeModelWithResponseStream"
+        ]
+        Resource = [
+          "arn:aws:bedrock:${var.aws_region}::foundation-model/*"
+        ]
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "bedrock:ApplyGuardrail"
+        ]
+        Resource = [
+          aws_bedrock_guardrail.ai_coach.guardrail_arn
+        ]
       }
     ]
   })

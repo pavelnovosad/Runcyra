@@ -744,22 +744,34 @@ test('Lambda POST /login verifies Apple RS256 identity tokens and derives SESSIO
   assert(lambdaSource.includes('https://appleid.apple.com/auth/keys'));
 });
 
-test('Lambda enforces session expiry, Strava state HMAC, XSS escaping, and server-authoritative progression', () => {
+test('Lambda enforces session expiry, nonced session keys, telemetry dedupe, Strava state HMAC, XSS escaping, and server-authoritative progression', () => {
   const fs = require('fs');
   const path = require('path');
   const lambdaSource = fs.readFileSync(
     path.join(__dirname, '../../infrastructure/aws-terraform/lambda/lambda_function.py'),
     'utf8'
   );
-  assert(lambdaSource.includes('def _is_session_active(user_id):'));
-  assert(lambdaSource.includes("if path != '/login' and not _is_session_active(user_id):"));
-  assert(lambdaSource.includes('if not _is_session_active(user_id):'));
+  assert(lambdaSource.includes('def _get_active_session_key(user_id):'));
+  assert(lambdaSource.includes('session_nonce = secrets.token_hex(16)'));
+  assert(lambdaSource.includes('key = _get_active_session_key(user_id)'));
   assert(lambdaSource.includes("elif path == '/logout' and http_method == 'POST':"));
+  assert(lambdaSource.includes('REMOVE session_nonce'));
   assert(lambdaSource.includes('def _verify_strava_state(state):'));
-  assert(!lambdaSource.includes('attribute_not_exists(user_id)'));
-  assert(lambdaSource.includes('user_id = :uid'));
+  const stravaSection = lambdaSource.slice(
+    lambdaSource.indexOf("elif path == '/strava-token-exchange':"),
+    lambdaSource.indexOf("elif path == '/login' and http_method == 'POST':")
+  );
+  assert(!stravaSection.includes('attribute_not_exists(user_id)'));
+  assert(stravaSection.includes('user_id = :uid'));
   assert(lambdaSource.includes("re.fullmatch(r'[A-Za-z0-9._-]{1,256}', code)"));
   assert(lambdaSource.includes('window.location.replace({json.dumps(deep_link)});'));
+
+  const telemetrySection = lambdaSource.slice(
+    lambdaSource.indexOf("elif path == '/telemetry' and http_method == 'POST':"),
+    lambdaSource.indexOf("elif path == '/leaderboard':")
+  );
+  assert(telemetrySection.includes('telemetry#{user_id}#{session_id}'));
+  assert(telemetrySection.includes('ConditionExpression="attribute_not_exists(user_id)"'));
 
   const syncSection = lambdaSource.slice(
     lambdaSource.indexOf("elif path == '/sync' and http_method == 'POST':"),
@@ -777,13 +789,21 @@ test('Lambda enforces session expiry, Strava state HMAC, XSS escaping, and serve
   );
 });
 
-test('Docker Compose and Terraform provision RevenueCat webhook secret and AWS Bedrock Guardrails', () => {
+test('Docker Compose, Terraform IAM, BedrockService, and CD enforce RevenueCat webhook secret and AWS Bedrock Guardrails', () => {
   const fs = require('fs');
   const path = require('path');
   const composeSource = fs.readFileSync(path.join(__dirname, '../../docker-compose.yml'), 'utf8');
   assert(composeSource.includes('REVENUECAT_WEBHOOK_SECRET'));
-  assert(composeSource.includes('AWS_BEDROCK_GUARDRAIL_ID'));
-  assert(composeSource.includes('AWS_BEDROCK_GUARDRAIL_VERSION'));
+  assert(
+    composeSource.includes(
+      'AWS_BEDROCK_GUARDRAIL_ID=${AWS_BEDROCK_GUARDRAIL_ID:?AWS_BEDROCK_GUARDRAIL_ID must be set}'
+    )
+  );
+  assert(
+    composeSource.includes(
+      'AWS_BEDROCK_GUARDRAIL_VERSION=${AWS_BEDROCK_GUARDRAIL_VERSION:?AWS_BEDROCK_GUARDRAIL_VERSION must be set}'
+    )
+  );
 
   const tfMain = fs.readFileSync(
     path.join(__dirname, '../../infrastructure/aws-terraform/main.tf'),
@@ -791,14 +811,33 @@ test('Docker Compose and Terraform provision RevenueCat webhook secret and AWS B
   );
   assert(tfMain.includes('resource "aws_bedrock_guardrail" "ai_coach"'));
   assert(tfMain.includes('resource "aws_bedrock_guardrail_version" "ai_coach_v1"'));
+  assert(tfMain.includes('"bedrock:InvokeModel"'));
+  assert(tfMain.includes('"bedrock:ApplyGuardrail"'));
+
+  const bedrockSource = fs.readFileSync(
+    path.join(__dirname, '../src/services/ai/bedrockService.js'),
+    'utf8'
+  );
+  assert(bedrockSource.includes("process.env.NODE_ENV === 'production'"));
+  assert(bedrockSource.includes('AWS_BEDROCK_GUARDRAIL_ID/VERSION unset'));
 });
 
-test('CD workflow enforces APPLE_CLIENT_IDS and forwards TF_VAR_apple_client_ids', () => {
+test('CD workflow enforces APPLE_CLIENT_IDS, GOOGLE_CLIENT_IDS, RevenueCat secret, and forwards Bedrock Guardrail outputs', () => {
   const fs = require('fs');
   const path = require('path');
   const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
   assert(cdSource.includes('APPLE_CLIENT_IDS: ${{ vars.APPLE_CLIENT_IDS }}'));
+  assert(cdSource.includes('GOOGLE_CLIENT_IDS: ${{ vars.GOOGLE_CLIENT_IDS }}'));
   assert(cdSource.includes("TF_VAR_apple_client_ids: ${{ vars.APPLE_CLIENT_IDS || '' }}"));
+  assert(
+    cdSource.includes('bedrock_guardrail_id: ${{ steps.tf_apply.outputs.bedrock_guardrail_id }}')
+  );
+  assert(
+    cdSource.includes(
+      'bedrock_guardrail_version: ${{ steps.tf_apply.outputs.bedrock_guardrail_version }}'
+    )
+  );
+  assert(cdSource.includes('REVENUECAT_WEBHOOK_SECRET: ${{ secrets.REVENUECAT_WEBHOOK_SECRET }}'));
 });
 
 test('rateLimiter.pipelinedAuthAndLimit verifies JWT revocation and increments rate limit in 1 Redis multi() RTT', async () => {
