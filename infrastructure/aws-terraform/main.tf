@@ -177,7 +177,7 @@ resource "aws_iam_policy" "ecs_task_permissions" {
           "bedrock:InvokeModelWithResponseStream"
         ]
         Resource = [
-          "arn:aws:bedrock:${var.aws_region}::foundation-model/*"
+          "arn:aws:bedrock:${var.aws_region}::foundation-model/anthropic.claude-*"
         ]
       },
       {
@@ -302,7 +302,10 @@ resource "aws_iam_policy" "lambda_policy" {
           "logs:CreateLogStream",
           "logs:PutLogEvents"
         ]
-        Resource = "arn:aws:logs:*:*:*"
+        Resource = [
+          "arn:aws:logs:${var.aws_region}:*:log-group:/aws/lambda/runcyra-serverless-api",
+          "arn:aws:logs:${var.aws_region}:*:log-group:/aws/lambda/runcyra-serverless-api:*"
+        ]
       }
     ]
   })
@@ -366,16 +369,20 @@ resource "aws_elasticache_subnet_group" "redis" {
   subnet_ids = aws_subnet.private[*].id
 }
 
-resource "aws_elasticache_cluster" "redis" {
-  cluster_id           = "runcyra-redis"
-  engine               = "redis"
-  node_type            = "cache.t4g.micro"
-  num_cache_nodes      = 1
-  parameter_group_name = "default.redis7"
-  engine_version       = "7.0"
-  port                 = 6379
-  subnet_group_name    = aws_elasticache_subnet_group.redis.name
-  security_group_ids   = [aws_security_group.redis_sg.id]
+resource "aws_elasticache_replication_group" "redis" {
+  replication_group_id       = "runcyra-redis"
+  description                = "Runcyra production Redis cluster with transit and at-rest encryption"
+  engine                     = "redis"
+  engine_version             = "7.0"
+  node_type                  = "cache.t4g.micro"
+  num_cache_clusters         = 1
+  parameter_group_name       = "default.redis7"
+  port                       = 6379
+  subnet_group_name          = aws_elasticache_subnet_group.redis.name
+  security_group_ids         = [aws_security_group.redis_sg.id]
+  at_rest_encryption_enabled = true
+  transit_encryption_enabled = true
+  auth_token                 = var.redis_auth_token
 
   tags = {
     Environment = "production"
@@ -404,8 +411,10 @@ resource "aws_lambda_function" "serverless_api" {
       STRAVA_AUTH_TABLE    = aws_dynamodb_table.strava_auth_codes.name
       STRAVA_CLIENT_ID     = "227167"
       STRAVA_CLIENT_SECRET = var.strava_client_secret
-      REDIS_HOST           = aws_elasticache_cluster.redis.cache_nodes[0].address
+      REDIS_HOST           = aws_elasticache_replication_group.redis.primary_endpoint_address
       REDIS_PORT           = "6379"
+      REDIS_AUTH_TOKEN     = var.redis_auth_token
+      REDIS_TLS            = "true"
       REVENUECAT_API_KEY   = var.revenuecat_api_key
       HMAC_SECRET_KEY      = var.hmac_secret_key
       SESSION_SECRET       = var.session_secret
@@ -479,7 +488,7 @@ resource "aws_vpc_endpoint" "dynamodb" {
 # --- S3 Bucket for Unity Dynamic Asset Bundles ---
 resource "aws_s3_bucket" "unity_assets" {
   bucket        = "runcyra-unity-assets-production-2026"
-  force_destroy = true
+  force_destroy = false
 
   tags = {
     Name        = "runcyra-unity-assets"

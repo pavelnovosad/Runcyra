@@ -39,7 +39,26 @@ platform :all do
   lane :build_ios do |options|
     audit unless options[:skip_audit]
     export_opts = File.exist?("ios/ExportOptions.plist") ? " --export-options-plist=ios/ExportOptions.plist" : ""
-    UI.user_error!("Missing ios/ExportOptions.plist in CI") if ENV["CI"] == "true" && export_opts.empty?
+    if ENV["CI"] == "true"
+      UI.user_error!("Missing ios/ExportOptions.plist in CI") if export_opts.empty?
+      team_id = ENV.fetch("APPLE_TEAM_ID")
+      [
+        ["Runner", "IOS_RUNNER_PROFILE_SPECIFIER"],
+        ["RunCyraWidgetsExtension", "IOS_WIDGET_PROFILE_SPECIFIER"],
+        ["RunCyraWatchApp", "IOS_WATCH_PROFILE_SPECIFIER"],
+        ["RunCyraWatchWidgetsExtension", "IOS_WATCH_WIDGET_PROFILE_SPECIFIER"]
+      ].each do |target_name, env_key|
+        update_code_signing_settings(
+          use_automatic_signing: false,
+          path: "ios/Runner.xcodeproj",
+          targets: [target_name],
+          team_id: team_id,
+          build_configurations: ["Release"],
+          code_sign_identity: "Apple Distribution",
+          profile_name: ENV.fetch(env_key)
+        )
+      end
+    end
     sh("flutter build ipa --release --obfuscate --split-debug-info=build/ios/outputs/symbols#{export_opts}")
   end
 

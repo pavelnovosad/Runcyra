@@ -1194,6 +1194,72 @@ test('iOS CD release configures App Store Connect API key, ephemeral keychain si
   assert(cdSource.includes('security create-keychain'));
   assert(cdSource.includes('trap cleanup_ios_signing EXIT'));
   assert(cdSource.includes('pod install --repo-update'));
+  assert(cdSource.includes('IOS_WIDGET_PROVISIONING_PROFILE_BASE64'));
+  assert(cdSource.includes('IOS_WATCH_PROVISIONING_PROFILE_BASE64'));
+  assert(cdSource.includes('IOS_WATCH_WIDGET_PROVISIONING_PROFILE_BASE64'));
+  assert(cdSource.includes('com.athletics.athleticsApp.RunCyraWidgets'));
+  assert(cdSource.includes('com.athletics.athleticsApp.watchkitapp'));
+  assert(cdSource.includes('com.athletics.athleticsApp.watchkitapp.widgets'));
+  assert(cdSource.includes('IOS_RUNNER_PROFILE_SPECIFIER'));
+  assert(cdSource.includes('TF_VAR_redis_auth_token'));
+
+  assert(exportPlistSrc.includes('<string>Apple Distribution</string>'));
+  assert(fastfileSrc.includes('update_code_signing_settings'));
+  assert(fastfileSrc.includes('RunCyraWidgetsExtension'));
+  assert(fastfileSrc.includes('RunCyraWatchApp'));
+  assert(fastfileSrc.includes('RunCyraWatchWidgetsExtension'));
+
+  const pbxprojSrc = fs.readFileSync(
+    path.join(__dirname, '../../ios/Runner.xcodeproj/project.pbxproj'),
+    'utf8'
+  );
+  assert(pbxprojSrc.includes('"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";'));
+  assert(pbxprojSrc.includes('"CODE_SIGN_IDENTITY[sdk=watchos*]" = "Apple Distribution";'));
+  assert(pbxprojSrc.includes('CODE_SIGN_STYLE = Manual;'));
+  assert(!pbxprojSrc.includes('"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";'));
+});
+
+test('Terraform & Docker Compose harden ElastiCache Redis TLS/auth, IAM resources, and S3 safety', () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const tfMain = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/main.tf'),
+    'utf8'
+  );
+  assert(tfMain.includes('resource "aws_elasticache_replication_group" "redis"'));
+  assert(tfMain.includes('at_rest_encryption_enabled = true'));
+  assert(tfMain.includes('transit_encryption_enabled = true'));
+  assert(tfMain.includes('auth_token                 = var.redis_auth_token'));
+  assert(tfMain.includes('REDIS_AUTH_TOKEN     = var.redis_auth_token'));
+  assert(tfMain.includes('REDIS_TLS            = "true"'));
+  assert(tfMain.includes('force_destroy = false'));
+  assert(!tfMain.includes('arn:aws:logs:*:*:*'));
+  assert(tfMain.includes('log-group:/aws/lambda/runcyra-serverless-api'));
+
+  const tfVars = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/variables.tf'),
+    'utf8'
+  );
+  assert(tfVars.includes('variable "redis_auth_token"'));
+
+  const tfOutputs = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/outputs.tf'),
+    'utf8'
+  );
+  assert(tfOutputs.includes('aws_elasticache_replication_group.redis.primary_endpoint_address'));
+
+  const lambdaPy = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/lambda/lambda_function.py'),
+    'utf8'
+  );
+  assert(lambdaPy.includes('password=REDIS_AUTH_TOKEN'));
+  assert(lambdaPy.includes('ssl=REDIS_TLS'));
+
+  const composeSrc = fs.readFileSync(path.join(__dirname, '../../docker-compose.yml'), 'utf8');
+  assert(!composeSrc.includes('--requirepass'));
+  assert(composeSrc.includes('REDIS_PASSWORD=${REDIS_PASSWORD:?REDIS_PASSWORD must be set}'));
+  assert(composeSrc.includes('exec redis-server -'));
 });
 
 async function run() {

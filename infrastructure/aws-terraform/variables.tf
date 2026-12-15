@@ -58,3 +58,9 @@ variable "apple_client_ids" {
   description = "Comma-separated Apple Sign-In service/bundle IDs permitted for POST /login audience checks"
 }
 
+variable "redis_auth_token" {
+  type        = string
+  sensitive   = true
+  description = "ElastiCache Redis AUTH token (16-128 characters, inject via TF_VAR_redis_auth_token)"
+}
+

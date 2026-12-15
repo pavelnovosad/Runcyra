@@ -118,6 +118,7 @@ jobs:
         env:
           AWS_ROLE_TO_ASSUME: ${{ secrets.AWS_ROLE_TO_ASSUME }}
           POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
           HMAC_SECRET_KEY: ${{ secrets.HMAC_SECRET_KEY }}
           SESSION_SECRET: ${{ secrets.SESSION_SECRET }}
           STRAVA_CLIENT_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
@@ -127,7 +128,7 @@ jobs:
           GOOGLE_CLIENT_IDS: ${{ vars.GOOGLE_CLIENT_IDS }}
         run: |
           missing=""
-          for v in AWS_ROLE_TO_ASSUME POSTGRES_PASSWORD HMAC_SECRET_KEY SESSION_SECRET STRAVA_CLIENT_SECRET REVENUECAT_WEBHOOK_SECRET TF_STATE_BUCKET APPLE_CLIENT_IDS GOOGLE_CLIENT_IDS; do
+          for v in AWS_ROLE_TO_ASSUME POSTGRES_PASSWORD REDIS_PASSWORD HMAC_SECRET_KEY SESSION_SECRET STRAVA_CLIENT_SECRET REVENUECAT_WEBHOOK_SECRET TF_STATE_BUCKET APPLE_CLIENT_IDS GOOGLE_CLIENT_IDS; do
             if [ -z "${!v:-}" ]; then missing="$missing $v"; fi
           done
           if [ -n "$missing" ]; then
@@ -145,6 +146,7 @@ jobs:
         env:
           TF_VAR_aws_region: ${{ vars.AWS_REGION || 'eu-west-1' }}
           TF_VAR_db_password: ${{ secrets.POSTGRES_PASSWORD }}
+          TF_VAR_redis_auth_token: ${{ secrets.REDIS_PASSWORD }}
           TF_VAR_hmac_secret_key: ${{ secrets.HMAC_SECRET_KEY }}
           TF_VAR_session_secret: ${{ secrets.SESSION_SECRET }}
           TF_VAR_strava_client_secret: ${{ secrets.STRAVA_CLIENT_SECRET }}
@@ -325,8 +327,11 @@ jobs:
           IOS_DIST_CERT_P12_BASE64: ${{ secrets.IOS_DIST_CERT_P12_BASE64 }}
           IOS_DIST_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
           IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+          IOS_WIDGET_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_WIDGET_PROVISIONING_PROFILE_BASE64 }}
+          IOS_WATCH_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_WATCH_PROVISIONING_PROFILE_BASE64 }}
+          IOS_WATCH_WIDGET_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_WATCH_WIDGET_PROVISIONING_PROFILE_BASE64 }}
         run: |
-          for v in APP_STORE_CONNECT_KEY_ID APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_API_KEY APPLE_TEAM_ID IOS_DIST_CERT_P12_BASE64 IOS_DIST_CERT_PASSWORD IOS_PROVISIONING_PROFILE_BASE64; do
+          for v in APP_STORE_CONNECT_KEY_ID APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_API_KEY APPLE_TEAM_ID IOS_DIST_CERT_P12_BASE64 IOS_DIST_CERT_PASSWORD IOS_PROVISIONING_PROFILE_BASE64 IOS_WIDGET_PROVISIONING_PROFILE_BASE64 IOS_WATCH_PROVISIONING_PROFILE_BASE64 IOS_WATCH_WIDGET_PROVISIONING_PROFILE_BASE64; do
             if [ -z "${!v:-}" ]; then
               echo "ERROR: Missing required iOS signing/App Store Connect secret: $v" >&2
               exit 1
@@ -337,20 +342,18 @@ jobs:
           KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
           KEYCHAIN_PASS="$(openssl rand -hex 24)"
           CERT_PATH="$RUNNER_TEMP/dist-cert.p12"
-          PROFILE_TMP="$RUNNER_TEMP/profile.mobileprovision"
-          PROFILE_XML="$RUNNER_TEMP/profile.plist"
-          INSTALLED_PROFILE=""
+          TMP_FILES=("$CERT_PATH")
+          INSTALLED_PROFILES=()
           cleanup_ios_signing() {
             security delete-keychain "$KEYCHAIN_PATH" >/dev/null 2>&1 || true
-            rm -f "$CERT_PATH" "$PROFILE_TMP" "$PROFILE_XML"
-            if [ -n "${INSTALLED_PROFILE:-}" ]; then
-              rm -f "$INSTALLED_PROFILE"
+            rm -f "${TMP_FILES[@]}"
+            if [ "${#INSTALLED_PROFILES[@]}" -gt 0 ]; then
+              rm -f "${INSTALLED_PROFILES[@]}"
             fi
           }
           trap cleanup_ios_signing EXIT
 
           printf '%s' "$IOS_DIST_CERT_P12_BASE64" | base64 --decode > "$CERT_PATH"
-          printf '%s' "$IOS_PROVISIONING_PROFILE_BASE64" | base64 --decode > "$PROFILE_TMP"
 
           security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
           security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
@@ -359,19 +362,50 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
           security list-keychain -d user -s "$KEYCHAIN_PATH" login.keychain-db
 
-          security cms -D -i "$PROFILE_TMP" > "$PROFILE_XML"
-          PROFILE_UUID=$(/usr/libexec/PlistBuddy -c "Print :UUID" "$PROFILE_XML")
-          PROFILE_NAME=$(/usr/libexec/PlistBuddy -c "Print :Name" "$PROFILE_XML")
           mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
-          INSTALLED_PROFILE="$HOME/Library/MobileDevice/Provisioning Profiles/${PROFILE_UUID}.mobileprovision"
-          cp "$PROFILE_TMP" "$INSTALLED_PROFILE"
+          PROFILE_MAP_FILE="$RUNNER_TEMP/ios-profiles.txt"
+          : > "$PROFILE_MAP_FILE"
+          TMP_FILES+=("$PROFILE_MAP_FILE")
+
+          install_profile() {
+            local b64_var="$1"
+            local bundle_id="$2"
+            local specifier_var="$3"
+            local slug
+            slug="${bundle_id//./_}"
+            local profile_tmp="$RUNNER_TEMP/profile-${slug}.mobileprovision"
+            local profile_xml="$RUNNER_TEMP/profile-${slug}.plist"
+            TMP_FILES+=("$profile_tmp" "$profile_xml")
+            printf '%s' "${!b64_var}" | base64 --decode > "$profile_tmp"
+            security cms -D -i "$profile_tmp" > "$profile_xml"
+            local uuid name
+            uuid=$(/usr/libexec/PlistBuddy -c "Print :UUID" "$profile_xml")
+            name=$(/usr/libexec/PlistBuddy -c "Print :Name" "$profile_xml")
+            local dest="$HOME/Library/MobileDevice/Provisioning Profiles/${uuid}.mobileprovision"
+            cp "$profile_tmp" "$dest"
+            INSTALLED_PROFILES+=("$dest")
+            printf '%s=%s\n' "$bundle_id" "$name" >> "$PROFILE_MAP_FILE"
+            export "${specifier_var}=${name}"
+          }
+
+          install_profile IOS_PROVISIONING_PROFILE_BASE64 "com.athletics.athleticsApp" IOS_RUNNER_PROFILE_SPECIFIER
+          install_profile IOS_WIDGET_PROVISIONING_PROFILE_BASE64 "com.athletics.athleticsApp.RunCyraWidgets" IOS_WIDGET_PROFILE_SPECIFIER
+          install_profile IOS_WATCH_PROVISIONING_PROFILE_BASE64 "com.athletics.athleticsApp.watchkitapp" IOS_WATCH_PROFILE_SPECIFIER
+          install_profile IOS_WATCH_WIDGET_PROVISIONING_PROFILE_BASE64 "com.athletics.athleticsApp.watchkitapp.widgets" IOS_WATCH_WIDGET_PROFILE_SPECIFIER
 
           plutil -replace teamID -string "$APPLE_TEAM_ID" ios/ExportOptions.plist
-          python3 - "$PROFILE_NAME" <<'PY'
+          python3 - "$PROFILE_MAP_FILE" <<'PY'
           import plistlib, sys
+          profiles = {}
+          with open(sys.argv[1], 'r', encoding='utf-8') as f:
+              for line in f:
+                  line = line.rstrip('\n')
+                  if '=' in line:
+                      bid, pname = line.split('=', 1)
+                      profiles[bid] = pname
           with open('ios/ExportOptions.plist', 'rb') as f:
               data = plistlib.load(f)
-          data['provisioningProfiles'] = {'com.athletics.athleticsApp': sys.argv[1]}
+          data['provisioningProfiles'] = profiles
           with open('ios/ExportOptions.plist', 'wb') as f:
               plistlib.dump(data, f)
           PY

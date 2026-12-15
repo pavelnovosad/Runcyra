@@ -36,6 +36,8 @@ SESSION_SECRET = _raw_session_secret.encode('utf-8') if _raw_session_secret else
 # Initialize ElastiCache Redis client lazily
 REDIS_HOST = os.environ.get('REDIS_HOST')
 REDIS_PORT = int(os.environ.get('REDIS_PORT', 6379))
+REDIS_AUTH_TOKEN = os.environ.get('REDIS_AUTH_TOKEN') or None
+REDIS_TLS = os.environ.get('REDIS_TLS', 'false').lower() == 'true'
 redis_client = None
 
 if REDIS_HOST:
@@ -43,11 +45,13 @@ if REDIS_HOST:
         redis_client = redis.Redis(
             host=REDIS_HOST,
             port=REDIS_PORT,
+            password=REDIS_AUTH_TOKEN,
+            ssl=REDIS_TLS,
             db=0,
             socket_timeout=2,
             decode_responses=True
         )
-        print(f"Redis Client successfully connected to {REDIS_HOST}:{REDIS_PORT}")
+        print(f"Redis Client successfully connected to {REDIS_HOST}:{REDIS_PORT} (tls={REDIS_TLS})")
     except Exception as redis_err:
         print(f"Failed to connect to Redis: {redis_err}")
 
