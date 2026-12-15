@@ -9,6 +9,7 @@ import '../../models/glucose_command_models.dart';
 import '../../models/nutrition_models.dart';
 import '../../models/training_session.dart';
 import '../aws/aws_backup_service.dart';
+import '../security/secure_storage_service.dart';
 import '../training/training_service.dart';
 import 'nutrition_service.dart';
 
@@ -238,8 +239,19 @@ class GlucoseCommandService {
   }
 
   Future<List<GlucoseCheckpoint>> loadCheckpoints() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getStringList(_storageKey) ?? <String>[];
+    final secureStorage = SecureStorageService.instance;
+    await secureStorage.init();
+    var raw = secureStorage.getStringList(_storageKey);
+    if (raw == null || raw.isEmpty) {
+      final prefs = await SharedPreferences.getInstance();
+      final legacy = prefs.getStringList(_storageKey);
+      if (legacy != null && legacy.isNotEmpty) {
+        raw = legacy;
+        await secureStorage.put(_storageKey, legacy);
+        await prefs.remove(_storageKey);
+      }
+    }
+    raw ??= <String>[];
     final items =
         raw
             .map((item) => jsonDecode(item) as Map<String, dynamic>)
@@ -247,6 +259,19 @@ class GlucoseCommandService {
             .toList(growable: false)
           ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
     return items;
+  }
+
+  Future<void> _saveCheckpoints(List<GlucoseCheckpoint> next) async {
+    final secureStorage = SecureStorageService.instance;
+    await secureStorage.init();
+    await secureStorage.put(
+      _storageKey,
+      next.map((item) => jsonEncode(item.toJson())).toList(growable: false),
+    );
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.containsKey(_storageKey)) {
+      await prefs.remove(_storageKey);
+    }
   }
 
   Future<void> addTemplateCheckpoint(GlucoseTemplateKind kind) async {
@@ -277,11 +302,7 @@ class GlucoseCommandService {
 
     final all = await loadCheckpoints();
     final next = <GlucoseCheckpoint>[checkpoint, ...all];
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(
-      _storageKey,
-      next.map((item) => jsonEncode(item.toJson())).toList(growable: false),
-    );
+    await _saveCheckpoints(next);
     AwsBackupService.instance.scheduleSync();
   }
 
@@ -301,17 +322,23 @@ class GlucoseCommandService {
 
     final all = await loadCheckpoints();
     final next = <GlucoseCheckpoint>[checkpoint, ...all];
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(
-      _storageKey,
-      next.map((item) => jsonEncode(item.toJson())).toList(growable: false),
-    );
+    await _saveCheckpoints(next);
     AwsBackupService.instance.scheduleSync();
   }
 
   Future<CgmConnection?> loadCgmConnection() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_cgmKey);
+    final secureStorage = SecureStorageService.instance;
+    await secureStorage.init();
+    var raw = secureStorage.getString(_cgmKey);
+    if (raw == null || raw.isEmpty) {
+      final prefs = await SharedPreferences.getInstance();
+      final legacy = prefs.getString(_cgmKey);
+      if (legacy != null && legacy.isNotEmpty) {
+        raw = legacy;
+        await secureStorage.put(_cgmKey, legacy);
+        await prefs.remove(_cgmKey);
+      }
+    }
     if (raw == null || raw.isEmpty) {
       return null;
     }
@@ -343,14 +370,22 @@ class GlucoseCommandService {
       streamMinutesFresh: 8 + provider.index * 3,
       wearHours: 6 + provider.index * 5,
     );
+    final secureStorage = SecureStorageService.instance;
+    await secureStorage.init();
+    await secureStorage.put(_cgmKey, jsonEncode(connection.toJson()));
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_cgmKey, jsonEncode(connection.toJson()));
+    if (prefs.containsKey(_cgmKey)) {
+      await prefs.remove(_cgmKey);
+    }
     AwsBackupService.instance.scheduleSync();
   }
 
   Future<void> disconnectCgm() async {
+    await SecureStorageService.instance.remove(_cgmKey);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_cgmKey);
+    if (prefs.containsKey(_cgmKey)) {
+      await prefs.remove(_cgmKey);
+    }
     AwsBackupService.instance.scheduleSync();
   }
 

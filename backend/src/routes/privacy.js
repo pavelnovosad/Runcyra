@@ -11,6 +11,7 @@ const { authenticate } = require('../middleware/auth');
 const rateLimiter = require('../middleware/rateLimiter');
 const TokenService = require('../services/tokenService');
 const StravaService = require('../services/stravaService');
+const { decryptToken } = require('../utils/tokenCrypto');
 
 // Strict rate limit: erasure is one-shot; abuse would cause accidental deletions
 router.use(rateLimiter({ scope: 'privacy', max: 5, windowMs: 60 * 60 * 1000 })); // 5/hour
@@ -38,8 +39,8 @@ router.delete('/me', authenticate, async (req, res) => {
     );
     const connRow = connRes?.rows?.[0];
     if (connRow?.access_token || connRow?.refresh_token) {
-      await StravaService.deauthorize(connRow.access_token, {
-        refreshToken: connRow.refresh_token,
+      await StravaService.deauthorize(decryptToken(connRow.access_token), {
+        refreshToken: decryptToken(connRow.refresh_token),
         tokenExpiresAt: connRow.token_expires_at,
       });
     }

@@ -2,19 +2,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart' hide ActivityType;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:athletics_app/models/glucose_command_models.dart';
 import 'package:athletics_app/models/split_data.dart';
 import 'package:athletics_app/models/training_session.dart';
 import 'package:athletics_app/models/user_profile.dart';
+import 'package:athletics_app/services/nutrition/glucose_command_service.dart';
+import 'package:athletics_app/services/security/secure_storage_service.dart';
 import 'package:athletics_app/services/training/activity_recording_service.dart';
 import 'package:athletics_app/services/training/recording_checkpoint_store.dart';
 import 'package:athletics_app/services/training/shoe_wear_alert_evaluator.dart';
+import 'package:athletics_app/services/training/training_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('RecordingCheckpointStore & Crash Recovery', () {
-    setUp(() {
+    setUp(() async {
       SharedPreferences.setMockInitialValues({});
+      SecureStorageService.instance.setMockInitialized();
+      await SecureStorageService.instance.clear();
     });
 
     test(
@@ -66,6 +72,9 @@ void main() {
         expect(loaded.manualLapCount, 1);
         expect(loaded.route.length, 2);
         expect(loaded.splits.single.label, '1 km');
+
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.getString(RecordingCheckpointStore.storageKey), isNull);
       },
     );
 
@@ -93,7 +102,47 @@ void main() {
         SharedPreferences.setMockInitialValues({
           RecordingCheckpointStore.storageKey: '{not valid json',
         });
+        await SecureStorageService.instance.remove(
+          RecordingCheckpointStore.storageKey,
+        );
         expect(await store.load(), isNull);
+        expect(prefs.getString(RecordingCheckpointStore.storageKey), isNull);
+      },
+    );
+
+    test(
+      'GlucoseCommandService and TrainingService never persist health/session data in plaintext SharedPreferences',
+      () async {
+        TrainingService.clearCache();
+        final trainingService = TrainingService();
+        await trainingService.saveTrainingSession(
+          TrainingSession(
+            id: 'secure-session-1',
+            activityType: ActivityType.running,
+            dateTime: DateTime.now(),
+            distance: 5.0,
+            duration: const Duration(minutes: 25),
+            averagePace: 300,
+            heartRateZone: 3,
+            paceZone: 3,
+            perceivedExertion: 5,
+          ),
+        );
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.getStringList('training_sessions'), isNull);
+
+        final glucoseService = GlucoseCommandService(
+          trainingService: trainingService,
+        );
+        await glucoseService.addTemplateCheckpoint(
+          GlucoseTemplateKind.fastingCheck,
+        );
+        await glucoseService.connectCgm(CgmProvider.dexcom);
+
+        expect(prefs.getStringList('glucose_checkpoints_v1'), isNull);
+        expect(prefs.getString('glucose_cgm_connection_v1'), isNull);
+        expect((await glucoseService.loadCheckpoints()).length, 1);
+        expect(await glucoseService.loadCgmConnection(), isNotNull);
       },
     );
 

@@ -320,7 +320,9 @@ class AwsAuthService {
       );
     }
 
-    debugPrint("AWS / Google Authentication Success for: $_email");
+    if (kDebugMode) {
+      debugPrint("AWS / Google Authentication Success.");
+    }
 
     final user = currentUser!;
     unawaited(
@@ -469,7 +471,9 @@ class AwsAuthService {
         );
       }
 
-      debugPrint("Apple Authentication Success for UID: $appleUid");
+      if (kDebugMode) {
+        debugPrint("Apple Authentication Success.");
+      }
 
       final user = currentUser!;
       unawaited(

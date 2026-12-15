@@ -333,9 +333,9 @@ class StravaAuthService {
     final code = params['code'];
 
     if (code != null && code == _lastHandledCode && _isConnected) {
-      debugPrint(
-        '[StravaAuth] Deep link code $code already handled and connected.',
-      );
+      if (kDebugMode) {
+        debugPrint('[StravaAuth] Deep link already handled and connected.');
+      }
       return true;
     }
 
@@ -388,9 +388,11 @@ class StravaAuthService {
           state != storedState) {
         _lastError =
             'Chyba zabezpečení: Chybějící nebo neplatný state parametr.';
-        debugPrint(
-          '[StravaAuth] Missing or mismatched state parameter ($state vs $storedState) - possible CSRF attack',
-        );
+        if (kDebugMode) {
+          debugPrint(
+            '[StravaAuth] Missing or mismatched OAuth state parameter.',
+          );
+        }
         return false;
       }
 

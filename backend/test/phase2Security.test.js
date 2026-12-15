@@ -1262,6 +1262,37 @@ test('Terraform & Docker Compose harden ElastiCache Redis TLS/auth, IAM resource
   assert(composeSrc.includes('exec redis-server -'));
 });
 
+test('StravaConnection and privacy deauthorization encrypt OAuth tokens at rest and decrypt transparently', async () => {
+  const { encryptToken, decryptToken, TOKEN_PREFIX } = require('../src/utils/tokenCrypto');
+  const secretAccess = 'strava-access-token-secret-xyz';
+  const secretRefresh = 'strava-refresh-token-secret-abc';
+
+  const encAccess = encryptToken(secretAccess);
+  const encRefresh = encryptToken(secretRefresh);
+  assert(encAccess.startsWith(TOKEN_PREFIX));
+  assert(encRefresh.startsWith(TOKEN_PREFIX));
+  assert.notEqual(encAccess, secretAccess);
+  assert.notEqual(encRefresh, secretRefresh);
+  assert.equal(encryptToken(encAccess), encAccess, 'encryptToken must be idempotent');
+  assert.equal(decryptToken(encAccess), secretAccess);
+  assert.equal(decryptToken(encRefresh), secretRefresh);
+  assert.equal(decryptToken('legacy-plaintext-token'), 'legacy-plaintext-token');
+
+  const fs = require('fs');
+  const path = require('path');
+  const modelSrc = fs.readFileSync(
+    path.join(__dirname, '../src/models/StravaConnection.js'),
+    'utf8'
+  );
+  assert(modelSrc.includes('encryptToken(accessToken)'));
+  assert(modelSrc.includes('encryptToken(refreshToken)'));
+  assert(modelSrc.includes('StravaConnection._decryptRow'));
+
+  const privacySrc = fs.readFileSync(path.join(__dirname, '../src/routes/privacy.js'), 'utf8');
+  assert(privacySrc.includes('decryptToken(connRow.access_token)'));
+  assert(privacySrc.includes('decryptToken(connRow.refresh_token)'));
+});
+
 async function run() {
   let passed = 0;
   for (const [name, fn] of cases) {

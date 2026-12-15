@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/split_data.dart';
 import '../../models/training_session.dart';
+import '../security/secure_storage_service.dart';
 
 /// Immutable crash-recovery snapshot of an active GPS recording session.
 @immutable
@@ -176,17 +177,29 @@ class RecordingCheckpoint {
   }
 }
 
-/// Persists in-progress recording state into [SharedPreferences] so active
-/// workouts survive unexpected termination or iOS background suspension.
+/// Persists in-progress recording state into [SecureStorageService] (encrypted
+/// Hive box) so active workouts survive unexpected termination or iOS background
+/// suspension without storing GPS coordinates in plaintext SharedPreferences.
 class RecordingCheckpointStore {
   const RecordingCheckpointStore();
 
   static const String storageKey = 'active_recording_checkpoint_v1';
 
-  Future<void> save(RecordingCheckpoint checkpoint) async {
+  Future<void> _removeLegacyPrefs() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(storageKey, jsonEncode(checkpoint.toJson()));
+      if (prefs.containsKey(storageKey)) {
+        await prefs.remove(storageKey);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> save(RecordingCheckpoint checkpoint) async {
+    try {
+      final secureStorage = SecureStorageService.instance;
+      await secureStorage.init();
+      await secureStorage.put(storageKey, jsonEncode(checkpoint.toJson()));
+      await _removeLegacyPrefs();
     } catch (e, st) {
       debugPrint('[RecordingCheckpointStore] save failed: $e');
       unawaited(
@@ -201,13 +214,23 @@ class RecordingCheckpointStore {
 
   Future<RecordingCheckpoint?> load({DateTime? now}) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(storageKey);
+      final secureStorage = SecureStorageService.instance;
+      await secureStorage.init();
+      var raw = secureStorage.getString(storageKey);
+      if (raw == null || raw.isEmpty) {
+        final prefs = await SharedPreferences.getInstance();
+        final legacy = prefs.getString(storageKey);
+        if (legacy != null && legacy.isNotEmpty) {
+          raw = legacy;
+          await secureStorage.put(storageKey, legacy);
+          await prefs.remove(storageKey);
+        }
+      }
       if (raw == null || raw.isEmpty) return null;
 
       final decoded = jsonDecode(raw);
       if (decoded is! Map) {
-        await prefs.remove(storageKey);
+        await clear();
         return null;
       }
 
@@ -219,13 +242,13 @@ class RecordingCheckpointStore {
           (checkpoint.distanceKm <= 0 &&
               checkpoint.activeElapsedSeconds < 5 &&
               checkpoint.route.isEmpty)) {
-        await prefs.remove(storageKey);
+        await clear();
         return null;
       }
 
       final sanityDist = math.max(0.0, checkpoint.distanceKm);
       if (sanityDist != checkpoint.distanceKm) {
-        await prefs.remove(storageKey);
+        await clear();
         return null;
       }
       return checkpoint;
@@ -237,26 +260,15 @@ class RecordingCheckpointStore {
           reason: 'recording_checkpoint_load_failed',
         ),
       );
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.remove(storageKey);
-      } catch (removeError, removeSt) {
-        unawaited(
-          CrashReportingService.instance.recordError(
-            removeError,
-            removeSt,
-            reason: 'recording_checkpoint_store_error',
-          ),
-        );
-      }
+      await clear();
       return null;
     }
   }
 
   Future<void> clear() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(storageKey);
+      await SecureStorageService.instance.remove(storageKey);
+      await _removeLegacyPrefs();
     } catch (e, st) {
       unawaited(
         CrashReportingService.instance.recordError(

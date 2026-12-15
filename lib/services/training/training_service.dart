@@ -139,14 +139,10 @@ class TrainingService {
 
   Future<void> _saveRawSessionsJson(List<String> sessionsJson) async {
     final secureStorage = SecureStorageService.instance;
+    await secureStorage.put(_trainingSessionsKey, sessionsJson);
     final prefs = await _prefs();
-    if (secureStorage.isHealthy) {
-      await secureStorage.put(_trainingSessionsKey, sessionsJson);
-      if (prefs.containsKey(_trainingSessionsKey)) {
-        await prefs.remove(_trainingSessionsKey);
-      }
-    } else {
-      await prefs.setStringList(_trainingSessionsKey, sessionsJson);
+    if (prefs.containsKey(_trainingSessionsKey)) {
+      await prefs.remove(_trainingSessionsKey);
     }
   }
 

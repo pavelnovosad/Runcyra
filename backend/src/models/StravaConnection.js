@@ -1,16 +1,26 @@
 const db = require('../config/database');
+const { encryptToken, decryptToken } = require('../utils/tokenCrypto');
 
 class StravaConnection {
+  static _decryptRow(row) {
+    if (!row) return null;
+    return {
+      ...row,
+      access_token: decryptToken(row.access_token),
+      refresh_token: decryptToken(row.refresh_token),
+    };
+  }
+
   static async findByUserId(userId) {
     const result = await db.query('SELECT * FROM strava_connections WHERE user_id = $1', [userId]);
-    return result.rows[0] || null;
+    return StravaConnection._decryptRow(result.rows[0] || null);
   }
 
   static async findByStravaAthleteId(stravaAthleteId) {
     const result = await db.query('SELECT * FROM strava_connections WHERE strava_athlete_id = $1', [
       stravaAthleteId,
     ]);
-    return result.rows[0] || null;
+    return StravaConnection._decryptRow(result.rows[0] || null);
   }
 
   static async create({
@@ -30,14 +40,14 @@ class StravaConnection {
       [
         userId,
         stravaAthleteId,
-        accessToken,
-        refreshToken,
+        encryptToken(accessToken),
+        encryptToken(refreshToken),
         tokenExpiresAt,
         athleteName,
         athleteAvatar,
       ]
     );
-    return result.rows[0];
+    return StravaConnection._decryptRow(result.rows[0]);
   }
 
   static async updateTokens(id, { accessToken, refreshToken, tokenExpiresAt }) {
@@ -46,9 +56,9 @@ class StravaConnection {
        SET access_token = $2, refresh_token = $3, token_expires_at = $4, updated_at = NOW()
        WHERE id = $1
        RETURNING *`,
-      [id, accessToken, refreshToken, tokenExpiresAt]
+      [id, encryptToken(accessToken), encryptToken(refreshToken), tokenExpiresAt]
     );
-    return result.rows[0];
+    return StravaConnection._decryptRow(result.rows[0]);
   }
 
   static async updateTokensByUserId(userId, { accessToken, refreshToken, tokenExpiresAt }) {
@@ -57,9 +67,9 @@ class StravaConnection {
        SET access_token = $2, refresh_token = $3, token_expires_at = $4, updated_at = NOW()
        WHERE user_id = $1
        RETURNING *`,
-      [userId, accessToken, refreshToken, tokenExpiresAt]
+      [userId, encryptToken(accessToken), encryptToken(refreshToken), tokenExpiresAt]
     );
-    return result.rows[0];
+    return StravaConnection._decryptRow(result.rows[0]);
   }
 
   static async delete(userId) {
