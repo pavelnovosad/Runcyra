@@ -53,3 +53,8 @@ output "revenuecat_webhook_secret_arn" {
   description = "Secrets Manager ARN carrying REVENUECAT_WEBHOOK_SECRET for ECS backend runtime"
 }
 
+output "ecs_backend_task_definition_arn" {
+  value       = aws_ecs_task_definition.backend_api.arn
+  description = "ECS Fargate Task Definition ARN binding REVENUECAT_WEBHOOK_SECRET and OIDC client IDs"
+}
+

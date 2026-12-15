@@ -181,6 +181,16 @@ class AwsAuthService {
           email: _email,
         ),
       );
+    } else if (_isSignedIn) {
+      final storedOidcToken = secureStorage.getString('aws_oidc_id_token');
+      if (storedOidcToken != null && storedOidcToken.isNotEmpty) {
+        unawaited(
+          _backfillBackendUuidOnInit(
+            provider: _authProvider ?? 'google',
+            idToken: storedOidcToken,
+          ),
+        );
+      }
     }
     debugPrint(
       "AWS Authentication Engine initialized. Signed In: $_isSignedIn",
@@ -828,6 +838,22 @@ class AwsAuthService {
     final f = fallback?.trim();
     if (f != null && _uuidRegex.hasMatch(f)) return f;
     return null;
+  }
+
+  Future<void> _backfillBackendUuidOnInit({
+    required String provider,
+    required String idToken,
+  }) async {
+    final canonicalUuid = await _syncBackendIdentity(
+      provider: provider,
+      idToken: idToken,
+    );
+    if (_isSignedIn && canonicalUuid != null) {
+      await PaymentService.instance.identifyUser(
+        userId: canonicalUuid,
+        email: _email,
+      );
+    }
   }
 
   /// Exchanges a verified Google or Apple OIDC token with the Express backend

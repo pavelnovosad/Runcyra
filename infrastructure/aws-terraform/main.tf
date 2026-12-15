@@ -236,6 +236,48 @@ resource "aws_iam_role_policy_attachment" "ecs_task_custom" {
   policy_arn = aws_iam_policy.ecs_task_permissions.arn
 }
 
+resource "aws_ecs_task_definition" "backend_api" {
+  family                   = "runcyra-backend-api"
+  network_mode             = "awsvpc"
+  requires_compatibilities = ["FARGATE"]
+  cpu                      = "256"
+  memory                   = "512"
+  execution_role_arn       = aws_iam_role.ecs_execution_role.arn
+  task_role_arn            = aws_iam_role.ecs_task_role.arn
+
+  container_definitions = jsonencode([
+    {
+      name      = "runcyra-backend-api"
+      image     = "ghcr.io/pavelnovosad/runcyra/backend:latest"
+      essential = true
+      portMappings = [
+        {
+          containerPort = 3001
+          protocol      = "tcp"
+        }
+      ]
+      environment = [
+        { name = "NODE_ENV", value = "production" },
+        { name = "AWS_REGION", value = var.aws_region },
+        { name = "AWS_BEDROCK_GUARDRAIL_ID", value = aws_bedrock_guardrail.ai_coach.guardrail_id },
+        { name = "AWS_BEDROCK_GUARDRAIL_VERSION", value = aws_bedrock_guardrail_version.ai_coach_v1.version },
+        { name = "GOOGLE_CLIENT_IDS", value = var.google_client_ids },
+        { name = "APPLE_CLIENT_IDS", value = var.apple_client_ids }
+      ]
+      secrets = [
+        {
+          name      = "REVENUECAT_WEBHOOK_SECRET"
+          valueFrom = aws_secretsmanager_secret.revenuecat_webhook_secret.arn
+        }
+      ]
+    }
+  ])
+
+  tags = {
+    Environment = "production"
+  }
+}
+
 # --- DynamoDB Global Tables (Profiles & Game States) ---
 resource "aws_dynamodb_table" "athlete_profiles" {
   name         = "runcyra_athlete_profiles"

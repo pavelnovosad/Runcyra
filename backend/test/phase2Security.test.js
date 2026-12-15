@@ -1500,13 +1500,12 @@ test('sanitizeRoute, structuredLogger & performanceBudget redact query secrets a
 test('POST /auth/oidc/exchange maps Apple/Google OIDC to canonical UUID, Lambda encrypts/expires Strava tokens, and CD delivers revenuecat_webhook_secret_arn', async () => {
   const fs = require('fs');
   const path = require('path');
-  const jwt = require('jsonwebtoken');
   const authController = require('../src/controllers/authController');
+  const TokenService = require('../src/services/tokenService');
   const User = require('../src/models/User');
+  const db = require('../src/config/database');
 
-  const prevJwtSecret = process.env.JWT_SECRET;
   const origFindOrCreate = User.findOrCreateByExternalAuth;
-  process.env.JWT_SECRET = 'oidc-exchange-test-jwt-secret-32bytes';
 
   const makeRes = () => {
     let status = 200;
@@ -1529,7 +1528,7 @@ test('POST /auth/oidc/exchange maps Apple/Google OIDC to canonical UUID, Lambda 
       if (provider === 'apple') {
         return { sub: 'apple-sub-001', email: null, emailVerified: false };
       }
-      throw new Error('Invalid OIDC token');
+      throw new Error('sensitive internal JWKS failure detail');
     });
 
     const canonicalUuid = '22222222-3333-4444-8555-666666666666';
@@ -1541,7 +1540,7 @@ test('POST /auth/oidc/exchange maps Apple/Google OIDC to canonical UUID, Lambda 
 
     const appleRes = makeRes();
     await authController.exchangeOidcIdentity(
-      { body: { provider: 'apple', idToken: 'fake-apple-jwt' } },
+      { body: { provider: 'apple', idToken: 'fake-apple-jwt' }, headers: {}, socket: {} },
       appleRes,
       (err) => {
         throw err;
@@ -1550,10 +1549,8 @@ test('POST /auth/oidc/exchange maps Apple/Google OIDC to canonical UUID, Lambda 
     assert.equal(appleRes.result.status, 200);
     assert.equal(appleRes.result.body.userId, canonicalUuid);
     assert.equal(appleRes.result.body.subscriptionTier, 'pro');
-    const verifiedJwt = jwt.verify(appleRes.result.body.token, process.env.JWT_SECRET, {
-      algorithms: ['HS256'],
-    });
-    assert.equal(verifiedJwt.userId, canonicalUuid);
+    const verifiedJwt = TokenService.verifyToken(appleRes.result.body.token);
+    assert.equal(verifiedJwt?.userId, canonicalUuid);
 
     const badProviderRes = makeRes();
     await authController.exchangeOidcIdentity(
@@ -1574,11 +1571,50 @@ test('POST /auth/oidc/exchange maps Apple/Google OIDC to canonical UUID, Lambda 
       }
     );
     assert.equal(invalidTokenRes.result.status, 401);
+    assert.equal(invalidTokenRes.result.body.error, 'Invalid or expired identity token');
   } finally {
     authController._setOidcVerifierForTesting(null);
     User.findOrCreateByExternalAuth = origFindOrCreate;
-    if (prevJwtSecret === undefined) delete process.env.JWT_SECRET;
-    else process.env.JWT_SECRET = prevJwtSecret;
+  }
+
+  // Verify User.findOrCreateByExternalAuth blocks unverified email storage & email hijacking
+  const origDbQuery = db.query;
+  try {
+    const dbCalls = [];
+    db.query = async (sql, params) => {
+      dbCalls.push({ sql, params });
+      if (sql.includes('WHERE external_auth_id = $1')) return { rows: [] };
+      if (sql.includes('LOWER(email) = LOWER($1)')) {
+        return {
+          rows: [
+            { id: 'victim-uuid', email: 'victim@runcyra.app', external_auth_id: 'apple:victim' },
+          ],
+        };
+      }
+      if (sql.includes('INSERT INTO users')) {
+        return {
+          rows: [{ id: 'isolated-uuid', email: params[0], external_auth_id: params[1] }],
+        };
+      }
+      return { rows: [] };
+    };
+
+    const unverifiedRes = await User.findOrCreateByExternalAuth({
+      externalAuthId: 'google:attacker-1',
+      email: 'victim@runcyra.app',
+      emailVerified: false,
+    });
+    assert.equal(unverifiedRes.email, null, 'Unverified email must never be persisted');
+
+    const hijackedAttempt = await User.findOrCreateByExternalAuth({
+      externalAuthId: 'google:attacker-2',
+      email: 'victim@runcyra.app',
+      emailVerified: true,
+    });
+    assert.equal(hijackedAttempt.id, 'isolated-uuid');
+    assert.equal(hijackedAttempt.email, null);
+  } finally {
+    db.query = origDbQuery;
   }
 
   const tfMain = fs.readFileSync(
@@ -1586,6 +1622,8 @@ test('POST /auth/oidc/exchange maps Apple/Google OIDC to canonical UUID, Lambda 
     'utf8'
   );
   assert(tfMain.includes('resource "aws_secretsmanager_secret" "revenuecat_webhook_secret"'));
+  assert(tfMain.includes('resource "aws_ecs_task_definition" "backend_api"'));
+  assert(tfMain.includes('valueFrom = aws_secretsmanager_secret.revenuecat_webhook_secret.arn'));
   assert(tfMain.includes('attribute_name = "expires_at"'));
   assert(tfMain.includes('name            = "UserIdIndex"'));
 
@@ -1594,9 +1632,18 @@ test('POST /auth/oidc/exchange maps Apple/Google OIDC to canonical UUID, Lambda 
     'utf8'
   );
   assert(tfOutputs.includes('output "revenuecat_webhook_secret_arn"'));
+  assert(tfOutputs.includes('output "ecs_backend_task_definition_arn"'));
+
+  const composeSrc = fs.readFileSync(path.join(__dirname, '../../docker-compose.yml'), 'utf8');
+  assert(
+    composeSrc.includes('GOOGLE_CLIENT_IDS=${GOOGLE_CLIENT_IDS:?GOOGLE_CLIENT_IDS must be set}')
+  );
+  assert(composeSrc.includes('APPLE_CLIENT_IDS=${APPLE_CLIENT_IDS:?APPLE_CLIENT_IDS must be set}'));
 
   const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
   assert(cdSource.includes('revenuecat_webhook_secret_arn'));
+  assert(cdSource.includes('GOOGLE_CLIENT_IDS: ${{ vars.GOOGLE_CLIENT_IDS }}'));
+  assert(cdSource.includes('APPLE_CLIENT_IDS: ${{ vars.APPLE_CLIENT_IDS }}'));
   assert(!cdSource.includes('revenuecat_webhook_configured'));
 
   const lambdaPy = fs.readFileSync(

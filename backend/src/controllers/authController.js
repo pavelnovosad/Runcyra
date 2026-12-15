@@ -408,9 +408,9 @@ let cachedAppleJwks = null;
 let cachedAppleJwksFetchedAt = 0;
 const APPLE_JWKS_TTL_MS = 6 * 60 * 60 * 1000;
 
-async function fetchAppleJwks() {
+async function fetchAppleJwks(forceRefresh = false) {
   const now = Date.now();
-  if (cachedAppleJwks && now - cachedAppleJwksFetchedAt < APPLE_JWKS_TTL_MS) {
+  if (!forceRefresh && cachedAppleJwks && now - cachedAppleJwksFetchedAt < APPLE_JWKS_TTL_MS) {
     return cachedAppleJwks;
   }
   const resp = await axios.get('https://appleid.apple.com/auth/keys', { timeout: 5000 });
@@ -457,8 +457,12 @@ async function verifyAppleOidcToken(identityToken) {
   if (!kid) {
     throw new Error('Apple token missing key id');
   }
-  const keys = await fetchAppleJwks();
-  const jwk = keys.find((k) => k.kid === kid);
+  let keys = await fetchAppleJwks(false);
+  let jwk = keys.find((k) => k.kid === kid);
+  if (!jwk) {
+    keys = await fetchAppleJwks(true);
+    jwk = keys.find((k) => k.kid === kid);
+  }
   if (!jwk) {
     throw new Error('Apple signing key not found');
   }
@@ -516,9 +520,9 @@ const exchangeOidcIdentity = async (req, res, next) => {
       } else {
         claims = await verifyAppleOidcToken(idToken);
       }
-    } catch (verifyErr) {
+    } catch (_verifyErr) {
       return res.status(401).json({
-        error: `OIDC verification failed: ${verifyErr.message}`,
+        error: 'Invalid or expired identity token',
         code: 'UNAUTHORIZED',
       });
     }
@@ -529,16 +533,12 @@ const exchangeOidcIdentity = async (req, res, next) => {
       emailVerified: Boolean(claims.emailVerified),
     });
 
-    const jwtSecret = process.env.JWT_SECRET;
-    if (!jwtSecret) {
-      return res.status(503).json({
-        error: 'Authentication signing key not configured',
-        code: 'SERVICE_UNAVAILABLE',
-      });
-    }
-    const token = jwt.sign({ userId: user.id }, jwtSecret, {
-      expiresIn: process.env.JWT_EXPIRES_IN || '7d',
-    });
+    const token = TokenService.generateToken(user.id);
+
+    try {
+      const { logAudit } = require('../middleware/auditLogger');
+      logAudit(user.id, 'oidc_exchange', req);
+    } catch (_) {}
 
     return res.status(200).json({
       userId: user.id,

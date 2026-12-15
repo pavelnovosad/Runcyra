@@ -58,28 +58,36 @@ class User {
       return extRes.rows[0];
     }
 
-    const cleanEmail = typeof email === 'string' && email.trim() ? email.trim() : null;
-    if (cleanEmail && emailVerified) {
+    const verifiedEmail =
+      emailVerified && typeof email === 'string' && email.trim() ? email.trim() : null;
+    if (verifiedEmail) {
       const emailRes = await db.query(
         'SELECT * FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1',
-        [cleanEmail]
+        [verifiedEmail]
       );
       const existing = emailRes.rows[0];
       if (existing) {
         if (!existing.external_auth_id) {
           const bound = await db.query(
-            'UPDATE users SET external_auth_id = $2, updated_at = NOW() WHERE id = $1 RETURNING *',
+            'UPDATE users SET external_auth_id = $2, updated_at = NOW() WHERE id = $1 AND external_auth_id IS NULL RETURNING *',
             [existing.id, externalAuthId]
           );
-          return bound.rows[0] || existing;
+          if (bound.rows[0]) {
+            return bound.rows[0];
+          }
         }
-        return existing;
+        // Existing email belongs to another external_auth_id; isolate rather than hijacking.
+        const isolated = await db.query(
+          'INSERT INTO users (email, external_auth_id) VALUES ($1, $2) RETURNING *',
+          [null, externalAuthId]
+        );
+        return isolated.rows[0];
       }
     }
 
     const inserted = await db.query(
       'INSERT INTO users (email, external_auth_id) VALUES ($1, $2) RETURNING *',
-      [cleanEmail, externalAuthId]
+      [verifiedEmail, externalAuthId]
     );
     return inserted.rows[0];
   }
