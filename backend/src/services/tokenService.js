@@ -10,9 +10,20 @@ const {
 } = require('./redisService');
 
 const REVOCATION_SYNC_SENTINEL_KEY = 'revocation_synced';
-const REVOCATION_SYNC_TTL_SECONDS = 3600;
+const REVOCATION_SYNC_TTL_SECONDS = 60;
+const HYDRATE_BATCH_SIZE = 1000;
+const HYDRATE_MAX_PAGES = 50;
 let redisNeedsRehydrate = false;
 let rehydrateInFlight = null;
+
+async function bestEffortClearSentinel(redisClient) {
+  if (!redisClient || !redisClient.isReady || isRedisCircuitOpen()) return;
+  try {
+    await withRedisTimeout(redisClient.del(REVOCATION_SYNC_SENTINEL_KEY), 150);
+  } catch (_) {
+    // Best-effort sentinel clear during Redis degradation/recovery
+  }
+}
 
 function hashToken(token) {
   return crypto.createHash('sha256').update(String(token)).digest('hex');
@@ -73,8 +84,10 @@ class TokenService {
 
       recordInMemoryBlacklist(token, remainingSeconds);
 
+      let redisClientForClear = null;
       try {
         const redis = getRedisClient();
+        redisClientForClear = redis;
         if (redis && redis.isReady && !isRedisCircuitOpen()) {
           await withRedisTimeout(
             redis.set(`blacklist:${token}`, '1', { EX: remainingSeconds }),
@@ -84,11 +97,13 @@ class TokenService {
           console.log(`✓ TokenService: Token blacklisted in Redis for ${remainingSeconds}s.`);
         } else {
           redisNeedsRehydrate = true;
+          await bestEffortClearSentinel(redis);
           console.log(`✓ TokenService: Token blacklisted in-memory for ${remainingSeconds}s.`);
         }
       } catch (redisErr) {
         recordRedisFailure();
         redisNeedsRehydrate = true;
+        await bestEffortClearSentinel(redisClientForClear);
         console.warn(`⚠️ TokenService Redis blacklist error: ${redisErr.message}`);
       }
 
@@ -149,8 +164,10 @@ class TokenService {
     const key = String(userId);
     const revokedAtSeconds = Math.floor(Date.now() / 1000);
     memoryRevokedUsers.set(key, revokedAtSeconds);
+    let redisClientForClear = null;
     try {
       const redis = getRedisClient();
+      redisClientForClear = redis;
       if (redis && redis.isReady && !isRedisCircuitOpen()) {
         // Keep revocation marker for 30 days (exceeding standard JWT TTL)
         await withRedisTimeout(
@@ -162,10 +179,12 @@ class TokenService {
         recordRedisSuccess();
       } else {
         redisNeedsRehydrate = true;
+        await bestEffortClearSentinel(redis);
       }
     } catch (_) {
       recordRedisFailure();
       redisNeedsRehydrate = true;
+      await bestEffortClearSentinel(redisClientForClear);
       // In-memory fallback already updated above
     }
 
@@ -218,52 +237,87 @@ class TokenService {
    * Re-hydrates active PostgreSQL revocations into Redis using single-flight coalescing
    * and sets the `revocation_synced` sentinel so subsequent checks avoid DB queries.
    */
-  static async _hydrateFromDbToRedis(db, redis) {
+  static async _hydrateFromDbToRedis(
+    db,
+    redis,
+    { batchSize = HYDRATE_BATCH_SIZE, maxPages = HYDRATE_MAX_PAGES } = {}
+  ) {
     if (!db || typeof db.query !== 'function' || !redis || !redis.isReady || isRedisCircuitOpen()) {
-      return;
+      return { drainedCompletely: false };
     }
     if (rehydrateInFlight) {
       return rehydrateInFlight;
     }
     rehydrateInFlight = (async () => {
       try {
-        const res = await db.query(
-          `SELECT revocation_key, revoked_at, expires_at
-           FROM public.token_revocations
-           WHERE expires_at > NOW()
-           LIMIT 2000`
-        );
+        let cursor = '';
+        let drainedCompletely = false;
         const nowMs = Date.now();
-        const writes = [];
-        for (const row of res?.rows || []) {
-          const rKey = String(row.revocation_key || '');
-          const expMs = row.expires_at ? new Date(row.expires_at).getTime() : 0;
-          const ttlSec = expMs ? Math.max(1, Math.floor((expMs - nowMs) / 1000)) : 3600;
-          if (rKey.startsWith('token:')) {
-            const tokenHash = rKey.slice('token:'.length);
-            if (tokenHash) {
-              writes.push(redis.set(`blacklist_hash:${tokenHash}`, '1', { EX: ttlSec }));
-            }
-          } else if (rKey.startsWith('user:')) {
-            const uid = rKey.slice('user:'.length);
-            const dbRevokedAt = Number(row.revoked_at);
-            if (uid && Number.isFinite(dbRevokedAt)) {
-              const existing = memoryRevokedUsers.get(uid);
-              if (existing === undefined || dbRevokedAt > existing) {
-                memoryRevokedUsers.set(uid, dbRevokedAt);
+
+        for (let page = 0; page < maxPages; page++) {
+          const res = await db.query(
+            `SELECT revocation_key, revoked_at, expires_at
+             FROM public.token_revocations
+             WHERE expires_at > NOW() AND revocation_key > $1
+             ORDER BY revocation_key ASC
+             LIMIT $2`,
+            [cursor, batchSize]
+          );
+          const rows = res?.rows || [];
+          const writes = [];
+
+          for (const row of rows) {
+            const rKey = String(row.revocation_key || '');
+            const expMs = row.expires_at ? new Date(row.expires_at).getTime() : 0;
+            const ttlSec = expMs ? Math.max(1, Math.floor((expMs - nowMs) / 1000)) : 3600;
+            if (rKey.startsWith('token:')) {
+              const tokenHash = rKey.slice('token:'.length);
+              if (tokenHash) {
+                writes.push(redis.set(`blacklist_hash:${tokenHash}`, '1', { EX: ttlSec }));
               }
-              writes.push(redis.set(`revoked_user:${uid}`, String(dbRevokedAt), { EX: ttlSec }));
+            } else if (rKey.startsWith('user:')) {
+              const uid = rKey.slice('user:'.length);
+              const dbRevokedAt = Number(row.revoked_at);
+              if (uid && Number.isFinite(dbRevokedAt)) {
+                const existing = memoryRevokedUsers.get(uid);
+                if (existing === undefined || dbRevokedAt > existing) {
+                  memoryRevokedUsers.set(uid, dbRevokedAt);
+                }
+                writes.push(redis.set(`revoked_user:${uid}`, String(dbRevokedAt), { EX: ttlSec }));
+              }
             }
           }
+
+          if (writes.length > 0) {
+            await withRedisTimeout(Promise.all(writes), 150);
+          }
+
+          if (rows.length < batchSize) {
+            drainedCompletely = true;
+            break;
+          }
+          const nextCursor = String(rows[rows.length - 1]?.revocation_key || '');
+          if (!nextCursor || nextCursor <= cursor) {
+            break;
+          }
+          cursor = nextCursor;
         }
-        writes.push(
-          redis.set(REVOCATION_SYNC_SENTINEL_KEY, '1', { EX: REVOCATION_SYNC_TTL_SECONDS })
-        );
-        await withRedisTimeout(Promise.all(writes), 150);
-        recordRedisSuccess();
-        redisNeedsRehydrate = false;
+
+        if (drainedCompletely) {
+          await withRedisTimeout(
+            redis.set(REVOCATION_SYNC_SENTINEL_KEY, '1', { EX: REVOCATION_SYNC_TTL_SECONDS }),
+            150
+          );
+          recordRedisSuccess();
+          redisNeedsRehydrate = false;
+        } else {
+          await bestEffortClearSentinel(redis);
+          redisNeedsRehydrate = true;
+        }
+        return { drainedCompletely };
       } catch (_) {
         // Leave redisNeedsRehydrate untouched; retry naturally on next miss
+        return { drainedCompletely: false };
       }
     })().finally(() => {
       rehydrateInFlight = null;
@@ -278,7 +332,7 @@ class TokenService {
    * @param {string|number} userId
    * @param {number} [iat]
    * @param {{ query: Function } | null} [db]
-   * @returns {Promise<{ revoked: boolean, reason?: 'token' | 'user' }>}
+   * @returns {Promise<{ revoked: boolean, reason?: 'token' | 'user' | 'unavailable', unavailable?: boolean }>}
    */
   static async checkRevocation(token, userId, iat, db = null) {
     if (
@@ -337,8 +391,11 @@ class TokenService {
             }
           }
           const sentinelVal = values[keys.length - 1];
-          if (sentinelVal === '1' && !redisNeedsRehydrate) {
-            return { revoked: false };
+          if (sentinelVal === '1') {
+            if (!redisNeedsRehydrate) {
+              return { revoked: false };
+            }
+            await bestEffortClearSentinel(redis);
           }
         }
       }
@@ -381,9 +438,17 @@ class TokenService {
         if (activeRedis && activeRedis.isReady && !isRedisCircuitOpen()) {
           await this._hydrateFromDbToRedis(db, activeRedis);
         }
-      } catch (_) {
-        // Ignore missing table / transient DB failure
+        return { revoked: false };
+      } catch (dbErr) {
+        if (process.env.NODE_ENV === 'test' && dbErr?.code === '42P01') {
+          return { revoked: false };
+        }
+        return { revoked: true, reason: 'unavailable', unavailable: true };
       }
+    }
+
+    if (process.env.NODE_ENV === 'production') {
+      return { revoked: true, reason: 'unavailable', unavailable: true };
     }
 
     return { revoked: false };

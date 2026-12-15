@@ -152,6 +152,8 @@ const hasValidRevenueCatSecret = (authHeader) => {
   return { configured: true, valid };
 };
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const ACTIVE_REVENUECAT_EVENTS = new Set([
   'INITIAL_PURCHASE',
   'RENEWAL',
@@ -212,14 +214,31 @@ const handleRevenueCatWebhook = async (req, res) => {
     }
 
     const pool = req.app?.get?.('db') || require('../config/database').pool;
-    await pool.query(
-      'UPDATE users SET subscription_tier = $1, updated_at = NOW() WHERE id = $2 RETURNING id, subscription_tier',
-      [targetTier, appUserId]
-    );
+    let updated = null;
+    if (UUID_REGEX.test(appUserId)) {
+      updated = await pool.query(
+        'UPDATE users SET subscription_tier = $1, updated_at = NOW() WHERE id = $2 RETURNING id, subscription_tier',
+        [targetTier, appUserId]
+      );
+    } else {
+      const subscriberEmail =
+        typeof event.subscriber_attributes?.$email?.value === 'string'
+          ? event.subscriber_attributes.$email.value.trim()
+          : '';
+      if (!subscriberEmail) {
+        return res
+          .status(200)
+          .json({ received: true, ignored: true, reason: 'unmapped_subscriber_id' });
+      }
+      updated = await pool.query(
+        'UPDATE users SET subscription_tier = $1, updated_at = NOW() WHERE LOWER(email) = LOWER($2) RETURNING id, subscription_tier',
+        [targetTier, subscriberEmail]
+      );
+    }
 
     return res.status(200).json({
       received: true,
-      userId: appUserId,
+      userId: updated?.rows?.[0]?.id || appUserId,
       subscriptionTier: targetTier,
     });
   } catch (error) {

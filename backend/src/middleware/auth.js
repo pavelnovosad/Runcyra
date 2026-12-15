@@ -22,12 +22,17 @@ const authenticate = async (req, res, next) => {
   }
 
   const db = req.app?.get?.('db') || null;
-  const { revoked, reason } = await TokenService.checkRevocation(
+  const { revoked, reason, unavailable } = await TokenService.checkRevocation(
     token,
     decoded.userId,
     decoded.iat,
     db
   );
+  if (unavailable) {
+    return res
+      .status(503)
+      .json({ error: 'Authentication revocation service temporarily unavailable' });
+  }
   if (revoked) {
     return res.status(401).json({
       error:
@@ -52,13 +57,13 @@ const optionalAuth = async (req, res, next) => {
     const decoded = TokenService.verifyToken(token);
     if (decoded) {
       const db = req.app?.get?.('db') || null;
-      const { revoked } = await TokenService.checkRevocation(
+      const { revoked, unavailable } = await TokenService.checkRevocation(
         token,
         decoded.userId,
         decoded.iat,
         db
       );
-      if (!revoked) {
+      if (!revoked && !unavailable) {
         req.userId = decoded.userId;
         req._verifiedAuthToken = token;
       }

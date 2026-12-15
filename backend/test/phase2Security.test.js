@@ -622,6 +622,7 @@ test('handleRevenueCatWebhook verifies secret and syncs users.subscription_tier 
     assert.equal(badRes.result.status, 401);
     assert.equal(queries.length, 0);
 
+    const validUuid = '11111111-2222-4333-8444-555555555555';
     const eliteRes = makeRes();
     await webhookController.handleRevenueCatWebhook(
       {
@@ -629,7 +630,7 @@ test('handleRevenueCatWebhook verifies secret and syncs users.subscription_tier 
         body: {
           event: {
             type: 'INITIAL_PURCHASE',
-            app_user_id: 'u-rc-1',
+            app_user_id: validUuid,
             entitlement_ids: ['elite_coaching'],
           },
         },
@@ -639,20 +640,62 @@ test('handleRevenueCatWebhook verifies secret and syncs users.subscription_tier 
     );
     assert.equal(eliteRes.result.status, 200);
     assert.equal(eliteRes.result.body.subscriptionTier, 'elite');
-    assert.deepEqual(queries[0].params, ['elite', 'u-rc-1']);
+    assert.deepEqual(queries[0].params, ['elite', validUuid]);
 
     const expRes = makeRes();
     await webhookController.handleRevenueCatWebhook(
       {
         headers: { authorization: 'Bearer rc-test-secret-12345' },
-        body: { event: { type: 'EXPIRATION', app_user_id: 'u-rc-1' } },
+        body: { event: { type: 'EXPIRATION', app_user_id: validUuid } },
         app: { get: () => mockDb },
       },
       expRes
     );
     assert.equal(expRes.result.status, 200);
     assert.equal(expRes.result.body.subscriptionTier, 'free');
-    assert.deepEqual(queries[1].params, ['free', 'u-rc-1']);
+    assert.deepEqual(queries[1].params, ['free', validUuid]);
+
+    const anonEmailRes = makeRes();
+    await webhookController.handleRevenueCatWebhook(
+      {
+        headers: { authorization: 'Bearer rc-test-secret-12345' },
+        body: {
+          event: {
+            type: 'INITIAL_PURCHASE',
+            app_user_id: '$RCAnonymousID:abc123',
+            product_id: 'pro_monthly',
+            subscriber_attributes: { $email: { value: 'pro@runcyra.app' } },
+          },
+        },
+        app: { get: () => mockDb },
+      },
+      anonEmailRes
+    );
+    assert.equal(anonEmailRes.result.status, 200);
+    assert.equal(anonEmailRes.result.body.subscriptionTier, 'pro');
+    assert.deepEqual(queries[2].params, ['pro', 'pro@runcyra.app']);
+    assert(queries[2].sql.includes('LOWER(email)'));
+
+    const anonUnmappedRes = makeRes();
+    const queryCountBefore = queries.length;
+    await webhookController.handleRevenueCatWebhook(
+      {
+        headers: { authorization: 'Bearer rc-test-secret-12345' },
+        body: {
+          event: {
+            type: 'INITIAL_PURCHASE',
+            app_user_id: '$RCAnonymousID:noemail',
+            product_id: 'pro_monthly',
+          },
+        },
+        app: { get: () => mockDb },
+      },
+      anonUnmappedRes
+    );
+    assert.equal(anonUnmappedRes.result.status, 200);
+    assert.equal(anonUnmappedRes.result.body.ignored, true);
+    assert.equal(anonUnmappedRes.result.body.reason, 'unmapped_subscriber_id');
+    assert.equal(queries.length, queryCountBefore);
   } finally {
     if (prevSecret === undefined) delete process.env.REVENUECAT_WEBHOOK_SECRET;
     else process.env.REVENUECAT_WEBHOOK_SECRET = prevSecret;

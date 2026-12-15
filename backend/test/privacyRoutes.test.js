@@ -180,6 +180,7 @@ async function run() {
     const redisClient = redisService.getRedisClient();
     const origSet = redisClient?.set;
     const origMGet = redisClient?.mGet;
+    const origDel = redisClient?.del;
     const persistedKeys = [];
     const trackingDb = {
       query: async (sql, params = []) => {
@@ -232,6 +233,7 @@ async function run() {
       redisService.resetRedisCircuit();
       if (redisClient) {
         redisClient.set = async () => 'OK';
+        redisClient.del = async () => 1;
         redisClient.mGet = async (keys) =>
           keys.map((k) => (k === 'revocation_synced' ? '1' : null));
       }
@@ -264,12 +266,102 @@ async function run() {
         0,
         'Synced healthy Redis must short-circuit checkRevocation with 0 PostgreSQL queries'
       );
+
+      // Test 6: Fail-closed when Redis is circuit-open and PostgreSQL revocation lookup fails (non-42P01)
+      redisService.recordRedisFailure();
+      const failingDb = {
+        query: async () => {
+          const err = new Error('connection refused');
+          err.code = '08006';
+          throw err;
+        },
+      };
+      const outTok = TokenService.generateToken('user-fail-closed-1');
+      const outDec = TokenService.verifyToken(outTok);
+      const outageCheck = await TokenService.checkRevocation(
+        outTok,
+        outDec.userId,
+        outDec.iat,
+        failingDb
+      );
+      assert.equal(outageCheck.revoked, true);
+      assert.equal(outageCheck.unavailable, true);
+
+      const { authenticate } = require('../src/middleware/auth');
+      let authStatus = 200;
+      let nextCalled = false;
+      await authenticate(
+        { headers: { authorization: `Bearer ${outTok}` }, app: { get: () => failingDb } },
+        {
+          status: (code) => ({
+            json: () => {
+              authStatus = code;
+            },
+          }),
+        },
+        () => {
+          nextCalled = true;
+        }
+      );
+      assert.equal(authStatus, 503);
+      assert.equal(nextCalled, false);
+
+      // Test 7: Paginated hydration omits revocation_synced sentinel when capped before full drain
+      redisService.resetRedisCircuit();
+      const setCalls = [];
+      const delCalls = [];
+      if (redisClient) {
+        redisClient.set = async (k, v) => {
+          setCalls.push([k, v]);
+          return 'OK';
+        };
+        redisClient.del = async (k) => {
+          delCalls.push(k);
+          return 1;
+        };
+      }
+      const pagedRows = [
+        { revocation_key: 'token:a1', revoked_at: 1000, expires_at: new Date(Date.now() + 60000) },
+        { revocation_key: 'token:a2', revoked_at: 1000, expires_at: new Date(Date.now() + 60000) },
+        { revocation_key: 'token:a3', revoked_at: 1000, expires_at: new Date(Date.now() + 60000) },
+      ];
+      const pagedDb = {
+        query: async (sql, [cursor, limit]) => {
+          assert(sql.includes('ORDER BY revocation_key ASC'));
+          return {
+            rows: pagedRows.filter((r) => r.revocation_key > cursor).slice(0, limit),
+          };
+        },
+      };
+      const capped = await TokenService._hydrateFromDbToRedis(pagedDb, redisClient, {
+        batchSize: 2,
+        maxPages: 1,
+      });
+      assert.equal(capped.drainedCompletely, false);
+      assert.equal(
+        setCalls.some(([k]) => k === 'revocation_synced'),
+        false,
+        'Truncated hydration must never set revocation_synced sentinel'
+      );
+      assert.equal(delCalls.includes('revocation_synced'), true);
+
+      setCalls.length = 0;
+      const fullDrain = await TokenService._hydrateFromDbToRedis(pagedDb, redisClient, {
+        batchSize: 2,
+        maxPages: 5,
+      });
+      assert.equal(fullDrain.drainedCompletely, true);
+      assert.equal(
+        setCalls.some(([k, v]) => k === 'revocation_synced' && v === '1'),
+        true
+      );
     } finally {
       redisService.resetRedisCircuit();
       if (redisClient) {
         delete redisClient.isReady;
         if (origSet) redisClient.set = origSet;
         if (origMGet) redisClient.mGet = origMGet;
+        if (origDel) redisClient.del = origDel;
       }
     }
 
