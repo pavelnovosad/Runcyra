@@ -69,7 +69,7 @@
     .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
     .chip {
       background: var(--card);
-      border: 1px solid var(--hairline);
+      border: 1px solid var(--input-border);
       color: var(--blue);
       border-radius: 999px;
       padding: 8px 12px;
@@ -125,7 +125,7 @@
     .follow-btn {
       background: var(--card);
       color: var(--ink);
-      border: 1px solid var(--hairline);
+      border: 1px solid var(--input-border);
       border-radius: 999px;
       padding: 7px 14px;
       min-height: 36px;
@@ -166,7 +166,7 @@
         <div class="stat"><div class="label">Čas</div><div class="val" id="time">00:00</div></div>
         <div class="stat"><div class="label">Tempo</div><div class="val" id="pace" style="color:var(--orange);">-- /km</div></div>
       </div>
-      <div class="controls-bar" aria-label="Ovládání mapy a časové osy">
+      <section class="controls-bar" aria-label="Ovládání mapy a časové osy">
         <div class="controls-top">
           <button type="button" id="followToggle" class="follow-btn is-active" aria-pressed="true">Sledovat běžce</button>
           <span id="timelineLabel" style="font-size:12px;font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums;">Živě</span>
@@ -178,7 +178,7 @@
           </div>
           <input type="range" id="timelineScrubber" class="timeline-range" min="0" max="0" value="0" disabled aria-label="Časová osa trasy" />
         </div>
-      </div>
+      </section>
       <section class="cheer-box" aria-label="Povzbuzení běžce">
         <div class="cheer-title">
           <span>Pošli povzbuzení do sluchátek</span>
@@ -310,11 +310,15 @@
       }
     }
 
+    const renderedCheerKeys = new Set();
+
     function renderCheers(cheers) {
       const feed = document.getElementById('cheerFeed');
-      feed.replaceChildren();
       if (!Array.isArray(cheers) || !cheers.length) return;
-      cheers.slice(-5).reverse().forEach((c) => {
+      cheers.slice(-5).forEach((c) => {
+        const key = c.id || `${c.created_at || ''}|${c.sender_name || ''}|${c.message || ''}`;
+        if (renderedCheerKeys.has(key)) return;
+        renderedCheerKeys.add(key);
         const row = document.createElement('div');
         row.className = 'cheer-item';
         const sender = document.createElement('span');
@@ -324,7 +328,10 @@
         msg.textContent = c.message || '';
         row.appendChild(sender);
         row.appendChild(msg);
-        feed.appendChild(row);
+        feed.prepend(row);
+        while (feed.children.length > 5 && feed.lastElementChild) {
+          feed.lastElementChild.remove();
+        }
       });
     }
 

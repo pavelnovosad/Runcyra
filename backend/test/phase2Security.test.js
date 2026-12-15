@@ -524,6 +524,16 @@ test('SyncService skips redundant Strava API/connection lookups on enriched acti
   }
 });
 
+test('redisService circuit breaker opens on failure and resets on success', () => {
+  const redisService = require('../src/services/redisService');
+  redisService.resetRedisCircuit();
+  assert.equal(redisService.isRedisCircuitOpen(), false);
+  redisService.recordRedisFailure();
+  assert.equal(redisService.isRedisCircuitOpen(), true);
+  redisService.recordRedisSuccess();
+  assert.equal(redisService.isRedisCircuitOpen(), false);
+});
+
 async function run() {
   let passed = 0;
   for (const [name, fn] of cases) {

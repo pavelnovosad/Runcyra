@@ -37,11 +37,17 @@ const rateLimiter = (options = {}) => {
       key = `ip:${req.socket.remoteAddress}`;
     }
 
-    // 1. Distributed Redis rate limiting (if Redis is operational, bounded by 150ms timeout)
+    // 1. Distributed Redis rate limiting (if Redis is operational, bounded by 150ms timeout & circuit breaker)
+    const {
+      getRedisClient,
+      withRedisTimeout,
+      isRedisCircuitOpen,
+      recordRedisFailure,
+      recordRedisSuccess,
+    } = require('../services/redisService');
     try {
-      const { getRedisClient, withRedisTimeout } = require('../services/redisService');
       const redis = getRedisClient();
-      if (redis && redis.isReady) {
+      if (redis && redis.isReady && !isRedisCircuitOpen()) {
         const redisKey = `ratelimit:${scope}:${key}`;
         let current;
         if (typeof redis.multi === 'function') {
@@ -56,6 +62,7 @@ const rateLimiter = (options = {}) => {
             await withRedisTimeout(redis.pExpire(redisKey, windowMs), 150);
           }
         }
+        recordRedisSuccess();
         if (current > max) {
           console.warn(
             `⚠️ [REDIS RATE LIMIT EXCEEDED] ${key} requested ${req.path} too frequently (${current}/${max}). Blocked.`
@@ -72,6 +79,7 @@ const rateLimiter = (options = {}) => {
         return next();
       }
     } catch (_) {
+      recordRedisFailure();
       // Fallback cleanly to bounded in-memory Map on Redis failure or timeout
     }
 

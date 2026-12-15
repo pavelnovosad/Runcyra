@@ -227,7 +227,45 @@ async function run() {
         'checkRevocation must enforce PostgreSQL revocation even when Redis mGet returns cache miss'
       );
       assert.equal(dbBackedCheck.reason, 'token');
+
+      // Synced healthy Redis makes zero PostgreSQL queries after single-flight hydration
+      redisService.resetRedisCircuit();
+      if (redisClient) {
+        redisClient.set = async () => 'OK';
+        redisClient.mGet = async (keys) =>
+          keys.map((k) => (k === 'revocation_synced' ? '1' : null));
+      }
+      let dbQueriesAfterSync = 0;
+      const cleanToken = TokenService.generateToken('user-gdpr-clean-redis');
+      const cleanDecoded = TokenService.verifyToken(cleanToken);
+      const hydrateDb = {
+        query: async () => {
+          dbQueriesAfterSync++;
+          return { rows: [] };
+        },
+      };
+      // First call clears redisNeedsRehydrate via _hydrateFromDbToRedis; second call executes 0 DB queries
+      await TokenService.checkRevocation(
+        cleanToken,
+        cleanDecoded.userId,
+        cleanDecoded.iat,
+        hydrateDb
+      );
+      dbQueriesAfterSync = 0;
+      const zeroDbCheck = await TokenService.checkRevocation(
+        cleanToken,
+        cleanDecoded.userId,
+        cleanDecoded.iat,
+        hydrateDb
+      );
+      assert.equal(zeroDbCheck.revoked, false);
+      assert.equal(
+        dbQueriesAfterSync,
+        0,
+        'Synced healthy Redis must short-circuit checkRevocation with 0 PostgreSQL queries'
+      );
     } finally {
+      redisService.resetRedisCircuit();
       if (redisClient) {
         delete redisClient.isReady;
         if (origSet) redisClient.set = origSet;

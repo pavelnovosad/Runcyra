@@ -1,7 +1,26 @@
 const redis = require('redis');
 
+const REDIS_CIRCUIT_COOLDOWN_MS = 5000;
+
 let redisClient = null;
 let isRedisConnecting = false;
+let redisCircuitOpenUntil = 0;
+
+function isRedisCircuitOpen() {
+  return Date.now() < redisCircuitOpenUntil;
+}
+
+function recordRedisFailure() {
+  redisCircuitOpenUntil = Date.now() + REDIS_CIRCUIT_COOLDOWN_MS;
+}
+
+function recordRedisSuccess() {
+  redisCircuitOpenUntil = 0;
+}
+
+function resetRedisCircuit() {
+  redisCircuitOpenUntil = 0;
+}
 
 /**
  * Races any Redis command against a tight timeout so stalled sockets
@@ -90,4 +109,8 @@ function getRedisClient() {
 module.exports = {
   getRedisClient,
   withRedisTimeout,
+  isRedisCircuitOpen,
+  recordRedisFailure,
+  recordRedisSuccess,
+  resetRedisCircuit,
 };
