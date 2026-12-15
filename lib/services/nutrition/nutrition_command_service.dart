@@ -16,7 +16,41 @@ class NutritionCommandService {
 
   final TrainingService _trainingService;
 
-  Future<NutritionCommandSnapshot> build() async {
+  static NutritionCommandSnapshot? _cachedSnapshot;
+  static DateTime? _cachedAt;
+  static Future<NutritionCommandSnapshot>? _inFlightBuild;
+  static const Duration _cacheTtl = Duration(seconds: 5);
+
+  static void clearCache() {
+    _cachedSnapshot = null;
+    _cachedAt = null;
+    _inFlightBuild = null;
+  }
+
+  Future<NutritionCommandSnapshot> build({bool forceRefresh = false}) {
+    if (!forceRefresh &&
+        _cachedSnapshot != null &&
+        _cachedAt != null &&
+        DateTime.now().difference(_cachedAt!) < _cacheTtl) {
+      return Future.value(_cachedSnapshot!);
+    }
+    if (!forceRefresh && _inFlightBuild != null) {
+      return _inFlightBuild!;
+    }
+    final future = _computeBuild()
+        .then((snapshot) {
+          _cachedSnapshot = snapshot;
+          _cachedAt = DateTime.now();
+          return snapshot;
+        })
+        .whenComplete(() {
+          _inFlightBuild = null;
+        });
+    _inFlightBuild = future;
+    return future;
+  }
+
+  Future<NutritionCommandSnapshot> _computeBuild() async {
     final prefs = await SharedPreferences.getInstance();
     final nutritionService = NutritionService(prefs);
     final sessions = await _trainingService.getAllTrainingSessions();

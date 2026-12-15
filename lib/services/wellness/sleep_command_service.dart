@@ -23,7 +23,41 @@ class SleepCommandService {
   final WellnessService _wellnessService;
   final HabitService _habitService;
 
-  Future<SleepCommandSnapshot> build() async {
+  static SleepCommandSnapshot? _cachedSnapshot;
+  static DateTime? _cachedAt;
+  static Future<SleepCommandSnapshot>? _inFlightBuild;
+  static const Duration _cacheTtl = Duration(seconds: 5);
+
+  static void clearCache() {
+    _cachedSnapshot = null;
+    _cachedAt = null;
+    _inFlightBuild = null;
+  }
+
+  Future<SleepCommandSnapshot> build({bool forceRefresh = false}) {
+    if (!forceRefresh &&
+        _cachedSnapshot != null &&
+        _cachedAt != null &&
+        DateTime.now().difference(_cachedAt!) < _cacheTtl) {
+      return Future.value(_cachedSnapshot!);
+    }
+    if (!forceRefresh && _inFlightBuild != null) {
+      return _inFlightBuild!;
+    }
+    final future = _computeBuild()
+        .then((snapshot) {
+          _cachedSnapshot = snapshot;
+          _cachedAt = DateTime.now();
+          return snapshot;
+        })
+        .whenComplete(() {
+          _inFlightBuild = null;
+        });
+    _inFlightBuild = future;
+    return future;
+  }
+
+  Future<SleepCommandSnapshot> _computeBuild() async {
     final settings = await loadSettings();
     final snapshot = await _wellnessService.getSnapshot();
     final habits = await _habitService.getDashboardSnapshot();

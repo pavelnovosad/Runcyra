@@ -10,11 +10,52 @@ class HabitService {
   static const String _habitsKey = 'habit_definitions_v1';
   static const String _habitLogsKey = 'habit_logs_v1';
   static const String _checkInsKey = 'recovery_checkins_v1';
+  static const Duration _dashboardCacheTtl = Duration(seconds: 5);
 
-  Future<HabitsDashboardSnapshot> getDashboardSnapshot() async {
-    final habits = await getHabits();
-    final logs = await _getHabitLogs();
-    final checkIns = await _getRecoveryCheckIns();
+  static HabitsDashboardSnapshot? _cachedDashboardSnapshot;
+  static DateTime? _cachedDashboardAt;
+  static Future<HabitsDashboardSnapshot>? _inFlightDashboard;
+
+  static void clearCache() {
+    _cachedDashboardSnapshot = null;
+    _cachedDashboardAt = null;
+    _inFlightDashboard = null;
+  }
+
+  Future<HabitsDashboardSnapshot> getDashboardSnapshot({
+    bool forceRefresh = false,
+  }) {
+    if (!forceRefresh &&
+        _cachedDashboardSnapshot != null &&
+        _cachedDashboardAt != null &&
+        DateTime.now().difference(_cachedDashboardAt!) < _dashboardCacheTtl) {
+      return Future.value(_cachedDashboardSnapshot!);
+    }
+    if (!forceRefresh && _inFlightDashboard != null) {
+      return _inFlightDashboard!;
+    }
+    final future = _computeDashboardSnapshot()
+        .then((snapshot) {
+          _cachedDashboardSnapshot = snapshot;
+          _cachedDashboardAt = DateTime.now();
+          return snapshot;
+        })
+        .whenComplete(() {
+          _inFlightDashboard = null;
+        });
+    _inFlightDashboard = future;
+    return future;
+  }
+
+  Future<HabitsDashboardSnapshot> _computeDashboardSnapshot() async {
+    final results = await Future.wait<dynamic>([
+      getHabits(),
+      _getHabitLogs(),
+      _getRecoveryCheckIns(),
+    ]);
+    final habits = results[0] as List<HabitDefinition>;
+    final logs = results[1] as List<HabitLogEntry>;
+    final checkIns = results[2] as List<RecoveryCheckIn>;
     final today = _day(DateTime.now());
 
     final progress = habits.map((habit) {
@@ -196,6 +237,7 @@ class HabitService {
   }
 
   Future<void> _saveHabits(List<HabitDefinition> habits) async {
+    clearCache();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
       _habitsKey,
@@ -205,6 +247,7 @@ class HabitService {
   }
 
   Future<void> _saveHabitLogs(List<HabitLogEntry> logs) async {
+    clearCache();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
       _habitLogsKey,
@@ -214,6 +257,7 @@ class HabitService {
   }
 
   Future<void> _saveRecoveryCheckIns(List<RecoveryCheckIn> checkIns) async {
+    clearCache();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
       _checkInsKey,

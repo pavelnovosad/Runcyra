@@ -25,6 +25,19 @@ class NutritionService {
   SharedPreferences get prefs => _prefs;
   static Future<NutritionService>? _initFuture;
   static Timer? _coachRefreshTimer;
+  static final Map<String, ({String raw, dynamic decoded})> _decodedCache = {};
+
+  static void clearCache() => _decodedCache.clear();
+
+  dynamic _decodeCached(String key, String raw) {
+    final cached = _decodedCache[key];
+    if (cached != null && cached.raw == raw) {
+      return cached.decoded;
+    }
+    final decoded = jsonDecode(raw);
+    _decodedCache[key] = (raw: raw, decoded: decoded);
+    return decoded;
+  }
 
   @visibleForTesting
   static void cancelPendingCoachRefresh() {
@@ -55,6 +68,7 @@ class NutritionService {
   }
 
   Future<void> _writeValue(String key, String value) async {
+    _decodedCache.remove(key);
     await SecureStorageService.instance.put(key, value);
     AwsBackupService.instance.scheduleSync();
   }
@@ -112,7 +126,7 @@ class NutritionService {
       ];
     }
 
-    final List<dynamic> jsonList = jsonDecode(data);
+    final List<dynamic> jsonList = _decodeCached(_goalsKey, data);
     return jsonList
         .map((item) => NutritionGoal.fromJson(item as Map<String, dynamic>))
         .toList();
@@ -278,7 +292,7 @@ class NutritionService {
   Future<UserNutritionProfile?> getProfile() async {
     final data = _readValue(_profileKey);
     if (data == null) return null;
-    return UserNutritionProfile.fromJson(jsonDecode(data));
+    return UserNutritionProfile.fromJson(_decodeCached(_profileKey, data));
   }
 
   List<Food> _filterByCategory(List<Food> foods, NutritionCategory? category) {
@@ -289,7 +303,7 @@ class NutritionService {
   List<FoodEntry> _readFoodEntries(String key) {
     final data = _readValue(key);
     if (data == null) return [];
-    final List<dynamic> jsonList = jsonDecode(data);
+    final List<dynamic> jsonList = _decodeCached(key, data);
     return jsonList
         .map((item) => FoodEntry.fromJson(item as Map<String, dynamic>))
         .toList();
@@ -298,7 +312,7 @@ class NutritionService {
   List<HydrationEntry> _readHydrationEntries() {
     final data = _readValue(_hydrationKey);
     if (data == null) return [];
-    final List<dynamic> jsonList = jsonDecode(data);
+    final List<dynamic> jsonList = _decodeCached(_hydrationKey, data);
     return jsonList
         .map((item) => HydrationEntry.fromJson(item as Map<String, dynamic>))
         .toList();
@@ -307,7 +321,7 @@ class NutritionService {
   List<SupplementRoutineEntry> _readSupplementEntries() {
     final data = _readValue(_supplementsKey);
     if (data == null) return [];
-    final List<dynamic> jsonList = jsonDecode(data);
+    final List<dynamic> jsonList = _decodeCached(_supplementsKey, data);
     return jsonList
         .map(
           (item) =>
@@ -319,7 +333,7 @@ class NutritionService {
   List<Food> _readFoods(String key) {
     final data = _readValue(key);
     if (data == null) return [];
-    final List<dynamic> jsonList = jsonDecode(data);
+    final List<dynamic> jsonList = _decodeCached(key, data);
     return jsonList
         .map((item) => Food.fromJson(item as Map<String, dynamic>))
         .toList();
@@ -360,7 +374,7 @@ class NutritionService {
     if (data == null) return [];
 
     try {
-      final List<dynamic> jsonList = jsonDecode(data);
+      final List<dynamic> jsonList = _decodeCached(_glucoseKey, data);
       final readings = jsonList
           .map((item) => GlucoseReading.fromJson(item as Map<String, dynamic>))
           .toList();

@@ -1,117 +1,29 @@
-// ignore_for_file: unused_import, unused_field
 import 'package:flutter/material.dart';
 
 import '../models/adaptive_setup_models.dart';
-import '../models/adaptive_alert_models.dart';
-import '../models/adaptive_alert_routing_models.dart';
-import '../models/action_window_models.dart';
-import '../models/autopilot_day_models.dart';
 import '../models/challenge_hub_models.dart';
-import '../models/completion_loop_models.dart';
 import '../models/command_deck_models.dart';
-import '../models/confidence_decay_radar_models.dart';
-import '../models/confidence_preservation_models.dart';
-import '../models/confidence_recovery_eta_models.dart';
-import '../models/confidence_envelope_models.dart';
-import '../models/counterfactual_coach_models.dart';
-import '../models/data_truth_models.dart';
-import '../models/decision_validity_horizon_models.dart';
-import '../models/decision_drift_guard_models.dart';
 import '../models/day_planner_command_models.dart';
-import '../models/decision_replay_models.dart';
-import '../models/evidence_sufficiency_models.dart';
-import '../models/fallback_mode_models.dart';
-import '../models/execution_dose_models.dart';
+import '../models/device_signal_command_models.dart';
 import '../models/forecast_command_models.dart';
 import '../models/habit_models.dart';
-import '../models/intervention_impact_models.dart';
-import '../models/intervention_memory_models.dart';
-import '../models/intervention_queue_models.dart';
 import '../models/nutrition_command_models.dart';
-import '../models/outcome_timeline_models.dart';
 import '../models/performance_center_snapshot.dart';
-import '../models/plan_acknowledgment_models.dart';
-import '../models/pressure_relief_proof_models.dart';
 import '../models/protocol_command_models.dart';
-import '../models/recovery_delta_proof_models.dart';
-import '../models/recommendation_weighting_models.dart';
-import '../models/recovery_budget_models.dart';
-import '../models/recovery_debt_ledger_models.dart';
-import '../models/payback_planner_models.dart';
-import '../models/revalidation_cascade_models.dart';
-import '../models/revalidation_deferral_models.dart';
-import '../models/revalidation_opportunity_cost_models.dart';
-import '../models/revalidation_regret_models.dart';
-import '../models/revalidation_payload_models.dart';
-import '../models/revalidation_roi_models.dart';
-import '../models/revalidation_trigger_map_models.dart';
-import '../models/signal_acquisition_models.dart';
-import '../models/signal_conflict_resolver_models.dart';
-import '../models/stress_cost_allocator_models.dart';
-import '../models/trust_arbitration_models.dart';
-import '../models/rule_engine_models.dart';
-import '../models/sleep_command_models.dart';
-import '../models/strain_spend_map_models.dart';
-import '../models/user_profile.dart';
-import '../models/device_signal_command_models.dart';
-import '../models/experiment_sprint_models.dart';
-import '../models/resource_vault_models.dart';
 import '../models/scenario_command_models.dart';
-import '../models/weekly_autopilot_models.dart';
+import '../models/sleep_command_models.dart';
+import '../models/user_profile.dart';
 import '../models/weekly_os_models.dart';
 import '../services/challenges/challenge_hub_service.dart';
-import '../services/alerts/action_window_service.dart';
-import '../services/alerts/completion_loop_service.dart';
-import '../services/alerts/confidence_decay_radar_service.dart';
-import '../services/alerts/confidence_preservation_service.dart';
-import '../services/alerts/confidence_recovery_eta_service.dart';
-import '../services/alerts/confidence_envelope_service.dart';
-import '../services/alerts/counterfactual_coach_service.dart';
-import '../services/alerts/decision_drift_guard_service.dart';
-import '../services/alerts/decision_validity_horizon_service.dart';
-import '../services/alerts/evidence_sufficiency_service.dart';
-import '../services/alerts/fallback_mode_service.dart';
-import '../services/alerts/execution_dose_service.dart';
-import '../services/alerts/revalidation_trigger_map_service.dart';
-import '../services/autopilot/autopilot_day_service.dart';
-import '../services/alerts/adaptive_alert_service.dart';
-import '../services/alerts/adaptive_alert_routing_service.dart';
-import '../services/alerts/intervention_queue_service.dart';
 import '../services/day_planner/day_planner_command_service.dart';
-import '../services/truth/data_truth_service.dart';
-import '../services/decisions/decision_replay_service.dart';
-import '../services/experiment/experiment_sprint_service.dart';
 import '../services/forecast/forecast_command_service.dart';
 import '../services/habits/habit_service.dart';
-import '../services/intervention/intervention_impact_service.dart';
-import '../services/alerts/intervention_memory_service.dart';
 import '../services/nutrition/nutrition_command_service.dart';
-import '../services/outcomes/outcome_timeline_service.dart';
+import '../services/nutrition/nutrition_service.dart';
 import '../services/performance/performance_center_service.dart';
-import '../services/plan_export/plan_acknowledgment_service.dart';
-import '../services/alerts/pressure_relief_proof_service.dart';
 import '../services/protocol/protocol_command_service.dart';
-import '../services/alerts/recovery_delta_proof_service.dart';
-import '../services/alerts/recommendation_weighting_service.dart';
-import '../services/alerts/recovery_budget_service.dart';
-import '../services/alerts/recovery_debt_ledger_service.dart';
-import '../services/alerts/payback_planner_service.dart';
-import '../services/alerts/revalidation_cascade_service.dart';
-import '../services/alerts/revalidation_deferral_service.dart';
-import '../services/alerts/revalidation_opportunity_cost_service.dart';
-import '../services/alerts/revalidation_regret_service.dart';
-import '../services/alerts/revalidation_payload_service.dart';
-import '../services/alerts/revalidation_roi_service.dart';
-import '../services/alerts/signal_acquisition_service.dart';
-import '../services/alerts/signal_conflict_resolver_service.dart';
-import '../services/alerts/stress_cost_allocator_service.dart';
-import '../services/alerts/trust_arbitration_service.dart';
-import '../services/alerts/strain_spend_map_service.dart';
-import '../services/resources/resource_vault_service.dart';
-import '../services/rules/rule_engine_service.dart';
 import '../services/scenario/scenario_command_service.dart';
 import '../services/setup/adaptive_setup_service.dart';
-import '../services/autopilot/weekly_autopilot_service.dart';
 import '../services/weekly/weekly_os_service.dart';
 import '../services/wellness/device_signal_command_service.dart';
 import '../services/wellness/sleep_command_service.dart';
@@ -123,76 +35,20 @@ class CommandDeckService {
     SleepCommandService? sleepService,
     HabitService? habitService,
     ChallengeHubService? challengeService,
-    ResourceVaultService? resourceVaultService,
     DeviceSignalCommandService? deviceSignalService,
-    PlanAcknowledgmentService? planAcknowledgmentService,
-    InterventionImpactService? interventionImpactService,
-    ExperimentSprintService? experimentSprintService,
-    OutcomeTimelineService? outcomeTimelineService,
-    DecisionReplayService? decisionReplayService,
-    RuleEngineService? ruleEngineService,
     ProtocolCommandService? protocolCommandService,
     ForecastCommandService? forecastCommandService,
     ScenarioCommandService? scenarioCommandService,
     AdaptiveSetupService? adaptiveSetupService,
     DayPlannerCommandService? dayPlannerCommandService,
     WeeklyOsService? weeklyOsService,
-    AutopilotDayService? autopilotDayService,
-    DataTruthService? dataTruthService,
-    WeeklyAutopilotService? weeklyAutopilotService,
-    AdaptiveAlertService? adaptiveAlertService,
-    AdaptiveAlertRoutingService? adaptiveAlertRoutingService,
-    InterventionQueueService? interventionQueueService,
-    CompletionLoopService? completionLoopService,
-    RecoveryDeltaProofService? recoveryDeltaProofService,
-    PressureReliefProofService? pressureReliefProofService,
-    InterventionMemoryService? interventionMemoryService,
-    RecommendationWeightingService? recommendationWeightingService,
-    CounterfactualCoachService? counterfactualCoachService,
-    ConfidenceEnvelopeService? confidenceEnvelopeService,
-    DecisionDriftGuardService? decisionDriftGuardService,
-    ActionWindowService? actionWindowService,
-    ExecutionDoseService? executionDoseService,
-    RecoveryBudgetService? recoveryBudgetService,
-    StrainSpendMapService? strainSpendMapService,
-    RecoveryDebtLedgerService? recoveryDebtLedgerService,
-    PaybackPlannerService? paybackPlannerService,
-    StressCostAllocatorService? stressCostAllocatorService,
-    SignalConflictResolverService? signalConflictResolverService,
-    TrustArbitrationService? trustArbitrationService,
-    EvidenceSufficiencyService? evidenceSufficiencyService,
-    FallbackModeService? fallbackModeService,
-    SignalAcquisitionService? signalAcquisitionService,
-    ConfidenceRecoveryEtaService? confidenceRecoveryEtaService,
-    ConfidenceDecayRadarService? confidenceDecayRadarService,
-    ConfidencePreservationService? confidencePreservationService,
-    DecisionValidityHorizonService? decisionValidityHorizonService,
-    RevalidationCascadeService? revalidationCascadeService,
-    RevalidationDeferralService? revalidationDeferralService,
-    RevalidationOpportunityCostService? revalidationOpportunityCostService,
-    RevalidationRegretService? revalidationRegretService,
-    RevalidationPayloadService? revalidationPayloadService,
-    RevalidationRoiService? revalidationRoiService,
-    RevalidationTriggerMapService? revalidationTriggerMapService,
   }) : _performanceService = performanceService ?? PerformanceCenterService(),
        _nutritionService = nutritionService ?? NutritionCommandService(),
        _sleepService = sleepService ?? SleepCommandService(),
        _habitService = habitService ?? HabitService(),
        _challengeService = challengeService ?? ChallengeHubService(),
-       _resourceVaultService = resourceVaultService ?? ResourceVaultService(),
        _deviceSignalService =
            deviceSignalService ?? DeviceSignalCommandService(),
-       _planAcknowledgmentService =
-           planAcknowledgmentService ?? PlanAcknowledgmentService(),
-       _interventionImpactService =
-           interventionImpactService ?? InterventionImpactService(),
-       _experimentSprintService =
-           experimentSprintService ?? ExperimentSprintService(),
-       _outcomeTimelineService =
-           outcomeTimelineService ?? OutcomeTimelineService(),
-       _decisionReplayService =
-           decisionReplayService ?? DecisionReplayService(),
-       _ruleEngineService = ruleEngineService ?? RuleEngineService(),
        _protocolCommandService =
            protocolCommandService ?? ProtocolCommandService(),
        _forecastCommandService =
@@ -202,154 +58,70 @@ class CommandDeckService {
        _adaptiveSetupService = adaptiveSetupService ?? AdaptiveSetupService(),
        _dayPlannerCommandService =
            dayPlannerCommandService ?? DayPlannerCommandService(),
-       _weeklyOsService = weeklyOsService ?? WeeklyOsService(),
-       _autopilotDayService = autopilotDayService ?? AutopilotDayService(),
-       _dataTruthService = dataTruthService ?? DataTruthService(),
-       _weeklyAutopilotService =
-           weeklyAutopilotService ?? WeeklyAutopilotService(),
-       _adaptiveAlertService = adaptiveAlertService ?? AdaptiveAlertService(),
-       _adaptiveAlertRoutingService =
-           adaptiveAlertRoutingService ?? AdaptiveAlertRoutingService(),
-       _interventionQueueService =
-           interventionQueueService ?? InterventionQueueService(),
-       _completionLoopService =
-           completionLoopService ?? CompletionLoopService(),
-       _recoveryDeltaProofService =
-           recoveryDeltaProofService ?? RecoveryDeltaProofService(),
-       _pressureReliefProofService =
-           pressureReliefProofService ?? PressureReliefProofService(),
-       _interventionMemoryService =
-           interventionMemoryService ?? InterventionMemoryService(),
-       _recommendationWeightingService =
-           recommendationWeightingService ?? RecommendationWeightingService(),
-       _counterfactualCoachService =
-           counterfactualCoachService ?? CounterfactualCoachService(),
-       _confidenceEnvelopeService =
-           confidenceEnvelopeService ?? ConfidenceEnvelopeService(),
-       _decisionDriftGuardService =
-           decisionDriftGuardService ?? DecisionDriftGuardService(),
-       _actionWindowService = actionWindowService ?? ActionWindowService(),
-       _executionDoseService = executionDoseService ?? ExecutionDoseService(),
-       _recoveryBudgetService =
-           recoveryBudgetService ?? RecoveryBudgetService(),
-       _strainSpendMapService =
-           strainSpendMapService ?? StrainSpendMapService(),
-       _recoveryDebtLedgerService =
-           recoveryDebtLedgerService ?? RecoveryDebtLedgerService(),
-       _paybackPlannerService =
-           paybackPlannerService ?? PaybackPlannerService(),
-       _stressCostAllocatorService =
-           stressCostAllocatorService ?? StressCostAllocatorService(),
-       _signalConflictResolverService =
-           signalConflictResolverService ?? SignalConflictResolverService(),
-       _trustArbitrationService =
-           trustArbitrationService ?? TrustArbitrationService(),
-       _evidenceSufficiencyService =
-           evidenceSufficiencyService ?? EvidenceSufficiencyService(),
-       _fallbackModeService = fallbackModeService ?? FallbackModeService(),
-       _signalAcquisitionService =
-           signalAcquisitionService ?? SignalAcquisitionService(),
-       _confidenceRecoveryEtaService =
-           confidenceRecoveryEtaService ?? ConfidenceRecoveryEtaService(),
-       _confidenceDecayRadarService =
-           confidenceDecayRadarService ?? ConfidenceDecayRadarService(),
-       _confidencePreservationService =
-           confidencePreservationService ?? ConfidencePreservationService(),
-       _decisionValidityHorizonService =
-           decisionValidityHorizonService ?? DecisionValidityHorizonService(),
-       _revalidationCascadeService =
-           revalidationCascadeService ?? RevalidationCascadeService(),
-       _revalidationDeferralService =
-           revalidationDeferralService ?? RevalidationDeferralService(),
-       _revalidationOpportunityCostService =
-           revalidationOpportunityCostService ??
-           RevalidationOpportunityCostService(),
-       _revalidationRegretService =
-           revalidationRegretService ?? RevalidationRegretService(),
-       _revalidationPayloadService =
-           revalidationPayloadService ?? RevalidationPayloadService(),
-       _revalidationRoiService =
-           revalidationRoiService ?? RevalidationRoiService(),
-       _revalidationTriggerMapService =
-           revalidationTriggerMapService ?? RevalidationTriggerMapService();
+       _weeklyOsService = weeklyOsService ?? WeeklyOsService();
 
   final PerformanceCenterService _performanceService;
   final NutritionCommandService _nutritionService;
   final SleepCommandService _sleepService;
   final HabitService _habitService;
   final ChallengeHubService _challengeService;
-  final ResourceVaultService _resourceVaultService;
   final DeviceSignalCommandService _deviceSignalService;
-  final PlanAcknowledgmentService _planAcknowledgmentService;
-  final InterventionImpactService _interventionImpactService;
-  final ExperimentSprintService _experimentSprintService;
-  final OutcomeTimelineService _outcomeTimelineService;
-  final DecisionReplayService _decisionReplayService;
-  final RuleEngineService _ruleEngineService;
   final ProtocolCommandService _protocolCommandService;
   final ForecastCommandService _forecastCommandService;
   final ScenarioCommandService _scenarioCommandService;
   final AdaptiveSetupService _adaptiveSetupService;
   final DayPlannerCommandService _dayPlannerCommandService;
   final WeeklyOsService _weeklyOsService;
-  final AutopilotDayService _autopilotDayService;
-  final DataTruthService _dataTruthService;
-  final WeeklyAutopilotService _weeklyAutopilotService;
-  final AdaptiveAlertService _adaptiveAlertService;
-  final AdaptiveAlertRoutingService _adaptiveAlertRoutingService;
-  final InterventionQueueService _interventionQueueService;
-  final CompletionLoopService _completionLoopService;
-  final RecoveryDeltaProofService _recoveryDeltaProofService;
-  final PressureReliefProofService _pressureReliefProofService;
-  final InterventionMemoryService _interventionMemoryService;
-  final RecommendationWeightingService _recommendationWeightingService;
-  final CounterfactualCoachService _counterfactualCoachService;
-  final ConfidenceEnvelopeService _confidenceEnvelopeService;
-  final DecisionDriftGuardService _decisionDriftGuardService;
-  final ActionWindowService _actionWindowService;
-  final ExecutionDoseService _executionDoseService;
-  final RecoveryBudgetService _recoveryBudgetService;
-  final StrainSpendMapService _strainSpendMapService;
-  final RecoveryDebtLedgerService _recoveryDebtLedgerService;
-  final PaybackPlannerService _paybackPlannerService;
-  final StressCostAllocatorService _stressCostAllocatorService;
-  final SignalConflictResolverService _signalConflictResolverService;
-  final TrustArbitrationService _trustArbitrationService;
-  final EvidenceSufficiencyService _evidenceSufficiencyService;
-  final FallbackModeService _fallbackModeService;
-  final SignalAcquisitionService _signalAcquisitionService;
-  final ConfidenceRecoveryEtaService _confidenceRecoveryEtaService;
-  final ConfidenceDecayRadarService _confidenceDecayRadarService;
-  final ConfidencePreservationService _confidencePreservationService;
-  final DecisionValidityHorizonService _decisionValidityHorizonService;
-  final RevalidationCascadeService _revalidationCascadeService;
-  final RevalidationDeferralService _revalidationDeferralService;
-  final RevalidationOpportunityCostService _revalidationOpportunityCostService;
-  final RevalidationRegretService _revalidationRegretService;
-  final RevalidationPayloadService _revalidationPayloadService;
-  final RevalidationRoiService _revalidationRoiService;
-  final RevalidationTriggerMapService _revalidationTriggerMapService;
 
   static CommandDeckSnapshot? _cachedSnapshot;
   static DateTime? _cacheTimestamp;
+  static Future<CommandDeckSnapshot>? _inFlightBuild;
   static const Duration _cacheTtl = Duration(minutes: 5);
 
-  /// Clears in-memory snapshot cache.
+  static void _clearLeafCaches() {
+    HabitService.clearCache();
+    NutritionService.clearCache();
+    NutritionCommandService.clearCache();
+    SleepCommandService.clearCache();
+    DeviceSignalCommandService.clearCache();
+    PerformanceCenterService.clearCache();
+  }
+
+  /// Clears in-memory snapshot and shared leaf caches.
   static void clearCache() {
     _cachedSnapshot = null;
     _cacheTimestamp = null;
+    _inFlightBuild = null;
+    _clearLeafCaches();
   }
 
   Future<CommandDeckSnapshot> build({
     required UserProfile profile,
     bool forceRefresh = false,
-  }) async {
-    if (!forceRefresh && _cachedSnapshot != null && _cacheTimestamp != null) {
-      if (DateTime.now().difference(_cacheTimestamp!) < _cacheTtl) {
-        return _cachedSnapshot!;
+  }) {
+    if (forceRefresh) {
+      _clearLeafCaches();
+    } else {
+      if (_cachedSnapshot != null && _cacheTimestamp != null) {
+        if (DateTime.now().difference(_cacheTimestamp!) < _cacheTtl) {
+          return Future.value(_cachedSnapshot!);
+        }
+      }
+      if (_inFlightBuild != null) {
+        return _inFlightBuild!;
       }
     }
 
+    final future = _computeSnapshot(profile: profile).whenComplete(() {
+      _inFlightBuild = null;
+    });
+    _inFlightBuild = future;
+    return future;
+  }
+
+  Future<CommandDeckSnapshot> _computeSnapshot({
+    required UserProfile profile,
+  }) async {
     final performanceFuture = _safeValue<PerformanceCenterSnapshot?>(
       () => _performanceService
           .build(profile: profile)

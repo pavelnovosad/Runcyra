@@ -215,6 +215,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   List<String> _pinnedCardIds = [];
   Map<String, int> _frequentCardCounts = {};
   List<AppScreenItem> _allCards = [];
+  List<String> _normalizedCardSearchIndex = const [];
   late Map<String, AppScreenItem> _cardMap;
 
   CommandDeckSnapshot _snapshot = CommandDeckSnapshot.fallback();
@@ -242,6 +243,13 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   void initState() {
     super.initState();
     _allCards = getAppScreens();
+    _normalizedCardSearchIndex = _allCards
+        .map(
+          (card) => _normalizeDeckQuery(
+            '${card.title} ${card.subtitle} ${card.searchTags.join(' ')}',
+          ),
+        )
+        .toList(growable: false);
     _cardMap = {for (final card in _allCards) card.onTapName: card};
     _loadPreferences();
     _load();
@@ -499,15 +507,18 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     final snapshot = _snapshot;
     final accent = _accentFor(snapshot.deckScore);
 
-    final query = _normalizeDeckQuery(_searchQuery);
-    final filteredCards = _allCards.where((card) {
-      final titleMatch = _normalizeDeckQuery(card.title).contains(query);
-      final subtitleMatch = _normalizeDeckQuery(card.subtitle).contains(query);
-      final tagMatch = card.searchTags.any(
-        (t) => _normalizeDeckQuery(t).contains(query),
-      );
-      return titleMatch || subtitleMatch || tagMatch;
-    }).toList();
+    final trimmedQuery = _searchQuery.trim();
+    final List<AppScreenItem> filteredCards;
+    if (trimmedQuery.isEmpty) {
+      filteredCards = _allCards;
+    } else {
+      final query = _normalizeDeckQuery(trimmedQuery);
+      final index = _normalizedCardSearchIndex;
+      filteredCards = [
+        for (int i = 0; i < _allCards.length; i++)
+          if (index[i].contains(query)) _allCards[i],
+      ];
+    }
 
     return Scaffold(
       backgroundColor: AppTheme.shellBackground,

@@ -28,7 +28,51 @@ class PerformanceCenterService {
   final WellnessFunctionalAgeService _functionalAgeService;
   final Vo2MaxEstimationService _vo2Service = Vo2MaxEstimationService();
 
+  static PerformanceCenterSnapshot? _cachedSnapshot;
+  static String? _cachedProfileKey;
+  static DateTime? _cachedAt;
+  static Future<PerformanceCenterSnapshot>? _inFlightBuild;
+  static const Duration _cacheTtl = Duration(seconds: 5);
+
+  static void clearCache() {
+    _cachedSnapshot = null;
+    _cachedProfileKey = null;
+    _cachedAt = null;
+    _inFlightBuild = null;
+  }
+
   Future<PerformanceCenterSnapshot> build({
+    required UserProfile profile,
+    bool forceRefresh = false,
+  }) {
+    final profileKey = '${profile.name}:${profile.level}:${profile.totalXp}';
+    if (!forceRefresh &&
+        _cachedSnapshot != null &&
+        _cachedProfileKey == profileKey &&
+        _cachedAt != null &&
+        DateTime.now().difference(_cachedAt!) < _cacheTtl) {
+      return Future.value(_cachedSnapshot!);
+    }
+    if (!forceRefresh &&
+        _inFlightBuild != null &&
+        _cachedProfileKey == profileKey) {
+      return _inFlightBuild!;
+    }
+    _cachedProfileKey = profileKey;
+    final future = _computeBuild(profile: profile)
+        .then((snapshot) {
+          _cachedSnapshot = snapshot;
+          _cachedAt = DateTime.now();
+          return snapshot;
+        })
+        .whenComplete(() {
+          _inFlightBuild = null;
+        });
+    _inFlightBuild = future;
+    return future;
+  }
+
+  Future<PerformanceCenterSnapshot> _computeBuild({
     required UserProfile profile,
   }) async {
     final prefs = await SharedPreferences.getInstance();
