@@ -1,13 +1,35 @@
 const MAX_MEMORY_KEYS = 5000;
 const HEALTH_PROBE_PATHS = new Set(['/health', '/health/live', '/health/ready']);
 
-const rateLimiter = (options = {}) => {
-  const windowMs = options.windowMs || 60000; // 1 minute
-  const max = options.max || 60; // 60 requests per minute
-  const scope = options.scope || 'default';
+function resolveClientKey(req, userIdOverride = null) {
+  const effectiveUid = userIdOverride || req.userId;
+  if (effectiveUid) {
+    return `user:${effectiveUid}`;
+  }
+  if (req.ip) {
+    return `ip:${req.ip}`;
+  }
+  if (req.socket && req.socket.remoteAddress) {
+    return `ip:${req.socket.remoteAddress}`;
+  }
+  return 'anonymous';
+}
 
-  const hits = new Map();
+function sendRateLimitResponse(res, max, current, windowMs, next) {
+  if (current > max) {
+    res.setHeader('Retry-After', Math.ceil(windowMs / 1000));
+    return res.status(429).json({
+      error: 'Too many requests, please try again later.',
+      limit: max,
+      remaining: 0,
+    });
+  }
+  res.setHeader('X-RateLimit-Limit', max);
+  res.setHeader('X-RateLimit-Remaining', Math.max(0, max - current));
+  return next();
+}
 
+function startSlidingWindowPruner(hits, windowMs) {
   // Clean memory periodically to prevent leaks (every 1 minute)
   setInterval(() => {
     const now = Date.now();
@@ -20,6 +42,71 @@ const rateLimiter = (options = {}) => {
       }
     }
   }, 60000).unref(); // unref so it doesn't keep node process alive
+}
+
+function applyInMemoryRateLimit(hits, key, windowMs, max, req, res, next) {
+  const now = Date.now();
+
+  if (!hits.has(key) && hits.size >= MAX_MEMORY_KEYS) {
+    const oldestKey = hits.keys().next().value;
+    if (oldestKey !== undefined) {
+      hits.delete(oldestKey);
+    }
+  }
+
+  const timestamps = hits.get(key) || [];
+  const activeTimestamps = timestamps.filter((t) => now - t < windowMs);
+
+  if (activeTimestamps.length >= max) {
+    hits.set(key, activeTimestamps);
+    console.warn(`⚠️ [RATE LIMIT EXCEEDED] ${key} requested ${req.path} too frequently. Blocked.`);
+
+    // Resilient background alert logging
+    try {
+      const { dbClient } = require('../core/database/DatabaseClient');
+      const sql = `
+          INSERT INTO system_alerts (alert_type, severity, message, details)
+          VALUES ($1, $2, $3, $4)
+        `;
+      dbClient
+        .query('RecordRateLimitAlert', sql, [
+          'rate_limit_violation',
+          'warning',
+          `Rate limit exceeded for IP: ${key} on path: ${req.path}`,
+          JSON.stringify({
+            ip: key,
+            path: req.path,
+            method: req.method,
+            count: activeTimestamps.length,
+          }),
+        ])
+        .catch(() => {});
+    } catch (_) {}
+
+    res.setHeader('Retry-After', Math.ceil(windowMs / 1000));
+    return res.status(429).json({
+      error: 'Too many requests, please try again later.',
+      limit: max,
+      remaining: 0,
+    });
+  }
+
+  activeTimestamps.push(now);
+  hits.set(key, activeTimestamps);
+
+  res.setHeader('X-RateLimit-Limit', max);
+  res.setHeader('X-RateLimit-Remaining', max - activeTimestamps.length);
+
+  return next();
+}
+
+const rateLimiter = (options = {}) => {
+  const windowMs = options.windowMs || 60000; // 1 minute
+  const max = options.max || 60; // 60 requests per minute
+  const scope = options.scope || 'default';
+
+  const hits = new Map();
+  startSlidingWindowPruner(hits, windowMs);
 
   return async (req, res, next) => {
     // Skip rate limiting in test suite runs and health probes
@@ -28,14 +115,7 @@ const rateLimiter = (options = {}) => {
     }
 
     // Robust client key derivation: prioritize authenticated userId, then trusted IP
-    let key = 'anonymous';
-    if (req.userId) {
-      key = `user:${req.userId}`;
-    } else if (req.ip) {
-      key = `ip:${req.ip}`;
-    } else if (req.socket && req.socket.remoteAddress) {
-      key = `ip:${req.socket.remoteAddress}`;
-    }
+    const key = resolveClientKey(req);
 
     // 1. Distributed Redis rate limiting (if Redis is operational, bounded by 150ms timeout & circuit breaker)
     const {
@@ -67,16 +147,8 @@ const rateLimiter = (options = {}) => {
           console.warn(
             `⚠️ [REDIS RATE LIMIT EXCEEDED] ${key} requested ${req.path} too frequently (${current}/${max}). Blocked.`
           );
-          res.setHeader('Retry-After', Math.ceil(windowMs / 1000));
-          return res.status(429).json({
-            error: 'Too many requests, please try again later.',
-            limit: max,
-            remaining: 0,
-          });
         }
-        res.setHeader('X-RateLimit-Limit', max);
-        res.setHeader('X-RateLimit-Remaining', Math.max(0, max - current));
-        return next();
+        return sendRateLimitResponse(res, max, current, windowMs, next);
       }
     } catch (_) {
       recordRedisFailure();
@@ -84,61 +156,160 @@ const rateLimiter = (options = {}) => {
     }
 
     // 2. High-resilience In-Memory Sliding Window Fallback (bounded to MAX_MEMORY_KEYS)
-    const now = Date.now();
+    return applyInMemoryRateLimit(hits, key, windowMs, max, req, res, next);
+  };
+};
 
-    if (!hits.has(key) && hits.size >= MAX_MEMORY_KEYS) {
-      const oldestKey = hits.keys().next().value;
-      if (oldestKey !== undefined) {
-        hits.delete(oldestKey);
+/**
+ * Combines `optionalAuth` revocation check and global rate limiting into a single
+ * pipelined Redis RTT (`MULTI ... EXEC`) when Redis is ready and unblocked.
+ * @param {{ windowMs?: number, max?: number, scope?: string }} [options]
+ */
+rateLimiter.pipelinedAuthAndLimit = (options = {}) => {
+  const windowMs = options.windowMs || 60000;
+  const max = options.max || 300;
+  const scope = options.scope || 'global';
+
+  const hits = new Map();
+  startSlidingWindowPruner(hits, windowMs);
+
+  return async (req, res, next) => {
+    if (HEALTH_PROBE_PATHS.has(req.path)) {
+      return next();
+    }
+
+    const TokenService = require('../services/tokenService');
+    const { optionalAuth } = require('./auth');
+
+    if (process.env.NODE_ENV === 'test') {
+      return optionalAuth(req, res, next);
+    }
+
+    const authHeader = req.headers.authorization;
+    const token = authHeader && authHeader.startsWith('Bearer ') ? authHeader.substring(7) : null;
+    const decoded = token ? TokenService.verifyToken(token) : null;
+    let activeDecoded = decoded;
+    if (activeDecoded && token) {
+      const memRevoked = TokenService.hasInMemoryRevocation(
+        token,
+        activeDecoded.userId,
+        activeDecoded.iat
+      );
+      if (memRevoked.revoked) {
+        activeDecoded = null;
       }
     }
 
-    const timestamps = hits.get(key) || [];
-    const activeTimestamps = timestamps.filter((t) => now - t < windowMs);
+    const key = resolveClientKey(req, activeDecoded ? activeDecoded.userId : null);
+    const {
+      getRedisClient,
+      withRedisTimeout,
+      isRedisCircuitOpen,
+      recordRedisFailure,
+      recordRedisSuccess,
+    } = require('../services/redisService');
 
-    if (activeTimestamps.length >= max) {
-      hits.set(key, activeTimestamps);
-      console.warn(
-        `⚠️ [RATE LIMIT EXCEEDED] ${key} requested ${req.path} too frequently. Blocked.`
-      );
+    try {
+      const redis = getRedisClient();
+      if (
+        redis &&
+        redis.isReady &&
+        !isRedisCircuitOpen() &&
+        typeof redis.multi === 'function' &&
+        (!activeDecoded || TokenService.canUseFastPipeline())
+      ) {
+        const redisKey = `ratelimit:${scope}:${key}`;
+        const pipeline = redis.multi();
+        let authMode = 'none';
+        let revKeyCount = 0;
 
-      // Resilient background alert logging
-      try {
-        const { dbClient } = require('../core/database/DatabaseClient');
-        const sql = `
-          INSERT INTO system_alerts (alert_type, severity, message, details)
-          VALUES ($1, $2, $3, $4)
-        `;
-        dbClient
-          .query('RecordRateLimitAlert', sql, [
-            'rate_limit_violation',
-            'warning',
-            `Rate limit exceeded for IP: ${key} on path: ${req.path}`,
-            JSON.stringify({
-              ip: key,
-              path: req.path,
-              method: req.method,
-              count: activeTimestamps.length,
-            }),
-          ])
-          .catch(() => {});
-      } catch (_) {}
+        if (activeDecoded && token) {
+          const revKeys = TokenService.getRevocationKeys(token, activeDecoded.userId);
+          revKeyCount = revKeys.length;
+          if (typeof pipeline.mGet === 'function') {
+            pipeline.mGet(revKeys);
+            authMode = 'mget';
+          } else if (typeof pipeline.get === 'function') {
+            for (const revKey of revKeys) {
+              pipeline.get(revKey);
+            }
+            authMode = 'gets';
+          }
+        }
 
-      res.setHeader('Retry-After', Math.ceil(windowMs / 1000));
-      return res.status(429).json({
-        error: 'Too many requests, please try again later.',
-        limit: max,
-        remaining: 0,
-      });
+        const results = await withRedisTimeout(
+          pipeline.incr(redisKey).pExpire(redisKey, windowMs, 'NX').exec(),
+          150
+        );
+        recordRedisSuccess();
+
+        const resArray = Array.isArray(results) ? results : [];
+        let revValues = null;
+        let incrIndex = 0;
+        if (authMode === 'mget') {
+          revValues = resArray[0];
+          incrIndex = 1;
+        } else if (authMode === 'gets') {
+          revValues = resArray.slice(0, revKeyCount);
+          incrIndex = revKeyCount;
+        }
+
+        if (activeDecoded && token) {
+          const cached = revValues
+            ? TokenService.evaluateCachedRevocation(
+                revValues,
+                activeDecoded.userId,
+                activeDecoded.iat
+              )
+            : { hit: false, revoked: false };
+          if (cached.hit) {
+            if (!cached.revoked) {
+              req.userId = activeDecoded.userId;
+              req._verifiedAuthToken = token;
+            }
+          } else {
+            const db = req.app?.get?.('db') || null;
+            const { revoked, unavailable } = await TokenService.checkRevocation(
+              token,
+              activeDecoded.userId,
+              activeDecoded.iat,
+              db
+            );
+            if (!revoked && !unavailable) {
+              req.userId = activeDecoded.userId;
+              req._verifiedAuthToken = token;
+            }
+          }
+        }
+
+        const current = Number(resArray[incrIndex] ?? results);
+        if (current > max) {
+          console.warn(
+            `⚠️ [REDIS RATE LIMIT EXCEEDED] ${key} requested ${req.path} too frequently (${current}/${max}). Blocked.`
+          );
+        }
+        return sendRateLimitResponse(res, max, current, windowMs, next);
+      }
+    } catch (_) {
+      recordRedisFailure();
     }
 
-    activeTimestamps.push(now);
-    hits.set(key, activeTimestamps);
+    if (!req.userId && activeDecoded && token) {
+      const db = req.app?.get?.('db') || null;
+      const { revoked, unavailable } = await TokenService.checkRevocation(
+        token,
+        activeDecoded.userId,
+        activeDecoded.iat,
+        db
+      );
+      if (!revoked && !unavailable) {
+        req.userId = activeDecoded.userId;
+        req._verifiedAuthToken = token;
+      }
+    }
 
-    res.setHeader('X-RateLimit-Limit', max);
-    res.setHeader('X-RateLimit-Remaining', max - activeTimestamps.length);
-
-    next();
+    const fallbackKey = resolveClientKey(req);
+    return applyInMemoryRateLimit(hits, fallbackKey, windowMs, max, req, res, next);
   };
 };
 

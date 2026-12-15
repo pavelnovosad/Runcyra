@@ -103,14 +103,12 @@ function createApp(dbPool) {
   });
 
   // Telemetry & Performance Budget middlewares
-  const { optionalAuth } = require('./middleware/auth');
   const featureTracker = require('./core/middleware/featureTracker');
   const performanceBudget = require('./core/middleware/performanceBudget');
   const rateLimiter = require('./middleware/rateLimiter');
 
   app.use(performanceBudget);
-  app.use(optionalAuth);
-  app.use(rateLimiter({ scope: 'global', max: 300, windowMs: 60000 }));
+  app.use(rateLimiter.pipelinedAuthAndLimit({ scope: 'global', max: 300, windowMs: 60000 }));
   app.use(featureTracker);
   app.use(require('./middleware/aiErrorAlert'));
 

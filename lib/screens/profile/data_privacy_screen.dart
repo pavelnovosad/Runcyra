@@ -123,16 +123,32 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
       //    keys or claim permanent deletion succeeded when cloud deletion fails).
       if (userId != null && userId.isNotEmpty) {
         try {
-          if (AwsConfig.isConfigured &&
-              await AwsSyncService.instance.hasDynamicSessionKey()) {
-            final res = await AwsSyncService.instance.deleteCloudBackup(userId);
-            if (res.statusCode < 200 || res.statusCode >= 300) {
-              remoteFailures.add('AWS záloha (HTTP ${res.statusCode})');
+          if (AwsConfig.isConfigured) {
+            if (await AwsSyncService.instance.hasDynamicSessionKey()) {
+              final res = await AwsSyncService.instance.deleteCloudBackup(
+                userId,
+              );
+              if (res.statusCode < 200 || res.statusCode >= 300) {
+                remoteFailures.add('AWS záloha (HTTP ${res.statusCode})');
+                unawaited(
+                  CrashReportingService.instance.recordError(
+                    StateError('AWS backup delete HTTP ${res.statusCode}'),
+                    StackTrace.current,
+                    reason: 'gdpr_remote_aws_delete_http_error',
+                  ),
+                );
+              }
+            } else {
+              remoteFailures.add(
+                'AWS záloha (chybí ověřená relace – přihlaste se znovu)',
+              );
               unawaited(
                 CrashReportingService.instance.recordError(
-                  StateError('AWS backup delete HTTP ${res.statusCode}'),
+                  StateError(
+                    'Missing dynamic session key during GDPR AWS backup deletion',
+                  ),
                   StackTrace.current,
-                  reason: 'gdpr_remote_aws_delete_http_error',
+                  reason: 'gdpr_remote_aws_delete_missing_session_key',
                 ),
               );
             }

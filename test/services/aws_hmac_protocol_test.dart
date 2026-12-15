@@ -124,4 +124,38 @@ void main() {
       expect(await AwsSyncService.instance.hasDynamicSessionKey(), isFalse);
     },
   );
+
+  test(
+    'AwsSyncService.logoutCloudSession signs POST /logout with X-Timestamp protocol',
+    () async {
+      final captured = <http.Request>[];
+      AwsSyncService.instance.setClientForTesting(
+        MockClient((request) async {
+          captured.add(request);
+          return http.Response('{"status": "logout_success"}', 200);
+        }),
+      );
+
+      final ok = await AwsSyncService.instance.logoutCloudSession(
+        'user-out-98',
+      );
+      expect(ok, isTrue);
+      expect(captured, hasLength(1));
+      final req = captured.single;
+      expect(req.method, 'POST');
+      expect(req.url.path, endsWith('/logout'));
+      final ts = req.headers['X-Timestamp'] ?? req.headers['x-timestamp'];
+      final sig = req.headers['X-Signature'] ?? req.headers['x-signature'];
+      expect(ts, isNotNull);
+      expect(
+        sig,
+        equals(
+          _expectedSignature(
+            userId: 'user-out-98',
+            signedPayload: '${req.body}:$ts',
+          ),
+        ),
+      );
+    },
+  );
 }

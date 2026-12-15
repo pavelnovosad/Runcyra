@@ -397,6 +397,91 @@ class TokenService {
   }
 
   /**
+   * Returns true when revocation hooks are unstubbed and no Redis rehydration is pending.
+   * @returns {boolean}
+   */
+  static canUseFastPipeline() {
+    return (
+      this.isTokenBlacklisted === defaultIsTokenBlacklisted &&
+      this.isUserTokenRevoked === defaultIsUserTokenRevoked &&
+      !redisNeedsRehydrate
+    );
+  }
+
+  /**
+   * Checks process-local revocation caches synchronously without I/O.
+   * @param {string} token
+   * @param {string|number} userId
+   * @param {number} [iat]
+   * @returns {{ revoked: boolean, reason?: 'token' | 'user' }}
+   */
+  static hasInMemoryRevocation(token, userId, iat) {
+    if (memoryBlacklist.has(token)) {
+      return { revoked: true, reason: 'token' };
+    }
+    const key = userId ? String(userId) : '';
+    const tokenIssuedAt = typeof iat === 'number' ? iat : 0;
+    if (key) {
+      const localRevokedAt = memoryRevokedUsers.get(key);
+      if (localRevokedAt !== undefined && tokenIssuedAt <= localRevokedAt) {
+        return { revoked: true, reason: 'user' };
+      }
+    }
+    return { revoked: false };
+  }
+
+  /**
+   * Returns the ordered Redis keys inspected during revocation checks.
+   * @param {string} token
+   * @param {string|number} userId
+   * @returns {string[]}
+   */
+  static getRevocationKeys(token, userId) {
+    const tokenHash = hashToken(token);
+    const key = userId ? String(userId) : '';
+    return key
+      ? [
+          `blacklist:${token}`,
+          `blacklist_hash:${tokenHash}`,
+          `revoked_user:${key}`,
+          REVOCATION_SYNC_SENTINEL_KEY,
+        ]
+      : [`blacklist:${token}`, `blacklist_hash:${tokenHash}`, REVOCATION_SYNC_SENTINEL_KEY];
+  }
+
+  /**
+   * Evaluates mGet/pipelined Redis values produced for `getRevocationKeys`.
+   * @param {unknown} values
+   * @param {string|number} userId
+   * @param {number} [iat]
+   * @returns {{ hit: boolean, revoked: boolean, reason?: 'token' | 'user' }}
+   */
+  static evaluateCachedRevocation(values, userId, iat) {
+    if (!Array.isArray(values)) {
+      return { hit: false, revoked: false };
+    }
+    if (
+      (values[0] !== null && values[0] !== undefined) ||
+      (values[1] !== null && values[1] !== undefined)
+    ) {
+      return { hit: true, revoked: true, reason: 'token' };
+    }
+    const key = userId ? String(userId) : '';
+    const tokenIssuedAt = typeof iat === 'number' ? iat : 0;
+    if (key && values.length >= 4 && values[2] !== null && values[2] !== undefined) {
+      const redisRevokedAt = Number(values[2]);
+      if (Number.isFinite(redisRevokedAt) && tokenIssuedAt <= redisRevokedAt) {
+        return { hit: true, revoked: true, reason: 'user' };
+      }
+    }
+    const sentinelVal = values[values.length - 1];
+    if (sentinelVal === '1' && !redisNeedsRehydrate) {
+      return { hit: true, revoked: false };
+    }
+    return { hit: false, revoked: false };
+  }
+
+  /**
    * Combined token + user revocation check in a single Redis mGet round-trip,
    * querying PostgreSQL only when Redis is unavailable/circuit-open or unsynced.
    * @param {string} token

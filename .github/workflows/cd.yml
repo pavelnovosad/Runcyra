@@ -115,9 +115,10 @@ jobs:
           STRAVA_CLIENT_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
           REVENUECAT_WEBHOOK_SECRET: ${{ secrets.REVENUECAT_WEBHOOK_SECRET }}
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          APPLE_CLIENT_IDS: ${{ vars.APPLE_CLIENT_IDS }}
         run: |
           missing=""
-          for v in AWS_ROLE_TO_ASSUME POSTGRES_PASSWORD HMAC_SECRET_KEY SESSION_SECRET STRAVA_CLIENT_SECRET REVENUECAT_WEBHOOK_SECRET TF_STATE_BUCKET; do
+          for v in AWS_ROLE_TO_ASSUME POSTGRES_PASSWORD HMAC_SECRET_KEY SESSION_SECRET STRAVA_CLIENT_SECRET REVENUECAT_WEBHOOK_SECRET TF_STATE_BUCKET APPLE_CLIENT_IDS; do
             if [ -z "${!v:-}" ]; then missing="$missing $v"; fi
           done
           if [ -n "$missing" ]; then
@@ -139,6 +140,7 @@ jobs:
           TF_VAR_strava_client_secret: ${{ secrets.STRAVA_CLIENT_SECRET }}
           TF_VAR_revenuecat_api_key: ${{ secrets.REVENUECAT_WEBHOOK_SECRET }}
           TF_VAR_google_client_ids: ${{ vars.GOOGLE_CLIENT_IDS || '' }}
+          TF_VAR_apple_client_ids: ${{ vars.APPLE_CLIENT_IDS || '' }}
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
           DEPLOY_ENV: ${{ inputs.environment || 'production' }}
         run: |

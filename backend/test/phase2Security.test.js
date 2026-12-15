@@ -793,6 +793,90 @@ test('Docker Compose and Terraform provision RevenueCat webhook secret and AWS B
   assert(tfMain.includes('resource "aws_bedrock_guardrail_version" "ai_coach_v1"'));
 });
 
+test('CD workflow enforces APPLE_CLIENT_IDS and forwards TF_VAR_apple_client_ids', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
+  assert(cdSource.includes('APPLE_CLIENT_IDS: ${{ vars.APPLE_CLIENT_IDS }}'));
+  assert(cdSource.includes("TF_VAR_apple_client_ids: ${{ vars.APPLE_CLIENT_IDS || '' }}"));
+});
+
+test('rateLimiter.pipelinedAuthAndLimit verifies JWT revocation and increments rate limit in 1 Redis multi() RTT', async () => {
+  const redisService = require('../src/services/redisService');
+  const rateLimiter = require('../src/middleware/rateLimiter');
+
+  const client = redisService.getRedisClient();
+  const prevEnv = process.env.NODE_ENV;
+  const origReady = client.isReady;
+  const origMulti = client.multi;
+
+  let multiCalls = 0;
+  let mGetKeys = null;
+  let incrKey = null;
+  const token = TokenService.generateToken('user-pipeline-98');
+
+  try {
+    redisService.resetRedisCircuit();
+    process.env.NODE_ENV = 'production';
+    Object.defineProperty(client, 'isReady', { value: true, configurable: true });
+    client.multi = () => {
+      multiCalls += 1;
+      const pipe = {
+        mGet(keys) {
+          mGetKeys = keys;
+          return pipe;
+        },
+        incr(key) {
+          incrKey = key;
+          return pipe;
+        },
+        pExpire() {
+          return pipe;
+        },
+        async exec() {
+          return [[null, null, null, '1'], 1, true];
+        },
+      };
+      return pipe;
+    };
+
+    const mw = rateLimiter.pipelinedAuthAndLimit({ scope: 'global', max: 300, windowMs: 60000 });
+    const headers = {};
+    let nextCalled = false;
+    const req = {
+      path: '/api/activities',
+      headers: { authorization: `Bearer ${token}` },
+      ip: '127.0.0.1',
+    };
+    const res = {
+      setHeader(k, v) {
+        headers[k] = v;
+      },
+      status() {
+        throw new Error('Unexpected status call');
+      },
+    };
+
+    await mw(req, res, () => {
+      nextCalled = true;
+    });
+
+    assert.equal(nextCalled, true);
+    assert.equal(multiCalls, 1, 'Expected exactly one Redis multi().exec() pipeline RTT');
+    assert.ok(Array.isArray(mGetKeys) && mGetKeys.includes('revocation_synced'));
+    assert.equal(incrKey, 'ratelimit:global:user:user-pipeline-98');
+    assert.equal(req.userId, 'user-pipeline-98');
+    assert.equal(req._verifiedAuthToken, token);
+    assert.equal(headers['X-RateLimit-Limit'], 300);
+    assert.equal(headers['X-RateLimit-Remaining'], 299);
+  } finally {
+    process.env.NODE_ENV = prevEnv;
+    Object.defineProperty(client, 'isReady', { value: origReady, configurable: true });
+    client.multi = origMulti;
+    redisService.resetRedisCircuit();
+  }
+});
+
 async function run() {
   let passed = 0;
   for (const [name, fn] of cases) {

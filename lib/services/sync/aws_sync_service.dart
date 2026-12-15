@@ -445,6 +445,39 @@ class AwsSyncService {
         .timeout(const Duration(seconds: 6));
   }
 
+  /// Revokes the active Lambda session key server-side via signed `POST /logout`.
+  Future<bool> logoutCloudSession(String userId) async {
+    final trimmedUid = userId.trim();
+    if (trimmedUid.isEmpty ||
+        (!AwsConfig.isConfigured && !allowUnconfiguredForTesting) ||
+        !(await hasDynamicSessionKey())) {
+      return false;
+    }
+    try {
+      final requestBody = json.encode({'user_id': trimmedUid});
+      final timestamp = _currentTimestampSeconds();
+      final signature = await _generateHMACSignature(
+        '$requestBody:$timestamp',
+        userId: trimmedUid,
+      );
+      final response = await _client
+          .post(
+            Uri.parse('$_awsEndpoint/logout'),
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Signature': signature,
+              'X-Timestamp': timestamp,
+            },
+            body: requestBody,
+          )
+          .timeout(const Duration(seconds: 4));
+      return response.statusCode == 200;
+    } catch (e) {
+      debugPrint('AWS Logout Session Error: $e');
+      return false;
+    }
+  }
+
   /// Restores the entire user application preferences from AWS DynamoDB.
   ///
   /// Returns null both when the athlete genuinely has no backup and when the

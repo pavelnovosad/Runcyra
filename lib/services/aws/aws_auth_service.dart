@@ -275,6 +275,15 @@ class AwsAuthService {
         value: sessionKey,
       );
     } else {
+      final logoutUid = _userId;
+      if (logoutUid != null && logoutUid.isNotEmpty) {
+        try {
+          await AwsSyncService.instance.logoutCloudSession(logoutUid);
+        } catch (e) {
+          debugPrint('[AwsAuthService] Cloud logout failed: $e');
+        }
+      }
+
       await _secureStorage.delete(key: 'runcyra_dynamic_hmac_key');
     }
 
@@ -421,6 +430,15 @@ class AwsAuthService {
           value: sessionKey,
         );
       } else {
+        final logoutUid = _userId;
+        if (logoutUid != null && logoutUid.isNotEmpty) {
+          try {
+            await AwsSyncService.instance.logoutCloudSession(logoutUid);
+          } catch (e) {
+            debugPrint('[AwsAuthService] Cloud logout failed: $e');
+          }
+        }
+
         await _secureStorage.delete(key: 'runcyra_dynamic_hmac_key');
       }
 
@@ -552,6 +570,15 @@ class AwsAuthService {
       );
     }
 
+    final logoutUid = _userId;
+    if (logoutUid != null && logoutUid.isNotEmpty) {
+      try {
+        await AwsSyncService.instance.logoutCloudSession(logoutUid);
+      } catch (e) {
+        debugPrint('[AwsAuthService] Cloud logout failed: $e');
+      }
+    }
+
     await _secureStorage.delete(key: 'runcyra_dynamic_hmac_key');
 
     // 4. Update in-memory state
@@ -577,34 +604,48 @@ class AwsAuthService {
     final List<String> remoteFailures = <String>[];
     final client = SpkiPinningService.instance.createClient();
     try {
-      // 1. Delete remote AWS backup data ONLY when an exchanged cloud session key exists
+      // 1. Delete remote AWS backup data fail-closed when AWS cloud sync is configured
       if (currentUid != null &&
           currentUid.isNotEmpty &&
           AwsConfig.isConfigured &&
-          !AwsConfig.awsEndpoint.contains('REDACTED') &&
-          await AwsSyncService.instance.hasDynamicSessionKey()) {
-        try {
-          final res = await AwsSyncService.instance.deleteCloudBackup(
-            currentUid,
-            client: client,
-          );
-          if (res.statusCode < 200 || res.statusCode >= 300) {
-            remoteFailures.add('AWS záloha (HTTP ${res.statusCode})');
+          !AwsConfig.awsEndpoint.contains('REDACTED')) {
+        if (await AwsSyncService.instance.hasDynamicSessionKey()) {
+          try {
+            final res = await AwsSyncService.instance.deleteCloudBackup(
+              currentUid,
+              client: client,
+            );
+            if (res.statusCode < 200 || res.statusCode >= 300) {
+              remoteFailures.add('AWS záloha (HTTP ${res.statusCode})');
+              unawaited(
+                CrashReportingService.instance.recordError(
+                  StateError('AWS backup delete HTTP ${res.statusCode}'),
+                  StackTrace.current,
+                  reason: 'aws_auth_delete_account_aws_http_error',
+                ),
+              );
+            }
+          } catch (e, st) {
+            remoteFailures.add('AWS záloha');
             unawaited(
               CrashReportingService.instance.recordError(
-                StateError('AWS backup delete HTTP ${res.statusCode}'),
-                StackTrace.current,
-                reason: 'aws_auth_delete_account_aws_http_error',
+                e,
+                st,
+                reason: 'aws_auth_delete_account_aws_failed',
               ),
             );
           }
-        } catch (e, st) {
-          remoteFailures.add('AWS záloha');
+        } else {
+          remoteFailures.add(
+            'AWS záloha (chybí ověřená relace – přihlaste se znovu)',
+          );
           unawaited(
             CrashReportingService.instance.recordError(
-              e,
-              st,
-              reason: 'aws_auth_delete_account_aws_failed',
+              StateError(
+                'Missing dynamic session key during AWS backup deletion',
+              ),
+              StackTrace.current,
+              reason: 'aws_auth_delete_account_missing_session_key',
             ),
           );
         }
@@ -697,6 +738,15 @@ class AwsAuthService {
     await secureStorage.remove('auth_token');
     _accessToken = null;
     ApiClient.setGlobalAuthToken(null);
+    final logoutUid = _userId;
+    if (logoutUid != null && logoutUid.isNotEmpty) {
+      try {
+        await AwsSyncService.instance.logoutCloudSession(logoutUid);
+      } catch (e) {
+        debugPrint('[AwsAuthService] Cloud logout failed: $e');
+      }
+    }
+
     await _secureStorage.delete(key: 'runcyra_dynamic_hmac_key');
 
     // 5. Wipe local backup data
