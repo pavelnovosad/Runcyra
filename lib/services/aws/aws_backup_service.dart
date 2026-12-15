@@ -851,10 +851,7 @@ class AwsBackupService {
 
   Future<void> clearLocalData() async {
     final prefs = await SharedPreferences.getInstance();
-    for (final key in prefs.getKeys()) {
-      if (_shouldExcludeKey(key)) continue;
-      await prefs.remove(key);
-    }
+    await prefs.clear();
     await _removeStoredAccountSnapshot();
 
     // Clear secure encrypted Hive storage

@@ -16,7 +16,9 @@ import '../api/api_config.dart';
 import 'aws_backup_service.dart';
 import 'aws_config.dart';
 import '../payment/payment_service.dart';
+import '../privacy/privacy_consent_service.dart';
 import '../sync/aws_sync_service.dart';
+import '../training/training_service.dart';
 
 /// Thrown when a user explicitly cancels a sign-in or authentication prompt.
 class AuthCanceledException implements Exception {
@@ -56,12 +58,14 @@ class AwsAuthService {
   String? _displayName;
   String? _photoUrl;
   String? _accessToken;
+  String? _lastDeleteFailureReason;
 
   bool get isConfigured => true;
   bool get isReady => _initialized;
   bool get isSignedIn => _isSignedIn;
   String? get authProvider => _authProvider;
   String? get currentAccessToken => _accessToken;
+  String? get lastDeleteFailureReason => _lastDeleteFailureReason;
   bool get isAppleAuth => _authProvider == 'apple';
   bool get isGoogleAuth =>
       _authProvider == 'google' || (_isSignedIn && _authProvider != 'apple');
@@ -514,10 +518,6 @@ class AwsAuthService {
       force: true,
     );
 
-    if (backupResult.success) {
-      await AwsBackupService.instance.markRestorePendingAfterSignOut();
-    }
-
     // 2. Sign out of Google Client and RevenueCat SDK
     try {
       await _buildGoogleSignIn().signOut();
@@ -584,6 +584,7 @@ class AwsAuthService {
     }
 
     await _secureStorage.delete(key: 'runcyra_dynamic_hmac_key');
+    await _secureStorage.delete(key: 'strava_access_token');
 
     // 4. Update in-memory state
     _isSignedIn = false;
@@ -595,15 +596,21 @@ class AwsAuthService {
 
     _authEventController.add(AuthState(AuthChangeEvent.signedOut, null));
 
+    // Always wipe local excluded/sensitive data on sign-out even if final cloud backup failed.
+    await AwsBackupService.instance.clearLocalData();
+    await TrainingService().clearSessions();
     if (backupResult.success) {
-      await AwsBackupService.instance.clearLocalData();
+      await AwsBackupService.instance.markRestorePendingAfterSignOut();
     }
 
-    debugPrint("AWS Session signed out successfully.");
+    if (kDebugMode) {
+      debugPrint("AWS Session signed out successfully.");
+    }
   }
 
   /// Permanent Account Deletion (Mandatory per Apple App Store Review Guideline 5.1.1(v))
   Future<bool> deleteAccount() async {
+    _lastDeleteFailureReason = null;
     final currentUid = _userId;
     final List<String> remoteFailures = <String>[];
     final client = SpkiPinningService.instance.createClient();
@@ -658,10 +665,15 @@ class AwsAuthService {
       // 2. Delete backend privacy profile ONLY when an HS256 backend JWT is present
       //    (never send RS256 Google/Apple OIDC or opaque Strava tokens to /privacy/me).
       final backendUrl = ApiConfig.resolvedBaseUrl;
+      String? storedStravaJwt;
+      try {
+        storedStravaJwt = await _secureStorage.read(key: 'strava_access_token');
+      } catch (_) {}
       final backendToken =
           ApiClient().authToken ??
           SecureStorageService.instance.getString('auth_token') ??
           SecureStorageService.instance.getString('strava_access_token') ??
+          storedStravaJwt ??
           _accessToken;
       if (backendUrl != null &&
           !ApiConfig.isOfflineMode &&
@@ -700,9 +712,12 @@ class AwsAuthService {
 
     // Fail-visible: abort BEFORE erasing local keys/data if cloud deletion failed.
     if (remoteFailures.isNotEmpty) {
-      debugPrint(
-        '[AwsAuthService] Aborting local erasure due to remote deletion failures: ${remoteFailures.join(', ')}',
-      );
+      _lastDeleteFailureReason = remoteFailures.join(', ');
+      if (kDebugMode) {
+        debugPrint(
+          '[AwsAuthService] Aborting local erasure due to remote deletion failures: $_lastDeleteFailureReason',
+        );
+      }
       return false;
     }
 
@@ -752,10 +767,13 @@ class AwsAuthService {
     }
 
     await _secureStorage.delete(key: 'runcyra_dynamic_hmac_key');
+    await _secureStorage.delete(key: 'strava_access_token');
 
-    // 5. Wipe local backup data
+    // 5. Wipe local consent records, backup data, and sessions
+    await PrivacyConsentService.instance.eraseAllLocalData();
     await AwsBackupService.instance.clearLocalData();
     await AwsBackupService.instance.clearPendingRestoreAfterSignOut();
+    await TrainingService().clearSessions();
 
     // 6. Update state
     _isSignedIn = false;

@@ -6,6 +6,7 @@ import 'package:athletics_app/models/glucose_command_models.dart';
 import 'package:athletics_app/models/split_data.dart';
 import 'package:athletics_app/models/training_session.dart';
 import 'package:athletics_app/models/user_profile.dart';
+import 'package:athletics_app/services/aws/aws_backup_service.dart';
 import 'package:athletics_app/services/nutrition/glucose_command_service.dart';
 import 'package:athletics_app/services/security/secure_storage_service.dart';
 import 'package:athletics_app/services/training/activity_recording_service.dart';
@@ -202,6 +203,30 @@ void main() {
 
         await recovered.discard();
         expect(await const RecordingCheckpointStore().load(), isNull);
+      },
+    );
+
+    test(
+      'AwsBackupService.clearLocalData wipes all SharedPreferences including previously excluded sensitive keys',
+      () async {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setStringList('glucose_checkpoints_v1', ['{"mgDl":95}']);
+        await prefs.setString(
+          'active_recording_checkpoint_v1',
+          '{"distanceKm":1.2}',
+        );
+        await prefs.setString('strava_tokens', '{"access":"abc"}');
+        await SecureStorageService.instance.put('training_sessions', [
+          'session1',
+        ]);
+
+        await AwsBackupService.instance.clearLocalData();
+
+        expect(prefs.getKeys(), isEmpty);
+        expect(
+          SecureStorageService.instance.getStringList('training_sessions'),
+          isNull,
+        );
       },
     );
   });

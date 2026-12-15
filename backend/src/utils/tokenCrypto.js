@@ -2,33 +2,45 @@ const crypto = require('crypto');
 
 const TOKEN_PREFIX = 'enc:v1:';
 const IV_LENGTH = 12;
+const MIN_PRODUCTION_KEY_LENGTH = 32;
 
-let cachedKeyMaterial = null;
-let cachedDerivedKey = null;
+const derivedKeyCache = new Map();
 
-function getEncryptionKey() {
+function deriveKey(rawSecret) {
+  let derived = derivedKeyCache.get(rawSecret);
+  if (!derived) {
+    derived = crypto.createHash('sha256').update(`runcyra-oauth-token-v1:${rawSecret}`).digest();
+    derivedKeyCache.set(rawSecret, derived);
+  }
+  return derived;
+}
+
+function getPrimarySecret() {
   const isProd = process.env.NODE_ENV === 'production';
-  const secret =
-    process.env.TOKEN_ENCRYPTION_KEY ||
-    process.env.HMAC_SECRET_KEY ||
-    process.env.JWT_SECRET ||
-    (isProd ? '' : 'dev-local-oauth-token-key');
+  const dedicated = (process.env.TOKEN_ENCRYPTION_KEY || '').trim();
 
-  if (!secret || (isProd && secret.length < 16)) {
-    throw new Error(
-      'FATAL SECURITY ERROR: TOKEN_ENCRYPTION_KEY (or HMAC_SECRET_KEY/JWT_SECRET) is required in production'
-    );
+  if (isProd) {
+    if (!dedicated || dedicated.length < MIN_PRODUCTION_KEY_LENGTH) {
+      throw new Error(
+        `FATAL SECURITY ERROR: Dedicated TOKEN_ENCRYPTION_KEY (>= ${MIN_PRODUCTION_KEY_LENGTH} chars) is required in production`
+      );
+    }
+    return dedicated;
   }
 
-  if (cachedKeyMaterial !== secret || !cachedDerivedKey) {
-    cachedDerivedKey = crypto
-      .createHash('sha256')
-      .update(`runcyra-oauth-token-v1:${secret}`)
-      .digest();
-    cachedKeyMaterial = secret;
-  }
+  return dedicated || 'dev-local-oauth-token-key-32bytes';
+}
 
-  return cachedDerivedKey;
+function getDecryptionKeys() {
+  const keys = [deriveKey(getPrimarySecret())];
+  const legacyRaw = (process.env.TOKEN_ENCRYPTION_LEGACY_KEYS || '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  for (const legacySecret of legacyRaw) {
+    keys.push(deriveKey(legacySecret));
+  }
+  return keys;
 }
 
 /**
@@ -46,7 +58,7 @@ function encryptToken(plaintext) {
     return str;
   }
 
-  const key = getEncryptionKey();
+  const key = deriveKey(getPrimarySecret());
   const iv = crypto.randomBytes(IV_LENGTH);
   const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
   const ciphertext = Buffer.concat([cipher.update(str, 'utf8'), cipher.final()]);
@@ -56,7 +68,8 @@ function encryptToken(plaintext) {
 }
 
 /**
- * Decrypts a stored `enc:v1:...` token; passes through legacy plaintext tokens unchanged.
+ * Decrypts a stored `enc:v1:...` token using primary or legacy rotation keys;
+ * passes through legacy plaintext tokens unchanged.
  * @param {string | null | undefined} value
  * @returns {string | null | undefined}
  */
@@ -79,9 +92,18 @@ function decryptToken(value) {
   const authTag = Buffer.from(tagB64, 'base64url');
   const ciphertext = Buffer.from(dataB64, 'base64url');
 
-  const decipher = crypto.createDecipheriv('aes-256-gcm', getEncryptionKey(), iv);
-  decipher.setAuthTag(authTag);
-  return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
+  const keys = getDecryptionKeys();
+  let lastError = null;
+  for (const key of keys) {
+    try {
+      const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+      decipher.setAuthTag(authTag);
+      return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  throw lastError || new Error('Failed to decrypt OAuth token');
 }
 
 module.exports = {

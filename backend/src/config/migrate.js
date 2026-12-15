@@ -1,5 +1,6 @@
 require('dotenv').config();
 const { Pool } = require('pg');
+const { encryptToken } = require('../utils/tokenCrypto');
 
 const useSsl =
   process.env.NODE_ENV === 'production' ||
@@ -84,6 +85,24 @@ const migrate = async () => {
       CREATE INDEX IF NOT EXISTS idx_strava_connections_user_id
       ON strava_connections(user_id);
     `);
+
+    // Backfill any legacy plaintext Strava OAuth tokens to AES-256-GCM enc:v1: envelopes
+    const legacyTokensRes = await client.query(
+      `SELECT id, access_token, refresh_token
+       FROM strava_connections
+       WHERE access_token NOT LIKE 'enc:v1:%' OR refresh_token NOT LIKE 'enc:v1:%'`
+    );
+    for (const row of legacyTokensRes.rows) {
+      await client.query(
+        `UPDATE strava_connections
+         SET access_token = $2, refresh_token = $3, updated_at = NOW()
+         WHERE id = $1`,
+        [row.id, encryptToken(row.access_token), encryptToken(row.refresh_token)]
+      );
+    }
+    if (legacyTokensRes.rows.length > 0) {
+      console.log(`Encrypted ${legacyTokensRes.rows.length} legacy Strava OAuth token row(s).`);
+    }
 
     // Create activities table
     await client.query(`

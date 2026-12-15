@@ -4,20 +4,14 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
 import '../../theme/app_theme.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../services/crash_reporting_service.dart';
 import '../../services/privacy/privacy_consent_service.dart';
 import '../../services/aws/aws_auth_service.dart';
-import '../../services/aws/aws_config.dart';
-import '../../services/sync/aws_sync_service.dart';
-import '../../services/security/secure_storage_service.dart';
 import '../../services/security/app_security_service.dart';
 import '../../services/training/training_service.dart';
 import '../../services/nutrition/nutrition_service.dart';
-import '../../services/strava/strava_auth_service.dart';
-import '../../services/api/api_config.dart';
 import '../../models/user_profile.dart';
 import '../../localization/app_strings.dart';
 import '../../services/privacy/local_backup_restore_service.dart';
@@ -116,88 +110,10 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
     if (!mounted) return;
     setState(() => _deleting = true);
     try {
-      final userId = AwsAuthService.instance.currentUser?.id;
-      final List<String> remoteFailures = <String>[];
-
-      // 1. Delete remote cloud data if signed in (fail-visible: never erase local
-      //    keys or claim permanent deletion succeeded when cloud deletion fails).
-      if (userId != null && userId.isNotEmpty) {
-        try {
-          if (AwsConfig.isConfigured) {
-            if (await AwsSyncService.instance.hasDynamicSessionKey()) {
-              final res = await AwsSyncService.instance.deleteCloudBackup(
-                userId,
-              );
-              if (res.statusCode < 200 || res.statusCode >= 300) {
-                remoteFailures.add('AWS záloha (HTTP ${res.statusCode})');
-                unawaited(
-                  CrashReportingService.instance.recordError(
-                    StateError('AWS backup delete HTTP ${res.statusCode}'),
-                    StackTrace.current,
-                    reason: 'gdpr_remote_aws_delete_http_error',
-                  ),
-                );
-              }
-            } else {
-              remoteFailures.add(
-                'AWS záloha (chybí ověřená relace – přihlaste se znovu)',
-              );
-              unawaited(
-                CrashReportingService.instance.recordError(
-                  StateError(
-                    'Missing dynamic session key during GDPR AWS backup deletion',
-                  ),
-                  StackTrace.current,
-                  reason: 'gdpr_remote_aws_delete_missing_session_key',
-                ),
-              );
-            }
-          }
-        } catch (remoteErr, st) {
-          debugPrint('[GDPR] Remote AWS delete: $remoteErr');
-          remoteFailures.add('AWS záloha');
-          unawaited(
-            CrashReportingService.instance.recordError(
-              remoteErr,
-              st,
-              reason: 'gdpr_remote_aws_delete_failed',
-            ),
-          );
-        }
-
-        try {
-          final backendUrl = ApiConfig.baseUrl;
-          final token = await StravaAuthService.instance.getAuthToken();
-          if (token != null && token.isNotEmpty) {
-            final uri = Uri.parse('$backendUrl/privacy/me');
-            final res = await http
-                .delete(uri, headers: {'Authorization': 'Bearer $token'})
-                .timeout(const Duration(seconds: 5));
-            if (res.statusCode < 200 || res.statusCode >= 300) {
-              remoteFailures.add('serverový profil (HTTP ${res.statusCode})');
-              unawaited(
-                CrashReportingService.instance.recordError(
-                  StateError('Backend privacy delete HTTP ${res.statusCode}'),
-                  StackTrace.current,
-                  reason: 'gdpr_remote_backend_delete_http_error',
-                ),
-              );
-            }
-          }
-        } catch (backendErr, st) {
-          debugPrint('[GDPR] Remote Backend delete: $backendErr');
-          remoteFailures.add('serverový profil');
-          unawaited(
-            CrashReportingService.instance.recordError(
-              backendErr,
-              st,
-              reason: 'gdpr_remote_backend_delete_failed',
-            ),
-          );
-        }
-      }
-
-      if (remoteFailures.isNotEmpty) {
+      final deleted = await AwsAuthService.instance.deleteAccount();
+      if (!deleted) {
+        final reason =
+            AwsAuthService.instance.lastDeleteFailureReason ?? 'neznámá chyba';
         if (mounted) {
           setState(() => _deleting = false);
           final shouldRetry = await showDialog<bool>(
@@ -209,7 +125,7 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
                 style: TextStyle(color: Colors.white),
               ),
               content: Text(
-                'Nepodařilo se trvale odstranit vzdálená data (${remoteFailures.join(', ')}). '
+                'Nepodařilo se trvale odstranit vzdálená data ($reason). '
                 'Lokální data nebyla smazána, abyste o přístup nepřišli bez úplného odstranění účtu. '
                 'Zkontrolujte připojení a zkuste akci znovu.',
                 style: const TextStyle(color: Colors.white70),
@@ -241,14 +157,6 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
         }
         return;
       }
-
-      // 2. Erase local consent records, secure storage, and training sessions
-      await PrivacyConsentService.instance.eraseAllLocalData();
-      await SecureStorageService.instance.clear();
-      await TrainingService().clearSessions();
-
-      // 3. Sign out (clears auth session)
-      await AwsAuthService.instance.signOut();
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

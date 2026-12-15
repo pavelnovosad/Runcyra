@@ -1293,6 +1293,74 @@ test('StravaConnection and privacy deauthorization encrypt OAuth tokens at rest 
   assert(privacySrc.includes('decryptToken(connRow.refresh_token)'));
 });
 
+test('tokenCrypto requires dedicated TOKEN_ENCRYPTION_KEY in production, supports legacy key rotation, and migrate.js backfills plaintext rows', async () => {
+  const fs = require('fs');
+  const path = require('path');
+  const { encryptToken, decryptToken } = require('../src/utils/tokenCrypto');
+
+  const prevNodeEnv = process.env.NODE_ENV;
+  const prevPrimary = process.env.TOKEN_ENCRYPTION_KEY;
+  const prevLegacy = process.env.TOKEN_ENCRYPTION_LEGACY_KEYS;
+  const prevHmac = process.env.HMAC_SECRET_KEY;
+
+  try {
+    // 1. Even if HMAC_SECRET_KEY is set, production without TOKEN_ENCRYPTION_KEY must fail closed
+    process.env.NODE_ENV = 'production';
+    process.env.HMAC_SECRET_KEY = 'client-bundled-hmac-secret-1234567890';
+    delete process.env.TOKEN_ENCRYPTION_KEY;
+    delete process.env.TOKEN_ENCRYPTION_LEGACY_KEYS;
+    assert.throws(() => encryptToken('secret-token'), /Dedicated TOKEN_ENCRYPTION_KEY/);
+
+    // 2. Short key (<32 chars) in production must be rejected
+    process.env.TOKEN_ENCRYPTION_KEY = 'too-short-key';
+    assert.throws(() => encryptToken('secret-token'), /Dedicated TOKEN_ENCRYPTION_KEY/);
+
+    // 3. Key rotation: encrypt under key A, rotate primary to key B with key A in legacy list
+    const keyA = 'old-primary-encryption-key-0123456789abcdef';
+    const keyB = 'new-primary-encryption-key-fedcba9876543210';
+    process.env.TOKEN_ENCRYPTION_KEY = keyA;
+    const cipherUnderA = encryptToken('oauth-refresh-token-value');
+
+    process.env.TOKEN_ENCRYPTION_KEY = keyB;
+    process.env.TOKEN_ENCRYPTION_LEGACY_KEYS = keyA;
+    assert.equal(decryptToken(cipherUnderA), 'oauth-refresh-token-value');
+
+    // 4. Without legacy key A, decryption under key B must fail
+    delete process.env.TOKEN_ENCRYPTION_LEGACY_KEYS;
+    assert.throws(() => decryptToken(cipherUnderA));
+  } finally {
+    if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = prevNodeEnv;
+    if (prevPrimary === undefined) delete process.env.TOKEN_ENCRYPTION_KEY;
+    else process.env.TOKEN_ENCRYPTION_KEY = prevPrimary;
+    if (prevLegacy === undefined) delete process.env.TOKEN_ENCRYPTION_LEGACY_KEYS;
+    else process.env.TOKEN_ENCRYPTION_LEGACY_KEYS = prevLegacy;
+    if (prevHmac === undefined) delete process.env.HMAC_SECRET_KEY;
+    else process.env.HMAC_SECRET_KEY = prevHmac;
+  }
+
+  const migrateSrc = fs.readFileSync(path.join(__dirname, '../src/config/migrate.js'), 'utf8');
+  assert(
+    migrateSrc.includes(
+      "WHERE access_token NOT LIKE 'enc:v1:%' OR refresh_token NOT LIKE 'enc:v1:%'"
+    )
+  );
+  assert(migrateSrc.includes('encryptToken(row.access_token)'));
+
+  const composeSrc = fs.readFileSync(path.join(__dirname, '../../docker-compose.yml'), 'utf8');
+  assert(
+    composeSrc.includes(
+      'TOKEN_ENCRYPTION_KEY=${TOKEN_ENCRYPTION_KEY:?TOKEN_ENCRYPTION_KEY must be set}'
+    )
+  );
+
+  const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
+  assert(cdSource.includes('TOKEN_ENCRYPTION_KEY: ${{ secrets.TOKEN_ENCRYPTION_KEY }}'));
+  assert(
+    cdSource.includes('TOKEN_ENCRYPTION_LEGACY_KEYS: ${{ secrets.TOKEN_ENCRYPTION_LEGACY_KEYS }}')
+  );
+});
+
 async function run() {
   let passed = 0;
   for (const [name, fn] of cases) {

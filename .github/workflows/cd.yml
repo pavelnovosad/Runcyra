@@ -177,10 +177,13 @@ jobs:
       - name: Run PostgreSQL Migrations (Fail-Fast)
         working-directory: backend
         env:
+          NODE_ENV: production
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          TOKEN_ENCRYPTION_KEY: ${{ secrets.TOKEN_ENCRYPTION_KEY }}
+          TOKEN_ENCRYPTION_LEGACY_KEYS: ${{ secrets.TOKEN_ENCRYPTION_LEGACY_KEYS }}
         run: |
-          if [ -z "${DATABASE_URL:-}" ]; then
-            echo "ERROR: DATABASE_URL secret is required for production DB migrations." >&2
+          if [ -z "${DATABASE_URL:-}" ] || [ -z "${TOKEN_ENCRYPTION_KEY:-}" ]; then
+            echo "ERROR: DATABASE_URL and TOKEN_ENCRYPTION_KEY secrets are required for production DB migrations." >&2
             exit 1
           fi
           npm ci --omit=dev
@@ -201,13 +204,14 @@ jobs:
           AWS_BEDROCK_GUARDRAIL_ID: ${{ needs.deploy-infrastructure.outputs.bedrock_guardrail_id }}
           AWS_BEDROCK_GUARDRAIL_VERSION: ${{ needs.deploy-infrastructure.outputs.bedrock_guardrail_version }}
           REVENUECAT_WEBHOOK_SECRET: ${{ secrets.REVENUECAT_WEBHOOK_SECRET }}
+          TOKEN_ENCRYPTION_KEY: ${{ secrets.TOKEN_ENCRYPTION_KEY }}
         run: |
           if [ -z "${BACKEND_DEPLOY_WEBHOOK_URL:-}" ] || [ -z "${BACKEND_HEALTH_URL:-}" ] || [ -z "${IMAGE_DIGEST:-}" ] || [ -z "${BACKEND_DEPLOY_WEBHOOK_TOKEN:-}" ]; then
             echo "ERROR: BACKEND_DEPLOY_WEBHOOK_URL, BACKEND_DEPLOY_WEBHOOK_TOKEN, BACKEND_HEALTH_URL, and IMAGE_DIGEST are all required." >&2
             exit 1
           fi
-          if [ -z "${AWS_BEDROCK_GUARDRAIL_ID:-}" ] || [ -z "${AWS_BEDROCK_GUARDRAIL_VERSION:-}" ] || [ -z "${REVENUECAT_WEBHOOK_SECRET:-}" ]; then
-            echo "ERROR: AWS_BEDROCK_GUARDRAIL_ID, AWS_BEDROCK_GUARDRAIL_VERSION, and REVENUECAT_WEBHOOK_SECRET are required for backend rollout." >&2
+          if [ -z "${AWS_BEDROCK_GUARDRAIL_ID:-}" ] || [ -z "${AWS_BEDROCK_GUARDRAIL_VERSION:-}" ] || [ -z "${REVENUECAT_WEBHOOK_SECRET:-}" ] || [ -z "${TOKEN_ENCRYPTION_KEY:-}" ]; then
+            echo "ERROR: AWS_BEDROCK_GUARDRAIL_ID, AWS_BEDROCK_GUARDRAIL_VERSION, REVENUECAT_WEBHOOK_SECRET, and TOKEN_ENCRYPTION_KEY are required for backend rollout." >&2
             exit 1
           fi
           repo_lower="${GITHUB_REPOSITORY,,}"
