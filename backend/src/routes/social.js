@@ -178,10 +178,11 @@ router.post('/beacon', authenticate, socialWriteLimiter, async (req, res, next) 
       return res.status(503).json({ error: 'Database unavailable' });
     }
     const body = req.body || {};
-    const token = typeof body.token === 'string' ? body.token.trim() : '';
-    if (!token || token.length > 64 || !/^[a-zA-Z0-9_-]+$/.test(token)) {
+    const rawToken = typeof body.token === 'string' ? body.token.trim() : '';
+    if (rawToken && (rawToken.length > 64 || !/^[a-zA-Z0-9_-]+$/.test(rawToken))) {
       return res.status(400).json({ error: 'Valid beacon token is required' });
     }
+    const token = rawToken || crypto.randomBytes(24).toString('base64url');
     const userId = req.userId;
     const rawAthlete = typeof body.athleteName === 'string' ? sanitizeString(body.athleteName) : '';
     const athleteName = rawAthlete ? rawAthlete.slice(0, 60) : 'RunCyra Atlet';
@@ -217,7 +218,7 @@ router.post('/beacon', authenticate, socialWriteLimiter, async (req, res, next) 
     const isActive = body.isActive !== false;
 
     const result = await db.query(
-      'INSERT INTO public.live_beacons (token, user_id, athlete_name, activity_type, latitude, longitude, distance_km, elapsed_seconds, current_pace_label, is_active, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW()) ON CONFLICT (token) DO UPDATE SET latitude = EXCLUDED.latitude, longitude = EXCLUDED.longitude, distance_km = EXCLUDED.distance_km, elapsed_seconds = EXCLUDED.elapsed_seconds, current_pace_label = EXCLUDED.current_pace_label, is_active = EXCLUDED.is_active, updated_at = NOW() WHERE public.live_beacons.user_id = EXCLUDED.user_id RETURNING token',
+      "INSERT INTO public.live_beacons (token, user_id, athlete_name, activity_type, latitude, longitude, distance_km, elapsed_seconds, current_pace_label, is_active, expires_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, CASE WHEN $10 THEN NOW() + INTERVAL '24 hours' ELSE NOW() END, NOW()) ON CONFLICT (token) DO UPDATE SET latitude = EXCLUDED.latitude, longitude = EXCLUDED.longitude, distance_km = EXCLUDED.distance_km, elapsed_seconds = EXCLUDED.elapsed_seconds, current_pace_label = EXCLUDED.current_pace_label, is_active = EXCLUDED.is_active, expires_at = CASE WHEN EXCLUDED.is_active THEN NOW() + INTERVAL '24 hours' ELSE NOW() END, updated_at = NOW() WHERE public.live_beacons.user_id = EXCLUDED.user_id RETURNING token",
       [
         token,
         userId,

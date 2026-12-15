@@ -833,6 +833,28 @@ def lambda_handler(event, context):
 
             try:
                 table.delete_item(Key={'user_id': user_id})
+
+                # Also batch-delete all owned telemetry/daily-quota items indexed via OwnerUserIndex
+                owned_keys = []
+                query_kwargs = {
+                    'IndexName': 'OwnerUserIndex',
+                    'KeyConditionExpression': Key('owner_user_id').eq(user_id),
+                }
+                while True:
+                    owned_res = table.query(**query_kwargs)
+                    for row in owned_res.get('Items', []):
+                        if row.get('user_id'):
+                            owned_keys.append(row['user_id'])
+                    last_key = owned_res.get('LastEvaluatedKey')
+                    if not last_key:
+                        break
+                    query_kwargs['ExclusiveStartKey'] = last_key
+
+                if owned_keys:
+                    with table.batch_writer() as batch:
+                        for item_pk in owned_keys:
+                            batch.delete_item(Key={'user_id': item_pk})
+
                 if redis_client:
                     try:
                         redis_client.delete(f'runcyra_user_{user_id}')
@@ -889,6 +911,7 @@ def lambda_handler(event, context):
                             'user_id': dedup_user_key,
                             'session_id': session_id,
                             'owner_user_id': user_id,
+                            'ttl': Decimal(str(now_ts + 30 * 86400)),
                             'created_at': Decimal(str(now_ts)),
                         },
                         ConditionExpression="attribute_not_exists(user_id)",
@@ -910,16 +933,19 @@ def lambda_handler(event, context):
                 try:
                     table.update_item(
                         Key={'user_id': daily_quota_key},
-                        UpdateExpression="ADD daily_count :one, daily_km :dist SET updated_at = :now",
+                        UpdateExpression="ADD daily_count :one, daily_km :dist SET owner_user_id = :owner, #ttl = :ttl, updated_at = :now",
                         ConditionExpression=(
                             "(attribute_not_exists(daily_count) OR daily_count < :max_runs) "
                             "AND (attribute_not_exists(daily_km) OR daily_km <= :max_km_before)"
                         ),
+                        ExpressionAttributeNames={'#ttl': 'ttl'},
                         ExpressionAttributeValues={
                             ':one': Decimal('1'),
                             ':dist': distance,
                             ':max_runs': Decimal('6'),
                             ':max_km_before': Decimal('100') - distance,
+                            ':owner': user_id,
+                            ':ttl': Decimal(str(now_ts + 7 * 86400)),
                             ':now': Decimal(str(now_ts)),
                         },
                     )
@@ -988,6 +1014,7 @@ def lambda_handler(event, context):
                     print(f"GSI query failed, falling back to Scan: {query_err}")
                     response = table.scan(
                         Limit=100,
+                        FilterExpression=Attr('season').eq(1),
                         ProjectionExpression="user_id, display_name, prestige, fans, career_level, is_pro",
                     )
                     items = response.get('Items', [])

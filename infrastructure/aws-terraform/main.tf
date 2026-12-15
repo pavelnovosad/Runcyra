@@ -219,12 +219,28 @@ resource "aws_dynamodb_table" "athlete_profiles" {
     type = "N"
   }
 
+  attribute {
+    name = "owner_user_id"
+    type = "S"
+  }
+
   global_secondary_index {
     name               = "LeaderboardIndex"
     hash_key           = "season"
     range_key          = "fans"
     projection_type    = "INCLUDE"
     non_key_attributes = ["display_name", "prestige", "career_level", "is_pro"]
+  }
+
+  global_secondary_index {
+    name            = "OwnerUserIndex"
+    hash_key        = "owner_user_id"
+    projection_type = "KEYS_ONLY"
+  }
+
+  ttl {
+    attribute_name = "ttl"
+    enabled        = true
   }
 
   point_in_time_recovery {
@@ -268,6 +284,7 @@ resource "aws_iam_policy" "lambda_policy" {
           "dynamodb:GetItem",
           "dynamodb:UpdateItem",
           "dynamodb:DeleteItem",
+          "dynamodb:BatchWriteItem",
           "dynamodb:Scan",
           "dynamodb:Query"
         ]

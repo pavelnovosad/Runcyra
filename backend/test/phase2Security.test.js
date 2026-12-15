@@ -1061,6 +1061,32 @@ test('Live Beacon HTML/Vercel config and Lambda respond_html enforce SRI, API al
   assert(lambdaSource.includes("'Referrer-Policy': 'no-referrer'"));
 });
 
+test('DynamoDB telemetry TTL/OwnerUserIndex erasure, filtered leaderboard scan, and server-minted beacon tokens are enforced', () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const tfMain = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/main.tf'),
+    'utf8'
+  );
+  assert(tfMain.includes('name            = "OwnerUserIndex"'));
+  assert(tfMain.includes('attribute_name = "ttl"'));
+  assert(tfMain.includes('"dynamodb:BatchWriteItem"'));
+
+  const lambdaSource = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/lambda/lambda_function.py'),
+    'utf8'
+  );
+  assert(lambdaSource.includes("'IndexName': 'OwnerUserIndex'"));
+  assert(lambdaSource.includes('with table.batch_writer() as batch:'));
+  assert(lambdaSource.includes("FilterExpression=Attr('season').eq(1)"));
+  assert(lambdaSource.includes('owner_user_id = :owner, #ttl = :ttl'));
+
+  const socialSource = fs.readFileSync(path.join(__dirname, '../src/routes/social.js'), 'utf8');
+  assert(socialSource.includes("crypto.randomBytes(24).toString('base64url')"));
+  assert(socialSource.includes('CASE WHEN EXCLUDED.is_active THEN NOW()'));
+});
+
 async function run() {
   let passed = 0;
   for (const [name, fn] of cases) {

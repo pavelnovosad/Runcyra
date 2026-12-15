@@ -705,9 +705,8 @@ class AppSecurityService {
   Duration get remainingLockoutDuration =>
       isLockedOut ? _lockoutUntil!.difference(DateTime.now()) : Duration.zero;
 
-  Future<void> _loadLockoutState() async {
-    if (_lockoutLoaded) return;
-    _lockoutLoaded = true;
+  Future<bool> _loadLockoutState() async {
+    if (_lockoutLoaded) return true;
     try {
       final attemptsRaw = await _secureStorage.read(
         key: _kFailedAuthAttemptsKey,
@@ -725,10 +724,15 @@ class AppSecurityService {
         } else {
           _failedAuthAttempts = 0;
           _lockoutUntil = null;
-          await _persistLockoutState();
+          if (!await _persistLockoutState()) {
+            return false;
+          }
         }
       }
+      _lockoutLoaded = true;
+      return true;
     } catch (e, st) {
+      _lockoutLoaded = false;
       unawaited(
         CrashReportingService.instance.recordError(
           e,
@@ -736,11 +740,11 @@ class AppSecurityService {
           reason: 'app_security_lockout_load_failed',
         ),
       );
-      // Fall back to current in-memory state if secure storage is unavailable
+      return false; // Fail closed when secure storage lockout state cannot be loaded
     }
   }
 
-  Future<void> _persistLockoutState() async {
+  Future<bool> _persistLockoutState() async {
     try {
       if (_failedAuthAttempts <= 0 && _lockoutUntil == null) {
         await _secureStorage.delete(key: _kFailedAuthAttemptsKey);
@@ -759,6 +763,7 @@ class AppSecurityService {
           await _secureStorage.delete(key: _kLockoutUntilMsKey);
         }
       }
+      return true;
     } catch (e, st) {
       unawaited(
         CrashReportingService.instance.recordError(
@@ -767,7 +772,7 @@ class AppSecurityService {
           reason: 'app_security_lockout_persist_failed',
         ),
       );
-      // Ignore storage persistence errors cleanly in test harnesses without platform channels
+      return false; // Fail closed when lockout state cannot be persisted
     }
   }
 
@@ -809,7 +814,10 @@ class AppSecurityService {
   }) async {
     if (kIsWeb) return false; // Fail closed on unsupported web environments
 
-    await _loadLockoutState();
+    final loaded = await _loadLockoutState();
+    if (!loaded) {
+      return false;
+    }
 
     // Brute-force lockout enforcement
     if (isLockedOut) {
@@ -840,7 +848,10 @@ class AppSecurityService {
       if (success) {
         _failedAuthAttempts = 0;
         _lockoutUntil = null;
-        await _persistLockoutState();
+        final persisted = await _persistLockoutState();
+        if (!persisted) {
+          return false;
+        }
         return true;
       } else {
         _failedAuthAttempts++;
