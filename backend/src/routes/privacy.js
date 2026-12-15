@@ -111,11 +111,11 @@ router.delete('/me', authenticate, async (req, res) => {
 
     // Revoke all JWTs for this user + blacklist the specific current bearer token
     try {
-      await TokenService.revokeAllUserTokens(userId);
+      await TokenService.revokeAllUserTokens(userId, db);
       const authHeader = req.headers.authorization;
       if (authHeader && authHeader.startsWith('Bearer ')) {
         const token = authHeader.substring(7);
-        await TokenService.blacklistToken(token);
+        await TokenService.blacklistToken(token, db);
       }
     } catch (tokenErr) {
       console.error('[GDPR] Token revocation warning for user', userId, tokenErr.message);
@@ -247,6 +247,49 @@ router.get('/me', authenticate, async (req, res) => {
           `SELECT token, athlete_name, activity_type, distance_km, elapsed_seconds,
                   is_active, expires_at, updated_at
            FROM live_beacons WHERE user_id = $1 ORDER BY updated_at DESC LIMIT 100`,
+          [userId]
+        ),
+      },
+      {
+        key: 'chatMessages',
+        promise: db.query(
+          `SELECT cm.id, cm.session_id, cm.sender, cm.message, cm.created_at
+           FROM chat_messages cm
+           INNER JOIN chat_sessions cs ON cs.id = cm.session_id
+           WHERE cs.user_id = $1
+           ORDER BY cm.created_at DESC LIMIT 2000`,
+          [userId]
+        ),
+      },
+      {
+        key: 'socialComments',
+        promise: db.query(
+          `SELECT id, activity_id, author_name, body, created_at
+           FROM social_feed_comments WHERE user_id = $1 ORDER BY created_at DESC LIMIT 500`,
+          [userId]
+        ),
+      },
+      {
+        key: 'socialKudos',
+        promise: db.query(
+          `SELECT activity_id, created_at
+           FROM social_feed_kudos WHERE user_id = $1 ORDER BY created_at DESC LIMIT 500`,
+          [userId]
+        ),
+      },
+      {
+        key: 'featureUsage',
+        promise: db.query(
+          `SELECT id, feature_name, accessed_at
+           FROM feature_usage WHERE user_id = $1 ORDER BY accessed_at DESC LIMIT 500`,
+          [userId]
+        ),
+      },
+      {
+        key: 'auditLogs',
+        promise: db.query(
+          `SELECT id, action, ip_address, details, created_at
+           FROM audit_logs WHERE user_id = $1 ORDER BY created_at DESC LIMIT 500`,
           [userId]
         ),
       },

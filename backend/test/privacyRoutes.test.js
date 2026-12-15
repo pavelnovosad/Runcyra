@@ -98,6 +98,27 @@ async function run() {
       if (sql.includes('FROM live_beacons')) {
         return { rows: [{ token: 'b123', is_active: false }] };
       }
+      if (sql.includes('FROM chat_messages')) {
+        return { rows: [{ id: 'cm1', session_id: 'cs1', sender: 'user', message: 'Pace check?' }] };
+      }
+      if (sql.includes('FROM social_feed_comments')) {
+        return {
+          rows: [{ id: 'sc1', activity_id: 'sa1', author_name: 'Pavel', body: 'Nice run!' }],
+        };
+      }
+      if (sql.includes('FROM social_feed_kudos')) {
+        return { rows: [{ activity_id: 'sa1', created_at: '2026-01-03T10:00:00Z' }] };
+      }
+      if (sql.includes('FROM feature_usage')) {
+        return {
+          rows: [
+            { id: 'fu1', feature_name: 'race_predictor', accessed_at: '2026-01-03T10:00:00Z' },
+          ],
+        };
+      }
+      if (sql.includes('FROM audit_logs')) {
+        return { rows: [{ id: 'al1', action: 'login', ip_address: '127.0.0.1', details: {} }] };
+      }
       return { rows: [] };
     },
   };
@@ -140,6 +161,11 @@ async function run() {
     assert.equal(exportPartial.body?.chatSessions?.length, 1);
     assert.equal(exportPartial.body?.achievements?.length, 1);
     assert.equal(exportPartial.body?.liveBeacons?.length, 1);
+    assert.equal(exportPartial.body?.chatMessages?.length, 1);
+    assert.equal(exportPartial.body?.socialComments?.length, 1);
+    assert.equal(exportPartial.body?.socialKudos?.length, 1);
+    assert.equal(exportPartial.body?.featureUsage?.length, 1);
+    assert.equal(exportPartial.body?.auditLogs?.length, 1);
     assert.deepEqual(exportPartial.body?.partialErrors, ['nutritionAnalysis']);
 
     // Test 4: Core profile query failure (non-42P01) returns HTTP 500 rather than silent null export
@@ -149,7 +175,28 @@ async function run() {
     const profileErrRes = await requestJson(baseUrl, 'GET', '/api/v1/privacy/me', tokenC);
     assert.equal(profileErrRes.status, 500);
 
-    console.log('privacyRoutes.test.js: all 4 assertions passed.');
+    // Test 5: Durable PostgreSQL token_revocations check rejects tokens across restarts when Redis is offline
+    const restartToken = TokenService.generateToken('user-gdpr-restart');
+    const decodedRestart = TokenService.verifyToken(restartToken);
+    const dbBackedCheck = await TokenService.checkRevocation(
+      restartToken,
+      decodedRestart.userId,
+      decodedRestart.iat,
+      {
+        query: async (sql, params = []) => {
+          if (sql.includes('FROM public.token_revocations')) {
+            return {
+              rows: [{ revocation_key: params[0], revoked_at: Math.floor(Date.now() / 1000) }],
+            };
+          }
+          return { rows: [] };
+        },
+      }
+    );
+    assert.equal(dbBackedCheck.revoked, true);
+    assert.equal(dbBackedCheck.reason, 'token');
+
+    console.log('privacyRoutes.test.js: all 5 assertions passed.');
   } finally {
     StravaService.deauthorize = originalDeauthorize;
     await new Promise((resolve) => server.close(resolve));

@@ -382,7 +382,8 @@ const logout = async (req, res, next) => {
     const authHeader = req.headers.authorization;
     if (authHeader && authHeader.startsWith('Bearer ')) {
       const token = authHeader.substring(7);
-      await TokenService.blacklistToken(token);
+      const db = req.app?.get?.('db') || null;
+      await TokenService.blacklistToken(token, db);
     }
 
     // Register audit trail

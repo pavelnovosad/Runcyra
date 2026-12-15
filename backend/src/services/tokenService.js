@@ -1,6 +1,11 @@
+const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const config = require('../config/strava');
 const { getRedisClient, withRedisTimeout } = require('./redisService');
+
+function hashToken(token) {
+  return crypto.createHash('sha256').update(String(token)).digest('hex');
+}
 
 // In-memory fallback blacklist for offline or local dev instances
 const memoryBlacklist = new Set();
@@ -46,7 +51,7 @@ class TokenService {
   /**
    * Revokes a JWT token by storing it in the blacklist until its expiration date.
    */
-  static async blacklistToken(token) {
+  static async blacklistToken(token, db = null) {
     let remainingSeconds = 0;
     try {
       const decoded = jwt.decode(token);
@@ -55,13 +60,36 @@ class TokenService {
       remainingSeconds = decoded.exp - Math.floor(Date.now() / 1000);
       if (remainingSeconds <= 0) return;
 
+      recordInMemoryBlacklist(token, remainingSeconds);
+
       const redis = getRedisClient();
       if (redis && redis.isReady) {
         await withRedisTimeout(redis.set(`blacklist:${token}`, '1', { EX: remainingSeconds }), 150);
         console.log(`✓ TokenService: Token blacklisted in Redis for ${remainingSeconds}s.`);
       } else {
-        recordInMemoryBlacklist(token, remainingSeconds);
         console.log(`✓ TokenService: Token blacklisted in-memory for ${remainingSeconds}s.`);
+      }
+
+      if (db && typeof db.query === 'function') {
+        try {
+          const revokedAt = Math.floor(Date.now() / 1000);
+          const expiresAt = new Date(decoded.exp * 1000).toISOString();
+          await db.query(
+            `INSERT INTO public.token_revocations (revocation_key, user_id, revoked_at, expires_at)
+             VALUES ($1, $2, $3, $4)
+             ON CONFLICT (revocation_key) DO UPDATE SET
+               revoked_at = GREATEST(public.token_revocations.revoked_at, EXCLUDED.revoked_at),
+               expires_at = GREATEST(public.token_revocations.expires_at, EXCLUDED.expires_at)`,
+            [
+              `token:${hashToken(token)}`,
+              decoded.userId ? String(decoded.userId) : null,
+              revokedAt,
+              expiresAt,
+            ]
+          );
+        } catch (dbErr) {
+          console.warn(`⚠️ TokenService DB blacklist warning: ${dbErr.message}`);
+        }
       }
     } catch (err) {
       if (remainingSeconds > 0) {
@@ -94,16 +122,17 @@ class TokenService {
    * Revokes all active JWTs for a user issued up to the current timestamp
    * (e.g., on GDPR account erasure or credential compromise).
    */
-  static async revokeAllUserTokens(userId) {
+  static async revokeAllUserTokens(userId, db = null) {
     if (!userId) return;
+    const key = String(userId);
     const revokedAtSeconds = Math.floor(Date.now() / 1000);
-    memoryRevokedUsers.set(String(userId), revokedAtSeconds);
+    memoryRevokedUsers.set(key, revokedAtSeconds);
     try {
       const redis = getRedisClient();
       if (redis && redis.isReady) {
         // Keep revocation marker for 30 days (exceeding standard JWT TTL)
         await withRedisTimeout(
-          redis.set(`revoked_user:${userId}`, String(revokedAtSeconds), {
+          redis.set(`revoked_user:${key}`, String(revokedAtSeconds), {
             EX: 30 * 24 * 60 * 60,
           }),
           150
@@ -111,6 +140,22 @@ class TokenService {
       }
     } catch (_) {
       // In-memory fallback already updated above
+    }
+
+    if (db && typeof db.query === 'function') {
+      try {
+        const expiresAt = new Date((revokedAtSeconds + 30 * 24 * 60 * 60) * 1000).toISOString();
+        await db.query(
+          `INSERT INTO public.token_revocations (revocation_key, user_id, revoked_at, expires_at)
+           VALUES ($1, $2, $3, $4)
+           ON CONFLICT (revocation_key) DO UPDATE SET
+             revoked_at = GREATEST(public.token_revocations.revoked_at, EXCLUDED.revoked_at),
+             expires_at = GREATEST(public.token_revocations.expires_at, EXCLUDED.expires_at)`,
+          [`user:${key}`, key, revokedAtSeconds, expiresAt]
+        );
+      } catch (dbErr) {
+        console.warn(`⚠️ TokenService DB user revocation warning: ${dbErr.message}`);
+      }
     }
   }
 
@@ -141,6 +186,97 @@ class TokenService {
     }
     return false;
   }
+
+  /**
+   * Combined token + user revocation check in a single Redis mGet round-trip,
+   * with PostgreSQL fallback when Redis is unavailable.
+   * @param {string} token
+   * @param {string|number} userId
+   * @param {number} [iat]
+   * @param {{ query: Function } | null} [db]
+   * @returns {Promise<{ revoked: boolean, reason?: 'token' | 'user' }>}
+   */
+  static async checkRevocation(token, userId, iat, db = null) {
+    if (
+      this.isTokenBlacklisted !== defaultIsTokenBlacklisted ||
+      this.isUserTokenRevoked !== defaultIsUserTokenRevoked
+    ) {
+      if (await this.isTokenBlacklisted(token)) {
+        return { revoked: true, reason: 'token' };
+      }
+      if (await this.isUserTokenRevoked(userId, iat)) {
+        return { revoked: true, reason: 'user' };
+      }
+      return { revoked: false };
+    }
+
+    if (memoryBlacklist.has(token)) {
+      return { revoked: true, reason: 'token' };
+    }
+
+    const key = userId ? String(userId) : '';
+    const tokenIssuedAt = typeof iat === 'number' ? iat : 0;
+    if (key) {
+      const localRevokedAt = memoryRevokedUsers.get(key);
+      if (localRevokedAt !== undefined && tokenIssuedAt <= localRevokedAt) {
+        return { revoked: true, reason: 'user' };
+      }
+    }
+
+    let checkedRedis = false;
+    try {
+      const redis = getRedisClient();
+      if (redis && redis.isReady) {
+        const keys = key ? [`blacklist:${token}`, `revoked_user:${key}`] : [`blacklist:${token}`];
+        const values = await withRedisTimeout(redis.mGet(keys), 150);
+        checkedRedis = Array.isArray(values);
+        if (Array.isArray(values)) {
+          if (values[0] !== null && values[0] !== undefined) {
+            return { revoked: true, reason: 'token' };
+          }
+          if (key && values[1] !== null && values[1] !== undefined) {
+            const redisRevokedAt = Number(values[1]);
+            if (Number.isFinite(redisRevokedAt) && tokenIssuedAt <= redisRevokedAt) {
+              return { revoked: true, reason: 'user' };
+            }
+          }
+        }
+      }
+    } catch (_) {
+      checkedRedis = false;
+    }
+
+    if (!checkedRedis && db && typeof db.query === 'function') {
+      try {
+        const tokenKey = `token:${hashToken(token)}`;
+        const userKey = key ? `user:${key}` : '';
+        const res = await db.query(
+          `SELECT revocation_key, revoked_at
+           FROM public.token_revocations
+           WHERE revocation_key IN ($1, $2) AND expires_at > NOW()`,
+          [tokenKey, userKey]
+        );
+        for (const row of res?.rows || []) {
+          if (row.revocation_key === tokenKey) {
+            return { revoked: true, reason: 'token' };
+          }
+          if (userKey && row.revocation_key === userKey) {
+            const dbRevokedAt = Number(row.revoked_at);
+            if (Number.isFinite(dbRevokedAt) && tokenIssuedAt <= dbRevokedAt) {
+              return { revoked: true, reason: 'user' };
+            }
+          }
+        }
+      } catch (_) {
+        // Ignore missing table / transient DB failure
+      }
+    }
+
+    return { revoked: false };
+  }
 }
+
+const defaultIsTokenBlacklisted = TokenService.isTokenBlacklisted;
+const defaultIsUserTokenRevoked = TokenService.isUserTokenRevoked;
 
 module.exports = TokenService;

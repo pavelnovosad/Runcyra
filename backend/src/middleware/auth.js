@@ -16,20 +16,25 @@ const authenticate = async (req, res, next) => {
     return next();
   }
 
-  // Verify token is not blacklisted
-  const isBlacklisted = await TokenService.isTokenBlacklisted(token);
-  if (isBlacklisted) {
-    return res.status(401).json({ error: 'Token has been revoked (logged out)' });
-  }
-
   const decoded = TokenService.verifyToken(token);
   if (!decoded) {
     return res.status(401).json({ error: 'Invalid or expired token' });
   }
 
-  const isUserRevoked = await TokenService.isUserTokenRevoked(decoded.userId, decoded.iat);
-  if (isUserRevoked) {
-    return res.status(401).json({ error: 'All user tokens have been revoked' });
+  const db = req.app?.get?.('db') || null;
+  const { revoked, reason } = await TokenService.checkRevocation(
+    token,
+    decoded.userId,
+    decoded.iat,
+    db
+  );
+  if (revoked) {
+    return res.status(401).json({
+      error:
+        reason === 'token'
+          ? 'Token has been revoked (logged out)'
+          : 'All user tokens have been revoked',
+    });
   }
 
   req.userId = decoded.userId;
@@ -44,17 +49,18 @@ const optionalAuth = async (req, res, next) => {
 
   if (authHeader && authHeader.startsWith('Bearer ')) {
     const token = authHeader.substring(7);
-
-    // Check blacklist first
-    const isBlacklisted = await TokenService.isTokenBlacklisted(token);
-    if (!isBlacklisted) {
-      const decoded = TokenService.verifyToken(token);
-      if (decoded) {
-        const isUserRevoked = await TokenService.isUserTokenRevoked(decoded.userId, decoded.iat);
-        if (!isUserRevoked) {
-          req.userId = decoded.userId;
-          req._verifiedAuthToken = token;
-        }
+    const decoded = TokenService.verifyToken(token);
+    if (decoded) {
+      const db = req.app?.get?.('db') || null;
+      const { revoked } = await TokenService.checkRevocation(
+        token,
+        decoded.userId,
+        decoded.iat,
+        db
+      );
+      if (!revoked) {
+        req.userId = decoded.userId;
+        req._verifiedAuthToken = token;
       }
     }
   }

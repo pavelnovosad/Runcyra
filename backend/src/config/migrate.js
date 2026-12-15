@@ -508,6 +508,20 @@ const migrate = async () => {
     `);
 
     await client.query(`
+      CREATE TABLE IF NOT EXISTS public.token_revocations (
+        revocation_key TEXT PRIMARY KEY,
+        user_id VARCHAR(255),
+        revoked_at BIGINT NOT NULL,
+        expires_at TIMESTAMPTZ NOT NULL
+      );
+    `);
+
+    await client.query(`
+      CREATE INDEX IF NOT EXISTS idx_token_revocations_expires_at
+      ON public.token_revocations(expires_at);
+    `);
+
+    await client.query(`
       CREATE TABLE IF NOT EXISTS public.schema_migrations (
         version VARCHAR(64) PRIMARY KEY,
         applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
