@@ -1,4 +1,6 @@
 const crypto = require('crypto');
+const axios = require('axios');
+const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const StravaConnection = require('../models/StravaConnection');
 const StravaService = require('../services/stravaService');
@@ -401,11 +403,162 @@ const logout = async (req, res, next) => {
   }
 };
 
+let customOidcVerifierForTesting = null;
+let cachedAppleJwks = null;
+let cachedAppleJwksFetchedAt = 0;
+const APPLE_JWKS_TTL_MS = 6 * 60 * 60 * 1000;
+
+async function fetchAppleJwks() {
+  const now = Date.now();
+  if (cachedAppleJwks && now - cachedAppleJwksFetchedAt < APPLE_JWKS_TTL_MS) {
+    return cachedAppleJwks;
+  }
+  const resp = await axios.get('https://appleid.apple.com/auth/keys', { timeout: 5000 });
+  const keys = Array.isArray(resp.data?.keys) ? resp.data.keys : [];
+  cachedAppleJwks = keys;
+  cachedAppleJwksFetchedAt = now;
+  return keys;
+}
+
+async function verifyGoogleOidcToken(idToken) {
+  const resp = await axios.get(
+    `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`,
+    { timeout: 5000 }
+  );
+  const claims = resp.data || {};
+  const allowedClientIds = String(process.env.GOOGLE_CLIENT_IDS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (allowedClientIds.length === 0) {
+    throw new Error('GOOGLE_CLIENT_IDS not configured');
+  }
+  if (!allowedClientIds.includes(claims.aud)) {
+    throw new Error('Google token audience mismatch');
+  }
+  if (claims.iss !== 'https://accounts.google.com' && claims.iss !== 'accounts.google.com') {
+    throw new Error('Google token issuer mismatch');
+  }
+  const sub = String(claims.sub || '').trim();
+  if (!sub) {
+    throw new Error('Google token missing subject');
+  }
+  return {
+    sub,
+    email: typeof claims.email === 'string' && claims.email.trim() ? claims.email.trim() : null,
+    emailVerified: String(claims.email_verified).toLowerCase() === 'true',
+  };
+}
+
+async function verifyAppleOidcToken(identityToken) {
+  const decodedComplete = jwt.decode(identityToken, { complete: true });
+  const kid =
+    decodedComplete && typeof decodedComplete === 'object' ? decodedComplete.header?.kid : null;
+  if (!kid) {
+    throw new Error('Apple token missing key id');
+  }
+  const keys = await fetchAppleJwks();
+  const jwk = keys.find((k) => k.kid === kid);
+  if (!jwk) {
+    throw new Error('Apple signing key not found');
+  }
+  const allowedAppleIds = String(process.env.APPLE_CLIENT_IDS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (allowedAppleIds.length === 0) {
+    throw new Error('APPLE_CLIENT_IDS not configured');
+  }
+  const publicKey = crypto.createPublicKey({ key: jwk, format: 'jwk' });
+  const verified = jwt.verify(identityToken, publicKey, {
+    algorithms: ['RS256'],
+    issuer: 'https://appleid.apple.com',
+    audience: allowedAppleIds,
+  });
+  const claims = typeof verified === 'object' && verified ? verified : {};
+  const sub = String(claims.sub || '').trim();
+  if (!sub) {
+    throw new Error('Apple token missing subject');
+  }
+  return {
+    sub,
+    email: typeof claims.email === 'string' && claims.email.trim() ? claims.email.trim() : null,
+    emailVerified:
+      claims.email_verified === true || String(claims.email_verified).toLowerCase() === 'true',
+  };
+}
+
+/**
+ * Verifies Google or Apple OIDC identity tokens and returns the canonical PostgreSQL
+ * `users.id` UUID + HS256 JWT so mobile clients map RevenueCat `app_user_id` to UUIDs.
+ * POST /auth/oidc/exchange
+ */
+const exchangeOidcIdentity = async (req, res, next) => {
+  try {
+    const provider = String(req.body?.provider || '')
+      .trim()
+      .toLowerCase();
+    const idToken = String(req.body?.idToken || req.body?.identityToken || '').trim();
+
+    if ((provider !== 'google' && provider !== 'apple') || !idToken) {
+      return res.status(400).json({
+        error: 'Valid provider (google|apple) and idToken/identityToken are required',
+        code: 'BAD_REQUEST',
+      });
+    }
+
+    let claims;
+    try {
+      if (customOidcVerifierForTesting) {
+        claims = await customOidcVerifierForTesting(provider, idToken);
+      } else if (provider === 'google') {
+        claims = await verifyGoogleOidcToken(idToken);
+      } else {
+        claims = await verifyAppleOidcToken(idToken);
+      }
+    } catch (verifyErr) {
+      return res.status(401).json({
+        error: `OIDC verification failed: ${verifyErr.message}`,
+        code: 'UNAUTHORIZED',
+      });
+    }
+
+    const user = await User.findOrCreateByExternalAuth({
+      externalAuthId: `${provider}:${claims.sub}`,
+      email: claims.email,
+      emailVerified: Boolean(claims.emailVerified),
+    });
+
+    const jwtSecret = process.env.JWT_SECRET;
+    if (!jwtSecret) {
+      return res.status(503).json({
+        error: 'Authentication signing key not configured',
+        code: 'SERVICE_UNAVAILABLE',
+      });
+    }
+    const token = jwt.sign({ userId: user.id }, jwtSecret, {
+      expiresIn: process.env.JWT_EXPIRES_IN || '7d',
+    });
+
+    return res.status(200).json({
+      userId: user.id,
+      subscriptionTier: user.subscription_tier || 'free',
+      token,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getConnectUrl,
   handleCallback,
   exchangeCode,
+  exchangeOidcIdentity,
   getStatus,
   disconnect,
   logout,
+  _setOidcVerifierForTesting: (fn) => {
+    customOidcVerifierForTesting = fn;
+  },
 };

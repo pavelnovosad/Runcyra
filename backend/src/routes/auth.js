@@ -16,6 +16,9 @@ router.get('/strava/callback', authController.handleCallback);
 // POST /auth/strava/exchange - Exchange code for JWT (for mobile)
 router.post('/strava/exchange', authController.exchangeCode);
 
+// POST /auth/oidc/exchange - Verify Google/Apple OIDC token and map to PostgreSQL UUID + HS256 JWT
+router.post('/oidc/exchange', authController.exchangeOidcIdentity);
+
 // GET /auth/strava/status - Get connection status
 router.get('/strava/status', authenticate, authController.getStatus);
 

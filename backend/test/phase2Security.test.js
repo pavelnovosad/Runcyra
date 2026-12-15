@@ -1497,6 +1497,118 @@ test('sanitizeRoute, structuredLogger & performanceBudget redact query secrets a
   assert(lambdaPy.includes("'reason': 'unhandled_event_type'"));
 });
 
+test('POST /auth/oidc/exchange maps Apple/Google OIDC to canonical UUID, Lambda encrypts/expires Strava tokens, and CD delivers revenuecat_webhook_secret_arn', async () => {
+  const fs = require('fs');
+  const path = require('path');
+  const jwt = require('jsonwebtoken');
+  const authController = require('../src/controllers/authController');
+  const User = require('../src/models/User');
+
+  const prevJwtSecret = process.env.JWT_SECRET;
+  const origFindOrCreate = User.findOrCreateByExternalAuth;
+  process.env.JWT_SECRET = 'oidc-exchange-test-jwt-secret-32bytes';
+
+  const makeRes = () => {
+    let status = 200;
+    let body = null;
+    return {
+      status: (c) => ({
+        json: (b) => {
+          status = c;
+          body = b;
+        },
+      }),
+      get result() {
+        return { status, body };
+      },
+    };
+  };
+
+  try {
+    authController._setOidcVerifierForTesting(async (provider) => {
+      if (provider === 'apple') {
+        return { sub: 'apple-sub-001', email: null, emailVerified: false };
+      }
+      throw new Error('Invalid OIDC token');
+    });
+
+    const canonicalUuid = '22222222-3333-4444-8555-666666666666';
+    User.findOrCreateByExternalAuth = async ({ externalAuthId, email }) => {
+      assert.equal(externalAuthId, 'apple:apple-sub-001');
+      assert.equal(email, null);
+      return { id: canonicalUuid, subscription_tier: 'pro' };
+    };
+
+    const appleRes = makeRes();
+    await authController.exchangeOidcIdentity(
+      { body: { provider: 'apple', idToken: 'fake-apple-jwt' } },
+      appleRes,
+      (err) => {
+        throw err;
+      }
+    );
+    assert.equal(appleRes.result.status, 200);
+    assert.equal(appleRes.result.body.userId, canonicalUuid);
+    assert.equal(appleRes.result.body.subscriptionTier, 'pro');
+    const verifiedJwt = jwt.verify(appleRes.result.body.token, process.env.JWT_SECRET, {
+      algorithms: ['HS256'],
+    });
+    assert.equal(verifiedJwt.userId, canonicalUuid);
+
+    const badProviderRes = makeRes();
+    await authController.exchangeOidcIdentity(
+      { body: { provider: 'twitter', idToken: 'tok' } },
+      badProviderRes,
+      (err) => {
+        throw err;
+      }
+    );
+    assert.equal(badProviderRes.result.status, 400);
+
+    const invalidTokenRes = makeRes();
+    await authController.exchangeOidcIdentity(
+      { body: { provider: 'google', idToken: 'bad-token' } },
+      invalidTokenRes,
+      (err) => {
+        throw err;
+      }
+    );
+    assert.equal(invalidTokenRes.result.status, 401);
+  } finally {
+    authController._setOidcVerifierForTesting(null);
+    User.findOrCreateByExternalAuth = origFindOrCreate;
+    if (prevJwtSecret === undefined) delete process.env.JWT_SECRET;
+    else process.env.JWT_SECRET = prevJwtSecret;
+  }
+
+  const tfMain = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/main.tf'),
+    'utf8'
+  );
+  assert(tfMain.includes('resource "aws_secretsmanager_secret" "revenuecat_webhook_secret"'));
+  assert(tfMain.includes('attribute_name = "expires_at"'));
+  assert(tfMain.includes('name            = "UserIdIndex"'));
+
+  const tfOutputs = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/outputs.tf'),
+    'utf8'
+  );
+  assert(tfOutputs.includes('output "revenuecat_webhook_secret_arn"'));
+
+  const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
+  assert(cdSource.includes('revenuecat_webhook_secret_arn'));
+  assert(!cdSource.includes('revenuecat_webhook_configured'));
+
+  const lambdaPy = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/lambda/lambda_function.py'),
+    'utf8'
+  );
+  assert(lambdaPy.includes('_encrypt_strava_token(token_data.get'));
+  assert(lambdaPy.includes('REMOVE access_token, refresh_token'));
+  assert(lambdaPy.includes('ReturnValues="ALL_OLD"'));
+  assert(lambdaPy.includes("'IndexName': 'UserIdIndex'"));
+});
+
 async function run() {
   let passed = 0;
   for (const [name, fn] of cases) {

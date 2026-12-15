@@ -48,3 +48,8 @@ output "bedrock_guardrail_version" {
   description = "The published Bedrock Guardrail version for Runcyra AI Coach"
 }
 
+output "revenuecat_webhook_secret_arn" {
+  value       = aws_secretsmanager_secret.revenuecat_webhook_secret.arn
+  description = "Secrets Manager ARN carrying REVENUECAT_WEBHOOK_SECRET for ECS backend runtime"
+}
+

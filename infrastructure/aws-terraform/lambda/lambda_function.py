@@ -65,6 +65,75 @@ class DecimalEncoder(json.JSONEncoder):
             return float(obj)
         return super(DecimalEncoder, self).default(obj)
 
+
+STRAVA_TOKEN_ENC_PREFIX = 'enc:v1:'
+
+
+def _derive_strava_enc_keys():
+    master = SESSION_SECRET or SECRET_KEY
+    if not master:
+        raise RuntimeError('SESSION_SECRET or HMAC_SECRET_KEY is required to encrypt Strava tokens')
+    enc_key = hmac.new(master, b'runcyra-strava-enc-v1', hashlib.sha256).digest()
+    mac_key = hmac.new(master, b'runcyra-strava-mac-v1', hashlib.sha256).digest()
+    return enc_key, mac_key
+
+
+def _xor_keystream(enc_key, nonce, length):
+    stream = bytearray()
+    counter = 0
+    while len(stream) < length:
+        block = hmac.new(
+            enc_key,
+            nonce + counter.to_bytes(4, 'big'),
+            hashlib.sha256,
+        ).digest()
+        stream.extend(block)
+        counter += 1
+    return bytes(stream[:length])
+
+
+def _encrypt_strava_token(plaintext):
+    if not plaintext:
+        return plaintext
+    text = str(plaintext)
+    if text.startswith(STRAVA_TOKEN_ENC_PREFIX):
+        return text
+    enc_key, mac_key = _derive_strava_enc_keys()
+    nonce = secrets.token_bytes(16)
+    pt_bytes = text.encode('utf-8')
+    ks = _xor_keystream(enc_key, nonce, len(pt_bytes))
+    ct = bytes(a ^ b for a, b in zip(pt_bytes, ks))
+    mac = hmac.new(mac_key, b'enc:v1:' + nonce + ct, hashlib.sha256).digest()
+    nonce_b64 = base64.urlsafe_b64encode(nonce).rstrip(b'=').decode('ascii')
+    mac_b64 = base64.urlsafe_b64encode(mac).rstrip(b'=').decode('ascii')
+    ct_b64 = base64.urlsafe_b64encode(ct).rstrip(b'=').decode('ascii')
+    return f'{STRAVA_TOKEN_ENC_PREFIX}{nonce_b64}:{mac_b64}:{ct_b64}'
+
+
+def _decrypt_strava_token(value):
+    if not value:
+        return value
+    text = str(value)
+    if not text.startswith(STRAVA_TOKEN_ENC_PREFIX):
+        return text
+    parts = text[len(STRAVA_TOKEN_ENC_PREFIX):].split(':')
+    if len(parts) != 3:
+        raise ValueError('Malformed encrypted Strava token envelope')
+
+    def _b64d(s):
+        return base64.urlsafe_b64decode(s + '=' * (-len(s) % 4))
+
+    nonce = _b64d(parts[0])
+    mac = _b64d(parts[1])
+    ct = _b64d(parts[2])
+    enc_key, mac_key = _derive_strava_enc_keys()
+    expected_mac = hmac.new(mac_key, b'enc:v1:' + nonce + ct, hashlib.sha256).digest()
+    if not hmac.compare_digest(mac, expected_mac):
+        raise ValueError('Encrypted Strava token MAC verification failed')
+    ks = _xor_keystream(enc_key, nonce, len(ct))
+    pt_bytes = bytes(a ^ b for a, b in zip(ct, ks))
+    return pt_bytes.decode('utf-8')
+
 ALLOWED_ORIGINS = {
     'https://athletics-ivory.vercel.app',
     'https://runcyra.com'
@@ -518,8 +587,8 @@ def lambda_handler(event, context):
                         item_payload = {
                             'state': state,
                             'user_id': bound_user_id,
-                            'access_token': token_data.get('access_token'),
-                            'refresh_token': token_data.get('refresh_token'),
+                            'access_token': _encrypt_strava_token(token_data.get('access_token')),
+                            'refresh_token': _encrypt_strava_token(token_data.get('refresh_token')),
                             'athlete_id': str(athlete.get('id', '')),
                             'athlete_name': f"{athlete.get('firstname', '')} {athlete.get('lastname', '')}".strip() or "Strava Athlete",
                             'expires_at': Decimal(str(now_ts + 600)),
@@ -561,7 +630,7 @@ def lambda_handler(event, context):
                 try:
                     upd_res = strava_table.update_item(
                         Key={'state': state_key},
-                        UpdateExpression="SET #u = :one, claimed_by = :uid, claimed_at = :now",
+                        UpdateExpression="SET #u = :one, claimed_by = :uid, claimed_at = :now REMOVE access_token, refresh_token",
                         ConditionExpression=(
                             "attribute_exists(#st) AND #u = :zero AND expires_at > :now "
                             "AND user_id = :uid"
@@ -573,7 +642,7 @@ def lambda_handler(event, context):
                             ':now': now_dec,
                             ':uid': user_id,
                         },
-                        ReturnValues="ALL_NEW",
+                        ReturnValues="ALL_OLD",
                     )
                 except Exception as cond_err:
                     err_code = getattr(cond_err, 'response', {}).get('Error', {}).get('Code', '')
@@ -583,7 +652,7 @@ def lambda_handler(event, context):
 
                 item = upd_res.get('Attributes', {})
                 return reply(200, {
-                    'access_token': item.get('access_token'),
+                    'access_token': _decrypt_strava_token(item.get('access_token')),
                     'athlete_id': item.get('athlete_id'),
                     'athlete_name': item.get('athlete_name')
                 })
@@ -859,6 +928,27 @@ def lambda_handler(event, context):
                     with table.batch_writer() as batch:
                         for item_pk in owned_keys:
                             batch.delete_item(Key={'user_id': item_pk})
+
+                # Erase all Strava OAuth auth code rows bound to user_id (GDPR Art. 17)
+                strava_states = []
+                strava_query_kwargs = {
+                    'IndexName': 'UserIdIndex',
+                    'KeyConditionExpression': Key('user_id').eq(user_id),
+                }
+                while True:
+                    strava_res = strava_table.query(**strava_query_kwargs)
+                    for srow in strava_res.get('Items', []):
+                        if srow.get('state'):
+                            strava_states.append(srow['state'])
+                    s_last = strava_res.get('LastEvaluatedKey')
+                    if not s_last:
+                        break
+                    strava_query_kwargs['ExclusiveStartKey'] = s_last
+
+                if strava_states:
+                    with strava_table.batch_writer() as sbatch:
+                        for st_pk in strava_states:
+                            sbatch.delete_item(Key={'state': st_pk})
 
                 if redis_client:
                     try:

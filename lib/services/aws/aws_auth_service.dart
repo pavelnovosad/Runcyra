@@ -55,9 +55,15 @@ class AwsAuthService {
   String? _authProvider; // 'google' | 'apple'
   String? _userId;
   String? _email;
+  static const String _backendUuidKey = 'backend_user_uuid';
+  static final RegExp _uuidRegex = RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+  );
+
   String? _displayName;
   String? _photoUrl;
   String? _accessToken;
+  String? _backendUserId;
   String? _lastDeleteFailureReason;
 
   bool get isConfigured => true;
@@ -65,6 +71,7 @@ class AwsAuthService {
   bool get isSignedIn => _isSignedIn;
   String? get authProvider => _authProvider;
   String? get currentAccessToken => _accessToken;
+  String? get backendUserId => _backendUserId;
   String? get lastDeleteFailureReason => _lastDeleteFailureReason;
   bool get isAppleAuth => _authProvider == 'apple';
   bool get isGoogleAuth =>
@@ -116,9 +123,10 @@ class AwsAuthService {
       _email = secureStorage.getString('aws_auth_email');
       _displayName = secureStorage.getString('aws_auth_display_name');
       _photoUrl = secureStorage.getString('aws_auth_photo_url');
+      _backendUserId = secureStorage.getString(_backendUuidKey);
       _accessToken =
-          secureStorage.getString('aws_oidc_id_token') ??
-          secureStorage.getString('auth_token');
+          secureStorage.getString('auth_token') ??
+          secureStorage.getString('aws_oidc_id_token');
       if (_isSignedIn &&
           _accessToken != null &&
           _accessToken!.isNotEmpty &&
@@ -165,9 +173,13 @@ class AwsAuthService {
     }
 
     _initialized = true;
-    if (_isSignedIn && _userId != null && _userId!.isNotEmpty) {
+    final revenueCatUuid = _resolveCanonicalUuid(_backendUserId, _userId);
+    if (_isSignedIn && revenueCatUuid != null) {
       unawaited(
-        PaymentService.instance.identifyUser(userId: _userId!, email: _email),
+        PaymentService.instance.identifyUser(
+          userId: revenueCatUuid,
+          email: _email,
+        ),
       );
     }
     debugPrint(
@@ -324,14 +336,25 @@ class AwsAuthService {
       );
     }
 
+    final canonicalUuid = await _syncBackendIdentity(
+      provider: 'google',
+      idToken: idToken,
+    );
+
     if (kDebugMode) {
       debugPrint("AWS / Google Authentication Success.");
     }
 
     final user = currentUser!;
-    unawaited(
-      PaymentService.instance.identifyUser(userId: user.id, email: user.email),
-    );
+    final revenueCatUuid = _resolveCanonicalUuid(canonicalUuid, user.id);
+    if (revenueCatUuid != null) {
+      unawaited(
+        PaymentService.instance.identifyUser(
+          userId: revenueCatUuid,
+          email: user.email,
+        ),
+      );
+    }
     final session = Session(
       accessToken: idToken ?? '',
       tokenType: 'bearer',
@@ -475,17 +498,25 @@ class AwsAuthService {
         );
       }
 
+      final canonicalUuid = await _syncBackendIdentity(
+        provider: 'apple',
+        idToken: identityToken,
+      );
+
       if (kDebugMode) {
         debugPrint("Apple Authentication Success.");
       }
 
       final user = currentUser!;
-      unawaited(
-        PaymentService.instance.identifyUser(
-          userId: user.id,
-          email: user.email,
-        ),
-      );
+      final revenueCatUuid = _resolveCanonicalUuid(canonicalUuid, user.id);
+      if (revenueCatUuid != null) {
+        unawaited(
+          PaymentService.instance.identifyUser(
+            userId: revenueCatUuid,
+            email: user.email,
+          ),
+        );
+      }
       final session = Session(
         accessToken: credential.identityToken ?? '',
         tokenType: 'bearer',
@@ -552,7 +583,9 @@ class AwsAuthService {
     await secureStorage.remove('aws_auth_photo_url');
     await secureStorage.remove('aws_oidc_id_token');
     await secureStorage.remove('auth_token');
+    await secureStorage.remove(_backendUuidKey);
     _accessToken = null;
+    _backendUserId = null;
     ApiClient.setGlobalAuthToken(null);
 
     // Purge any legacy SharedPreferences
@@ -755,7 +788,9 @@ class AwsAuthService {
     await secureStorage.remove('aws_auth_photo_url');
     await secureStorage.remove('aws_oidc_id_token');
     await secureStorage.remove('auth_token');
+    await secureStorage.remove(_backendUuidKey);
     _accessToken = null;
+    _backendUserId = null;
     ApiClient.setGlobalAuthToken(null);
     final logoutUid = _userId;
     if (logoutUid != null && logoutUid.isNotEmpty) {
@@ -785,6 +820,74 @@ class AwsAuthService {
 
     _authEventController.add(AuthState(AuthChangeEvent.signedOut, null));
     return true;
+  }
+
+  static String? _resolveCanonicalUuid(String? primary, String? fallback) {
+    final p = primary?.trim();
+    if (p != null && _uuidRegex.hasMatch(p)) return p;
+    final f = fallback?.trim();
+    if (f != null && _uuidRegex.hasMatch(f)) return f;
+    return null;
+  }
+
+  /// Exchanges a verified Google or Apple OIDC token with the Express backend
+  /// to obtain a canonical PostgreSQL `users.id` UUID + HS256 JWT.
+  Future<String?> _syncBackendIdentity({
+    required String provider,
+    required String? idToken,
+  }) async {
+    final backendUrl = ApiConfig.resolvedBaseUrl;
+    if (backendUrl == null ||
+        ApiConfig.isOfflineMode ||
+        idToken == null ||
+        idToken.trim().isEmpty) {
+      return _resolveCanonicalUuid(_backendUserId, null);
+    }
+
+    final client = SpkiPinningService.instance.createClient();
+    try {
+      final res = await client
+          .post(
+            Uri.parse('$backendUrl/auth/oidc/exchange'),
+            headers: const {'Content-Type': 'application/json'},
+            body: jsonEncode({'provider': provider, 'idToken': idToken.trim()}),
+          )
+          .timeout(const Duration(seconds: 6));
+      if (res.statusCode >= 200 && res.statusCode < 300) {
+        final decoded = jsonDecode(res.body);
+        if (decoded is Map<String, dynamic>) {
+          final uuid = _resolveCanonicalUuid(
+            decoded['userId']?.toString(),
+            null,
+          );
+          final backendJwt = decoded['token']?.toString().trim();
+          final secureStorage = SecureStorageService.instance;
+          if (uuid != null) {
+            _backendUserId = uuid;
+            await secureStorage.put(_backendUuidKey, uuid);
+          }
+          if (backendJwt != null &&
+              backendJwt.isNotEmpty &&
+              _isHs256Jwt(backendJwt)) {
+            _accessToken = backendJwt;
+            await secureStorage.put('auth_token', backendJwt);
+            ApiClient.setGlobalAuthToken(backendJwt);
+          }
+          return uuid;
+        }
+      }
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'aws_auth_backend_oidc_exchange_failed',
+        ),
+      );
+    } finally {
+      client.close();
+    }
+    return _resolveCanonicalUuid(_backendUserId, null);
   }
 
   static bool _isHs256Jwt(String token) {

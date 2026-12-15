@@ -112,6 +112,7 @@ jobs:
     outputs:
       bedrock_guardrail_id: ${{ steps.tf_apply.outputs.bedrock_guardrail_id }}
       bedrock_guardrail_version: ${{ steps.tf_apply.outputs.bedrock_guardrail_version }}
+      revenuecat_webhook_secret_arn: ${{ steps.tf_apply.outputs.revenuecat_webhook_secret_arn }}
     steps:
       - uses: actions/checkout@v4
       - name: Verify Infrastructure Deployment Secrets (Fail-Fast)
@@ -168,12 +169,14 @@ jobs:
           terraform apply -input=false tfplan
           guardrail_id=$(terraform output -raw bedrock_guardrail_id)
           guardrail_version=$(terraform output -raw bedrock_guardrail_version)
-          if [ -z "$guardrail_id" ] || [ -z "$guardrail_version" ]; then
-            echo "ERROR: Terraform did not export bedrock_guardrail_id / bedrock_guardrail_version." >&2
+          rc_secret_arn=$(terraform output -raw revenuecat_webhook_secret_arn)
+          if [ -z "$guardrail_id" ] || [ -z "$guardrail_version" ] || [ -z "$rc_secret_arn" ]; then
+            echo "ERROR: Terraform did not export bedrock_guardrail_id / bedrock_guardrail_version / revenuecat_webhook_secret_arn." >&2
             exit 1
           fi
           echo "bedrock_guardrail_id=${guardrail_id}" >> "$GITHUB_OUTPUT"
           echo "bedrock_guardrail_version=${guardrail_version}" >> "$GITHUB_OUTPUT"
+          echo "revenuecat_webhook_secret_arn=${rc_secret_arn}" >> "$GITHUB_OUTPUT"
       - name: Run PostgreSQL Migrations (Fail-Fast)
         working-directory: backend
         env:
@@ -203,6 +206,7 @@ jobs:
           IMAGE_DIGEST: ${{ needs.build-and-push-backend.outputs.image_digest }}
           AWS_BEDROCK_GUARDRAIL_ID: ${{ needs.deploy-infrastructure.outputs.bedrock_guardrail_id }}
           AWS_BEDROCK_GUARDRAIL_VERSION: ${{ needs.deploy-infrastructure.outputs.bedrock_guardrail_version }}
+          REVENUECAT_WEBHOOK_SECRET_ARN: ${{ needs.deploy-infrastructure.outputs.revenuecat_webhook_secret_arn }}
           REVENUECAT_WEBHOOK_SECRET: ${{ secrets.REVENUECAT_WEBHOOK_SECRET }}
           TOKEN_ENCRYPTION_KEY: ${{ secrets.TOKEN_ENCRYPTION_KEY }}
         run: |
@@ -210,8 +214,8 @@ jobs:
             echo "ERROR: BACKEND_DEPLOY_WEBHOOK_URL, BACKEND_DEPLOY_WEBHOOK_TOKEN, BACKEND_HEALTH_URL, and IMAGE_DIGEST are all required." >&2
             exit 1
           fi
-          if [ -z "${AWS_BEDROCK_GUARDRAIL_ID:-}" ] || [ -z "${AWS_BEDROCK_GUARDRAIL_VERSION:-}" ] || [ -z "${REVENUECAT_WEBHOOK_SECRET:-}" ] || [ -z "${TOKEN_ENCRYPTION_KEY:-}" ]; then
-            echo "ERROR: AWS_BEDROCK_GUARDRAIL_ID, AWS_BEDROCK_GUARDRAIL_VERSION, REVENUECAT_WEBHOOK_SECRET, and TOKEN_ENCRYPTION_KEY are required for backend rollout." >&2
+          if [ -z "${AWS_BEDROCK_GUARDRAIL_ID:-}" ] || [ -z "${AWS_BEDROCK_GUARDRAIL_VERSION:-}" ] || [ -z "${REVENUECAT_WEBHOOK_SECRET_ARN:-}" ] || [ -z "${REVENUECAT_WEBHOOK_SECRET:-}" ] || [ -z "${TOKEN_ENCRYPTION_KEY:-}" ]; then
+            echo "ERROR: AWS_BEDROCK_GUARDRAIL_ID, AWS_BEDROCK_GUARDRAIL_VERSION, REVENUECAT_WEBHOOK_SECRET_ARN, REVENUECAT_WEBHOOK_SECRET, and TOKEN_ENCRYPTION_KEY are required for backend rollout." >&2
             exit 1
           fi
           repo_lower="${GITHUB_REPOSITORY,,}"
@@ -219,7 +223,7 @@ jobs:
           curl -fsSL --max-time 30 -X POST "$BACKEND_DEPLOY_WEBHOOK_URL" \
             -H "Content-Type: application/json" \
             -H "Authorization: Bearer ${BACKEND_DEPLOY_WEBHOOK_TOKEN}" \
-            -d "{\"image\":\"${image_ref}\",\"environment\":\"${{ inputs.environment || 'production' }}\",\"bedrock_guardrail_id\":\"${AWS_BEDROCK_GUARDRAIL_ID}\",\"bedrock_guardrail_version\":\"${AWS_BEDROCK_GUARDRAIL_VERSION}\",\"revenuecat_webhook_configured\":true}"
+            -d "{\"image\":\"${image_ref}\",\"environment\":\"${{ inputs.environment || 'production' }}\",\"bedrock_guardrail_id\":\"${AWS_BEDROCK_GUARDRAIL_ID}\",\"bedrock_guardrail_version\":\"${AWS_BEDROCK_GUARDRAIL_VERSION}\",\"revenuecat_webhook_secret_arn\":\"${REVENUECAT_WEBHOOK_SECRET_ARN}\"}"
           ready_url="${BACKEND_HEALTH_URL%/}/health/ready"
           for attempt in 1 2 3 4 5; do
             if curl -fsSL --max-time 15 "$ready_url"; then

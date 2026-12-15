@@ -129,6 +129,44 @@ resource "aws_iam_role_policy_attachment" "ecs_execution" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
 }
 
+resource "aws_secretsmanager_secret" "revenuecat_webhook_secret" {
+  name                    = "runcyra/production/revenuecat-webhook-secret"
+  recovery_window_in_days = 7
+
+  tags = {
+    Environment = "production"
+  }
+}
+
+resource "aws_secretsmanager_secret_version" "revenuecat_webhook_secret" {
+  secret_id     = aws_secretsmanager_secret.revenuecat_webhook_secret.id
+  secret_string = var.revenuecat_api_key
+}
+
+resource "aws_iam_policy" "ecs_execution_secrets_policy" {
+  name = "runcyra-ecs-execution-secrets-policy"
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "secretsmanager:GetSecretValue"
+        ]
+        Resource = [
+          aws_secretsmanager_secret.revenuecat_webhook_secret.arn
+        ]
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "ecs_execution_secrets" {
+  role       = aws_iam_role.ecs_execution_role.name
+  policy_arn = aws_iam_policy.ecs_execution_secrets_policy.arn
+}
+
 resource "aws_iam_role" "ecs_task_role" {
   name = "runcyra-ecs-task-role"
 
@@ -584,6 +622,22 @@ resource "aws_dynamodb_table" "strava_auth_codes" {
   attribute {
     name = "state"
     type = "S"
+  }
+
+  attribute {
+    name = "user_id"
+    type = "S"
+  }
+
+  global_secondary_index {
+    name            = "UserIdIndex"
+    hash_key        = "user_id"
+    projection_type = "KEYS_ONLY"
+  }
+
+  ttl {
+    attribute_name = "expires_at"
+    enabled        = true
   }
 
   point_in_time_recovery {
