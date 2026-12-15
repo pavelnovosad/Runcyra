@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const { isProductionLikeEnv } = require('./runtimeEnv');
 
 const TOKEN_PREFIX = 'enc:v1:';
 const IV_LENGTH = 12;
@@ -16,7 +17,7 @@ function deriveKey(rawSecret) {
 }
 
 function getPrimarySecret() {
-  const isProd = process.env.NODE_ENV === 'production';
+  const isProd = isProductionLikeEnv();
   const dedicated = (process.env.TOKEN_ENCRYPTION_KEY || '').trim();
 
   if (isProd) {

@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const config = require('../config/strava');
+const { isProductionLikeEnv } = require('../utils/runtimeEnv');
 const {
   getRedisClient,
   withRedisTimeout,
@@ -603,7 +604,7 @@ class TokenService {
       }
     }
 
-    if (process.env.NODE_ENV === 'production') {
+    if (isProductionLikeEnv()) {
       return { revoked: true, reason: 'unavailable', unavailable: true };
     }
 

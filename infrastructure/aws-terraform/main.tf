@@ -143,6 +143,62 @@ resource "aws_secretsmanager_secret_version" "revenuecat_webhook_secret" {
   secret_string = var.revenuecat_api_key
 }
 
+resource "aws_secretsmanager_secret" "jwt_secret" {
+  name                    = "runcyra/production/jwt-secret"
+  recovery_window_in_days = 7
+
+  tags = {
+    Environment = "production"
+  }
+}
+
+resource "aws_secretsmanager_secret_version" "jwt_secret" {
+  secret_id     = aws_secretsmanager_secret.jwt_secret.id
+  secret_string = var.jwt_secret
+}
+
+resource "aws_secretsmanager_secret" "token_encryption_key" {
+  name                    = "runcyra/production/token-encryption-key"
+  recovery_window_in_days = 7
+
+  tags = {
+    Environment = "production"
+  }
+}
+
+resource "aws_secretsmanager_secret_version" "token_encryption_key" {
+  secret_id     = aws_secretsmanager_secret.token_encryption_key.id
+  secret_string = var.token_encryption_key
+}
+
+resource "aws_secretsmanager_secret" "database_url" {
+  name                    = "runcyra/production/database-url"
+  recovery_window_in_days = 7
+
+  tags = {
+    Environment = "production"
+  }
+}
+
+resource "aws_secretsmanager_secret_version" "database_url" {
+  secret_id     = aws_secretsmanager_secret.database_url.id
+  secret_string = "postgresql://${var.db_username}:${urlencode(var.db_password)}@${aws_db_instance.postgres.endpoint}/${aws_db_instance.postgres.db_name}"
+}
+
+resource "aws_secretsmanager_secret" "redis_url" {
+  name                    = "runcyra/production/redis-url"
+  recovery_window_in_days = 7
+
+  tags = {
+    Environment = "production"
+  }
+}
+
+resource "aws_secretsmanager_secret_version" "redis_url" {
+  secret_id     = aws_secretsmanager_secret.redis_url.id
+  secret_string = "rediss://:${urlencode(var.redis_auth_token)}@${aws_elasticache_replication_group.redis.primary_endpoint_address}:6379"
+}
+
 resource "aws_iam_policy" "ecs_execution_secrets_policy" {
   name = "runcyra-ecs-execution-secrets-policy"
 
@@ -155,7 +211,11 @@ resource "aws_iam_policy" "ecs_execution_secrets_policy" {
           "secretsmanager:GetSecretValue"
         ]
         Resource = [
-          aws_secretsmanager_secret.revenuecat_webhook_secret.arn
+          aws_secretsmanager_secret.revenuecat_webhook_secret.arn,
+          aws_secretsmanager_secret.jwt_secret.arn,
+          aws_secretsmanager_secret.token_encryption_key.arn,
+          aws_secretsmanager_secret.database_url.arn,
+          aws_secretsmanager_secret.redis_url.arn
         ]
       }
     ]
@@ -236,6 +296,30 @@ resource "aws_iam_role_policy_attachment" "ecs_task_custom" {
   policy_arn = aws_iam_policy.ecs_task_permissions.arn
 }
 
+resource "aws_security_group" "ecs_backend_sg" {
+  name        = "runcyra-ecs-backend-sg"
+  description = "Security group for Runcyra ECS Fargate backend API tasks"
+  vpc_id      = aws_vpc.main.id
+
+  ingress {
+    from_port   = 3001
+    to_port     = 3001
+    protocol    = "tcp"
+    cidr_blocks = [aws_vpc.main.cidr_block]
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = {
+    Name = "runcyra-ecs-backend-sg"
+  }
+}
+
 resource "aws_ecs_task_definition" "backend_api" {
   family                   = "runcyra-backend-api"
   network_mode             = "awsvpc"
@@ -248,7 +332,7 @@ resource "aws_ecs_task_definition" "backend_api" {
   container_definitions = jsonencode([
     {
       name      = "runcyra-backend-api"
-      image     = "ghcr.io/pavelnovosad/runcyra/backend:latest"
+      image     = var.backend_image
       essential = true
       portMappings = [
         {
@@ -258,6 +342,7 @@ resource "aws_ecs_task_definition" "backend_api" {
       ]
       environment = [
         { name = "NODE_ENV", value = "production" },
+        { name = "PORT", value = "3001" },
         { name = "AWS_REGION", value = var.aws_region },
         { name = "AWS_BEDROCK_GUARDRAIL_ID", value = aws_bedrock_guardrail.ai_coach.guardrail_id },
         { name = "AWS_BEDROCK_GUARDRAIL_VERSION", value = aws_bedrock_guardrail_version.ai_coach_v1.version },
@@ -266,12 +351,46 @@ resource "aws_ecs_task_definition" "backend_api" {
       ]
       secrets = [
         {
+          name      = "DATABASE_URL"
+          valueFrom = aws_secretsmanager_secret.database_url.arn
+        },
+        {
+          name      = "REDIS_URL"
+          valueFrom = aws_secretsmanager_secret.redis_url.arn
+        },
+        {
+          name      = "JWT_SECRET"
+          valueFrom = aws_secretsmanager_secret.jwt_secret.arn
+        },
+        {
+          name      = "TOKEN_ENCRYPTION_KEY"
+          valueFrom = aws_secretsmanager_secret.token_encryption_key.arn
+        },
+        {
           name      = "REVENUECAT_WEBHOOK_SECRET"
           valueFrom = aws_secretsmanager_secret.revenuecat_webhook_secret.arn
         }
       ]
     }
   ])
+
+  tags = {
+    Environment = "production"
+  }
+}
+
+resource "aws_ecs_service" "backend_api" {
+  name            = "runcyra-backend-api"
+  cluster         = aws_ecs_cluster.main.id
+  task_definition = aws_ecs_task_definition.backend_api.arn
+  desired_count   = 1
+  launch_type     = "FARGATE"
+
+  network_configuration {
+    subnets          = aws_subnet.private[*].id
+    security_groups  = [aws_security_group.ecs_backend_sg.id]
+    assign_public_ip = false
+  }
 
   tags = {
     Environment = "production"
@@ -428,7 +547,7 @@ resource "aws_security_group" "redis_sg" {
     from_port       = 6379
     to_port         = 6379
     protocol        = "tcp"
-    security_groups = [aws_security_group.lambda_sg.id]
+    security_groups = [aws_security_group.lambda_sg.id, aws_security_group.ecs_backend_sg.id]
   }
 
   egress {
@@ -712,7 +831,8 @@ resource "aws_security_group" "rds_sg" {
     to_port   = 5432
     protocol  = "tcp"
     security_groups = [
-      aws_security_group.lambda_sg.id
+      aws_security_group.lambda_sg.id,
+      aws_security_group.ecs_backend_sg.id
     ]
   }
 

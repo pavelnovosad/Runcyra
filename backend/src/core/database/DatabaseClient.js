@@ -3,6 +3,7 @@
  */
 
 const { Pool } = require('pg');
+const { isProductionLikeEnv } = require('../../utils/runtimeEnv');
 const {
   DbConnectionError,
   DbQueryError,
@@ -14,7 +15,7 @@ class DatabaseClient {
   constructor() {
     this.isDegraded = false;
     const useSsl =
-      process.env.NODE_ENV === 'production' ||
+      isProductionLikeEnv() ||
       (process.env.DATABASE_URL || '').includes('amazonaws.com') ||
       process.env.DB_SSL === 'true';
 

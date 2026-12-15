@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const config = require('../config/strava');
 const SyncService = require('../services/syncService');
+const { isLocalDevEnv } = require('../utils/runtimeEnv');
 
 const hasValidVerifyToken = (providedToken) => {
   const expectedToken =
@@ -188,8 +189,7 @@ const handleRevenueCatWebhook = async (req, res) => {
 
     const environment =
       typeof event.environment === 'string' ? event.environment.trim().toUpperCase() : '';
-    const allowSandbox =
-      process.env.NODE_ENV !== 'production' && process.env.ALLOW_REVENUECAT_SANDBOX === 'true';
+    const allowSandbox = isLocalDevEnv() && process.env.ALLOW_REVENUECAT_SANDBOX === 'true';
     if (environment !== 'PRODUCTION' && !(allowSandbox && environment === 'SANDBOX')) {
       return res.status(200).json({
         received: true,

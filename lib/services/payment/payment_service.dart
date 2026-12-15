@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../models/user_profile.dart';
+import '../aws/aws_auth_service.dart';
 import '../aws/aws_backup_service.dart';
 import '../crash_reporting_service.dart';
 import '../monetization/athlete_wealth_service.dart';
@@ -193,6 +194,23 @@ class PaymentService {
   }) async {
     try {
       final configured = await ensureConfigured();
+
+      if (configured && AwsAuthService.instance.isSignedIn) {
+        final canonicalUuid = await AwsAuthService.instance
+            .ensureBackendUserUuid();
+        if (canonicalUuid == null) {
+          debugPrint(
+            '[PaymentService] Purchase blocked: missing canonical backend UUID for RevenueCat attribution.',
+          );
+          return false;
+        }
+        if (await Purchases.isAnonymous) {
+          await identifyUser(
+            userId: canonicalUuid,
+            email: AwsAuthService.instance.email,
+          );
+        }
+      }
 
       String packageId;
       if (tier == SubscriptionTier.elite) {

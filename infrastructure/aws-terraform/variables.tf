@@ -64,3 +64,21 @@ variable "redis_auth_token" {
   description = "ElastiCache Redis AUTH token (16-128 characters, inject via TF_VAR_redis_auth_token)"
 }
 
+variable "backend_image" {
+  type        = string
+  default     = "ghcr.io/pavelnovosad/runcyra/backend@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  description = "Immutable digest image reference for the backend API container (inject via TF_VAR_backend_image)"
+}
+
+variable "jwt_secret" {
+  type        = string
+  sensitive   = true
+  description = "HS256 JWT signing secret for backend API (inject via TF_VAR_jwt_secret)"
+}
+
+variable "token_encryption_key" {
+  type        = string
+  sensitive   = true
+  description = "Dedicated AES-256-GCM key for PostgreSQL OAuth tokens (inject via TF_VAR_token_encryption_key)"
+}
+

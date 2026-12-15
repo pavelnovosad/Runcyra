@@ -7,6 +7,7 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const compression = require('compression');
+const { isLocalDevEnv, isProductionLikeEnv } = require('./utils/runtimeEnv');
 
 function createApp(dbPool) {
   const app = express();
@@ -128,7 +129,7 @@ function createApp(dbPool) {
         // Allow requests with no origin (mobile apps, server-to-server, curl)
         if (!origin) return callback(null, true);
 
-        if (process.env.NODE_ENV !== 'production') {
+        if (isLocalDevEnv()) {
           return callback(null, true);
         }
 
@@ -362,8 +363,7 @@ function createApp(dbPool) {
       }
 
       res.status(statusCode).json({
-        error:
-          process.env.NODE_ENV === 'production' ? 'Request failed' : err.message || 'Request error',
+        error: isProductionLikeEnv() ? 'Request failed' : err.message || 'Request error',
         code: err.code || 'BAD_REQUEST',
       });
     }

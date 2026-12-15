@@ -902,7 +902,7 @@ test('Docker Compose, Terraform IAM, BedrockService, and CD enforce RevenueCat w
     path.join(__dirname, '../src/services/ai/bedrockService.js'),
     'utf8'
   );
-  assert(bedrockSource.includes("process.env.NODE_ENV === 'production'"));
+  assert(bedrockSource.includes('isProductionLikeEnv()'));
   assert(bedrockSource.includes('AWS_BEDROCK_GUARDRAIL_ID/VERSION unset'));
 });
 
@@ -1654,6 +1654,55 @@ test('POST /auth/oidc/exchange maps Apple/Google OIDC to canonical UUID, Lambda 
   assert(lambdaPy.includes('REMOVE access_token, refresh_token'));
   assert(lambdaPy.includes('ReturnValues="ALL_OLD"'));
   assert(lambdaPy.includes("'IndexName': 'UserIdIndex'"));
+});
+
+test('runtimeEnv fails closed for unset/staging NODE_ENV, and ECS service/task definition binds all 5 secrets without :latest', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const { isLocalDevEnv, isProductionLikeEnv } = require('../src/utils/runtimeEnv');
+  const { encryptToken } = require('../src/utils/tokenCrypto');
+
+  for (const localEnv of ['development', 'dev', 'test', 'ci']) {
+    assert.equal(isLocalDevEnv(localEnv), true);
+    assert.equal(isProductionLikeEnv(localEnv), false);
+  }
+  for (const prodLikeEnv of ['', undefined, 'staging', 'preview', 'production']) {
+    assert.equal(isLocalDevEnv(prodLikeEnv), false);
+    assert.equal(isProductionLikeEnv(prodLikeEnv), true);
+  }
+
+  const prevNodeEnv = process.env.NODE_ENV;
+  const prevEncKey = process.env.TOKEN_ENCRYPTION_KEY;
+  try {
+    delete process.env.TOKEN_ENCRYPTION_KEY;
+    delete process.env.NODE_ENV;
+    assert.throws(() => encryptToken('oauth-tok'), /Dedicated TOKEN_ENCRYPTION_KEY/);
+    process.env.NODE_ENV = 'staging';
+    assert.throws(() => encryptToken('oauth-tok'), /Dedicated TOKEN_ENCRYPTION_KEY/);
+  } finally {
+    if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = prevNodeEnv;
+    if (prevEncKey === undefined) delete process.env.TOKEN_ENCRYPTION_KEY;
+    else process.env.TOKEN_ENCRYPTION_KEY = prevEncKey;
+  }
+
+  const tfMain = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/main.tf'),
+    'utf8'
+  );
+  assert(tfMain.includes('resource "aws_ecs_service" "backend_api"'));
+  assert(tfMain.includes('image     = var.backend_image'));
+  assert(!tfMain.includes('runcyra/backend:latest'));
+  assert(tfMain.includes('{ name = "PORT", value = "3001" }'));
+  assert(tfMain.includes('name      = "DATABASE_URL"'));
+  assert(tfMain.includes('name      = "REDIS_URL"'));
+  assert(tfMain.includes('name      = "JWT_SECRET"'));
+  assert(tfMain.includes('name      = "TOKEN_ENCRYPTION_KEY"'));
+  assert(tfMain.includes('name      = "REVENUECAT_WEBHOOK_SECRET"'));
+
+  const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
+  assert(cdSource.includes('ecs_backend_task_definition_arn'));
+  assert(cdSource.includes('TF_VAR_backend_image'));
 });
 
 async function run() {

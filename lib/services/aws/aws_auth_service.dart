@@ -182,15 +182,7 @@ class AwsAuthService {
         ),
       );
     } else if (_isSignedIn) {
-      final storedOidcToken = secureStorage.getString('aws_oidc_id_token');
-      if (storedOidcToken != null && storedOidcToken.isNotEmpty) {
-        unawaited(
-          _backfillBackendUuidOnInit(
-            provider: _authProvider ?? 'google',
-            idToken: storedOidcToken,
-          ),
-        );
-      }
+      unawaited(ensureBackendUserUuid());
     }
     debugPrint(
       "AWS Authentication Engine initialized. Signed In: $_isSignedIn",
@@ -840,10 +832,38 @@ class AwsAuthService {
     return null;
   }
 
-  Future<void> _backfillBackendUuidOnInit({
-    required String provider,
-    required String idToken,
-  }) async {
+  /// Ensures an authenticated session holds a canonical PostgreSQL `users.id` UUID,
+  /// silently refreshing an expired Google OIDC token before exchanging with Express
+  /// and aligning RevenueCat subscriber identity.
+  Future<String?> ensureBackendUserUuid() async {
+    final existingUuid = _resolveCanonicalUuid(_backendUserId, _userId);
+    if (existingUuid != null) {
+      return existingUuid;
+    }
+    if (!_isSignedIn) {
+      return null;
+    }
+
+    final secureStorage = SecureStorageService.instance;
+    final provider = _authProvider ?? 'google';
+    String? idToken = secureStorage.getString('aws_oidc_id_token');
+
+    if (provider == 'google') {
+      try {
+        final googleUser = await _buildGoogleSignIn().signInSilently();
+        final refreshedAuth = await googleUser?.authentication;
+        final refreshedIdToken = refreshedAuth?.idToken;
+        if (refreshedIdToken != null && refreshedIdToken.isNotEmpty) {
+          idToken = refreshedIdToken;
+          await secureStorage.put('aws_oidc_id_token', refreshedIdToken);
+        }
+      } catch (_) {}
+    }
+
+    if (idToken == null || idToken.trim().isEmpty) {
+      return null;
+    }
+
     final canonicalUuid = await _syncBackendIdentity(
       provider: provider,
       idToken: idToken,
@@ -854,6 +874,7 @@ class AwsAuthService {
         email: _email,
       );
     }
+    return canonicalUuid;
   }
 
   /// Exchanges a verified Google or Apple OIDC token with the Express backend

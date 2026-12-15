@@ -5,6 +5,8 @@
  * or signals local fallback.
  */
 
+const { isProductionLikeEnv } = require('../../utils/runtimeEnv');
+
 let BedrockRuntimeClient, InvokeModelCommand;
 try {
   const sdk = require('@aws-sdk/client-bedrock-runtime');
@@ -21,7 +23,7 @@ class BedrockService {
       process.env.AWS_CONTAINER_CREDENTIALS_RELATIVE_URI ||
       process.env.AWS_CONTAINER_CREDENTIALS_FULL_URI ||
       process.env.AWS_WEB_IDENTITY_TOKEN_FILE ||
-      process.env.NODE_ENV === 'production'
+      isProductionLikeEnv()
     );
     this.isConfigured = !!(
       BedrockRuntimeClient &&
@@ -180,7 +182,7 @@ class BedrockService {
       if (guardrailId && guardrailVersion) {
         commandInput.guardrailIdentifier = guardrailId;
         commandInput.guardrailVersion = guardrailVersion;
-      } else if (process.env.NODE_ENV === 'production') {
+      } else if (isProductionLikeEnv()) {
         console.warn(
           '[BedrockService] Refusing unguarded Bedrock call in production: AWS_BEDROCK_GUARDRAIL_ID/VERSION unset.'
         );
