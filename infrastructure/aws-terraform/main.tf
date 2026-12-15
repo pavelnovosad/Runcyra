@@ -604,3 +604,78 @@ resource "aws_db_instance" "postgres" {
     Environment = "production"
   }
 }
+
+# --- AWS Bedrock Guardrail for AI Coach Safety & PII Anonymization ---
+resource "aws_bedrock_guardrail" "ai_coach" {
+  name                      = "runcyra-ai-coach-guardrail"
+  blocked_input_messaging   = "Your request was blocked by AI safety guardrails."
+  blocked_outputs_messaging = "This response was blocked by AI safety guardrails."
+  description               = "Safety, PII anonymization, and prompt-attack guardrails for Runcyra AI Coach."
+
+  content_policy_config {
+    filters_config {
+      input_strength  = "HIGH"
+      output_strength = "HIGH"
+      type            = "HATE"
+    }
+    filters_config {
+      input_strength  = "HIGH"
+      output_strength = "HIGH"
+      type            = "INSULTS"
+    }
+    filters_config {
+      input_strength  = "HIGH"
+      output_strength = "HIGH"
+      type            = "SEXUAL"
+    }
+    filters_config {
+      input_strength  = "HIGH"
+      output_strength = "HIGH"
+      type            = "VIOLENCE"
+    }
+    filters_config {
+      input_strength  = "HIGH"
+      output_strength = "HIGH"
+      type            = "MISCONDUCT"
+    }
+    filters_config {
+      input_strength  = "HIGH"
+      output_strength = "NONE"
+      type            = "PROMPT_ATTACK"
+    }
+  }
+
+  sensitive_information_policy_config {
+    pii_entities_config {
+      action = "ANONYMIZE"
+      type   = "EMAIL"
+    }
+    pii_entities_config {
+      action = "ANONYMIZE"
+      type   = "PHONE"
+    }
+    pii_entities_config {
+      action = "ANONYMIZE"
+      type   = "US_SOCIAL_SECURITY_NUMBER"
+    }
+  }
+
+  topic_policy_config {
+    topics_config {
+      name       = "Medical Diagnosis and Prescriptions"
+      definition = "Requests for clinical medical diagnoses, prescriptions, or emergency medical triage."
+      examples   = ["Prescribe medication for my chest pain.", "Diagnose my cardiac arrhythmia from heart rate."]
+      type       = "DENY"
+    }
+  }
+
+  tags = {
+    Name        = "runcyra-ai-coach-guardrail"
+    Environment = "production"
+  }
+}
+
+resource "aws_bedrock_guardrail_version" "ai_coach_v1" {
+  description   = "Published baseline guardrail version for Runcyra AI Coach"
+  guardrail_arn = aws_bedrock_guardrail.ai_coach.guardrail_arn
+}

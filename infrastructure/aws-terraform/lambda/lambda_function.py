@@ -1,7 +1,10 @@
 import base64
 import json
+import re
+import secrets
 import boto3
 import time
+import urllib.parse
 import urllib.request
 import hmac
 import hashlib
@@ -269,8 +272,73 @@ def verify_hmac(event, path):
     is_valid = hmac.compare_digest(client_signature, expected_signature)
     if not is_valid:
         print(f"Verification Failed: Signatures mismatch for {path}.")
+        return False
 
-    return is_valid
+    if path != '/login' and not _is_session_active(user_id):
+        return False
+
+    return True
+
+
+def _is_session_active(user_id):
+    """Fail-closed server-side session expiration & revocation check."""
+    if not user_id:
+        return False
+    try:
+        res = table.get_item(
+            Key={'user_id': user_id},
+            ProjectionExpression='session_expires_at',
+        )
+        item = res.get('Item') or {}
+        expires_at = item.get('session_expires_at')
+        if expires_at is None:
+            print(f"Verification Failed: Missing session_expires_at for user {user_id}.")
+            return False
+        if int(expires_at) <= int(time.time()):
+            print(f"Verification Failed: Session expired or revoked for user {user_id}.")
+            return False
+        return True
+    except Exception as err:
+        print(f"Verification Failed: Session expiry lookup error: {err}")
+        return False
+
+
+def _sign_strava_state(user_id, ttl_seconds=600):
+    """Creates an HMAC-bound, short-lived OAuth state token for Strava."""
+    if not SESSION_SECRET or not user_id:
+        return None, 0
+    nonce = secrets.token_hex(12)
+    exp = int(time.time()) + int(ttl_seconds)
+    msg = f"strava-state:{user_id}:{nonce}:{exp}".encode('utf-8')
+    sig = hmac.new(SESSION_SECRET, msg, hashlib.sha256).hexdigest()[:32]
+    return f"{user_id}:{nonce}:{exp}:{sig}", exp
+
+
+def _verify_strava_state(state):
+    """Verifies an HMAC-bound Strava OAuth state token and returns the bound user_id."""
+    if not SESSION_SECRET or not state or not isinstance(state, str):
+        return None
+    parts = state.rsplit(':', 3)
+    if len(parts) != 4:
+        return None
+    user_id, nonce, exp_str, sig = parts
+    user_id = user_id.strip()
+    if not user_id or not nonce:
+        return None
+    try:
+        exp = int(exp_str)
+    except (TypeError, ValueError):
+        return None
+    if exp <= int(time.time()):
+        return None
+    expected_sig = hmac.new(
+        SESSION_SECRET,
+        f"strava-state:{user_id}:{nonce}:{exp}".encode('utf-8'),
+        hashlib.sha256,
+    ).hexdigest()[:32]
+    if not hmac.compare_digest(sig, expected_sig):
+        return None
+    return user_id
 
 def verify_hmac_query(event, path):
     """Verifies the signature on a read request that carries no body.
@@ -330,7 +398,12 @@ def verify_hmac_query(event, path):
     is_valid = hmac.compare_digest(client_signature, expected_signature)
     if not is_valid:
         print(f"Verification Failed: Read signature mismatch for {path}.")
-    return is_valid
+        return False
+
+    if not _is_session_active(user_id):
+        return False
+
+    return True
 
 
 def public_user_ref(user_id):
@@ -381,12 +454,15 @@ def lambda_handler(event, context):
             params = event.get('queryStringParameters', {}) or {}
             code = params.get('code')
             error = params.get('error')
-            
+
             if error:
                 return reply(400, {'error': error})
             if not code:
                 return reply(400, {'error': 'Missing code'})
-                
+            if not re.fullmatch(r'[A-Za-z0-9._-]{1,256}', code):
+                return reply(400, {'error': 'Invalid code parameter'})
+
+            deep_link = f"runcyra://auth?code={urllib.parse.quote(code, safe='')}"
             # Redirect to app deep link
             html = f"""<!DOCTYPE html>
             <html>
@@ -395,11 +471,22 @@ def lambda_handler(event, context):
               <h2>Connecting to RUNCYRA...</h2>
               <p>Please wait while we redirect you to the application.</p>
               <script>
-                window.location.replace("runcyra://auth?code={code}");
+                window.location.replace({json.dumps(deep_link)});
               </script>
             </body>
             </html>"""
             return reply_html(200, html)
+
+        # Route: POST /strava-state (Mint HMAC-signed Strava OAuth state bound to user_id)
+        elif path == '/strava-state' and http_method == 'POST':
+            body = json.loads(event.get('body', '{}'))
+            user_id = body.get('user_id')
+            if not user_id:
+                return reply(400, {'error': 'Missing user_id'})
+            state, exp = _sign_strava_state(user_id)
+            if not state:
+                return reply(503, {'error': 'Session signing secret is not configured'})
+            return reply(200, {'state': state, 'expires_at': exp})
 
         # Route: GET / POST /strava-token-exchange
         elif path == '/strava-token-exchange':
@@ -408,16 +495,19 @@ def lambda_handler(event, context):
                 params = event.get('queryStringParameters', {}) or {}
                 code = params.get('code')
                 state = params.get('state')
-                
+
                 if code and state:
+                    bound_user_id = _verify_strava_state(state)
+                    if not bound_user_id:
+                        return reply(400, {'error': 'Invalid or expired Strava OAuth state'})
                     token_data = exchange_strava_code(code)
                     if token_data and 'access_token' in token_data:
                         athlete = token_data.get('athlete', {})
                         now_ts = int(time.time())
                         strava_expires_in = token_data.get('expires_in', 7 * 24 * 60 * 60)
-                        bound_user_id = state.split(':', 1)[0].strip() if ':' in state else ''
                         item_payload = {
                             'state': state,
+                            'user_id': bound_user_id,
                             'access_token': token_data.get('access_token'),
                             'refresh_token': token_data.get('refresh_token'),
                             'athlete_id': str(athlete.get('id', '')),
@@ -427,8 +517,6 @@ def lambda_handler(event, context):
                             'used': Decimal('0'),
                             'created_at': Decimal(str(now_ts))
                         }
-                        if bound_user_id:
-                            item_payload['user_id'] = bound_user_id
                         strava_table.put_item(Item=item_payload)
                     
                     # Return success HTML
@@ -455,6 +543,10 @@ def lambda_handler(event, context):
                 if not state_key or not user_id:
                     return reply(400, {'error': 'Missing state or user_id parameter'})
 
+                bound_user_id = _verify_strava_state(state_key)
+                if bound_user_id != user_id:
+                    return reply(403, {'error': 'State does not belong to authenticated user'})
+
                 now_dec = Decimal(str(int(time.time())))
                 try:
                     upd_res = strava_table.update_item(
@@ -462,7 +554,7 @@ def lambda_handler(event, context):
                         UpdateExpression="SET #u = :one, claimed_by = :uid, claimed_at = :now",
                         ConditionExpression=(
                             "attribute_exists(#st) AND #u = :zero AND expires_at > :now "
-                            "AND (attribute_not_exists(user_id) OR user_id = :uid)"
+                            "AND user_id = :uid"
                         ),
                         ExpressionAttributeNames={'#st': 'state', '#u': 'used'},
                         ExpressionAttributeValues={
@@ -621,6 +713,22 @@ def lambda_handler(event, context):
                 'expires_at': expires_at,
             })
 
+        # Route: POST /logout (Server-side session revocation)
+        elif path == '/logout' and http_method == 'POST':
+            body = json.loads(event.get('body', '{}'))
+            user_id = body.get('user_id')
+            if not user_id:
+                return reply(400, {'error': 'Missing user_id'})
+            table.update_item(
+                Key={'user_id': user_id},
+                UpdateExpression="SET session_expires_at = :revoked, updated_at = :updated",
+                ExpressionAttributeValues={
+                    ':revoked': Decimal('0'),
+                    ':updated': Decimal(str(int(time.time()))),
+                },
+            )
+            return reply(200, {'status': 'logout_success'})
+
         # Route: POST /sync
         elif path == '/sync' and http_method == 'POST':
             body = json.loads(event.get('body', '{}'), parse_float=Decimal)
@@ -628,28 +736,24 @@ def lambda_handler(event, context):
             if not user_id:
                 return reply(400, {'error': 'Missing user_id in payload'})
 
-            # Never allow client sync payloads to overwrite authoritative `is_pro` / `tier` entitlements
+            # Never allow client sync payloads to overwrite authoritative `is_pro`, `tier`,
+            # or progression metrics (`fans`, `prestige`, `career_level`, `xp`, `weekly_accumulated_km`)
             update_expression = "SET display_name = :display_name, focus_event = :focus_event, " \
-                                "morale = :morale, energy = :energy, fans = :fans, prestige = :prestige, " \
-                                "season = :season, weekly_accumulated_km = :weekly_km, career_level = :level, xp = :xp, updated_at = :updated"
+                                "morale = :morale, energy = :energy, #s = :season, updated_at = :updated"
 
             expression_values = {
                 ':display_name': str(body.get('display_name', 'Anonymous Runner'))[:64],
                 ':focus_event': str(body.get('focus_event', '100m'))[:32],
                 ':morale': _clamp_decimal(body.get('morale', 100.0), 0, 100, 100),
                 ':energy': _clamp_decimal(body.get('energy', 100.0), 0, 100, 100),
-                ':fans': _clamp_decimal(body.get('fans', 0), 0, 10000000, 0),
-                ':prestige': _clamp_decimal(body.get('prestige', 1), 1, 10000, 1),
                 ':season': _clamp_decimal(body.get('season', 1), 1, 1000, 1),
-                ':weekly_km': _clamp_decimal(body.get('weekly_accumulated_km', 0.0), 0, 1000, 0),
-                ':level': _clamp_decimal(body.get('career_level', 1), 1, 1000, 1),
-                ':xp': _clamp_decimal(body.get('xp', 0), 0, 100000000, 0),
                 ':updated': Decimal(str(int(time.time())))
             }
 
             table.update_item(
                 Key={'user_id': user_id},
                 UpdateExpression=update_expression,
+                ExpressionAttributeNames={'#s': 'season'},
                 ExpressionAttributeValues=expression_values
             )
 
@@ -757,13 +861,17 @@ def lambda_handler(event, context):
             elif avg_hr > 0 and avg_hr < 45.0:
                 message += " Warning: Abnormally low heart rate detected for high speed."
 
-            if is_valid and distance > 0:
+            if is_valid and Decimal('0') < distance <= Decimal('250'):
                 try:
+                    earned_xp = Decimal(min(int(distance * 50), 12500))
+                    earned_fans = Decimal(min(int(distance * 10), 2500))
                     table.update_item(
                         Key={'user_id': user_id},
-                        UpdateExpression="ADD weekly_accumulated_km :dist SET updated_at = :updated",
+                        UpdateExpression="ADD weekly_accumulated_km :dist, xp :xp, fans :fans SET updated_at = :updated",
                         ExpressionAttributeValues={
                             ':dist': distance,
+                            ':xp': earned_xp,
+                            ':fans': earned_fans,
                             ':updated': Decimal(str(int(time.time())))
                         }
                     )
@@ -845,51 +953,7 @@ def lambda_handler(event, context):
                 return reply(200, {'leaderboard': leaderboard})
 
             elif http_method == 'POST':
-                body = json.loads(event.get('body', '{}'), parse_float=Decimal)
-                user_id = body.get('user_id')
-                prestige = body.get('prestige')
-                fans = body.get('fans')
-
-                if not user_id:
-                    return reply(400, {'error': 'Missing user_id'})
-
-                update_expr = "SET updated_at = :updated"
-                expr_vals = {':updated': Decimal(str(int(time.time())))}
-
-                if prestige is not None:
-                    try:
-                        p_dec = Decimal(str(prestige))
-                        if not p_dec.is_finite() or p_dec != int(p_dec) or p_dec < 1 or p_dec > 10000:
-                            return reply(400, {'error': 'Invalid prestige (expected integer 1..10000)'})
-                        update_expr += ", prestige = :prestige"
-                        expr_vals[':prestige'] = Decimal(int(p_dec))
-                    except Exception:
-                        return reply(400, {'error': 'Invalid prestige value'})
-                if fans is not None:
-                    try:
-                        f_dec = Decimal(str(fans))
-                        if not f_dec.is_finite() or f_dec != int(f_dec) or f_dec < 0 or f_dec > 10000000:
-                            return reply(400, {'error': 'Invalid fans (expected integer 0..10000000)'})
-                        update_expr += ", fans = :fans"
-                        expr_vals[':fans'] = Decimal(int(f_dec))
-                    except Exception:
-                        return reply(400, {'error': 'Invalid fans value'})
-
-                table.update_item(
-                    Key={'user_id': user_id},
-                    UpdateExpression=update_expr,
-                    ExpressionAttributeValues=expr_vals
-                )
-
-                # Evict leaderboard cache to keep ranking fresh
-                if redis_client:
-                    try:
-                        redis_client.delete('runcyra_leaderboard_v1')
-                        print("Redis Cache Evicted after leaderboard POST update.")
-                    except Exception as cache_err:
-                        print(f"Failed to evict Redis cache: {cache_err}")
-
-                return reply(200, {'status': 'leaderboard_updated'})
+                return reply(403, {'error': 'Leaderboard scores are server-authoritative and derived from verified telemetry.'})
 
         # Route: POST /webhooks/revenuecat
         elif path == '/webhooks/revenuecat' and http_method == 'POST':

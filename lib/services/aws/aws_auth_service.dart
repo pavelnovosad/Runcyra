@@ -15,6 +15,7 @@ import '../api/api_client.dart';
 import '../api/api_config.dart';
 import 'aws_backup_service.dart';
 import 'aws_config.dart';
+import '../payment/payment_service.dart';
 import '../sync/aws_sync_service.dart';
 
 /// Thrown when a user explicitly cancels a sign-in or authentication prompt.
@@ -160,6 +161,11 @@ class AwsAuthService {
     }
 
     _initialized = true;
+    if (_isSignedIn && _userId != null && _userId!.isNotEmpty) {
+      unawaited(
+        PaymentService.instance.identifyUser(userId: _userId!, email: _email),
+      );
+    }
     debugPrint(
       "AWS Authentication Engine initialized. Signed In: $_isSignedIn",
     );
@@ -308,6 +314,9 @@ class AwsAuthService {
     debugPrint("AWS / Google Authentication Success for: $_email");
 
     final user = currentUser!;
+    unawaited(
+      PaymentService.instance.identifyUser(userId: user.id, email: user.email),
+    );
     final session = Session(
       accessToken: idToken ?? '',
       tokenType: 'bearer',
@@ -445,6 +454,12 @@ class AwsAuthService {
       debugPrint("Apple Authentication Success for UID: $appleUid");
 
       final user = currentUser!;
+      unawaited(
+        PaymentService.instance.identifyUser(
+          userId: user.id,
+          email: user.email,
+        ),
+      );
       final session = Session(
         accessToken: credential.identityToken ?? '',
         tokenType: 'bearer',
@@ -481,7 +496,7 @@ class AwsAuthService {
       await AwsBackupService.instance.markRestorePendingAfterSignOut();
     }
 
-    // 2. Sign out of Google Client
+    // 2. Sign out of Google Client and RevenueCat SDK
     try {
       await _buildGoogleSignIn().signOut();
     } catch (e, st) {
@@ -490,6 +505,17 @@ class AwsAuthService {
           e,
           st,
           reason: 'aws_auth_google_signout_failed',
+        ),
+      );
+    }
+    try {
+      await PaymentService.instance.logOutUser();
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'aws_auth_revenuecat_logout_failed',
         ),
       );
     }
@@ -635,7 +661,7 @@ class AwsAuthService {
       return false;
     }
 
-    // 3. Sign out of Google Client
+    // 3. Sign out of Google Client and RevenueCat SDK
     try {
       await _buildGoogleSignIn().signOut();
     } catch (e, st) {
@@ -644,6 +670,17 @@ class AwsAuthService {
           e,
           st,
           reason: 'aws_auth_google_signout_failed',
+        ),
+      );
+    }
+    try {
+      await PaymentService.instance.logOutUser();
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'aws_auth_revenuecat_logout_failed',
         ),
       );
     }

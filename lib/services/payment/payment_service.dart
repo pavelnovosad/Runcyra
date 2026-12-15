@@ -105,6 +105,37 @@ class PaymentService {
     }
   }
 
+  /// Associates RevenueCat SDK purchases and webhooks with the authenticated backend user ID.
+  Future<void> identifyUser({required String userId, String? email}) async {
+    final trimmedId = userId.trim();
+    if (trimmedId.isEmpty || !(await ensureConfigured())) {
+      return;
+    }
+    try {
+      await Purchases.logIn(trimmedId);
+      final trimmedEmail = email?.trim() ?? '';
+      if (trimmedEmail.isNotEmpty) {
+        await Purchases.setEmail(trimmedEmail);
+      }
+    } catch (e) {
+      debugPrint('[PaymentService] identifyUser failed: $e');
+    }
+  }
+
+  /// Resets the RevenueCat subscriber to anonymous on sign-out or account deletion.
+  Future<void> logOutUser() async {
+    if (!(await ensureConfigured())) {
+      return;
+    }
+    try {
+      if (!(await Purchases.isAnonymous)) {
+        await Purchases.logOut();
+      }
+    } catch (e) {
+      debugPrint('[PaymentService] logOutUser failed: $e');
+    }
+  }
+
   /// Verifies if the active user profile has a valid, active PRO or ELITE membership status.
   Future<bool> checkProStatus() async {
     final tier = await checkSubscriptionTier();

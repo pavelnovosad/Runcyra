@@ -744,6 +744,55 @@ test('Lambda POST /login verifies Apple RS256 identity tokens and derives SESSIO
   assert(lambdaSource.includes('https://appleid.apple.com/auth/keys'));
 });
 
+test('Lambda enforces session expiry, Strava state HMAC, XSS escaping, and server-authoritative progression', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const lambdaSource = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/lambda/lambda_function.py'),
+    'utf8'
+  );
+  assert(lambdaSource.includes('def _is_session_active(user_id):'));
+  assert(lambdaSource.includes("if path != '/login' and not _is_session_active(user_id):"));
+  assert(lambdaSource.includes('if not _is_session_active(user_id):'));
+  assert(lambdaSource.includes("elif path == '/logout' and http_method == 'POST':"));
+  assert(lambdaSource.includes('def _verify_strava_state(state):'));
+  assert(!lambdaSource.includes('attribute_not_exists(user_id)'));
+  assert(lambdaSource.includes('user_id = :uid'));
+  assert(lambdaSource.includes("re.fullmatch(r'[A-Za-z0-9._-]{1,256}', code)"));
+  assert(lambdaSource.includes('window.location.replace({json.dumps(deep_link)});'));
+
+  const syncSection = lambdaSource.slice(
+    lambdaSource.indexOf("elif path == '/sync' and http_method == 'POST':"),
+    lambdaSource.indexOf("elif path == '/backup' and http_method == 'POST':")
+  );
+  assert(!syncSection.includes("':fans'"));
+  assert(!syncSection.includes("':prestige'"));
+  assert(!syncSection.includes("':xp'"));
+  assert(!syncSection.includes("':level'"));
+
+  assert(
+    lambdaSource.includes(
+      "return reply(403, {'error': 'Leaderboard scores are server-authoritative and derived from verified telemetry.'})"
+    )
+  );
+});
+
+test('Docker Compose and Terraform provision RevenueCat webhook secret and AWS Bedrock Guardrails', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const composeSource = fs.readFileSync(path.join(__dirname, '../../docker-compose.yml'), 'utf8');
+  assert(composeSource.includes('REVENUECAT_WEBHOOK_SECRET'));
+  assert(composeSource.includes('AWS_BEDROCK_GUARDRAIL_ID'));
+  assert(composeSource.includes('AWS_BEDROCK_GUARDRAIL_VERSION'));
+
+  const tfMain = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/main.tf'),
+    'utf8'
+  );
+  assert(tfMain.includes('resource "aws_bedrock_guardrail" "ai_coach"'));
+  assert(tfMain.includes('resource "aws_bedrock_guardrail_version" "ai_coach_v1"'));
+});
+
 async function run() {
   let passed = 0;
   for (const [name, fn] of cases) {
