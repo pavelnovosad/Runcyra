@@ -13,10 +13,11 @@
       --surface-alt: #E5E5EA;
       --hairline: rgba(0, 0, 0, 0.08);
       --ink: #1C1C1E;
-      --muted: #6C6C70;
-      --accent: #248A3D;
-      --orange: #FF5E3A;
-      --blue: #007AFF;
+      --muted: #55555A;
+      --accent: #1B6B2E;
+      --orange: #C93B1A;
+      --blue: #0055B3;
+      --input-border: #76767A;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; }
     body { background: var(--bg); color: var(--ink); min-height: 100vh; }
@@ -47,7 +48,7 @@
     .header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
     .badge {
       display: inline-flex; align-items: center; gap: 6px;
-      background: rgba(36, 138, 61, 0.12); border: 1px solid rgba(36, 138, 61, 0.32);
+      background: rgba(27, 107, 46, 0.12); border: 1px solid rgba(27, 107, 46, 0.35);
       color: var(--accent); border-radius: 999px; padding: 5px 11px; font-size: 11px; font-weight: 700;
     }
     .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: pulse 1.6s infinite; }
@@ -80,7 +81,7 @@
     .cheer-form { display: flex; gap: 8px; flex-wrap: wrap; }
     .cheer-input {
       background: var(--card);
-      border: 1px solid var(--hairline);
+      border: 1px solid var(--input-border);
       color: var(--ink);
       border-radius: 10px;
       padding: 10px 12px;
@@ -133,9 +134,9 @@
       cursor: pointer;
     }
     .follow-btn.is-active {
-      background: rgba(0, 122, 255, 0.12);
+      background: rgba(0, 85, 179, 0.12);
       color: var(--blue);
-      border-color: rgba(0, 122, 255, 0.35);
+      border-color: rgba(0, 85, 179, 0.35);
     }
     .follow-btn:focus-visible, .timeline-range:focus-visible {
       outline: 2px solid var(--blue);
@@ -150,7 +151,7 @@
 <body>
   <div class="layout">
     <main class="map-wrap" aria-label="Mapa živého přenosu">
-      <div id="map"></div>
+      <div id="map" role="region" aria-label="Interaktivní mapa trasy běžce"></div>
     </main>
     <aside class="hud" aria-label="Telemetrie a podpora běžce">
       <div class="header">
@@ -196,7 +197,7 @@
           <button type="submit" class="cheer-btn" id="cheerSendBtn">Poslat</button>
         </form>
         <div class="cheer-feedback" id="cheerFeedback" role="status" aria-live="polite"></div>
-        <div class="cheer-feed" id="cheerFeed"></div>
+        <div class="cheer-feed" id="cheerFeed" role="log" aria-live="polite" aria-relevant="additions"></div>
       </section>
     </aside>
   </div>

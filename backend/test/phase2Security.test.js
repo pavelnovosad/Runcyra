@@ -460,6 +460,70 @@ test('scheduledJobs executes O(1) set-based SQL queries per job run', async () =
   assert.equal(overtrainingQueries, 1, 'overtrainingDetectionJob must execute 1 bulk INSERT query');
 });
 
+test('SyncService skips redundant Strava API/connection lookups on enriched activities', async () => {
+  const SyncService = require('../src/services/syncService');
+  const Activity = require('../src/models/Activity');
+  const StravaConnection = require('../src/models/StravaConnection');
+  const StravaService = require('../src/services/stravaService');
+  const syncJobsRepo = require('../src/features/activities/SyncJobsRepository');
+
+  const origFindAct = Activity.findByStravaActivityId;
+  const origFindConn = StravaConnection.findByStravaAthleteId;
+  const origGetToken = StravaService.getValidAccessToken;
+  const origGetActivity = StravaService.getActivity;
+  const origListActivities = StravaService.listActivities;
+  const origCreateJob = syncJobsRepo.createOrUpdateJob;
+  const origUpdateJob = syncJobsRepo.updateJobStatus;
+
+  let connLookups = 0;
+  let tokenLookups = 0;
+  let getActivityCalls = 0;
+
+  try {
+    syncJobsRepo.createOrUpdateJob = async () => null;
+    syncJobsRepo.updateJobStatus = async () => null;
+    Activity.findByStravaActivityId = async (id) => ({
+      id: `db-${id}`,
+      heart_rate_by_second: [140, 142],
+    });
+    StravaConnection.findByStravaAthleteId = async () => {
+      connLookups++;
+      return { user_id: 'u-sync-1', strava_athlete_id: 'ath-1' };
+    };
+    StravaService.getValidAccessToken = async () => {
+      tokenLookups++;
+      return 'tok-valid';
+    };
+    StravaService.getActivity = async () => {
+      getActivityCalls++;
+      return {};
+    };
+    StravaService.listActivities = async (_tok, { page }) =>
+      page === 1
+        ? [{ id: 101 }, { id: 102 }, { id: 103 }, { id: 104 }, { id: 105 }, { id: 106 }]
+        : [];
+
+    await SyncService.syncActivity('ath-1', '101');
+    assert.equal(getActivityCalls, 0, 'Already enriched activity must skip getActivity');
+    assert.equal(tokenLookups, 0, 'Already enriched activity must skip getValidAccessToken');
+
+    connLookups = 0;
+    tokenLookups = 0;
+    await SyncService.fullSync({ user_id: 'u-sync-1', strava_athlete_id: 'ath-1' });
+    assert.equal(connLookups, 0, 'fullSync must reuse connection without extra DB lookups');
+    assert.equal(tokenLookups, 1, 'fullSync must refresh access token at most once per run');
+    assert.equal(getActivityCalls, 0, 'fullSync must skip getActivity for enriched activities');
+  } finally {
+    Activity.findByStravaActivityId = origFindAct;
+    StravaConnection.findByStravaAthleteId = origFindConn;
+    StravaService.getValidAccessToken = origGetToken;
+    StravaService.getActivity = origGetActivity;
+    StravaService.listActivities = origListActivities;
+    syncJobsRepo.createOrUpdateJob = origCreateJob;
+    syncJobsRepo.updateJobStatus = origUpdateJob;
+  }
+});
+
 async function run() {
   let passed = 0;
   for (const [name, fn] of cases) {

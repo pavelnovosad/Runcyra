@@ -1,28 +1,39 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>Redirecting...</title>
-  <script>
-    const params = new URLSearchParams(window.location.search);
-    const code = params.get('code');
-    const state = params.get('state');
-    const error = params.get('error');
-
-    if (error) {
-      document.body.innerHTML = '<p>Strava authorization failed: ' + error + '</p>';
-    } else if (code) {
-      const callback = new URL('runcyra://strava-callback');
-      callback.searchParams.set('code', code);
-      if (state) {
-        callback.searchParams.set('state', state);
-      }
-      window.location.replace(callback.toString());
-    } else {
-      document.body.innerHTML = '<p>Missing authorization code from Strava.</p>';
-    }
-  </script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Strava Redirect — RunCyra</title>
 </head>
 <body>
-  Connecting to RUNCYRA...
+  <main>
+    <h1 id="title">Connecting to RunCyra…</h1>
+    <p id="status" role="status" aria-live="polite">Completing Strava authorization redirect.</p>
+  </main>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const titleEl = document.getElementById('title');
+      const statusEl = document.getElementById('status');
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get('code');
+      const state = params.get('state');
+      const error = params.get('error');
+
+      if (error) {
+        titleEl.textContent = 'Authorization cancelled or failed';
+        statusEl.textContent = 'Strava authorization failed: ' + error;
+      } else if (code) {
+        const callback = new URL('runcyra://strava-callback');
+        callback.searchParams.set('code', code);
+        if (state) {
+          callback.searchParams.set('state', state);
+        }
+        window.location.replace(callback.toString());
+      } else {
+        titleEl.textContent = 'Missing authorization code';
+        statusEl.textContent = 'Missing authorization code from Strava.';
+      }
+    });
+  </script>
 </body>
 </html>

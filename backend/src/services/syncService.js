@@ -185,16 +185,20 @@ class SyncService {
 
   /**
    * Sync a single activity from Strava
+   * @param {string|number} stravaAthleteId
+   * @param {string|number} stravaActivityId
+   * @param {{ connection?: Object, accessToken?: string }} [context]
    */
-  static async syncActivity(stravaAthleteId, stravaActivityId) {
+  static async syncActivity(stravaAthleteId, stravaActivityId, context = {}) {
     try {
       // Transition status to running
       try {
         await syncJobsRepo.createOrUpdateJob(stravaAthleteId, stravaActivityId, 'running');
       } catch (dbErr) {}
 
-      // Find the connection
-      const connection = await StravaConnection.findByStravaAthleteId(stravaAthleteId);
+      // Reuse pre-fetched connection when available (e.g. during fullSync)
+      const connection =
+        context.connection || (await StravaConnection.findByStravaAthleteId(stravaAthleteId));
       if (!connection) {
         console.log(`No connection found for Strava athlete ${stravaAthleteId}`);
         try {
@@ -210,30 +214,38 @@ class SyncService {
 
       // Check if activity already exists
       const existing = await Activity.findByStravaActivityId(stravaActivityId.toString());
+      if (existing && this.hasDetailedStreamData(existing)) {
+        console.log(`Activity ${stravaActivityId} already synced with streams`);
+        try {
+          await syncJobsRepo.updateJobStatus(stravaAthleteId, stravaActivityId, 'completed');
+        } catch (dbErr) {}
+        return;
+      }
+
+      // Get valid access token (reuse pre-fetched token when available)
+      const accessToken =
+        context.accessToken || (await StravaService.getValidAccessToken(connection));
+
       if (existing) {
-        const accessToken = await StravaService.getValidAccessToken(connection);
         const activityData = await StravaService.getActivity(accessToken, stravaActivityId);
+        console.log(`Enriching existing activity ${stravaActivityId}`);
+        const detail = await this.buildDetailedActivityData(accessToken, activityData);
 
-        if (!this.hasDetailedStreamData(existing)) {
-          console.log(`Enriching existing activity ${stravaActivityId}`);
-          const detail = await this.buildDetailedActivityData(accessToken, activityData);
-
-          await Activity.update(existing.id, {
-            minElevation: detail.minElevation,
-            maxElevation: detail.maxElevation,
-            totalElevationLoss: detail.totalElevationLoss,
-            averagePower: detail.averagePower,
-            maxPower: detail.maxPower,
-            bestPace: detail.bestPace,
-            heartRateBySecond: detail.heartRateBySecond,
-            paceBySecond: detail.paceBySecond,
-            speedBySecond: detail.speedBySecond,
-            powerBySecond: detail.powerBySecond,
-            elevationBySecond: detail.elevationBySecond,
-            distanceBySecond: detail.distanceBySecond,
-            routePoints: detail.routePoints,
-          });
-        }
+        await Activity.update(existing.id, {
+          minElevation: detail.minElevation,
+          maxElevation: detail.maxElevation,
+          totalElevationLoss: detail.totalElevationLoss,
+          averagePower: detail.averagePower,
+          maxPower: detail.maxPower,
+          bestPace: detail.bestPace,
+          heartRateBySecond: detail.heartRateBySecond,
+          paceBySecond: detail.paceBySecond,
+          speedBySecond: detail.speedBySecond,
+          powerBySecond: detail.powerBySecond,
+          elevationBySecond: detail.elevationBySecond,
+          distanceBySecond: detail.distanceBySecond,
+          routePoints: detail.routePoints,
+        });
 
         await this.syncSplits(existing.id, activityData);
         console.log(`Activity ${stravaActivityId} already synced`);
@@ -243,9 +255,6 @@ class SyncService {
         } catch (dbErr) {}
         return;
       }
-
-      // Get valid access token
-      const accessToken = await StravaService.getValidAccessToken(connection);
 
       // Fetch activity details from Strava
       const activityData = await StravaService.getActivity(accessToken, stravaActivityId);
@@ -538,9 +547,10 @@ class SyncService {
   }
 
   /**
-   * Full sync of all activities for a user
+   * Full sync of all activities for a user with bounded concurrency
    */
   static async fullSync(connection) {
+    const SYNC_CONCURRENCY = 3;
     const accessToken = await StravaService.getValidAccessToken(connection);
     let page = 1;
     let hasMore = true;
@@ -556,12 +566,20 @@ class SyncService {
         break;
       }
 
-      for (const stravaActivity of activities) {
-        try {
-          await this.syncActivity(connection.strava_athlete_id, stravaActivity.id);
-        } catch (error) {
-          console.error(`Failed to sync activity ${stravaActivity.id}:`, error);
-        }
+      for (let i = 0; i < activities.length; i += SYNC_CONCURRENCY) {
+        const chunk = activities.slice(i, i + SYNC_CONCURRENCY);
+        await Promise.all(
+          chunk.map(async (stravaActivity) => {
+            try {
+              await this.syncActivity(connection.strava_athlete_id, stravaActivity.id, {
+                connection,
+                accessToken,
+              });
+            } catch (error) {
+              console.error(`Failed to sync activity ${stravaActivity.id}:`, error);
+            }
+          })
+        );
       }
 
       page++;
