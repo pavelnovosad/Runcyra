@@ -12,6 +12,7 @@ import os
 import redis
 from decimal import Decimal
 from boto3.dynamodb.conditions import Key, Attr
+from botocore.exceptions import ClientError
 
 # Initialize DynamoDB client
 dynamodb = boto3.resource('dynamodb', region_name='eu-west-1')
@@ -1077,46 +1078,82 @@ def lambda_handler(event, context):
 
             body = json.loads(event.get('body', '{}'))
             rc_event = body.get('event', {})
-            event_type = rc_event.get('type')
-            user_id = rc_event.get('app_user_id')
-            entitlement_id = rc_event.get('entitlement_id')
+            if not isinstance(rc_event, dict):
+                return reply(400, {'error': 'Malformed RevenueCat event payload'})
 
-            print(f"RevenueCat Webhook Event: {event_type} for User={user_id}, Entitlement={entitlement_id}")
+            rc_env = str(rc_event.get('environment') or '').strip().upper()
+            allow_sandbox = os.environ.get('ALLOW_REVENUECAT_SANDBOX', '').strip().lower() == 'true'
+            if rc_env != 'PRODUCTION' and not (allow_sandbox and rc_env == 'SANDBOX'):
+                return reply(200, {'status': 'ignored', 'reason': 'non_production_environment'})
 
-            if not user_id or not entitlement_id:
-                return reply(400, {'error': 'Missing event attributes'})
+            event_type = str(rc_event.get('type') or '').strip().upper()
+            user_id = str(rc_event.get('app_user_id') or '').strip()
+            entitlement_id = str(rc_event.get('entitlement_id') or '').strip().lower()
+            event_id = str(rc_event.get('id') or '').strip()
+            try:
+                event_ts = int(rc_event.get('event_timestamp_ms') or 0)
+            except (TypeError, ValueError):
+                event_ts = 0
 
-            # Map entitlement to SubscriptionTier index
-            # 0 = free, 1 = plus, 2 = pro
-            tier_index = 0
-            is_pro = 0
-            
-            if event_type in ['INITIAL_PURCHASE', 'RENEWAL', 'NON_RENEWING_PURCHASE']:
+            print(f"RevenueCat Webhook Event: {event_type} Env={rc_env}")
+
+            if not user_id or not event_type or not event_id or event_ts <= 0:
+                return reply(400, {'error': 'Missing event id, type, app_user_id, or event_timestamp_ms'})
+
+            # Map explicit active/terminal lifecycle events; ignore unhandled types without downgrading
+            active_events = {
+                'INITIAL_PURCHASE',
+                'RENEWAL',
+                'UNCANCELLATION',
+                'PRODUCT_CHANGE',
+                'NON_RENEWING_PURCHASE',
+            }
+            terminal_events = {'EXPIRATION', 'BILLING_ISSUE', 'SUBSCRIPTION_PAUSED'}
+            if event_type in active_events:
+                if not entitlement_id:
+                    return reply(400, {'error': 'Missing entitlement_id for active purchase event'})
                 if entitlement_id == 'pro':
                     tier_index = 2
                     is_pro = 1
                 elif entitlement_id == 'plus':
                     tier_index = 1
                     is_pro = 0
-            elif event_type in ['CANCELLATION', 'EXPIRATION', 'BILLING_ISSUE']:
-                # Downgrade user back to free tier
+                else:
+                    return reply(200, {'status': 'ignored', 'reason': 'unhandled_entitlement'})
+            elif event_type in terminal_events:
                 tier_index = 0
                 is_pro = 0
+            else:
+                return reply(200, {'status': 'ignored', 'reason': 'unhandled_event_type'})
 
-            # Write new subscription tier directly to DynamoDB profile
+            # Write new subscription tier with replay & out-of-order guard to DynamoDB profile
             try:
                 table.update_item(
                     Key={'user_id': user_id},
-                    UpdateExpression="SET is_pro = :is_pro, tier = :tier, updated_at = :updated",
+                    UpdateExpression=(
+                        "SET is_pro = :is_pro, tier = :tier, "
+                        "last_rc_event_id = :eid, last_rc_event_ts = :ets, updated_at = :updated"
+                    ),
+                    ConditionExpression=(
+                        "(attribute_not_exists(last_rc_event_id) OR last_rc_event_id <> :eid) "
+                        "AND (attribute_not_exists(last_rc_event_ts) OR last_rc_event_ts <= :ets)"
+                    ),
                     ExpressionAttributeValues={
                         ':is_pro': Decimal(str(is_pro)),
                         ':tier': Decimal(str(tier_index)),
-                        ':updated': Decimal(str(int(time.time())))
-                    }
+                        ':eid': event_id,
+                        ':ets': Decimal(str(event_ts)),
+                        ':updated': Decimal(str(int(time.time()))),
+                    },
                 )
                 print(f"Successfully updated User={user_id} tier to {tier_index} (is_pro={is_pro}) via S2S Webhook.")
-                        
+
                 return reply(200, {'status': 'webhook_processed', 'tier': tier_index})
+            except ClientError as db_err:
+                if db_err.response.get('Error', {}).get('Code') == 'ConditionalCheckFailedException':
+                    return reply(200, {'status': 'ignored', 'reason': 'duplicate_or_stale_event'})
+                print(f"DynamoDB Webhook Update failed: {db_err}")
+                return reply(500, {'error': 'Database transaction failed'})
             except Exception as db_err:
                 print(f"DynamoDB Webhook Update failed: {db_err}")
                 return reply(500, {'error': 'Database transaction failed'})

@@ -3,6 +3,8 @@
  * Outputs complete request context as clean JSON logs for telemetry and observability.
  */
 
+const { sanitizeRoute } = require('../utils/sanitizeRoute');
+
 module.exports = (req, res, next) => {
   const start = Date.now();
 
@@ -10,13 +12,14 @@ module.exports = (req, res, next) => {
     const durationMs = Date.now() - start;
     const userId = req.userId || req.user?.id || req.params?.userId || 'anonymous';
     const degraded = res.locals.degraded || res.statusCode === 503;
+    const safeRoute = sanitizeRoute(req);
 
     const logData = {
       timestamp: new Date().toISOString(),
       requestId: req.id || 'N/A',
       userId,
       method: req.method,
-      route: req.originalUrl || req.path,
+      route: safeRoute,
       statusCode: res.statusCode,
       durationMs,
       degraded,
@@ -28,7 +31,7 @@ module.exports = (req, res, next) => {
     try {
       const stats = req.app.get('latencyStats') || [];
       stats.push({
-        path: req.originalUrl || req.path,
+        path: safeRoute,
         method: req.method,
         durationMs,
         statusCode: res.statusCode,

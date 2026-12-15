@@ -41,6 +41,12 @@ const migrate = async () => {
       ALTER TABLE users ADD COLUMN IF NOT EXISTS subscription_tier VARCHAR(32) DEFAULT 'free';
     `);
     await client.query(`
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS last_revenuecat_event_id VARCHAR(128);
+    `);
+    await client.query(`
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS last_revenuecat_event_ts BIGINT DEFAULT 0;
+    `);
+    await client.query(`
       ALTER TABLE users ADD COLUMN IF NOT EXISTS threshold_pace DECIMAL(6,2);
     `);
     await client.query(`

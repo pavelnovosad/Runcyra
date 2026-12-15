@@ -1,3 +1,5 @@
+const { sanitizeRoute } = require('../../utils/sanitizeRoute');
+
 const ALERT_THROTTLE_MS = 60 * 1000;
 const MAX_ALERT_ROUTES = 200;
 const recentRouteAlerts = new Map();
@@ -24,13 +26,13 @@ const performanceBudget = (req, res, next) => {
   }
 
   const start = process.hrtime();
-  const routePath = (req.baseUrl || '') + reqPath;
   let headersCalculated = false;
 
   const calculateAndSetHeaders = () => {
     if (headersCalculated) return;
     headersCalculated = true;
 
+    const routePath = sanitizeRoute(req);
     const diff = process.hrtime(start);
     const durationMs = Math.round((diff[0] * 1e9 + diff[1]) / 1e6);
 

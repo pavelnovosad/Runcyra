@@ -186,13 +186,29 @@ const handleRevenueCatWebhook = async (req, res) => {
         .json({ error: 'Malformed RevenueCat event payload', code: 'BAD_REQUEST' });
     }
 
+    const environment =
+      typeof event.environment === 'string' ? event.environment.trim().toUpperCase() : '';
+    const allowSandbox =
+      process.env.NODE_ENV !== 'production' && process.env.ALLOW_REVENUECAT_SANDBOX === 'true';
+    if (environment !== 'PRODUCTION' && !(allowSandbox && environment === 'SANDBOX')) {
+      return res.status(200).json({
+        received: true,
+        ignored: true,
+        reason: 'non_production_environment',
+      });
+    }
+
     const appUserId = typeof event.app_user_id === 'string' ? event.app_user_id.trim() : '';
     const eventType = typeof event.type === 'string' ? event.type.trim().toUpperCase() : '';
-    if (!appUserId || !eventType) {
-      return res
-        .status(400)
-        .json({ error: 'Missing event.type or event.app_user_id', code: 'BAD_REQUEST' });
+    const eventId = typeof event.id === 'string' ? event.id.trim() : '';
+    const rawTs = Number(event.event_timestamp_ms);
+    if (!appUserId || !eventType || !eventId || !Number.isFinite(rawTs) || rawTs <= 0) {
+      return res.status(400).json({
+        error: 'Missing event.type, event.app_user_id, event.id, or event.event_timestamp_ms',
+        code: 'BAD_REQUEST',
+      });
     }
+    const eventTsMs = Math.trunc(rawTs);
 
     let targetTier = null;
     if (ACTIVE_REVENUECAT_EVENTS.has(eventType)) {
@@ -210,36 +226,43 @@ const handleRevenueCatWebhook = async (req, res) => {
     } else if (TERMINAL_REVENUECAT_EVENTS.has(eventType)) {
       targetTier = 'free';
     } else {
-      return res.status(200).json({ received: true, ignored: true });
+      return res
+        .status(200)
+        .json({ received: true, ignored: true, reason: 'unhandled_event_type' });
+    }
+
+    if (!UUID_REGEX.test(appUserId)) {
+      return res
+        .status(200)
+        .json({ received: true, ignored: true, reason: 'unmapped_subscriber_id' });
     }
 
     const pool = req.app?.get?.('db') || require('../config/database').pool;
-    let updated = null;
-    if (UUID_REGEX.test(appUserId)) {
-      updated = await pool.query(
-        'UPDATE users SET subscription_tier = $1, updated_at = NOW() WHERE id = $2 RETURNING id, subscription_tier',
-        [targetTier, appUserId]
-      );
-    } else {
-      const subscriberEmail =
-        typeof event.subscriber_attributes?.$email?.value === 'string'
-          ? event.subscriber_attributes.$email.value.trim()
-          : '';
-      if (!subscriberEmail) {
-        return res
-          .status(200)
-          .json({ received: true, ignored: true, reason: 'unmapped_subscriber_id' });
-      }
-      updated = await pool.query(
-        'UPDATE users SET subscription_tier = $1, updated_at = NOW() WHERE LOWER(email) = LOWER($2) RETURNING id, subscription_tier',
-        [targetTier, subscriberEmail]
-      );
+    const updated = await pool.query(
+      `UPDATE users
+       SET subscription_tier = $1,
+           last_revenuecat_event_id = $3,
+           last_revenuecat_event_ts = $4,
+           updated_at = NOW()
+       WHERE id = $2
+         AND (last_revenuecat_event_id IS NULL OR last_revenuecat_event_id <> $3)
+         AND COALESCE(last_revenuecat_event_ts, 0) <= $4
+       RETURNING id, subscription_tier`,
+      [targetTier, appUserId, eventId, eventTsMs]
+    );
+
+    if (!updated?.rows?.length) {
+      return res.status(200).json({
+        received: true,
+        ignored: true,
+        reason: 'duplicate_or_stale_event',
+      });
     }
 
     return res.status(200).json({
       received: true,
-      userId: updated?.rows?.[0]?.id || appUserId,
-      subscriptionTier: targetTier,
+      userId: updated.rows[0].id,
+      subscriptionTier: updated.rows[0].subscription_tier,
     });
   } catch (error) {
     console.error('RevenueCat webhook error:', error);

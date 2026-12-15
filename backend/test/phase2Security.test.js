@@ -578,16 +578,25 @@ test('requireSubscription enforces DB subscription tiers for Pro and Elite AI fe
   assert.equal(eliteInjury.assignedTier, 'elite');
 });
 
-test('handleRevenueCatWebhook verifies secret and syncs users.subscription_tier in PostgreSQL', async () => {
+test('handleRevenueCatWebhook enforces secret, PRODUCTION environment, strict UUID mapping & replay/order guards', async () => {
   const webhookController = require('../src/controllers/webhookController');
   const prevSecret = process.env.REVENUECAT_WEBHOOK_SECRET;
+  const prevNodeEnv = process.env.NODE_ENV;
   process.env.REVENUECAT_WEBHOOK_SECRET = 'rc-test-secret-12345';
+  process.env.NODE_ENV = 'production';
 
   const queries = [];
+  const rowState = new Map();
   const mockDb = {
     query: async (sql, params) => {
       queries.push({ sql, params });
-      return { rows: [{ id: params[1], subscription_tier: params[0] }] };
+      const [tier, userId, eventId, eventTs] = params;
+      const prev = rowState.get(userId);
+      if (prev && (prev.eventId === eventId || prev.eventTs > eventTs)) {
+        return { rows: [] };
+      }
+      rowState.set(userId, { tier, eventId, eventTs });
+      return { rows: [{ id: userId, subscription_tier: tier }] };
     },
   };
 
@@ -608,12 +617,22 @@ test('handleRevenueCatWebhook verifies secret and syncs users.subscription_tier 
   };
 
   try {
+    const validUuid = '11111111-2222-4333-8444-555555555555';
+
+    // 1. Invalid bearer secret -> 401
     const badRes = makeRes();
     await webhookController.handleRevenueCatWebhook(
       {
         headers: { authorization: 'Bearer wrong-secret' },
         body: {
-          event: { type: 'INITIAL_PURCHASE', app_user_id: 'u-1', product_id: 'pro_monthly' },
+          event: {
+            id: 'evt-0',
+            environment: 'PRODUCTION',
+            type: 'INITIAL_PURCHASE',
+            app_user_id: validUuid,
+            product_id: 'pro_monthly',
+            event_timestamp_ms: 1700000000000,
+          },
         },
         app: { get: () => mockDb },
       },
@@ -622,16 +641,43 @@ test('handleRevenueCatWebhook verifies secret and syncs users.subscription_tier 
     assert.equal(badRes.result.status, 401);
     assert.equal(queries.length, 0);
 
-    const validUuid = '11111111-2222-4333-8444-555555555555';
+    // 2. SANDBOX environment in production -> ignored, 0 queries
+    const sandboxRes = makeRes();
+    await webhookController.handleRevenueCatWebhook(
+      {
+        headers: { authorization: 'Bearer rc-test-secret-12345' },
+        body: {
+          event: {
+            id: 'evt-sandbox',
+            environment: 'SANDBOX',
+            type: 'INITIAL_PURCHASE',
+            app_user_id: validUuid,
+            entitlement_ids: ['elite_coaching'],
+            event_timestamp_ms: 1700000000000,
+          },
+        },
+        app: { get: () => mockDb },
+      },
+      sandboxRes
+    );
+    assert.equal(sandboxRes.result.status, 200);
+    assert.equal(sandboxRes.result.body.ignored, true);
+    assert.equal(sandboxRes.result.body.reason, 'non_production_environment');
+    assert.equal(queries.length, 0);
+
+    // 3. Valid PRODUCTION event -> upgrades user to elite
     const eliteRes = makeRes();
     await webhookController.handleRevenueCatWebhook(
       {
         headers: { authorization: 'Bearer rc-test-secret-12345' },
         body: {
           event: {
+            id: 'evt-1',
+            environment: 'PRODUCTION',
             type: 'INITIAL_PURCHASE',
             app_user_id: validUuid,
             entitlement_ids: ['elite_coaching'],
+            event_timestamp_ms: 1700000001000,
           },
         },
         app: { get: () => mockDb },
@@ -640,31 +686,88 @@ test('handleRevenueCatWebhook verifies secret and syncs users.subscription_tier 
     );
     assert.equal(eliteRes.result.status, 200);
     assert.equal(eliteRes.result.body.subscriptionTier, 'elite');
-    assert.deepEqual(queries[0].params, ['elite', validUuid]);
+    assert.deepEqual(queries[0].params, ['elite', validUuid, 'evt-1', 1700000001000]);
 
+    // 4. Duplicate event.id replay -> ignored
+    const replayRes = makeRes();
+    await webhookController.handleRevenueCatWebhook(
+      {
+        headers: { authorization: 'Bearer rc-test-secret-12345' },
+        body: {
+          event: {
+            id: 'evt-1',
+            environment: 'PRODUCTION',
+            type: 'EXPIRATION',
+            app_user_id: validUuid,
+            event_timestamp_ms: 1700000002000,
+          },
+        },
+        app: { get: () => mockDb },
+      },
+      replayRes
+    );
+    assert.equal(replayRes.result.status, 200);
+    assert.equal(replayRes.result.body.ignored, true);
+    assert.equal(replayRes.result.body.reason, 'duplicate_or_stale_event');
+
+    // 5. Out-of-order stale timestamp -> ignored
+    const staleRes = makeRes();
+    await webhookController.handleRevenueCatWebhook(
+      {
+        headers: { authorization: 'Bearer rc-test-secret-12345' },
+        body: {
+          event: {
+            id: 'evt-older',
+            environment: 'PRODUCTION',
+            type: 'EXPIRATION',
+            app_user_id: validUuid,
+            event_timestamp_ms: 1700000000500,
+          },
+        },
+        app: { get: () => mockDb },
+      },
+      staleRes
+    );
+    assert.equal(staleRes.result.status, 200);
+    assert.equal(staleRes.result.body.ignored, true);
+    assert.equal(staleRes.result.body.reason, 'duplicate_or_stale_event');
+
+    // 6. Newer EXPIRATION event -> downgrades to free
     const expRes = makeRes();
     await webhookController.handleRevenueCatWebhook(
       {
         headers: { authorization: 'Bearer rc-test-secret-12345' },
-        body: { event: { type: 'EXPIRATION', app_user_id: validUuid } },
+        body: {
+          event: {
+            id: 'evt-2',
+            environment: 'PRODUCTION',
+            type: 'EXPIRATION',
+            app_user_id: validUuid,
+            event_timestamp_ms: 1700000003000,
+          },
+        },
         app: { get: () => mockDb },
       },
       expRes
     );
     assert.equal(expRes.result.status, 200);
     assert.equal(expRes.result.body.subscriptionTier, 'free');
-    assert.deepEqual(queries[1].params, ['free', validUuid]);
 
+    // 7. Non-UUID app_user_id with client subscriber_attributes.$email -> MUST NOT fall back to email
     const anonEmailRes = makeRes();
+    const queryCountBefore = queries.length;
     await webhookController.handleRevenueCatWebhook(
       {
         headers: { authorization: 'Bearer rc-test-secret-12345' },
         body: {
           event: {
+            id: 'evt-3',
+            environment: 'PRODUCTION',
             type: 'INITIAL_PURCHASE',
             app_user_id: '$RCAnonymousID:abc123',
             product_id: 'pro_monthly',
-            subscriber_attributes: { $email: { value: 'pro@runcyra.app' } },
+            subscriber_attributes: { $email: { value: 'victim@runcyra.app' } },
+            event_timestamp_ms: 1700000004000,
           },
         },
         app: { get: () => mockDb },
@@ -672,33 +775,14 @@ test('handleRevenueCatWebhook verifies secret and syncs users.subscription_tier 
       anonEmailRes
     );
     assert.equal(anonEmailRes.result.status, 200);
-    assert.equal(anonEmailRes.result.body.subscriptionTier, 'pro');
-    assert.deepEqual(queries[2].params, ['pro', 'pro@runcyra.app']);
-    assert(queries[2].sql.includes('LOWER(email)'));
-
-    const anonUnmappedRes = makeRes();
-    const queryCountBefore = queries.length;
-    await webhookController.handleRevenueCatWebhook(
-      {
-        headers: { authorization: 'Bearer rc-test-secret-12345' },
-        body: {
-          event: {
-            type: 'INITIAL_PURCHASE',
-            app_user_id: '$RCAnonymousID:noemail',
-            product_id: 'pro_monthly',
-          },
-        },
-        app: { get: () => mockDb },
-      },
-      anonUnmappedRes
-    );
-    assert.equal(anonUnmappedRes.result.status, 200);
-    assert.equal(anonUnmappedRes.result.body.ignored, true);
-    assert.equal(anonUnmappedRes.result.body.reason, 'unmapped_subscriber_id');
-    assert.equal(queries.length, queryCountBefore);
+    assert.equal(anonEmailRes.result.body.ignored, true);
+    assert.equal(anonEmailRes.result.body.reason, 'unmapped_subscriber_id');
+    assert.equal(queries.length, queryCountBefore, 'Email fallback must never run');
   } finally {
     if (prevSecret === undefined) delete process.env.REVENUECAT_WEBHOOK_SECRET;
     else process.env.REVENUECAT_WEBHOOK_SECRET = prevSecret;
+    if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = prevNodeEnv;
   }
 });
 
@@ -1359,6 +1443,58 @@ test('tokenCrypto requires dedicated TOKEN_ENCRYPTION_KEY in production, support
   assert(
     cdSource.includes('TOKEN_ENCRYPTION_LEGACY_KEYS: ${{ secrets.TOKEN_ENCRYPTION_LEGACY_KEYS }}')
   );
+});
+
+test('sanitizeRoute, structuredLogger & performanceBudget redact query secrets and beacon tokens, and Lambda hardens RevenueCat', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const { sanitizePath, sanitizeRoute } = require('../src/utils/sanitizeRoute');
+
+  assert.equal(
+    sanitizePath(
+      '/webhook/strava?hub.mode=subscribe&hub.verify_token=TOP_SECRET_VERIFY&hub.challenge=123'
+    ),
+    '/webhook/strava'
+  );
+  assert.equal(
+    sanitizePath('/auth/strava/callback?code=SECRET_OAUTH_CODE&state=SIGNED_STATE_VAL'),
+    '/auth/strava/callback'
+  );
+  assert.equal(
+    sanitizePath('/api/social/beacon/mySecretBeaconBearer123456'),
+    '/api/social/beacon/:token'
+  );
+  assert.equal(
+    sanitizeRoute({
+      baseUrl: '/api/social',
+      route: { path: '/beacon/:token' },
+      originalUrl: '/api/social/beacon/mySecretBeaconBearer123456?foo=bar',
+    }),
+    '/api/social/beacon/:token'
+  );
+
+  const loggerSrc = fs.readFileSync(
+    path.join(__dirname, '../src/middleware/structuredLogger.js'),
+    'utf8'
+  );
+  assert(loggerSrc.includes('sanitizeRoute(req)'));
+  assert(!loggerSrc.includes('route: req.originalUrl'));
+
+  const perfSrc = fs.readFileSync(
+    path.join(__dirname, '../src/core/middleware/performanceBudget.js'),
+    'utf8'
+  );
+  assert(perfSrc.includes('sanitizeRoute(req)'));
+
+  const lambdaPy = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/lambda/lambda_function.py'),
+    'utf8'
+  );
+  assert(lambdaPy.includes("rc_env != 'PRODUCTION'"));
+  assert(lambdaPy.includes('ConditionalCheckFailedException'));
+  assert(lambdaPy.includes('last_rc_event_id'));
+  assert(lambdaPy.includes('last_rc_event_ts'));
+  assert(lambdaPy.includes("'reason': 'unhandled_event_type'"));
 });
 
 async function run() {
