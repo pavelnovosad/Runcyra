@@ -1,13 +1,44 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:math' as math;
 import 'dart:typed_data';
+
+class _DecompressionLimitExceeded implements Exception {
+  const _DecompressionLimitExceeded();
+}
+
+class _BoundedBytesSink implements Sink<List<int>> {
+  _BoundedBytesSink(this.maxBytes);
+
+  final int maxBytes;
+  final BytesBuilder _builder = BytesBuilder(copy: false);
+
+  @override
+  void add(List<int> data) {
+    if (_builder.length + data.length > maxBytes) {
+      throw const _DecompressionLimitExceeded();
+    }
+    _builder.add(data);
+  }
+
+  @override
+  void close() {}
+
+  Uint8List takeBytes() => _builder.takeBytes();
+}
 
 /// Pure Dart offline text extractor for PDF documents.
 /// Extracts text from uncompressed and FlateDecode-compressed PDF content streams
 /// without requiring any native plugins or external services.
 class PdfTextExtractor {
   const PdfTextExtractor._();
+
+  static const int maxPdfBytes = 25 * 1024 * 1024;
+  static const int maxStreams = 256;
+  static const int maxStreamOutputBytes = 2 * 1024 * 1024;
+  static const int maxTotalOutputBytes = 10 * 1024 * 1024;
+  static const int _chunkSize = 16384;
 
   static final List<int> _streamMarker = ascii.encode('stream');
   static final List<int> _endStreamMarker = ascii.encode('endstream');
@@ -25,6 +56,12 @@ class PdfTextExtractor {
     if (!await file.exists()) {
       throw FileSystemException('PDF soubor nebyl nalezen', filePath);
     }
+    final fileLength = await file.length();
+    if (fileLength > maxPdfBytes) {
+      throw const FormatException(
+        'PDF file exceeds maximum supported size (25 MB).',
+      );
+    }
 
     final bytes = await file.readAsBytes();
     final text = await Isolate.run(() => extractTextFromBytes(bytes));
@@ -41,21 +78,37 @@ class PdfTextExtractor {
 
   /// Extracts textual contents from raw PDF [bytes].
   static String extractTextFromBytes(Uint8List bytes) {
-    final buffer = StringBuffer();
+    if (bytes.length > maxPdfBytes) {
+      throw const FormatException(
+        'PDF file exceeds maximum supported size (25 MB).',
+      );
+    }
 
-    // 1. Find all stream ... endstream blocks in the PDF
+    final buffer = StringBuffer();
+    int totalDecodedBytes = 0;
+
+    // 1. Find bounded stream ... endstream blocks in the PDF
     final streamBlocks = _findStreams(bytes);
 
     for (final streamBytes in streamBlocks) {
-      final decoded = _tryDecompressStream(streamBytes);
-      final textFromStream = _extractTextFromStreamString(decoded);
+      if (totalDecodedBytes >= maxTotalOutputBytes) break;
+      final remainingBudget = math.min(
+        maxStreamOutputBytes,
+        maxTotalOutputBytes - totalDecodedBytes,
+      );
+      final decoded = _tryDecompressStream(
+        streamBytes,
+        maxOutputBytes: remainingBudget,
+      );
+      totalDecodedBytes += decoded.byteCount;
+      final textFromStream = _extractTextFromStreamString(decoded.text);
       if (textFromStream.isNotEmpty) {
         buffer.writeln(textFromStream);
       }
     }
 
     // 2. Also search for uncompressed BT ... ET text blocks in entire file
-    if (buffer.isEmpty) {
+    if (buffer.isEmpty && bytes.length <= maxTotalOutputBytes) {
       final fullText = latin1.decode(bytes, allowInvalid: true);
       final textFromBlocks = _extractTextFromStreamString(fullText);
       if (textFromBlocks.isNotEmpty) {
@@ -70,7 +123,7 @@ class PdfTextExtractor {
     final streams = <Uint8List>[];
 
     int index = 0;
-    while (index < bytes.length) {
+    while (index < bytes.length && streams.length < maxStreams) {
       final streamStart = _indexOfSublist(bytes, _streamMarker, index);
       if (streamStart == -1) break;
 
@@ -105,19 +158,70 @@ class PdfTextExtractor {
     return streams;
   }
 
-  static String _tryDecompressStream(Uint8List streamBytes) {
-    // Check if zlib compressed (starts with 0x78 0x9c or 0x78 0x01 or 0x78 0xda)
+  static Uint8List _decodeBoundedZlib(
+    Uint8List streamBytes, {
+    required bool raw,
+    required int maxOutputBytes,
+  }) {
+    final sink = _BoundedBytesSink(maxOutputBytes);
+    final inputSink = ZLibDecoder(raw: raw).startChunkedConversion(sink);
     try {
-      final decompressed = zlib.decode(streamBytes);
-      return utf8.decode(decompressed, allowMalformed: true);
+      for (int offset = 0; offset < streamBytes.length; offset += _chunkSize) {
+        final end = math.min(offset + _chunkSize, streamBytes.length);
+        inputSink.add(Uint8List.sublistView(streamBytes, offset, end));
+      }
+      inputSink.close();
+      return sink.takeBytes();
+    } on _DecompressionLimitExceeded {
+      rethrow;
+    } catch (_) {
+      try {
+        inputSink.close();
+      } catch (_) {}
+      rethrow;
+    }
+  }
+
+  static ({String text, int byteCount}) _tryDecompressStream(
+    Uint8List streamBytes, {
+    required int maxOutputBytes,
+  }) {
+    if (maxOutputBytes <= 0) return (text: '', byteCount: 0);
+    try {
+      final decompressed = _decodeBoundedZlib(
+        streamBytes,
+        raw: false,
+        maxOutputBytes: maxOutputBytes,
+      );
+      return (
+        text: utf8.decode(decompressed, allowMalformed: true),
+        byteCount: decompressed.length,
+      );
+    } on _DecompressionLimitExceeded {
+      return (text: '', byteCount: 0);
     } catch (_) {
       try {
         // Try raw inflate without zlib header
-        final decompressed = ZLibCodec(raw: true).decode(streamBytes);
-        return latin1.decode(decompressed);
+        final decompressed = _decodeBoundedZlib(
+          streamBytes,
+          raw: true,
+          maxOutputBytes: maxOutputBytes,
+        );
+        return (
+          text: latin1.decode(decompressed),
+          byteCount: decompressed.length,
+        );
+      } on _DecompressionLimitExceeded {
+        return (text: '', byteCount: 0);
       } catch (_) {
-        // Fallback: stream might be uncompressed ASCII/Latin-1
-        return latin1.decode(streamBytes, allowInvalid: true);
+        // Fallback: stream might be uncompressed ASCII/Latin-1 (bounded)
+        final slice = streamBytes.length <= maxOutputBytes
+            ? streamBytes
+            : Uint8List.sublistView(streamBytes, 0, maxOutputBytes);
+        return (
+          text: latin1.decode(slice, allowInvalid: true),
+          byteCount: slice.length,
+        );
       }
     }
   }

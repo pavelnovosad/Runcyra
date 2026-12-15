@@ -48,6 +48,8 @@ enum IngestionMode {
 
 /// Orchestration service managing offline ingestion, OCR extraction, and parser routing.
 class WorkoutIngestionService {
+  static const int maxFileBytes = 25 * 1024 * 1024;
+
   final OnDeviceOcrService _ocrService;
   final OfflineWorkoutParser _gymParser;
   final TrainingPlanParser _planParser;
@@ -105,6 +107,17 @@ class WorkoutIngestionService {
 
   /// Extracts textual content from a local file, handling plain text, PDF streams, or OCR images.
   Future<String> extractTextFromFile(String filePath) async {
+    final file = File(filePath);
+    if (!await file.exists()) {
+      throw FileSystemException('Soubor nebyl nalezen', filePath);
+    }
+    final fileLength = await file.length();
+    if (fileLength > maxFileBytes) {
+      throw const FormatException(
+        'File exceeds maximum supported size (25 MB).',
+      );
+    }
+
     final lowerPath = filePath.toLowerCase();
 
     // 1. Plain text formats (.txt, .csv, .tsv, .md, .json)
@@ -113,10 +126,6 @@ class WorkoutIngestionService {
         lowerPath.endsWith('.tsv') ||
         lowerPath.endsWith('.md') ||
         lowerPath.endsWith('.json')) {
-      final file = File(filePath);
-      if (!await file.exists()) {
-        throw FileSystemException('Soubor nebyl nalezen', filePath);
-      }
       try {
         final content = await file.readAsString();
         return OcrTextNormalizer.normalize(content);

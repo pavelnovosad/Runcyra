@@ -1057,6 +1057,9 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
 
     // Module 1.3: Apply privacy geofencing: mask initial & final 100m of polyline coordinates
     // for export while keeping total distance and time exact!
+    if (rawSession.route != null) {
+      await PrivacyGeofenceService.instance.init();
+    }
     final safeRoute = rawSession.route != null
         ? PrivacyGeofenceService.instance
               .maskPolylineForExport(
