@@ -11,7 +11,9 @@ import 'package:athletics_app/screens/social/relay_race_screen.dart';
 import 'package:athletics_app/screens/social/team_roster_screen.dart';
 import 'package:athletics_app/screens/social_hub_screen.dart';
 import 'package:athletics_app/screens/training/workout_comparison_screen.dart';
+import 'package:athletics_app/services/habits/habit_service.dart';
 import 'package:athletics_app/services/haptic_service.dart';
+import 'package:athletics_app/services/security/secure_storage_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -29,6 +31,8 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
+    SecureStorageService.instance.setMockInitialized();
+    HabitService.clearCache();
     await HapticService.init();
   });
 

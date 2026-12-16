@@ -5,12 +5,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:athletics_app/models/training_session.dart';
 import 'package:athletics_app/services/map/saved_routes_service.dart';
+import 'package:athletics_app/services/security/secure_storage_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
+    SecureStorageService.instance.setMockInitialized();
   });
 
   group('SavedRoutesService', () {

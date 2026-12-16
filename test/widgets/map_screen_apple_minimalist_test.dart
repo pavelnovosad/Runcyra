@@ -9,6 +9,8 @@ import 'package:athletics_app/models/map/territory_models.dart';
 import 'package:athletics_app/screens/map/map_screen.dart';
 import 'package:athletics_app/services/haptic_service.dart';
 import 'package:athletics_app/services/map/territory_capture_service.dart';
+import 'package:athletics_app/services/map_service.dart';
+import 'package:athletics_app/services/security/secure_storage_service.dart';
 import 'package:athletics_app/widgets/map/territory_share_card_modal.dart';
 import 'package:athletics_app/widgets/map/territory_sheets.dart';
 import 'package:latlong2/latlong.dart' as ll;
@@ -91,6 +93,8 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
+    SecureStorageService.instance.setMockInitialized();
+    MapService.clearCache();
     TerritoryCaptureService.instance.resetCache();
     await HapticService.init();
   });
