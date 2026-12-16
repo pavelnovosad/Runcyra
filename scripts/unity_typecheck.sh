@@ -24,9 +24,14 @@ NETSTD=$UNITY/Resources/Scripting/NetStandard/ref/2.1.0
 SHIMS=$UNITY/Resources/Scripting/NetStandard/compat/2.1.0/shims/netfx
 PKG=$ROOT/Library/ScriptAssemblies
 NUNIT=$UNITY/Resources/PackageManager/BuiltInPackages/com.unity.ext.nunit/net40/unity-custom/nunit.framework.dll
-OUT=${OUT:-/tmp/runcyra_typecheck.dll}
+TMP_OUT=""
+if [ -z "${OUT:-}" ]; then
+  TMP_OUT="$(mktemp -t runcyra_typecheck)"
+  OUT="$TMP_OUT"
+fi
 
 RSP=$(mktemp)
+trap 'rm -f "$RSP" "${TMP_OUT:-}"' EXIT
 {
   echo "-target:library"
   echo "-out:$OUT"

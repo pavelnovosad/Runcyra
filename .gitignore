@@ -1,6 +1,8 @@
 # Miscellaneous
 *.class
 *.lock
+!Gemfile.lock
+!ios/Podfile.lock
 *.log
 *.pyc
 *.swp

@@ -7,7 +7,12 @@ UNITY=/Applications/Unity/Hub/Editor/6000.4.4f1/Unity.app/Contents
 UE=$UNITY/Resources/Scripting/Managed/UnityEngine
 API=$UNITY/Resources/Scripting/MonoBleedingEdge/lib/mono/4.7.1-api
 NUNIT=$UNITY/Resources/PackageManager/BuiltInPackages/com.unity.ext.nunit/net40/unity-custom/nunit.framework.dll
-OUT=${OUT:-/tmp/runcyra_syntax_check.dll}
+TMP_OUT=""
+if [ -z "${OUT:-}" ]; then
+  TMP_OUT="$(mktemp -t runcyra_syntax_check)"
+  OUT="$TMP_OUT"
+  trap 'rm -f "$TMP_OUT"' EXIT
+fi
 
 REFS="-r:$API/Facades/netstandard.dll -r:$API/System.dll -r:$API/System.Core.dll -r:$API/System.Xml.dll -r:$NUNIT"
 # Reference only the modules our code actually uses: pulling in all ~100

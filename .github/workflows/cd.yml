@@ -79,11 +79,38 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write
+      attestations: write
     outputs:
       image_digest: ${{ steps.build.outputs.digest }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Hadolint Dockerfile Lint
+        uses: hadolint/hadolint-action@54c9adbab1582c2ef04b2016b760714a4bfde3cf # v3.1.0
+        with:
+          dockerfile: backend/Dockerfile
+          failure-threshold: error
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - name: Build Local Backend Image for Security & Smoke Checks
+        uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          load: true
+          push: false
+          tags: runcyra/backend:cd-scan
+      - name: Trivy Container Vulnerability Scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: 'image'
+          image-ref: 'runcyra/backend:cd-scan'
+          format: 'table'
+          severity: 'CRITICAL,HIGH'
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Container Runtime Smoke Test
+        run: |
+          docker run --rm --entrypoint node runcyra/backend:cd-scan -e "process.env.NODE_ENV='test'; process.env.JWT_SECRET='ci-test-secret-at-least-32-characters-long'; require('./src/app'); console.log('CONTAINER_SMOKE_OK')"
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ghcr.io
@@ -102,8 +129,23 @@ jobs:
           context: ./backend
           file: ./backend/Dockerfile
           push: true
+          sbom: true
+          provenance: mode=max
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@d7d6bc7722e3daa8354c50bcb52f4837da5e9b6a # v3.8.1
+      - name: Sign Backend Container Image (Cosign Keyless)
+        env:
+          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          repo_lower="${GITHUB_REPOSITORY,,}"
+          cosign sign --yes "ghcr.io/${repo_lower}/backend@${IMAGE_DIGEST}"
+      - name: Attest Build Provenance (SLSA)
+        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
+        with:
+          subject-name: ghcr.io/${{ github.repository }}/backend
+          subject-digest: ${{ steps.build.outputs.digest }}
 
   plan-infrastructure:
     name: Package Lambda & Plan Terraform
@@ -418,6 +460,7 @@ jobs:
           trap 'rm -f android/app/release-keystore.jks android/key.properties' EXIT
           echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/release-keystore.jks
           printf '%s\n' "$ANDROID_KEY_PROPERTIES" > android/key.properties
+          bundle config set --local deployment 'true'
           bundle install --jobs 4 --retry 3
           flutter pub get
           bundle exec fastlane deploy_android_internal
@@ -542,6 +585,7 @@ jobs:
           PY
 
           flutter pub get
-          (cd ios && (pod install --repo-update || pod install))
+          (cd ios && pod install --deployment)
+          bundle config set --local deployment 'true'
           bundle install --jobs 4 --retry 3
           bundle exec fastlane deploy_ios_testflight

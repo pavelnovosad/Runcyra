@@ -33,7 +33,7 @@ PRODUCT_DIR="$DERIVED_DATA/Build/Products/${CONFIGURATION}-iphoneos"
 FRAMEWORK_SRC="$PRODUCT_DIR/UnityFramework.framework"
 FRAMEWORK_DST="$UNITY_LIBRARY/UnityFramework.framework"
 LOG_CONFIGURATION="$(printf '%s' "$CONFIGURATION" | tr '[:upper:]' '[:lower:]')"
-LOG_FILE="/tmp/runcyra-unity-ios-${LOG_CONFIGURATION}.log"
+LOG_FILE="$(mktemp -t "runcyra-unity-ios-${LOG_CONFIGURATION}")"
 
 echo "Exporting Unity iOS project (${CONFIGURATION})..."
 "$UNITY_APP" \

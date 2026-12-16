@@ -1317,7 +1317,7 @@ test('iOS CD release configures App Store Connect API key, ephemeral keychain si
   assert(cdSource.includes('APPLE_TEAM_ID'));
   assert(cdSource.includes('security create-keychain'));
   assert(cdSource.includes('trap cleanup_ios_signing EXIT'));
-  assert(cdSource.includes('pod install --repo-update'));
+  assert(cdSource.includes('pod install --deployment'));
   assert(cdSource.includes('IOS_WIDGET_PROVISIONING_PROFILE_BASE64'));
   assert(cdSource.includes('IOS_WATCH_PROVISIONING_PROFILE_BASE64'));
   assert(cdSource.includes('IOS_WATCH_WIDGET_PROVISIONING_PROFILE_BASE64'));
@@ -2111,6 +2111,53 @@ test('Workflows pin 40-char SHAs, define timeouts, enforce moderate npm audit, L
     const cs = fs.readFileSync(path.join(__dirname, rel), 'utf8');
     assert(!cs.includes('"/tmp/'), `${rel} must not use predictable /tmp paths`);
     assert(cs.includes('Application.temporaryCachePath'));
+  }
+});
+
+test('Container images are digest-pinned, scanned/signed, mobile lockfiles exist, and Unity scripts use mktemp (c4d6f29e, dd1ff8f9)', () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const dockerfile = fs.readFileSync(path.join(__dirname, '../Dockerfile'), 'utf8');
+  assert(
+    dockerfile.includes('FROM node:22-alpine@sha256:') &&
+      !dockerfile.includes('FROM node:22-alpine AS')
+  );
+  assert(!dockerfile.includes('python3 make g++'));
+
+  const compose = fs.readFileSync(path.join(__dirname, '../../docker-compose.yml'), 'utf8');
+  assert(compose.includes('redis:7-alpine@sha256:'));
+  assert(compose.includes('postgres:16-alpine@sha256:'));
+
+  const ciSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/ci.yml'), 'utf8');
+  assert(ciSource.includes('hadolint/hadolint-action@'));
+  assert(ciSource.includes("scan-type: 'config'"));
+  assert(ciSource.includes("scan-type: 'image'"));
+  assert(ciSource.includes('CONTAINER_SMOKE_OK'));
+
+  const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
+  assert(cdSource.includes('hadolint/hadolint-action@'));
+  assert(cdSource.includes("scan-type: 'image'"));
+  assert(cdSource.includes('CONTAINER_SMOKE_OK'));
+  assert(cdSource.includes('sbom: true'));
+  assert(cdSource.includes('provenance: mode=max'));
+  assert(cdSource.includes('sigstore/cosign-installer@'));
+  assert(cdSource.includes('cosign sign --yes'));
+  assert(cdSource.includes('actions/attest-build-provenance@'));
+  assert(cdSource.includes("bundle config set --local deployment 'true'"));
+  assert(cdSource.includes('pod install --deployment'));
+
+  assert(fs.existsSync(path.join(__dirname, '../../Gemfile.lock')));
+  assert(fs.existsSync(path.join(__dirname, '../../ios/Podfile.lock')));
+
+  for (const rel of [
+    '../../scripts/build_unity_ios.sh',
+    '../../scripts/csharp_syntax_check.sh',
+    '../../scripts/unity_typecheck.sh',
+  ]) {
+    const sh = fs.readFileSync(path.join(__dirname, rel), 'utf8');
+    assert(!sh.includes('/tmp/'), `${rel} must not hardcode /tmp paths`);
+    assert(sh.includes('mktemp'));
   }
 });
 

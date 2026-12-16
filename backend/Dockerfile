@@ -4,17 +4,14 @@
 # ==============================================================================
 
 # --- Stage 0: Build & Prune Dependencies ---
-FROM node:22-alpine AS dependencies
+FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS dependencies
 WORKDIR /app
-
-# Install native addon compilation dependencies and clean cache
-RUN apk add --no-cache python3 make g++
 
 COPY package*.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
 # --- Stage 2: Minimal Hardened Production Runtime ---
-FROM node:22-alpine AS runner
+FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS runner
 WORKDIR /app
 
 # Install tini as init system for proper signal handling (PID 1) and zombie reaping
