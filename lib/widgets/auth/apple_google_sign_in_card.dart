@@ -226,7 +226,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
       context: context,
       title: 'Sign out of account?'.tr(context),
       message:
-          'Your data remains safely stored in the cloud and on your device. Cloud sync will pause until you sign in again.'
+          'Signing out clears local data from this device after syncing your cloud backup. You can restore your data anytime by signing back in.'
               .tr(context),
       actions: [
         CyraActionSheetItem<bool>(
@@ -241,7 +241,30 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
     if (confirmed != true || !mounted) return;
 
     await HapticService.medium();
-    await _auth.signOut();
+    var signedOut = await _auth.signOut();
+    if (!signedOut && mounted) {
+      final forceWipe = await CyraModal.showActionSheet<bool>(
+        context: context,
+        title: 'Cloud backup incomplete'.tr(context),
+        message:
+            'Cloud sync could not finish (Offline Mode or unavailable connection). Signing out now will permanently erase unsynced local data on this device.'
+                .tr(context),
+        actions: [
+          CyraActionSheetItem<bool>(
+            label: 'Sign out & erase local data'.tr(context),
+            icon: Icons.delete_forever_rounded,
+            isDestructive: true,
+            value: true,
+          ),
+        ],
+      );
+      if (forceWipe == true && mounted) {
+        signedOut = await _auth.signOut(forceWipeWithoutBackup: true);
+      }
+    }
+
+    if (!signedOut || !mounted) return;
+
     AppRefreshService.instance.bump();
     await _refreshDiagnostics();
 

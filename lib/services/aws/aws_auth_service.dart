@@ -65,6 +65,7 @@ class AwsAuthService {
   String? _accessToken;
   String? _backendUserId;
   String? _lastDeleteFailureReason;
+  bool _lastSignOutBackupFailed = false;
 
   bool get isConfigured => true;
   bool get isReady => _initialized;
@@ -73,6 +74,7 @@ class AwsAuthService {
   String? get currentAccessToken => _accessToken;
   String? get backendUserId => _backendUserId;
   String? get lastDeleteFailureReason => _lastDeleteFailureReason;
+  bool get lastSignOutBackupFailed => _lastSignOutBackupFailed;
   bool get isAppleAuth => _authProvider == 'apple';
   bool get isGoogleAuth =>
       _authProvider == 'google' || (_isSignedIn && _authProvider != 'apple');
@@ -544,12 +546,23 @@ class AwsAuthService {
     return _isSignedIn;
   }
 
-  Future<void> signOut() async {
-    // 1. Flush latest local state to AWS DynamoDB backup
+  Future<bool> signOut({bool forceWipeWithoutBackup = false}) async {
+    _lastSignOutBackupFailed = false;
+
+    // 1. Flush latest local state to AWS DynamoDB backup before wiping device state
     final backupResult = await AwsBackupService.instance.syncNowDetailed(
       reason: 'sign_out',
       force: true,
     );
+    if (_isSignedIn && !backupResult.success && !forceWipeWithoutBackup) {
+      _lastSignOutBackupFailed = true;
+      if (kDebugMode) {
+        debugPrint(
+          '[AwsAuthService] Sign-out paused: cloud backup did not succeed and forceWipeWithoutBackup is false.',
+        );
+      }
+      return false;
+    }
 
     // 2. Sign out of Google Client and RevenueCat SDK
     try {
@@ -631,7 +644,7 @@ class AwsAuthService {
 
     _authEventController.add(AuthState(AuthChangeEvent.signedOut, null));
 
-    // Always wipe local excluded/sensitive data on sign-out even if final cloud backup failed.
+    // Always wipe local excluded/sensitive data on sign-out after backup succeeds or user confirms.
     await AwsBackupService.instance.clearLocalData();
     await TrainingService().clearSessions();
     if (backupResult.success) {
@@ -641,6 +654,7 @@ class AwsAuthService {
     if (kDebugMode) {
       debugPrint("AWS Session signed out successfully.");
     }
+    return true;
   }
 
   /// Permanent Account Deletion (Mandatory per Apple App Store Review Guideline 5.1.1(v))
@@ -697,48 +711,70 @@ class AwsAuthService {
         }
       }
 
-      // 2. Delete backend privacy profile ONLY when an HS256 backend JWT is present
+      // 2. Delete backend privacy profile fail-closed (exchange OIDC token even in offline mode)
       //    (never send RS256 Google/Apple OIDC or opaque Strava tokens to /privacy/me).
       final backendUrl = ApiConfig.resolvedBaseUrl;
       String? storedStravaJwt;
       try {
         storedStravaJwt = await _secureStorage.read(key: 'strava_access_token');
       } catch (_) {}
-      final backendToken =
+      String? backendToken =
           ApiClient().authToken ??
           SecureStorageService.instance.getString('auth_token') ??
           SecureStorageService.instance.getString('strava_access_token') ??
           storedStravaJwt ??
           _accessToken;
       if (backendUrl != null &&
-          !ApiConfig.isOfflineMode &&
-          backendToken != null &&
-          backendToken.isNotEmpty &&
-          _isHs256Jwt(backendToken)) {
-        try {
-          final uri = Uri.parse('$backendUrl/privacy/me');
-          final res = await client
-              .delete(uri, headers: {'Authorization': 'Bearer $backendToken'})
-              .timeout(const Duration(seconds: 6));
-          if (res.statusCode < 200 || res.statusCode >= 300) {
-            remoteFailures.add('serverový profil (HTTP ${res.statusCode})');
+          _isSignedIn &&
+          (backendToken == null ||
+              backendToken.isEmpty ||
+              !_isHs256Jwt(backendToken))) {
+        await ensureBackendUserUuid(allowOfflineOverride: true);
+        backendToken =
+            ApiClient().authToken ??
+            SecureStorageService.instance.getString('auth_token') ??
+            _accessToken;
+      }
+      if (backendUrl != null && _isSignedIn) {
+        if (backendToken == null ||
+            backendToken.isEmpty ||
+            !_isHs256Jwt(backendToken)) {
+          remoteFailures.add(
+            'serverový profil (chybí ověřená backend relace – přihlaste se znovu)',
+          );
+          unawaited(
+            CrashReportingService.instance.recordError(
+              StateError('Missing HS256 JWT during backend GDPR deletion'),
+              StackTrace.current,
+              reason: 'aws_auth_delete_account_missing_backend_jwt',
+            ),
+          );
+        } else {
+          try {
+            final uri = Uri.parse('$backendUrl/privacy/me');
+            final res = await client
+                .delete(uri, headers: {'Authorization': 'Bearer $backendToken'})
+                .timeout(const Duration(seconds: 6));
+            if (res.statusCode < 200 || res.statusCode >= 300) {
+              remoteFailures.add('serverový profil (HTTP ${res.statusCode})');
+              unawaited(
+                CrashReportingService.instance.recordError(
+                  StateError('Backend privacy delete HTTP ${res.statusCode}'),
+                  StackTrace.current,
+                  reason: 'aws_auth_delete_account_backend_http_error',
+                ),
+              );
+            }
+          } catch (e, st) {
+            remoteFailures.add('serverový profil');
             unawaited(
               CrashReportingService.instance.recordError(
-                StateError('Backend privacy delete HTTP ${res.statusCode}'),
-                StackTrace.current,
-                reason: 'aws_auth_delete_account_backend_http_error',
+                e,
+                st,
+                reason: 'aws_auth_delete_account_backend_failed',
               ),
             );
           }
-        } catch (e, st) {
-          remoteFailures.add('serverový profil');
-          unawaited(
-            CrashReportingService.instance.recordError(
-              e,
-              st,
-              reason: 'aws_auth_delete_account_backend_failed',
-            ),
-          );
         }
       }
     } finally {

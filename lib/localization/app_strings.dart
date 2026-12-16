@@ -3281,6 +3281,75 @@ class AppStrings {
       'Sign out of account?': 'Odhlásit se z účtu?',
       'Your data remains safely stored in the cloud and on your device. Cloud sync will pause until you sign in again.':
           'Data zůstanou bezpečně uložena v cloudu i na zařízení. Cloudová synchronizace bude pozastavena do příštího přihlášení.',
+      'Signing out clears local data from this device after syncing your cloud backup. You can restore your data anytime by signing back in.':
+          'Odhlášení vymaže lokální data ze zařízení po synchronizaci cloudové zálohy. Data si můžete kdykoliv obnovit dalším přihlášením.',
+      'Cloud backup incomplete': 'Cloudová záloha nebyla dokončena',
+      'Cloud sync could not finish (Offline Mode or unavailable connection). Signing out now will permanently erase unsynced local data on this device.':
+          'Cloudovou zálohu se nepodařilo dokončit (Offline režim nebo chybí připojení). Odhlášením nyní trvale smažete nesynchronizovaná lokální data na tomto zařízení.',
+      'Sign out & erase local data': 'Odhlásit se a vymazat lokální data',
+      'Delete account & data?': 'Smazat účet a data?',
+      'This action is irreversible. All your data, activities, training plans, and settings will be permanently deleted.':
+          'Tato akce je nevratná. Všechna vaše data, aktivity, tréninkové plány a nastavení budou trvale odstraněny.',
+      'DELETE EVERYTHING': 'SMAZAT VŠE',
+      'Confirm your identity to permanently delete your account':
+          'Potvrďte svoji identitu pro trvalé smazání účtu',
+      'unknown error': 'neznámá chyba',
+      'Cloud data deletion failed': 'Smazání cloudových dat selhalo',
+      'Could not permanently delete remote data ({reason}). Local data was kept so you do not lose access without complete removal. Check your connection and try again.':
+          'Nepodařilo se trvale odstranit vzdálená data ({reason}). Lokální data nebyla smazána, abyste o přístup nepřišli bez úplného odstranění účtu. Zkontrolujte připojení a zkuste akci znovu.',
+      'Your account and data have been permanently deleted.':
+          'Váš účet a data byly trvale smazány.',
+      'Deletion error: {error}': 'Chyba při mazání: {error}',
+      'Could not read the selected file.':
+          'Vybraný soubor se nepodařilo načíst.',
+      'Restore data from backup?': 'Obnovit data ze zálohy?',
+      'Profile: {name}': 'Profil: {name}',
+      'Workouts: {count}': 'Tréninky: {count}',
+      'Equipment (shoes): {count}': 'Vybavení (boty): {count}',
+      'Nutrition & goals: {count}': 'Výživa a cíle: {count}',
+      'GDPR consents: {count}': 'Souhlasy GDPR: {count}',
+      'Existing data will be kept — only missing records will be added.':
+          'Stávající data zůstanou zachována — přidají se pouze chybějící záznamy.',
+      ' (skipped duplicates: {count})': ' (přeskočeno duplicit: {count})',
+      'Restored: {sessions} workouts, {equipment} equipment, {nutrition} nutrition{duplicates}':
+          'Obnoveno: {sessions} tréninků, {equipment} vybavení, {nutrition} výživa{duplicates}',
+      'Confirm your identity to export sensitive data':
+          'Potvrďte svoji identitu pro export citlivých dat',
+      'Export of personal data under GDPR Article 20 (Right to data portability).':
+          'Export osobních údajů v souladu s článkem 20 GDPR (Právo na přenositelnost údajů).',
+      'Data export error: {error}': 'Chyba při exportu dat: {error}',
+      'Privacy & Data': 'Soukromí & Data',
+      'Data processing consent': 'Souhlas se zpracováním dat',
+      'Activity tracking': 'Sledování aktivit',
+      'GPS routes, distance, pace — required for core app features':
+          'GPS trasy, vzdálenost, tempo — nutné pro základní funkce aplikace',
+      'Health metrics': 'Zdravotní metriky',
+      'Heart rate, HRV, sleep and steps from Apple Health':
+          'Tep, HRV, spánek a kroky z Apple Health',
+      'Heart rate, HRV, sleep and steps from Health Connect':
+          'Tep, HRV, spánek a kroky z Health Connect',
+      'Meals, barcode scans, daily intake':
+          'Jídla, skeny čárových kódů, denní příjem',
+      'Sensitive health data': 'Citlivé zdravotní údaje',
+      'Body weight, menstrual cycle, biomarkers':
+          'Tělesná hmotnost, menstruační cyklus, biomarkery',
+      'AI personalization': 'AI personalizace',
+      'Behavioral data for AI training coach':
+          'Behaviorální data pro tréninkový AI kouč',
+      'Analytics': 'Analytika',
+      'Anonymous feature usage data (no PII)':
+          'Anonymní data o používání funkcí (žádné PII)',
+      'GDPR Rights': 'Práva dle GDPR',
+      'Export my data': 'Exportovat moje data',
+      'Download a JSON file with your activities, nutrition, goals, and profile (Art. 20)':
+          'Stáhnout JSON soubor s vašimi aktivitami, nutricí, cíli a profilem (čl. 20)',
+      'Restoring backup...': 'Obnovuji zálohu...',
+      'Restore data from backup': 'Obnovit data ze zálohy',
+      'Upload a JSON backup to restore missing workouts, goals, and gear':
+          'Nahrát JSON zálohu a doplnit chybějící tréninky, cíle i výbavu',
+      'Delete account & all data': 'Smazat účet a všechna data',
+      'Irreversible — immediately deletes everything (GDPR Art. 17)':
+          'Nevratné — okamžitě odstraní vše (čl. 17 GDPR)',
       'You have been signed out.': 'Byli jste úspěšně odhlášeni.',
       'Cloud sync completed successfully.':
           'Cloudová synchronizace proběhla úspěšně.',
@@ -7987,6 +8056,75 @@ class AppStrings {
       'Sign out of account?': 'Vom Konto abmelden?',
       'Your data remains safely stored in the cloud and on your device. Cloud sync will pause until you sign in again.':
           'Deine Daten bleiben sicher in der Cloud und auf deinem Gerät gespeichert. Die Synchronisierung pausiert bis zur nächsten Anmeldung.',
+      'Signing out clears local data from this device after syncing your cloud backup. You can restore your data anytime by signing back in.':
+          'Beim Abmelden werden lokale Daten nach der Cloud-Sicherung von diesem Gerät gelöscht. Du kannst sie jederzeit per Anmeldung wiederherstellen.',
+      'Cloud backup incomplete': 'Cloud-Backup unvollständig',
+      'Cloud sync could not finish (Offline Mode or unavailable connection). Signing out now will permanently erase unsynced local data on this device.':
+          'Die Cloud-Synchronisierung konnte nicht abgeschlossen werden (Offline-Modus oder keine Verbindung). Wenn du dich jetzt abmeldest, gehen nicht gesicherte lokale Daten dauerhaft verloren.',
+      'Sign out & erase local data': 'Abmelden & lokale Daten löschen',
+      'Delete account & data?': 'Konto & Daten löschen?',
+      'This action is irreversible. All your data, activities, training plans, and settings will be permanently deleted.':
+          'Diese Aktion ist endgültig. Alle deine Daten, Aktivitäten, Trainingspläne und Einstellungen werden dauerhaft gelöscht.',
+      'DELETE EVERYTHING': 'ALLES LÖSCHEN',
+      'Confirm your identity to permanently delete your account':
+          'Bestätige deine Identität, um das Konto dauerhaft zu löschen',
+      'unknown error': 'unbekannter Fehler',
+      'Cloud data deletion failed': 'Löschen der Cloud-Daten fehlgeschlagen',
+      'Could not permanently delete remote data ({reason}). Local data was kept so you do not lose access without complete removal. Check your connection and try again.':
+          'Remote-Daten konnten nicht dauerhaft gelöscht werden ({reason}). Lokale Daten wurden behalten, damit du keinen Zugriff verlierst. Prüfe deine Verbindung und versuche es erneut.',
+      'Your account and data have been permanently deleted.':
+          'Dein Konto und deine Daten wurden dauerhaft gelöscht.',
+      'Deletion error: {error}': 'Fehler beim Löschen: {error}',
+      'Could not read the selected file.':
+          'Die ausgewählte Datei konnte nicht gelesen werden.',
+      'Restore data from backup?': 'Daten aus Backup wiederherstellen?',
+      'Profile: {name}': 'Profil: {name}',
+      'Workouts: {count}': 'Trainings: {count}',
+      'Equipment (shoes): {count}': 'Ausrüstung (Schuhe): {count}',
+      'Nutrition & goals: {count}': 'Ernährung & Ziele: {count}',
+      'GDPR consents: {count}': 'DSGVO-Einwilligungen: {count}',
+      'Existing data will be kept — only missing records will be added.':
+          'Vorhandene Daten bleiben erhalten — nur fehlende Einträge werden ergänzt.',
+      ' (skipped duplicates: {count})': ' (Duplikate übersprungen: {count})',
+      'Restored: {sessions} workouts, {equipment} equipment, {nutrition} nutrition{duplicates}':
+          'Wiederhergestellt: {sessions} Trainings, {equipment} Ausrüstung, {nutrition} Ernährung{duplicates}',
+      'Confirm your identity to export sensitive data':
+          'Bestätige deine Identität für den Export sensibler Daten',
+      'Export of personal data under GDPR Article 20 (Right to data portability).':
+          'Export personenbezogener Daten gemäß Art. 20 DSGVO (Datenübertragbarkeit).',
+      'Data export error: {error}': 'Fehler beim Datenexport: {error}',
+      'Privacy & Data': 'Datenschutz & Daten',
+      'Data processing consent': 'Einwilligung zur Datenverarbeitung',
+      'Activity tracking': 'Aktivitäts-Tracking',
+      'GPS routes, distance, pace — required for core app features':
+          'GPS-Routen, Distanz, Pace — für Kernfunktionen erforderlich',
+      'Health metrics': 'Gesundheitsmetriken',
+      'Heart rate, HRV, sleep and steps from Apple Health':
+          'Herzfrequenz, HRV, Schlaf und Schritte aus Apple Health',
+      'Heart rate, HRV, sleep and steps from Health Connect':
+          'Herzfrequenz, HRV, Schlaf und Schritte aus Health Connect',
+      'Meals, barcode scans, daily intake':
+          'Mahlzeiten, Barcode-Scans, Tagesbedarf',
+      'Sensitive health data': 'Sensible Gesundheitsdaten',
+      'Body weight, menstrual cycle, biomarkers':
+          'Körpergewicht, Zyklus, Biomarker',
+      'AI personalization': 'KI-Personalisierung',
+      'Behavioral data for AI training coach':
+          'Verhaltensdaten für den KI-Laufcoach',
+      'Analytics': 'Analyse',
+      'Anonymous feature usage data (no PII)':
+          'Anonyme Nutzungsdaten (keine PII)',
+      'GDPR Rights': 'DSGVO-Rechte',
+      'Export my data': 'Meine Daten exportieren',
+      'Download a JSON file with your activities, nutrition, goals, and profile (Art. 20)':
+          'JSON-Datei mit Aktivitäten, Ernährung, Zielen und Profil herunterladen (Art. 20)',
+      'Restoring backup...': 'Backup wird wiederhergestellt...',
+      'Restore data from backup': 'Daten aus Backup wiederherstellen',
+      'Upload a JSON backup to restore missing workouts, goals, and gear':
+          'JSON-Backup hochladen, um fehlende Trainings, Ziele und Ausrüstung zu ergänzen',
+      'Delete account & all data': 'Konto und alle Daten löschen',
+      'Irreversible — immediately deletes everything (GDPR Art. 17)':
+          'Unwiderruflich — löscht alles sofort (Art. 17 DSGVO)',
       'You have been signed out.': 'Du wurdest erfolgreich abgemeldet.',
       'Cloud sync completed successfully.':
           'Cloud-Synchronisierung erfolgreich abgeschlossen.',
@@ -12749,6 +12887,74 @@ class AppStrings {
       'Sign out of account?': '¿Cerrar sesión?',
       'Your data remains safely stored in the cloud and on your device. Cloud sync will pause until you sign in again.':
           'Tus datos permanecen seguros en la nube y en tu dispositivo. La sincronización se pausará hasta el próximo inicio de sesión.',
+      'Signing out clears local data from this device after syncing your cloud backup. You can restore your data anytime by signing back in.':
+          'Al cerrar sesión se borran los datos locales de este dispositivo tras sincronizar tu copia en la nube. Podrás restaurarlos cuando vuelvas a iniciar sesión.',
+      'Cloud backup incomplete': 'Copia en la nube incompleta',
+      'Cloud sync could not finish (Offline Mode or unavailable connection). Signing out now will permanently erase unsynced local data on this device.':
+          'No se pudo completar la sincronización (Modo sin conexión o sin red). Si cierras sesión ahora se borrarán permanentemente los datos locales sin sincronizar.',
+      'Sign out & erase local data': 'Cerrar sesión y borrar datos locales',
+      'Delete account & data?': '¿Eliminar cuenta y datos?',
+      'This action is irreversible. All your data, activities, training plans, and settings will be permanently deleted.':
+          'Esta acción es irreversible. Todos tus datos, actividades, planes y ajustes se eliminarán permanentemente.',
+      'DELETE EVERYTHING': 'ELIMINAR TODO',
+      'Confirm your identity to permanently delete your account':
+          'Confirma tu identidad para eliminar la cuenta permanentemente',
+      'unknown error': 'error desconocido',
+      'Cloud data deletion failed': 'Error al eliminar datos en la nube',
+      'Could not permanently delete remote data ({reason}). Local data was kept so you do not lose access without complete removal. Check your connection and try again.':
+          'No se pudieron eliminar los datos remotos ({reason}). Se conservaron los datos locales para no perder acceso sin un borrado completo. Comprueba tu conexión e inténtalo de nuevo.',
+      'Your account and data have been permanently deleted.':
+          'Tu cuenta y datos han sido eliminados permanentemente.',
+      'Deletion error: {error}': 'Error al eliminar: {error}',
+      'Could not read the selected file.':
+          'No se pudo leer el archivo seleccionado.',
+      'Restore data from backup?': '¿Restaurar datos desde copia?',
+      'Profile: {name}': 'Perfil: {name}',
+      'Workouts: {count}': 'Entrenamientos: {count}',
+      'Equipment (shoes): {count}': 'Equipo (zapatillas): {count}',
+      'Nutrition & goals: {count}': 'Nutrición y objetivos: {count}',
+      'GDPR consents: {count}': 'Consentimientos RGPD: {count}',
+      'Existing data will be kept — only missing records will be added.':
+          'Se conservarán los datos actuales — solo se añadirán los registros que falten.',
+      ' (skipped duplicates: {count})': ' (duplicados omitidos: {count})',
+      'Restored: {sessions} workouts, {equipment} equipment, {nutrition} nutrition{duplicates}':
+          'Restaurado: {sessions} entrenamientos, {equipment} equipo, {nutrition} nutrición{duplicates}',
+      'Confirm your identity to export sensitive data':
+          'Confirma tu identidad para exportar datos sensibles',
+      'Export of personal data under GDPR Article 20 (Right to data portability).':
+          'Exportación de datos personales según el art. 20 del RGPD (Portabilidad).',
+      'Data export error: {error}': 'Error al exportar datos: {error}',
+      'Privacy & Data': 'Privacidad y Datos',
+      'Data processing consent': 'Consentimiento de tratamiento de datos',
+      'Activity tracking': 'Seguimiento de actividad',
+      'GPS routes, distance, pace — required for core app features':
+          'Rutas GPS, distancia, ritmo — necesario para funciones básicas',
+      'Health metrics': 'Métricas de salud',
+      'Heart rate, HRV, sleep and steps from Apple Health':
+          'Pulso, VFC, sueño y pasos de Apple Health',
+      'Heart rate, HRV, sleep and steps from Health Connect':
+          'Pulso, VFC, sueño y pasos de Health Connect',
+      'Meals, barcode scans, daily intake':
+          'Comidas, códigos de barras, ingesta diaria',
+      'Sensitive health data': 'Datos sensibles de salud',
+      'Body weight, menstrual cycle, biomarkers':
+          'Peso corporal, ciclo menstrual, biomarcadores',
+      'AI personalization': 'Personalización con IA',
+      'Behavioral data for AI training coach': 'Datos para el entrenador de IA',
+      'Analytics': 'Analítica',
+      'Anonymous feature usage data (no PII)':
+          'Uso anónimo de funciones (sin PII)',
+      'GDPR Rights': 'Derechos RGPD',
+      'Export my data': 'Exportar mis datos',
+      'Download a JSON file with your activities, nutrition, goals, and profile (Art. 20)':
+          'Descargar un archivo JSON con tus actividades, nutrición, metas y perfil (art. 20)',
+      'Restoring backup...': 'Restaurando copia...',
+      'Restore data from backup': 'Restaurar datos desde copia',
+      'Upload a JSON backup to restore missing workouts, goals, and gear':
+          'Subir una copia JSON para restaurar entrenamientos, metas y equipo',
+      'Delete account & all data': 'Eliminar cuenta y todos los datos',
+      'Irreversible — immediately deletes everything (GDPR Art. 17)':
+          'Irreversible — elimina todo al instante (art. 17 RGPD)',
       'You have been signed out.': 'Has cerrado sesión correctamente.',
       'Cloud sync completed successfully.':
           'Sincronización en la nube completada.',

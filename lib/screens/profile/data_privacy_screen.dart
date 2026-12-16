@@ -4,13 +4,14 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import '../../theme/app_theme.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../services/crash_reporting_service.dart';
 import '../../services/privacy/privacy_consent_service.dart';
 import '../../services/aws/aws_auth_service.dart';
 import '../../services/security/app_security_service.dart';
 import '../../services/training/training_service.dart';
+import '../../services/training/volume_goal_service.dart';
 import '../../services/nutrition/nutrition_service.dart';
 import '../../models/user_profile.dart';
 import '../../localization/app_strings.dart';
@@ -21,7 +22,8 @@ import '../../widgets/cyra/cyra_focusable_tap.dart';
 ///
 /// Lets the user:
 ///  - Review and toggle consent for each data category
-///  - Export their data (download as JSON)
+///  - Export their data (download as a .json file)
+///  - Restore data from a .json backup
 ///  - Permanently delete their account and all data (right to erasure)
 class DataPrivacyScreen extends StatefulWidget {
   const DataPrivacyScreen({super.key});
@@ -31,10 +33,7 @@ class DataPrivacyScreen extends StatefulWidget {
 }
 
 class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
-  static const Color _neonCyan = Color(0xFF5AC8FA);
-  static const Color _neonRed = Color(0xFFFF453A);
-  static const Color _shell = Color(0xFF0C0C0E);
-  static const Color _surface = AppTheme.primaryLightGray;
+  static const Color _restoreGreen = Color(0xFF30D158);
 
   Map<DataCategory, bool> _consents = {};
   bool _loading = true;
@@ -63,31 +62,34 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
   }
 
   Future<void> _confirmDeleteAccount() async {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: _surface,
-        title: const Text(
-          'Smazat účet a data?',
-          style: TextStyle(color: Colors.white),
+        backgroundColor: cs.surface,
+        title: Text(
+          'Delete account & data?'.tr(ctx),
+          style: TextStyle(color: cs.onSurface),
         ),
-        content: const Text(
-          'Tato akce je nevratná. Všechna vaše data, aktivity, tréninkové plány a nastavení budou trvale odstraněny.',
-          style: TextStyle(color: Colors.white70),
+        content: Text(
+          'This action is irreversible. All your data, activities, training plans, and settings will be permanently deleted.'
+              .tr(ctx),
+          style: TextStyle(color: cs.onSurfaceVariant),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text(
-              'Zrušit',
-              style: TextStyle(color: Colors.white54),
+            child: Text(
+              'Cancel'.tr(ctx),
+              style: TextStyle(color: cs.onSurfaceVariant),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text(
-              'SMAZAT VŠE',
-              style: TextStyle(color: _neonRed, fontWeight: FontWeight.bold),
+            child: Text(
+              'DELETE EVERYTHING'.tr(ctx),
+              style: TextStyle(color: cs.error, fontWeight: FontWeight.bold),
             ),
           ),
         ],
@@ -99,7 +101,9 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
     // Require biometric / PIN confirmation before the irreversible delete
     final biometricPassed = await AppSecurityService.instance
         .authenticateWithBiometrics(
-          reason: 'Potvrďte svoji identitu pro trvalé smazání účtu',
+          reason: 'Confirm your identity to permanently delete your account'.tr(
+            context,
+          ),
         );
     if (!biometricPassed || !mounted) return;
 
@@ -112,55 +116,61 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
     try {
       final deleted = await AwsAuthService.instance.deleteAccount();
       if (!deleted) {
+        if (!mounted) return;
         final reason =
-            AwsAuthService.instance.lastDeleteFailureReason ?? 'neznámá chyba';
-        if (mounted) {
-          setState(() => _deleting = false);
-          final shouldRetry = await showDialog<bool>(
-            context: context,
-            builder: (ctx) => AlertDialog(
-              backgroundColor: _surface,
-              title: const Text(
-                'Smazání cloudových dat selhalo',
-                style: TextStyle(color: Colors.white),
-              ),
-              content: Text(
-                'Nepodařilo se trvale odstranit vzdálená data ($reason). '
-                'Lokální data nebyla smazána, abyste o přístup nepřišli bez úplného odstranění účtu. '
-                'Zkontrolujte připojení a zkuste akci znovu.',
-                style: const TextStyle(color: Colors.white70),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx, false),
-                  child: const Text(
-                    'Zavřít',
-                    style: TextStyle(color: Colors.white54),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx, true),
-                  child: const Text(
-                    'Zkusit znovu',
-                    style: TextStyle(
-                      color: _neonCyan,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
+            AwsAuthService.instance.lastDeleteFailureReason ??
+            'unknown error'.tr(context);
+        setState(() => _deleting = false);
+        final cs = Theme.of(context).colorScheme;
+        final shouldRetry = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            backgroundColor: cs.surface,
+            title: Text(
+              'Cloud data deletion failed'.tr(ctx),
+              style: TextStyle(color: cs.onSurface),
             ),
-          );
-          if (shouldRetry == true && mounted) {
-            await _performAccountDeletion();
-          }
+            content: Text(
+              'Could not permanently delete remote data ({reason}). Local data was kept so you do not lose access without complete removal. Check your connection and try again.'
+                  .trWith({'reason': reason}, ctx),
+              style: TextStyle(color: cs.onSurfaceVariant),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(
+                  'Close'.tr(ctx),
+                  style: TextStyle(color: cs.onSurfaceVariant),
+                ),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(
+                  'Try again'.tr(ctx),
+                  style: TextStyle(
+                    color: cs.primary,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+        if (shouldRetry == true && mounted) {
+          await _performAccountDeletion();
         }
         return;
       }
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Váš účet a data byly trvale smazány.')),
+          SnackBar(
+            content: Text(
+              'Your account and data have been permanently deleted.'.tr(
+                context,
+              ),
+            ),
+          ),
         );
         Navigator.of(context).popUntil((r) => r.isFirst);
       }
@@ -174,9 +184,13 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
       );
       if (mounted) {
         setState(() => _deleting = false);
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Chyba při mazání: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Deletion error: {error}'.trWith({'error': '$e'}, context),
+            ),
+          ),
+        );
       }
     }
   }
@@ -200,7 +214,9 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
       } else {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Vybraný soubor se nepodařilo načíst.')),
+          SnackBar(
+            content: Text('Could not read the selected file.'.tr(context)),
+          ),
         );
         return;
       }
@@ -209,42 +225,52 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
       final preview = service.parseAndPreview(rawJson);
       if (!mounted) return;
 
+      final cs = Theme.of(context).colorScheme;
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          backgroundColor: _surface,
-          title: const Text(
-            'Obnovit data ze zálohy?',
-            style: TextStyle(color: Colors.white),
+          backgroundColor: cs.surface,
+          title: Text(
+            'Restore data from backup?'.tr(ctx),
+            style: TextStyle(color: cs.onSurface),
           ),
           content: Text(
             <String>[
               if (preview.profileName != null &&
                   preview.profileName!.trim().isNotEmpty)
-                'Profil: ${preview.profileName}',
-              'Tréninky: ${preview.sessionCount}',
-              'Vybavení (boty): ${preview.equipmentCount}',
-              'Výživa a cíle: ${preview.mealCount + preview.goalCount}',
-              'Souhlasy GDPR: ${preview.consentCount}',
+                'Profile: {name}'.trWith({'name': preview.profileName!}, ctx),
+              'Workouts: {count}'.trWith({
+                'count': '${preview.sessionCount}',
+              }, ctx),
+              'Equipment (shoes): {count}'.trWith({
+                'count': '${preview.equipmentCount}',
+              }, ctx),
+              'Nutrition & goals: {count}'.trWith({
+                'count': '${preview.mealCount + preview.goalCount}',
+              }, ctx),
+              'GDPR consents: {count}'.trWith({
+                'count': '${preview.consentCount}',
+              }, ctx),
               '',
-              'Stávající data zůstanou zachována — přidají se pouze chybějící záznamy.',
+              'Existing data will be kept — only missing records will be added.'
+                  .tr(ctx),
             ].join('\n'),
-            style: const TextStyle(color: Colors.white70, height: 1.4),
+            style: TextStyle(color: cs.onSurfaceVariant, height: 1.4),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text(
-                'Zrušit',
-                style: TextStyle(color: Colors.white54),
+              child: Text(
+                'Cancel'.tr(ctx),
+                style: TextStyle(color: cs.onSurfaceVariant),
               ),
             ),
             TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text(
-                'Obnovit',
-                style: TextStyle(
-                  color: Color(0xFF30D158),
+              child: Text(
+                'Restore'.tr(ctx),
+                style: const TextStyle(
+                  color: _restoreGreen,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -260,15 +286,21 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
       if (!mounted) return;
 
       final dupNote = result.skippedDuplicateSessions > 0
-          ? ' (přeskočeno duplicit: ${result.skippedDuplicateSessions})'
+          ? ' (skipped duplicates: {count})'.trWith({
+              'count': '${result.skippedDuplicateSessions}',
+            }, context)
           : '';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           backgroundColor: const Color(0xFF1E3A2F),
           content: Text(
-            'Obnoveno: ${result.importedSessions} tréninků, '
-            '${result.importedEquipment} vybavení, '
-            '${result.importedMeals + result.importedGoals} výživa$dupNote',
+            'Restored: {sessions} workouts, {equipment} equipment, {nutrition} nutrition{duplicates}'
+                .trWith({
+                  'sessions': '${result.importedSessions}',
+                  'equipment': '${result.importedEquipment}',
+                  'nutrition': '${result.importedMeals + result.importedGoals}',
+                  'duplicates': dupNote,
+                }, context),
           ),
         ),
       );
@@ -280,9 +312,13 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Obnova ze zálohy selhala: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Backup restore failed: {error}'.trWith({'error': '$e'}, context),
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) {
@@ -295,10 +331,13 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
     // Require biometric / PIN authentication before exporting sensitive personal data
     final biometricPassed = await AppSecurityService.instance
         .authenticateWithBiometrics(
-          reason: 'Potvrďte svoji identitu pro export citlivých dat',
+          reason: 'Confirm your identity to export sensitive data'.tr(context),
         );
     if (!biometricPassed || !mounted) return;
 
+    final gdprNotice =
+        'Export of personal data under GDPR Article 20 (Right to data portability).'
+            .tr(context);
     setState(() => _loading = true);
     try {
       final consents = await PrivacyConsentService.instance.getAllConsents();
@@ -311,50 +350,68 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
       final nutritionService = await NutritionService.init();
       final meals = await nutritionService.getMealEntries();
       final goals = await nutritionService.getGoals();
+      final volumeGoals = await const VolumeGoalService().load();
 
       final exportPayload = {
         'exportDate': DateTime.now().toUtc().toIso8601String(),
-        'gdprNotice':
-            'Export osobních údajů v souladu s článkem 20 GDPR (Právo na přenositelnost údajů).',
+        'gdprNotice': gdprNotice,
         'consents': consentMap,
         'profile': profile.toJson(),
         'trainingSessions': sessionsJson,
         'nutritionMeals': meals.map((m) => m.toJson()).toList(),
         'nutritionGoals': goals.map((g) => g.toJson()).toList(),
+        'volumeGoals': {
+          if (volumeGoals.weeklyGoalKm != null)
+            'weeklyGoalKm': volumeGoals.weeklyGoalKm,
+          if (volumeGoals.monthlyGoalKm != null)
+            'monthlyGoalKm': volumeGoals.monthlyGoalKm,
+        },
       };
 
       final jsonStr = const JsonEncoder.withIndent('  ').convert(exportPayload);
+      final tempDir = await getTemporaryDirectory();
+      final fileName =
+          'RUNCYRA_Data_Export_${DateTime.now().millisecondsSinceEpoch}.json';
+      final exportFile = File('${tempDir.path}/$fileName');
+      await exportFile.writeAsString(jsonStr, flush: true);
+
       if (mounted) setState(() => _loading = false);
 
-      await Share.share(
-        jsonStr,
-        subject:
-            'RUNCYRA_Data_Export_${DateTime.now().millisecondsSinceEpoch}.json',
-      );
+      await Share.shareXFiles([
+        XFile(exportFile.path, mimeType: 'application/json', name: fileName),
+      ], subject: fileName);
     } catch (e) {
       if (mounted) {
         setState(() => _loading = false);
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Chyba při exportu dat: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Data export error: {error}'.trWith({'error': '$e'}, context),
+            ),
+          ),
+        );
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final scaffoldBg = theme.scaffoldBackgroundColor;
+
     return Scaffold(
-      backgroundColor: _shell,
+      backgroundColor: scaffoldBg,
       appBar: AppBar(
-        backgroundColor: _shell,
+        backgroundColor: scaffoldBg,
         elevation: 0,
-        title: const Text(
-          'Soukromí & Data',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        title: Text(
+          'Privacy & Data'.tr(context),
+          style: TextStyle(color: cs.onSurface, fontWeight: FontWeight.bold),
         ),
         leading: IconButton(
-          tooltip: 'Back'.tr(),
-          icon: const Icon(Icons.arrow_back_ios, color: Colors.white),
+          tooltip: 'Back'.tr(context),
+          icon: Icon(Icons.arrow_back_ios, color: cs.onSurface),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -363,62 +420,69 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                _sectionHeader('Souhlas se zpracováním dat'),
+                _sectionHeader('Data processing consent'.tr(context)),
                 const SizedBox(height: 8),
                 _consentTile(
                   DataCategory.activityTracking,
-                  'Sledování aktivit',
-                  'GPS trasy, vzdálenost, tempo — nutné pro základní funkce aplikace',
+                  'Activity tracking'.tr(context),
+                  'GPS routes, distance, pace — required for core app features'
+                      .tr(context),
                   Icons.directions_run,
                 ),
                 _consentTile(
                   DataCategory.healthMetrics,
-                  'Zdravotní metriky',
-                  defaultTargetPlatform == TargetPlatform.iOS
-                      ? 'Tep, HRV, spánek a kroky z Apple Health'
-                      : 'Tep, HRV, spánek a kroky z Health Connect',
+                  'Health metrics'.tr(context),
+                  (defaultTargetPlatform == TargetPlatform.iOS
+                          ? 'Heart rate, HRV, sleep and steps from Apple Health'
+                          : 'Heart rate, HRV, sleep and steps from Health Connect')
+                      .tr(context),
                   Icons.favorite,
                 ),
                 _consentTile(
                   DataCategory.nutritionTracking,
-                  'Výživa',
-                  'Jídla, skeny čárových kódů, denní příjem',
+                  'Nutrition'.tr(context),
+                  'Meals, barcode scans, daily intake'.tr(context),
                   Icons.restaurant,
                 ),
                 _consentTile(
                   DataCategory.sensitiveHealth,
-                  'Citlivé zdravotní údaje',
-                  'Tělesná hmotnost, menstruační cyklus, biomarkery',
+                  'Sensitive health data'.tr(context),
+                  'Body weight, menstrual cycle, biomarkers'.tr(context),
                   Icons.health_and_safety,
                 ),
                 _consentTile(
                   DataCategory.aiPersonalisation,
-                  'AI personalizace',
-                  'Behaviorální data pro tréninkový AI kouč',
+                  'AI personalization'.tr(context),
+                  'Behavioral data for AI training coach'.tr(context),
                   Icons.psychology,
                 ),
                 _consentTile(
                   DataCategory.analytics,
-                  'Analytika',
-                  'Anonymní data o používání funkcí (žádné PII)',
+                  'Analytics'.tr(context),
+                  'Anonymous feature usage data (no PII)'.tr(context),
                   Icons.bar_chart,
                 ),
                 const SizedBox(height: 24),
-                _sectionHeader('Práva dle GDPR'),
+                _sectionHeader('GDPR Rights'.tr(context)),
                 const SizedBox(height: 8),
                 _actionTile(
-                  'Exportovat moje data',
-                  'Stáhnout JSON s vašimi aktivitami, nutricí a profilem (čl. 20)',
+                  'Export my data'.tr(context),
+                  'Download a JSON file with your activities, nutrition, goals, and profile (Art. 20)'
+                      .tr(context),
                   Icons.download,
-                  _neonCyan,
+                  cs.primary,
                   _exportData,
                 ),
                 const SizedBox(height: 8),
                 _actionTile(
-                  _importing ? 'Obnovuji zálohu...' : 'Obnovit data ze zálohy',
-                  'Nahrát JSON zálohu a doplnit chybějící tréninky i výbavu',
+                  (_importing
+                          ? 'Restoring backup...'
+                          : 'Restore data from backup')
+                      .tr(context),
+                  'Upload a JSON backup to restore missing workouts, goals, and gear'
+                      .tr(context),
                   Icons.upload_file_rounded,
-                  const Color(0xFF30D158),
+                  _restoreGreen,
                   _importData,
                 ),
                 const SizedBox(height: 8),
@@ -429,10 +493,11 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
   }
 
   Widget _sectionHeader(String title) {
+    final cs = Theme.of(context).colorScheme;
     return Text(
       title.toUpperCase(),
-      style: const TextStyle(
-        color: _neonCyan,
+      style: TextStyle(
+        color: cs.primary,
         fontSize: 11,
         fontWeight: FontWeight.w700,
         letterSpacing: 2,
@@ -447,33 +512,34 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
     IconData icon,
   ) {
     final granted = _consents[cat] ?? false;
+    final cs = Theme.of(context).colorScheme;
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
-        color: _surface,
+        color: cs.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+        border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.4)),
       ),
       child: SwitchListTile(
         secondary: Icon(
           icon,
-          color: granted ? _neonCyan : Colors.white38,
+          color: granted ? cs.primary : cs.onSurfaceVariant,
           size: 22,
         ),
         title: Text(
           title,
           style: TextStyle(
-            color: granted ? Colors.white : Colors.white54,
+            color: granted ? cs.onSurface : cs.onSurfaceVariant,
             fontWeight: FontWeight.w600,
           ),
         ),
         subtitle: Text(
           subtitle,
-          style: const TextStyle(color: Colors.white38, fontSize: 12),
+          style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
         ),
         value: granted,
-        activeThumbColor: _neonCyan,
-        activeTrackColor: _neonCyan.withValues(alpha: 0.4),
+        activeThumbColor: cs.primary,
+        activeTrackColor: cs.primary.withValues(alpha: 0.4),
         onChanged: (v) => _toggleConsent(cat, v),
       ),
     );
@@ -486,14 +552,15 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
     Color color,
     VoidCallback onTap,
   ) {
+    final cs = Theme.of(context).colorScheme;
     return CyraFocusableTap(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: _surface,
+          color: cs.surface,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: color.withValues(alpha: 0.25)),
+          border: Border.all(color: color.withValues(alpha: 0.3)),
         ),
         child: Row(
           children: [
@@ -509,7 +576,7 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
                   ),
                   Text(
                     subtitle,
-                    style: const TextStyle(color: Colors.white38, fontSize: 12),
+                    style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
                   ),
                 ],
               ),
@@ -522,42 +589,44 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
   }
 
   Widget _deleteTile() {
+    final cs = Theme.of(context).colorScheme;
     return GestureDetector(
       onTap: _deleting ? null : _confirmDeleteAccount,
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: _neonRed.withValues(alpha: 0.08),
+          color: cs.error.withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: _neonRed.withValues(alpha: 0.35)),
+          border: Border.all(color: cs.error.withValues(alpha: 0.35)),
         ),
         child: Row(
           children: [
             _deleting
-                ? const SizedBox(
+                ? SizedBox(
                     width: 22,
                     height: 22,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: _neonRed,
+                      color: cs.error,
                     ),
                   )
-                : const Icon(Icons.delete_forever, color: _neonRed, size: 22),
+                : Icon(Icons.delete_forever, color: cs.error, size: 22),
             const SizedBox(width: 14),
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Smazat účet a všechna data',
+                    'Delete account & all data'.tr(context),
                     style: TextStyle(
-                      color: _neonRed,
+                      color: cs.error,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                   Text(
-                    'Nevratné — okamžitě odstraní vše (čl. 17 GDPR)',
-                    style: TextStyle(color: Colors.white38, fontSize: 12),
+                    'Irreversible — immediately deletes everything (GDPR Art. 17)'
+                        .tr(context),
+                    style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
                   ),
                 ],
               ),
