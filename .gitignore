@@ -267,6 +267,10 @@ scripts/*.bak*
 blender_store/
 outputs/
 
+# Vendored Lambda pip packages (installed on demand by package_lambda.py)
+infrastructure/aws-terraform/lambda/redis/
+infrastructure/aws-terraform/lambda/redis-*.dist-info/
+
 
 
 
