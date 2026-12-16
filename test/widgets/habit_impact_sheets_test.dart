@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:athletics_app/services/security/secure_storage_service.dart';
 import 'package:athletics_app/services/wellness/whoop_biometrics_engine_service.dart';
 import 'package:athletics_app/widgets/whoop/habit_impact_analytics_sheet.dart';
 import 'package:athletics_app/widgets/whoop/habit_impact_journal_sheet.dart';
@@ -11,6 +12,7 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    SecureStorageService.instance.setMockInitialized();
   });
 
   group('Habit Impact Analytics & Journal UI Tests', () {
