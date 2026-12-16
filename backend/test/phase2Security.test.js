@@ -1194,9 +1194,9 @@ test('CI/CD workflows enforce least-privilege permissions, pinned Ruff, verified
     path.join(__dirname, '../../infrastructure/aws-terraform/main.tf'),
     'utf8'
   );
-  assert(tfMain.includes('deletion_protection       = true'));
-  assert(tfMain.includes('skip_final_snapshot       = false'));
-  assert(tfMain.includes('final_snapshot_identifier = "runcyra-postgres-production-final"'));
+  assert(/deletion_protection\s+=\s+true/.test(tfMain));
+  assert(/skip_final_snapshot\s+=\s+false/.test(tfMain));
+  assert(/final_snapshot_identifier\s+=\s+"runcyra-postgres-production-final"/.test(tfMain));
 });
 
 test('Postgres TLS, production CORS, log redaction, Docker loopback/REDISCLI_AUTH, Android dataExtractionRules & API Gateway throttling are enforced', () => {
@@ -1316,7 +1316,7 @@ test('Terraform & Docker Compose harden ElastiCache Redis TLS/auth, IAM resource
   assert(tfMain.includes('transit_encryption_enabled = true'));
   assert(tfMain.includes('auth_token                 = var.redis_auth_token'));
   assert(tfMain.includes('REDIS_AUTH_TOKEN     = var.redis_auth_token'));
-  assert(tfMain.includes('REDIS_TLS            = "true"'));
+  assert(/REDIS_TLS\s+=\s+"true"/.test(tfMain));
   assert(tfMain.includes('force_destroy = false'));
   assert(!tfMain.includes('arn:aws:logs:*:*:*'));
   assert(tfMain.includes('log-group:/aws/lambda/runcyra-serverless-api'));
@@ -1703,6 +1703,86 @@ test('runtimeEnv fails closed for unset/staging NODE_ENV, and ECS service/task d
   const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
   assert(cdSource.includes('ecs_backend_task_definition_arn'));
   assert(cdSource.includes('TF_VAR_backend_image'));
+});
+
+test('Terraform and Lambda harden secrets via KMS/Secrets Manager, CloudWatch retention, HTTPS ALB, and RDS SSL', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const tfMain = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/main.tf'),
+    'utf8'
+  );
+  const tfVars = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/variables.tf'),
+    'utf8'
+  );
+  const tfOutputs = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/outputs.tf'),
+    'utf8'
+  );
+  const lambdaPy = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/lambda/lambda_function.py'),
+    'utf8'
+  );
+
+  // 1. KMS + Secrets Manager for Lambda runtime secrets (no plaintext secret env vars)
+  assert(tfMain.includes('resource "aws_kms_key" "lambda_env"'));
+  assert(tfMain.includes('enable_key_rotation     = true'));
+  assert(tfMain.includes('resource "aws_secretsmanager_secret" "lambda_runtime_secrets"'));
+  assert(tfMain.includes('kms_key_arn   = aws_kms_key.lambda_env.arn'));
+  assert(
+    tfMain.includes('LAMBDA_SECRETS_ARN = aws_secretsmanager_secret.lambda_runtime_secrets.arn')
+  );
+
+  const lambdaBlock = tfMain.slice(
+    tfMain.indexOf('resource "aws_lambda_function" "serverless_api"'),
+    tfMain.indexOf('resource "aws_apigatewayv2_api" "http_api"')
+  );
+  for (const forbiddenSecretVar of [
+    'STRAVA_CLIENT_SECRET =',
+    'REDIS_AUTH_TOKEN     =',
+    'REVENUECAT_API_KEY   =',
+    'HMAC_SECRET_KEY      =',
+    'SESSION_SECRET       =',
+  ]) {
+    assert(
+      !lambdaBlock.includes(forbiddenSecretVar),
+      `Lambda must not expose ${forbiddenSecretVar}`
+    );
+  }
+  assert(lambdaPy.includes('def _load_runtime_secrets():'));
+  assert(lambdaPy.includes("os.environ.get('LAMBDA_SECRETS_ARN'"));
+  assert(lambdaPy.includes("_get_runtime_secret('HMAC_SECRET_KEY')"));
+  assert(lambdaPy.includes("_get_runtime_secret('REVENUECAT_API_KEY')"));
+
+  // 2. CloudWatch log groups and log wiring
+  assert(tfMain.includes('name              = "/ecs/runcyra-backend-api"'));
+  assert(tfMain.includes('name              = "/aws/apigateway/runcyra-http-api"'));
+  assert(tfMain.includes('name              = "/aws/lambda/runcyra-serverless-api"'));
+  assert(tfMain.includes('"awslogs-group"         = aws_cloudwatch_log_group.ecs_backend.name'));
+  assert(tfMain.includes('access_log_settings {'));
+
+  // 3. HTTPS ALB + ACM + restricted ECS security group
+  assert(tfVars.includes('variable "backend_domain"'));
+  assert(tfOutputs.includes('output "backend_alb_dns_name"'));
+  assert(tfMain.includes('resource "aws_security_group" "alb_sg"'));
+  assert(tfMain.includes('resource "aws_lb" "backend_alb"'));
+  assert(tfMain.includes('drop_invalid_header_fields = true'));
+  assert(tfMain.includes('resource "aws_acm_certificate" "backend_api"'));
+  assert(tfMain.includes('ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"'));
+  const ecsSgBlock = tfMain.slice(
+    tfMain.indexOf('resource "aws_security_group" "ecs_backend_sg"'),
+    tfMain.indexOf('resource "aws_lb" "backend_alb"')
+  );
+  assert(ecsSgBlock.includes('security_groups = [aws_security_group.alb_sg.id]'));
+  assert(!ecsSgBlock.includes('cidr_blocks = [aws_vpc.main.cidr_block]'));
+
+  // 4. RDS SSL parameter group, PostgreSQL 15.10, CloudWatch log exports, and verify-full DSN
+  assert(tfMain.includes('resource "aws_db_parameter_group" "postgres"'));
+  assert(tfMain.includes('name  = "rds.force_ssl"'));
+  assert(tfMain.includes('engine_version                  = "15.10"'));
+  assert(tfMain.includes('enabled_cloudwatch_logs_exports = ["postgresql", "upgrade"]'));
+  assert(tfMain.includes('?sslmode=verify-full"'));
 });
 
 async function run() {

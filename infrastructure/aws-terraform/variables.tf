@@ -82,3 +82,9 @@ variable "token_encryption_key" {
   description = "Dedicated AES-256-GCM key for PostgreSQL OAuth tokens (inject via TF_VAR_token_encryption_key)"
 }
 
+variable "backend_domain" {
+  type        = string
+  default     = "api.runcyra.com"
+  description = "Primary TLS domain name for the ECS backend Application Load Balancer ACM certificate"
+}
+

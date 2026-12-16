@@ -182,7 +182,7 @@ resource "aws_secretsmanager_secret" "database_url" {
 
 resource "aws_secretsmanager_secret_version" "database_url" {
   secret_id     = aws_secretsmanager_secret.database_url.id
-  secret_string = "postgresql://${var.db_username}:${urlencode(var.db_password)}@${aws_db_instance.postgres.endpoint}/${aws_db_instance.postgres.db_name}"
+  secret_string = "postgresql://${var.db_username}:${urlencode(var.db_password)}@${aws_db_instance.postgres.endpoint}/${aws_db_instance.postgres.db_name}?sslmode=verify-full"
 }
 
 resource "aws_secretsmanager_secret" "redis_url" {
@@ -296,16 +296,49 @@ resource "aws_iam_role_policy_attachment" "ecs_task_custom" {
   policy_arn = aws_iam_policy.ecs_task_permissions.arn
 }
 
+resource "aws_cloudwatch_log_group" "ecs_backend" {
+  name              = "/ecs/runcyra-backend-api"
+  retention_in_days = 30
+
+  tags = {
+    Environment = "production"
+  }
+}
+
+resource "aws_security_group" "alb_sg" {
+  name        = "runcyra-backend-alb-sg"
+  description = "HTTPS ingress security group for Runcyra backend Application Load Balancer"
+  vpc_id      = aws_vpc.main.id
+
+  ingress {
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  egress {
+    from_port   = 3001
+    to_port     = 3001
+    protocol    = "tcp"
+    cidr_blocks = [aws_vpc.main.cidr_block]
+  }
+
+  tags = {
+    Name = "runcyra-backend-alb-sg"
+  }
+}
+
 resource "aws_security_group" "ecs_backend_sg" {
   name        = "runcyra-ecs-backend-sg"
   description = "Security group for Runcyra ECS Fargate backend API tasks"
   vpc_id      = aws_vpc.main.id
 
   ingress {
-    from_port   = 3001
-    to_port     = 3001
-    protocol    = "tcp"
-    cidr_blocks = [aws_vpc.main.cidr_block]
+    from_port       = 3001
+    to_port         = 3001
+    protocol        = "tcp"
+    security_groups = [aws_security_group.alb_sg.id]
   }
 
   egress {
@@ -317,6 +350,67 @@ resource "aws_security_group" "ecs_backend_sg" {
 
   tags = {
     Name = "runcyra-ecs-backend-sg"
+  }
+}
+
+resource "aws_lb" "backend_alb" {
+  name                       = "runcyra-backend-alb"
+  internal                   = false
+  load_balancer_type         = "application"
+  security_groups            = [aws_security_group.alb_sg.id]
+  subnets                    = aws_subnet.public[*].id
+  drop_invalid_header_fields = true
+
+  tags = {
+    Environment = "production"
+  }
+}
+
+resource "aws_lb_target_group" "backend_api" {
+  name        = "runcyra-backend-api-tg"
+  port        = 3001
+  protocol    = "HTTP"
+  target_type = "ip"
+  vpc_id      = aws_vpc.main.id
+
+  health_check {
+    path                = "/health"
+    protocol            = "HTTP"
+    matcher             = "200"
+    interval            = 30
+    timeout             = 5
+    healthy_threshold   = 2
+    unhealthy_threshold = 3
+  }
+
+  tags = {
+    Environment = "production"
+  }
+}
+
+resource "aws_acm_certificate" "backend_api" {
+  domain_name       = var.backend_domain
+  validation_method = "DNS"
+
+  lifecycle {
+    create_before_destroy = true
+  }
+
+  tags = {
+    Environment = "production"
+  }
+}
+
+resource "aws_lb_listener" "backend_https" {
+  load_balancer_arn = aws_lb.backend_alb.arn
+  port              = 443
+  protocol          = "HTTPS"
+  ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
+  certificate_arn   = aws_acm_certificate.backend_api.arn
+
+  default_action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.backend_api.arn
   }
 }
 
@@ -371,6 +465,14 @@ resource "aws_ecs_task_definition" "backend_api" {
           valueFrom = aws_secretsmanager_secret.revenuecat_webhook_secret.arn
         }
       ]
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          "awslogs-group"         = aws_cloudwatch_log_group.ecs_backend.name
+          "awslogs-region"        = var.aws_region
+          "awslogs-stream-prefix" = "ecs"
+        }
+      }
     }
   ])
 
@@ -391,6 +493,14 @@ resource "aws_ecs_service" "backend_api" {
     security_groups  = [aws_security_group.ecs_backend_sg.id]
     assign_public_ip = false
   }
+
+  load_balancer {
+    target_group_arn = aws_lb_target_group.backend_api.arn
+    container_name   = "runcyra-backend-api"
+    container_port   = 3001
+  }
+
+  depends_on = [aws_lb_listener.backend_https]
 
   tags = {
     Environment = "production"
@@ -470,6 +580,42 @@ resource "aws_iam_role" "lambda_role" {
   })
 }
 
+resource "aws_kms_key" "lambda_env" {
+  description             = "Customer-managed KMS key for encrypting Runcyra Lambda environment and runtime secrets"
+  enable_key_rotation     = true
+  deletion_window_in_days = 7
+
+  tags = {
+    Environment = "production"
+  }
+}
+
+resource "aws_kms_alias" "lambda_env" {
+  name          = "alias/runcyra-lambda-env"
+  target_key_id = aws_kms_key.lambda_env.key_id
+}
+
+resource "aws_secretsmanager_secret" "lambda_runtime_secrets" {
+  name                    = "runcyra/production/lambda-runtime-secrets"
+  kms_key_id              = aws_kms_key.lambda_env.arn
+  recovery_window_in_days = 7
+
+  tags = {
+    Environment = "production"
+  }
+}
+
+resource "aws_secretsmanager_secret_version" "lambda_runtime_secrets" {
+  secret_id = aws_secretsmanager_secret.lambda_runtime_secrets.id
+  secret_string = jsonencode({
+    STRAVA_CLIENT_SECRET = var.strava_client_secret
+    REDIS_AUTH_TOKEN     = var.redis_auth_token
+    REVENUECAT_API_KEY   = var.revenuecat_api_key
+    HMAC_SECRET_KEY      = var.hmac_secret_key
+    SESSION_SECRET       = var.session_secret
+  })
+}
+
 resource "aws_iam_policy" "lambda_policy" {
   name = "runcyra-lambda-policy"
 
@@ -504,6 +650,24 @@ resource "aws_iam_policy" "lambda_policy" {
         Resource = [
           "arn:aws:logs:${var.aws_region}:*:log-group:/aws/lambda/runcyra-serverless-api",
           "arn:aws:logs:${var.aws_region}:*:log-group:/aws/lambda/runcyra-serverless-api:*"
+        ]
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "secretsmanager:GetSecretValue"
+        ]
+        Resource = [
+          aws_secretsmanager_secret.lambda_runtime_secrets.arn
+        ]
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "kms:Decrypt"
+        ]
+        Resource = [
+          aws_kms_key.lambda_env.arn
         ]
       }
     ]
@@ -588,6 +752,15 @@ resource "aws_elasticache_replication_group" "redis" {
   }
 }
 
+resource "aws_cloudwatch_log_group" "lambda_api" {
+  name              = "/aws/lambda/runcyra-serverless-api"
+  retention_in_days = 30
+
+  tags = {
+    Environment = "production"
+  }
+}
+
 resource "aws_lambda_function" "serverless_api" {
   filename      = "lambda.zip"
   function_name = "runcyra-serverless-api"
@@ -596,6 +769,7 @@ resource "aws_lambda_function" "serverless_api" {
   runtime       = "python3.12"
   memory_size   = 512
   timeout       = 15
+  kms_key_arn   = aws_kms_key.lambda_env.arn
 
   source_code_hash = filebase64sha256("lambda.zip")
 
@@ -606,21 +780,19 @@ resource "aws_lambda_function" "serverless_api" {
 
   environment {
     variables = {
-      DYNAMODB_TABLE       = aws_dynamodb_table.athlete_profiles.name
-      STRAVA_AUTH_TABLE    = aws_dynamodb_table.strava_auth_codes.name
-      STRAVA_CLIENT_ID     = "227167"
-      STRAVA_CLIENT_SECRET = var.strava_client_secret
-      REDIS_HOST           = aws_elasticache_replication_group.redis.primary_endpoint_address
-      REDIS_PORT           = "6379"
-      REDIS_AUTH_TOKEN     = var.redis_auth_token
-      REDIS_TLS            = "true"
-      REVENUECAT_API_KEY   = var.revenuecat_api_key
-      HMAC_SECRET_KEY      = var.hmac_secret_key
-      SESSION_SECRET       = var.session_secret
-      GOOGLE_CLIENT_IDS    = var.google_client_ids
-      APPLE_CLIENT_IDS     = var.apple_client_ids
+      DYNAMODB_TABLE     = aws_dynamodb_table.athlete_profiles.name
+      STRAVA_AUTH_TABLE  = aws_dynamodb_table.strava_auth_codes.name
+      STRAVA_CLIENT_ID   = "227167"
+      REDIS_HOST         = aws_elasticache_replication_group.redis.primary_endpoint_address
+      REDIS_PORT         = "6379"
+      REDIS_TLS          = "true"
+      LAMBDA_SECRETS_ARN = aws_secretsmanager_secret.lambda_runtime_secrets.arn
+      GOOGLE_CLIENT_IDS  = var.google_client_ids
+      APPLE_CLIENT_IDS   = var.apple_client_ids
     }
   }
+
+  depends_on = [aws_cloudwatch_log_group.lambda_api]
 }
 
 resource "aws_apigatewayv2_api" "http_api" {
@@ -642,10 +814,33 @@ resource "aws_apigatewayv2_integration" "lambda_integration" {
   payload_format_version = "2.0"
 }
 
+resource "aws_cloudwatch_log_group" "apigw_access" {
+  name              = "/aws/apigateway/runcyra-http-api"
+  retention_in_days = 30
+
+  tags = {
+    Environment = "production"
+  }
+}
+
 resource "aws_apigatewayv2_stage" "api_stage" {
   api_id      = aws_apigatewayv2_api.http_api.id
   name        = "$default"
   auto_deploy = true
+
+  access_log_settings {
+    destination_arn = aws_cloudwatch_log_group.apigw_access.arn
+    format = jsonencode({
+      requestId      = "$context.requestId"
+      ip             = "$context.identity.sourceIp"
+      requestTime    = "$context.requestTime"
+      httpMethod     = "$context.httpMethod"
+      routeKey       = "$context.routeKey"
+      status         = "$context.status"
+      protocol       = "$context.protocol"
+      responseLength = "$context.responseLength"
+    })
+  }
 
   default_route_settings {
     throttling_burst_limit = 100
@@ -848,24 +1043,40 @@ resource "aws_security_group" "rds_sg" {
   }
 }
 
+resource "aws_db_parameter_group" "postgres" {
+  name   = "runcyra-postgres15-params"
+  family = "postgres15"
+
+  parameter {
+    name  = "rds.force_ssl"
+    value = "1"
+  }
+
+  tags = {
+    Environment = "production"
+  }
+}
+
 resource "aws_db_instance" "postgres" {
-  identifier                = "runcyra-postgres-production"
-  engine                    = "postgres"
-  engine_version            = "15.4"
-  instance_class            = "db.t4g.micro"
-  allocated_storage         = 20
-  max_allocated_storage     = 100
-  storage_type              = "gp3"
-  db_name                   = "athletics"
-  username                  = var.db_username
-  password                  = var.db_password
-  db_subnet_group_name      = aws_db_subnet_group.postgres.name
-  vpc_security_group_ids    = [aws_security_group.rds_sg.id]
-  storage_encrypted         = true
-  backup_retention_period   = 7
-  deletion_protection       = true
-  skip_final_snapshot       = false
-  final_snapshot_identifier = "runcyra-postgres-production-final"
+  identifier                      = "runcyra-postgres-production"
+  engine                          = "postgres"
+  engine_version                  = "15.10"
+  instance_class                  = "db.t4g.micro"
+  allocated_storage               = 20
+  max_allocated_storage           = 100
+  storage_type                    = "gp3"
+  db_name                         = "athletics"
+  username                        = var.db_username
+  password                        = var.db_password
+  db_subnet_group_name            = aws_db_subnet_group.postgres.name
+  vpc_security_group_ids          = [aws_security_group.rds_sg.id]
+  parameter_group_name            = aws_db_parameter_group.postgres.name
+  storage_encrypted               = true
+  backup_retention_period         = 7
+  deletion_protection             = true
+  skip_final_snapshot             = false
+  final_snapshot_identifier       = "runcyra-postgres-production-final"
+  enabled_cloudwatch_logs_exports = ["postgresql", "upgrade"]
 
   tags = {
     Name        = "runcyra-postgres-db"

@@ -58,3 +58,8 @@ output "ecs_backend_task_definition_arn" {
   description = "ECS Fargate Task Definition ARN binding REVENUECAT_WEBHOOK_SECRET and OIDC client IDs"
 }
 
+output "backend_alb_dns_name" {
+  value       = aws_lb.backend_alb.dns_name
+  description = "DNS hostname of the HTTPS Application Load Balancer fronting the ECS backend API"
+}
+

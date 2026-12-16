@@ -22,22 +22,56 @@ table = dynamodb.Table(TABLE_NAME)
 STRAVA_AUTH_TABLE = os.environ.get('STRAVA_AUTH_TABLE', 'runcyra_strava_auth_codes')
 strava_table = dynamodb.Table(STRAVA_AUTH_TABLE)
 
+_RUNTIME_SECRETS = {}
+
+
+def _load_runtime_secrets():
+    """Hydrate runtime secrets from AWS Secrets Manager (LAMBDA_SECRETS_ARN) on cold start."""
+    global _RUNTIME_SECRETS
+    if _RUNTIME_SECRETS:
+        return _RUNTIME_SECRETS
+    secret_arn = os.environ.get('LAMBDA_SECRETS_ARN', '').strip()
+    if not secret_arn:
+        return _RUNTIME_SECRETS
+    try:
+        sm_client = boto3.client(
+            'secretsmanager',
+            region_name=os.environ.get('AWS_REGION', 'eu-west-1'),
+        )
+        resp = sm_client.get_secret_value(SecretId=secret_arn)
+        raw_secret = resp.get('SecretString') or '{}'
+        parsed = json.loads(raw_secret)
+        if isinstance(parsed, dict):
+            _RUNTIME_SECRETS = {
+                str(k): str(v) for k, v in parsed.items() if v is not None
+            }
+    except Exception as exc:
+        print(f"ERROR: Failed to hydrate LAMBDA_SECRETS_ARN: {type(exc).__name__}")
+    return _RUNTIME_SECRETS
+
+
+def _get_runtime_secret(name):
+    secrets_map = _load_runtime_secrets()
+    val = secrets_map.get(name) or os.environ.get(name, '')
+    return str(val).strip() if val else ''
+
+
 # Cryptographic secret keys (shared master key for /login; distinct SESSION_SECRET for per-user sessions)
-_raw_hmac_secret = os.environ.get('HMAC_SECRET_KEY', '').strip()
+_raw_hmac_secret = _get_runtime_secret('HMAC_SECRET_KEY')
 if not _raw_hmac_secret:
-    print("ERROR: HMAC_SECRET_KEY environment variable is not configured.")
+    print("ERROR: HMAC_SECRET_KEY is not configured.")
 SECRET_KEY = _raw_hmac_secret.encode('utf-8') if _raw_hmac_secret else b''
 
-_raw_session_secret = os.environ.get('SESSION_SECRET', '').strip()
+_raw_session_secret = _get_runtime_secret('SESSION_SECRET')
 if not _raw_session_secret:
-    print("ERROR: SESSION_SECRET environment variable is not configured.")
+    print("ERROR: SESSION_SECRET is not configured.")
 SESSION_SECRET = _raw_session_secret.encode('utf-8') if _raw_session_secret else b''
 
 
 # Initialize ElastiCache Redis client lazily
 REDIS_HOST = os.environ.get('REDIS_HOST')
 REDIS_PORT = int(os.environ.get('REDIS_PORT', 6379))
-REDIS_AUTH_TOKEN = os.environ.get('REDIS_AUTH_TOKEN') or None
+REDIS_AUTH_TOKEN = _get_runtime_secret('REDIS_AUTH_TOKEN') or None
 REDIS_TLS = os.environ.get('REDIS_TLS', 'false').lower() == 'true'
 redis_client = None
 
@@ -191,7 +225,7 @@ def _clamp_decimal(value, min_val, max_val, default_val):
 
 def exchange_strava_code(code):
     client_id = os.environ.get("STRAVA_CLIENT_ID", "").strip()
-    client_secret = os.environ.get("STRAVA_CLIENT_SECRET", "").strip()
+    client_secret = _get_runtime_secret("STRAVA_CLIENT_SECRET")
     if not client_id or not client_secret:
         print("ERROR: STRAVA_CLIENT_ID / STRAVA_CLIENT_SECRET environment variables are not configured.")
         return None
@@ -1152,7 +1186,7 @@ def lambda_handler(event, context):
         elif path == '/webhooks/revenuecat' and http_method == 'POST':
             # Webhook authentication (fail closed if secret is unset)
             auth_header = headers.get('authorization') or headers.get('Authorization')
-            expected_token = os.environ.get('REVENUECAT_API_KEY', '').strip()
+            expected_token = _get_runtime_secret('REVENUECAT_API_KEY')
             if not expected_token:
                 print("RevenueCat Webhook Failed: REVENUECAT_API_KEY not configured.")
                 return reply(500, {'error': 'Webhook secret not configured'})

@@ -120,6 +120,10 @@ class SpkiPinningService {
   /// Pins are stored normalized as Base64 strings without the "sha256/" prefix.
   final Map<String, Set<String>> _pinnedHosts = {};
 
+  /// Hosts configured via [ApiConfig.baseUrl] / [AwsConfig.awsEndpoint].
+  /// Any first-party or configured host routes through the pinned client so missing pins fail closed.
+  final Set<String> _configuredFirstPartyHosts = {};
+
   /// Set of loopback / local interface hosts.
   static const Set<String> _loopbackHosts = {
     'localhost',
@@ -128,36 +132,59 @@ class SpkiPinningService {
     '::1',
   };
 
+  static const String _apiPinPrimary = String.fromEnvironment(
+    'SPKI_PIN_API_PRIMARY',
+    defaultValue: 'ImHOSAhYxiwiGDow1XVXfOo1+iNVP5qAAsTNfg+jFR0=',
+  );
+  static const String _apiPinBackup = String.fromEnvironment(
+    'SPKI_PIN_API_BACKUP',
+    defaultValue: 'k2/2x693m0o+0fGk+v5nK5vT0fTqK9hC9P7aH/8vV/M=',
+  );
+  static const String _authPinPrimary = String.fromEnvironment(
+    'SPKI_PIN_AUTH_PRIMARY',
+    defaultValue: 'tmJm49iXDsVJ3xsBKNE3HqALIEM5TlcKlNCVdkZ++uM=',
+  );
+  static const String _authPinBackup = String.fromEnvironment(
+    'SPKI_PIN_AUTH_BACKUP',
+    defaultValue: 'iJi/LtBIe9HaUtL2EpBNqKJMVu7BZvoQqLI/w1DpRQM=',
+  );
+  static const String _syncPinPrimary = String.fromEnvironment(
+    'SPKI_PIN_SYNC_PRIMARY',
+    defaultValue: '3yKgSg8F0KDqr7bg5oRZzP8OBKF81vHDTm03OTxHsr8=',
+  );
+  static const String _syncPinBackup = String.fromEnvironment(
+    'SPKI_PIN_SYNC_BACKUP',
+    defaultValue: 'a9wD/FP5UvmLZLfREvK8VHWPqKMHZsuFTrbnfUnUv6c=',
+  );
+
+  /// Default production SPKI SHA-256 pins organized by distinct service host.
   static const Map<String, List<String>> defaultProductionPins = {
-    'api.runcyra.com': [
-      'ImHOSAhYxiwiGDow1XVXfOo1+iNVP5qAAsTNfg+jFR0=',
-      'k2/2x693m0o+0fGk+v5nK5vT0fTqK9hC9P7aH/8vV/M=',
-    ],
-    'auth.runcyra.com': [
-      'ImHOSAhYxiwiGDow1XVXfOo1+iNVP5qAAsTNfg+jFR0=',
-      'k2/2x693m0o+0fGk+v5nK5vT0fTqK9hC9P7aH/8vV/M=',
-    ],
-    'sync.runcyra.com': [
-      'ImHOSAhYxiwiGDow1XVXfOo1+iNVP5qAAsTNfg+jFR0=',
-      'k2/2x693m0o+0fGk+v5nK5vT0fTqK9hC9P7aH/8vV/M=',
-    ],
+    'api.runcyra.com': [_apiPinPrimary, _apiPinBackup],
+    'auth.runcyra.com': [_authPinPrimary, _authPinBackup],
+    'sync.runcyra.com': [_syncPinPrimary, _syncPinBackup],
   };
 
   void _initializeDefaultPins() {
-    // Register production base domains with primary + standby pins
+    // Register production base domains with distinct per-host primary + standby pins
     for (final entry in defaultProductionPins.entries) {
       registerPins(entry.key, entry.value);
     }
 
-    // Register configured API and AWS endpoint hosts if present
+    // Track configured API and AWS endpoint hosts so they always route through pinned validation
     _registerHostFromUri(ApiConfig.baseUrl);
     _registerHostFromUri(AwsConfig.awsEndpoint);
   }
 
   void _registerHostFromUri(String uriString) {
     // Only pre-populated pins in defaultProductionPins or explicit registerPins() entries
-    // may be registered; never create an empty pin set for an arbitrary custom URI host.
-    if (uriString.isEmpty) return;
+    // authorize TLS handshakes; tracking the configured host ensures fail-closed routing.
+    final trimmed = uriString.trim();
+    if (trimmed.isEmpty) return;
+    final parsed = Uri.tryParse(trimmed);
+    final host = parsed?.host.toLowerCase().trim() ?? '';
+    if (host.isNotEmpty) {
+      _configuredFirstPartyHosts.add(host);
+    }
   }
 
   /// Registers one or more SPKI SHA-256 pins for a host.
@@ -205,6 +232,24 @@ class SpkiPinningService {
     return _pinnedHosts.containsKey(host.toLowerCase().trim());
   }
 
+  /// Returns true if [host] belongs to first-party infrastructure or a configured app endpoint.
+  /// Such hosts must always route through [_pinnedClient] so missing pins fail closed instead of
+  /// falling back to system CAs.
+  bool isFirstPartyOrConfiguredHost(String host) {
+    final normalized = host.toLowerCase().trim();
+    if (normalized.isEmpty) return false;
+    if (_pinnedHosts.containsKey(normalized) ||
+        _configuredFirstPartyHosts.contains(normalized)) {
+      return true;
+    }
+    return normalized == 'runcyra.com' ||
+        normalized.endsWith('.runcyra.com') ||
+        normalized == 'runcyra.app' ||
+        normalized.endsWith('.runcyra.app') ||
+        normalized.endsWith('.execute-api.eu-west-1.amazonaws.com') ||
+        normalized.endsWith('.elb.amazonaws.com');
+  }
+
   /// Returns true if [host] is a local loopback interface.
   bool isLoopback(String host) {
     final lower = host.toLowerCase().trim();
@@ -222,7 +267,17 @@ class SpkiPinningService {
   @visibleForTesting
   void resetPins() {
     _pinnedHosts.clear();
+    _configuredFirstPartyHosts.clear();
     _initializeDefaultPins();
+  }
+
+  /// Registers a synthetic configured endpoint host for testing fail-closed routing.
+  @visibleForTesting
+  void registerConfiguredEndpointHostForTesting(String host) {
+    final normalized = host.toLowerCase().trim();
+    if (normalized.isNotEmpty) {
+      _configuredFirstPartyHosts.add(normalized);
+    }
   }
 
   /// Clears all registered hosts and pins completely.
@@ -310,16 +365,191 @@ class SpkiPinningService {
     }
   }
 
+  /// Verifies RFC 5280 SAN dNSName/iPAddress and Subject Common Name matching for [host].
+  static bool _bytesEqual(Uint8List a, List<int> b) {
+    if (a.length != b.length) return false;
+    for (int i = 0; i < b.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  static List<Asn1DerElement> _extractExtensions(Uint8List certDer) {
+    final certSeq = Asn1DerElement.parse(certDer, 0);
+    final certChildren = Asn1DerElement.parseChildren(certSeq.content);
+    if (certChildren.isEmpty) {
+      return const [];
+    }
+    final tbsSeq = certChildren[0];
+    final tbsChildren = Asn1DerElement.parseChildren(tbsSeq.content);
+    for (final child in tbsChildren) {
+      if (child.tag == 0xA3) {
+        final extWrappers = Asn1DerElement.parseChildren(child.content);
+        if (extWrappers.isNotEmpty && extWrappers[0].tag == 0x30) {
+          return Asn1DerElement.parseChildren(extWrappers[0].content);
+        }
+      }
+    }
+    return const [];
+  }
+
+  /// Extracts lowercase SubjectAltName dNSName entries (OID 2.5.29.17) from X.509 DER.
+  static List<String> extractSanDnsNames(Uint8List certDer) {
+    const sanOid = [0x55, 0x1D, 0x11];
+    final dnsNames = <String>[];
+    for (final ext in _extractExtensions(certDer)) {
+      if (ext.tag != 0x30) continue;
+      final fields = Asn1DerElement.parseChildren(ext.content);
+      if (fields.length < 2 || fields[0].tag != 0x06) continue;
+      if (!_bytesEqual(fields[0].content, sanOid)) continue;
+      final valueField = fields.firstWhere(
+        (f) => f.tag == 0x04,
+        orElse: () => fields.last,
+      );
+      if (valueField.tag != 0x04) continue;
+      final generalNamesSeq = Asn1DerElement.parse(valueField.content, 0);
+      if (generalNamesSeq.tag != 0x30) continue;
+      for (final name in Asn1DerElement.parseChildren(
+        generalNamesSeq.content,
+      )) {
+        if (name.tag == 0x82) {
+          final value = utf8
+              .decode(name.content, allowMalformed: true)
+              .trim()
+              .toLowerCase();
+          if (value.isNotEmpty) {
+            dnsNames.add(value);
+          }
+        }
+      }
+    }
+    return dnsNames;
+  }
+
+  /// Extracts SubjectAltName iPAddress entries (OID 2.5.29.17, tag 0x87) from X.509 DER.
+  static List<InternetAddress> extractSanIpAddresses(Uint8List certDer) {
+    const sanOid = [0x55, 0x1D, 0x11];
+    final ips = <InternetAddress>[];
+    for (final ext in _extractExtensions(certDer)) {
+      if (ext.tag != 0x30) continue;
+      final fields = Asn1DerElement.parseChildren(ext.content);
+      if (fields.length < 2 || fields[0].tag != 0x06) continue;
+      if (!_bytesEqual(fields[0].content, sanOid)) continue;
+      final valueField = fields.firstWhere(
+        (f) => f.tag == 0x04,
+        orElse: () => fields.last,
+      );
+      if (valueField.tag != 0x04) continue;
+      final generalNamesSeq = Asn1DerElement.parse(valueField.content, 0);
+      if (generalNamesSeq.tag != 0x30) continue;
+      for (final name in Asn1DerElement.parseChildren(
+        generalNamesSeq.content,
+      )) {
+        if (name.tag == 0x87 &&
+            (name.content.length == 4 || name.content.length == 16)) {
+          ips.add(InternetAddress.fromRawAddress(name.content));
+        }
+      }
+    }
+    return ips;
+  }
+
+  /// Extracts lowercase Subject Common Name (OID 2.5.4.3) from X.509 TBSCertificate DER.
+  static String? extractCommonName(Uint8List certDer) {
+    const cnOid = [0x55, 0x04, 0x03];
+    final certSeq = Asn1DerElement.parse(certDer, 0);
+    final certChildren = Asn1DerElement.parseChildren(certSeq.content);
+    if (certChildren.isEmpty) return null;
+    final tbsChildren = Asn1DerElement.parseChildren(certChildren[0].content);
+    if (tbsChildren.length < 6) return null;
+    final hasExplicitVersion = (tbsChildren[0].tag == 0xA0);
+    final subjectIndex = hasExplicitVersion ? 5 : 4;
+    if (subjectIndex >= tbsChildren.length) return null;
+    final subjectEl = tbsChildren[subjectIndex];
+    if (subjectEl.tag != 0x30) return null;
+    for (final rdn in Asn1DerElement.parseChildren(subjectEl.content)) {
+      if (rdn.tag != 0x31) continue;
+      for (final atv in Asn1DerElement.parseChildren(rdn.content)) {
+        if (atv.tag != 0x30) continue;
+        final parts = Asn1DerElement.parseChildren(atv.content);
+        if (parts.length >= 2 &&
+            parts[0].tag == 0x06 &&
+            _bytesEqual(parts[0].content, cnOid)) {
+          final value = utf8
+              .decode(parts[1].content, allowMalformed: true)
+              .trim()
+              .toLowerCase();
+          if (value.isNotEmpty) return value;
+        }
+      }
+    }
+    return null;
+  }
+
+  /// Checks strict RFC 6125 DNS identity matching (leftmost-label single wildcard only).
+  static bool matchesDnsPattern(String pattern, String host) {
+    final normalizedPattern = pattern.toLowerCase().trim();
+    final normalizedHost = host.toLowerCase().trim();
+    if (normalizedPattern.isEmpty || normalizedHost.isEmpty) return false;
+    if (!normalizedPattern.contains('*')) {
+      return normalizedPattern == normalizedHost;
+    }
+    final patternLabels = normalizedPattern.split('.');
+    final hostLabels = normalizedHost.split('.');
+    if (patternLabels.length != hostLabels.length || patternLabels.length < 3) {
+      return false;
+    }
+    if (patternLabels.first != '*' || hostLabels.first.isEmpty) {
+      return false;
+    }
+    for (int i = 1; i < patternLabels.length; i++) {
+      if (patternLabels[i].contains('*') || patternLabels[i] != hostLabels[i]) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /// Verifies that an X.509 certificate DER binds [host] via SAN (or CN when SAN is absent).
+  static bool matchesHostnameDer(Uint8List certDer, String host) {
+    final normalizedHost = host.toLowerCase().trim();
+    if (normalizedHost.isEmpty) return false;
+    try {
+      final sanDnsNames = extractSanDnsNames(certDer);
+      final sanIps = extractSanIpAddresses(certDer);
+      final hostIp = InternetAddress.tryParse(normalizedHost);
+      if (sanDnsNames.isNotEmpty || sanIps.isNotEmpty) {
+        if (hostIp != null) {
+          return sanIps.any((ip) => ip.address == hostIp.address);
+        }
+        return sanDnsNames.any(
+          (pattern) => matchesDnsPattern(pattern, normalizedHost),
+        );
+      }
+      if (hostIp != null) return false;
+      final cn = extractCommonName(certDer);
+      return cn != null && matchesDnsPattern(cn, normalizedHost);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Verifies that [cert] matches [host] via SAN dNSName/iPAddress or fallback Subject CN.
+  static bool matchesHostname(X509Certificate cert, String host) {
+    return matchesHostnameDer(cert.der, host);
+  }
+
   // ─── Certificate Verification & Handshake Enforcement ───────────────────────
 
-  /// Verifies [cert] against pinned SPKI SHA-256 hashes for [host].
+  /// Verifies [cert] against validity, hostname SAN/CN, and pinned SPKI SHA-256 hashes for [host].
   ///
   /// Rules:
   /// 1. In debug mode ([isDebug] == true), loopback interfaces are exempted.
   /// 2. In release mode ([isDebug] == false), loopback interfaces MUST match if pinned, or are rejected.
   /// 3. Certificate validity dates are strictly enforced: expired or not-yet-valid certs are rejected.
-  /// 4. If [host] is pinned, SPKI SHA-256 hash is computed and matched against registered pins.
-  /// 5. On mismatch or untrusted cert, returns false (triggering Dart BoringSSL `HandshakeException`).
+  /// 4. Certificate SAN dNSName/iPAddress (or fallback CN when SAN is absent) must match [host].
+  /// 5. If [host] is pinned, SPKI SHA-256 hash is computed and matched against registered pins.
+  /// 6. On mismatch or untrusted cert, returns false (triggering Dart BoringSSL `HandshakeException`).
   bool verifyCertificate(
     X509Certificate cert,
     String host,
@@ -356,7 +586,16 @@ class SpkiPinningService {
       return false;
     }
 
-    // 3. Extract SPKI SHA-256 hash
+    // 3. Enforce certificate hostname binding (SAN / CN RFC 6125)
+    if (!matchesHostname(cert, normalizedHost)) {
+      debugPrint(
+        '🚨 [SECURITY ALERT] Certificate SAN/CN hostname mismatch for host: $host. '
+        'Terminating TLS handshake.',
+      );
+      return false;
+    }
+
+    // 4. Extract SPKI SHA-256 hash
     final String serverPin;
     try {
       serverPin = computeSpkiSha256(cert.der);
@@ -473,10 +712,17 @@ class PinnedHttpClient implements HttpClient {
   }
 
   HttpClient _clientForHost(String host) {
-    if (service.isPinnedHost(host)) {
+    if (service.isPinnedHost(host) ||
+        service.isFirstPartyOrConfiguredHost(host)) {
       return _pinnedClient;
     }
     return _defaultClient;
+  }
+
+  /// Exposes routing check for unit testing fail-closed first-party routing.
+  @visibleForTesting
+  bool usesPinnedClientForHost(String host) {
+    return identical(_clientForHost(host), _pinnedClient);
   }
 
   @override
