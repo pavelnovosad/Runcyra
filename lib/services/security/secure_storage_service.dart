@@ -80,6 +80,18 @@ class SecureStorageService {
     'recovery_checkins_v1',
     'map_areas',
     'runcyra_saved_routes_v1',
+    'territory_capture_v1_player',
+    'territory_capture_v1_rivals',
+    'territory_capture_v1_events',
+    'territory_capture_v1_processed',
+    'territory_capture_v1_color',
+    'territory_capture_v1_stolen_m2',
+    'territory_capture_v2_anchor',
+    'ai_chat_local_user_id',
+    'ai_chat_sessions_cache',
+    'ai_athlete_story_cache',
+    'whoop_habit_impact_checkins_v1',
+    'runcyra_matched_route_clusters_v1',
   };
 
   /// Keys containing credentials, OAuth tokens, or HIPAA/GDPR-sensitive health,
@@ -113,11 +125,24 @@ class SecureStorageService {
     'recovery_checkins_v1',
     'map_areas',
     'runcyra_saved_routes_v1',
+    'territory_capture_v1_player',
+    'territory_capture_v1_rivals',
+    'territory_capture_v1_events',
+    'territory_capture_v1_processed',
+    'territory_capture_v1_color',
+    'territory_capture_v1_stolen_m2',
+    'territory_capture_v2_anchor',
+    'ai_chat_local_user_id',
+    'ai_chat_sessions_cache',
+    'ai_athlete_story_cache',
+    'whoop_habit_impact_checkins_v1',
+    'runcyra_matched_route_clusters_v1',
   };
 
   bool isDeviceOnlySecretKey(String key) =>
       deviceOnlySecretKeys.contains(key) ||
-      key.startsWith('wellness_day_annotation_');
+      key.startsWith('wellness_day_annotation_') ||
+      key.startsWith('ai_chat_messages_cache_');
 
   Set<String> get secureKeys => _secureKeys;
 
@@ -214,7 +239,9 @@ class SecureStorageService {
   }
 
   bool isSecureKey(String key) =>
-      _secureKeys.contains(key) || key.startsWith('wellness_day_annotation_');
+      _secureKeys.contains(key) ||
+      key.startsWith('wellness_day_annotation_') ||
+      key.startsWith('ai_chat_messages_cache_');
 
   Future<String?> getStringMigrated(String key) async {
     await init();
@@ -252,6 +279,39 @@ class SecureStorageService {
       }
     } catch (_) {}
     return existing;
+  }
+
+  Future<double?> getDoubleMigrated(String key) async {
+    await init();
+    final existing = get(key);
+    if (existing is double) return existing;
+    if (existing is num) return existing.toDouble();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final legacy = prefs.getDouble(key);
+      if (legacy != null) {
+        await put(key, legacy);
+        await prefs.remove(key);
+        return legacy;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  Future<bool?> getBoolMigrated(String key) async {
+    await init();
+    final existing = get(key);
+    if (existing is bool) return existing;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final legacy = prefs.getBool(key);
+      if (legacy != null) {
+        await put(key, legacy);
+        await prefs.remove(key);
+        return legacy;
+      }
+    } catch (_) {}
+    return null;
   }
 
   Future<void> putAndPurgeLegacy(String key, dynamic value) async {

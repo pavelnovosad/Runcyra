@@ -8,6 +8,7 @@ import 'package:athletics_app/models/matched_route_cluster.dart';
 import 'package:athletics_app/models/privacy_zone.dart';
 import 'package:athletics_app/models/training_session.dart';
 import 'package:athletics_app/services/privacy/privacy_geofence_service.dart';
+import 'package:athletics_app/services/security/secure_storage_service.dart';
 import 'package:athletics_app/services/training/best_efforts_calculator.dart';
 import 'package:athletics_app/services/training/route_fingerprint_matcher.dart';
 import 'package:athletics_app/widgets/privacy/privacy_zone_config_tile.dart';
@@ -18,6 +19,7 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
+    SecureStorageService.instance.setMockInitialized();
   });
 
   group('MODUL 1: Privacy Geofencing (100m Safe Zone)', () {

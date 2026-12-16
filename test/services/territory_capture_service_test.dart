@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:athletics_app/models/map/territory_models.dart';
 import 'package:athletics_app/services/map/territory_capture_service.dart';
+import 'package:athletics_app/services/security/secure_storage_service.dart';
 
 ll.LatLng _offsetMeters(ll.LatLng origin, double dx, double dy) {
   const mPerDegLat = 111320.0;
@@ -36,6 +37,7 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
+    SecureStorageService.instance.setMockInitialized();
     TerritoryCaptureService.instance.resetCache();
   });
 

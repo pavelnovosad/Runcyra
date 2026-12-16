@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:athletics_app/services/habits/habit_impact_service.dart';
+import 'package:athletics_app/services/security/secure_storage_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -10,6 +11,7 @@ void main() {
 
     setUp(() {
       SharedPreferences.setMockInitialValues({});
+      SecureStorageService.instance.setMockInitialized();
     });
 
     test('Saves and retrieves daily habit check-in correctly', () async {

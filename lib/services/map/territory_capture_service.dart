@@ -5,11 +5,12 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart' as ll;
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/map/territory_models.dart';
 import '../../models/map_area.dart';
 import '../crash_reporting_service.dart';
+import '../privacy/privacy_geofence_service.dart';
+import '../security/secure_storage_service.dart';
 import 'map_config.dart';
 
 class TerritoryCaptureService {
@@ -602,6 +603,13 @@ class TerritoryCaptureService {
   }) async {
     final effectiveApiKey = (apiKey ?? MapConfig.mapyApiKey).trim();
     if (effectiveApiKey.isEmpty) return null;
+    await PrivacyGeofenceService.instance.init();
+    if (PrivacyGeofenceService.instance.isPointInsideAnyZone(
+      point.latitude,
+      point.longitude,
+    )) {
+      return null;
+    }
     final cacheKey =
         '${point.latitude.toStringAsFixed(3)},${point.longitude.toStringAsFixed(3)}';
     final cached = _zoneNameCache[cacheKey];
@@ -611,8 +619,8 @@ class TerritoryCaptureService {
     final effectiveClient = client ?? localClient!;
     try {
       final uri = Uri.https('api.mapy.com', '/v1/rgeocode', {
-        'lon': point.longitude.toStringAsFixed(6),
-        'lat': point.latitude.toStringAsFixed(6),
+        'lon': point.longitude.toStringAsFixed(3),
+        'lat': point.latitude.toStringAsFixed(3),
         'apikey': effectiveApiKey,
         'lang': 'cs',
       });
@@ -724,17 +732,26 @@ class TerritoryCaptureService {
       return;
     }
 
-    final prefs = await SharedPreferences.getInstance();
+    final storage = SecureStorageService.instance;
 
-    _playerCache = _decodeTerritoryList(prefs.getString(_playerTerritoriesKey));
-    _rivalCache = _decodeTerritoryList(prefs.getString(_rivalTerritoriesKey));
-    _eventsCache = _decodeEventList(prefs.getString(_eventsKey));
-    _processedIdsCache =
-        (prefs.getStringList(_processedRouteIdsKey) ?? const []).toSet();
-    _colorCache = TerritoryColorPreset.fromHex(
-      prefs.getString(_playerColorKey) ?? TerritoryColorPreset.electricBlue.hex,
+    _playerCache = _decodeTerritoryList(
+      await storage.getStringMigrated(_playerTerritoriesKey),
     );
-    _totalStolenCache = prefs.getDouble(_totalStolenM2Key) ?? 0.0;
+    _rivalCache = _decodeTerritoryList(
+      await storage.getStringMigrated(_rivalTerritoriesKey),
+    );
+    _eventsCache = _decodeEventList(
+      await storage.getStringMigrated(_eventsKey),
+    );
+    _processedIdsCache =
+        (await storage.getStringListMigrated(_processedRouteIdsKey) ?? const [])
+            .toSet();
+    _colorCache = TerritoryColorPreset.fromHex(
+      await storage.getStringMigrated(_playerColorKey) ??
+          TerritoryColorPreset.electricBlue.hex,
+    );
+    _totalStolenCache =
+        await storage.getDoubleMigrated(_totalStolenM2Key) ?? 0.0;
   }
 
   List<CapturedTerritory> _decodeTerritoryList(String? raw) {
@@ -766,44 +783,54 @@ class TerritoryCaptureService {
   }
 
   Future<void> _persistState() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
+    final storage = SecureStorageService.instance;
+    await storage.putAndPurgeLegacy(
       _playerTerritoriesKey,
       jsonEncode((_playerCache ?? const []).map((e) => e.toJson()).toList()),
     );
-    await prefs.setString(
+    await storage.putAndPurgeLegacy(
       _rivalTerritoriesKey,
       jsonEncode((_rivalCache ?? const []).map((e) => e.toJson()).toList()),
     );
-    await prefs.setString(
+    await storage.putAndPurgeLegacy(
       _eventsKey,
       jsonEncode(
         (_eventsCache ?? const []).take(60).map((e) => e.toJson()).toList(),
       ),
     );
-    await prefs.setStringList(
+    await storage.putAndPurgeLegacy(
       _processedRouteIdsKey,
       (_processedIdsCache ?? const <String>{}).toList(growable: false),
     );
-    await prefs.setString(
+    await storage.putAndPurgeLegacy(
       _playerColorKey,
       (_colorCache ?? TerritoryColorPreset.electricBlue).hex,
     );
-    await prefs.setDouble(_totalStolenM2Key, _totalStolenCache ?? 0.0);
+    await storage.putAndPurgeLegacy(
+      _totalStolenM2Key,
+      _totalStolenCache ?? 0.0,
+    );
   }
 
   Future<void> _ensureLocalRivals(ll.LatLng anchor) async {
-    final prefs = await SharedPreferences.getInstance();
+    final storage = SecureStorageService.instance;
     final hasRunningRivals = (_rivalCache ?? const []).any(
       (r) => r.league == TerritoryLeague.running,
     );
     final hasCyclingRivals = (_rivalCache ?? const []).any(
       (r) => r.league == TerritoryLeague.cycling,
     );
-    final alreadySeeded = prefs.getBool(_rivalsSeedAnchorKey) ?? false;
+    final alreadySeeded =
+        await storage.getBoolMigrated(_rivalsSeedAnchorKey) ?? false;
     if (alreadySeeded && hasRunningRivals && hasCyclingRivals) {
       return;
     }
+
+    // Quantize rival anchor to ~1.1 km grid cell so rival polygons never leak exact home GPS offsets.
+    final coarseAnchor = ll.LatLng(
+      (anchor.latitude * 100).round() / 100.0,
+      (anchor.longitude * 100).round() / 100.0,
+    );
 
     final now = DateTime.now();
     final seeded = List<CapturedTerritory>.from(_rivalCache ?? const []);
@@ -885,7 +912,7 @@ class TerritoryCaptureService {
       for (final s in runSpecs) {
         seeded.add(
           _buildRivalPolygon(
-            anchor: anchor,
+            anchor: coarseAnchor,
             now: now,
             league: TerritoryLeague.running,
             id: s.id,
@@ -955,7 +982,7 @@ class TerritoryCaptureService {
       for (final s in cycleSpecs) {
         seeded.add(
           _buildRivalPolygon(
-            anchor: anchor,
+            anchor: coarseAnchor,
             now: now,
             league: TerritoryLeague.cycling,
             id: s.id,
@@ -977,7 +1004,7 @@ class TerritoryCaptureService {
     }
 
     _rivalCache = seeded;
-    await prefs.setBool(_rivalsSeedAnchorKey, true);
+    await storage.putAndPurgeLegacy(_rivalsSeedAnchorKey, true);
     await _persistState();
   }
 

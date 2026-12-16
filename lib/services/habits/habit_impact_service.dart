@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../widgets/whoop/whoop_colors.dart';
+import '../security/secure_storage_service.dart';
 
 /// Single morning check-in entry recording the 5 rapid lifestyle habits.
 class HabitCheckInEntry {
@@ -115,7 +115,6 @@ class HabitImpactService {
 
   /// Saves today's 5-switch check-in.
   Future<void> saveCheckIn(HabitCheckInEntry entry) async {
-    final prefs = await SharedPreferences.getInstance();
     final all = await getCheckIns();
 
     final dateKey = _formatDateKey(entry.date);
@@ -129,7 +128,7 @@ class HabitImpactService {
 
     all.sort((a, b) => a.date.compareTo(b.date));
 
-    await prefs.setString(
+    await SecureStorageService.instance.putAndPurgeLegacy(
       _storageKey,
       jsonEncode(all.map((e) => e.toJson()).toList()),
     );
@@ -153,13 +152,13 @@ class HabitImpactService {
   Future<List<HabitCheckInEntry>> getCheckIns({
     bool seedIfEmpty = false,
   }) async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_storageKey);
+    final storage = SecureStorageService.instance;
+    final raw = await storage.getStringMigrated(_storageKey);
 
     if (raw == null || raw.isEmpty) {
       if (seedIfEmpty) {
         final seeded = _generateSeededHistory();
-        await prefs.setString(
+        await storage.putAndPurgeLegacy(
           _storageKey,
           jsonEncode(seeded.map((e) => e.toJson()).toList()),
         );
@@ -345,9 +344,8 @@ class HabitImpactService {
 
   @visibleForTesting
   Future<void> seedForTesting() async {
-    final prefs = await SharedPreferences.getInstance();
     final seeded = _generateSeededHistory();
-    await prefs.setString(
+    await SecureStorageService.instance.putAndPurgeLegacy(
       _storageKey,
       jsonEncode(seeded.map((e) => e.toJson()).toList()),
     );

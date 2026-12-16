@@ -176,6 +176,17 @@ class AwsBackupService {
     'runcyra_saved_routes_v1',
     'active_recording_checkpoint_v1',
     'runcyra_matched_route_clusters_v1',
+    'territory_capture_v1_player',
+    'territory_capture_v1_rivals',
+    'territory_capture_v1_events',
+    'territory_capture_v1_processed',
+    'territory_capture_v1_color',
+    'territory_capture_v1_stolen_m2',
+    'territory_capture_v2_anchor',
+    'ai_chat_local_user_id',
+    'ai_chat_sessions_cache',
+    'ai_athlete_story_cache',
+    'whoop_habit_impact_checkins_v1',
   };
   static const List<String> _excludedKeyPrefixes = [
     'supabase.',
@@ -183,6 +194,7 @@ class AwsBackupService {
     'flutter.',
     'athlete_wealth_',
     'wellness_day_annotation_',
+    'ai_chat_messages_cache_',
   ];
   static const Set<String> _stringListKeys = {
     'training_sessions',

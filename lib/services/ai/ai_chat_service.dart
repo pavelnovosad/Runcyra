@@ -1,12 +1,12 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../localization/app_locale_controller.dart';
 import '../../localization/app_strings.dart';
 import '../../models/chat_models.dart';
 import '../api/api_client.dart';
 import '../api/endpoints.dart';
 import '../aws/aws_auth_service.dart';
+import '../security/secure_storage_service.dart';
 import '../training/training_service.dart';
 
 class AiChatService {
@@ -43,13 +43,13 @@ class AiChatService {
     final signedInId = await resolveUserId();
     if (signedInId != null) return signedInId;
 
-    final prefs = await SharedPreferences.getInstance();
-    final existing = prefs.getString(_localChatUserIdKey);
+    final storage = SecureStorageService.instance;
+    final existing = await storage.getStringMigrated(_localChatUserIdKey);
     if (existing != null && existing.isNotEmpty) return existing;
 
     final generated =
         'local-${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}';
-    await prefs.setString(_localChatUserIdKey, generated);
+    await storage.putAndPurgeLegacy(_localChatUserIdKey, generated);
     return generated;
   }
 
@@ -57,7 +57,7 @@ class AiChatService {
   static const String _messagesCacheKeyPrefix = 'ai_chat_messages_cache_';
   static const String _storyCacheKey = 'ai_athlete_story_cache';
 
-  /// Fetch user chat sessions, using SharedPreferences fallback if offline
+  /// Fetch user chat sessions, using encrypted local fallback if offline
   Future<List<ChatSession>> getSessions(String userId) async {
     try {
       final response = await _apiClient.get(
@@ -277,11 +277,13 @@ class AiChatService {
 
   Future<void> _cacheSessions(List<ChatSession> sessions) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
       final String rawJson = jsonEncode(
         sessions.map((s) => s.toJson()).toList(),
       );
-      await prefs.setString(_sessionsCacheKey, rawJson);
+      await SecureStorageService.instance.putAndPurgeLegacy(
+        _sessionsCacheKey,
+        rawJson,
+      );
     } catch (e) {
       debugPrint('[AiChatService] Selhalo ukládání relací do mezipaměti: $e');
     }
@@ -289,8 +291,8 @@ class AiChatService {
 
   Future<List<ChatSession>> _getCachedSessions(String userId) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final String? rawJson = prefs.getString(_sessionsCacheKey);
+      final String? rawJson = await SecureStorageService.instance
+          .getStringMigrated(_sessionsCacheKey);
       if (rawJson != null && rawJson.isNotEmpty) {
         final List<dynamic> decoded = jsonDecode(rawJson) as List<dynamic>;
         return decoded
@@ -316,11 +318,13 @@ class AiChatService {
     List<ChatMessage> messages,
   ) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
       final String rawJson = jsonEncode(
         messages.map((m) => m.toJson()).toList(),
       );
-      await prefs.setString('$_messagesCacheKeyPrefix$sessionId', rawJson);
+      await SecureStorageService.instance.putAndPurgeLegacy(
+        '$_messagesCacheKeyPrefix$sessionId',
+        rawJson,
+      );
     } catch (e) {
       debugPrint('[AiChatService] Selhalo ukládání zpráv do mezipaměti: $e');
     }
@@ -328,10 +332,8 @@ class AiChatService {
 
   Future<List<ChatMessage>> _getCachedMessages(String sessionId) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final String? rawJson = prefs.getString(
-        '$_messagesCacheKeyPrefix$sessionId',
-      );
+      final String? rawJson = await SecureStorageService.instance
+          .getStringMigrated('$_messagesCacheKeyPrefix$sessionId');
       if (rawJson != null && rawJson.isNotEmpty) {
         final List<dynamic> decoded = jsonDecode(rawJson) as List<dynamic>;
         return decoded
@@ -346,7 +348,6 @@ class AiChatService {
 
   Future<void> _cacheStory(AthleteStoryResponse response) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
       final String rawJson = jsonEncode({
         'story': response.story,
         'stats': {
@@ -358,7 +359,10 @@ class AiChatService {
           'avgHeartRate': response.avgHeartRate,
         },
       });
-      await prefs.setString(_storyCacheKey, rawJson);
+      await SecureStorageService.instance.putAndPurgeLegacy(
+        _storyCacheKey,
+        rawJson,
+      );
     } catch (e) {
       debugPrint(
         '[AiChatService] Selhalo ukládání Athlete Story do mezipaměti: $e',
@@ -368,8 +372,8 @@ class AiChatService {
 
   Future<AthleteStoryResponse> _getCachedStory() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final String? rawJson = prefs.getString(_storyCacheKey);
+      final String? rawJson = await SecureStorageService.instance
+          .getStringMigrated(_storyCacheKey);
       if (rawJson != null && rawJson.isNotEmpty) {
         final Map<String, dynamic> decoded =
             jsonDecode(rawJson) as Map<String, dynamic>;

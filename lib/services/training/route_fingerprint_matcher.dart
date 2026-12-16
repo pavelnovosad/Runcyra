@@ -3,10 +3,10 @@ import 'dart:isolate';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/matched_route_cluster.dart';
 import '../../models/training_session.dart' hide LatLng;
+import '../security/secure_storage_service.dart';
 
 /// Result of 400m athletic stadium track detection.
 class TrackDetectionResult {
@@ -593,8 +593,9 @@ class RouteFingerprintMatcher {
 
   static Future<List<MatchedRouteCluster>> getClusters() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_prefClustersKey);
+      final raw = await SecureStorageService.instance.getStringMigrated(
+        _prefClustersKey,
+      );
       if (raw == null || raw.isEmpty) {
         return const <MatchedRouteCluster>[];
       }
@@ -607,9 +608,11 @@ class RouteFingerprintMatcher {
 
   static Future<void> _saveClusters(List<MatchedRouteCluster> clusters) async {
     try {
-      final prefs = await SharedPreferences.getInstance();
       final encoded = await Isolate.run(() => _encodeClustersJson(clusters));
-      await prefs.setString(_prefClustersKey, encoded);
+      await SecureStorageService.instance.putAndPurgeLegacy(
+        _prefClustersKey,
+        encoded,
+      );
     } catch (e) {
       debugPrint('[RouteFingerprintMatcher] Error saving clusters: $e');
     }
