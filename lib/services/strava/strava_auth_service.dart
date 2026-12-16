@@ -294,6 +294,7 @@ class StravaAuthService {
     await _secureStorage.delete(key: _codeKey);
     await _secureStorage.delete(key: _expiresAtKey);
     await _secureStorage.delete(key: _modeKey);
+    await _secureStorage.delete(key: _customSecretKey);
   }
 
   /// Get the OAuth URL with Vercel redirect

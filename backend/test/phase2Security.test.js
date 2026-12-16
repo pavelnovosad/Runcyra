@@ -1804,7 +1804,8 @@ test('Lambda verify_hmac and verify_hmac_query bind HTTP method, path, timestamp
     )
   );
   assert(lambdaPy.includes('return _consume_request_nonce(client_nonce)'));
-  assert(lambdaPy.includes("ConditionExpression='attribute_not_exists(user_id)'"));
+  assert(lambdaPy.includes("'state': f'nonce#{cleaned}'"));
+  assert(lambdaPy.includes("ConditionExpression='attribute_not_exists(#s)'"));
 
   const syncServiceSrc = fs.readFileSync(
     path.join(__dirname, '../../lib/services/sync/aws_sync_service.dart'),

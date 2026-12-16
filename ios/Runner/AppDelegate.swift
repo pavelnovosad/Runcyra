@@ -479,6 +479,19 @@ final class NativeSurfaceStore {
     defaults.removeObject(forKey: surfaceCountKey)
     defaults.synchronize()
 
+    let unityKeys = [
+      "unity_world_state_json",
+      "runcyra_trophy_room_state_v1",
+      "runcyra_field_tutorial_done",
+      "runcyra_tutorial_complete",
+      "runcyra_ghost_offset"
+    ]
+    let standard = UserDefaults.standard
+    for key in unityKeys {
+      standard.removeObject(forKey: key)
+    }
+    standard.synchronize()
+
     #if canImport(WidgetKit)
     if #available(iOS 14.0, *) {
       WidgetCenter.shared.reloadAllTimelines()

@@ -1,6 +1,7 @@
 package com.athletics.athletics_app
 
 import android.content.ContentValues
+import android.content.Context
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
@@ -127,6 +128,19 @@ class MainActivity : FlutterFragmentActivity() {
                 }
                 "clearSurfacePayload" -> {
                     RunCyraReadinessWidgetProvider.clearPayload(applicationContext)
+                    val playerPrefs = applicationContext.getSharedPreferences(
+                        "${applicationContext.packageName}.v2.playerprefs",
+                        Context.MODE_PRIVATE,
+                    )
+                    val editor = playerPrefs.edit()
+                    listOf(
+                        "unity_world_state_json",
+                        "runcyra_trophy_room_state_v1",
+                        "runcyra_field_tutorial_done",
+                        "runcyra_tutorial_complete",
+                        "runcyra_ghost_offset",
+                    ).forEach { key -> editor.remove(key) }
+                    editor.apply()
                     result.success(null)
                 }
                 else -> result.notImplemented()

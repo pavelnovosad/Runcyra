@@ -3195,14 +3195,22 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
       final gpxFile = File('${tempDir.path}/$filename');
       await gpxFile.writeAsString(gpxXml, flush: true);
 
-      await Share.shareXFiles(
-        <XFile>[XFile(gpxFile.path, mimeType: 'application/gpx+xml')],
-        subject: 'GPX route: {name}'.trWith({'name': route.name}),
-        text: 'Route export {name} ({km} km) from RUNCYRA.'.trWith({
-          'name': route.name,
-          'km': route.distanceKm.toStringAsFixed(1),
-        }),
-      );
+      try {
+        await Share.shareXFiles(
+          <XFile>[XFile(gpxFile.path, mimeType: 'application/gpx+xml')],
+          subject: 'GPX route: {name}'.trWith({'name': route.name}),
+          text: 'Route export {name} ({km} km) from RUNCYRA.'.trWith({
+            'name': route.name,
+            'km': route.distanceKm.toStringAsFixed(1),
+          }),
+        );
+      } finally {
+        try {
+          if (await gpxFile.exists()) {
+            await gpxFile.delete();
+          }
+        } catch (_) {}
+      }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

@@ -353,10 +353,11 @@ def _consume_request_nonce(nonce, ttl_seconds=600):
     try:
         strava_table.put_item(
             Item={
-                'user_id': f'nonce#{cleaned}',
+                'state': f'nonce#{cleaned}',
                 'expires_at': int(time.time()) + int(ttl_seconds),
             },
-            ConditionExpression='attribute_not_exists(user_id)',
+            ConditionExpression='attribute_not_exists(#s)',
+            ExpressionAttributeNames={'#s': 'state'},
         )
         return True
     except ClientError as err:

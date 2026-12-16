@@ -1036,18 +1036,26 @@ class WearableWorkoutSyncService {
     final file = await exportFitFile(workout);
     final fileName = '${_sanitizeFileName(workout.title)}.fit';
 
-    await Share.shareXFiles(
-      [
-        XFile(
-          file.path,
-          mimeType: 'application/vnd.garmin.fit',
-          name: fileName,
-        ),
-      ],
-      subject: workout.title,
-      text: 'Běžecký trénink pro Garmin hodinky: ${workout.title}',
-      sharePositionOrigin: sharePositionOrigin,
-    );
+    try {
+      await Share.shareXFiles(
+        [
+          XFile(
+            file.path,
+            mimeType: 'application/vnd.garmin.fit',
+            name: fileName,
+          ),
+        ],
+        subject: workout.title,
+        text: 'Běžecký trénink pro Garmin hodinky: ${workout.title}',
+        sharePositionOrigin: sharePositionOrigin,
+      );
+    } finally {
+      try {
+        if (await file.exists()) {
+          await file.delete();
+        }
+      } catch (_) {}
+    }
   }
 
   /// Exports the workout as a Garmin Training Center XML (.tcx) file
@@ -1070,18 +1078,26 @@ class WearableWorkoutSyncService {
     final file = await exportTcxFile(workout);
     final fileName = '${_sanitizeFileName(workout.title)}.tcx';
 
-    await Share.shareXFiles(
-      [
-        XFile(
-          file.path,
-          mimeType: 'application/vnd.garmin.tcx+xml',
-          name: fileName,
-        ),
-      ],
-      subject: workout.title,
-      text: 'Běžecký trénink (TCX): ${workout.title}',
-      sharePositionOrigin: sharePositionOrigin,
-    );
+    try {
+      await Share.shareXFiles(
+        [
+          XFile(
+            file.path,
+            mimeType: 'application/vnd.garmin.tcx+xml',
+            name: fileName,
+          ),
+        ],
+        subject: workout.title,
+        text: 'Běžecký trénink (TCX): ${workout.title}',
+        sharePositionOrigin: sharePositionOrigin,
+      );
+    } finally {
+      try {
+        if (await file.exists()) {
+          await file.delete();
+        }
+      } catch (_) {}
+    }
   }
 
   /// Dispatches structured workout to Garmin Connect cloud API or Apple Watch

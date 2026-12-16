@@ -867,13 +867,26 @@ class AwsBackupService {
       try {
         dirs.add(await getApplicationSupportDirectory());
       } catch (_) {}
+      try {
+        final extDirs = await getExternalStorageDirectories();
+        if (extDirs != null) {
+          dirs.addAll(extDirs);
+        }
+      } catch (_) {}
     }
 
     const exactFiles = <String>{
+      'world_state.json',
+      'world_state.bak.json',
       'world_game_state.json',
       'world_game_state.json.bak',
     };
     const unityPrefixes = <String>[
+      'ghost_pb_',
+      'ghost_last_',
+      'pb_run_',
+      'photofinish_',
+      'RunCyra_Photo_',
       'runcyra_ghost_',
       'runcyra_replay_',
       'runcyra_photofinish_',
@@ -883,6 +896,12 @@ class AwsBackupService {
     for (final dir in dirs) {
       try {
         if (!await dir.exists()) continue;
+        final replaySubdir = Directory('${dir.path}/replays');
+        if (await replaySubdir.exists()) {
+          try {
+            await replaySubdir.delete(recursive: true);
+          } catch (_) {}
+        }
         await for (final entity in dir.list(followLinks: false)) {
           if (entity is! File) continue;
           final name = entity.uri.pathSegments.isEmpty
@@ -900,6 +919,43 @@ class AwsBackupService {
     }
   }
 
+  /// Deletes unencrypted GDPR/GPX/wearable export artifacts staged in temporary storage.
+  Future<void> clearTemporaryExportFiles({Directory? directoryOverride}) async {
+    final Directory? tempDir;
+    if (directoryOverride != null) {
+      tempDir = directoryOverride;
+    } else {
+      Directory? resolved;
+      try {
+        resolved = await getTemporaryDirectory();
+      } catch (_) {}
+      tempDir = resolved;
+    }
+    if (tempDir == null) return;
+
+    try {
+      if (!await tempDir.exists()) return;
+      await for (final entity in tempDir.list(followLinks: false)) {
+        if (entity is! File) continue;
+        final name = entity.uri.pathSegments.isEmpty
+            ? ''
+            : entity.uri.pathSegments.last;
+        final lower = name.toLowerCase();
+        final isExportFile =
+            name.startsWith('RUNCYRA_Data_Export_') ||
+            (name.startsWith('runcyra_') && lower.endsWith('.json')) ||
+            lower.endsWith('.gpx') ||
+            lower.endsWith('.tcx') ||
+            lower.endsWith('.fit');
+        if (isExportFile) {
+          try {
+            await entity.delete();
+          } catch (_) {}
+        }
+      }
+    } catch (_) {}
+  }
+
   Future<void> clearLocalData() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
@@ -909,7 +965,7 @@ class AwsBackupService {
     await SecureStorageService.instance.init();
     await SecureStorageService.instance.clear();
 
-    // Clear clinical health vault, third-party OAuth vaults, widget stores, and Unity saves
+    // Clear clinical health vault, third-party OAuth vaults, widget stores, Unity saves, and temp exports
     await HealthRecordsService.clearAll();
     try {
       await GarminAuthService.instance.clearAll();
@@ -919,6 +975,7 @@ class AwsBackupService {
     } catch (_) {}
     await NativeSurfaceExportService().clearAll();
     await clearUnityLocalSaves();
+    await clearTemporaryExportFiles();
   }
 
   Map<String, dynamic>? _buildCurrentAccountSnapshot() {

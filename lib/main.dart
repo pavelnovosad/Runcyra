@@ -562,7 +562,7 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
         try {
           await SecureStorageService.instance.clear();
           await AppSecurityService.instance.clearSession();
-          await AwsAuthService.instance.signOut();
+          await AwsAuthService.instance.signOut(forceWipeWithoutBackup: true);
           await StravaAuthService.instance.clearAll();
           await GarminAuthService.instance.clearAll();
         } catch (e, st) {
@@ -794,7 +794,7 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
       setState(() => _privacyShieldError = null);
     }
     try {
-      await AwsAuthService.instance.signOut();
+      await AwsAuthService.instance.signOut(forceWipeWithoutBackup: true);
       if (AwsAuthService.instance.isSignedIn) {
         throw StateError('Sign-out did not complete cleanly.');
       }
