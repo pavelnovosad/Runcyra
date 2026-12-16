@@ -3,10 +3,8 @@ title = "RunCyra Gitleaks Config"
 [extend]
 useDefault = true
 
-[allowlist]
-description = "Ignore git metadata, lockfiles, vendored deps, binary assets, synthetic tests, and CI synthetic test JWT"
-condition = "OR"
-regexTarget = "secret"
+[[allowlists]]
+description = "Ignore git metadata, lockfiles, vendored deps, build outputs, and synthetic test suites"
 paths = [
   '''(^|/)\.git/''',
   '''^build/''',
@@ -21,6 +19,37 @@ paths = [
   '''^\.githooks/pre-commit$''',
   '''^backend/scripts/lint-js\.js$''',
 ]
+
+[[allowlists]]
+description = "Allow synthetic CI test JWT secret only in workflow files"
+condition = "AND"
+regexTarget = "secret"
+paths = [
+  '''^\.github/workflows/(ci|cd)\.yml$''',
+]
 regexes = [
   '''^ci-test-secret-at-least-32-characters-long$''',
+]
+
+[[allowlists]]
+description = "Allow versioned Flutter SharedPreferences storage keys in lib/"
+condition = "AND"
+regexTarget = "secret"
+paths = [
+  '''^lib/.*\.dart$''',
+]
+regexes = [
+  '''^(athletics|coach|conquest|health|runcyra)_[a-z0-9_]+_v[0-9]+$''',
+]
+
+[[allowlists]]
+description = "Allow Unity non-secret stat and photo template identifiers"
+condition = "AND"
+regexTarget = "secret"
+paths = [
+  '''^unity/Assets/Scripts/.*\.cs$''',
+]
+regexes = [
+  '''^f0_horizontal_pct$''',
+  '''^LANDSCAPE_1440x1080$''',
 ]
