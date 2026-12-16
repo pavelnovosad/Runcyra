@@ -35,12 +35,32 @@ class FeedActivityEntry {
     this.isSyncedRemote = false,
   });
 
+  static String? sanitizeAvatarUrl(String? raw) {
+    if (raw == null) return null;
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty || trimmed.length > 512) return null;
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null || uri.scheme.toLowerCase() != 'https') return null;
+    if (uri.userInfo.isNotEmpty) return null;
+    final host = uri.host.toLowerCase();
+    if (host.isEmpty || !host.contains('.')) return null;
+    if (host == 'localhost' ||
+        host.endsWith('.local') ||
+        host.endsWith('.internal') ||
+        host.endsWith('.localhost') ||
+        host.contains(':') ||
+        RegExp(r'^\d{1,3}(\.\d{1,3}){3}$').hasMatch(host)) {
+      return null;
+    }
+    return uri.toString();
+  }
+
   factory FeedActivityEntry.fromJson(Map<String, dynamic> json) {
     return FeedActivityEntry(
       id: json['id'] as String? ?? '',
-      userId: json['userId'] as String? ?? '',
+      userId: (json['userRef'] ?? json['userId']) as String? ?? '',
       userName: json['userName'] as String? ?? '',
-      userAvatarUrl: json['userAvatarUrl'] as String?,
+      userAvatarUrl: sanitizeAvatarUrl(json['userAvatarUrl'] as String?),
       title: json['title'] as String? ?? '',
       activityType: json['activityType'] as String? ?? 'running',
       distanceKm: (json['distanceKm'] as num? ?? 0).toDouble(),

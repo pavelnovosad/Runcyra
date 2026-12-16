@@ -14,6 +14,55 @@ function getPool(req) {
   return req.app.get('db');
 }
 
+function _opaqueSocialUserRef(userId) {
+  const hmacKey =
+    process.env.JWT_SECRET || process.env.TOKEN_ENCRYPTION_KEY || 'runcyra-social-anon';
+  return crypto.createHmac('sha256', hmacKey).update(String(userId)).digest('hex').slice(0, 16);
+}
+
+function sanitizeAvatarUrl(rawUrl) {
+  if (rawUrl === undefined || rawUrl === null) {
+    return { valid: true, value: null };
+  }
+  if (typeof rawUrl !== 'string') {
+    return { valid: false, value: null };
+  }
+  const trimmed = rawUrl.trim();
+  if (!trimmed) {
+    return { valid: true, value: null };
+  }
+  if (trimmed.length > 512) {
+    return { valid: false, value: null };
+  }
+  let parsed;
+  try {
+    parsed = new URL(trimmed);
+  } catch (_) {
+    return { valid: false, value: null };
+  }
+  if (parsed.protocol !== 'https:') {
+    return { valid: false, value: null };
+  }
+  if (parsed.username || parsed.password) {
+    return { valid: false, value: null };
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (!host || !host.includes('.')) {
+    return { valid: false, value: null };
+  }
+  if (
+    host === 'localhost' ||
+    host.endsWith('.local') ||
+    host.endsWith('.internal') ||
+    host.endsWith('.localhost') ||
+    host.includes(':') ||
+    /^\d{1,3}(\.\d{1,3}){3}$/.test(host)
+  ) {
+    return { valid: false, value: null };
+  }
+  return { valid: true, value: parsed.toString() };
+}
+
 // GET /api/social/feed - Fetch recent multi-user social activities
 router.get('/feed', authenticate, feedReadLimiter, async (req, res, next) => {
   try {
@@ -27,9 +76,9 @@ router.get('/feed', authenticate, feedReadLimiter, async (req, res, next) => {
     );
     const formatted = rows.map((r) => ({
       id: r.id,
-      userId: r.user_id,
+      userRef: _opaqueSocialUserRef(r.user_id),
       userName: r.user_name,
-      userAvatarUrl: r.user_avatar_url,
+      userAvatarUrl: sanitizeAvatarUrl(r.user_avatar_url).value,
       title: r.title,
       activityType: r.activity_type,
       distanceKm: Number(r.distance_km || 0),
@@ -61,12 +110,15 @@ router.post('/feed', authenticate, socialWriteLimiter, async (req, res, next) =>
     if (rawId && rawId.length > 128) {
       return res.status(400).json({ error: 'Invalid activity id' });
     }
+    const avatarCheck = sanitizeAvatarUrl(body.userAvatarUrl);
+    if (!avatarCheck.valid) {
+      return res.status(400).json({ error: 'Invalid userAvatarUrl: must be a public HTTPS URL' });
+    }
     const id = rawId || `feed_${Date.now()}`;
     const userId = req.userId;
     const rawUserName = typeof body.userName === 'string' ? sanitizeString(body.userName) : '';
     const userName = rawUserName ? rawUserName.slice(0, 60) : 'RunCyra Atlet';
-    const userAvatarUrl =
-      typeof body.userAvatarUrl === 'string' ? body.userAvatarUrl.slice(0, 512) : null;
+    const userAvatarUrl = avatarCheck.value;
     const rawTitle = typeof body.title === 'string' ? sanitizeString(body.title) : '';
     const title = rawTitle ? rawTitle.slice(0, 140) : 'Trénink';
     const rawType = typeof body.activityType === 'string' ? sanitizeString(body.activityType) : '';

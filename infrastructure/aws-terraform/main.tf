@@ -1,5 +1,5 @@
 terraform {
-  required_version = ">= 1.5.0"
+  required_version = ">= 1.10.0"
 
   backend "s3" {}
 }
@@ -1075,7 +1075,7 @@ resource "aws_db_instance" "postgres" {
   backup_retention_period         = 7
   deletion_protection             = true
   skip_final_snapshot             = false
-  final_snapshot_identifier       = "runcyra-postgres-production-final"
+  final_snapshot_identifier       = "runcyra-postgres-production-final-${var.release_id}"
   enabled_cloudwatch_logs_exports = ["postgresql", "upgrade"]
 
   tags = {

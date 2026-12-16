@@ -407,26 +407,33 @@ class _ActivityCard extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
-                  BiometricStatusAura(
-                    size: 44,
-                    strokeWidth: 2.0,
-                    readinessScore: 88,
-                    child: CircleAvatar(
-                      radius: 19,
-                      backgroundImage: activity.userAvatarUrl != null
-                          ? NetworkImage(activity.userAvatarUrl!)
-                          : null,
-                      backgroundColor: const Color(
-                        0xFFFF5E3A,
-                      ).withValues(alpha: 0.14),
-                      child: activity.userAvatarUrl == null
-                          ? const Icon(
-                              Icons.person,
-                              color: AppTheme.trackOrange,
-                              size: 18,
-                            )
-                          : null,
-                    ),
+                  Builder(
+                    builder: (context) {
+                      final safeAvatarUrl = FeedActivityEntry.sanitizeAvatarUrl(
+                        activity.userAvatarUrl,
+                      );
+                      return BiometricStatusAura(
+                        size: 44,
+                        strokeWidth: 2.0,
+                        readinessScore: 88,
+                        child: CircleAvatar(
+                          radius: 19,
+                          backgroundImage: safeAvatarUrl != null
+                              ? NetworkImage(safeAvatarUrl)
+                              : null,
+                          backgroundColor: const Color(
+                            0xFFFF5E3A,
+                          ).withValues(alpha: 0.14),
+                          child: safeAvatarUrl == null
+                              ? const Icon(
+                                  Icons.person,
+                                  color: AppTheme.trackOrange,
+                                  size: 18,
+                                )
+                              : null,
+                        ),
+                      );
+                    },
                   ),
                   const SizedBox(width: 12),
                   Expanded(

@@ -88,3 +88,9 @@ variable "backend_domain" {
   description = "Primary TLS domain name for the ECS backend Application Load Balancer ACM certificate"
 }
 
+variable "release_id" {
+  type        = string
+  default     = "v1"
+  description = "Unique release or workflow run identifier appended to final RDS snapshot identifiers"
+}
+

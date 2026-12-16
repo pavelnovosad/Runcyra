@@ -1232,7 +1232,11 @@ test('CI/CD workflows enforce least-privilege permissions, pinned Ruff, verified
   );
   assert(/deletion_protection\s+=\s+true/.test(tfMain));
   assert(/skip_final_snapshot\s+=\s+false/.test(tfMain));
-  assert(/final_snapshot_identifier\s+=\s+"runcyra-postgres-production-final"/.test(tfMain));
+  assert(
+    /final_snapshot_identifier\s+=\s+"runcyra-postgres-production-final-\$\{var\.release_id\}"/.test(
+      tfMain
+    )
+  );
 });
 
 test('Postgres TLS, production CORS, log redaction, Docker loopback/REDISCLI_AUTH, Android dataExtractionRules & API Gateway throttling are enforced', () => {
@@ -1860,6 +1864,98 @@ test('Lambda verify_hmac and verify_hmac_query bind HTTP method, path, timestamp
   assert(backupServiceSrc.includes('HealthRecordsService.clearAll()'));
   assert(backupServiceSrc.includes('NativeSurfaceExportService().clearAll()'));
   assert(backupServiceSrc.includes('clearUnityLocalSaves()'));
+});
+
+test('CD Lambda packaging (pinned redis), Terraform >=1.10/approval plan-apply split, pre-migration RDS snapshot & versioned rollbackable migrations are enforced (4ade74f2)', async () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const reqs = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/lambda/requirements.txt'),
+    'utf8'
+  );
+  assert(/redis==\d+\.\d+\.\d+/.test(reqs), 'Lambda requirements.txt must pin redis version');
+
+  const pkgPy = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/package_lambda.py'),
+    'utf8'
+  );
+  assert(pkgPy.includes('"--platform"'));
+  assert(pkgPy.includes('"manylinux2014_x86_64"'));
+  assert(pkgPy.includes('"--python-version"'));
+  assert(pkgPy.includes('"3.12"'));
+  assert(pkgPy.includes('check=True'));
+  assert(pkgPy.includes('"redis/__init__.py"'));
+
+  const tfMain = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/main.tf'),
+    'utf8'
+  );
+  const tfVars = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/variables.tf'),
+    'utf8'
+  );
+  assert(tfMain.includes('required_version = ">= 1.10.0"'));
+  assert(tfVars.includes('variable "release_id"'));
+
+  const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
+  assert(cdSource.includes('plan-infrastructure:'));
+  assert(cdSource.includes('python3 package_lambda.py'));
+  assert(cdSource.includes('actions/upload-artifact@v4'));
+  assert(cdSource.includes('actions/download-artifact@v4'));
+  assert(cdSource.includes('needs: [build-and-push-backend, plan-infrastructure]'));
+  assert(cdSource.includes('aws rds create-db-snapshot'));
+  assert(cdSource.includes('aws rds wait db-snapshot-available'));
+
+  const prevDbUrl = process.env.DATABASE_URL;
+  process.env.DATABASE_URL = 'postgresql://user:pass@127.0.0.1:5432/test';
+  try {
+    const { MIGRATIONS, migrate, rollbackLast } = require('../src/config/migrate');
+    assert(Array.isArray(MIGRATIONS) && MIGRATIONS.length >= 2);
+    for (const m of MIGRATIONS) {
+      assert.equal(typeof m.version, 'string');
+      assert.equal(typeof m.up, 'function');
+      assert.equal(typeof m.down, 'function');
+    }
+
+    const applied = new Set(['2026-12-15_baseline']);
+    const executedSql = [];
+    const fakePool = {
+      connect: async () => ({
+        query: async (sql, params = []) => {
+          executedSql.push(sql);
+          if (sql.includes('SELECT version FROM public.schema_migrations ORDER BY')) {
+            const arr = Array.from(applied);
+            return { rows: arr.length ? [{ version: arr[arr.length - 1] }] : [] };
+          }
+          if (sql.includes('SELECT version FROM public.schema_migrations')) {
+            return { rows: Array.from(applied).map((v) => ({ version: v })) };
+          }
+          if (sql.includes('INSERT INTO public.schema_migrations')) {
+            applied.add(params[0]);
+          }
+          if (sql.includes('DELETE FROM public.schema_migrations')) {
+            applied.delete(params[0]);
+          }
+          return { rows: [] };
+        },
+        release: () => {},
+      }),
+      end: async () => {},
+    };
+
+    const newlyApplied = await migrate(fakePool);
+    assert.deepEqual(newlyApplied, ['2026-12-16_security_indexes_and_revocations']);
+    assert(applied.has('2026-12-16_security_indexes_and_revocations'));
+
+    const rolledBack = await rollbackLast(fakePool);
+    assert.equal(rolledBack, '2026-12-16_security_indexes_and_revocations');
+    assert(!applied.has('2026-12-16_security_indexes_and_revocations'));
+    assert(executedSql.some((s) => s.includes('DROP TABLE IF EXISTS public.token_revocations')));
+  } finally {
+    if (prevDbUrl === undefined) delete process.env.DATABASE_URL;
+    else process.env.DATABASE_URL = prevDbUrl;
+  }
 });
 
 async function run() {

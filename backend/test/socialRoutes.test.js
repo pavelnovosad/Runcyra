@@ -175,14 +175,39 @@ async function run() {
         distanceKm: 10.5,
         durationSeconds: 2700,
         highlightBadge: 'PR 1 km',
+        userAvatarUrl: 'https://cdn.example.com/avatar.png',
       },
     });
     assert.equal(postRes.status, 201);
+
+    for (const badAvatar of [
+      'http://example.com/a.png',
+      'javascript:alert(1)',
+      'data:image/png;base64,AAA',
+      'https://169.254.169.254/latest/meta-data',
+      'https://127.0.0.1/a.png',
+      'https://localhost/a.png',
+      'https://user:pass@cdn.example.com/a.png',
+    ]) {
+      const badAvatarRes = await request(baseUrl, {
+        method: 'POST',
+        path: '/api/social/feed',
+        headers: authHeader,
+        body: {
+          title: 'Bad avatar test',
+          userAvatarUrl: badAvatar,
+        },
+      });
+      assert.equal(badAvatarRes.status, 400, `Expected 400 for unsafe avatar URL: ${badAvatar}`);
+    }
 
     const feedRes = await request(baseUrl, { path: '/api/social/feed', headers: authHeader });
     assert.equal(feedRes.status, 200);
     assert.ok(Array.isArray(feedRes.json));
     assert.equal(feedRes.json[0].id, 'feed_social_1');
+    assert.equal(feedRes.json[0].userId, undefined, 'GET /social/feed must not expose raw userId');
+    assert.match(feedRes.json[0].userRef, /^[a-f0-9]{16}$/);
+    assert.equal(feedRes.json[0].userAvatarUrl, 'https://cdn.example.com/avatar.png');
     assert.equal(feedRes.json[0].highlightBadge, 'PR 1 km');
 
     // 3. Kudos and Comments

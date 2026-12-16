@@ -12,6 +12,7 @@
     "lint": "node scripts/lint-js.js && npx eslint src test && npm run format:check && npm run typecheck",
     "prepare": "git config core.hooksPath .githooks || true",
     "migrate": "node src/config/migrate.js",
+    "migrate:rollback": "node src/config/migrate.js --rollback",
     "seed": "node src/config/seed.js",
     "jobs": "node src/jobs/scheduledJobs.js",
     "test": "node test/devControlGuard.test.js && node test/requireSelf.test.js && node test/stravaState.test.js && node test/phase2Security.test.js && node test/socialRoutes.test.js && node test/astQueryAudit.test.js && node test/middlewareHardening.test.js && node test/activityQueryProjection.test.js && node test/privacyRoutes.test.js && node test/fuzzSecurity.test.js && node test/test.js --unit",
