@@ -20,7 +20,8 @@ namespace RunCyra.Editor
     /// </summary>
     public static class WardrobeVisualCapture
     {
-        private const string OutputDir = "/tmp/runcyra_wardrobe";
+        private static string OutputDir =>
+            Path.Combine(Application.temporaryCachePath, "runcyra_wardrobe");
 
         private static readonly (string name, string[] items)[] Looks =
         {

@@ -31,9 +31,10 @@ jobs:
   pre-release-audit:
     name: Pre-Release Backend & Format Audit
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20
           cache: 'npm'
@@ -47,14 +48,16 @@ jobs:
           npm ci
           npm run lint
           npm test
-          npm audit --omit=dev --audit-level=high
+          npm audit --omit=dev --audit-level=moderate
+          (cd .. && bash scripts/security_audit_dependencies.sh)
 
   pre-release-flutter-audit:
     name: Pre-Release Flutter Format, Analyze & Test Audit
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: 'stable'
           flutter-version: '3.41.6'
@@ -71,6 +74,7 @@ jobs:
   build-and-push-backend:
     name: Build & Push Backend Container (GHCR)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: pre-release-audit
     permissions:
       contents: read
@@ -78,21 +82,21 @@ jobs:
     outputs:
       image_digest: ${{ steps.build.outputs.digest }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/metadata-action@v5
+      - uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
         id: meta
         with:
           images: ghcr.io/${{ github.repository }}/backend
           tags: |
             type=semver,pattern={{version}}
             type=sha,prefix=sha-
-      - uses: docker/build-push-action@v5
+      - uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5
         id: build
         with:
           context: ./backend
@@ -104,6 +108,7 @@ jobs:
   plan-infrastructure:
     name: Package Lambda & Plan Terraform
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: build-and-push-backend
     environment: ${{ inputs.environment || 'production' }}-plan
     permissions:
@@ -113,7 +118,7 @@ jobs:
       plan_s3_uri: ${{ steps.tf_plan.outputs.plan_s3_uri }}
       plan_sha256: ${{ steps.tf_plan.outputs.plan_sha256 }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Verify Infrastructure Deployment Secrets (Fail-Fast)
         env:
           AWS_ROLE_TO_ASSUME: ${{ secrets.AWS_ROLE_TO_ASSUME }}
@@ -137,14 +142,14 @@ jobs:
             echo "ERROR: Missing required release secrets/vars:$missing" >&2
             exit 1
           fi
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
           aws-region: ${{ vars.AWS_REGION || 'eu-west-1' }}
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
         with:
           terraform_version: '1.11.4'
       - name: Package Lambda (Pinned Redis), Init Remote State & Upload Encrypted Plan
@@ -195,6 +200,7 @@ jobs:
   deploy-infrastructure:
     name: Terraform Apply (Manual Approval), RDS Snapshot & DB Migrations
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: [build-and-push-backend, plan-infrastructure]
     environment: ${{ inputs.environment || 'production' }}
     permissions:
@@ -207,7 +213,7 @@ jobs:
       ecs_backend_task_definition_arn: ${{ steps.tf_apply.outputs.ecs_backend_task_definition_arn }}
       rds_instance_identifier: ${{ steps.tf_apply.outputs.rds_instance_identifier }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Verify Infrastructure Deployment Secrets (Fail-Fast)
         env:
           AWS_ROLE_TO_ASSUME: ${{ secrets.AWS_ROLE_TO_ASSUME }}
@@ -225,11 +231,11 @@ jobs:
             echo "ERROR: Missing required release secrets/vars/plan outputs:$missing" >&2
             exit 1
           fi
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
           aws-region: ${{ vars.AWS_REGION || 'eu-west-1' }}
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
         with:
           terraform_version: '1.11.4'
       - name: Download, Verify & Apply Encrypted Terraform Plan
@@ -306,6 +312,7 @@ jobs:
   deploy-backend-runtime:
     name: Roll Out Backend Container & Verify Health
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: [build-and-push-backend, deploy-infrastructure]
     environment: ${{ inputs.environment || 'production' }}
     steps:
@@ -377,21 +384,22 @@ jobs:
   release-mobile-android:
     name: Build & Deploy Signed Android AAB (Fastlane)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     needs: [pre-release-audit, pre-release-flutter-audit]
     environment: ${{ inputs.environment || 'production' }}
     if: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || inputs.deploy_mobile == true }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: 'temurin'
           java-version: '17'
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: 'stable'
           flutter-version: '3.41.6'
           cache: true
-      - uses: ruby/setup-ruby@v1
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1
         with:
           ruby-version: '3.3'
           bundler-cache: false
@@ -412,22 +420,23 @@ jobs:
           printf '%s\n' "$ANDROID_KEY_PROPERTIES" > android/key.properties
           bundle install --jobs 4 --retry 3
           flutter pub get
-          bundle exec fastlane deploy_android_internal skip_audit:true
+          bundle exec fastlane deploy_android_internal
 
   release-mobile-ios:
     name: Build & Deploy Signed iOS IPA (TestFlight)
     runs-on: macos-15
+    timeout-minutes: 35
     needs: [pre-release-audit, pre-release-flutter-audit]
     environment: ${{ inputs.environment || 'production' }}
     if: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || inputs.deploy_mobile == true }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: 'stable'
           flutter-version: '3.41.6'
           cache: true
-      - uses: ruby/setup-ruby@v1
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1
         with:
           ruby-version: '3.3'
           bundler-cache: false
@@ -535,4 +544,4 @@ jobs:
           flutter pub get
           (cd ios && (pod install --repo-update || pod install))
           bundle install --jobs 4 --retry 3
-          bundle exec fastlane deploy_ios_testflight skip_audit:true
+          bundle exec fastlane deploy_ios_testflight

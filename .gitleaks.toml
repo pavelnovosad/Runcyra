@@ -4,7 +4,7 @@ title = "RunCyra Gitleaks Config"
 useDefault = true
 
 [allowlist]
-description = "Ignore git metadata, lockfiles, vendored deps, binary assets, synthetic tests, retired SHA-256 digest lists, and lowercase snake_case preference keys"
+description = "Ignore git metadata, lockfiles, vendored deps, binary assets, synthetic tests, and CI synthetic test JWT"
 condition = "OR"
 regexTarget = "secret"
 paths = [
@@ -16,15 +16,11 @@ paths = [
   '''^pubspec\.lock$''',
   '''^infrastructure/aws-terraform/\.terraform/''',
   '''^infrastructure/aws-terraform/lambda/redis''',
-  '''^unity/''',
-  '''^assets/''',
   '''^test/''',
   '''^backend/test/''',
   '''^\.githooks/pre-commit$''',
   '''^backend/scripts/lint-js\.js$''',
-  '''^\.github/workflows/ci\.yml$''',
 ]
 regexes = [
   '''^ci-test-secret-at-least-32-characters-long$''',
-  '''^[a-z0-9]+(?:_[a-z0-9]+)+$''',
 ]

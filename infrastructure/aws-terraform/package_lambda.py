@@ -45,6 +45,7 @@ def _install_dependencies(requirements_path: Path, stage_dir: Path) -> None:
         "install",
         "--requirement",
         str(requirements_path),
+        "--require-hashes",
         "--target",
         str(stage_dir),
         "--platform",

@@ -4,7 +4,7 @@ const StravaConnection = require('../models/StravaConnection');
 const StravaService = require('./stravaService');
 const { decodePolyline } = require('../utils/polylineDecoder');
 const syncJobsRepo = require('../features/activities/SyncJobsRepository');
-const { v4: uuidv4 } = require('uuid');
+const { randomUUID } = require('crypto');
 
 class SyncService {
   // In-memory queue for webhook events (in production, use Redis)
@@ -23,7 +23,7 @@ class SyncService {
       this.queue.push({ stravaAthleteId, stravaActivityId });
     }
 
-    let jobId = uuidv4();
+    let jobId = randomUUID();
     let acceptedAt = new Date().toISOString();
 
     try {
@@ -59,7 +59,7 @@ class SyncService {
     const stravaAthleteId = connection.strava_athlete_id;
     const userId = connection.user_id;
 
-    let jobId = uuidv4();
+    let jobId = randomUUID();
     let acceptedAt = new Date().toISOString();
 
     try {

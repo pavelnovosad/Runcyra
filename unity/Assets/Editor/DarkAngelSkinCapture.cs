@@ -19,7 +19,8 @@ namespace RunCyra.Editor
     /// </summary>
     public static class DarkAngelSkinCapture
     {
-        private const string OutputDir = "/tmp/runcyra_darkangel";
+        private static string OutputDir =>
+            Path.Combine(Application.temporaryCachePath, "runcyra_darkangel");
 
         private static DepthOfField _dof;
         private static ReflectionProbe _probe;

@@ -585,10 +585,10 @@ def public_user_ref(user_id):
     other endpoints. Clients compare this against their own derived session key
     instead, which they already hold.
     """
-    if not user_id:
+    if not user_id or not SESSION_SECRET:
         return ''
     return hmac.new(
-        SECRET_KEY, f"public-ref:{user_id}".encode('utf-8'), hashlib.sha256
+        SESSION_SECRET, f"public-ref:{user_id}".encode('utf-8'), hashlib.sha256
     ).hexdigest()[:16]
 
 
@@ -779,17 +779,17 @@ def lambda_handler(event, context):
                 picture = ''
             else:
                 id_token = body.get('idToken')
-                if not id_token:
-                    return reply(400, {'error': 'Missing idToken in payload'})
+                if not isinstance(id_token, str) or not (0 < len(id_token) <= 4096):
+                    return reply(400, {'error': 'Invalid idToken in payload'})
 
                 # Query Google Tokeninfo API to securely verify and decode the token
-                google_url = f"https://oauth2.googleapis.com/tokeninfo?id_token={id_token}"
+                google_url = f"https://oauth2.googleapis.com/tokeninfo?{urllib.parse.urlencode({'id_token': id_token})}"
                 try:
                     with urllib.request.urlopen(google_url, timeout=5) as response:
                         google_data = json.loads(response.read().decode('utf-8'))
                 except Exception as oauth_err:
                     print(f"Google Token Verification failed: {oauth_err}")
-                    return reply(401, {'error': 'Invalid Google ID Token', 'details': str(oauth_err)})
+                    return reply(401, {'error': 'Invalid Google ID Token'})
 
                 # Enforce audience and email verification claims (fail closed)
                 allowed_client_ids = {
@@ -1172,11 +1172,14 @@ def lambda_handler(event, context):
         # Route: GET /leaderboard or POST /leaderboard
         elif path == '/leaderboard':
             if http_method == 'GET':
+                if not verify_hmac_query(event, path):
+                    return reply(401, {'error': 'Unauthorized'})
+
                 # HIGH PERFORMANCE UPGRADE: Retrieve from Redis first!
                 cached_leaderboard = None
                 if redis_client:
                     try:
-                        cached_data = redis_client.get('runcyra_leaderboard_v1')
+                        cached_data = redis_client.get('runcyra_leaderboard_v2')
                         if cached_data:
                             cached_leaderboard = json.loads(cached_data)
                             print("Redis Cache Hit: Retrieved global leaderboard.")
@@ -1194,7 +1197,7 @@ def lambda_handler(event, context):
                         KeyConditionExpression=Key('season').eq(1),
                         ScanIndexForward=False, # Sort descending (highest fans first)
                         Limit=10,
-                        ProjectionExpression="user_id, display_name, prestige, fans, career_level, is_pro",
+                        ProjectionExpression="user_id, display_name, prestige, fans, career_level",
                     )
                     items = response.get('Items', [])
                 except Exception as query_err:
@@ -1202,7 +1205,7 @@ def lambda_handler(event, context):
                     response = table.scan(
                         Limit=100,
                         FilterExpression=Attr('season').eq(1),
-                        ProjectionExpression="user_id, display_name, prestige, fans, career_level, is_pro",
+                        ProjectionExpression="user_id, display_name, prestige, fans, career_level",
                     )
                     items = response.get('Items', [])
                     items = sorted(
@@ -1216,18 +1219,17 @@ def lambda_handler(event, context):
                     leaderboard.append({
                         'rank': index + 1,
                         'user_ref': public_user_ref(item.get('user_id')),
-                        'display_name': item.get('display_name', 'Anonymous Athlete'),
+                        'display_name': f"Athlete #{index + 1}",
                         'prestige': int(item.get('prestige', 1)),
                         'fans': int(item.get('fans', 0)),
                         'career_level': int(item.get('career_level', 1)),
-                        'is_pro': int(item.get('is_pro', 0)) == 1
                     })
                 
                 # Cache list in Redis for 300 seconds
                 if redis_client:
                     try:
                         redis_client.setex(
-                            'runcyra_leaderboard_v1',
+                            'runcyra_leaderboard_v2',
                             300,
                             json.dumps(leaderboard, cls=DecimalEncoder)
                         )
@@ -1345,4 +1347,4 @@ def lambda_handler(event, context):
 
     except Exception as e:
         print(f"Error handling request: {e}")
-        return reply(500, {'error': 'Internal server error', 'details': str(e)})
+        return reply(500, {'error': 'Internal server error'})

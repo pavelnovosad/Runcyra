@@ -1215,8 +1215,8 @@ test('CI/CD workflows enforce least-privilege permissions, pinned Ruff, verified
   assert(ciSource.includes('permissions:\n  contents: read'));
   assert(ciSource.includes('ruff==0.9.10'));
   assert(ciSource.includes('sha256sum -c -'));
-  assert(ciSource.includes('npm audit --omit=dev --audit-level=high'));
-  assert(!ciSource.includes('npm audit --omit=dev --audit-level=high || true'));
+  assert(ciSource.includes('npm audit --omit=dev --audit-level=moderate'));
+  assert(!ciSource.includes('npm audit --omit=dev --audit-level=moderate || true'));
 
   const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
   assert(!cdSource.includes('permissions:\n  contents: read\n  packages: write'));
@@ -2022,6 +2022,96 @@ test('alerts and rate limiter redact sensitive request data and retain 30d alert
       "DELETE FROM system_alerts WHERE created_at < NOW() - INTERVAL '30 days'"
     )
   );
+});
+
+test('Lambda leaderboard enforces HMAC auth, server-only ref key, URL-encoded Google login & sanitized errors (f51e15c0)', () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const lambdaPy = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/lambda/lambda_function.py'),
+    'utf8'
+  );
+  const lbStart = lambdaPy.indexOf("elif path == '/leaderboard':");
+  const lbEnd = lambdaPy.indexOf("elif path == '/webhooks/revenuecat'");
+  const lbSection = lambdaPy.slice(lbStart, lbEnd);
+  assert(lbSection.includes('if not verify_hmac_query(event, path):'));
+  assert(lbSection.includes('runcyra_leaderboard_v2'));
+  assert(lbSection.includes('f"Athlete #{index + 1}"'));
+  assert(!lbSection.includes('is_pro'));
+
+  const refStart = lambdaPy.indexOf('def public_user_ref(');
+  const refSection = lambdaPy.slice(refStart, lambdaPy.indexOf('def lambda_handler('));
+  assert(refSection.includes('SESSION_SECRET'));
+  assert(!refSection.includes('SECRET_KEY'));
+
+  assert(lambdaPy.includes("urllib.parse.urlencode({'id_token': id_token})"));
+  assert(!lambdaPy.includes('str(oauth_err)'));
+  assert(!lambdaPy.includes('str(e)'));
+
+  const awsSyncDart = fs.readFileSync(
+    path.join(__dirname, '../../lib/services/sync/aws_sync_service.dart'),
+    'utf8'
+  );
+  const fetchStart = awsSyncDart.indexOf(
+    'Future<List<Map<String, dynamic>>> fetchGlobalLeaderboard()'
+  );
+  const fetchEnd = awsSyncDart.indexOf('Future<bool> reportLeaderboardStats(');
+  const fetchSection = awsSyncDart.slice(fetchStart, fetchEnd);
+  assert(fetchSection.includes('hasDynamicSessionKey()'));
+  assert(
+    fetchSection.includes('GET:/leaderboard?user_id=$userId&timestamp=$timestamp&nonce=$nonce')
+  );
+  assert(fetchSection.includes('"X-Signature": signature'));
+  assert(fetchSection.includes('"X-Timestamp": timestamp'));
+  assert(fetchSection.includes('"X-Nonce": nonce'));
+});
+
+test('Workflows pin 40-char SHAs, define timeouts, enforce moderate npm audit, Lambda --require-hashes & Unity non-tmp paths (356f8c1a, dd1ff8f9)', () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const ciSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/ci.yml'), 'utf8');
+  const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
+
+  for (const wf of [ciSource, cdSource]) {
+    const usesLines = wf.match(/uses:\s+[^\n]+/g) || [];
+    assert(usesLines.length > 0);
+    for (const line of usesLines) {
+      assert(
+        /@[0-9a-f]{40}(\s|$|#)/.test(line),
+        `Action ref must be pinned to 40-char SHA: ${line}`
+      );
+    }
+    assert(wf.includes('timeout-minutes:'));
+    assert(wf.includes('npm audit --omit=dev --audit-level=moderate'));
+    assert(wf.includes('scripts/security_audit_dependencies.sh'));
+  }
+
+  assert(!ciSource.includes('--no-git'));
+  assert(ciSource.includes('--log-opts="-1"'));
+  assert(ciSource.includes('terraform -chdir=infrastructure/aws-terraform validate'));
+  assert(!cdSource.includes('skip_audit:true'));
+
+  const lambdaReqs = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/lambda/requirements.txt'),
+    'utf8'
+  );
+  assert(lambdaReqs.includes('--hash=sha256:'));
+  const pkgLambda = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/package_lambda.py'),
+    'utf8'
+  );
+  assert(pkgLambda.includes('--require-hashes'));
+
+  for (const rel of [
+    '../../unity/Assets/Editor/DarkAngelSkinCapture.cs',
+    '../../unity/Assets/Editor/WardrobeVisualCapture.cs',
+  ]) {
+    const cs = fs.readFileSync(path.join(__dirname, rel), 'utf8');
+    assert(!cs.includes('"/tmp/'), `${rel} must not use predictable /tmp paths`);
+    assert(cs.includes('Application.temporaryCachePath'));
+  }
 });
 
 async function run() {

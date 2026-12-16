@@ -772,10 +772,32 @@ class AwsSyncService {
 
   /// Fetches global leaderboard rankings from our live AWS serverless database.
   Future<List<Map<String, dynamic>>> fetchGlobalLeaderboard() async {
-    if (!AwsConfig.isConfigured) return [];
+    if (!AwsConfig.isConfigured || !(await hasDynamicSessionKey())) return [];
     try {
+      final profile = await UserProfileService().getProfile();
+      final userId = await getUserId(profile);
+      final timestamp = _currentTimestampSeconds();
+      final nonce = _generateRequestNonce();
+      final signature = await _generateHMACSignature(
+        'GET:/leaderboard?user_id=$userId&timestamp=$timestamp&nonce=$nonce',
+        userId: userId,
+      );
+      final uri = Uri.parse("$_awsEndpoint/leaderboard").replace(
+        queryParameters: {
+          "user_id": userId,
+          "timestamp": timestamp,
+          "nonce": nonce,
+        },
+      );
       final response = await _client
-          .get(Uri.parse("$_awsEndpoint/leaderboard"))
+          .get(
+            uri,
+            headers: {
+              "X-Signature": signature,
+              "X-Timestamp": timestamp,
+              "X-Nonce": nonce,
+            },
+          )
           .timeout(const Duration(seconds: 4));
 
       if (response.statusCode == 200) {
