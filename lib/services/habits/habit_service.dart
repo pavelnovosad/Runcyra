@@ -1,10 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/habit_models.dart';
 import '../aws/aws_backup_service.dart';
+import '../security/secure_storage_service.dart';
 
 class HabitService {
   static const String _habitsKey = 'habit_definitions_v1';
@@ -98,11 +98,11 @@ class HabitService {
   }
 
   Future<List<HabitDefinition>> getHabits() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_habitsKey);
+    final storage = SecureStorageService.instance;
+    final raw = await storage.getStringMigrated(_habitsKey);
     if (raw == null || raw.isEmpty) {
       final defaults = _defaultHabits();
-      await prefs.setString(
+      await storage.putAndPurgeLegacy(
         _habitsKey,
         jsonEncode(defaults.map((habit) => habit.toJson()).toList()),
       );
@@ -116,7 +116,7 @@ class HabitService {
           .toList();
     } catch (_) {
       final defaults = _defaultHabits();
-      await prefs.setString(
+      await storage.putAndPurgeLegacy(
         _habitsKey,
         jsonEncode(defaults.map((habit) => habit.toJson()).toList()),
       );
@@ -202,8 +202,9 @@ class HabitService {
   }
 
   Future<List<HabitLogEntry>> _getHabitLogs() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_habitLogsKey);
+    final raw = await SecureStorageService.instance.getStringMigrated(
+      _habitLogsKey,
+    );
     if (raw == null || raw.isEmpty) {
       return <HabitLogEntry>[];
     }
@@ -219,8 +220,9 @@ class HabitService {
   }
 
   Future<List<RecoveryCheckIn>> _getRecoveryCheckIns() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_checkInsKey);
+    final raw = await SecureStorageService.instance.getStringMigrated(
+      _checkInsKey,
+    );
     if (raw == null || raw.isEmpty) {
       return <RecoveryCheckIn>[];
     }
@@ -238,8 +240,7 @@ class HabitService {
 
   Future<void> _saveHabits(List<HabitDefinition> habits) async {
     clearCache();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
+    await SecureStorageService.instance.putAndPurgeLegacy(
       _habitsKey,
       jsonEncode(habits.map((habit) => habit.toJson()).toList()),
     );
@@ -248,8 +249,7 @@ class HabitService {
 
   Future<void> _saveHabitLogs(List<HabitLogEntry> logs) async {
     clearCache();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
+    await SecureStorageService.instance.putAndPurgeLegacy(
       _habitLogsKey,
       jsonEncode(logs.map((entry) => entry.toJson()).toList()),
     );
@@ -258,8 +258,7 @@ class HabitService {
 
   Future<void> _saveRecoveryCheckIns(List<RecoveryCheckIn> checkIns) async {
     clearCache();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
+    await SecureStorageService.instance.putAndPurgeLegacy(
       _checkInsKey,
       jsonEncode(checkIns.map((entry) => entry.toJson()).toList()),
     );

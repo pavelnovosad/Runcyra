@@ -9,11 +9,14 @@ const publicReadLimiter = rateLimiter({ scope: 'gamification-read', max: 60, win
 const authActionLimiter = rateLimiter({ scope: 'gamification-write', max: 30, windowMs: 60000 });
 
 // Gamification endpoints
-// The profile is this athlete's own progression, so it is readable only by
-// them. The leaderboard below stays public by design, but it is what hands out
-// the ids that made every :userId route walkable — see middleware/requireSelf.
+// Require authentication for global leaderboard to prevent unauthenticated enumeration
 router.get('/profile/:userId', requireSelf(), gamificationController.getProfile);
-router.get('/leaderboard', publicReadLimiter, gamificationController.getGlobalLeaderboard);
+router.get(
+  '/leaderboard',
+  authenticate,
+  publicReadLimiter,
+  gamificationController.getGlobalLeaderboard
+);
 router.post(
   '/check-achievements',
   authenticate,

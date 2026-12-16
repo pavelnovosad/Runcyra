@@ -10,6 +10,7 @@ import '../../models/wellness_snapshot.dart';
 import '../../models/user_profile.dart';
 import '../garmin/garmin_auth_service.dart';
 import '../garmin/garmin_service.dart';
+import '../security/secure_storage_service.dart';
 import 'platform_health_reader.dart';
 import 'wellness_score_calculator.dart';
 
@@ -485,8 +486,7 @@ class WellnessService {
       return cached;
     }
 
-    final prefs = await _prefs();
-    final raw = prefs.getString(key);
+    final raw = await SecureStorageService.instance.getStringMigrated(key);
     if (raw == null || raw.isEmpty) {
       final annotation = WellnessDayAnnotation(
         date: DateTime(date.year, date.month, date.day),
@@ -522,13 +522,12 @@ class WellnessService {
   }
 
   Future<void> saveDayAnnotation(WellnessDayAnnotation annotation) async {
-    final prefs = await _prefs();
     final key = _annotationStorageKey(annotation.date);
     final payload = jsonEncode(<String, Object>{
       'tags': annotation.tags,
       'note': annotation.note,
     });
-    await prefs.setString(key, payload);
+    await SecureStorageService.instance.putAndPurgeLegacy(key, payload);
     _annotationCache[key] = annotation;
   }
 
@@ -540,8 +539,10 @@ class WellnessService {
   }
 
   Future<void> _storeDetectedSources(List<String> sources) async {
-    final prefs = await _prefs();
-    await prefs.setStringList(_lastDetectedSourcesKey, sources);
+    await SecureStorageService.instance.putAndPurgeLegacy(
+      _lastDetectedSourcesKey,
+      sources,
+    );
     _detectedSourcesCache = List<String>.from(sources, growable: false);
   }
 
@@ -550,9 +551,11 @@ class WellnessService {
     if (cached != null) {
       return List<String>.from(cached, growable: false);
     }
-    final prefs = await _prefs();
     final sources =
-        prefs.getStringList(_lastDetectedSourcesKey) ?? const <String>[];
+        await SecureStorageService.instance.getStringListMigrated(
+          _lastDetectedSourcesKey,
+        ) ??
+        const <String>[];
     _detectedSourcesCache = List<String>.from(sources, growable: false);
     return List<String>.from(sources, growable: false);
   }

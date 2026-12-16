@@ -382,7 +382,7 @@ test('getGlobalLeaderboard coalesces concurrent cache-miss queries into a single
   const callLeaderboard = () =>
     new Promise((resolve) => {
       gamificationController.getGlobalLeaderboard(
-        { query: {}, app: { get: () => mockDb } },
+        { userId: 'u-top-1', query: {}, app: { get: () => mockDb } },
         { json: resolve, status: () => ({ json: resolve }) }
       );
     });
@@ -391,6 +391,42 @@ test('getGlobalLeaderboard coalesces concurrent cache-miss queries into a single
   assert.equal(queryCalls, 1, 'Concurrent cache-miss calls must coalesce into 1 SQL query');
   assert.equal(res1.top200.length, 1);
   assert.equal(res2.top200.length, 1);
+  assert.equal(res1.top200[0].userId, undefined, 'Raw userId UUID must never be exposed');
+  assert.match(res1.top200[0].userRef, /^[0-9a-f]{16}$/);
+  assert.equal(res1.top200[0].username, 'Athlete #1');
+  assert.equal(res1.currentUser.userRef, res1.top200[0].userRef);
+});
+
+test('Express leaderboard route requires authenticate and strips userId/email from SQL and JSON', async () => {
+  const fs = require('fs');
+  const path = require('path');
+  const gamificationRouteSrc = fs.readFileSync(
+    path.join(__dirname, '../src/routes/gamification.js'),
+    'utf8'
+  );
+  assert(
+    /router\.get\(\s*'\/leaderboard',\s*authenticate,\s*publicReadLimiter,\s*gamificationController\.getGlobalLeaderboard,?\s*\)/.test(
+      gamificationRouteSrc
+    )
+  );
+  const controllerSrc = fs.readFileSync(
+    path.join(__dirname, '../src/controllers/gamificationController.js'),
+    'utf8'
+  );
+  assert(!controllerSrc.includes("email.split('@')"));
+  assert(!controllerSrc.includes('LEFT JOIN users'));
+
+  const app = require('../src/app');
+  const server = app.listen(0);
+  try {
+    const port = server.address().port;
+    for (const ep of ['/api/gamification/leaderboard', '/api/v1/gamification/leaderboard']) {
+      const res = await fetch(`http://127.0.0.1:${port}${ep}`);
+      assert.equal(res.status, 401, `${ep} must reject unauthenticated requests`);
+    }
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
 });
 
 test('scheduledJobs executes O(1) set-based SQL queries per job run', async () => {

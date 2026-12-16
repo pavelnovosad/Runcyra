@@ -1,13 +1,13 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/cycle_command_models.dart';
 import '../../models/habit_models.dart';
 import '../../models/wellness_snapshot.dart';
 import '../habits/habit_service.dart';
 import '../aws/aws_backup_service.dart';
+import '../security/secure_storage_service.dart';
 import '../wellness/wellness_service.dart';
 
 class CycleCommandService {
@@ -187,8 +187,9 @@ class CycleCommandService {
   }
 
   Future<CycleCommandSettings> loadSettings() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_settingsKey);
+    final raw = await SecureStorageService.instance.getStringMigrated(
+      _settingsKey,
+    );
     if (raw == null || raw.isEmpty) {
       return CycleCommandSettings(
         lastCycleStart: _day(DateTime.now().subtract(const Duration(days: 12))),
@@ -211,14 +212,15 @@ class CycleCommandService {
   }
 
   Future<void> saveSettings(CycleCommandSettings settings) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_settingsKey, jsonEncode(settings.toJson()));
+    await SecureStorageService.instance.putAndPurgeLegacy(
+      _settingsKey,
+      jsonEncode(settings.toJson()),
+    );
     AwsBackupService.instance.scheduleSync();
   }
 
   Future<List<CycleLogEntry>> loadLogs() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_logsKey);
+    final raw = await SecureStorageService.instance.getStringMigrated(_logsKey);
     if (raw == null || raw.isEmpty) {
       return <CycleLogEntry>[];
     }
@@ -259,8 +261,7 @@ class CycleCommandService {
       logs.insert(0, entry);
     }
 
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(
+    await SecureStorageService.instance.putAndPurgeLegacy(
       _logsKey,
       jsonEncode(logs.map((item) => item.toJson()).toList(growable: false)),
     );

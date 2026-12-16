@@ -1,9 +1,10 @@
 import 'dart:convert';
 import 'package:latlong2/latlong.dart' as ll;
-import 'package:shared_preferences/shared_preferences.dart';
 import '../models/map_area.dart';
 import '../models/training_session.dart';
 import 'aws/aws_backup_service.dart';
+import 'privacy/privacy_geofence_service.dart';
+import 'security/secure_storage_service.dart';
 import 'training/training_service.dart';
 import 'crash_reporting_service.dart';
 
@@ -20,10 +21,6 @@ class MapService {
 
   final TrainingService _trainingService = TrainingService();
 
-  Future<SharedPreferences> _prefs() {
-    return SharedPreferences.getInstance();
-  }
-
   /// Get all GPS routes from training sessions
   Future<List<GpsRoute>> getAllRoutes() async {
     final cached = _routesCache;
@@ -32,8 +29,11 @@ class MapService {
     }
 
     try {
-      final prefs = await _prefs();
-      final routesJson = prefs.getStringList(_gpsRoutesKey) ?? [];
+      final routesJson =
+          await SecureStorageService.instance.getStringListMigrated(
+            _gpsRoutesKey,
+          ) ??
+          [];
       final routes = <GpsRoute>[];
       for (final jsonStr in routesJson) {
         try {
@@ -66,8 +66,11 @@ class MapService {
     }
 
     try {
-      final prefs = await _prefs();
-      final areasJson = prefs.getStringList(_mapAreasKey) ?? [];
+      final areasJson =
+          await SecureStorageService.instance.getStringListMigrated(
+            _mapAreasKey,
+          ) ??
+          [];
       final areas = <MapArea>[];
       for (final jsonStr in areasJson) {
         try {
@@ -94,9 +97,11 @@ class MapService {
 
   /// Save all GPS routes
   Future<void> saveRoutes(List<GpsRoute> routes) async {
-    final prefs = await _prefs();
     final routesJson = routes.map((r) => jsonEncode(r.toJson())).toList();
-    await prefs.setStringList(_gpsRoutesKey, routesJson);
+    await SecureStorageService.instance.putAndPurgeLegacy(
+      _gpsRoutesKey,
+      routesJson,
+    );
     _routesCache = List<GpsRoute>.from(routes, growable: false);
     AwsBackupService.instance.scheduleSync();
   }
@@ -138,37 +143,57 @@ class MapService {
     return dist < toleranceMeters;
   }
 
-  /// Detect closed areas from routes
+  /// Detect closed areas from routes, stripping privacy-zone coordinates before persisting polygons
   Future<List<MapArea>> detectAreas() async {
+    await PrivacyGeofenceService.instance.init();
+    final geofence = PrivacyGeofenceService.instance;
     final routes = await getAllRoutes();
     final areas = <MapArea>[];
 
     for (final route in routes) {
-      if (route.isClosedLoop && route.points.length >= 3) {
+      final maskedPoints = route.points
+          .where(
+            (pt) => !geofence.isPointInsideAnyZone(pt.latitude, pt.longitude),
+          )
+          .toList(growable: false);
+      if (maskedPoints.length < 3) continue;
+
+      if (route.isClosedLoop) {
         final area = MapArea(
           id: 'area_${route.id}',
-          boundary: route.points,
-          areaKm2: GeometryUtils.calculatePolygonArea(route.points),
+          boundary: maskedPoints,
+          areaKm2: GeometryUtils.calculatePolygonArea(maskedPoints),
           createdAt: DateTime.now(),
           color: TrainingTypeColors.getColor(route.trainingType),
         );
         areas.add(area);
-      } else if (route.points.length >= 4) {
-        final intersections = GeometryUtils.findSelfIntersections(route.points);
+      } else if (maskedPoints.length >= 4) {
+        final intersections = GeometryUtils.findSelfIntersections(maskedPoints);
         if (intersections.isNotEmpty) {
-          final area = MapArea(
-            id: 'area_self_${route.id}',
-            boundary: _getConvexHull(intersections),
-            areaKm2: 0,
-            createdAt: DateTime.now(),
-            color: TrainingTypeColors.getColor(route.trainingType),
-          );
-          areas.add(area);
+          final maskedIntersections = intersections
+              .where(
+                (pt) =>
+                    !geofence.isPointInsideAnyZone(pt.latitude, pt.longitude),
+              )
+              .toList(growable: false);
+          if (maskedIntersections.length >= 3) {
+            final area = MapArea(
+              id: 'area_self_${route.id}',
+              boundary: _getConvexHull(maskedIntersections),
+              areaKm2: 0,
+              createdAt: DateTime.now(),
+              color: TrainingTypeColors.getColor(route.trainingType),
+            );
+            areas.add(area);
+          }
         }
       }
     }
 
-    final intersectingAreas = _detectIntersectingAreas(routes);
+    final intersectingAreas = _detectIntersectingAreas(
+      routes,
+      geofence: geofence,
+    );
     areas.addAll(intersectingAreas);
 
     return areas;
@@ -219,7 +244,10 @@ class MapService {
         (a.latitude - o.latitude) * (b.longitude - o.longitude);
   }
 
-  List<MapArea> _detectIntersectingAreas(List<GpsRoute> routes) {
+  List<MapArea> _detectIntersectingAreas(
+    List<GpsRoute> routes, {
+    PrivacyGeofenceService? geofence,
+  }) {
     final areas = <MapArea>[];
     final processed = <String>{};
 
@@ -237,9 +265,11 @@ class MapService {
               route2.points[b],
               route2.points[b + 1],
             )) {
-              intersectionPoints.add(
-                _midpoint(route1.points[a], route2.points[b]),
-              );
+              final pt = _midpoint(route1.points[a], route2.points[b]);
+              if (geofence == null ||
+                  !geofence.isPointInsideAnyZone(pt.latitude, pt.longitude)) {
+                intersectionPoints.add(pt);
+              }
             }
           }
         }
@@ -274,9 +304,11 @@ class MapService {
 
   /// Save detected areas
   Future<void> saveAreas(List<MapArea> areas) async {
-    final prefs = await _prefs();
     final areasJson = areas.map((a) => jsonEncode(a.toJson())).toList();
-    await prefs.setStringList(_mapAreasKey, areasJson);
+    await SecureStorageService.instance.putAndPurgeLegacy(
+      _mapAreasKey,
+      areasJson,
+    );
     _areasCache = List<MapArea>.from(areas, growable: false);
     AwsBackupService.instance.scheduleSync();
   }
@@ -293,9 +325,8 @@ class MapService {
 
   /// Clear all data
   Future<void> clearAll() async {
-    final prefs = await _prefs();
-    await prefs.remove(_mapAreasKey);
-    await prefs.remove(_gpsRoutesKey);
+    await SecureStorageService.instance.removeBoth(_mapAreasKey);
+    await SecureStorageService.instance.removeBoth(_gpsRoutesKey);
     _areasCache = const <MapArea>[];
     _routesCache = const <GpsRoute>[];
     AwsBackupService.instance.scheduleSync();

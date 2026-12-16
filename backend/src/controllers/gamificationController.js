@@ -2,6 +2,7 @@
  * Gamification Controller
  */
 
+const crypto = require('crypto');
 const GamificationService = require('../services/gamification/gamificationService');
 const CompetitionEngine = require('../services/competition/competitionEngine');
 const MonetizationService = require('../services/monetization/monetizationService');
@@ -170,12 +171,19 @@ const getProfile = async (req, res) => {
   }
 };
 
+const _opaqueLeaderboardRef = (userId) => {
+  const hmacKey =
+    process.env.JWT_SECRET || process.env.TOKEN_ENCRYPTION_KEY || 'runcyra-leaderboard-anon';
+  return crypto.createHmac('sha256', hmacKey).update(String(userId)).digest('hex').slice(0, 16);
+};
+
 /**
- * Global leaderboard contract
+ * Global leaderboard contract (authenticated, anonymized userRef + rank)
  * GET /api/gamification/leaderboard
  */
 const getGlobalLeaderboard = async (req, res) => {
   try {
+    const callerRef = req.userId ? _opaqueLeaderboardRef(req.userId) : null;
     if (leaderboardCache.entries && Date.now() < leaderboardCache.expiresAt) {
       const cached = leaderboardCache.entries;
       return res.json({
@@ -186,7 +194,7 @@ const getGlobalLeaderboard = async (req, res) => {
         message: 'Leaderboard served from 60s cache.',
         lastUpdated: leaderboardCache.lastUpdated,
         windowRadius: 100,
-        currentUser: cached.find((u) => u.userId === req.query.userId) || {},
+        currentUser: (callerRef && cached.find((u) => u.userRef === callerRef)) || {},
         top200: cached.slice(0, 200),
         aroundUser: cached,
       });
@@ -219,13 +227,11 @@ const getGlobalLeaderboard = async (req, res) => {
           )
           SELECT
             t.user_id,
-            u.email,
             t.total_runs,
             t.total_distance,
             t.farthest_run,
             COALESCE(r.activity_dates, ARRAY[]::date[]) AS activity_dates
           FROM top_totals t
-          LEFT JOIN users u ON u.id = t.user_id
           LEFT JOIN recent_dates r ON r.user_id = t.user_id
           ORDER BY t.total_distance DESC, t.total_runs DESC
         `);
@@ -246,8 +252,8 @@ const getGlobalLeaderboard = async (req, res) => {
           const totalXP = row.total_runs * 50 + achievementCheck.totalXP;
 
           return {
-            userId: row.user_id,
-            username: row.email ? row.email.split('@')[0] : 'Athlete',
+            userRef: _opaqueLeaderboardRef(row.user_id),
+            username: 'Athlete',
             totalXP,
             level: Math.floor(totalXP / 1000) + 1,
             totalDistance: Math.round(row.total_distance / 10) / 100, // in km
@@ -258,6 +264,7 @@ const getGlobalLeaderboard = async (req, res) => {
         entries.sort((a, b) => b.totalXP - a.totalXP);
         entries.forEach((item, index) => {
           item.rank = index + 1;
+          item.username = `Athlete #${item.rank}`;
         });
 
         const lastUpdated = new Date().toISOString();
@@ -284,7 +291,7 @@ const getGlobalLeaderboard = async (req, res) => {
       message: 'Leaderboard successfully synced with database.',
       lastUpdated,
       windowRadius: 100,
-      currentUser: leaderboard.find((u) => u.userId === req.query.userId) || {},
+      currentUser: (callerRef && leaderboard.find((u) => u.userRef === callerRef)) || {},
       top200: leaderboard.slice(0, 200),
       aroundUser: leaderboard,
     });

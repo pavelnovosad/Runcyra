@@ -71,6 +71,15 @@ class SecureStorageService {
     'medical_notes',
     'auth_credentials',
     'runcyra_privacy_zones_v1',
+    'cycle_command_settings_v1',
+    'cycle_command_logs_v1',
+    'hrv_readiness_history_v1',
+    'wellness_last_detected_sources',
+    'habit_definitions_v1',
+    'habit_logs_v1',
+    'recovery_checkins_v1',
+    'map_areas',
+    'runcyra_saved_routes_v1',
   };
 
   /// Keys containing credentials, OAuth tokens, or HIPAA/GDPR-sensitive health,
@@ -95,9 +104,20 @@ class SecureStorageService {
     'nutrition_profile',
     'hydration_entries',
     'supplement_entries',
+    'cycle_command_settings_v1',
+    'cycle_command_logs_v1',
+    'hrv_readiness_history_v1',
+    'wellness_last_detected_sources',
+    'habit_definitions_v1',
+    'habit_logs_v1',
+    'recovery_checkins_v1',
+    'map_areas',
+    'runcyra_saved_routes_v1',
   };
 
-  bool isDeviceOnlySecretKey(String key) => deviceOnlySecretKeys.contains(key);
+  bool isDeviceOnlySecretKey(String key) =>
+      deviceOnlySecretKeys.contains(key) ||
+      key.startsWith('wellness_day_annotation_');
 
   Set<String> get secureKeys => _secureKeys;
 
@@ -193,7 +213,64 @@ class SecureStorageService {
     }
   }
 
-  bool isSecureKey(String key) => _secureKeys.contains(key);
+  bool isSecureKey(String key) =>
+      _secureKeys.contains(key) || key.startsWith('wellness_day_annotation_');
+
+  Future<String?> getStringMigrated(String key) async {
+    await init();
+    final existing = getString(key);
+    if (existing != null && existing.isNotEmpty) {
+      return existing;
+    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final legacy = prefs.getString(key);
+      if (legacy != null) {
+        if (legacy.isNotEmpty) {
+          await put(key, legacy);
+        }
+        await prefs.remove(key);
+        return legacy.isEmpty ? null : legacy;
+      }
+    } catch (_) {}
+    return existing;
+  }
+
+  Future<List<String>?> getStringListMigrated(String key) async {
+    await init();
+    final existing = getStringList(key);
+    if (existing != null && existing.isNotEmpty) {
+      return existing;
+    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final legacy = prefs.getStringList(key);
+      if (legacy != null) {
+        await put(key, legacy);
+        await prefs.remove(key);
+        return legacy;
+      }
+    } catch (_) {}
+    return existing;
+  }
+
+  Future<void> putAndPurgeLegacy(String key, dynamic value) async {
+    await init();
+    await put(key, value);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(key);
+    } catch (_) {}
+  }
+
+  Future<void> removeBoth(String key) async {
+    await init();
+    await remove(key);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(key);
+    } catch (_) {}
+  }
 
   dynamic get(String key) {
     if (_box != null) return _box!.get(key);

@@ -601,7 +601,7 @@ async function runTests() {
     assert.ok(resProf.data.level);
 
     // Test Degraded Leaderboard
-    const resLead = await client.get('/api/gamification/leaderboard');
+    const resLead = await client.get('/api/gamification/leaderboard', authHeaders8);
     assert.equal(resLead.status, 503);
     assert.equal(resLead.data.degraded, true);
     assert.ok(Array.isArray(resLead.data.top200));

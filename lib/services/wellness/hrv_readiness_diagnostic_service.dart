@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import '../security/secure_storage_service.dart';
 
 enum ReadinessTier {
   supercompensation,
@@ -137,11 +137,12 @@ class HrvReadinessDiagnosticService {
   static const String _historyKey = 'hrv_readiness_history_v1';
   List<HrvDiagnosticSample>? _historyCache;
 
-  /// Loads previous diagnostics from storage
+  /// Loads previous diagnostics from encrypted storage
   Future<List<HrvDiagnosticSample>> getDiagnosticHistory() async {
     if (_historyCache != null) return _historyCache!;
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_historyKey);
+    final raw = await SecureStorageService.instance.getStringMigrated(
+      _historyKey,
+    );
     if (raw == null) {
       _historyCache = [];
       return [];
@@ -334,8 +335,7 @@ class HrvReadinessDiagnosticService {
     history.insert(0, sample);
     if (history.length > 30) history.removeLast();
 
-    final prefs = await SharedPreferences.getInstance();
     final encoded = jsonEncode(history.map((e) => e.toJson()).toList());
-    await prefs.setString(_historyKey, encoded);
+    await SecureStorageService.instance.putAndPurgeLegacy(_historyKey, encoded);
   }
 }

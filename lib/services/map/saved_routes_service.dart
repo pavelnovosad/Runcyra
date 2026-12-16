@@ -3,11 +3,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart' as ll;
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:xml/xml.dart';
 
 import '../../models/training_session.dart';
 import '../privacy/privacy_geofence_service.dart';
+import '../security/secure_storage_service.dart';
 
 @immutable
 class SavedRoute {
@@ -139,8 +139,11 @@ class SavedRoutesService {
 
   Future<List<SavedRoute>> loadAll() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final rawList = prefs.getStringList(storageKey) ?? const <String>[];
+      final rawList =
+          await SecureStorageService.instance.getStringListMigrated(
+            storageKey,
+          ) ??
+          const <String>[];
       final routes = <SavedRoute>[];
       for (final raw in rawList) {
         try {
@@ -174,8 +177,7 @@ class SavedRoutesService {
     ];
     final capped = updated.take(maxSavedRoutes).toList(growable: false);
 
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(
+    await SecureStorageService.instance.putAndPurgeLegacy(
       storageKey,
       capped.map((r) => jsonEncode(r.toJson())).toList(growable: false),
     );
@@ -187,8 +189,7 @@ class SavedRoutesService {
     final remaining = existing
         .where((item) => item.id != id)
         .toList(growable: false);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(
+    await SecureStorageService.instance.putAndPurgeLegacy(
       storageKey,
       remaining.map((r) => jsonEncode(r.toJson())).toList(growable: false),
     );
@@ -220,8 +221,7 @@ class SavedRoutesService {
     }
     if (updatedRoute == null) return null;
 
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(
+    await SecureStorageService.instance.putAndPurgeLegacy(
       storageKey,
       nextList.map((r) => jsonEncode(r.toJson())).toList(growable: false),
     );

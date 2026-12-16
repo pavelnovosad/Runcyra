@@ -119,8 +119,6 @@ class AwsBackupService {
     'nutrition_recent_items',
     'hydration_entries',
     'supplement_entries',
-    'map_areas',
-    'gps_routes',
     'current_streak',
     'longest_streak',
     'free_xp_day_key',
@@ -170,7 +168,11 @@ class AwsBackupService {
     'glucose_checkpoints_v1',
     'glucose_cgm_connection_v1',
     'hrv_readiness_history_v1',
+    'wellness_last_detected_sources',
+    'habit_definitions_v1',
+    'habit_logs_v1',
     'recovery_checkins_v1',
+    'map_areas',
     'runcyra_saved_routes_v1',
     'active_recording_checkpoint_v1',
     'runcyra_matched_route_clusters_v1',
@@ -185,8 +187,6 @@ class AwsBackupService {
   static const Set<String> _stringListKeys = {
     'training_sessions',
     'weekly_plans',
-    'map_areas',
-    'gps_routes',
   };
   static const Set<String> _jsonStringKeys = {
     'user_profile',
