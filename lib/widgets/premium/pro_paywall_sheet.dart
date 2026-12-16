@@ -3,8 +3,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
+import '../../services/aws/aws_auth_service.dart';
 import '../../services/haptic_service.dart';
 import '../../services/monetization/monetization_service.dart';
+import '../../services/offline/offline_mode_service.dart';
 import '../../services/payment/payment_service.dart';
 import '../../models/user_profile.dart';
 import '../../theme/app_typography.dart';
@@ -243,16 +245,7 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
         }
       } else {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Purchase failed or was cancelled. Please try again.'.tr(
-                  context,
-                ),
-              ),
-              backgroundColor: Colors.redAccent,
-            ),
-          );
+          _showPaymentFailureSnackBar(isRestore: false);
         }
       }
     } finally {
@@ -279,20 +272,111 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
         }
       } else {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'No previous purchases found to restore.'.tr(context),
-              ),
-              backgroundColor: Colors.blueAccent,
-            ),
-          );
+          _showPaymentFailureSnackBar(isRestore: true);
         }
       }
     } finally {
       if (mounted) {
         setState(() => _isPurchasing = false);
       }
+    }
+  }
+
+  void _showPaymentFailureSnackBar({required bool isRestore}) {
+    final reason = PaymentService.instance.lastFailureReason;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+
+    switch (reason) {
+      case PaymentFailureReason.offlineMode:
+        final message = isRestore
+            ? 'Disable Offline Mode to verify your account before restoring purchases.'
+                  .tr(context)
+            : 'Disable Offline Mode to verify your account before subscribing.'
+                  .tr(context);
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(message),
+            backgroundColor: Colors.orangeAccent,
+            duration: const Duration(seconds: 6),
+            action: SnackBarAction(
+              label: 'Go Online & Retry'.tr(context),
+              textColor: Colors.black,
+              onPressed: () {
+                OfflineModeService.instance.setOfflineMode(false).then((_) {
+                  if (!mounted) return;
+                  if (isRestore) {
+                    _handleRestore();
+                  } else {
+                    _handlePurchase();
+                  }
+                });
+              },
+            ),
+          ),
+        );
+        return;
+
+      case PaymentFailureReason.accountSyncRequired:
+        final message = isRestore
+            ? 'Account verification expired. Re-verify your sign-in to restore purchases.'
+                  .tr(context)
+            : 'Account verification expired. Re-verify your sign-in to complete the subscription.'
+                  .tr(context);
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(message),
+            backgroundColor: Colors.orangeAccent,
+            duration: const Duration(seconds: 6),
+            action: SnackBarAction(
+              label: 'Re-verify'.tr(context),
+              textColor: Colors.black,
+              onPressed: () async {
+                try {
+                  final auth = AwsAuthService.instance;
+                  if (auth.authProvider == 'apple') {
+                    await auth.signInWithApple();
+                  } else {
+                    await auth.signInWithGoogle();
+                  }
+                  if (!mounted) return;
+                  if (isRestore) {
+                    await _handleRestore();
+                  } else {
+                    await _handlePurchase();
+                  }
+                } catch (_) {}
+              },
+            ),
+          ),
+        );
+        return;
+
+      case PaymentFailureReason.cancelled:
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text('Purchase was cancelled.'.tr(context)),
+            backgroundColor: Colors.blueGrey,
+          ),
+        );
+        return;
+
+      case PaymentFailureReason.storeUnavailable:
+      case PaymentFailureReason.unknown:
+      case PaymentFailureReason.none:
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              isRestore
+                  ? 'No previous purchases found to restore.'.tr(context)
+                  : 'Purchase failed or was cancelled. Please try again.'.tr(
+                      context,
+                    ),
+            ),
+            backgroundColor: isRestore ? Colors.blueAccent : Colors.redAccent,
+          ),
+        );
+        return;
     }
   }
 

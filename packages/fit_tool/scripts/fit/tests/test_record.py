@@ -120,6 +120,7 @@ class TestRecord(unittest.TestCase):
 
         bytes_ = expected.to_bytes()
 
+        header = RecordHeader(RecordHeaderType.NORMAL, RecordMessageType.DEFINITION, local_msg_type)
         def_msg = DefinitionMessage.from_payload(header, bytes_)
         self.assertEqual(expected, def_msg)
 

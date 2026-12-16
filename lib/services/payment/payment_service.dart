@@ -9,6 +9,17 @@ import '../aws/aws_backup_service.dart';
 import '../crash_reporting_service.dart';
 import '../monetization/athlete_wealth_service.dart';
 import '../monetization/release_config_guard.dart';
+import '../offline/offline_mode_service.dart';
+
+/// Actionable classification for why a subscription purchase or restore did not complete.
+enum PaymentFailureReason {
+  none,
+  offlineMode,
+  accountSyncRequired,
+  cancelled,
+  storeUnavailable,
+  unknown,
+}
 
 class PaymentService {
   PaymentService._();
@@ -30,6 +41,45 @@ class PaymentService {
   static const String _entitlementEliteId = "elite";
 
   bool _isInitialized = false;
+  PaymentFailureReason _lastFailureReason = PaymentFailureReason.none;
+
+  /// Reason recorded for the most recent failed purchase or restore attempt.
+  PaymentFailureReason get lastFailureReason => _lastFailureReason;
+
+  @visibleForTesting
+  void setFailureReasonForTesting(PaymentFailureReason reason) {
+    _lastFailureReason = reason;
+  }
+
+  /// Ensures RevenueCat is attributed to the user's canonical PostgreSQL UUID.
+  Future<bool> _ensureRevenueCatAttribution() async {
+    if (!AwsAuthService.instance.isSignedIn) {
+      return true;
+    }
+    final canonicalUuid = await AwsAuthService.instance.ensureBackendUserUuid(
+      allowOfflineOverride: true,
+    );
+    if (canonicalUuid == null) {
+      _lastFailureReason = OfflineModeService.instance.isOfflineMode
+          ? PaymentFailureReason.offlineMode
+          : PaymentFailureReason.accountSyncRequired;
+      debugPrint(
+        '[PaymentService] Attribution blocked (${_lastFailureReason.name}): missing canonical backend UUID.',
+      );
+      return false;
+    }
+    try {
+      if (await Purchases.isAnonymous) {
+        await identifyUser(
+          userId: canonicalUuid,
+          email: AwsAuthService.instance.email,
+        );
+      }
+    } catch (e) {
+      debugPrint('[PaymentService] identifyUser check failed: $e');
+    }
+    return true;
+  }
 
   /// Returns `true` when RevenueCat native SDK is configured with a non-placeholder key.
   Future<bool> ensureConfigured() async {
@@ -192,23 +242,13 @@ class PaymentService {
     SubscriptionTier tier, {
     bool yearly = false,
   }) async {
+    _lastFailureReason = PaymentFailureReason.none;
     try {
       final configured = await ensureConfigured();
 
       if (configured && AwsAuthService.instance.isSignedIn) {
-        final canonicalUuid = await AwsAuthService.instance
-            .ensureBackendUserUuid();
-        if (canonicalUuid == null) {
-          debugPrint(
-            '[PaymentService] Purchase blocked: missing canonical backend UUID for RevenueCat attribution.',
-          );
+        if (!await _ensureRevenueCatAttribution()) {
           return false;
-        }
-        if (await Purchases.isAnonymous) {
-          await identifyUser(
-            userId: canonicalUuid,
-            email: AwsAuthService.instance.email,
-          );
         }
       }
 
@@ -285,17 +325,25 @@ class PaymentService {
       }
 
       if (purchaseSucceeded) {
+        _lastFailureReason = PaymentFailureReason.none;
         debugPrint('[PaymentService] Purchase completed successfully: $tier');
         await _updateLocalUserSubscriptionTier(tier);
         return true;
       }
 
+      if (_lastFailureReason == PaymentFailureReason.none) {
+        _lastFailureReason = configured
+            ? PaymentFailureReason.unknown
+            : PaymentFailureReason.storeUnavailable;
+      }
       return false;
     } on PlatformException catch (e, st) {
       final errorCode = PurchasesErrorHelper.getErrorCode(e);
       if (errorCode == PurchasesErrorCode.purchaseCancelledError) {
+        _lastFailureReason = PaymentFailureReason.cancelled;
         debugPrint('[PaymentService] Purchase cancelled by athlete.');
       } else {
+        _lastFailureReason = PaymentFailureReason.storeUnavailable;
         debugPrint(
           '[PaymentService] Platform purchase failed: ${e.message} (Code: $errorCode)',
         );
@@ -308,6 +356,7 @@ class PaymentService {
       }
       return false;
     } catch (e, st) {
+      _lastFailureReason = PaymentFailureReason.unknown;
       debugPrint('[PaymentService] Unknown payment exception: $e');
       CrashReportingService.instance.recordError(
         e,
@@ -316,6 +365,7 @@ class PaymentService {
         customContext: {'tier': tier.name},
       );
       if (kDebugMode) {
+        _lastFailureReason = PaymentFailureReason.none;
         await _updateLocalUserSubscriptionTier(tier);
         return true;
       }
@@ -484,8 +534,18 @@ class PaymentService {
 
   /// Restores past purchases (Required by App Store Connect Review Guidelines).
   Future<bool> restorePurchases() async {
+    _lastFailureReason = PaymentFailureReason.none;
     try {
-      if (!await ensureConfigured()) return false;
+      if (!await ensureConfigured()) {
+        _lastFailureReason = PaymentFailureReason.storeUnavailable;
+        return false;
+      }
+
+      if (AwsAuthService.instance.isSignedIn) {
+        if (!await _ensureRevenueCatAttribution()) {
+          return false;
+        }
+      }
 
       debugPrint('[PaymentService] Restoring past purchases...');
       final CustomerInfo customerInfo = await Purchases.restorePurchases();
@@ -505,6 +565,7 @@ class PaymentService {
       await _updateLocalUserSubscriptionTier(tier);
       return tier != SubscriptionTier.free;
     } catch (e, st) {
+      _lastFailureReason = PaymentFailureReason.unknown;
       debugPrint('[PaymentService] Restore failed: $e');
       CrashReportingService.instance.recordError(
         e,

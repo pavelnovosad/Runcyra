@@ -10356,7 +10356,7 @@ def create_sector_distance_boards(name, material_metal, material_light, material
             y2 = lv[1] * cos_x - z1 * sin_x
             z2 = lv[1] * sin_x + z1 * cos_x
             x3 = x1 * cos_z - y2 * sin_z
-            y3 = x1 * sin_z + y2 * cz if 'cz' in locals() else x1 * sin_z + y2 * cos_z # fallback safety
+            y3 = x1 * sin_z + y2 * cos_z
             verts.append((bx + x3, by + y3, bz + z2))
         faces.append((v_off + 0, v_off + 1, v_off + 5, v_off + 4))
         faces.append((v_off + 1, v_off + 2, v_off + 6, v_off + 5))

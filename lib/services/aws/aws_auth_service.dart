@@ -835,12 +835,20 @@ class AwsAuthService {
   /// Ensures an authenticated session holds a canonical PostgreSQL `users.id` UUID,
   /// silently refreshing an expired Google OIDC token before exchanging with Express
   /// and aligning RevenueCat subscriber identity.
-  Future<String?> ensureBackendUserUuid() async {
+  ///
+  /// When [allowOfflineOverride] is true (e.g. user-initiated subscription purchases
+  /// or restores), the offline mode gate is bypassed so `/auth/oidc/exchange` can run.
+  Future<String?> ensureBackendUserUuid({
+    bool allowOfflineOverride = false,
+  }) async {
     final existingUuid = _resolveCanonicalUuid(_backendUserId, _userId);
     if (existingUuid != null) {
       return existingUuid;
     }
     if (!_isSignedIn) {
+      return null;
+    }
+    if (!allowOfflineOverride && ApiConfig.isOfflineMode) {
       return null;
     }
 
@@ -867,6 +875,7 @@ class AwsAuthService {
     final canonicalUuid = await _syncBackendIdentity(
       provider: provider,
       idToken: idToken,
+      allowOfflineOverride: allowOfflineOverride,
     );
     if (_isSignedIn && canonicalUuid != null) {
       await PaymentService.instance.identifyUser(
@@ -882,10 +891,11 @@ class AwsAuthService {
   Future<String?> _syncBackendIdentity({
     required String provider,
     required String? idToken,
+    bool allowOfflineOverride = false,
   }) async {
     final backendUrl = ApiConfig.resolvedBaseUrl;
     if (backendUrl == null ||
-        ApiConfig.isOfflineMode ||
+        (!allowOfflineOverride && ApiConfig.isOfflineMode) ||
         idToken == null ||
         idToken.trim().isEmpty) {
       return _resolveCanonicalUuid(_backendUserId, null);

@@ -4586,6 +4586,17 @@ class AppStrings {
           '500 diamantů + 50 000 Energy Coins každý měsíc pro odemykání prémiového gearu.',
       'Purchase failed or was cancelled. Please try again.':
           'Nákup se nezdařil nebo byl zrušen. Zkuste to prosím znovu.',
+      'Purchase was cancelled.': 'Nákup byl zrušen.',
+      'Disable Offline Mode to verify your account before subscribing.':
+          'Před aktivací předplatného vypněte Offline režim pro ověření účtu.',
+      'Disable Offline Mode to verify your account before restoring purchases.':
+          'Před obnovením nákupů vypněte Offline režim pro ověření účtu.',
+      'Go Online & Retry': 'Přejít online a zkusit znovu',
+      'Account verification expired. Re-verify your sign-in to complete the subscription.':
+          'Platnost ověření účtu vypršela. Pro dokončení předplatného se znovu ověřte.',
+      'Account verification expired. Re-verify your sign-in to restore purchases.':
+          'Platnost ověření účtu vypršela. Pro obnovení nákupů se znovu ověřte.',
+      'Re-verify': 'Znovu ověřit',
       'No previous purchases found to restore.':
           'Nebyly nalezeny žádné minulé nákupy k obnovení.',
       'Welcome to the top! Your Runcyra ELITE account is now active. Enjoy bioenergetic models, your VIP badge, and monthly diamonds.':
@@ -9446,6 +9457,17 @@ class AppStrings {
           '500 Diamanten + 50.000 Energy Coins jeden Monat für Premium-Ausrüstung.',
       'Purchase failed or was cancelled. Please try again.':
           'Kauf fehlgeschlagen oder abgebrochen. Bitte erneut versuchen.',
+      'Purchase was cancelled.': 'Kauf wurde abgebrochen.',
+      'Disable Offline Mode to verify your account before subscribing.':
+          'Deaktiviere den Offline-Modus, um dein Konto vor dem Abo zu verifizieren.',
+      'Disable Offline Mode to verify your account before restoring purchases.':
+          'Deaktiviere den Offline-Modus, um dein Konto vor der Wiederherstellung zu verifizieren.',
+      'Go Online & Retry': 'Online gehen & erneut',
+      'Account verification expired. Re-verify your sign-in to complete the subscription.':
+          'Kontoverifizierung abgelaufen. Bitte melde dich für das Abo erneut an.',
+      'Account verification expired. Re-verify your sign-in to restore purchases.':
+          'Kontoverifizierung abgelaufen. Bitte melde dich zur Wiederherstellung erneut an.',
+      'Re-verify': 'Erneut prüfen',
       'No previous purchases found to restore.':
           'Keine früheren Käufe zum Wiederherstellen gefunden.',
       'Welcome to the top! Your Runcyra ELITE account is now active. Enjoy bioenergetic models, your VIP badge, and monthly diamonds.':
@@ -14349,6 +14371,17 @@ class AppStrings {
           '500 diamantes + 50 000 Energy Coins cada mes para equipo premium.',
       'Purchase failed or was cancelled. Please try again.':
           'La compra falló o fue cancelada. Inténtalo de nuevo.',
+      'Purchase was cancelled.': 'La compra fue cancelada.',
+      'Disable Offline Mode to verify your account before subscribing.':
+          'Desactiva el modo sin conexión para verificar tu cuenta antes de suscribirte.',
+      'Disable Offline Mode to verify your account before restoring purchases.':
+          'Desactiva el modo sin conexión para verificar tu cuenta antes de restaurar compras.',
+      'Go Online & Retry': 'Conectar y reintentar',
+      'Account verification expired. Re-verify your sign-in to complete the subscription.':
+          'La verificación de la cuenta expiró. Vuelve a iniciar sesión para completar la suscripción.',
+      'Account verification expired. Re-verify your sign-in to restore purchases.':
+          'La verificación de la cuenta expiró. Vuelve a iniciar sesión para restaurar las compras.',
+      'Re-verify': 'Volver a verificar',
       'No previous purchases found to restore.':
           'No se encontraron compras anteriores para restaurar.',
       'Welcome to the top! Your Runcyra ELITE account is now active. Enjoy bioenergetic models, your VIP badge, and monthly diamonds.':

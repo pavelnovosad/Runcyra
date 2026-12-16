@@ -11,14 +11,9 @@ exclude = [
     "ios/Pods",
     "macos/Pods",
     "node_modules",
-    "scripts/_pass4_helpers_block.py",
-    "skills",
+    "/skills",
     "stadium_v2",
 ]
 
 [lint]
 select = ["E711", "E712", "E713", "E714", "E722", "E9", "F404", "F60", "F63", "F7", "F82"]
-
-[lint.per-file-ignores]
-"scripts/generate_tokyo_stadium.py" = ["F821"]
-"packages/fit_tool/scripts/fit/tests/test_record.py" = ["F821"]
