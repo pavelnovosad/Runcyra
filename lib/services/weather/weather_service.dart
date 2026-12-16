@@ -6,6 +6,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../offline/offline_mode_service.dart';
+import '../privacy/privacy_geofence_service.dart';
 
 class WeatherData {
   const WeatherData({
@@ -172,18 +173,26 @@ class WeatherService {
         );
       }
 
-      // 4. Query Open-Meteo Forecast and Air Quality APIs in parallel
+      // 4. Quantize coordinates (1 decimal inside privacy zones, 2 decimals outside)
+      //    so Open-Meteo Forecast / Air Quality APIs never receive exact home GPS.
+      await PrivacyGeofenceService.instance.init();
+      final isInsidePrivacyZone = PrivacyGeofenceService.instance
+          .isPointInsideAnyZone(position.latitude, position.longitude);
+      final precision = isInsidePrivacyZone ? 1 : 2;
+      final latStr = position.latitude.toStringAsFixed(precision);
+      final lonStr = position.longitude.toStringAsFixed(precision);
+
       final forecastUrl = Uri.parse(
         'https://api.open-meteo.com/v1/forecast'
-        '?latitude=${position.latitude}'
-        '&longitude=${position.longitude}'
+        '?latitude=$latStr'
+        '&longitude=$lonStr'
         '&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m',
       );
 
       final aqiUrl = Uri.parse(
         'https://air-quality-api.open-meteo.com/v1/air-quality'
-        '?latitude=${position.latitude}'
-        '&longitude=${position.longitude}'
+        '?latitude=$latStr'
+        '&longitude=$lonStr'
         '&current=european_aqi',
       );
 

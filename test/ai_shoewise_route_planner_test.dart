@@ -1,10 +1,20 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:athletics_app/models/user_profile.dart';
 import 'package:athletics_app/models/training_session.dart';
 import 'package:athletics_app/services/map/ai_shoewise_route_planner_service.dart';
+import 'package:athletics_app/services/privacy/privacy_geofence_service.dart';
+import 'package:athletics_app/services/security/secure_storage_service.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('AiShoewiseRoutePlannerService Tests', () {
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      SecureStorageService.instance.setMockInitialized();
+      PrivacyGeofenceService.instance.resetInMemoryState();
+    });
     final normalShoe = EquipmentItem(
       id: 'normal_shoe',
       name: 'Pegasus 40',

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:athletics_app/services/offline/offline_mutation_queue.dart';
+import 'package:athletics_app/services/security/secure_storage_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -9,6 +10,7 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
+    SecureStorageService.instance.setMockInitialized();
     queue = OfflineMutationQueue.instance;
     queue.resetForTesting();
     await queue.init();

@@ -458,6 +458,14 @@ class CrashReportingService {
     await _persist();
   }
 
+  /// Clears in-memory crash reports, breadcrumbs, and throttle state on sign-out.
+  void clearInMemoryReports() {
+    _reports.clear();
+    _breadcrumbs.clear();
+    _throttleCache.clear();
+    _isInitialized = false;
+  }
+
   Future<void> _persist() async {
     try {
       final prefs = await SharedPreferences.getInstance();

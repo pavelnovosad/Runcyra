@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:athletics_app/models/user_profile.dart';
+import 'package:athletics_app/services/privacy/privacy_geofence_service.dart';
+import 'package:athletics_app/services/security/secure_storage_service.dart';
 import 'package:athletics_app/services/weather/weather_service.dart';
 import 'package:athletics_app/services/equipment/weather_gear_advisor_service.dart';
 import 'package:athletics_app/screens/map/shoewise_route_planner_screen.dart';
@@ -10,6 +13,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    SecureStorageService.instance.setMockInitialized();
+    PrivacyGeofenceService.instance.resetInMemoryState();
     await HapticService.init();
     WeatherService.instance.setMockWeatherData(
       WeatherData(

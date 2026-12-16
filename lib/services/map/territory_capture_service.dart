@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart' as ll;
 
@@ -36,7 +35,6 @@ class TerritoryCaptureService {
   double? _totalStolenCache;
   final Map<String, String> _zoneNameCache = <String, String>{};
 
-  @visibleForTesting
   void resetCache() {
     _playerCache = null;
     _rivalCache = null;

@@ -2,11 +2,21 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:athletics_app/models/training_session.dart';
+import 'package:athletics_app/services/privacy/privacy_geofence_service.dart';
+import 'package:athletics_app/services/security/secure_storage_service.dart';
 import 'package:athletics_app/services/training/elevation_dem_service.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('ElevationDemService Tests', () {
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      SecureStorageService.instance.setMockInitialized();
+      PrivacyGeofenceService.instance.resetInMemoryState();
+    });
     test('returns null when route is empty', () async {
       const service = ElevationDemService();
       final result = await service.fetchCorrectedElevation([]);
@@ -31,11 +41,11 @@ void main() {
           expect(request.url.path, '/v1/elevation');
           expect(
             request.url.queryParameters['latitude'],
-            '50.000000,50.100000,50.200000',
+            '50.000,50.100,50.200',
           );
           expect(
             request.url.queryParameters['longitude'],
-            '14.000000,14.100000,14.200000',
+            '14.000,14.100,14.200',
           );
 
           final responseBody = {

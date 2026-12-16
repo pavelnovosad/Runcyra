@@ -1,0 +1,396 @@
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:latlong2/latlong.dart' as ll;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:athletics_app/models/privacy_zone.dart';
+import 'package:athletics_app/models/training_session.dart';
+import 'package:athletics_app/models/user_profile.dart';
+import 'package:athletics_app/services/aws/aws_backup_service.dart';
+import 'package:athletics_app/services/crash_reporting_service.dart';
+import 'package:athletics_app/services/habits/habit_service.dart';
+import 'package:athletics_app/services/map/ai_shoewise_route_planner_service.dart';
+import 'package:athletics_app/services/map/mapy_route_planner_service.dart';
+import 'package:athletics_app/services/map/territory_capture_service.dart';
+import 'package:athletics_app/services/map_service.dart';
+import 'package:athletics_app/services/offline/offline_mode_service.dart';
+import 'package:athletics_app/services/offline/offline_mutation_queue.dart';
+import 'package:athletics_app/services/privacy/privacy_geofence_service.dart';
+import 'package:athletics_app/services/security/secure_storage_service.dart';
+import 'package:athletics_app/services/setup/athlete_identity_service.dart';
+import 'package:athletics_app/services/training/elevation_dem_service.dart';
+import 'package:athletics_app/services/wellness/hrv_readiness_diagnostic_service.dart';
+import 'package:athletics_app/services/wellness/wellness_service.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    SecureStorageService.instance.setMockInitialized();
+    AwsBackupService.instance.disableSyncForTesting = true;
+    await OfflineModeService.instance.setOfflineMode(false);
+    OfflineMutationQueue.instance.resetInMemoryState();
+    PrivacyGeofenceService.instance.resetInMemoryState();
+    UserProfileService.clearCache();
+    AthleteIdentityService.clearCache();
+    MapService.clearCache();
+    TerritoryCaptureService.instance.resetCache();
+    HrvReadinessDiagnosticService.instance.clearCache();
+    WellnessService.instance.clearCache();
+    HabitService.clearCache();
+    CrashReportingService.instance.clearInMemoryReports();
+  });
+
+  tearDown(() async {
+    AwsBackupService.instance.cancelTimers();
+    OfflineMutationQueue.instance.resetInMemoryState();
+    PrivacyGeofenceService.instance.resetInMemoryState();
+    UserProfileService.clearCache();
+    AthleteIdentityService.clearCache();
+    MapService.clearCache();
+    TerritoryCaptureService.instance.resetCache();
+    HrvReadinessDiagnosticService.instance.clearCache();
+    WellnessService.instance.clearCache();
+    HabitService.clearCache();
+    CrashReportingService.instance.clearInMemoryReports();
+  });
+
+  group('Sign-out PII cache clear & encrypted OfflineMutationQueue (5032c11f)', () {
+    test(
+      'classifies gps_routes and offline queue keys as secure & device-only',
+      () {
+        const keys = <String>[
+          'gps_routes',
+          'runcyra_offline_mutation_queue_v1',
+          'runcyra_offline_conflicts_log_v1',
+        ];
+        for (final key in keys) {
+          expect(SecureStorageService.instance.isSecureKey(key), isTrue);
+          expect(
+            SecureStorageService.instance.isDeviceOnlySecretKey(key),
+            isTrue,
+          );
+        }
+      },
+    );
+
+    test(
+      'OfflineMutationQueue encrypts queue & conflicts, migrates legacy prefs, and is excluded from cloud backup',
+      () async {
+        final prefs = await SharedPreferences.getInstance();
+        final legacyMutation = OfflineMutation(
+          id: 'mut-legacy-1',
+          action: 'save_workout',
+          payload: <String, Object>{'userId': 'u-secret-1', 'hr': 162},
+          timestamp: DateTime(2026, 12, 16, 8),
+          priority: MutationPriority.critical,
+        );
+        await prefs.setString(
+          OfflineMutationQueue.kQueuePrefKey,
+          jsonEncode(<Map<String, dynamic>>[legacyMutation.toJson()]),
+        );
+
+        await OfflineMutationQueue.instance.init();
+        expect(OfflineMutationQueue.instance.peek()?.id, 'mut-legacy-1');
+        expect(prefs.getString(OfflineMutationQueue.kQueuePrefKey), isNull);
+        expect(
+          SecureStorageService.instance.getString(
+            OfflineMutationQueue.kQueuePrefKey,
+          ),
+          contains('mut-legacy-1'),
+        );
+
+        await OfflineMutationQueue.instance.recordConflict(
+          ConflictRecord(
+            conflictId: 'conflict-legacy-1',
+            mutationId: 'mut-legacy-1',
+            action: 'save_workout',
+            clientTimestamp: DateTime(2026, 12, 16, 8),
+            serverTimestamp: DateTime(2026, 12, 16, 8, 5),
+            clientPayload: const <String, Object>{'hr': 162},
+            serverPayload: const <String, Object>{'hr': 164},
+            resolution: ConflictResolutionChoice.serverWins,
+            reason: 'timestamp newer',
+            resolvedAt: DateTime(2026, 12, 16, 8, 5),
+          ),
+        );
+        expect(prefs.getString(OfflineMutationQueue.kConflictsPrefKey), isNull);
+        expect(
+          OfflineMutationQueue.instance.conflicts.single.resolution,
+          ConflictResolutionChoice.serverWins,
+        );
+        expect(
+          SecureStorageService.instance.getString(
+            OfflineMutationQueue.kConflictsPrefKey,
+          ),
+          isNotNull,
+        );
+
+        await SecureStorageService.instance.put(
+          'user_profile',
+          '{"name":"Run"}',
+        );
+        final captured = await AwsBackupService.instance
+            .captureLocalStateForTesting();
+        expect(captured.containsKey('user_profile'), isTrue);
+        expect(
+          captured.containsKey(OfflineMutationQueue.kQueuePrefKey),
+          isFalse,
+        );
+        expect(
+          captured.containsKey(OfflineMutationQueue.kConflictsPrefKey),
+          isFalse,
+        );
+      },
+    );
+
+    test(
+      'AwsBackupService.clearLocalData wipes all in-memory singleton/static caches',
+      () async {
+        await PrivacyGeofenceService.instance.saveZone(
+          PrivacyZone.createDefault(
+            id: 'home-clear-1',
+            latitude: 50.08,
+            longitude: 14.42,
+          ),
+        );
+        expect(PrivacyGeofenceService.instance.zones, isNotEmpty);
+
+        await OfflineMutationQueue.instance.enqueue(
+          OfflineMutation(
+            id: 'mut-clear-1',
+            action: 'sync_hr',
+            payload: <String, Object>{'userId': 'u-old'},
+            timestamp: DateTime(2026, 12, 16, 9),
+          ),
+        );
+        expect(OfflineMutationQueue.instance.length, 1);
+
+        await UserProfileService().saveProfile(
+          UserProfile(name: 'Secret User A', createdAt: DateTime(2026, 1, 1)),
+        );
+        await CrashReportingService.instance.recordError(
+          StateError('user-a-error'),
+          StackTrace.current,
+          reason: 'test',
+        );
+        expect(CrashReportingService.instance.reportCount, 1);
+
+        await TerritoryCaptureService.instance.loadSnapshot(
+          anchor: const ll.LatLng(50.08, 14.42),
+        );
+        expect(
+          SecureStorageService.instance.getString(
+            'territory_capture_v1_rivals',
+          ),
+          isNotNull,
+        );
+
+        await AwsBackupService.instance.clearLocalData();
+
+        expect(PrivacyGeofenceService.instance.zones, isEmpty);
+        expect(OfflineMutationQueue.instance.length, 0);
+        expect(OfflineMutationQueue.instance.peek(), isNull);
+        expect(CrashReportingService.instance.reportCount, 0);
+        expect(
+          SecureStorageService.instance.getString(
+            'territory_capture_v1_rivals',
+          ),
+          isNull,
+        );
+        expect(SecureStorageService.instance.getString('user_profile'), isNull);
+        final freshProfile = await UserProfileService().getProfile();
+        expect(freshProfile.name, isNot('Secret User A'));
+      },
+    );
+  });
+
+  group('Third-party GPS privacy geofences & coordinate quantization (9b986e5a)', () {
+    test(
+      'ElevationDemService strips points inside PrivacyZone and rounds remaining to 3 decimals',
+      () async {
+        await PrivacyGeofenceService.instance.saveZone(
+          PrivacyZone.createDefault(
+            id: 'home-dem',
+            latitude: 50.0800,
+            longitude: 14.4200,
+            radiusMeters: 200.0,
+          ),
+        );
+
+        const service = ElevationDemService();
+        int calls = 0;
+        String? sentLat;
+        String? sentLon;
+        final client = MockClient((request) async {
+          calls++;
+          sentLat = request.url.queryParameters['latitude'];
+          sentLon = request.url.queryParameters['longitude'];
+          return http.Response(
+            jsonEncode(<String, dynamic>{
+              'elevation': <double>[220.0, 240.0],
+            }),
+            200,
+          );
+        });
+
+        final allPrivate = await service.fetchCorrectedElevation(<LatLng>[
+          LatLng(latitude: 50.08005, longitude: 14.42005),
+          LatLng(latitude: 50.08010, longitude: 14.42010),
+        ], client: client);
+        expect(allPrivate, isNotNull);
+        expect(calls, 0);
+
+        final mixed = await service.fetchCorrectedElevation(<LatLng>[
+          LatLng(latitude: 50.08005, longitude: 14.42005),
+          LatLng(latitude: 50.111234, longitude: 14.511987),
+          LatLng(latitude: 50.122345, longitude: 14.522678),
+        ], client: client);
+        expect(mixed, isNotNull);
+        expect(calls, 1);
+        expect(sentLat, '50.111,50.122');
+        expect(sentLon, '14.512,14.523');
+      },
+    );
+
+    test(
+      'MapyRoutePlannerService suppresses reverseGeocode & elevation calls inside PrivacyZone and rounds outside coords to 3 decimals',
+      () async {
+        await PrivacyGeofenceService.instance.saveZone(
+          PrivacyZone.createDefault(
+            id: 'home-mapy',
+            latitude: 50.0800,
+            longitude: 14.4200,
+            radiusMeters: 200.0,
+          ),
+        );
+
+        int calls = 0;
+        Uri? lastUri;
+        final client = MockClient((request) async {
+          calls++;
+          lastUri = request.url;
+          if (request.url.path == '/v1/rgeocode') {
+            return http.Response(
+              jsonEncode(<String, dynamic>{
+                'items': <Map<String, String>>[
+                  <String, String>{
+                    'name': 'Divoká Šárka',
+                    'location': 'Praha 6',
+                  },
+                ],
+              }),
+              200,
+              headers: const <String, String>{
+                'content-type': 'application/json; charset=utf-8',
+              },
+            );
+          }
+          return http.Response(
+            jsonEncode(<String, dynamic>{
+              'items': <Map<String, num>>[
+                <String, num>{'elevation': 255},
+              ],
+            }),
+            200,
+          );
+        });
+
+        final planner = MapyRoutePlannerService(client: client);
+        final insideLabel = await planner.reverseGeocode(
+          const ll.LatLng(50.08005, 14.42005),
+          apiKey: 'test-mapy-key',
+        );
+        expect(insideLabel, 'Zóna soukromí');
+        expect(calls, 0);
+
+        final outsideLabel = await planner.reverseGeocode(
+          const ll.LatLng(50.111234, 14.511987),
+          apiKey: 'test-mapy-key',
+        );
+        expect(outsideLabel, contains('Divoká Šárka'));
+        expect(calls, 1);
+        expect(lastUri!.queryParameters['lat'], '50.111');
+        expect(lastUri!.queryParameters['lon'], '14.512');
+
+        final insideEle = await planner.fetchMapyElevations(const <ll.LatLng>[
+          ll.LatLng(50.08005, 14.42005),
+        ], apiKey: 'test-mapy-key');
+        expect(insideEle, isNull);
+        expect(calls, 1);
+
+        final outsideEle = await planner.fetchMapyElevations(const <ll.LatLng>[
+          ll.LatLng(50.08005, 14.42005),
+          ll.LatLng(50.133456, 14.533789),
+        ], apiKey: 'test-mapy-key');
+        expect(outsideEle, hasLength(1));
+        expect(calls, 2);
+        expect(lastUri!.queryParameters['positions'], '14.534,50.133');
+      },
+    );
+
+    test(
+      'AiShoewiseRoutePlannerService skips PrivacyZone points and quantizes base coordinate to 2 decimals',
+      () async {
+        await PrivacyGeofenceService.instance.saveZone(
+          PrivacyZone.createDefault(
+            id: 'home-shoe',
+            latitude: 50.0800,
+            longitude: 14.4200,
+            radiusMeters: 200.0,
+          ),
+        );
+
+        final shoe = EquipmentItem(
+          id: 'shoe-1',
+          name: 'Pegasus',
+          category: EquipmentCategory.runningShoes,
+          addedAt: DateTime(2026, 1, 1),
+        );
+        final sessions = <TrainingSession>[
+          TrainingSession(
+            id: 'sess-priv-1',
+            dateTime: DateTime(2026, 12, 10),
+            distance: 8.0,
+            duration: const Duration(minutes: 40),
+            heartRateZone: 2,
+            paceZone: 2,
+            perceivedExertion: 5,
+            route: <LatLng>[
+              LatLng(
+                latitude: 50.08005,
+                longitude: 14.42005,
+              ), // Inside PrivacyZone
+              LatLng(
+                latitude: 50.14491,
+                longitude: 14.52491,
+              ), // Outside -> rounds to 50.14, 14.52
+            ],
+          ),
+        ];
+
+        final route = await AiShoewiseRoutePlannerService.instance.planRoute(
+          selectedShoe: shoe,
+          allEquipment: <EquipmentItem>[shoe],
+          sessions: sessions,
+          targetDistanceKm: 6.0,
+        );
+
+        expect(route.coordinates, isNotEmpty);
+        // Center of loop (~average of points) is quantized to 50.14, 14.52, not 50.08 home
+        final avgLat =
+            route.coordinates.map((c) => c.latitude).reduce((a, b) => a + b) /
+            route.coordinates.length;
+        final avgLng =
+            route.coordinates.map((c) => c.longitude).reduce((a, b) => a + b) /
+            route.coordinates.length;
+        expect(avgLat, closeTo(50.14, 0.005));
+        expect(avgLng, closeTo(14.52, 0.005));
+      },
+    );
+  });
+}

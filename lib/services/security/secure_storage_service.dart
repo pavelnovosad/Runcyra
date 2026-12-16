@@ -62,6 +62,9 @@ class SecureStorageService {
     'user_profile',
     // Training Sessions & GPS Routes (HIPAA/GDPR sensitive)
     'training_sessions',
+    'gps_routes',
+    'runcyra_offline_mutation_queue_v1',
+    'runcyra_offline_conflicts_log_v1',
     // Identity, External OAuth Tokens & Health Profiles
     'athlete_id',
     'strava_tokens',
@@ -137,6 +140,8 @@ class SecureStorageService {
     'ai_athlete_story_cache',
     'whoop_habit_impact_checkins_v1',
     'runcyra_matched_route_clusters_v1',
+    'runcyra_offline_mutation_queue_v1',
+    'runcyra_offline_conflicts_log_v1',
   };
 
   bool isDeviceOnlySecretKey(String key) =>
@@ -196,18 +201,22 @@ class SecureStorageService {
     }
   }
 
+  static const String _migrationVersionKey = 'runcyra_migration_schema_version';
+  static const int _migrationSchemaVersion = 2;
+
   Future<void> _migrateLegacyData() async {
     if (_box == null) return;
 
-    final isMigrated =
-        _box!.get('runcyra_migration_done', defaultValue: false) as bool;
-    if (isMigrated) return;
+    final currentVersion =
+        (_box!.get(_migrationVersionKey, defaultValue: 0) as num?)?.toInt() ??
+        0;
+    if (currentVersion >= _migrationSchemaVersion) return;
 
     try {
       final prefs = await SharedPreferences.getInstance();
-      final existingKeys = prefs.getKeys();
-      final keysToMigrate = _secureKeys.intersection(existingKeys);
+      final keysToMigrate = prefs.getKeys().where(isSecureKey).toList();
       if (keysToMigrate.isEmpty) {
+        await _box!.put(_migrationVersionKey, _migrationSchemaVersion);
         await _box!.put('runcyra_migration_done', true);
         return;
       }
@@ -215,23 +224,22 @@ class SecureStorageService {
       for (final key in keysToMigrate) {
         final val = prefs.get(key);
         if (val != null) {
-          if (val is String) {
-            await _box!.put(key, val);
-          } else if (val is List<String>) {
-            await _box!.put(key, val);
-          } else if (val is bool) {
-            await _box!.put(key, val);
-          } else if (val is int) {
-            await _box!.put(key, val);
-          } else if (val is double) {
-            await _box!.put(key, val);
+          if (_box!.get(key) == null) {
+            if (val is String ||
+                val is List<String> ||
+                val is bool ||
+                val is int ||
+                val is double) {
+              await _box!.put(key, val);
+            }
           }
           await prefs.remove(key);
         }
       }
+      await _box!.put(_migrationVersionKey, _migrationSchemaVersion);
       await _box!.put('runcyra_migration_done', true);
       debugPrint(
-        "Legacy plaintext SharedPreferences data securely migrated to encrypted Hive box.",
+        "Legacy plaintext SharedPreferences data securely migrated to encrypted Hive box (schema v$_migrationSchemaVersion).",
       );
     } catch (e) {
       debugPrint("Error migrating legacy data to secure Hive box: $e");
@@ -370,9 +378,11 @@ class SecureStorageService {
   Future<void> clear() async {
     if (_box != null) {
       await _box!.clear();
+      await _box!.put(_migrationVersionKey, _migrationSchemaVersion);
       await _box!.put('runcyra_migration_done', true);
     } else {
       _fallbackMemoryStorage.clear();
+      _fallbackMemoryStorage[_migrationVersionKey] = _migrationSchemaVersion;
       _fallbackMemoryStorage['runcyra_migration_done'] = true;
     }
   }

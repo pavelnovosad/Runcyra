@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:http/http.dart' as http;
 import '../../models/training_session.dart';
 import '../offline/offline_mode_service.dart';
+import '../privacy/privacy_geofence_service.dart';
 
 class DemElevationResult {
   final double elevationGain;
@@ -47,12 +48,21 @@ class ElevationDemService {
         }
       }
 
-      // 2. Build URL and call Open-Meteo elevation API
-      final latitudes = sampled
-          .map((p) => p.latitude.toStringAsFixed(6))
+      // 2. Strip points inside enabled privacy zones & quantize to 3 decimals (~110m)
+      await PrivacyGeofenceService.instance.init();
+      final geofence = PrivacyGeofenceService.instance;
+      final publicSampled = sampled
+          .where((p) => !geofence.isPointInsideAnyZone(p.latitude, p.longitude))
+          .toList(growable: false);
+      if (publicSampled.isEmpty) {
+        return _computeOfflineElevation(route);
+      }
+
+      final latitudes = publicSampled
+          .map((p) => p.latitude.toStringAsFixed(3))
           .join(',');
-      final longitudes = sampled
-          .map((p) => p.longitude.toStringAsFixed(6))
+      final longitudes = publicSampled
+          .map((p) => p.longitude.toStringAsFixed(3))
           .join(',');
 
       final url = Uri.parse(

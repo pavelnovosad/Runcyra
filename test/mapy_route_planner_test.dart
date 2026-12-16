@@ -1,13 +1,21 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart' hide Path;
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:athletics_app/models/map/route_planning_models.dart';
 import 'package:athletics_app/services/map/mapy_route_planner_service.dart';
+import 'package:athletics_app/services/privacy/privacy_geofence_service.dart';
+import 'package:athletics_app/services/security/secure_storage_service.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('Mapy.cz Route Planner Service & Models Tests', () {
     late MapyRoutePlannerService service;
 
     setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      SecureStorageService.instance.setMockInitialized();
+      PrivacyGeofenceService.instance.resetInMemoryState();
       service = MapyRoutePlannerService();
     });
 

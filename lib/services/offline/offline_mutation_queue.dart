@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../crash_reporting_service.dart';
+import '../security/secure_storage_service.dart';
 
 /// Priority of offline mutations to determine sync behavior under
 /// battery and network constraints.
@@ -404,8 +404,8 @@ class OfflineMutationQueue {
 
   Future<void> _doInit() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final rawQueue = prefs.getString(kQueuePrefKey);
+      final storage = SecureStorageService.instance;
+      final rawQueue = await storage.getStringMigrated(kQueuePrefKey);
       if (rawQueue != null && rawQueue.isNotEmpty) {
         final List<dynamic> decoded = json.decode(rawQueue) as List<dynamic>;
         _queue.clear();
@@ -428,7 +428,7 @@ class OfflineMutationQueue {
         }
       }
 
-      final rawConflicts = prefs.getString(kConflictsPrefKey);
+      final rawConflicts = await storage.getStringMigrated(kConflictsPrefKey);
       if (rawConflicts != null && rawConflicts.isNotEmpty) {
         final List<dynamic> decodedConflicts =
             json.decode(rawConflicts) as List<dynamic>;
@@ -444,7 +444,7 @@ class OfflineMutationQueue {
         }
       }
     } catch (e) {
-      debugPrint('[OfflineMutationQueue] SharedPreferences load error: $e');
+      debugPrint('[OfflineMutationQueue] Encrypted storage load error: $e');
     }
     _isInitialized = true;
     _updateStatus();
@@ -742,9 +742,11 @@ class OfflineMutationQueue {
 
   Future<void> _persistQueue() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
       final jsonList = _queue.map((m) => m.toJson()).toList();
-      await prefs.setString(kQueuePrefKey, json.encode(jsonList));
+      await SecureStorageService.instance.putAndPurgeLegacy(
+        kQueuePrefKey,
+        json.encode(jsonList),
+      );
     } catch (e) {
       debugPrint('[OfflineMutationQueue] Failed to persist queue: $e');
     }
@@ -752,20 +754,25 @@ class OfflineMutationQueue {
 
   Future<void> _persistConflicts() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
       final jsonList = _conflictLog.map((c) => c.toJson()).toList();
-      await prefs.setString(kConflictsPrefKey, json.encode(jsonList));
+      await SecureStorageService.instance.putAndPurgeLegacy(
+        kConflictsPrefKey,
+        json.encode(jsonList),
+      );
     } catch (e) {
       debugPrint('[OfflineMutationQueue] Failed to persist conflicts: $e');
     }
   }
 
-  @visibleForTesting
-  void resetForTesting() {
+  /// Clears all in-memory queued mutations and conflict history (used on sign-out).
+  void resetInMemoryState() {
     _queue.clear();
     _conflictLog.clear();
     _isInitialized = false;
     _initFuture = null;
     statusNotifier.value = QueueStatusSnapshot.idle;
   }
+
+  @visibleForTesting
+  void resetForTesting() => resetInMemoryState();
 }

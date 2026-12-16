@@ -137,6 +137,11 @@ class HrvReadinessDiagnosticService {
   static const String _historyKey = 'hrv_readiness_history_v1';
   List<HrvDiagnosticSample>? _historyCache;
 
+  /// Clears cached HRV diagnostics in memory (used on sign-out).
+  void clearCache() {
+    _historyCache = null;
+  }
+
   /// Loads previous diagnostics from encrypted storage
   Future<List<HrvDiagnosticSample>> getDiagnosticHistory() async {
     if (_historyCache != null) return _historyCache!;

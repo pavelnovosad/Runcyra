@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:athletics_app/services/offline/offline_mode_service.dart';
+import 'package:athletics_app/services/security/secure_storage_service.dart';
 import 'package:athletics_app/services/api/api_client.dart';
 import 'package:athletics_app/services/weather/weather_service.dart';
 import 'package:athletics_app/services/ai/ai_coach_intelligence_service.dart';
@@ -16,6 +17,7 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
+    SecureStorageService.instance.setMockInitialized();
     await OfflineModeService.instance.init();
     await OfflineModeService.instance.setOfflineMode(true);
   });

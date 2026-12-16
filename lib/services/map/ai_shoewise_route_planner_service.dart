@@ -2,6 +2,7 @@ import 'dart:math';
 import '../../models/training_session.dart';
 import '../../models/user_profile.dart';
 import '../equipment_intelligence_service.dart';
+import '../privacy/privacy_geofence_service.dart';
 import '../training/elevation_dem_service.dart';
 import '../weather/weather_service.dart';
 
@@ -210,18 +211,26 @@ class AiShoewiseRoutePlannerService {
     final double cushioning = usage?.cushioningIntegrity ?? 1.0;
     final bool isCarbon = usage?.isCarbonPlated ?? false;
 
-    // Center preview geometry on prior GPS sessions or a neutral reference point.
+    // Center preview geometry on quantized (~1.1 km) coordinates outside privacy zones.
+    await PrivacyGeofenceService.instance.init();
+    final geofence = PrivacyGeofenceService.instance;
     double baseLat = 0.0;
     double baseLng = 0.0;
     String locality = 'Local Area';
 
     for (final s in sessions) {
       if (s.route != null && s.route!.isNotEmpty) {
-        final firstPt = s.route!.first;
-        if (firstPt.latitude != 0 && firstPt.longitude != 0) {
-          baseLat = firstPt.latitude;
-          baseLng = firstPt.longitude;
-          locality = 'Local Training Area';
+        for (final pt in s.route!) {
+          if (pt.latitude != 0 &&
+              pt.longitude != 0 &&
+              !geofence.isPointInsideAnyZone(pt.latitude, pt.longitude)) {
+            baseLat = (pt.latitude * 100).round() / 100.0;
+            baseLng = (pt.longitude * 100).round() / 100.0;
+            locality = 'Local Training Area';
+            break;
+          }
+        }
+        if (baseLat != 0.0 || baseLng != 0.0) {
           break;
         }
       }

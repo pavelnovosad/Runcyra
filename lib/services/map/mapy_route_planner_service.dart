@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../models/map/route_planning_models.dart';
 import '../../models/user_profile.dart';
+import '../privacy/privacy_geofence_service.dart';
 import '../training/elevation_dem_service.dart';
 import 'map_config.dart';
 
@@ -25,19 +26,27 @@ class MapyRoutePlannerService {
   final Map<String, String> _geocodeCache = <String, String>{};
 
   /// Reverse geocodes a coordinate using Mapy.com API to get a human-friendly Czech place/street name.
-  Future<String> reverseGeocode(LatLng point) async {
-    if (!MapConfig.hasMapyApiKey) return 'Pozice na mapě';
+  Future<String> reverseGeocode(LatLng point, {String? apiKey}) async {
+    final effectiveApiKey = (apiKey ?? MapConfig.mapyApiKey).trim();
+    if (effectiveApiKey.isEmpty) return 'Pozice na mapě';
+    await PrivacyGeofenceService.instance.init();
+    if (PrivacyGeofenceService.instance.isPointInsideAnyZone(
+      point.latitude,
+      point.longitude,
+    )) {
+      return 'Zóna soukromí';
+    }
     final key =
-        '${point.latitude.toStringAsFixed(4)},${point.longitude.toStringAsFixed(4)}';
+        '${point.latitude.toStringAsFixed(3)},${point.longitude.toStringAsFixed(3)}';
     if (_geocodeCache.containsKey(key)) {
       return _geocodeCache[key]!;
     }
 
     try {
       final uri = Uri.https('api.mapy.com', '/v1/rgeocode', {
-        'lon': point.longitude.toStringAsFixed(6),
-        'lat': point.latitude.toStringAsFixed(6),
-        'apikey': MapConfig.mapyApiKey,
+        'lon': point.longitude.toStringAsFixed(3),
+        'lat': point.latitude.toStringAsFixed(3),
+        'apikey': effectiveApiKey,
         'lang': 'cs',
       });
       final res = await _client
@@ -349,12 +358,24 @@ class MapyRoutePlannerService {
       final end = stops.last.point;
       final viaPoints = stops.sublist(1, stops.length - 1);
 
+      await PrivacyGeofenceService.instance.init();
+      final geofence = PrivacyGeofenceService.instance;
+      if (geofence.isPointInsideAnyZone(start.latitude, start.longitude) ||
+          geofence.isPointInsideAnyZone(end.latitude, end.longitude)) {
+        return _buildSyntheticRoute(
+          stops: stops,
+          transportMode: transportMode,
+          bikeSubtype: bikeSubtype,
+          profile: profile,
+        );
+      }
+
       final queryParams = <String, dynamic>{
         'apikey': MapConfig.mapyApiKey,
         'start':
-            '${start.longitude.toStringAsFixed(6)},${start.latitude.toStringAsFixed(6)}',
+            '${start.longitude.toStringAsFixed(3)},${start.latitude.toStringAsFixed(3)}',
         'end':
-            '${end.longitude.toStringAsFixed(6)},${end.latitude.toStringAsFixed(6)}',
+            '${end.longitude.toStringAsFixed(3)},${end.latitude.toStringAsFixed(3)}',
         'routeType': routeType,
         'format': 'geojson',
         'lang': 'cs',
@@ -362,7 +383,16 @@ class MapyRoutePlannerService {
 
       if (viaPoints.isNotEmpty) {
         queryParams['waypoints'] = viaPoints
-            .map((p) => '${p.point.longitude},${p.point.latitude}')
+            .where(
+              (p) => !geofence.isPointInsideAnyZone(
+                p.point.latitude,
+                p.point.longitude,
+              ),
+            )
+            .map(
+              (p) =>
+                  '${p.point.longitude.toStringAsFixed(3)},${p.point.latitude.toStringAsFixed(3)}',
+            )
             .toList();
       }
 
@@ -395,26 +425,37 @@ class MapyRoutePlannerService {
   }
 
   /// Fetches real LIDAR elevation profile for coordinates directly from Mapy.com API (/v1/elevation).
-  Future<List<double>?> fetchMapyElevations(List<LatLng> points) async {
-    if (points.isEmpty || !MapConfig.hasMapyApiKey) return null;
+  Future<List<double>?> fetchMapyElevations(
+    List<LatLng> points, {
+    String? apiKey,
+  }) async {
+    final effectiveApiKey = (apiKey ?? MapConfig.mapyApiKey).trim();
+    if (points.isEmpty || effectiveApiKey.isEmpty) return null;
     try {
-      final sampleCount = math.min(points.length, 36);
+      await PrivacyGeofenceService.instance.init();
+      final geofence = PrivacyGeofenceService.instance;
+      final publicPoints = points
+          .where((p) => !geofence.isPointInsideAnyZone(p.latitude, p.longitude))
+          .toList(growable: false);
+      if (publicPoints.isEmpty) return null;
+
+      final sampleCount = math.min(publicPoints.length, 36);
       final sampledPoints = <LatLng>[];
-      final step = points.length / sampleCount;
+      final step = publicPoints.length / sampleCount;
       for (int i = 0; i < sampleCount; i++) {
-        final idx = (i * step).floor().clamp(0, points.length - 1);
-        sampledPoints.add(points[idx]);
+        final idx = (i * step).floor().clamp(0, publicPoints.length - 1);
+        sampledPoints.add(publicPoints[idx]);
       }
-      if (sampledPoints.last != points.last) {
-        sampledPoints.add(points.last);
+      if (sampledPoints.last != publicPoints.last) {
+        sampledPoints.add(publicPoints.last);
       }
 
       final queryParams = <String, dynamic>{
-        'apikey': MapConfig.mapyApiKey,
+        'apikey': effectiveApiKey,
         'positions': sampledPoints
             .map(
               (p) =>
-                  '${p.longitude.toStringAsFixed(6)},${p.latitude.toStringAsFixed(6)}',
+                  '${p.longitude.toStringAsFixed(3)},${p.latitude.toStringAsFixed(3)}',
             )
             .toList(),
         'lang': 'cs',

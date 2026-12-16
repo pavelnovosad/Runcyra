@@ -362,4 +362,14 @@ class PrivacyGeofenceService extends ChangeNotifier {
 
     return earthRadiusMeters * c;
   }
+
+  /// Clears cached privacy zones and live broadcast state in memory (used on sign-out).
+  void resetInMemoryState() {
+    _zones.clear();
+    _isInitialized = false;
+    _broadcastStatus = PrivacyBroadcastStatus.outsideActive;
+    _hasEverExitedSafeZone = false;
+    _activeInsideZoneName = null;
+    notifyListeners();
+  }
 }

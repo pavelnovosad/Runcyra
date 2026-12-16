@@ -53,6 +53,18 @@ class WellnessService {
   final Map<String, WellnessDayAnnotation> _annotationCache =
       <String, WellnessDayAnnotation>{};
 
+  /// Clears all cached wellness snapshots, sources, and annotations in memory.
+  void clearCache() {
+    _detectedSourcesCache = null;
+    _snapshotCache = null;
+    _snapshotCachedAt = null;
+    _snapshotFuture = null;
+    _sourcesCache = null;
+    _sourcesCachedAt = null;
+    _sourcesFuture = null;
+    _annotationCache.clear();
+  }
+
   Future<SharedPreferences> _prefs() {
     return SharedPreferences.getInstance();
   }

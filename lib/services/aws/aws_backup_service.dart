@@ -8,16 +8,25 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../models/user_profile.dart';
 import '../app_refresh_service.dart';
 import 'aws_auth_service.dart';
 import '../sync/aws_sync_service.dart';
 import '../security/secure_storage_service.dart';
 import '../offline/offline_mode_service.dart';
+import '../offline/offline_mutation_queue.dart';
 import '../crash_reporting_service.dart';
 import '../garmin/garmin_auth_service.dart';
+import '../habits/habit_service.dart';
 import '../health/health_records_service.dart';
+import '../map/territory_capture_service.dart';
+import '../map_service.dart';
 import '../native_surface_export_service.dart';
+import '../privacy/privacy_geofence_service.dart';
+import '../setup/athlete_identity_service.dart';
 import '../strava/strava_auth_service.dart';
+import '../wellness/hrv_readiness_diagnostic_service.dart';
+import '../wellness/wellness_service.dart';
 
 class BackupDiagnostics {
   const BackupDiagnostics({
@@ -187,6 +196,8 @@ class AwsBackupService {
     'ai_chat_sessions_cache',
     'ai_athlete_story_cache',
     'whoop_habit_impact_checkins_v1',
+    'runcyra_offline_mutation_queue_v1',
+    'runcyra_offline_conflicts_log_v1',
   };
   static const List<String> _excludedKeyPrefixes = [
     'supabase.',
@@ -988,6 +999,18 @@ class AwsBackupService {
     await NativeSurfaceExportService().clearAll();
     await clearUnityLocalSaves();
     await clearTemporaryExportFiles();
+
+    // Clear in-memory singleton/static caches to enforce strict account isolation on sign-out.
+    OfflineMutationQueue.instance.resetInMemoryState();
+    PrivacyGeofenceService.instance.resetInMemoryState();
+    UserProfileService.clearCache();
+    AthleteIdentityService.clearCache();
+    MapService.clearCache();
+    TerritoryCaptureService.instance.resetCache();
+    HrvReadinessDiagnosticService.instance.clearCache();
+    WellnessService.instance.clearCache();
+    HabitService.clearCache();
+    CrashReportingService.instance.clearInMemoryReports();
   }
 
   Map<String, dynamic>? _buildCurrentAccountSnapshot() {
