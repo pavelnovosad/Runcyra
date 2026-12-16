@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app_refresh_service.dart';
@@ -12,6 +14,10 @@ import '../sync/aws_sync_service.dart';
 import '../security/secure_storage_service.dart';
 import '../offline/offline_mode_service.dart';
 import '../crash_reporting_service.dart';
+import '../garmin/garmin_auth_service.dart';
+import '../health/health_records_service.dart';
+import '../native_surface_export_service.dart';
+import '../strava/strava_auth_service.dart';
 
 class BackupDiagnostics {
   const BackupDiagnostics({
@@ -849,6 +855,51 @@ class AwsBackupService {
     }
   }
 
+  /// Deletes Unity persistentDataPath save files (world state, backups, ghosts, replays).
+  Future<void> clearUnityLocalSaves({Directory? directoryOverride}) async {
+    final dirs = <Directory>[];
+    if (directoryOverride != null) {
+      dirs.add(directoryOverride);
+    } else {
+      try {
+        dirs.add(await getApplicationDocumentsDirectory());
+      } catch (_) {}
+      try {
+        dirs.add(await getApplicationSupportDirectory());
+      } catch (_) {}
+    }
+
+    const exactFiles = <String>{
+      'world_game_state.json',
+      'world_game_state.json.bak',
+    };
+    const unityPrefixes = <String>[
+      'runcyra_ghost_',
+      'runcyra_replay_',
+      'runcyra_photofinish_',
+      'unity_world_state',
+    ];
+
+    for (final dir in dirs) {
+      try {
+        if (!await dir.exists()) continue;
+        await for (final entity in dir.list(followLinks: false)) {
+          if (entity is! File) continue;
+          final name = entity.uri.pathSegments.isEmpty
+              ? ''
+              : entity.uri.pathSegments.last;
+          final isUnitySave =
+              exactFiles.contains(name) || unityPrefixes.any(name.startsWith);
+          if (isUnitySave) {
+            try {
+              await entity.delete();
+            } catch (_) {}
+          }
+        }
+      } catch (_) {}
+    }
+  }
+
   Future<void> clearLocalData() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
@@ -857,6 +908,17 @@ class AwsBackupService {
     // Clear secure encrypted Hive storage
     await SecureStorageService.instance.init();
     await SecureStorageService.instance.clear();
+
+    // Clear clinical health vault, third-party OAuth vaults, widget stores, and Unity saves
+    await HealthRecordsService.clearAll();
+    try {
+      await GarminAuthService.instance.clearAll();
+    } catch (_) {}
+    try {
+      await StravaAuthService.instance.clearAll();
+    } catch (_) {}
+    await NativeSurfaceExportService().clearAll();
+    await clearUnityLocalSaves();
   }
 
   Map<String, dynamic>? _buildCurrentAccountSnapshot() {

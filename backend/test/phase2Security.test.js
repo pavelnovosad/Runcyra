@@ -1785,6 +1785,46 @@ test('Terraform and Lambda harden secrets via KMS/Secrets Manager, CloudWatch re
   assert(tfMain.includes('?sslmode=verify-full"'));
 });
 
+test('Lambda verify_hmac and verify_hmac_query bind HTTP method, path, timestamp, and single-use X-Nonce', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const lambdaPy = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/lambda/lambda_function.py'),
+    'utf8'
+  );
+  assert(lambdaPy.includes('def _consume_request_nonce(nonce, ttl_seconds=600):'));
+  assert(
+    lambdaPy.includes(
+      'canonical_payload = f"{http_method}:{path}:{body_str}:{client_timestamp}:{client_nonce}"'
+    )
+  );
+  assert(
+    lambdaPy.includes(
+      'canonical_ts = f"{http_method}:{path}?user_id={user_id}&timestamp={ts}&nonce={client_nonce}"'
+    )
+  );
+  assert(lambdaPy.includes('return _consume_request_nonce(client_nonce)'));
+  assert(lambdaPy.includes("ConditionExpression='attribute_not_exists(user_id)'"));
+
+  const syncServiceSrc = fs.readFileSync(
+    path.join(__dirname, '../../lib/services/sync/aws_sync_service.dart'),
+    'utf8'
+  );
+  assert(syncServiceSrc.includes('DELETE:$queryPath'));
+  assert(syncServiceSrc.includes('GET:$queryPath'));
+  assert(syncServiceSrc.includes('POST:/sync:'));
+  assert(syncServiceSrc.includes('POST:/logout:'));
+  assert(syncServiceSrc.includes('POST:/backup:'));
+
+  const backupServiceSrc = fs.readFileSync(
+    path.join(__dirname, '../../lib/services/aws/aws_backup_service.dart'),
+    'utf8'
+  );
+  assert(backupServiceSrc.includes('HealthRecordsService.clearAll()'));
+  assert(backupServiceSrc.includes('NativeSurfaceExportService().clearAll()'));
+  assert(backupServiceSrc.includes('clearUnityLocalSaves()'));
+});
+
 async function run() {
   let passed = 0;
   for (const [name, fn] of cases) {

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -78,6 +79,12 @@ class AwsAuthService {
   bool get isAppleAuth => _authProvider == 'apple';
   bool get isGoogleAuth =>
       _authProvider == 'google' || (_isSignedIn && _authProvider != 'apple');
+
+  String _generateRequestNonce() {
+    final rng = Random.secure();
+    final bytes = List<int>.generate(16, (_) => rng.nextInt(256));
+    return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+  }
 
   /// Securely hashes a payload using HMAC-SHA256.
   String _generateHMACSignature(String payload) {
@@ -241,7 +248,10 @@ class AwsAuthService {
         final requestBody = json.encode({"idToken": idToken});
         final timestamp = (DateTime.now().millisecondsSinceEpoch ~/ 1000)
             .toString();
-        final signature = _generateHMACSignature('$requestBody:$timestamp');
+        final nonce = _generateRequestNonce();
+        final signature = _generateHMACSignature(
+          'POST:/login:$requestBody:$timestamp:$nonce',
+        );
 
         final client = SpkiPinningService.instance.createClient();
         final response = await client
@@ -251,6 +261,7 @@ class AwsAuthService {
                 "Content-Type": "application/json",
                 "X-Signature": signature,
                 "X-Timestamp": timestamp,
+                "X-Nonce": nonce,
               },
               body: requestBody,
             )
@@ -409,7 +420,10 @@ class AwsAuthService {
           });
           final timestamp = (DateTime.now().millisecondsSinceEpoch ~/ 1000)
               .toString();
-          final signature = _generateHMACSignature('$requestBody:$timestamp');
+          final nonce = _generateRequestNonce();
+          final signature = _generateHMACSignature(
+            'POST:/login:$requestBody:$timestamp:$nonce',
+          );
 
           final client = SpkiPinningService.instance.createClient();
           final response = await client
@@ -419,6 +433,7 @@ class AwsAuthService {
                   'Content-Type': 'application/json',
                   'X-Signature': signature,
                   'X-Timestamp': timestamp,
+                  'X-Nonce': nonce,
                 },
                 body: requestBody,
               )

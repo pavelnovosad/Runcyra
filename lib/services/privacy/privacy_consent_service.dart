@@ -1,5 +1,7 @@
 import 'dart:async';
 import '../crash_reporting_service.dart';
+import '../health/health_records_service.dart';
+import '../native_surface_export_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -134,6 +136,8 @@ class PrivacyConsentService {
         await _secureStorage.delete(key: _consentTimestampKey(cat));
       }
       await _secureStorage.delete(key: _consentVersionKey);
+      await HealthRecordsService.clearAll();
+      await NativeSurfaceExportService().clearAll();
 
       if (kDebugMode) debugPrint('[Privacy] All local consent records erased.');
     } catch (e) {

@@ -75,9 +75,12 @@ void main() {
       for (final req in capturedRequests) {
         expect(req.method, 'POST');
         final ts = req.headers['X-Timestamp'] ?? req.headers['x-timestamp'];
+        final nonce = req.headers['X-Nonce'] ?? req.headers['x-nonce'];
         final sig = req.headers['X-Signature'] ?? req.headers['x-signature'];
         expect(ts, isNotNull);
         expect(int.tryParse(ts!), isNotNull);
+        expect(nonce, isNotNull);
+        expect(nonce!.length, greaterThanOrEqualTo(16));
         final bodyMap = jsonDecode(req.body) as Map<String, dynamic>;
         final userId = bodyMap['user_id'] as String;
         expect(
@@ -85,10 +88,11 @@ void main() {
           equals(
             _expectedSignature(
               userId: userId,
-              signedPayload: '${req.body}:$ts',
+              signedPayload: 'POST:${req.url.path}:${req.body}:$ts:$nonce',
             ),
           ),
-          reason: 'POST ${req.url.path} must sign body:timestamp',
+          reason:
+              'POST ${req.url.path} must sign method:path:body:timestamp:nonce',
         );
       }
 
@@ -100,17 +104,22 @@ void main() {
       expect(deleteReq.method, 'DELETE');
       final delTs =
           deleteReq.headers['X-Timestamp'] ?? deleteReq.headers['x-timestamp'];
+      final delNonce =
+          deleteReq.headers['X-Nonce'] ?? deleteReq.headers['x-nonce'];
       final delSig =
           deleteReq.headers['X-Signature'] ?? deleteReq.headers['x-signature'];
       expect(delTs, isNotNull);
+      expect(delNonce, isNotNull);
       expect(deleteReq.url.queryParameters['user_id'], 'user-del-42');
       expect(deleteReq.url.queryParameters['timestamp'], delTs);
+      expect(deleteReq.url.queryParameters['nonce'], delNonce);
       expect(
         delSig,
         equals(
           _expectedSignature(
             userId: 'user-del-42',
-            signedPayload: '/backup?user_id=user-del-42&timestamp=$delTs',
+            signedPayload:
+                'DELETE:/backup?user_id=user-del-42&timestamp=$delTs&nonce=$delNonce',
           ),
         ),
       );
@@ -126,7 +135,7 @@ void main() {
   );
 
   test(
-    'AwsSyncService.logoutCloudSession signs POST /logout with X-Timestamp protocol',
+    'AwsSyncService.logoutCloudSession signs POST /logout with X-Timestamp and X-Nonce protocol',
     () async {
       final captured = <http.Request>[];
       AwsSyncService.instance.setClientForTesting(
@@ -145,14 +154,16 @@ void main() {
       expect(req.method, 'POST');
       expect(req.url.path, endsWith('/logout'));
       final ts = req.headers['X-Timestamp'] ?? req.headers['x-timestamp'];
+      final nonce = req.headers['X-Nonce'] ?? req.headers['x-nonce'];
       final sig = req.headers['X-Signature'] ?? req.headers['x-signature'];
       expect(ts, isNotNull);
+      expect(nonce, isNotNull);
       expect(
         sig,
         equals(
           _expectedSignature(
             userId: 'user-out-98',
-            signedPayload: '${req.body}:$ts',
+            signedPayload: 'POST:/logout:${req.body}:$ts:$nonce',
           ),
         ),
       );

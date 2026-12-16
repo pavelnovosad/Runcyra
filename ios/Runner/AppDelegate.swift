@@ -158,6 +158,9 @@ import ImageIO
           result(self.surfaceStore.export(payload: payload))
         case "readSurfaceStatus":
           result(self.surfaceStore.readStatus())
+        case "clearSurfacePayload":
+          self.surfaceStore.clearPayload()
+          result(nil)
         default:
           result(FlutterMethodNotImplemented)
         }
@@ -467,6 +470,20 @@ final class NativeSurfaceStore {
     #endif
 
     return readStatus()
+  }
+
+  func clearPayload() {
+    let defaults = storageDefaults()
+    defaults.removeObject(forKey: payloadKey)
+    defaults.removeObject(forKey: exportedAtKey)
+    defaults.removeObject(forKey: surfaceCountKey)
+    defaults.synchronize()
+
+    #if canImport(WidgetKit)
+    if #available(iOS 14.0, *) {
+      WidgetCenter.shared.reloadAllTimelines()
+    }
+    #endif
   }
 
   func readStatus() -> [String: Any] {

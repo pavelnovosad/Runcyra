@@ -326,12 +326,62 @@ def verify_apple_identity_token(identity_token, allowed_client_ids):
     return claims
 
 
+def _consume_request_nonce(nonce, ttl_seconds=600):
+    """Records a single-use request nonce atomically to prevent HMAC replay across verbs/routes."""
+    if not nonce or not isinstance(nonce, str):
+        return False
+    cleaned = nonce.strip()
+    if not re.fullmatch(r'[A-Za-z0-9._-]{12,128}', cleaned):
+        print("Verification Failed: Invalid X-Nonce format.")
+        return False
+
+    if redis_client is not None:
+        try:
+            stored = redis_client.set(
+                f'runcyra:nonce:{cleaned}',
+                '1',
+                nx=True,
+                ex=int(ttl_seconds),
+            )
+            if not stored:
+                print("Verification Failed: Replayed X-Nonce (Redis).")
+                return False
+            return True
+        except Exception as err:
+            print(f"Nonce store Redis error ({type(err).__name__}), falling back to DynamoDB.")
+
+    try:
+        strava_table.put_item(
+            Item={
+                'user_id': f'nonce#{cleaned}',
+                'expires_at': int(time.time()) + int(ttl_seconds),
+            },
+            ConditionExpression='attribute_not_exists(user_id)',
+        )
+        return True
+    except ClientError as err:
+        if err.response.get('Error', {}).get('Code') == 'ConditionalCheckFailedException':
+            print("Verification Failed: Replayed X-Nonce (DynamoDB).")
+        else:
+            print(f"Verification Failed: Nonce store DynamoDB error: {err}")
+        return False
+    except Exception as err:
+        print(f"Verification Failed: Nonce store unexpected error: {err}")
+        return False
+
+
 def verify_hmac(event, path):
     """Verifies that the incoming request payload has a valid HMAC-SHA256 signature."""
     headers = event.get('headers', {}) or {}
+    http_method = (
+        event.get('requestContext', {}).get('http', {}).get('method')
+        or event.get('httpMethod')
+        or 'POST'
+    ).strip().upper()
     client_signature = headers.get('x-signature') or headers.get('X-Signature')
     client_timestamp = headers.get('x-timestamp') or headers.get('X-Timestamp')
-    
+    client_nonce = (headers.get('x-nonce') or headers.get('X-Nonce') or '').strip()
+
     if not SECRET_KEY:
         print("Verification Failed: HMAC_SECRET_KEY is not configured.")
         return False
@@ -342,6 +392,10 @@ def verify_hmac(event, path):
 
     if not client_timestamp:
         print("Verification Failed: Missing X-Timestamp header.")
+        return False
+
+    if not client_nonce:
+        print("Verification Failed: Missing X-Nonce header.")
         return False
 
     # Enforce strict freshness window (±5 minutes)
@@ -379,15 +433,15 @@ def verify_hmac(event, path):
             print(f"Verification Failed: Key derivation parse exception: {derivation_err}")
             return False
 
-    body_with_ts = f"{body_str}:{client_timestamp}"
-    expected_signature = hmac.new(key, body_with_ts.encode('utf-8'), hashlib.sha256).hexdigest()
+    canonical_payload = f"{http_method}:{path}:{body_str}:{client_timestamp}:{client_nonce}"
+    expected_signature = hmac.new(key, canonical_payload.encode('utf-8'), hashlib.sha256).hexdigest()
 
     is_valid = hmac.compare_digest(client_signature, expected_signature)
     if not is_valid:
-        print(f"Verification Failed: Signatures mismatch for {path}.")
+        print(f"Verification Failed: Signatures mismatch for {http_method} {path}.")
         return False
 
-    return True
+    return _consume_request_nonce(client_nonce)
 
 
 def _get_active_session_key(user_id):
@@ -456,15 +510,13 @@ def _verify_strava_state(state):
     return user_id
 
 def verify_hmac_query(event, path):
-    """Verifies the signature on a read request that carries no body.
-
-    GET requests were previously not verified at all, so `GET /backup?user_id=X`
-    returned any athlete's stored payload to an unauthenticated caller. The
-    signature is taken over a canonical `path?user_id=...` string using the same
-    per-user derived key the client already receives from /login, so no new
-    secret material is introduced.
-    """
+    """Verifies method, path, timestamp, and single-use nonce for query-authenticated routes."""
     headers = event.get('headers', {}) or {}
+    http_method = (
+        event.get('requestContext', {}).get('http', {}).get('method')
+        or event.get('httpMethod')
+        or 'GET'
+    ).strip().upper()
     client_signature = headers.get('x-signature') or headers.get('X-Signature')
     client_timestamp = headers.get('x-timestamp') or headers.get('X-Timestamp')
 
@@ -473,20 +525,25 @@ def verify_hmac_query(event, path):
         return False
 
     if not client_signature:
-        print("Verification Failed: Missing X-Signature header on read request.")
+        print("Verification Failed: Missing X-Signature header on query request.")
         return False
 
     params = event.get('queryStringParameters', {}) or {}
     user_id = params.get('user_id')
     timestamp_param = params.get('timestamp')
     ts = client_timestamp or timestamp_param
+    client_nonce = (headers.get('x-nonce') or headers.get('X-Nonce') or params.get('nonce') or '').strip()
 
     if not user_id:
-        print("Verification Failed: Missing user_id parameter for read verification.")
+        print("Verification Failed: Missing user_id parameter for query verification.")
         return False
 
     if not ts:
-        print("Verification Failed: Missing timestamp parameter/header for read verification.")
+        print("Verification Failed: Missing timestamp parameter/header for query verification.")
+        return False
+
+    if not client_nonce:
+        print("Verification Failed: Missing X-Nonce header/parameter for query verification.")
         return False
 
     # Enforce strict freshness window (±5 minutes)
@@ -494,7 +551,7 @@ def verify_hmac_query(event, path):
         ts_val = int(ts)
         now_val = int(time.time())
         if abs(now_val - ts_val) > 300:
-            print(f"Verification Failed: Read request expired. ClientTime={ts_val}, ServerTime={now_val}")
+            print(f"Verification Failed: Query request expired. ClientTime={ts_val}, ServerTime={now_val}")
             return False
     except Exception:
         print("Verification Failed: Invalid query timestamp.")
@@ -508,15 +565,15 @@ def verify_hmac_query(event, path):
     if key is None:
         return False
 
-    canonical_ts = f"{path}?user_id={user_id}&timestamp={ts}"
+    canonical_ts = f"{http_method}:{path}?user_id={user_id}&timestamp={ts}&nonce={client_nonce}"
     expected_signature = hmac.new(key, canonical_ts.encode('utf-8'), hashlib.sha256).hexdigest()
 
     is_valid = hmac.compare_digest(client_signature, expected_signature)
     if not is_valid:
-        print(f"Verification Failed: Read signature mismatch for {path}.")
+        print(f"Verification Failed: Query signature mismatch for {http_method} {path}.")
         return False
 
-    return True
+    return _consume_request_nonce(client_nonce)
 
 
 def public_user_ref(user_id):

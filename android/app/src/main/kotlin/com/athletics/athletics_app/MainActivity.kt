@@ -125,6 +125,10 @@ class MainActivity : FlutterFragmentActivity() {
                         ),
                     )
                 }
+                "clearSurfacePayload" -> {
+                    RunCyraReadinessWidgetProvider.clearPayload(applicationContext)
+                    result.success(null)
+                }
                 else -> result.notImplemented()
             }
         }

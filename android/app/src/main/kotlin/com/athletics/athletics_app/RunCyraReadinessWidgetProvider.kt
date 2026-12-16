@@ -84,6 +84,20 @@ class RunCyraReadinessWidgetProvider : AppWidgetProvider() {
             )
         }
 
+        fun clearPayload(context: Context) {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .clear()
+                .apply()
+
+            val manager = AppWidgetManager.getInstance(context)
+            val component = ComponentName(context, RunCyraReadinessWidgetProvider::class.java)
+            val ids = manager.getAppWidgetIds(component)
+            for (widgetId in ids) {
+                updateWidgetView(context, manager, widgetId)
+            }
+        }
+
         internal fun updateWidgetView(
             context: Context,
             appWidgetManager: AppWidgetManager,

@@ -121,4 +121,17 @@ class NativeSurfaceExportService {
       );
     }
   }
+
+  /// Clears exported widget payloads from SharedPreferences and native widget stores.
+  Future<void> clearAll() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_storageKey);
+    } catch (_) {}
+    try {
+      await _channel.invokeMethod<void>('clearSurfacePayload');
+    } catch (_) {
+      // Safe fallback outside native iOS/Android runners.
+    }
+  }
 }

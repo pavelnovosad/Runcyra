@@ -452,6 +452,17 @@ class HealthRecordsService {
     return 0.24;
   }
 
+  /// Erases all clinical health records and biomarkers from vault and legacy prefs.
+  static Future<void> clearAll() async {
+    try {
+      await _secureStorage.delete(key: _storageKey);
+    } catch (_) {}
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_storageKey);
+    } catch (_) {}
+  }
+
   int _decimalsFor(double value) {
     final normalized = value.abs();
     if ((normalized - normalized.round()).abs() < 0.01) {

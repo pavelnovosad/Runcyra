@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -110,8 +111,9 @@ class AwsSyncService {
             payload['device_signature_id']?.toString() ?? '';
         final requestBody = json.encode(payload);
         final timestamp = _currentTimestampSeconds();
+        final nonce = _generateRequestNonce();
         final signature = await _generateHMACSignature(
-          '$requestBody:$timestamp',
+          'POST:/telemetry:$requestBody:$timestamp:$nonce',
           userId: userId.isEmpty ? null : userId,
         );
         final response = await _client
@@ -121,6 +123,7 @@ class AwsSyncService {
                 'Content-Type': 'application/json',
                 'X-Signature': signature,
                 'X-Timestamp': timestamp,
+                'X-Nonce': nonce,
                 'X-Device-Signature-ID': deviceSignatureId,
               },
               body: requestBody,
@@ -176,6 +179,12 @@ class AwsSyncService {
 
   String _currentTimestampSeconds() =>
       (DateTime.now().millisecondsSinceEpoch ~/ 1000).toString();
+
+  String _generateRequestNonce() {
+    final rng = Random.secure();
+    final bytes = List<int>.generate(16, (_) => rng.nextInt(256));
+    return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+  }
 
   /// Securely hashes a payload using HMAC-SHA256 with user-specific derived key or ephemeral session key.
   Future<String> _generateHMACSignature(
@@ -295,8 +304,9 @@ class AwsSyncService {
 
       final requestBody = json.encode(payload);
       final timestamp = _currentTimestampSeconds();
+      final nonce = _generateRequestNonce();
       final signature = await _generateHMACSignature(
-        '$requestBody:$timestamp',
+        'POST:/sync:$requestBody:$timestamp:$nonce',
         userId: userId,
       );
 
@@ -307,6 +317,7 @@ class AwsSyncService {
               "Content-Type": "application/json",
               "X-Signature": signature,
               "X-Timestamp": timestamp,
+              "X-Nonce": nonce,
             },
             body: requestBody,
           )
@@ -370,14 +381,17 @@ class AwsSyncService {
       final bodyPayload = {"user_id": userId, "payload": payload};
       final hmacKey = await _resolveHmacKey(userId: userId);
       final timestamp = _currentTimestampSeconds();
+      final nonce = _generateRequestNonce();
       final encodedAndSigned = await compute(_encodeAndSignBackupPayload, {
         'bodyPayload': bodyPayload,
         'key': hmacKey,
         'timestamp': timestamp,
+        'nonce': nonce,
       });
       final requestBody = encodedAndSigned['body']!;
       final signature = encodedAndSigned['signature']!;
       final signedTimestamp = encodedAndSigned['timestamp']!;
+      final signedNonce = encodedAndSigned['nonce']!;
 
       final response = await _client
           .post(
@@ -386,6 +400,7 @@ class AwsSyncService {
               "Content-Type": "application/json",
               "X-Signature": signature,
               "X-Timestamp": signedTimestamp,
+              "X-Nonce": signedNonce,
             },
             body: requestBody,
           )
@@ -427,20 +442,29 @@ class AwsSyncService {
     }
   }
 
-  /// Deletes the user's cloud backup record using the Lambda freshness-signed DELETE protocol.
+  /// Deletes the user's cloud backup record using the Lambda method/path/nonce HMAC protocol.
   Future<http.Response> deleteCloudBackup(
     String userId, {
     http.Client? client,
   }) async {
     final timestamp = _currentTimestampSeconds();
-    final canonical = '/backup?user_id=$userId&timestamp=$timestamp';
-    final signature = await _generateHMACSignature(canonical, userId: userId);
-    final uri = Uri.parse('$_awsEndpoint$canonical');
+    final nonce = _generateRequestNonce();
+    final queryPath =
+        '/backup?user_id=$userId&timestamp=$timestamp&nonce=$nonce';
+    final signature = await _generateHMACSignature(
+      'DELETE:$queryPath',
+      userId: userId,
+    );
+    final uri = Uri.parse('$_awsEndpoint$queryPath');
     final targetClient = client ?? _client;
     return targetClient
         .delete(
           uri,
-          headers: {'X-Signature': signature, 'X-Timestamp': timestamp},
+          headers: {
+            'X-Signature': signature,
+            'X-Timestamp': timestamp,
+            'X-Nonce': nonce,
+          },
         )
         .timeout(const Duration(seconds: 6));
   }
@@ -456,8 +480,9 @@ class AwsSyncService {
     try {
       final requestBody = json.encode({'user_id': trimmedUid});
       final timestamp = _currentTimestampSeconds();
+      final nonce = _generateRequestNonce();
       final signature = await _generateHMACSignature(
-        '$requestBody:$timestamp',
+        'POST:/logout:$requestBody:$timestamp:$nonce',
         userId: trimmedUid,
       );
       final response = await _client
@@ -467,6 +492,7 @@ class AwsSyncService {
               'Content-Type': 'application/json',
               'X-Signature': signature,
               'X-Timestamp': timestamp,
+              'X-Nonce': nonce,
             },
             body: requestBody,
           )
@@ -509,19 +535,23 @@ class AwsSyncService {
       // A restore returns the athlete's whole logged history, so the read has
       // to be signed the same way writes are. The signature covers the exact
       // canonical string the Lambda reconstructs from the query.
-      final timestamp = (DateTime.now().millisecondsSinceEpoch ~/ 1000)
-          .toString();
+      final timestamp = _currentTimestampSeconds();
+      final nonce = _generateRequestNonce();
+      final queryPath =
+          "/backup?user_id=$userId&timestamp=$timestamp&nonce=$nonce";
       final signature = await _generateHMACSignature(
-        "/backup?user_id=$userId&timestamp=$timestamp",
+        "GET:$queryPath",
         userId: userId,
       );
 
       final response = await _client
           .get(
-            Uri.parse(
-              "$_awsEndpoint/backup?user_id=$userId&timestamp=$timestamp",
-            ),
-            headers: {"X-Signature": signature, "X-Timestamp": timestamp},
+            Uri.parse("$_awsEndpoint$queryPath"),
+            headers: {
+              "X-Signature": signature,
+              "X-Timestamp": timestamp,
+              "X-Nonce": nonce,
+            },
           )
           .timeout(const Duration(seconds: 4));
 
@@ -670,8 +700,9 @@ class AwsSyncService {
 
       final requestBody = json.encode(payload);
       final timestamp = _currentTimestampSeconds();
+      final nonce = _generateRequestNonce();
       final signature = await _generateHMACSignature(
-        '$requestBody:$timestamp',
+        'POST:/telemetry:$requestBody:$timestamp:$nonce',
         userId: userId,
       );
 
@@ -682,6 +713,7 @@ class AwsSyncService {
               "Content-Type": "application/json",
               "X-Signature": signature,
               "X-Timestamp": timestamp,
+              "X-Nonce": nonce,
               "X-Device-Signature-ID": deviceSignatureId,
             },
             body: requestBody,
@@ -778,8 +810,9 @@ class AwsSyncService {
 
       final requestBody = json.encode(payload);
       final timestamp = _currentTimestampSeconds();
+      final nonce = _generateRequestNonce();
       final signature = await _generateHMACSignature(
-        '$requestBody:$timestamp',
+        'POST:/leaderboard:$requestBody:$timestamp:$nonce',
         userId: userId,
       );
 
@@ -790,6 +823,7 @@ class AwsSyncService {
               "Content-Type": "application/json",
               "X-Signature": signature,
               "X-Timestamp": timestamp,
+              "X-Nonce": nonce,
             },
             body: requestBody,
           )
@@ -807,12 +841,17 @@ Map<String, String> _encodeAndSignBackupPayload(Map<String, dynamic> args) {
   final bodyPayload = args['bodyPayload'] as Map<String, dynamic>;
   final key = args['key'] as String;
   final timestamp = args['timestamp'] as String;
+  final nonce = args['nonce'] as String;
   final requestBody = json.encode(bodyPayload);
-  final signature = Hmac(
-    sha256,
-    utf8.encode(key),
-  ).convert(utf8.encode('$requestBody:$timestamp')).toString();
-  return {'body': requestBody, 'signature': signature, 'timestamp': timestamp};
+  final signature = Hmac(sha256, utf8.encode(key))
+      .convert(utf8.encode('POST:/backup:$requestBody:$timestamp:$nonce'))
+      .toString();
+  return {
+    'body': requestBody,
+    'signature': signature,
+    'timestamp': timestamp,
+    'nonce': nonce,
+  };
 }
 
 Map<String, dynamic> _decodeJsonObject(String raw) {
