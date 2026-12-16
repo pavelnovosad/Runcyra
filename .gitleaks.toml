@@ -14,6 +14,8 @@ paths = [
   '''^backend/node_modules/''',
   '''^backend/package-lock\.json$''',
   '''^pubspec\.lock$''',
+  '''^Gemfile\.lock$''',
+  '''^ios/Podfile\.lock$''',
   '''^infrastructure/aws-terraform/\.terraform/''',
   '''^infrastructure/aws-terraform/lambda/redis''',
   '''^test/''',
