@@ -48,8 +48,10 @@ jobs:
           bash -n .githooks/pre-commit scripts/*.sh
           shellcheck -S error .githooks/pre-commit scripts/*.sh
           terraform fmt -check -diff -recursive infrastructure/aws-terraform
+          python3 infrastructure/aws-terraform/package_lambda.py
           terraform -chdir=infrastructure/aws-terraform init -backend=false -input=false
           terraform -chdir=infrastructure/aws-terraform validate
+          rm -f infrastructure/aws-terraform/lambda.zip
           python3 -m pip install --quiet ruff==0.9.10
           ruff check .
           bash scripts/security_audit_dependencies.sh
