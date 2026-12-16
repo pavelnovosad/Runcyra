@@ -88,6 +88,17 @@ variable "backend_domain" {
   description = "Primary TLS domain name for the ECS backend Application Load Balancer ACM certificate"
 }
 
+variable "environment" {
+  type        = string
+  default     = "production"
+  description = "Deployment environment name used to isolate Terraform resources and state (staging or production)"
+
+  validation {
+    condition     = contains(["staging", "production"], var.environment)
+    error_message = "environment must be either staging or production."
+  }
+}
+
 variable "release_id" {
   type        = string
   default     = "v1"

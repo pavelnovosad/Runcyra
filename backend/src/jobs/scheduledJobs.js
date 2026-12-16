@@ -93,6 +93,8 @@ const dailyAnalyticsJob = async (pool) => {
       );
     }
 
+    await pool.query("DELETE FROM system_alerts WHERE created_at < NOW() - INTERVAL '30 days'");
+
     console.log(`[CRON] Daily analytics complete for ${rows.length} users`);
   } catch (error) {
     console.error('[CRON] Daily analytics job failed:', error);

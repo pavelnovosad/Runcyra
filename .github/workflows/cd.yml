@@ -105,9 +105,13 @@ jobs:
     name: Package Lambda & Plan Terraform
     runs-on: ubuntu-latest
     needs: build-and-push-backend
+    environment: ${{ inputs.environment || 'production' }}-plan
     permissions:
       contents: read
       id-token: write
+    outputs:
+      plan_s3_uri: ${{ steps.tf_plan.outputs.plan_s3_uri }}
+      plan_sha256: ${{ steps.tf_plan.outputs.plan_sha256 }}
     steps:
       - uses: actions/checkout@v4
       - name: Verify Infrastructure Deployment Secrets (Fail-Fast)
@@ -143,10 +147,12 @@ jobs:
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: '1.11.4'
-      - name: Package Lambda (Pinned Redis), Init Remote State & Plan Terraform
+      - name: Package Lambda (Pinned Redis), Init Remote State & Upload Encrypted Plan
+        id: tf_plan
         working-directory: infrastructure/aws-terraform
         env:
           TF_VAR_aws_region: ${{ vars.AWS_REGION || 'eu-west-1' }}
+          TF_VAR_environment: ${{ inputs.environment || 'production' }}
           TF_VAR_db_password: ${{ secrets.POSTGRES_PASSWORD }}
           TF_VAR_redis_auth_token: ${{ secrets.REDIS_PASSWORD }}
           TF_VAR_hmac_secret_key: ${{ secrets.HMAC_SECRET_KEY }}
@@ -177,13 +183,14 @@ jobs:
             -backend-config="use_lockfile=true"
           terraform validate
           terraform plan -input=false -out=tfplan
-      - uses: actions/upload-artifact@v4
-        with:
-          name: terraform-plan-${{ github.run_id }}
-          path: |
-            infrastructure/aws-terraform/tfplan
-            infrastructure/aws-terraform/lambda.zip
-          retention-days: 1
+          umask 077
+          tar -czf plan_bundle.tar.gz tfplan lambda.zip
+          plan_sha256=$(sha256sum plan_bundle.tar.gz | awk '{print $1}')
+          plan_s3_uri="s3://${TF_STATE_BUCKET}/runcyra/${DEPLOY_ENV}/plans/run-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.tar.gz"
+          aws s3 cp plan_bundle.tar.gz "$plan_s3_uri" --sse AES256 --only-show-errors
+          rm -f tfplan lambda.zip plan_bundle.tar.gz
+          echo "plan_s3_uri=${plan_s3_uri}" >> "$GITHUB_OUTPUT"
+          echo "plan_sha256=${plan_sha256}" >> "$GITHUB_OUTPUT"
 
   deploy-infrastructure:
     name: Terraform Apply (Manual Approval), RDS Snapshot & DB Migrations
@@ -198,6 +205,7 @@ jobs:
       bedrock_guardrail_version: ${{ steps.tf_apply.outputs.bedrock_guardrail_version }}
       revenuecat_webhook_secret_arn: ${{ steps.tf_apply.outputs.revenuecat_webhook_secret_arn }}
       ecs_backend_task_definition_arn: ${{ steps.tf_apply.outputs.ecs_backend_task_definition_arn }}
+      rds_instance_identifier: ${{ steps.tf_apply.outputs.rds_instance_identifier }}
     steps:
       - uses: actions/checkout@v4
       - name: Verify Infrastructure Deployment Secrets (Fail-Fast)
@@ -206,19 +214,17 @@ jobs:
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           TOKEN_ENCRYPTION_KEY: ${{ secrets.TOKEN_ENCRYPTION_KEY }}
+          PLAN_S3_URI: ${{ needs.plan-infrastructure.outputs.plan_s3_uri }}
+          PLAN_SHA256: ${{ needs.plan-infrastructure.outputs.plan_sha256 }}
         run: |
           missing=""
-          for v in AWS_ROLE_TO_ASSUME TF_STATE_BUCKET DATABASE_URL TOKEN_ENCRYPTION_KEY; do
+          for v in AWS_ROLE_TO_ASSUME TF_STATE_BUCKET DATABASE_URL TOKEN_ENCRYPTION_KEY PLAN_S3_URI PLAN_SHA256; do
             if [ -z "${!v:-}" ]; then missing="$missing $v"; fi
           done
           if [ -n "$missing" ]; then
-            echo "ERROR: Missing required release secrets/vars:$missing" >&2
+            echo "ERROR: Missing required release secrets/vars/plan outputs:$missing" >&2
             exit 1
           fi
-      - uses: actions/download-artifact@v4
-        with:
-          name: terraform-plan-${{ github.run_id }}
-          path: infrastructure/aws-terraform
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
@@ -226,14 +232,20 @@ jobs:
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: '1.11.4'
-      - name: Apply Reviewed Terraform Plan
+      - name: Download, Verify & Apply Encrypted Terraform Plan
         id: tf_apply
         working-directory: infrastructure/aws-terraform
         env:
           TF_VAR_aws_region: ${{ vars.AWS_REGION || 'eu-west-1' }}
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
           DEPLOY_ENV: ${{ inputs.environment || 'production' }}
+          PLAN_S3_URI: ${{ needs.plan-infrastructure.outputs.plan_s3_uri }}
+          PLAN_SHA256: ${{ needs.plan-infrastructure.outputs.plan_sha256 }}
         run: |
+          umask 077
+          aws s3 cp "$PLAN_S3_URI" plan_bundle.tar.gz --only-show-errors
+          echo "${PLAN_SHA256}  plan_bundle.tar.gz" | sha256sum -c -
+          tar -xzf plan_bundle.tar.gz
           terraform init -input=false \
             -backend-config="bucket=${TF_STATE_BUCKET}" \
             -backend-config="key=runcyra/${DEPLOY_ENV}/terraform.tfstate" \
@@ -245,19 +257,34 @@ jobs:
           guardrail_version=$(terraform output -raw bedrock_guardrail_version)
           rc_secret_arn=$(terraform output -raw revenuecat_webhook_secret_arn)
           ecs_task_def_arn=$(terraform output -raw ecs_backend_task_definition_arn)
-          if [ -z "$guardrail_id" ] || [ -z "$guardrail_version" ] || [ -z "$rc_secret_arn" ] || [ -z "$ecs_task_def_arn" ]; then
-            echo "ERROR: Terraform did not export bedrock_guardrail_id / bedrock_guardrail_version / revenuecat_webhook_secret_arn / ecs_backend_task_definition_arn." >&2
+          rds_id=$(terraform output -raw rds_instance_identifier)
+          if [ -z "$guardrail_id" ] || [ -z "$guardrail_version" ] || [ -z "$rc_secret_arn" ] || [ -z "$ecs_task_def_arn" ] || [ -z "$rds_id" ]; then
+            echo "ERROR: Terraform did not export required outputs." >&2
             exit 1
           fi
           echo "bedrock_guardrail_id=${guardrail_id}" >> "$GITHUB_OUTPUT"
           echo "bedrock_guardrail_version=${guardrail_version}" >> "$GITHUB_OUTPUT"
           echo "revenuecat_webhook_secret_arn=${rc_secret_arn}" >> "$GITHUB_OUTPUT"
           echo "ecs_backend_task_definition_arn=${ecs_task_def_arn}" >> "$GITHUB_OUTPUT"
-      - name: Create Pre-Migration RDS Snapshot (Fail-Fast)
+          echo "rds_instance_identifier=${rds_id}" >> "$GITHUB_OUTPUT"
+      - name: Cleanup Ephemeral Plan Bundle
+        if: always()
+        working-directory: infrastructure/aws-terraform
+        env:
+          PLAN_S3_URI: ${{ needs.plan-infrastructure.outputs.plan_s3_uri }}
         run: |
-          SNAPSHOT_ID="runcyra-pre-migrate-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          rm -f tfplan lambda.zip plan_bundle.tar.gz
+          if [ -n "${PLAN_S3_URI:-}" ]; then
+            aws s3 rm "$PLAN_S3_URI" --only-show-errors || true
+          fi
+      - name: Create Pre-Migration RDS Snapshot (Fail-Fast)
+        env:
+          RDS_INSTANCE_ID: ${{ steps.tf_apply.outputs.rds_instance_identifier }}
+          DEPLOY_ENV: ${{ inputs.environment || 'production' }}
+        run: |
+          SNAPSHOT_ID="runcyra-${DEPLOY_ENV}-pre-migrate-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           aws rds create-db-snapshot \
-            --db-instance-identifier runcyra-postgres-production \
+            --db-instance-identifier "$RDS_INSTANCE_ID" \
             --db-snapshot-identifier "$SNAPSHOT_ID"
           aws rds wait db-snapshot-available \
             --db-snapshot-identifier "$SNAPSHOT_ID"

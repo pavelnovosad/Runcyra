@@ -469,8 +469,8 @@ test('scheduledJobs executes O(1) set-based SQL queries per job run', async () =
   });
   assert.equal(
     dailyQueries,
-    2,
-    'dailyAnalyticsJob must execute exactly 2 queries regardless of user count'
+    3,
+    'dailyAnalyticsJob must execute exactly 3 O(1) queries regardless of user count'
   );
 
   let weeklyQueries = 0;
@@ -1233,7 +1233,7 @@ test('CI/CD workflows enforce least-privilege permissions, pinned Ruff, verified
   assert(/deletion_protection\s+=\s+true/.test(tfMain));
   assert(/skip_final_snapshot\s+=\s+false/.test(tfMain));
   assert(
-    /final_snapshot_identifier\s+=\s+"runcyra-postgres-production-final-\$\{var\.release_id\}"/.test(
+    /final_snapshot_identifier\s+=\s+"runcyra-postgres-\$\{var\.environment\}-final-\$\{var\.release_id\}"/.test(
       tfMain
     )
   );
@@ -1796,9 +1796,13 @@ test('Terraform and Lambda harden secrets via KMS/Secrets Manager, CloudWatch re
   assert(lambdaPy.includes("_get_runtime_secret('REVENUECAT_API_KEY')"));
 
   // 2. CloudWatch log groups and log wiring
-  assert(tfMain.includes('name              = "/ecs/runcyra-backend-api"'));
-  assert(tfMain.includes('name              = "/aws/apigateway/runcyra-http-api"'));
-  assert(tfMain.includes('name              = "/aws/lambda/runcyra-serverless-api"'));
+  assert(tfMain.includes('name              = "/ecs/runcyra-${var.environment}-backend-api"'));
+  assert(
+    tfMain.includes('name              = "/aws/apigateway/runcyra-${var.environment}-http-api"')
+  );
+  assert(
+    tfMain.includes('name              = "/aws/lambda/runcyra-${var.environment}-serverless-api"')
+  );
   assert(tfMain.includes('"awslogs-group"         = aws_cloudwatch_log_group.ecs_backend.name'));
   assert(tfMain.includes('access_log_settings {'));
 
@@ -1895,14 +1899,27 @@ test('CD Lambda packaging (pinned redis), Terraform >=1.10/approval plan-apply s
     path.join(__dirname, '../../infrastructure/aws-terraform/variables.tf'),
     'utf8'
   );
+  const tfOutputs = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/outputs.tf'),
+    'utf8'
+  );
   assert(tfMain.includes('required_version = ">= 1.10.0"'));
   assert(tfVars.includes('variable "release_id"'));
+  assert(tfVars.includes('variable "environment"'));
+  assert(tfMain.includes('runcyra-postgres-${var.environment}'));
+  assert(tfOutputs.includes('output "rds_instance_identifier"'));
 
   const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
   assert(cdSource.includes('plan-infrastructure:'));
   assert(cdSource.includes('python3 package_lambda.py'));
-  assert(cdSource.includes('actions/upload-artifact@v4'));
-  assert(cdSource.includes('actions/download-artifact@v4'));
+  assert(!cdSource.includes('actions/upload-artifact'));
+  assert(!cdSource.includes('actions/download-artifact'));
+  assert(cdSource.includes('--sse AES256'));
+  assert(cdSource.includes('sha256sum -c -'));
+  assert(cdSource.includes('aws s3 rm'));
+  assert(cdSource.includes('TF_VAR_environment:'));
+  assert(cdSource.includes('rds_instance_identifier'));
+  assert(!cdSource.includes('--db-instance-identifier runcyra-postgres-production'));
   assert(cdSource.includes('needs: [build-and-push-backend, plan-infrastructure]'));
   assert(cdSource.includes('aws rds create-db-snapshot'));
   assert(cdSource.includes('aws rds wait db-snapshot-available'));
@@ -1956,6 +1973,55 @@ test('CD Lambda packaging (pinned redis), Terraform >=1.10/approval plan-apply s
     if (prevDbUrl === undefined) delete process.env.DATABASE_URL;
     else process.env.DATABASE_URL = prevDbUrl;
   }
+});
+
+test('alerts and rate limiter redact sensitive request data and retain 30d alerts (67991a77)', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const { sanitizeAlertDetails } = require('../src/utils/alerts');
+  const sanitized = sanitizeAlertDetails({
+    body: 'secret body',
+    prompt: 'user prompt',
+    token: 'tok_123',
+    email: 'user@example.com',
+    ip: '1.2.3.4',
+    path: '/api/callback?token=abc&bearer=xyz',
+    method: 'POST',
+  });
+  assert.strictEqual(sanitized.body, undefined);
+  assert.strictEqual(sanitized.prompt, undefined);
+  assert.strictEqual(sanitized.token, undefined);
+  assert.strictEqual(sanitized.email, undefined);
+  assert.strictEqual(sanitized.ip, undefined);
+  assert.strictEqual(sanitized.method, 'POST');
+  assert(typeof sanitized.path === 'string' && !sanitized.path.includes('abc'));
+
+  const aiErrorSrc = fs.readFileSync(
+    path.join(__dirname, '../src/middleware/aiErrorAlert.js'),
+    'utf8'
+  );
+  assert(aiErrorSrc.includes('sanitizePath'));
+  assert(!aiErrorSrc.includes('req.body'));
+
+  const rateLimiterSrc = fs.readFileSync(
+    path.join(__dirname, '../src/middleware/rateLimiter.js'),
+    'utf8'
+  );
+  assert(rateLimiterSrc.includes("sanitizePath(req.originalUrl || req.path || '/')"));
+  assert(rateLimiterSrc.includes('redactClientKey'));
+  assert(!rateLimiterSrc.includes('path: req.path'));
+  assert(!rateLimiterSrc.includes('${req.path}'));
+  assert(!rateLimiterSrc.includes('ip: key'));
+
+  const scheduledJobsSrc = fs.readFileSync(
+    path.join(__dirname, '../src/jobs/scheduledJobs.js'),
+    'utf8'
+  );
+  assert(
+    scheduledJobsSrc.includes(
+      "DELETE FROM system_alerts WHERE created_at < NOW() - INTERVAL '30 days'"
+    )
+  );
 });
 
 async function run() {

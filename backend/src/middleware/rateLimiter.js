@@ -1,5 +1,16 @@
+const crypto = require('crypto');
+const { sanitizePath } = require('../utils/sanitizeRoute');
+
 const MAX_MEMORY_KEYS = 5000;
 const HEALTH_PROBE_PATHS = new Set(['/health', '/health/live', '/health/ready']);
+
+function redactClientKey(key) {
+  return crypto
+    .createHash('sha256')
+    .update(String(key || 'anonymous'))
+    .digest('hex')
+    .slice(0, 12);
+}
 
 function resolveClientKey(req, userIdOverride = null) {
   const effectiveUid = userIdOverride || req.userId;
@@ -59,9 +70,13 @@ function applyInMemoryRateLimit(hits, key, windowMs, max, req, res, next) {
 
   if (activeTimestamps.length >= max) {
     hits.set(key, activeTimestamps);
-    console.warn(`⚠️ [RATE LIMIT EXCEEDED] ${key} requested ${req.path} too frequently. Blocked.`);
+    const safePath = sanitizePath(req.originalUrl || req.path || '/');
+    const clientHash = redactClientKey(key);
+    console.warn(
+      `⚠️ [RATE LIMIT EXCEEDED] ${clientHash} requested ${safePath} too frequently. Blocked.`
+    );
 
-    // Resilient background alert logging
+    // Resilient background alert logging (redacted route + hashed client key)
     try {
       const { dbClient } = require('../core/database/DatabaseClient');
       const sql = `
@@ -72,10 +87,10 @@ function applyInMemoryRateLimit(hits, key, windowMs, max, req, res, next) {
         .query('RecordRateLimitAlert', sql, [
           'rate_limit_violation',
           'warning',
-          `Rate limit exceeded for IP: ${key} on path: ${req.path}`,
+          `Rate limit exceeded for client:${clientHash} on path: ${safePath}`,
           JSON.stringify({
-            ip: key,
-            path: req.path,
+            clientHash,
+            path: safePath,
             method: req.method,
             count: activeTimestamps.length,
           }),
@@ -144,8 +159,10 @@ const rateLimiter = (options = {}) => {
         }
         recordRedisSuccess();
         if (current > max) {
+          const safePath = sanitizePath(req.originalUrl || req.path || '/');
+          const clientHash = redactClientKey(key);
           console.warn(
-            `⚠️ [REDIS RATE LIMIT EXCEEDED] ${key} requested ${req.path} too frequently (${current}/${max}). Blocked.`
+            `⚠️ [REDIS RATE LIMIT EXCEEDED] ${clientHash} requested ${safePath} too frequently (${current}/${max}). Blocked.`
           );
         }
         return sendRateLimitResponse(res, max, current, windowMs, next);
@@ -284,8 +301,10 @@ rateLimiter.pipelinedAuthAndLimit = (options = {}) => {
 
         const current = Number(resArray[incrIndex] ?? results);
         if (current > max) {
+          const safePath = sanitizePath(req.originalUrl || req.path || '/');
+          const clientHash = redactClientKey(key);
           console.warn(
-            `⚠️ [REDIS RATE LIMIT EXCEEDED] ${key} requested ${req.path} too frequently (${current}/${max}). Blocked.`
+            `⚠️ [REDIS RATE LIMIT EXCEEDED] ${clientHash} requested ${safePath} too frequently (${current}/${max}). Blocked.`
           );
         }
         return sendRateLimitResponse(res, max, current, windowMs, next);

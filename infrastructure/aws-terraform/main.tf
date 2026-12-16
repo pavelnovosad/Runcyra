@@ -15,8 +15,8 @@ resource "aws_vpc" "main" {
   enable_dns_support   = true
 
   tags = {
-    Name        = "runcyra-vpc"
-    Environment = "production"
+    Name        = "runcyra-${var.environment}-vpc"
+    Environment = var.environment
   }
 }
 
@@ -104,11 +104,11 @@ resource "aws_route_table_association" "private" {
 
 # --- ECS Fargate Cluster & Go Ingestion Service ---
 resource "aws_ecs_cluster" "main" {
-  name = "runcyra-production-cluster"
+  name = "runcyra-${var.environment}-cluster"
 }
 
 resource "aws_iam_role" "ecs_execution_role" {
-  name = "runcyra-ecs-execution-role"
+  name = "runcyra-${var.environment}-ecs-execution-role"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -130,11 +130,11 @@ resource "aws_iam_role_policy_attachment" "ecs_execution" {
 }
 
 resource "aws_secretsmanager_secret" "revenuecat_webhook_secret" {
-  name                    = "runcyra/production/revenuecat-webhook-secret"
+  name                    = "runcyra/${var.environment}/revenuecat-webhook-secret"
   recovery_window_in_days = 7
 
   tags = {
-    Environment = "production"
+    Environment = var.environment
   }
 }
 
@@ -144,11 +144,11 @@ resource "aws_secretsmanager_secret_version" "revenuecat_webhook_secret" {
 }
 
 resource "aws_secretsmanager_secret" "jwt_secret" {
-  name                    = "runcyra/production/jwt-secret"
+  name                    = "runcyra/${var.environment}/jwt-secret"
   recovery_window_in_days = 7
 
   tags = {
-    Environment = "production"
+    Environment = var.environment
   }
 }
 
@@ -158,11 +158,11 @@ resource "aws_secretsmanager_secret_version" "jwt_secret" {
 }
 
 resource "aws_secretsmanager_secret" "token_encryption_key" {
-  name                    = "runcyra/production/token-encryption-key"
+  name                    = "runcyra/${var.environment}/token-encryption-key"
   recovery_window_in_days = 7
 
   tags = {
-    Environment = "production"
+    Environment = var.environment
   }
 }
 
@@ -172,11 +172,11 @@ resource "aws_secretsmanager_secret_version" "token_encryption_key" {
 }
 
 resource "aws_secretsmanager_secret" "database_url" {
-  name                    = "runcyra/production/database-url"
+  name                    = "runcyra/${var.environment}/database-url"
   recovery_window_in_days = 7
 
   tags = {
-    Environment = "production"
+    Environment = var.environment
   }
 }
 
@@ -186,11 +186,11 @@ resource "aws_secretsmanager_secret_version" "database_url" {
 }
 
 resource "aws_secretsmanager_secret" "redis_url" {
-  name                    = "runcyra/production/redis-url"
+  name                    = "runcyra/${var.environment}/redis-url"
   recovery_window_in_days = 7
 
   tags = {
-    Environment = "production"
+    Environment = var.environment
   }
 }
 
@@ -200,7 +200,7 @@ resource "aws_secretsmanager_secret_version" "redis_url" {
 }
 
 resource "aws_iam_policy" "ecs_execution_secrets_policy" {
-  name = "runcyra-ecs-execution-secrets-policy"
+  name = "runcyra-${var.environment}-ecs-execution-secrets-policy"
 
   policy = jsonencode({
     Version = "2012-10-17"
@@ -228,7 +228,7 @@ resource "aws_iam_role_policy_attachment" "ecs_execution_secrets" {
 }
 
 resource "aws_iam_role" "ecs_task_role" {
-  name = "runcyra-ecs-task-role"
+  name = "runcyra-${var.environment}-ecs-task-role"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -246,7 +246,7 @@ resource "aws_iam_role" "ecs_task_role" {
 
 # Grant Task Role permissions to write to DynamoDB and Kinesis
 resource "aws_iam_policy" "ecs_task_permissions" {
-  name = "runcyra-ecs-task-permissions-policy"
+  name = "runcyra-${var.environment}-ecs-task-permissions-policy"
 
   # DynamoDB access is scoped to the two tables this stack actually defines.
   # The GSI ARNs are included because a query against an index is
@@ -297,16 +297,16 @@ resource "aws_iam_role_policy_attachment" "ecs_task_custom" {
 }
 
 resource "aws_cloudwatch_log_group" "ecs_backend" {
-  name              = "/ecs/runcyra-backend-api"
+  name              = "/ecs/runcyra-${var.environment}-backend-api"
   retention_in_days = 30
 
   tags = {
-    Environment = "production"
+    Environment = var.environment
   }
 }
 
 resource "aws_security_group" "alb_sg" {
-  name        = "runcyra-backend-alb-sg"
+  name        = "runcyra-${var.environment}-backend-alb-sg"
   description = "HTTPS ingress security group for Runcyra backend Application Load Balancer"
   vpc_id      = aws_vpc.main.id
 
@@ -330,7 +330,7 @@ resource "aws_security_group" "alb_sg" {
 }
 
 resource "aws_security_group" "ecs_backend_sg" {
-  name        = "runcyra-ecs-backend-sg"
+  name        = "runcyra-${var.environment}-ecs-backend-sg"
   description = "Security group for Runcyra ECS Fargate backend API tasks"
   vpc_id      = aws_vpc.main.id
 
@@ -354,7 +354,7 @@ resource "aws_security_group" "ecs_backend_sg" {
 }
 
 resource "aws_lb" "backend_alb" {
-  name                       = "runcyra-backend-alb"
+  name                       = "runcyra-${var.environment}-alb"
   internal                   = false
   load_balancer_type         = "application"
   security_groups            = [aws_security_group.alb_sg.id]
@@ -362,12 +362,12 @@ resource "aws_lb" "backend_alb" {
   drop_invalid_header_fields = true
 
   tags = {
-    Environment = "production"
+    Environment = var.environment
   }
 }
 
 resource "aws_lb_target_group" "backend_api" {
-  name        = "runcyra-backend-api-tg"
+  name        = "runcyra-${var.environment}-api-tg"
   port        = 3001
   protocol    = "HTTP"
   target_type = "ip"
@@ -384,7 +384,7 @@ resource "aws_lb_target_group" "backend_api" {
   }
 
   tags = {
-    Environment = "production"
+    Environment = var.environment
   }
 }
 
@@ -397,7 +397,7 @@ resource "aws_acm_certificate" "backend_api" {
   }
 
   tags = {
-    Environment = "production"
+    Environment = var.environment
   }
 }
 
@@ -415,7 +415,7 @@ resource "aws_lb_listener" "backend_https" {
 }
 
 resource "aws_ecs_task_definition" "backend_api" {
-  family                   = "runcyra-backend-api"
+  family                   = "runcyra-${var.environment}-backend-api"
   network_mode             = "awsvpc"
   requires_compatibilities = ["FARGATE"]
   cpu                      = "256"
@@ -477,12 +477,12 @@ resource "aws_ecs_task_definition" "backend_api" {
   ])
 
   tags = {
-    Environment = "production"
+    Environment = var.environment
   }
 }
 
 resource "aws_ecs_service" "backend_api" {
-  name            = "runcyra-backend-api"
+  name            = "runcyra-${var.environment}-backend-api"
   cluster         = aws_ecs_cluster.main.id
   task_definition = aws_ecs_task_definition.backend_api.arn
   desired_count   = 1
@@ -509,7 +509,7 @@ resource "aws_ecs_service" "backend_api" {
 
 # --- DynamoDB Global Tables (Profiles & Game States) ---
 resource "aws_dynamodb_table" "athlete_profiles" {
-  name         = "runcyra_athlete_profiles"
+  name         = "runcyra_${var.environment}_athlete_profiles"
   billing_mode = "PAY_PER_REQUEST"
   hash_key     = "user_id"
 
@@ -557,14 +557,14 @@ resource "aws_dynamodb_table" "athlete_profiles" {
   }
 
   tags = {
-    Environment = "production"
+    Environment = var.environment
   }
 }
 
 # --- AWS Serverless Integration (Lambda & API Gateway) ---
 
 resource "aws_iam_role" "lambda_role" {
-  name = "runcyra-lambda-role"
+  name = "runcyra-${var.environment}-lambda-role"
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -586,22 +586,22 @@ resource "aws_kms_key" "lambda_env" {
   deletion_window_in_days = 7
 
   tags = {
-    Environment = "production"
+    Environment = var.environment
   }
 }
 
 resource "aws_kms_alias" "lambda_env" {
-  name          = "alias/runcyra-lambda-env"
+  name          = "alias/runcyra-${var.environment}-lambda-env"
   target_key_id = aws_kms_key.lambda_env.key_id
 }
 
 resource "aws_secretsmanager_secret" "lambda_runtime_secrets" {
-  name                    = "runcyra/production/lambda-runtime-secrets"
+  name                    = "runcyra/${var.environment}/lambda-runtime-secrets"
   kms_key_id              = aws_kms_key.lambda_env.arn
   recovery_window_in_days = 7
 
   tags = {
-    Environment = "production"
+    Environment = var.environment
   }
 }
 
@@ -617,7 +617,7 @@ resource "aws_secretsmanager_secret_version" "lambda_runtime_secrets" {
 }
 
 resource "aws_iam_policy" "lambda_policy" {
-  name = "runcyra-lambda-policy"
+  name = "runcyra-${var.environment}-lambda-policy"
 
   policy = jsonencode({
     Version = "2012-10-17"
@@ -686,7 +686,7 @@ resource "aws_iam_role_policy_attachment" "lambda_vpc_access" {
 
 # --- VPC Security Groups for Lambda and Redis ---
 resource "aws_security_group" "lambda_sg" {
-  name        = "runcyra-lambda-sg"
+  name        = "runcyra-${var.environment}-lambda-sg"
   description = "Allow Lambda outbound connections"
   vpc_id      = aws_vpc.main.id
 
@@ -698,12 +698,13 @@ resource "aws_security_group" "lambda_sg" {
   }
 
   tags = {
-    Name = "runcyra-lambda-sg"
+    Name        = "runcyra-${var.environment}-lambda-sg"
+    Environment = var.environment
   }
 }
 
 resource "aws_security_group" "redis_sg" {
-  name        = "runcyra-redis-sg"
+  name        = "runcyra-${var.environment}-redis-sg"
   description = "Allow inbound Redis connections from Lambda"
   vpc_id      = aws_vpc.main.id
 
@@ -728,13 +729,13 @@ resource "aws_security_group" "redis_sg" {
 
 # --- AWS ElastiCache Redis Cluster ---
 resource "aws_elasticache_subnet_group" "redis" {
-  name       = "runcyra-redis-subnet-group"
+  name       = "runcyra-${var.environment}-redis-subnet-group"
   subnet_ids = aws_subnet.private[*].id
 }
 
 resource "aws_elasticache_replication_group" "redis" {
-  replication_group_id       = "runcyra-redis"
-  description                = "Runcyra production Redis cluster with transit and at-rest encryption"
+  replication_group_id       = "runcyra-${var.environment}-redis"
+  description                = "Runcyra ${var.environment} Redis cluster with transit and at-rest encryption"
   engine                     = "redis"
   engine_version             = "7.0"
   node_type                  = "cache.t4g.micro"
@@ -748,22 +749,22 @@ resource "aws_elasticache_replication_group" "redis" {
   auth_token                 = var.redis_auth_token
 
   tags = {
-    Environment = "production"
+    Environment = var.environment
   }
 }
 
 resource "aws_cloudwatch_log_group" "lambda_api" {
-  name              = "/aws/lambda/runcyra-serverless-api"
+  name              = "/aws/lambda/runcyra-${var.environment}-serverless-api"
   retention_in_days = 30
 
   tags = {
-    Environment = "production"
+    Environment = var.environment
   }
 }
 
 resource "aws_lambda_function" "serverless_api" {
   filename      = "lambda.zip"
-  function_name = "runcyra-serverless-api"
+  function_name = "runcyra-${var.environment}-serverless-api"
   role          = aws_iam_role.lambda_role.arn
   handler       = "lambda_function.lambda_handler"
   runtime       = "python3.12"
@@ -796,7 +797,7 @@ resource "aws_lambda_function" "serverless_api" {
 }
 
 resource "aws_apigatewayv2_api" "http_api" {
-  name          = "runcyra-http-api"
+  name          = "runcyra-${var.environment}-http-api"
   protocol_type = "HTTP"
   cors_configuration {
     allow_headers = ["content-type", "x-amz-date", "authorization", "x-api-key", "x-amz-security-token", "x-signature"]
@@ -815,11 +816,11 @@ resource "aws_apigatewayv2_integration" "lambda_integration" {
 }
 
 resource "aws_cloudwatch_log_group" "apigw_access" {
-  name              = "/aws/apigateway/runcyra-http-api"
+  name              = "/aws/apigateway/runcyra-${var.environment}-http-api"
   retention_in_days = 30
 
   tags = {
-    Environment = "production"
+    Environment = var.environment
   }
 }
 
@@ -874,19 +875,19 @@ resource "aws_vpc_endpoint" "dynamodb" {
   ]
 
   tags = {
-    Name        = "runcyra-dynamodb-endpoint"
-    Environment = "production"
+    Name        = "runcyra-${var.environment}-dynamodb-endpoint"
+    Environment = var.environment
   }
 }
 
 # --- S3 Bucket for Unity Dynamic Asset Bundles ---
 resource "aws_s3_bucket" "unity_assets" {
-  bucket        = "runcyra-unity-assets-production-2026"
+  bucket        = "runcyra-unity-assets-${var.environment}-2026"
   force_destroy = false
 
   tags = {
-    Name        = "runcyra-unity-assets"
-    Environment = "production"
+    Name        = "runcyra-${var.environment}-unity-assets"
+    Environment = var.environment
   }
 }
 
@@ -900,7 +901,7 @@ resource "aws_s3_bucket_public_access_block" "unity_assets_privacy" {
 }
 
 resource "aws_cloudfront_origin_access_control" "oac" {
-  name                              = "runcyra-cloudfront-oac"
+  name                              = "runcyra-${var.environment}-cloudfront-oac"
   description                       = "CloudFront Access Control for S3 bucket"
   origin_access_control_origin_type = "s3"
   signing_behavior                  = "always"
@@ -971,7 +972,7 @@ resource "aws_s3_bucket_policy" "unity_assets_policy" {
 
 # --- AWS DynamoDB Table for Strava Auth Codes ---
 resource "aws_dynamodb_table" "strava_auth_codes" {
-  name         = "runcyra_strava_auth_codes"
+  name         = "runcyra_${var.environment}_strava_auth_codes"
   billing_mode = "PAY_PER_REQUEST"
   hash_key     = "state"
 
@@ -1001,23 +1002,24 @@ resource "aws_dynamodb_table" "strava_auth_codes" {
   }
 
   tags = {
-    Environment = "production"
+    Environment = var.environment
     Purpose     = "strava-oauth"
   }
 }
 
 # --- AWS RDS PostgreSQL Database Setup ---
 resource "aws_db_subnet_group" "postgres" {
-  name       = "runcyra-postgres-subnet-group"
+  name       = "runcyra-${var.environment}-postgres-subnet-group"
   subnet_ids = aws_subnet.private[*].id
 
   tags = {
-    Name = "runcyra-postgres-subnet-group"
+    Name        = "runcyra-${var.environment}-postgres-subnet-group"
+    Environment = var.environment
   }
 }
 
 resource "aws_security_group" "rds_sg" {
-  name        = "runcyra-rds-sg"
+  name        = "runcyra-${var.environment}-rds-sg"
   description = "Allow inbound PostgreSQL connections from ECS and Lambda"
   vpc_id      = aws_vpc.main.id
 
@@ -1044,7 +1046,7 @@ resource "aws_security_group" "rds_sg" {
 }
 
 resource "aws_db_parameter_group" "postgres" {
-  name   = "runcyra-postgres15-params"
+  name   = "runcyra-${var.environment}-postgres15-params"
   family = "postgres15"
 
   parameter {
@@ -1053,12 +1055,12 @@ resource "aws_db_parameter_group" "postgres" {
   }
 
   tags = {
-    Environment = "production"
+    Environment = var.environment
   }
 }
 
 resource "aws_db_instance" "postgres" {
-  identifier                      = "runcyra-postgres-production"
+  identifier                      = "runcyra-postgres-${var.environment}"
   engine                          = "postgres"
   engine_version                  = "15.10"
   instance_class                  = "db.t4g.micro"
@@ -1075,18 +1077,18 @@ resource "aws_db_instance" "postgres" {
   backup_retention_period         = 7
   deletion_protection             = true
   skip_final_snapshot             = false
-  final_snapshot_identifier       = "runcyra-postgres-production-final-${var.release_id}"
+  final_snapshot_identifier       = "runcyra-postgres-${var.environment}-final-${var.release_id}"
   enabled_cloudwatch_logs_exports = ["postgresql", "upgrade"]
 
   tags = {
-    Name        = "runcyra-postgres-db"
-    Environment = "production"
+    Name        = "runcyra-${var.environment}-postgres-db"
+    Environment = var.environment
   }
 }
 
 # --- AWS Bedrock Guardrail for AI Coach Safety & PII Anonymization ---
 resource "aws_bedrock_guardrail" "ai_coach" {
-  name                      = "runcyra-ai-coach-guardrail"
+  name                      = "runcyra-${var.environment}-ai-coach-guardrail"
   blocked_input_messaging   = "Your request was blocked by AI safety guardrails."
   blocked_outputs_messaging = "This response was blocked by AI safety guardrails."
   description               = "Safety, PII anonymization, and prompt-attack guardrails for Runcyra AI Coach."
@@ -1149,8 +1151,8 @@ resource "aws_bedrock_guardrail" "ai_coach" {
   }
 
   tags = {
-    Name        = "runcyra-ai-coach-guardrail"
-    Environment = "production"
+    Name        = "runcyra-${var.environment}-ai-coach-guardrail"
+    Environment = var.environment
   }
 }
 

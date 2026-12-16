@@ -38,6 +38,11 @@ output "rds_hostname" {
   description = "The database hostname/address for the RDS PostgreSQL database"
 }
 
+output "rds_instance_identifier" {
+  value       = aws_db_instance.postgres.identifier
+  description = "The RDS PostgreSQL DB instance identifier for the active environment"
+}
+
 output "bedrock_guardrail_id" {
   value       = aws_bedrock_guardrail.ai_coach.guardrail_id
   description = "The Bedrock Guardrail ID for Runcyra AI Coach safety enforcement"
