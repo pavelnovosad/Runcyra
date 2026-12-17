@@ -1918,7 +1918,7 @@ test('CD Lambda packaging (pinned redis), Terraform >=1.10/approval plan-apply s
   assert(!cdSource.includes('actions/download-artifact'));
   assert(cdSource.includes('--sse AES256'));
   assert(cdSource.includes('sha256sum -c -'));
-  assert(cdSource.includes('aws s3api delete-object'));
+  assert(cdSource.includes('scripts/purge_s3_plan_bundle.py'));
   assert(cdSource.includes('TF_VAR_environment:'));
   assert(cdSource.includes('rds_instance_identifier'));
   assert(!cdSource.includes('--db-instance-identifier runcyra-postgres-production'));
@@ -2304,25 +2304,50 @@ test('ALB /health/ready, 384M heap, staging domain, and pinned full-history Gitl
   assert(preCommit.includes('ALLOW_MISSING_GITLEAKS'));
 });
 
-test('Terraform plans are client-side encrypted & purged via dedicated cleanup job + S3 lifecycle, and apply races/ACM/RDS diff are fixed (dc9bf231 & 47894791)', () => {
+test('Terraform plans are encrypted & purged via isolated script + shared state-bootstrap lifecycle, with pre-migration health URL validation (dc9bf231, 47894791, f19a1566, f6806b87)', () => {
   const fs = require('fs');
   const path = require('path');
+  const { execFileSync } = require('child_process');
 
   const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
   assert(cdSource.includes('openssl enc -aes-256-cbc -pbkdf2 -iter 600000'));
   assert(cdSource.includes('openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000'));
   assert(cdSource.includes('TF_PLAN_ENCRYPTION_KEY'));
   assert(cdSource.includes('cleanup-plan-bundle:'));
-  assert(cdSource.includes('list-object-versions'));
+  const cleanupBlock = cdSource.slice(
+    cdSource.indexOf('cleanup-plan-bundle:'),
+    cdSource.indexOf('deploy-backend-runtime:')
+  );
+  assert(cleanupBlock.includes('python3 scripts/purge_s3_plan_bundle.py'));
+  assert(!cleanupBlock.includes("<<'PY'"));
   assert(!cdSource.includes('aws s3 rm "$PLAN_S3_URI" --only-show-errors || true'));
   assert(!cdSource.includes('TF_VAR_release_id'));
+
+  const deployInfraBlock = cdSource.slice(
+    cdSource.indexOf('deploy-infrastructure:'),
+    cdSource.indexOf('cleanup-plan-bundle:')
+  );
+  assert(deployInfraBlock.includes('BACKEND_HEALTH_URL: ${{ vars.BACKEND_HEALTH_URL }}'));
+  assert(
+    deployInfraBlock.indexOf('BACKEND_HEALTH_URL') < deployInfraBlock.indexOf('terraform apply')
+  );
+
+  const rolloutBlock = cdSource.slice(
+    cdSource.indexOf('deploy-backend-runtime:'),
+    cdSource.indexOf('release-mobile-android:')
+  );
+  assert(!rolloutBlock.includes('AWS_BEDROCK_GUARDRAIL_ID'));
+  assert(
+    rolloutBlock.includes(
+      "steps.rollout.outputs.prev_task_def != '' && steps.rollout.outputs.prev_task_def != 'None'"
+    )
+  );
 
   const tfMain = fs.readFileSync(
     path.join(__dirname, '../../infrastructure/aws-terraform/main.tf'),
     'utf8'
   );
-  assert(tfMain.includes('resource "aws_s3_bucket_lifecycle_configuration" "tf_plan_expiration"'));
-  assert(tfMain.includes('expired_object_delete_marker = true'));
+  assert(!tfMain.includes('aws_s3_bucket_lifecycle_configuration'));
   assert(tfMain.includes('refusing to attach an unvalidated ACM certificate'));
   assert(tfMain.includes('/aws/lambda/runcyra-${var.environment}-serverless-api'));
   assert(tfMain.includes('aws_route_table_association.private'));
@@ -2332,6 +2357,56 @@ test('Terraform plans are client-side encrypted & purged via dedicated cleanup j
   assert(
     tfMain.includes('final_snapshot_identifier       = "runcyra-postgres-${var.environment}-final"')
   );
+
+  const bootstrapMain = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/state-bootstrap/main.tf'),
+    'utf8'
+  );
+  assert(
+    bootstrapMain.includes('resource "aws_s3_bucket_lifecycle_configuration" "tf_plan_expiration"')
+  );
+  assert(bootstrapMain.includes('runcyra/production/plans/'));
+  assert(bootstrapMain.includes('runcyra/staging/plans/'));
+  assert(bootstrapMain.includes('expired_object_delete_marker = true'));
+
+  const purgeScript = path.join(__dirname, '../../scripts/purge_s3_plan_bundle.py');
+  const dryRunOut = execFileSync(
+    'python3',
+    [
+      purgeScript,
+      '--bucket',
+      'test-bucket',
+      '--key',
+      'runcyra/production/plans/run-1.tar.gz.enc',
+      '--versions-json-stdin',
+      '--dry-run',
+    ],
+    {
+      input: JSON.stringify({
+        Versions: [
+          { Key: 'runcyra/production/plans/run-1.tar.gz.enc', VersionId: 'v1', IsLatest: true },
+          { Key: 'runcyra/production/plans/run-1.tar.gz.enc', VersionId: 'v2', IsLatest: false },
+          {
+            Key: 'runcyra/production/plans/other.tar.gz.enc',
+            VersionId: 'v-other',
+            IsLatest: true,
+          },
+          { Key: 'runcyra/production/plans/run-1.tar.gz.enc', VersionId: 'null', IsLatest: false },
+        ],
+        DeleteMarkers: [
+          { Key: 'runcyra/production/plans/run-1.tar.gz.enc', VersionId: 'dm1', IsLatest: true },
+          {
+            Key: 'runcyra/staging/plans/run-1.tar.gz.enc',
+            VersionId: 'dm-staging',
+            IsLatest: true,
+          },
+        ],
+      }),
+      encoding: 'utf8',
+    }
+  );
+  const parsed = JSON.parse(dryRunOut);
+  assert.deepEqual(parsed.deleted_version_ids, ['v1', 'v2', 'dm1']);
 });
 
 async function run() {

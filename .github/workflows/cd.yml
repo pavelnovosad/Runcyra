@@ -244,7 +244,6 @@ jobs:
           TF_VAR_token_encryption_legacy_keys: ${{ secrets.TOKEN_ENCRYPTION_LEGACY_KEYS || '' }}
           TF_VAR_route53_zone_id: ${{ vars.ROUTE53_ZONE_ID || '' }}
           TF_VAR_acm_certificate_arn: ${{ vars.ACM_CERTIFICATE_ARN || '' }}
-          TF_VAR_tf_state_bucket: ${{ vars.TF_STATE_BUCKET }}
           TF_VAR_ghcr_credentials_secret_arn: ${{ secrets.GHCR_CREDENTIALS_SECRET_ARN || '' }}
           TF_PLAN_ENCRYPTION_KEY: ${{ secrets.TF_PLAN_ENCRYPTION_KEY }}
           IMAGE_DIGEST: ${{ needs.build-and-push-backend.outputs.image_digest }}
@@ -304,16 +303,17 @@ jobs:
       rds_instance_identifier: ${{ steps.tf_apply.outputs.rds_instance_identifier }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Verify Infrastructure Deployment Secrets (Fail-Fast)
+      - name: Verify Infrastructure Deployment Secrets & Runtime Config (Fail-Fast)
         env:
           AWS_ROLE_TO_ASSUME: ${{ secrets.AWS_ROLE_TO_ASSUME }}
           TF_PLAN_ENCRYPTION_KEY: ${{ secrets.TF_PLAN_ENCRYPTION_KEY }}
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          BACKEND_HEALTH_URL: ${{ vars.BACKEND_HEALTH_URL }}
           PLAN_S3_URI: ${{ needs.plan-infrastructure.outputs.plan_s3_uri }}
           PLAN_SHA256: ${{ needs.plan-infrastructure.outputs.plan_sha256 }}
         run: |
           missing=""
-          for v in AWS_ROLE_TO_ASSUME TF_PLAN_ENCRYPTION_KEY TF_STATE_BUCKET PLAN_S3_URI PLAN_SHA256; do
+          for v in AWS_ROLE_TO_ASSUME TF_PLAN_ENCRYPTION_KEY TF_STATE_BUCKET BACKEND_HEALTH_URL PLAN_S3_URI PLAN_SHA256; do
             if [ -z "${!v:-}" ]; then missing="$missing $v"; fi
           done
           if [ -n "$missing" ]; then
@@ -433,6 +433,7 @@ jobs:
       contents: read
       id-token: write
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
@@ -441,25 +442,7 @@ jobs:
         env:
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
           PLAN_S3_KEY: ${{ needs.plan-infrastructure.outputs.plan_s3_key }}
-        run: |
-          set -euo pipefail
-          aws s3api delete-object --bucket "$TF_STATE_BUCKET" --key "$PLAN_S3_KEY" >/dev/null
-          versions_json=$(aws s3api list-object-versions --bucket "$TF_STATE_BUCKET" --prefix "$PLAN_S3_KEY" --output json)
-          python3 - "$TF_STATE_BUCKET" "$PLAN_S3_KEY" <<'PY' <<<"$versions_json"
-          import json, subprocess, sys
-          bucket, target_key = sys.argv[1], sys.argv[2]
-          data = json.load(sys.stdin)
-          for section in ("Versions", "DeleteMarkers"):
-              for entry in data.get(section) or []:
-                  if entry.get("Key") != target_key:
-                      continue
-                  vid = entry.get("VersionId")
-                  if vid and vid != "null":
-                      subprocess.run(
-                          ["aws", "s3api", "delete-object", "--bucket", bucket, "--key", target_key, "--version-id", vid],
-                          check=True,
-                      )
-          PY
+        run: python3 scripts/purge_s3_plan_bundle.py --bucket "$TF_STATE_BUCKET" --key "$PLAN_S3_KEY"
 
   deploy-backend-runtime:
     name: Roll Out Backend Container & Verify Health
@@ -479,24 +462,12 @@ jobs:
         id: rollout
         env:
           BACKEND_HEALTH_URL: ${{ vars.BACKEND_HEALTH_URL }}
-          IMAGE_DIGEST: ${{ needs.build-and-push-backend.outputs.image_digest }}
-          AWS_BEDROCK_GUARDRAIL_ID: ${{ needs.deploy-infrastructure.outputs.bedrock_guardrail_id }}
-          AWS_BEDROCK_GUARDRAIL_VERSION: ${{ needs.deploy-infrastructure.outputs.bedrock_guardrail_version }}
-          REVENUECAT_WEBHOOK_SECRET_ARN: ${{ needs.deploy-infrastructure.outputs.revenuecat_webhook_secret_arn }}
           ECS_BACKEND_TASK_DEFINITION_ARN: ${{ needs.deploy-infrastructure.outputs.ecs_backend_task_definition_arn }}
           ECS_CLUSTER_NAME: ${{ needs.deploy-infrastructure.outputs.ecs_cluster_name }}
           ECS_SERVICE_NAME: ${{ needs.deploy-infrastructure.outputs.ecs_service_name }}
-          REVENUECAT_WEBHOOK_SECRET: ${{ secrets.REVENUECAT_WEBHOOK_SECRET }}
-          TOKEN_ENCRYPTION_KEY: ${{ secrets.TOKEN_ENCRYPTION_KEY }}
-          GOOGLE_CLIENT_IDS: ${{ vars.GOOGLE_CLIENT_IDS }}
-          APPLE_CLIENT_IDS: ${{ vars.APPLE_CLIENT_IDS }}
         run: |
-          if [ -z "${BACKEND_HEALTH_URL:-}" ] || [ -z "${IMAGE_DIGEST:-}" ] || [ -z "${ECS_CLUSTER_NAME:-}" ] || [ -z "${ECS_SERVICE_NAME:-}" ]; then
-            echo "ERROR: BACKEND_HEALTH_URL, IMAGE_DIGEST, ECS_CLUSTER_NAME, and ECS_SERVICE_NAME are all required." >&2
-            exit 1
-          fi
-          if [ -z "${AWS_BEDROCK_GUARDRAIL_ID:-}" ] || [ -z "${AWS_BEDROCK_GUARDRAIL_VERSION:-}" ] || [ -z "${REVENUECAT_WEBHOOK_SECRET_ARN:-}" ] || [ -z "${ECS_BACKEND_TASK_DEFINITION_ARN:-}" ] || [ -z "${REVENUECAT_WEBHOOK_SECRET:-}" ] || [ -z "${TOKEN_ENCRYPTION_KEY:-}" ] || [ -z "${GOOGLE_CLIENT_IDS:-}" ] || [ -z "${APPLE_CLIENT_IDS:-}" ]; then
-            echo "ERROR: AWS_BEDROCK_GUARDRAIL_ID, AWS_BEDROCK_GUARDRAIL_VERSION, REVENUECAT_WEBHOOK_SECRET_ARN, ECS_BACKEND_TASK_DEFINITION_ARN, REVENUECAT_WEBHOOK_SECRET, TOKEN_ENCRYPTION_KEY, GOOGLE_CLIENT_IDS, and APPLE_CLIENT_IDS are required for backend rollout." >&2
+          if [ -z "${BACKEND_HEALTH_URL:-}" ] || [ -z "${ECS_BACKEND_TASK_DEFINITION_ARN:-}" ] || [ -z "${ECS_CLUSTER_NAME:-}" ] || [ -z "${ECS_SERVICE_NAME:-}" ]; then
+            echo "ERROR: BACKEND_HEALTH_URL, ECS_BACKEND_TASK_DEFINITION_ARN, ECS_CLUSTER_NAME, and ECS_SERVICE_NAME are all required." >&2
             exit 1
           fi
           prev_task_def=$(aws ecs describe-services --cluster "$ECS_CLUSTER_NAME" --services "$ECS_SERVICE_NAME" --query 'services[0].taskDefinition' --output text)
@@ -518,7 +489,7 @@ jobs:
           echo "ERROR: Backend readiness probe failed at $ready_url" >&2
           exit 1
       - name: Rollback Backend on Failed Health Check
-        if: failure()
+        if: failure() && steps.rollout.outputs.prev_task_def != '' && steps.rollout.outputs.prev_task_def != 'None'
         env:
           PREV_TASK_DEF_ARN: ${{ steps.rollout.outputs.prev_task_def }}
           ECS_CLUSTER_NAME: ${{ needs.deploy-infrastructure.outputs.ecs_cluster_name }}

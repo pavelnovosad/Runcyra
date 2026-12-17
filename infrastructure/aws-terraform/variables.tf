@@ -161,9 +161,3 @@ variable "acm_certificate_arn" {
   description = "Optional pre-validated ACM certificate ARN when Route53 DNS validation is managed externally"
 }
 
-variable "tf_state_bucket" {
-  type        = string
-  default     = ""
-  description = "Optional Terraform state S3 bucket name for enforcing repository-managed lifecycle expiration on ephemeral plan bundles"
-}
-
