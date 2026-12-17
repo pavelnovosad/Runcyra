@@ -166,12 +166,6 @@ public static class GameBootstrap
 /// </summary>
 public class WorldBridgeReceiver : MonoBehaviour
 {
-    /// <summary>Called by Flutter: controller.postMessage("WorldBridge","ConfigureBridgeHmacKey",key)</summary>
-    public void ConfigureBridgeHmacKey(string key)
-    {
-        FlutterUnityBridge.SetBridgeHmacKey(key);
-    }
-
     /// <summary>Called by Flutter: controller.postMessage("WorldBridge","InitializeWorld",json)</summary>
     public void InitializeWorld(string json)
     {
@@ -195,14 +189,19 @@ public class WorldBridgeReceiver : MonoBehaviour
         }
 
         // Forward as a raw career message so CareerController can handle it
-        RunCyra.Bridge.FlutterBridgeController.TriggerRawMessage(
+        RunCyra.Bridge.FlutterBridgeController.TriggerVerifiedRawMessage(
             WrapAsType(json, "initialize_world"));
     }
 
     /// <summary>Fallback — handles raw career messages posted to "WorldBridge".</summary>
     public void OnFlutterMessage(string json)
     {
-        RunCyra.Bridge.FlutterBridgeController.TriggerRawMessage(json);
+        if (!FlutterUnityBridge.VerifySignedPayload(json))
+        {
+            GameLog.Warn("[WorldBridge] Dropping unverified OnFlutterMessage.");
+            return;
+        }
+        RunCyra.Bridge.FlutterBridgeController.TriggerVerifiedRawMessage(json);
     }
 
     private static string WrapAsType(string originalJson, string type)

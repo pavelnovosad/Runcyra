@@ -308,38 +308,57 @@ public class CareerController : MonoBehaviour
     private void HandleShopPurchase(CareerMessage msg)
     {
         if (string.IsNullOrEmpty(msg.itemId)) return;
-        if (_state.coins < msg.cost)
+
+        var item = RunCyra.Career.EquipmentStatService.FindById(msg.itemId);
+        if (item == null)
         {
-            // Reject — send error back so Flutter can revert optimistic update.
-            var reject = new Dictionary<string, object>
-            {
-                ["type"]   = "shop_result",
-                ["itemId"] = msg.itemId,
-                ["action"] = "rejected",
-                ["coins"]  = _state.coins,
-                ["error"]  = "Not enough coins",
-            };
-            RunCyra.Bridge.FlutterBridgeController.SendToFlutter(
-                "shop_result", RunCyra.Core.MiniJSONHelper.Serialize(reject));
+            SendShopRejected(msg.itemId, "Unknown item");
             return;
         }
 
-        _state.coins -= msg.cost;
-        SetInventory($"item_owned_{msg.itemId}", 1);
+        if (GetInventory($"item_owned_{item.id}") > 0)
+        {
+            SendShopRejected(item.id, "Item already owned");
+            return;
+        }
+
+        if (_state.prestige < item.unlockPrestige)
+        {
+            SendShopRejected(item.id, "Insufficient prestige");
+            return;
+        }
+
+        if (item.cost < 0 || (item.cost == 0 && item.unlockPrestige <= 0))
+        {
+            SendShopRejected(item.id, "Item not purchasable");
+            return;
+        }
+
+        int authoritativeCost = item.cost;
+        string authoritativeCategory = item.category;
+
+        if (_state.coins < authoritativeCost)
+        {
+            SendShopRejected(item.id, "Not enough coins");
+            return;
+        }
+
+        _state.coins -= authoritativeCost;
+        SetInventory($"item_owned_{item.id}", 1);
 
         // Auto-equip on purchase — also set equipped flag.
-        SetInventory($"item_equipped_{msg.itemId}", 1);
+        SetInventory($"item_equipped_{item.id}", 1);
         // Keep category slot for simulation lookups.
-        if (!string.IsNullOrEmpty(msg.category))
-            SetInventory($"equipped_cat_{msg.category}", msg.itemId.GetHashCode());
+        if (!string.IsNullOrEmpty(authoritativeCategory))
+            SetInventory($"equipped_cat_{authoritativeCategory}", item.id.GetHashCode());
 
         // Send authoritative shop state back to Flutter.
-        var dict = BuildShopResultPayload(msg.itemId, "purchased");
+        var dict = BuildShopResultPayload(item.id, "purchased");
         RunCyra.Bridge.FlutterBridgeController.SendToFlutter(
             "shop_result", RunCyra.Core.MiniJSONHelper.Serialize(dict));
 
         // Evaluate 'spend_coins' challenge: any purchase of 100+ coins counts.
-        if (msg.cost >= 100)
+        if (authoritativeCost >= 100)
         {
             long daySeed   = System.DateTime.UtcNow.Ticks / System.TimeSpan.TicksPerDay;
             int  todayInt  = (int)daySeed;
@@ -354,17 +373,38 @@ public class CareerController : MonoBehaviour
         WorldGameStateStore.Save(_state);
     }
 
+    private void SendShopRejected(string itemId, string error)
+    {
+        var reject = BuildShopResultPayload(itemId ?? "", "rejected");
+        reject["error"] = error;
+        RunCyra.Bridge.FlutterBridgeController.SendToFlutter(
+            "shop_result", RunCyra.Core.MiniJSONHelper.Serialize(reject));
+    }
+
     // ── shop_equip ─────────────────────────────────────────────────────────────
     private void HandleShopEquip(CareerMessage msg)
     {
         if (string.IsNullOrEmpty(msg.itemId)) return;
 
-        SetInventory($"item_equipped_{msg.itemId}", 1);
-        // Category-slot lookup for simulation (EquipmentStatService).
-        if (!string.IsNullOrEmpty(msg.category))
-            SetInventory($"equipped_cat_{msg.category}", msg.itemId.GetHashCode());
+        var item = RunCyra.Career.EquipmentStatService.FindById(msg.itemId);
+        if (item == null)
+        {
+            SendShopRejected(msg.itemId, "Unknown item");
+            return;
+        }
 
-        var dict = BuildShopResultPayload(msg.itemId, "equipped");
+        if (GetInventory($"item_owned_{item.id}") <= 0)
+        {
+            SendShopRejected(item.id, "Item not owned");
+            return;
+        }
+
+        SetInventory($"item_equipped_{item.id}", 1);
+        // Category-slot lookup for simulation (EquipmentStatService).
+        if (!string.IsNullOrEmpty(item.category))
+            SetInventory($"equipped_cat_{item.category}", item.id.GetHashCode());
+
+        var dict = BuildShopResultPayload(item.id, "equipped");
         RunCyra.Bridge.FlutterBridgeController.SendToFlutter(
             "shop_result", RunCyra.Core.MiniJSONHelper.Serialize(dict));
 
@@ -438,19 +478,42 @@ public class CareerController : MonoBehaviour
     // ── claim_challenge ────────────────────────────────────────────────────────
     private void HandleClaimChallenge(CareerMessage msg)
     {
-        SetInventory($"challenge_claimed_{msg.challengeId}", 1);
+        if (string.IsNullOrEmpty(msg.challengeId))
+        {
+            GameLog.Warn("[CareerController] Ignoring claim_challenge without challengeId");
+            return;
+        }
 
-        // Record which UTC day/week the claim belongs to so SendChallengesUpdate
-        // can invalidate stale claim flags when a new day or week starts.
+        if (!TryGetChallengeRewards(msg.challengeId, out bool isWeekly, out int xpReward, out int coinReward))
+        {
+            GameLog.Warn($"[CareerController] Unknown challengeId '{msg.challengeId}' — claim rejected");
+            return;
+        }
+
+        // Verify challenge completion and prevent replays within the active UTC day/week seed.
         long daySeed  = System.DateTime.UtcNow.Ticks / System.TimeSpan.TicksPerDay;
         long weekSeed = daySeed / 7;
-        if (msg.challengeType == "weekly")
-            SetInventory("challenge_weekly_day", (int)weekSeed);
-        else
-            SetInventory("challenge_daily_day",  (int)daySeed);
+        int  expectedSeed = isWeekly ? (int)weekSeed : (int)daySeed;
+        string daySeedKey = isWeekly ? "challenge_weekly_day" : "challenge_daily_day";
 
-        // Look up authoritative rewards from the challenge pool definition.
-        var (xpReward, coinReward) = GetChallengeRewards(msg.challengeId, msg.challengeType);
+        if (GetInventory($"challenge_progress_{msg.challengeId}") != expectedSeed)
+        {
+            GameLog.Warn($"[CareerController] Challenge '{msg.challengeId}' not completed for seed {expectedSeed} — claim rejected");
+            return;
+        }
+
+        bool alreadyClaimed =
+            GetInventory($"challenge_claimed_seed_{msg.challengeId}") == expectedSeed ||
+            (GetInventory(daySeedKey) == expectedSeed && GetInventory($"challenge_claimed_{msg.challengeId}") == 1);
+        if (alreadyClaimed)
+        {
+            GameLog.Warn($"[CareerController] Challenge '{msg.challengeId}' already claimed for seed {expectedSeed} — replay rejected");
+            return;
+        }
+
+        SetInventory($"challenge_claimed_{msg.challengeId}", 1);
+        SetInventory($"challenge_claimed_seed_{msg.challengeId}", expectedSeed);
+        SetInventory(daySeedKey, expectedSeed);
 
         AthleteXPService.ApplyDailyChallengeXP(_state, xpReward);
         _state.coins += coinReward;
@@ -458,7 +521,7 @@ public class CareerController : MonoBehaviour
         var dict = new Dictionary<string, object>
         {
             ["type"]        = "challenge_claimed",
-            ["challengeId"] = msg.challengeId ?? "",
+            ["challengeId"] = msg.challengeId,
             ["xpGained"]    = xpReward,
             ["coinsGained"] = coinReward,
             ["coins"]       = _state.coins,
@@ -1541,51 +1604,49 @@ public class CareerController : MonoBehaviour
     }
 
     // ── Challenge reward lookup ────────────────────────────────────────────────
-    /// Returns (xpReward, coinReward) for a challenge, matched by challengeId.
-    /// Falls back to type-based defaults if the id isn't in the tables.
-    private static (int xp, int coins) GetChallengeRewards(string challengeId, string challengeType)
+    /// Returns false if challengeId is not part of the authoritative challenge catalog.
+    private static bool TryGetChallengeRewards(string challengeId, out bool isWeekly, out int xp, out int coins)
     {
-        // Daily rewards by id
         switch (challengeId)
         {
-            case "reaction_sub135":  return (200, 150);
-            case "reaction_sub155":  return (100,  80);
-            case "top3_finish":      return (250, 200);
-            case "win_race":         return (400, 350);
-            case "break_pb":         return (300, 250);
-            case "train_session":    return (120,  90);
-            case "combo_x3":         return (150, 100);
-            case "earn_fans":        return (130, 100);
-            case "no_false_start":   return (120,  90);
-            case "spend_coins":      return (100,  50);
-            case "speed_full_send":  return (180, 120);
-            case "speed_top_gear":   return (100,  80);
-            case "comeback_win":     return (500, 400);
-            case "challenge_solar_run":   return (250, 180);
-            case "challenge_frost_run":   return (250, 180);
-            case "challenge_void_run":    return (250, 180);
-            case "challenge_emerald_run": return (250, 180);
-            // Weekly rewards by id
-            case "season_podiums_3":    return (700, 550);
-            case "fans_milestone":      return (600, 500);
-            case "pb_margin":           return (800, 600);
-            case "train_4_sessions":    return (500, 400);
-            case "win_national":        return (1000, 800);
-            case "win_world":           return (1500, 1200);
+            // Daily rewards
+            case "reaction_sub135":       isWeekly = false; xp = 200;  coins = 150;  return true;
+            case "reaction_sub155":       isWeekly = false; xp = 100;  coins = 80;   return true;
+            case "top3_finish":           isWeekly = false; xp = 250;  coins = 200;  return true;
+            case "win_race":              isWeekly = false; xp = 400;  coins = 350;  return true;
+            case "break_pb":              isWeekly = false; xp = 300;  coins = 250;  return true;
+            case "train_session":         isWeekly = false; xp = 120;  coins = 90;   return true;
+            case "combo_x3":              isWeekly = false; xp = 150;  coins = 100;  return true;
+            case "earn_fans":             isWeekly = false; xp = 130;  coins = 100;  return true;
+            case "no_false_start":        isWeekly = false; xp = 120;  coins = 90;   return true;
+            case "spend_coins":           isWeekly = false; xp = 100;  coins = 50;   return true;
+            case "speed_full_send":       isWeekly = false; xp = 180;  coins = 120;  return true;
+            case "speed_top_gear":        isWeekly = false; xp = 100;  coins = 80;   return true;
+            case "comeback_win":          isWeekly = false; xp = 500;  coins = 400;  return true;
+            case "challenge_solar_run":   isWeekly = false; xp = 250;  coins = 180;  return true;
+            case "challenge_frost_run":   isWeekly = false; xp = 250;  coins = 180;  return true;
+            case "challenge_void_run":    isWeekly = false; xp = 250;  coins = 180;  return true;
+            case "challenge_emerald_run": isWeekly = false; xp = 250;  coins = 180;  return true;
             // Field-event daily rewards
-            case "jump_distance_goal":  return (280, 220);
-            case "jump_foul_free":      return (180, 140);
-            case "jump_valid_3":        return (160, 120);
-            case "jump_break_pb":       return (350, 280);
+            case "jump_distance_goal":    isWeekly = false; xp = 280;  coins = 220;  return true;
+            case "jump_foul_free":        isWeekly = false; xp = 180;  coins = 140;  return true;
+            case "jump_valid_3":          isWeekly = false; xp = 160;  coins = 120;  return true;
+            case "jump_break_pb":         isWeekly = false; xp = 350;  coins = 280;  return true;
+            // Middle-distance daily rewards
+            case "md_time_goal":          isWeekly = false; xp = 280;  coins = 220;  return true;
+            case "md_negative_split":     isWeekly = false; xp = 200;  coins = 160;  return true;
+            // Weekly rewards
+            case "season_podiums_3":      isWeekly = true;  xp = 700;  coins = 550;  return true;
+            case "fans_milestone":        isWeekly = true;  xp = 600;  coins = 500;  return true;
+            case "pb_margin":             isWeekly = true;  xp = 800;  coins = 600;  return true;
+            case "train_4_sessions":      isWeekly = true;  xp = 500;  coins = 400;  return true;
+            case "win_national":          isWeekly = true;  xp = 1000; coins = 800;  return true;
+            case "win_world":             isWeekly = true;  xp = 1500; coins = 1200; return true;
             // Field-event weekly rewards
-            case "jump_weekly_distance":return (900, 720);
-            case "jump_win_field_meet": return (1000, 800);
-            // Middle-distance daily rewards (must match pool definitions in SendChallengesUpdate)
-            case "md_time_goal":        return (280, 220);
-            case "md_negative_split":   return (200, 160);
+            case "jump_weekly_distance":  isWeekly = true;  xp = 900;  coins = 720;  return true;
+            case "jump_win_field_meet":   isWeekly = true;  xp = 1000; coins = 800;  return true;
+            default:                      isWeekly = false; xp = 0;    coins = 0;    return false;
         }
-        // Fallback to type-based defaults
-        return challengeType == "weekly" ? (400, 200) : (150, 50);
     }
 
     /// <summary>
@@ -1606,16 +1667,59 @@ public class CareerController : MonoBehaviour
         return 0f;
     }
 
+    private const int MaxGeneLevel = 5;
+
     private void HandleUpdateGenetics(CareerMessage msg)
     {
+        if (_state == null) return;
+
+        // Enforce monotonic progression within [currentLevel, MaxGeneLevel] and authoritative costs
+        // matching GeneLocusData in Flutter (lib/models/gene_locus.dart).
+        if (msg.actn3Level < _state.actn3Level || msg.actn3Level > MaxGeneLevel ||
+            msg.pparLevel  < _state.pparLevel  || msg.pparLevel  > MaxGeneLevel ||
+            msg.mct1Level  < _state.mct1Level  || msg.mct1Level  > MaxGeneLevel ||
+            msg.aceLevel   < _state.aceLevel   || msg.aceLevel   > MaxGeneLevel ||
+            msg.mstnLevel  < _state.mstnLevel  || msg.mstnLevel  > MaxGeneLevel)
+        {
+            GameLog.Warn("[CareerController] Rejected out-of-bounds genetics level update.");
+            SendGeneticProfile();
+            return;
+        }
+
+        if (msg.rnaShards < 0 || msg.glycogenCores < 0 || msg.talentPoints < 0 ||
+            msg.talentPoints > _state.talentPoints)
+        {
+            GameLog.Warn("[CareerController] Rejected invalid genetics/talent currency values.");
+            SendGeneticProfile();
+            return;
+        }
+
+        int dActn3 = msg.actn3Level - _state.actn3Level;
+        int dPpar  = msg.pparLevel  - _state.pparLevel;
+        int dMct1  = msg.mct1Level  - _state.mct1Level;
+        int dAce   = msg.aceLevel   - _state.aceLevel;
+        int dMstn  = msg.mstnLevel  - _state.mstnLevel;
+
+        int requiredRna = dActn3 * 3 + dPpar * 2 + dMct1 * 4 + dAce * 3 + dMstn * 4;
+        int requiredGly = dActn3 * 1 + dPpar * 2 + dMct1 * 1 + dAce * 2 + dMstn * 2;
+
+        if (_state.rnaShards < requiredRna || _state.glycogenCores < requiredGly ||
+            msg.rnaShards > _state.rnaShards - requiredRna ||
+            msg.glycogenCores > _state.glycogenCores - requiredGly)
+        {
+            GameLog.Warn("[CareerController] Rejected unaffordable or forged genetics currency update.");
+            SendGeneticProfile();
+            return;
+        }
+
         _state.actn3Level = msg.actn3Level;
-        _state.pparLevel = msg.pparLevel;
-        _state.mct1Level = msg.mct1Level;
-        _state.aceLevel = msg.aceLevel;
-        _state.mstnLevel = msg.mstnLevel;
-        _state.rnaShards = msg.rnaShards;
-        _state.glycogenCores = msg.glycogenCores;
-        _state.talentPoints = msg.talentPoints;
+        _state.pparLevel  = msg.pparLevel;
+        _state.mct1Level  = msg.mct1Level;
+        _state.aceLevel   = msg.aceLevel;
+        _state.mstnLevel  = msg.mstnLevel;
+        _state.rnaShards     -= requiredRna;
+        _state.glycogenCores -= requiredGly;
+        _state.talentPoints   = msg.talentPoints;
 
         WorldGameStateStore.Save(_state);
         SendGeneticProfile();

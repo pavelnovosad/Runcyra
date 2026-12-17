@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_unity_widget_2/flutter_unity_widget_2.dart';
+import 'unity_sync_manager.dart';
 export 'package:flutter_unity_widget_2/flutter_unity_widget_2.dart'
     show UnityWidgetController;
 
@@ -81,12 +82,24 @@ class UnityBridge {
     _lastSentPayloadByMethod.clear();
   }
 
+  Map<String, dynamic> _signJsonEnvelope(Map<String, dynamic> envelope) {
+    final unsigned = Map<String, dynamic>.from(envelope)..remove('signature');
+    final unsignedJson = json.encode(unsigned);
+    return <String, dynamic>{
+      ...unsigned,
+      'signature': UnitySyncManager.instance.signPayload(unsignedJson),
+    };
+  }
+
   /// Send a structured message to Unity.
   /// If no controller is available yet the message is queued and flushed
   /// as soon as [setController] is called.
   Future<void> send(String type, Map<String, dynamic> payload) async {
-    final envelope = <String, dynamic>{'type': type, ...payload};
-    final jsonStr = json.encode(envelope);
+    final signedEnvelope = _signJsonEnvelope(<String, dynamic>{
+      'type': type,
+      ...payload,
+    });
+    final jsonStr = json.encode(signedEnvelope);
     _lastSentPayloadByMethod['FlutterBridge.OnFlutterMessage'] = jsonStr;
     final controller = _controller;
     if (controller == null) {
@@ -94,7 +107,7 @@ class UnityBridge {
       if (_pending.length >= maxPendingQueueSize) {
         _pending.removeAt(0);
       }
-      _pending.add(envelope);
+      _pending.add(signedEnvelope);
       return;
     }
     _postToUnity(controller, jsonStr);
@@ -469,7 +482,22 @@ class UnityBridge {
     String methodName,
     String message,
   ) async {
-    _lastSentPayloadByMethod['$gameObject.$methodName'] = message;
+    var outgoingMessage = message;
+    if (gameObject == 'WorldBridge' || gameObject == 'FlutterBridge') {
+      final trimmed = message.trim();
+      if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+        try {
+          final decoded = json.decode(trimmed);
+          if (decoded is Map<String, dynamic> &&
+              !decoded.containsKey('signature')) {
+            outgoingMessage = json.encode(_signJsonEnvelope(decoded));
+          }
+        } catch (_) {
+          // Leave non-JSON or custom string payloads intact.
+        }
+      }
+    }
+    _lastSentPayloadByMethod['$gameObject.$methodName'] = outgoingMessage;
     final controller = _controller;
     if (controller == null) {
       debugPrint(
@@ -477,7 +505,7 @@ class UnityBridge {
       );
       return;
     }
-    controller.postMessage(gameObject, methodName, message);
+    controller.postMessage(gameObject, methodName, outgoingMessage);
   }
 
   void _postToUnity(UnityWidgetController ctrl, String jsonStr) {

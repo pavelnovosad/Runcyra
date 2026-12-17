@@ -79,18 +79,12 @@ public class FlutterUnityBridge : MonoBehaviour
     private static string _bridgeHmacKey =
         Environment.GetEnvironmentVariable("RUNCYRA_UNITY_HMAC_KEY") ?? string.Empty;
 
-    public static void SetBridgeHmacKey(string key)
+    internal static void SetBridgeHmacKey(string key)
     {
         if (!string.IsNullOrEmpty(key) && string.IsNullOrEmpty(_bridgeHmacKey))
         {
             _bridgeHmacKey = key;
         }
-    }
-
-    /// <summary>Instance wrapper so Unity SendMessage / postMessage can provision the session HMAC key.</summary>
-    public void ConfigureBridgeHmacKey(string key)
-    {
-        SetBridgeHmacKey(key);
     }
 
     private static bool FixedTimeEquals(string a, string b)
@@ -108,18 +102,101 @@ public class FlutterUnityBridge : MonoBehaviour
         return diff == 0;
     }
 
-    private static bool VerifySignature(string rawJson, string signatureToVerify)
+    private static bool IsHexSha256(string signature)
     {
-        if (string.IsNullOrEmpty(_bridgeHmacKey) || string.IsNullOrEmpty(signatureToVerify)) return false;
+        if (string.IsNullOrEmpty(signature) || signature.Length != 64)
+        {
+            return false;
+        }
+
+        for (int i = 0; i < signature.Length; i++)
+        {
+            char c = signature[i];
+            bool isHex = (c >= '0' && c <= '9') ||
+                         (c >= 'a' && c <= 'f') ||
+                         (c >= 'A' && c <= 'F');
+            if (!isHex)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static bool TryExtractTrailingSignature(string rawJson, out string signedPart, out string signatureToVerify)
+    {
+        signedPart = null;
+        signatureToVerify = null;
+        if (string.IsNullOrEmpty(rawJson))
+        {
+            return false;
+        }
+
+        string trimmed = rawJson.Trim();
+        if (!trimmed.StartsWith("{", StringComparison.Ordinal) || !trimmed.EndsWith("}", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        const string emptyPrefix = "{\"signature\":\"";
+        const string propPrefix = ",\"signature\":\"";
+
+        int quoteStart;
+        if (trimmed.StartsWith(emptyPrefix, StringComparison.Ordinal))
+        {
+            signedPart = "{}";
+            quoteStart = emptyPrefix.Length;
+        }
+        else
+        {
+            int sigIndex = trimmed.LastIndexOf(propPrefix, StringComparison.Ordinal);
+            if (sigIndex <= 0)
+            {
+                return false;
+            }
+            signedPart = trimmed.Substring(0, sigIndex) + "}";
+            quoteStart = sigIndex + propPrefix.Length;
+        }
+
+        int quoteEnd = trimmed.IndexOf('"', quoteStart);
+        if (quoteEnd < 0)
+        {
+            return false;
+        }
+
+        // Reject trailing extra tokens after the closing quote except optional whitespace before '}'.
+        for (int i = quoteEnd + 1; i < trimmed.Length - 1; i++)
+        {
+            if (!char.IsWhiteSpace(trimmed[i]))
+            {
+                return false;
+            }
+        }
+
+        signatureToVerify = trimmed.Substring(quoteStart, quoteEnd - quoteStart);
+        return IsHexSha256(signatureToVerify);
+    }
+
+    /// <summary>Verifies an HMAC-SHA256 signed JSON envelope produced by Flutter's UnityBridge / UnitySyncManager.</summary>
+    public static bool VerifySignedPayload(string rawJson)
+    {
+        if (string.IsNullOrEmpty(_bridgeHmacKey) || !TryExtractTrailingSignature(rawJson, out var signedPart, out var signatureToVerify))
+        {
+            return false;
+        }
+
+        return VerifySignedContent(signedPart, signatureToVerify);
+    }
+
+    private static bool VerifySignedContent(string signedPart, string signatureToVerify)
+    {
+        if (string.IsNullOrEmpty(_bridgeHmacKey) || !IsHexSha256(signatureToVerify) || string.IsNullOrEmpty(signedPart))
+        {
+            return false;
+        }
+
         try
         {
-            // Strip the signature field to reconstruct the exact signed payload
-            int sigIndex = rawJson.LastIndexOf(",\"signature\":");
-            if (sigIndex < 0) return false;
-
-            string signedPart = rawJson.Substring(0, sigIndex) + "}";
-
-            // Compute HMAC-SHA256
             byte[] keyBytes = Encoding.UTF8.GetBytes(_bridgeHmacKey);
             byte[] payloadBytes = Encoding.UTF8.GetBytes(signedPart);
 
@@ -143,7 +220,7 @@ public class FlutterUnityBridge : MonoBehaviour
     public static bool VerifyBootstrapPayload(string rawJson, out WorldBootstrap bootstrap)
     {
         bootstrap = null;
-        if (string.IsNullOrEmpty(rawJson))
+        if (!VerifySignedPayload(rawJson))
         {
             return false;
         }
@@ -152,11 +229,6 @@ public class FlutterUnityBridge : MonoBehaviour
         {
             var parsed = JsonUtility.FromJson<WorldBootstrap>(rawJson);
             if (parsed == null)
-            {
-                return false;
-            }
-
-            if (!VerifySignature(rawJson, parsed.signature))
             {
                 return false;
             }
@@ -357,6 +429,11 @@ public class FlutterUnityBridge : MonoBehaviour
     /// <summary>Flutter → Unity: begin a decathlon/heptathlon. Payload = CombinedEventStartRequest.</summary>
     public void StartCombinedEvent(string jsonPayload)
     {
+        if (!VerifySignedPayload(jsonPayload))
+        {
+            GameLog.Warn("[FlutterUnityBridge] Dropping unverified StartCombinedEvent payload.");
+            return;
+        }
         var req = SafeParse<CombinedEventStartRequest>(jsonPayload);
         if (req == null) return;
         var state = WorldGameStateStore.Load();
@@ -369,6 +446,11 @@ public class FlutterUnityBridge : MonoBehaviour
     /// <summary>Flutter → Unity: submit a track-event time. Payload = CombinedEventTrackRequest.</summary>
     public void SubmitCombinedTrackResult(string jsonPayload)
     {
+        if (!VerifySignedPayload(jsonPayload))
+        {
+            GameLog.Warn("[FlutterUnityBridge] Dropping unverified SubmitCombinedTrackResult payload.");
+            return;
+        }
         var req = SafeParse<CombinedEventTrackRequest>(jsonPayload);
         if (req == null) return;
         var state = WorldGameStateStore.Load();
@@ -380,6 +462,11 @@ public class FlutterUnityBridge : MonoBehaviour
     /// <summary>Flutter → Unity: submit a field-event attempt. Payload = CombinedEventFieldRequest.</summary>
     public void SubmitCombinedFieldResult(string jsonPayload)
     {
+        if (!VerifySignedPayload(jsonPayload))
+        {
+            GameLog.Warn("[FlutterUnityBridge] Dropping unverified SubmitCombinedFieldResult payload.");
+            return;
+        }
         var req = SafeParse<CombinedEventFieldRequest>(jsonPayload);
         if (req == null) return;
         if (!Enum.TryParse<FieldEventPerformanceService.FieldEvent>(req.fieldEvent, true, out var ev))
@@ -398,6 +485,11 @@ public class FlutterUnityBridge : MonoBehaviour
     /// <summary>Flutter → Unity: dismiss the combined event and clear the session.</summary>
     public void FinishCombinedEvent(string jsonPayload)
     {
+        if (!VerifySignedPayload(jsonPayload))
+        {
+            GameLog.Warn("[FlutterUnityBridge] Dropping unverified FinishCombinedEvent payload.");
+            return;
+        }
         var state = WorldGameStateStore.Load();
         CombinedEventOrchestrator.Finish(state);
         WorldGameStateStore.Save(state);
@@ -460,6 +552,11 @@ public class FlutterUnityBridge : MonoBehaviour
     /// <summary>Flutter → Unity: begin a 4×100 relay. Payload = RelayStartRequest.</summary>
     public void StartRelayRace(string jsonPayload)
     {
+        if (!VerifySignedPayload(jsonPayload))
+        {
+            GameLog.Warn("[FlutterUnityBridge] Dropping unverified StartRelayRace payload.");
+            return;
+        }
         var req = SafeParse<RelayStartRequest>(jsonPayload) ?? new RelayStartRequest();
         var state = WorldGameStateStore.Load();
         RelayRaceOrchestrator.Start(state, req.seed, Mathf.Clamp(req.rivalTeams, 1, 4));
@@ -471,6 +568,11 @@ public class FlutterUnityBridge : MonoBehaviour
     /// Payload = RelayExchangeRequest. Resolves automatically after the third pass.</summary>
     public void SubmitRelayExchange(string jsonPayload)
     {
+        if (!VerifySignedPayload(jsonPayload))
+        {
+            GameLog.Warn("[FlutterUnityBridge] Dropping unverified SubmitRelayExchange payload.");
+            return;
+        }
         var req = SafeParse<RelayExchangeRequest>(jsonPayload);
         if (req == null) return;
         var state = WorldGameStateStore.Load();
@@ -493,6 +595,11 @@ public class FlutterUnityBridge : MonoBehaviour
     /// <summary>Flutter → Unity: dismiss the relay result and clear the session.</summary>
     public void FinishRelayRace(string jsonPayload)
     {
+        if (!VerifySignedPayload(jsonPayload))
+        {
+            GameLog.Warn("[FlutterUnityBridge] Dropping unverified FinishRelayRace payload.");
+            return;
+        }
         var state = WorldGameStateStore.Load();
         RelayRaceOrchestrator.Finish(state);
         WorldGameStateStore.Save(state);

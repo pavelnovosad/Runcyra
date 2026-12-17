@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
 import 'package:crypto/crypto.dart';
-import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/game_mode_athlete.dart';
 import '../../utils/calorie_calculator.dart';
@@ -26,7 +25,7 @@ class UnitySyncManager {
 
   /// Active HMAC key shared with Unity for this session.
   /// Uses compile-time [AwsConfig.hmacSecretKey] when present, otherwise a
-  /// per-session 256-bit CSPRNG key provisioned to Unity via ConfigureBridgeHmacKey.
+  /// per-session 256-bit CSPRNG key for signing bridge envelopes.
   String get activeBridgeKey =>
       _secretKey.isNotEmpty ? _secretKey : _ephemeralSessionKey;
 
@@ -39,7 +38,7 @@ class UnitySyncManager {
     return digest.toString();
   }
 
-  @visibleForTesting
+  /// Computes a raw HMAC-SHA256 hex digest for a canonical JSON envelope.
   String signPayload(String payload) => _generateHMACSignature(payload);
 
   Future<Map<String, dynamic>> buildSyncPayload(GameModeAthlete athlete) async {

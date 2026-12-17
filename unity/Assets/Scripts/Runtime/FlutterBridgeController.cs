@@ -41,9 +41,19 @@ namespace RunCyra.Bridge
         // Outbound (Unity → Flutter)
         public static event Action<string>  OnSendToFlutter;      // for testing
         
-        public static void TriggerRawMessage(string json)
+        internal static void TriggerVerifiedRawMessage(string json)
         {
             OnFlutterRawMessage?.Invoke(json);
+        }
+
+        public static void TriggerRawMessage(string json)
+        {
+            if (!FlutterUnityBridge.VerifySignedPayload(json))
+            {
+                GameLog.Warn("[FlutterBridge] Dropping unverified TriggerRawMessage.");
+                return;
+            }
+            TriggerVerifiedRawMessage(json);
         }
 
         // ── Internal ──────────────────────────────────────────────────────────────
@@ -62,6 +72,12 @@ namespace RunCyra.Bridge
         /// <summary>Flutter calls this via postMessage("FlutterBridge", "OnFlutterMessage", jsonPayload).</summary>
         public void OnFlutterMessage(string jsonPayload)
         {
+            if (!FlutterUnityBridge.VerifySignedPayload(jsonPayload))
+            {
+                GameLog.Warn("[FlutterBridge] Dropping unverified inbound message.");
+                return;
+            }
+
             try
             {
                 var msg = JsonUtility.FromJson<BridgeMessage>(jsonPayload);

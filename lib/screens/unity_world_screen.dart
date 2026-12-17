@@ -864,11 +864,6 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
       );
       controller.postMessage(
         'WorldBridge',
-        'ConfigureBridgeHmacKey',
-        UnitySyncManager.instance.activeBridgeKey,
-      );
-      controller.postMessage(
-        'WorldBridge',
         'InitializeWorld',
         jsonEncode(payload),
       );

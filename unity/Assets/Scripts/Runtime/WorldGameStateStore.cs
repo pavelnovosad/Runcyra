@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Security.Cryptography;
+using System.Text;
 using UnityEngine;
 using RunCyra;
 
@@ -14,13 +16,15 @@ public static class WorldGameStateStore
     // arbitrarily large saves (PlayerPrefs is not designed for multi-KB blobs).
     private const string SaveFileName = "world_state.json";
     private const string BackupFileName = "world_state.bak.json";
-    // Salt mixed into the integrity hash. Detects accidental corruption and casual tampering.
-    private const string IntegritySalt = "RunCyra::world_state::v1";
+    private const string KeyFileName = ".world_state.key";
+    private const string EnvelopePrefix = "v2:";
 
     private static WorldGameState _cachedState;
+    private static byte[] _cachedIntegrityKey;
 
     private static string SavePath => Path.Combine(Application.persistentDataPath, SaveFileName);
     private static string BackupPath => Path.Combine(Application.persistentDataPath, BackupFileName);
+    private static string KeyPath => Path.Combine(Application.persistentDataPath, KeyFileName);
 
     public static WorldGameState Load()
     {
@@ -154,11 +158,11 @@ public static class WorldGameStateStore
         }
     }
 
-    // ---- Integrity envelope: first line is the hash, remainder is the JSON payload. ----
+    // ---- Integrity envelope: first line is v2:<base64 HMAC-SHA256>, remainder is the JSON payload. ----
 
     private static string Wrap(string json)
     {
-        return ComputeHash(json) + "\n" + json;
+        return EnvelopePrefix + ComputeHmac(json) + "\n" + json;
     }
 
     private static bool TryUnwrap(string raw, out string json)
@@ -169,17 +173,22 @@ public static class WorldGameStateStore
             return false;
         }
 
+        // Fail closed when the integrity envelope is missing (including single-line JSON saves).
         var newline = raw.IndexOf('\n');
         if (newline <= 0)
         {
-            // No envelope (e.g. a file written by an older build): accept but treat as unverified.
-            json = raw;
-            return true;
+            return false;
         }
 
-        var hash = raw.Substring(0, newline).Trim();
+        var header = raw.Substring(0, newline).Trim();
+        if (!header.StartsWith(EnvelopePrefix, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var mac = header.Substring(EnvelopePrefix.Length);
         var payload = raw.Substring(newline + 1);
-        if (!string.Equals(hash, ComputeHash(payload), StringComparison.Ordinal))
+        if (!FixedTimeEquals(mac, ComputeHmac(payload)))
         {
             return false;
         }
@@ -188,12 +197,82 @@ public static class WorldGameStateStore
         return true;
     }
 
-    private static string ComputeHash(string json)
+    private static byte[] GetOrCreateIntegrityKey()
     {
-        using var sha = System.Security.Cryptography.SHA256.Create();
-        var bytes = System.Text.Encoding.UTF8.GetBytes(IntegritySalt + json);
-        var hashBytes = sha.ComputeHash(bytes);
-        return Convert.ToBase64String(hashBytes);
+        if (_cachedIntegrityKey != null && _cachedIntegrityKey.Length == 32)
+        {
+            return _cachedIntegrityKey;
+        }
+
+        try
+        {
+            var keyPath = KeyPath;
+            if (File.Exists(keyPath))
+            {
+                var existing = Convert.FromBase64String(File.ReadAllText(keyPath).Trim());
+                if (existing.Length == 32)
+                {
+                    _cachedIntegrityKey = existing;
+                    return _cachedIntegrityKey;
+                }
+            }
+
+            var dir = Path.GetDirectoryName(keyPath);
+            if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+            {
+                Directory.CreateDirectory(dir);
+            }
+
+            var generated = new byte[32];
+            using (var rng = RandomNumberGenerator.Create())
+            {
+                rng.GetBytes(generated);
+            }
+
+            var tempKeyPath = keyPath + ".tmp";
+            File.WriteAllText(tempKeyPath, Convert.ToBase64String(generated));
+            if (File.Exists(keyPath))
+            {
+                File.Delete(keyPath);
+            }
+            File.Move(tempKeyPath, keyPath);
+            _cachedIntegrityKey = generated;
+            return _cachedIntegrityKey;
+        }
+        catch (Exception e)
+        {
+            GameLog.Warn($"[WorldGameStateStore] Failed to persist per-install HMAC key, keeping ephemeral key: {e.Message}");
+            var ephemeral = new byte[32];
+            using (var rng = RandomNumberGenerator.Create())
+            {
+                rng.GetBytes(ephemeral);
+            }
+            _cachedIntegrityKey = ephemeral;
+            return _cachedIntegrityKey;
+        }
+    }
+
+    private static string ComputeHmac(string json)
+    {
+        using var hmac = new HMACSHA256(GetOrCreateIntegrityKey());
+        var bytes = Encoding.UTF8.GetBytes(json ?? string.Empty);
+        var macBytes = hmac.ComputeHash(bytes);
+        return Convert.ToBase64String(macBytes);
+    }
+
+    private static bool FixedTimeEquals(string a, string b)
+    {
+        if (string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b) || a.Length != b.Length)
+        {
+            return false;
+        }
+
+        int diff = 0;
+        for (int i = 0; i < a.Length; i++)
+        {
+            diff |= a[i] ^ b[i];
+        }
+        return diff == 0;
     }
 
     private static void Normalize(WorldGameState state)
