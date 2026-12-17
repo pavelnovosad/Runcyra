@@ -1,5 +1,6 @@
 // Use local loopback to avoid slow DNS timeouts on mock production URLs during offline tests
-process.env.DATABASE_URL = 'postgresql://runcyra_admin:password@127.0.0.1:5432/athletics';
+process.env.DATABASE_URL =
+  process.env.DATABASE_URL || 'postgresql://runcyra_admin:password@127.0.0.1:5432/athletics';
 
 const assert = require('assert').strict;
 const http = require('http');

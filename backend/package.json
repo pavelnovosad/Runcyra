@@ -15,10 +15,10 @@
     "migrate:rollback": "node src/config/migrate.js --rollback",
     "seed": "node src/config/seed.js",
     "jobs": "node src/jobs/scheduledJobs.js",
-    "test": "node test/devControlGuard.test.js && node test/requireSelf.test.js && node test/stravaState.test.js && node test/phase2Security.test.js && node test/socialRoutes.test.js && node test/astQueryAudit.test.js && node test/middlewareHardening.test.js && node test/activityQueryProjection.test.js && node test/privacyRoutes.test.js && node test/fuzzSecurity.test.js && node test/test.js --unit",
+    "test": "node scripts/run-tests.js",
     "test:unit": "node test/test.js --unit",
     "test:integration": "node test/test.js --integration",
-    "test:security": "node test/devControlGuard.test.js && node test/requireSelf.test.js && node test/stravaState.test.js && node test/phase2Security.test.js && node test/socialRoutes.test.js && node test/astQueryAudit.test.js && node test/middlewareHardening.test.js && node test/activityQueryProjection.test.js && node test/privacyRoutes.test.js && node test/fuzzSecurity.test.js"
+    "test:security": "node scripts/run-tests.js --security-only"
   },
   "dependencies": {
     "@aws-sdk/client-bedrock-runtime": "^3.500.0",

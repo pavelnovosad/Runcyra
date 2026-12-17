@@ -2411,6 +2411,40 @@ test('Terraform plans are encrypted & purged via isolated script + shared state-
   assert.deepEqual(parsed.deleted_version_ids, ['v1', 'v2', 'dm1']);
 });
 
+test('Backend typecheck covers 100% of src/**/*.js and CI/release use auto-discovered *.test.js runner (80d0ed22 & 5c15fce5)', () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const tsconfig = JSON.parse(fs.readFileSync(path.join(__dirname, '../tsconfig.json'), 'utf8'));
+  assert(Array.isArray(tsconfig.include));
+  assert(tsconfig.include.includes('src/**/*.js'));
+  assert.equal(tsconfig.compilerOptions.checkJs, true);
+  assert.equal(tsconfig.compilerOptions.alwaysStrict, true);
+  assert.equal(tsconfig.compilerOptions.strictBindCallApply, true);
+  assert.equal(tsconfig.compilerOptions.strictFunctionTypes, true);
+  assert.equal(tsconfig.compilerOptions.noImplicitThis, true);
+  assert.equal(tsconfig.compilerOptions.noFallthroughCasesInSwitch, true);
+
+  const runnerSrc = fs.readFileSync(path.join(__dirname, '../scripts/run-tests.js'), 'utf8');
+  assert(runnerSrc.includes('readdirSync'));
+  assert(runnerSrc.includes(".endsWith('.test.js')"));
+
+  const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '../package.json'), 'utf8'));
+  assert.equal(pkg.scripts.test, 'node scripts/run-tests.js');
+  assert.equal(pkg.scripts['test:security'], 'node scripts/run-tests.js --security-only');
+
+  const ciSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/ci.yml'), 'utf8');
+  assert(ciSource.includes('run: npm test'));
+  assert(!ciSource.includes('node test/devControlGuard.test.js'));
+
+  const releaseScript = fs.readFileSync(
+    path.join(__dirname, '../../scripts/build_release.sh'),
+    'utf8'
+  );
+  assert(releaseScript.includes('scripts/run-tests.js'));
+  assert(!releaseScript.includes('SUITES=('));
+});
+
 async function run() {
   let passed = 0;
   for (const [name, fn] of cases) {

@@ -29,31 +29,9 @@ echo "[+] Using Node runtime: $NODE_BIN ($($NODE_BIN --version))"
 export NODE_ENV="test"
 export JWT_SECRET="${JWT_SECRET:-ci-test-secret-at-least-32-characters-long}"
 
-SUITES=(
-  "DevControl & Security Guard|backend/test/devControlGuard.test.js"
-  "Self-Authorization Guard|backend/test/requireSelf.test.js"
-  "Strava OAuth & CSRF Protection|backend/test/stravaState.test.js"
-  "Phase 2 Zero-Trust Security|backend/test/phase2Security.test.js"
-  "Social Routes & IDOR Guards|backend/test/socialRoutes.test.js"
-  "AST Query Audit & SQL Injection Immunity|backend/test/astQueryAudit.test.js"
-  "Middleware Hardening & Rate Budgets|backend/test/middlewareHardening.test.js"
-  "Activity Query Projection|backend/test/activityQueryProjection.test.js"
-  "Privacy Routes & GDPR Erasure|backend/test/privacyRoutes.test.js"
-  "Adversarial Fuzzing & Negative Security|backend/test/fuzzSecurity.test.js"
-  "Sports Science & Physiology Unit|backend/test/test.js --unit"
-)
-
-TOTAL=${#SUITES[@]}
-IDX=0
-for ENTRY in "${SUITES[@]}"; do
-  IDX=$((IDX + 1))
-  LABEL="${ENTRY%%|*}"
-  CMD="${ENTRY#*|}"
-  echo ""
-  echo "[*] $IDX/$TOTAL Running $LABEL Suite..."
-  # shellcheck disable=SC2086
-  $NODE_BIN $CMD
-done
+echo ""
+echo "[*] Running all auto-discovered backend security & unit test suites..."
+(cd "$ROOT_DIR/backend" && "$NODE_BIN" scripts/run-tests.js)
 
 if [ -x "./scripts/security_audit_dependencies.sh" ]; then
   echo ""

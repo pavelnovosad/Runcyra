@@ -113,41 +113,11 @@ jobs:
       - name: Audit Production Dependencies
         run: npm audit --omit=dev --audit-level=moderate
 
-      - name: Run DevControl Guard & Header Security Tests
+      - name: Run All Discovered Backend Security & Unit Tests
         env:
           NODE_ENV: test
           JWT_SECRET: ci-test-secret-at-least-32-characters-long
-        run: node test/devControlGuard.test.js
-
-      - name: Run OAuth & Anti-CSRF Strava State Tests
-        env:
-          NODE_ENV: test
-          JWT_SECRET: ci-test-secret-at-least-32-characters-long
-        run: node test/stravaState.test.js
-
-      - name: Run Phase 2 Zero-Trust Security Suite
-        env:
-          NODE_ENV: test
-          JWT_SECRET: ci-test-secret-at-least-32-characters-long
-        run: node test/phase2Security.test.js
-
-      - name: Run Social IDOR, AST SQL Audit, and Fuzzing Security Suites
-        env:
-          NODE_ENV: test
-          JWT_SECRET: ci-test-secret-at-least-32-characters-long
-        run: |
-          node test/socialRoutes.test.js
-          node test/astQueryAudit.test.js
-          node test/activityQueryProjection.test.js
-          node test/middlewareHardening.test.js
-          node test/fuzzSecurity.test.js
-          node test/privacyRoutes.test.js
-
-      - name: Run Sports Science & Physiology Unit Tests
-        env:
-          NODE_ENV: test
-          JWT_SECRET: ci-test-secret-at-least-32-characters-long
-        run: node test/test.js --unit
+        run: npm test
 
   docker-build-check:
     name: Docker Container Build Verification
