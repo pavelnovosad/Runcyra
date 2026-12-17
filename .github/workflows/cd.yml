@@ -213,6 +213,10 @@ jobs:
           TF_VAR_token_encryption_key: ${{ secrets.TOKEN_ENCRYPTION_KEY }}
           TF_VAR_google_client_ids: ${{ vars.GOOGLE_CLIENT_IDS || '' }}
           TF_VAR_apple_client_ids: ${{ vars.APPLE_CLIENT_IDS || '' }}
+          TF_VAR_frontend_url: ${{ vars.FRONTEND_URL || 'https://app.runcyra.com' }}
+          TF_VAR_strava_client_id: ${{ vars.STRAVA_CLIENT_ID || '' }}
+          TF_VAR_strava_redirect_uri: ${{ vars.STRAVA_REDIRECT_URI || 'https://api.runcyra.com/api/auth/strava/callback' }}
+          TF_VAR_ghcr_credentials_secret_arn: ${{ secrets.GHCR_CREDENTIALS_SECRET_ARN || '' }}
           IMAGE_DIGEST: ${{ needs.build-and-push-backend.outputs.image_digest }}
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
           DEPLOY_ENV: ${{ inputs.environment || 'production' }}
@@ -256,6 +260,10 @@ jobs:
       bedrock_guardrail_version: ${{ steps.tf_apply.outputs.bedrock_guardrail_version }}
       revenuecat_webhook_secret_arn: ${{ steps.tf_apply.outputs.revenuecat_webhook_secret_arn }}
       ecs_backend_task_definition_arn: ${{ steps.tf_apply.outputs.ecs_backend_task_definition_arn }}
+      ecs_cluster_name: ${{ steps.tf_apply.outputs.ecs_cluster_name }}
+      ecs_service_name: ${{ steps.tf_apply.outputs.ecs_service_name }}
+      ecs_private_subnet_ids: ${{ steps.tf_apply.outputs.ecs_private_subnet_ids }}
+      ecs_backend_security_group_id: ${{ steps.tf_apply.outputs.ecs_backend_security_group_id }}
       rds_instance_identifier: ${{ steps.tf_apply.outputs.rds_instance_identifier }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -263,13 +271,11 @@ jobs:
         env:
           AWS_ROLE_TO_ASSUME: ${{ secrets.AWS_ROLE_TO_ASSUME }}
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          TOKEN_ENCRYPTION_KEY: ${{ secrets.TOKEN_ENCRYPTION_KEY }}
           PLAN_S3_URI: ${{ needs.plan-infrastructure.outputs.plan_s3_uri }}
           PLAN_SHA256: ${{ needs.plan-infrastructure.outputs.plan_sha256 }}
         run: |
           missing=""
-          for v in AWS_ROLE_TO_ASSUME TF_STATE_BUCKET DATABASE_URL TOKEN_ENCRYPTION_KEY PLAN_S3_URI PLAN_SHA256; do
+          for v in AWS_ROLE_TO_ASSUME TF_STATE_BUCKET PLAN_S3_URI PLAN_SHA256; do
             if [ -z "${!v:-}" ]; then missing="$missing $v"; fi
           done
           if [ -n "$missing" ]; then
@@ -308,8 +314,12 @@ jobs:
           guardrail_version=$(terraform output -raw bedrock_guardrail_version)
           rc_secret_arn=$(terraform output -raw revenuecat_webhook_secret_arn)
           ecs_task_def_arn=$(terraform output -raw ecs_backend_task_definition_arn)
+          ecs_cluster_name=$(terraform output -raw ecs_cluster_name)
+          ecs_service_name=$(terraform output -raw ecs_service_name)
+          ecs_private_subnet_ids=$(terraform output -json ecs_private_subnet_ids | python3 -c 'import json,sys; print(",".join(json.load(sys.stdin)))')
+          ecs_backend_security_group_id=$(terraform output -raw ecs_backend_security_group_id)
           rds_id=$(terraform output -raw rds_instance_identifier)
-          if [ -z "$guardrail_id" ] || [ -z "$guardrail_version" ] || [ -z "$rc_secret_arn" ] || [ -z "$ecs_task_def_arn" ] || [ -z "$rds_id" ]; then
+          if [ -z "$guardrail_id" ] || [ -z "$guardrail_version" ] || [ -z "$rc_secret_arn" ] || [ -z "$ecs_task_def_arn" ] || [ -z "$ecs_cluster_name" ] || [ -z "$ecs_service_name" ] || [ -z "$ecs_private_subnet_ids" ] || [ -z "$ecs_backend_security_group_id" ] || [ -z "$rds_id" ]; then
             echo "ERROR: Terraform did not export required outputs." >&2
             exit 1
           fi
@@ -317,6 +327,10 @@ jobs:
           echo "bedrock_guardrail_version=${guardrail_version}" >> "$GITHUB_OUTPUT"
           echo "revenuecat_webhook_secret_arn=${rc_secret_arn}" >> "$GITHUB_OUTPUT"
           echo "ecs_backend_task_definition_arn=${ecs_task_def_arn}" >> "$GITHUB_OUTPUT"
+          echo "ecs_cluster_name=${ecs_cluster_name}" >> "$GITHUB_OUTPUT"
+          echo "ecs_service_name=${ecs_service_name}" >> "$GITHUB_OUTPUT"
+          echo "ecs_private_subnet_ids=${ecs_private_subnet_ids}" >> "$GITHUB_OUTPUT"
+          echo "ecs_backend_security_group_id=${ecs_backend_security_group_id}" >> "$GITHUB_OUTPUT"
           echo "rds_instance_identifier=${rds_id}" >> "$GITHUB_OUTPUT"
       - name: Cleanup Ephemeral Plan Bundle
         if: always()
@@ -339,20 +353,31 @@ jobs:
             --db-snapshot-identifier "$SNAPSHOT_ID"
           aws rds wait db-snapshot-available \
             --db-snapshot-identifier "$SNAPSHOT_ID"
-      - name: Run PostgreSQL Migrations (Fail-Fast)
-        working-directory: backend
+      - name: Run PostgreSQL Migrations in Private VPC (ECS RunTask)
         env:
-          NODE_ENV: production
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          TOKEN_ENCRYPTION_KEY: ${{ secrets.TOKEN_ENCRYPTION_KEY }}
-          TOKEN_ENCRYPTION_LEGACY_KEYS: ${{ secrets.TOKEN_ENCRYPTION_LEGACY_KEYS }}
+          ECS_CLUSTER_NAME: ${{ steps.tf_apply.outputs.ecs_cluster_name }}
+          ECS_TASK_DEF_ARN: ${{ steps.tf_apply.outputs.ecs_backend_task_definition_arn }}
+          ECS_PRIVATE_SUBNET_IDS: ${{ steps.tf_apply.outputs.ecs_private_subnet_ids }}
+          ECS_BACKEND_SG_ID: ${{ steps.tf_apply.outputs.ecs_backend_security_group_id }}
         run: |
-          if [ -z "${DATABASE_URL:-}" ] || [ -z "${TOKEN_ENCRYPTION_KEY:-}" ]; then
-            echo "ERROR: DATABASE_URL and TOKEN_ENCRYPTION_KEY secrets are required for production DB migrations." >&2
+          task_arn=$(aws ecs run-task \
+            --cluster "$ECS_CLUSTER_NAME" \
+            --launch-type FARGATE \
+            --task-definition "$ECS_TASK_DEF_ARN" \
+            --network-configuration "awsvpcConfiguration={subnets=[${ECS_PRIVATE_SUBNET_IDS}],securityGroups=[${ECS_BACKEND_SG_ID}],assignPublicIp=DISABLED}" \
+            --overrides '{"containerOverrides":[{"name":"runcyra-backend-api","command":["node","src/config/migrate.js"]}]}' \
+            --query 'tasks[0].taskArn' \
+            --output text)
+          if [ -z "$task_arn" ] || [ "$task_arn" = "None" ]; then
+            echo "ERROR: Failed to start ECS migration task." >&2
             exit 1
           fi
-          npm ci --omit=dev
-          npm run migrate
+          aws ecs wait tasks-stopped --cluster "$ECS_CLUSTER_NAME" --tasks "$task_arn"
+          exit_code=$(aws ecs describe-tasks --cluster "$ECS_CLUSTER_NAME" --tasks "$task_arn" --query 'tasks[0].containers[0].exitCode' --output text)
+          if [ "$exit_code" != "0" ]; then
+            echo "ERROR: Migration task $task_arn failed with exit code $exit_code" >&2
+            exit 1
+          fi
 
   deploy-backend-runtime:
     name: Roll Out Backend Container & Verify Health
@@ -360,36 +385,46 @@ jobs:
     timeout-minutes: 20
     needs: [build-and-push-backend, deploy-infrastructure]
     environment: ${{ inputs.environment || 'production' }}
+    permissions:
+      contents: read
+      id-token: write
     steps:
-      - name: Trigger Container Rollout & Verify Readiness Probe
+      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ vars.AWS_REGION || 'eu-west-1' }}
+      - name: Update ECS Service & Verify Readiness Probe
+        id: rollout
         env:
-          BACKEND_DEPLOY_WEBHOOK_URL: ${{ secrets.BACKEND_DEPLOY_WEBHOOK_URL }}
-          BACKEND_DEPLOY_WEBHOOK_TOKEN: ${{ secrets.BACKEND_DEPLOY_WEBHOOK_TOKEN }}
           BACKEND_HEALTH_URL: ${{ vars.BACKEND_HEALTH_URL }}
           IMAGE_DIGEST: ${{ needs.build-and-push-backend.outputs.image_digest }}
           AWS_BEDROCK_GUARDRAIL_ID: ${{ needs.deploy-infrastructure.outputs.bedrock_guardrail_id }}
           AWS_BEDROCK_GUARDRAIL_VERSION: ${{ needs.deploy-infrastructure.outputs.bedrock_guardrail_version }}
           REVENUECAT_WEBHOOK_SECRET_ARN: ${{ needs.deploy-infrastructure.outputs.revenuecat_webhook_secret_arn }}
           ECS_BACKEND_TASK_DEFINITION_ARN: ${{ needs.deploy-infrastructure.outputs.ecs_backend_task_definition_arn }}
+          ECS_CLUSTER_NAME: ${{ needs.deploy-infrastructure.outputs.ecs_cluster_name }}
+          ECS_SERVICE_NAME: ${{ needs.deploy-infrastructure.outputs.ecs_service_name }}
           REVENUECAT_WEBHOOK_SECRET: ${{ secrets.REVENUECAT_WEBHOOK_SECRET }}
           TOKEN_ENCRYPTION_KEY: ${{ secrets.TOKEN_ENCRYPTION_KEY }}
           GOOGLE_CLIENT_IDS: ${{ vars.GOOGLE_CLIENT_IDS }}
           APPLE_CLIENT_IDS: ${{ vars.APPLE_CLIENT_IDS }}
         run: |
-          if [ -z "${BACKEND_DEPLOY_WEBHOOK_URL:-}" ] || [ -z "${BACKEND_HEALTH_URL:-}" ] || [ -z "${IMAGE_DIGEST:-}" ] || [ -z "${BACKEND_DEPLOY_WEBHOOK_TOKEN:-}" ]; then
-            echo "ERROR: BACKEND_DEPLOY_WEBHOOK_URL, BACKEND_DEPLOY_WEBHOOK_TOKEN, BACKEND_HEALTH_URL, and IMAGE_DIGEST are all required." >&2
+          if [ -z "${BACKEND_HEALTH_URL:-}" ] || [ -z "${IMAGE_DIGEST:-}" ] || [ -z "${ECS_CLUSTER_NAME:-}" ] || [ -z "${ECS_SERVICE_NAME:-}" ]; then
+            echo "ERROR: BACKEND_HEALTH_URL, IMAGE_DIGEST, ECS_CLUSTER_NAME, and ECS_SERVICE_NAME are all required." >&2
             exit 1
           fi
           if [ -z "${AWS_BEDROCK_GUARDRAIL_ID:-}" ] || [ -z "${AWS_BEDROCK_GUARDRAIL_VERSION:-}" ] || [ -z "${REVENUECAT_WEBHOOK_SECRET_ARN:-}" ] || [ -z "${ECS_BACKEND_TASK_DEFINITION_ARN:-}" ] || [ -z "${REVENUECAT_WEBHOOK_SECRET:-}" ] || [ -z "${TOKEN_ENCRYPTION_KEY:-}" ] || [ -z "${GOOGLE_CLIENT_IDS:-}" ] || [ -z "${APPLE_CLIENT_IDS:-}" ]; then
             echo "ERROR: AWS_BEDROCK_GUARDRAIL_ID, AWS_BEDROCK_GUARDRAIL_VERSION, REVENUECAT_WEBHOOK_SECRET_ARN, ECS_BACKEND_TASK_DEFINITION_ARN, REVENUECAT_WEBHOOK_SECRET, TOKEN_ENCRYPTION_KEY, GOOGLE_CLIENT_IDS, and APPLE_CLIENT_IDS are required for backend rollout." >&2
             exit 1
           fi
-          repo_lower="${GITHUB_REPOSITORY,,}"
-          image_ref="ghcr.io/${repo_lower}/backend@${IMAGE_DIGEST}"
-          curl -fsSL --max-time 30 -X POST "$BACKEND_DEPLOY_WEBHOOK_URL" \
-            -H "Content-Type: application/json" \
-            -H "Authorization: Bearer ${BACKEND_DEPLOY_WEBHOOK_TOKEN}" \
-            -d "{\"image\":\"${image_ref}\",\"environment\":\"${{ inputs.environment || 'production' }}\",\"bedrock_guardrail_id\":\"${AWS_BEDROCK_GUARDRAIL_ID}\",\"bedrock_guardrail_version\":\"${AWS_BEDROCK_GUARDRAIL_VERSION}\",\"revenuecat_webhook_secret_arn\":\"${REVENUECAT_WEBHOOK_SECRET_ARN}\",\"ecs_backend_task_definition_arn\":\"${ECS_BACKEND_TASK_DEFINITION_ARN}\",\"google_client_ids\":\"${GOOGLE_CLIENT_IDS}\",\"apple_client_ids\":\"${APPLE_CLIENT_IDS}\"}"
+          prev_task_def=$(aws ecs describe-services --cluster "$ECS_CLUSTER_NAME" --services "$ECS_SERVICE_NAME" --query 'services[0].taskDefinition' --output text)
+          echo "prev_task_def=${prev_task_def}" >> "$GITHUB_OUTPUT"
+          aws ecs update-service \
+            --cluster "$ECS_CLUSTER_NAME" \
+            --service "$ECS_SERVICE_NAME" \
+            --task-definition "$ECS_BACKEND_TASK_DEFINITION_ARN" \
+            --force-new-deployment > /dev/null
+          aws ecs wait services-stable --cluster "$ECS_CLUSTER_NAME" --services "$ECS_SERVICE_NAME"
           ready_url="${BACKEND_HEALTH_URL%/}/health/ready"
           for attempt in 1 2 3 4 5; do
             if curl -fsSL --max-time 15 "$ready_url"; then
@@ -403,18 +438,21 @@ jobs:
       - name: Rollback Backend on Failed Health Check
         if: failure()
         env:
-          BACKEND_ROLLBACK_WEBHOOK_URL: ${{ secrets.BACKEND_ROLLBACK_WEBHOOK_URL }}
-          BACKEND_DEPLOY_WEBHOOK_TOKEN: ${{ secrets.BACKEND_DEPLOY_WEBHOOK_TOKEN }}
+          PREV_TASK_DEF_ARN: ${{ steps.rollout.outputs.prev_task_def }}
+          ECS_CLUSTER_NAME: ${{ needs.deploy-infrastructure.outputs.ecs_cluster_name }}
+          ECS_SERVICE_NAME: ${{ needs.deploy-infrastructure.outputs.ecs_service_name }}
           BACKEND_HEALTH_URL: ${{ vars.BACKEND_HEALTH_URL }}
         run: |
-          if [ -z "${BACKEND_ROLLBACK_WEBHOOK_URL:-}" ] || [ -z "${BACKEND_DEPLOY_WEBHOOK_TOKEN:-}" ]; then
-            echo "BACKEND_ROLLBACK_WEBHOOK_URL and BACKEND_DEPLOY_WEBHOOK_TOKEN are required; manual rollback needed." >&2
+          if [ -z "${PREV_TASK_DEF_ARN:-}" ] || [ "$PREV_TASK_DEF_ARN" = "None" ]; then
+            echo "PREV_TASK_DEF_ARN is unavailable; manual rollback needed." >&2
             exit 1
           fi
-          curl -fsSL --max-time 30 -X POST "$BACKEND_ROLLBACK_WEBHOOK_URL" \
-            -H "Content-Type: application/json" \
-            -H "Authorization: Bearer ${BACKEND_DEPLOY_WEBHOOK_TOKEN}" \
-            -d "{\"failed_sha\":\"${{ github.sha }}\",\"environment\":\"${{ inputs.environment || 'production' }}\"}"
+          aws ecs update-service \
+            --cluster "$ECS_CLUSTER_NAME" \
+            --service "$ECS_SERVICE_NAME" \
+            --task-definition "$PREV_TASK_DEF_ARN" \
+            --force-new-deployment > /dev/null
+          aws ecs wait services-stable --cluster "$ECS_CLUSTER_NAME" --services "$ECS_SERVICE_NAME"
           ready_url="${BACKEND_HEALTH_URL%/}/health/ready"
           for attempt in 1 2 3 4 5; do
             if curl -fsSL --max-time 15 "$ready_url"; then

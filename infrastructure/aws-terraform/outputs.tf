@@ -63,6 +63,21 @@ output "ecs_backend_task_definition_arn" {
   description = "ECS Fargate Task Definition ARN binding REVENUECAT_WEBHOOK_SECRET and OIDC client IDs"
 }
 
+output "ecs_service_name" {
+  value       = aws_ecs_service.backend_api.name
+  description = "The name of the ECS Fargate backend API service"
+}
+
+output "ecs_private_subnet_ids" {
+  value       = aws_subnet.private[*].id
+  description = "Private subnet IDs used by ECS Fargate backend tasks and DB migrations"
+}
+
+output "ecs_backend_security_group_id" {
+  value       = aws_security_group.ecs_backend_sg.id
+  description = "Security group ID attached to ECS Fargate backend tasks and DB migrations"
+}
+
 output "backend_alb_dns_name" {
   value       = aws_lb.backend_alb.dns_name
   description = "DNS hostname of the HTTPS Application Load Balancer fronting the ECS backend API"

@@ -1223,7 +1223,9 @@ test('CI/CD workflows enforce least-privilege permissions, pinned Ruff, verified
   assert(cdSource.includes('terraform plan -input=false -out=tfplan'));
   assert(cdSource.includes('terraform apply -input=false tfplan'));
   assert(cdSource.includes('umask 077'));
-  assert(cdSource.includes('BACKEND_DEPLOY_WEBHOOK_TOKEN:-}" ]; then'));
+  assert(cdSource.includes('aws ecs update-service'));
+  assert(cdSource.includes('aws ecs wait services-stable'));
+  assert(cdSource.includes('PREV_TASK_DEF_ARN'));
   assert(!cdSource.includes('auth_header=()'));
 
   const tfMain = fs.readFileSync(
@@ -1480,9 +1482,7 @@ test('tokenCrypto requires dedicated TOKEN_ENCRYPTION_KEY in production, support
 
   const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
   assert(cdSource.includes('TOKEN_ENCRYPTION_KEY: ${{ secrets.TOKEN_ENCRYPTION_KEY }}'));
-  assert(
-    cdSource.includes('TOKEN_ENCRYPTION_LEGACY_KEYS: ${{ secrets.TOKEN_ENCRYPTION_LEGACY_KEYS }}')
-  );
+  assert(cdSource.includes('TF_VAR_token_encryption_key: ${{ secrets.TOKEN_ENCRYPTION_KEY }}'));
 });
 
 test('sanitizeRoute, structuredLogger & performanceBudget redact query secrets and beacon tokens, and Lambda hardens RevenueCat', () => {
@@ -2198,6 +2198,44 @@ test('ECS sets TRUST_PROXY=1, Unity S3 uses dedicated CloudFront-authorized KMS 
   const ciSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/ci.yml'), 'utf8');
   assert(ciSource.includes('pod install --deployment'));
   assert(!ciSource.includes('pod install --repo-update'));
+});
+
+test('CD runs RDS migrations inside private VPC via ECS RunTask with AWS RDS CA trust and safe ECS rollout (1bfebbd5, 94ee13f5)', () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const dockerfile = fs.readFileSync(path.join(__dirname, '../Dockerfile'), 'utf8');
+  assert(dockerfile.includes('https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem'));
+  assert(dockerfile.includes('NODE_EXTRA_CA_CERTS=/etc/ssl/certs/aws-rds-global-bundle.pem'));
+
+  const tfMain = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/main.tf'),
+    'utf8'
+  );
+  assert(tfMain.includes('resource "aws_acm_certificate_validation" "backend_api"'));
+  assert(tfMain.includes('aws_acm_certificate_validation.backend_api.certificate_arn'));
+  assert(tfMain.includes('healthCheck = {'));
+  assert(tfMain.includes('repositoryCredentials = {'));
+  assert(tfMain.includes('{ name = "FRONTEND_URL", value = var.frontend_url }'));
+  assert(
+    tfMain.includes(
+      '{ name = "NODE_EXTRA_CA_CERTS", value = "/etc/ssl/certs/aws-rds-global-bundle.pem" }'
+    )
+  );
+  assert(/desired_count\s+=\s+2/.test(tfMain));
+  assert(/wait_for_steady_state\s+=\s+true/.test(tfMain));
+  assert(tfMain.includes('deployment_circuit_breaker {'));
+  assert(/rollback\s+=\s+true/.test(tfMain));
+  assert(tfMain.includes('ignore_changes = [task_definition]'));
+
+  const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
+  assert(cdSource.includes('aws ecs run-task'));
+  assert(cdSource.includes('assignPublicIp=DISABLED'));
+  assert(cdSource.includes('"command":["node","src/config/migrate.js"]'));
+  assert(cdSource.includes('aws ecs wait tasks-stopped'));
+  assert(!cdSource.includes('npm run migrate'));
+  assert(cdSource.includes('aws ecs update-service'));
+  assert(cdSource.includes('aws ecs wait services-stable'));
 });
 
 async function run() {

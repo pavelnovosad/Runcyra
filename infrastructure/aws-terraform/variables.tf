@@ -105,3 +105,27 @@ variable "release_id" {
   description = "Unique release or workflow run identifier appended to final RDS snapshot identifiers"
 }
 
+variable "frontend_url" {
+  type        = string
+  default     = "https://app.runcyra.com"
+  description = "Allowed origin URL for browser CORS requests (inject via TF_VAR_frontend_url)"
+}
+
+variable "strava_client_id" {
+  type        = string
+  default     = ""
+  description = "Strava OAuth application client ID (inject via TF_VAR_strava_client_id)"
+}
+
+variable "strava_redirect_uri" {
+  type        = string
+  default     = "https://api.runcyra.com/api/auth/strava/callback"
+  description = "Strava OAuth callback redirect URI (inject via TF_VAR_strava_redirect_uri)"
+}
+
+variable "ghcr_credentials_secret_arn" {
+  type        = string
+  default     = ""
+  description = "Optional Secrets Manager ARN with GHCR pull credentials for private container images"
+}
+

@@ -412,12 +412,16 @@ resource "aws_acm_certificate" "backend_api" {
   }
 }
 
+resource "aws_acm_certificate_validation" "backend_api" {
+  certificate_arn = aws_acm_certificate.backend_api.arn
+}
+
 resource "aws_lb_listener" "backend_https" {
   load_balancer_arn = aws_lb.backend_alb.arn
   port              = 443
   protocol          = "HTTPS"
   ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
-  certificate_arn   = aws_acm_certificate.backend_api.arn
+  certificate_arn   = aws_acm_certificate_validation.backend_api.certificate_arn
 
   default_action {
     type             = "forward"
@@ -435,7 +439,7 @@ resource "aws_ecs_task_definition" "backend_api" {
   task_role_arn            = aws_iam_role.ecs_task_role.arn
 
   container_definitions = jsonencode([
-    {
+    merge({
       name      = "runcyra-backend-api"
       image     = var.backend_image
       essential = true
@@ -449,6 +453,10 @@ resource "aws_ecs_task_definition" "backend_api" {
         { name = "NODE_ENV", value = "production" },
         { name = "PORT", value = "3001" },
         { name = "TRUST_PROXY", value = "1" },
+        { name = "NODE_EXTRA_CA_CERTS", value = "/etc/ssl/certs/aws-rds-global-bundle.pem" },
+        { name = "FRONTEND_URL", value = var.frontend_url },
+        { name = "STRAVA_CLIENT_ID", value = var.strava_client_id },
+        { name = "STRAVA_REDIRECT_URI", value = var.strava_redirect_uri },
         { name = "AWS_REGION", value = var.aws_region },
         { name = "AWS_BEDROCK_GUARDRAIL_ID", value = aws_bedrock_guardrail.ai_coach.guardrail_id },
         { name = "AWS_BEDROCK_GUARDRAIL_VERSION", value = aws_bedrock_guardrail_version.ai_coach_v1.version },
@@ -477,6 +485,13 @@ resource "aws_ecs_task_definition" "backend_api" {
           valueFrom = aws_secretsmanager_secret.revenuecat_webhook_secret.arn
         }
       ]
+      healthCheck = {
+        command     = ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3001/health/live || exit 1"]
+        interval    = 30
+        timeout     = 5
+        retries     = 3
+        startPeriod = 15
+      }
       logConfiguration = {
         logDriver = "awslogs"
         options = {
@@ -485,7 +500,7 @@ resource "aws_ecs_task_definition" "backend_api" {
           "awslogs-stream-prefix" = "ecs"
         }
       }
-    }
+    }, var.ghcr_credentials_secret_arn != "" ? { repositoryCredentials = { credentialsParameter = var.ghcr_credentials_secret_arn } } : {})
   ])
 
   tags = {
@@ -494,11 +509,17 @@ resource "aws_ecs_task_definition" "backend_api" {
 }
 
 resource "aws_ecs_service" "backend_api" {
-  name            = "runcyra-${var.environment}-backend-api"
-  cluster         = aws_ecs_cluster.main.id
-  task_definition = aws_ecs_task_definition.backend_api.arn
-  desired_count   = 1
-  launch_type     = "FARGATE"
+  name                  = "runcyra-${var.environment}-backend-api"
+  cluster               = aws_ecs_cluster.main.id
+  task_definition       = aws_ecs_task_definition.backend_api.arn
+  desired_count         = 2
+  launch_type           = "FARGATE"
+  wait_for_steady_state = true
+
+  deployment_circuit_breaker {
+    enable   = true
+    rollback = true
+  }
 
   network_configuration {
     subnets          = aws_subnet.private[*].id
@@ -512,10 +533,14 @@ resource "aws_ecs_service" "backend_api" {
     container_port   = 3001
   }
 
+  lifecycle {
+    ignore_changes = [task_definition]
+  }
+
   depends_on = [aws_lb_listener.backend_https]
 
   tags = {
-    Environment = "production"
+    Environment = var.environment
   }
 }
 
