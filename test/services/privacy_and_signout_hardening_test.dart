@@ -30,7 +30,7 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
-    SecureStorageService.instance.setMockInitialized();
+    SecureStorageService.instance.setMockInitialized(healthy: true);
     AwsBackupService.instance.disableSyncForTesting = true;
     await OfflineModeService.instance.setOfflineMode(false);
     OfflineMutationQueue.instance.resetInMemoryState();

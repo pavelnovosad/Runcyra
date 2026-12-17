@@ -471,7 +471,9 @@ void main() {
         SharedPreferences.setMockInitialValues(<String, Object>{});
         await OfflineMutationQueue.instance.clear();
         await OfflineModeService.instance.setOfflineMode(true);
+        AwsSyncService.instance.allowUnconfiguredForTesting = true;
         addTearDown(() async {
+          AwsSyncService.instance.allowUnconfiguredForTesting = false;
           await OfflineModeService.instance.setOfflineMode(false);
           await OfflineMutationQueue.instance.clear();
         });
@@ -586,6 +588,10 @@ void main() {
       () async {
         SharedPreferences.setMockInitialValues(<String, Object>{});
         SecureStorageService.instance.setMockInitialized();
+        AwsSyncService.instance.allowUnconfiguredForTesting = true;
+        addTearDown(
+          () => AwsSyncService.instance.allowUnconfiguredForTesting = false,
+        );
         AwsSyncService.instance.setClientForTesting(
           MockClient((request) async {
             return http.Response(
