@@ -136,15 +136,18 @@ jobs:
       - name: Install Cosign
         uses: sigstore/cosign-installer@d7d6bc7722e3daa8354c50bcb52f4837da5e9b6a # v3.8.1
       - name: Sign Backend Container Image (Cosign Keyless)
+        id: sign
         env:
           IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
         run: |
           repo_lower="${GITHUB_REPOSITORY,,}"
-          cosign sign --yes "ghcr.io/${repo_lower}/backend@${IMAGE_DIGEST}"
+          image_name="ghcr.io/${repo_lower}/backend"
+          cosign sign --yes "${image_name}@${IMAGE_DIGEST}"
+          echo "image_name=${image_name}" >> "$GITHUB_OUTPUT"
       - name: Attest Build Provenance (SLSA)
         uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
         with:
-          subject-name: ghcr.io/${{ github.repository }}/backend
+          subject-name: ${{ steps.sign.outputs.image_name }}
           subject-digest: ${{ steps.build.outputs.digest }}
 
   plan-infrastructure:

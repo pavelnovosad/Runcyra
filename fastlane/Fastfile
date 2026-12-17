@@ -3,6 +3,8 @@
 # Automated release pipeline for Google Play & Apple TestFlight
 # ==============================================================================
 
+REPO_ROOT = File.expand_path("..", __dir__)
+
 default_platform(:all)
 
 platform :all do
@@ -14,13 +16,21 @@ platform :all do
 
   desc "Run pre-flight security audit and automated test suites"
   lane :audit do
-    sh("./scripts/build_release.sh")
+    Dir.chdir(REPO_ROOT) do
+      if ENV["CI"] == "true"
+        sh("./scripts/security_audit_dependencies.sh")
+      else
+        sh("./scripts/build_release.sh")
+      end
+    end
   end
 
   desc "Build Android App Bundle (.aab) with R8 obfuscation enabled"
   lane :build_android do |options|
     audit unless options[:skip_audit]
-    sh("flutter build appbundle --release --obfuscate --split-debug-info=build/app/outputs/symbols")
+    Dir.chdir(REPO_ROOT) do
+      sh("flutter build appbundle --release --obfuscate --split-debug-info=build/app/outputs/symbols")
+    end
   end
 
   desc "Upload Android App Bundle to Google Play Internal Testing"
@@ -28,7 +38,7 @@ platform :all do
     build_android(skip_audit: options[:skip_audit])
     upload_to_play_store(
       track: "internal",
-      aab: "build/app/outputs/bundle/release/app-release.aab",
+      aab: File.join(REPO_ROOT, "build/app/outputs/bundle/release/app-release.aab"),
       skip_upload_metadata: true,
       skip_upload_images: true,
       skip_upload_screenshots: true
@@ -38,10 +48,12 @@ platform :all do
   desc "Build iOS IPA with Bitcode disabled and symbol maps"
   lane :build_ios do |options|
     audit unless options[:skip_audit]
-    export_opts = File.exist?("ios/ExportOptions.plist") ? " --export-options-plist=ios/ExportOptions.plist" : ""
+    export_opts_path = File.join(REPO_ROOT, "ios/ExportOptions.plist")
+    export_opts = File.exist?(export_opts_path) ? " --export-options-plist=ios/ExportOptions.plist" : ""
     if ENV["CI"] == "true"
       UI.user_error!("Missing ios/ExportOptions.plist in CI") if export_opts.empty?
       team_id = ENV.fetch("APPLE_TEAM_ID")
+      xcodeproj_path = File.join(REPO_ROOT, "ios/Runner.xcodeproj")
       [
         ["Runner", "IOS_RUNNER_PROFILE_SPECIFIER"],
         ["RunCyraWidgetsExtension", "IOS_WIDGET_PROFILE_SPECIFIER"],
@@ -50,7 +62,7 @@ platform :all do
       ].each do |target_name, env_key|
         update_code_signing_settings(
           use_automatic_signing: false,
-          path: "ios/Runner.xcodeproj",
+          path: xcodeproj_path,
           targets: [target_name],
           team_id: team_id,
           build_configurations: ["Release"],
@@ -59,7 +71,9 @@ platform :all do
         )
       end
     end
-    sh("flutter build ipa --release --obfuscate --split-debug-info=build/ios/outputs/symbols#{export_opts}")
+    Dir.chdir(REPO_ROOT) do
+      sh("flutter build ipa --release --obfuscate --split-debug-info=build/ios/outputs/symbols#{export_opts}")
+    end
   end
 
   desc "Upload iOS build to Apple TestFlight"
@@ -74,7 +88,7 @@ platform :all do
     upload_to_testflight(
       api_key: api_key,
       skip_waiting_for_build_processing: true,
-      ipa: Dir["build/ios/ipa/*.ipa"].first || "build/ios/ipa/athletics_app.ipa"
+      ipa: Dir[File.join(REPO_ROOT, "build/ios/ipa/*.ipa")].first || File.join(REPO_ROOT, "build/ios/ipa/athletics_app.ipa")
     )
   end
 

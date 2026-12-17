@@ -8,6 +8,8 @@ provider "aws" {
   region = var.aws_region
 }
 
+data "aws_caller_identity" "current" {}
+
 # --- VPC & Networking Setup ---
 resource "aws_vpc" "main" {
   cidr_block           = "10.0.0.0/16"
@@ -446,6 +448,7 @@ resource "aws_ecs_task_definition" "backend_api" {
       environment = [
         { name = "NODE_ENV", value = "production" },
         { name = "PORT", value = "3001" },
+        { name = "TRUST_PROXY", value = "1" },
         { name = "AWS_REGION", value = var.aws_region },
         { name = "AWS_BEDROCK_GUARDRAIL_ID", value = aws_bedrock_guardrail.ai_coach.guardrail_id },
         { name = "AWS_BEDROCK_GUARDRAIL_VERSION", value = aws_bedrock_guardrail_version.ai_coach_v1.version },
@@ -910,18 +913,6 @@ resource "aws_s3_bucket_public_access_block" "unity_assets_privacy" {
   restrict_public_buckets = true
 }
 
-resource "aws_s3_bucket_server_side_encryption_configuration" "unity_assets_encryption" {
-  bucket = aws_s3_bucket.unity_assets.id
-
-  rule {
-    apply_server_side_encryption_by_default {
-      sse_algorithm     = "aws:kms"
-      kms_master_key_id = aws_kms_key.lambda_env.arn
-    }
-    bucket_key_enabled = true
-  }
-}
-
 resource "aws_cloudfront_origin_access_control" "oac" {
   name                              = "runcyra-${var.environment}-cloudfront-oac"
   description                       = "CloudFront Access Control for S3 bucket"
@@ -966,6 +957,67 @@ resource "aws_cloudfront_distribution" "cdn" {
 
   tags = {
     Environment = var.environment
+  }
+}
+
+resource "aws_kms_key" "unity_assets" {
+  description             = "Dedicated KMS key for encrypting Runcyra Unity asset bundles with CloudFront OAC decrypt access"
+  enable_key_rotation     = true
+  deletion_window_in_days = 7
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "EnableAccountRootPermissions"
+        Effect = "Allow"
+        Principal = {
+          AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"
+        }
+        Action   = "kms:*"
+        Resource = "*"
+      },
+      {
+        Sid    = "AllowCloudFrontServicePrincipalSSEKMS"
+        Effect = "Allow"
+        Principal = {
+          Service = "cloudfront.amazonaws.com"
+        }
+        Action = [
+          "kms:Decrypt",
+          "kms:Encrypt",
+          "kms:GenerateDataKey*"
+        ]
+        Resource = "*"
+        Condition = {
+          StringEquals = {
+            "AWS:SourceArn" = aws_cloudfront_distribution.cdn.arn
+          }
+        }
+      }
+    ]
+  })
+
+  tags = {
+    Name        = "runcyra-${var.environment}-unity-assets-kms"
+    Environment = var.environment
+  }
+}
+
+resource "aws_kms_alias" "unity_assets" {
+  name          = "alias/runcyra-${var.environment}-unity-assets"
+  target_key_id = aws_kms_key.unity_assets.key_id
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "unity_assets_encryption" {
+  bucket = aws_s3_bucket.unity_assets.id
+
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm     = "aws:kms"
+      kms_master_key_id = aws_kms_key.unity_assets.arn
+    }
+    bucket_key_enabled = true
   }
 }
 

@@ -2093,7 +2093,8 @@ test('Workflows pin 40-char SHAs, define timeouts, enforce moderate npm audit, L
   }
 
   assert(!ciSource.includes('--no-git'));
-  assert(ciSource.includes('--log-opts="-1"'));
+  assert(ciSource.includes('--log-opts="$gitleaks_log_opts"'));
+  assert(ciSource.includes('fetch-depth: 20'));
   assert(ciSource.includes('terraform -chdir=infrastructure/aws-terraform validate'));
   assert(!cdSource.includes('skip_audit:true'));
 
@@ -2163,6 +2164,40 @@ test('Container images are digest-pinned, scanned/signed, mobile lockfiles exist
     assert(!sh.includes('/tmp/'), `${rel} must not hardcode /tmp paths`);
     assert(sh.includes('mktemp'));
   }
+});
+
+test('ECS sets TRUST_PROXY=1, Unity S3 uses dedicated CloudFront-authorized KMS key, Fastfile uses REPO_ROOT & CI uses pod --deployment + lowercase attestation (4a92e07d, fd089bdd, fbd4d317, dd1ff8f9)', () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const tfMain = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/main.tf'),
+    'utf8'
+  );
+  assert(tfMain.includes('data "aws_caller_identity" "current" {}'));
+  assert(tfMain.includes('{ name = "TRUST_PROXY", value = "1" }'));
+  assert(tfMain.includes('resource "aws_kms_key" "unity_assets"'));
+  assert(tfMain.includes('"cloudfront.amazonaws.com"'));
+  assert(tfMain.includes('"AWS:SourceArn" = aws_cloudfront_distribution.cdn.arn'));
+  const encStart = tfMain.indexOf(
+    'resource "aws_s3_bucket_server_side_encryption_configuration" "unity_assets_encryption"'
+  );
+  const encBlock = tfMain.slice(encStart, tfMain.indexOf('# Policy allowing CloudFront', encStart));
+  assert(encBlock.includes('aws_kms_key.unity_assets.arn'));
+  assert(!encBlock.includes('aws_kms_key.lambda_env.arn'));
+
+  const fastfile = fs.readFileSync(path.join(__dirname, '../../fastlane/Fastfile'), 'utf8');
+  assert(fastfile.includes('REPO_ROOT = File.expand_path("..", __dir__)'));
+  assert(fastfile.includes('Dir.chdir(REPO_ROOT)'));
+  assert(fastfile.includes('./scripts/security_audit_dependencies.sh'));
+  assert(fastfile.includes('File.join(REPO_ROOT, "ios/ExportOptions.plist")'));
+
+  const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
+  assert(cdSource.includes('subject-name: ${{ steps.sign.outputs.image_name }}'));
+
+  const ciSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/ci.yml'), 'utf8');
+  assert(ciSource.includes('pod install --deployment'));
+  assert(!ciSource.includes('pod install --repo-update'));
 });
 
 async function run() {
