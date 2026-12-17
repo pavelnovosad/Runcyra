@@ -469,8 +469,8 @@ test('scheduledJobs executes O(1) set-based SQL queries per job run', async () =
   });
   assert.equal(
     dailyQueries,
-    3,
-    'dailyAnalyticsJob must execute exactly 3 O(1) queries regardless of user count'
+    4,
+    'dailyAnalyticsJob must execute exactly 4 O(1) queries regardless of user count'
   );
 
   let weeklyQueries = 0;
@@ -1204,7 +1204,9 @@ test('DynamoDB telemetry TTL/OwnerUserIndex erasure, filtered leaderboard scan, 
 
   const socialSource = fs.readFileSync(path.join(__dirname, '../src/routes/social.js'), 'utf8');
   assert(socialSource.includes("crypto.randomBytes(24).toString('base64url')"));
-  assert(socialSource.includes('CASE WHEN EXCLUDED.is_active THEN NOW()'));
+  assert(
+    socialSource.includes('DELETE FROM public.live_beacons WHERE token = $1 AND user_id = $2')
+  );
 });
 
 test('CI/CD workflows enforce least-privilege permissions, pinned Ruff, verified Gitleaks, saved Terraform plan, authenticated webhooks, and RDS protection', () => {

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -61,6 +62,7 @@ class LiveBeaconSession {
   final double distanceKm;
   final Duration elapsed;
   final bool isActive;
+  final bool serverMinted;
 
   const LiveBeaconSession({
     required this.token,
@@ -74,21 +76,25 @@ class LiveBeaconSession {
     this.distanceKm = 0.0,
     this.elapsed = Duration.zero,
     this.isActive = true,
+    this.serverMinted = false,
   });
 
   LiveBeaconSession copyWith({
+    String? token,
+    String? shareUrl,
     DateTime? lastUpdatedAt,
     double? lastLatitude,
     double? lastLongitude,
     double? distanceKm,
     Duration? elapsed,
     bool? isActive,
+    bool? serverMinted,
   }) {
     return LiveBeaconSession(
-      token: token,
+      token: token ?? this.token,
       athleteName: athleteName,
       activityType: activityType,
-      shareUrl: shareUrl,
+      shareUrl: shareUrl ?? this.shareUrl,
       startedAt: startedAt,
       lastUpdatedAt: lastUpdatedAt ?? this.lastUpdatedAt,
       lastLatitude: lastLatitude ?? this.lastLatitude,
@@ -96,6 +102,7 @@ class LiveBeaconSession {
       distanceKm: distanceKm ?? this.distanceKm,
       elapsed: elapsed ?? this.elapsed,
       isActive: isActive ?? this.isActive,
+      serverMinted: serverMinted ?? this.serverMinted,
     );
   }
 }
@@ -190,6 +197,13 @@ class LiveBeaconService {
     return earthRadiusM * c;
   }
 
+  String _buildShareUrl(String token) {
+    final resolvedApi = ApiConfig.resolvedBaseUrl?.trim() ?? '';
+    return (resolvedApi.isNotEmpty && !resolvedApi.contains('localhost'))
+        ? 'https://runcyra.app/live/$token?api=${Uri.encodeQueryComponent(resolvedApi)}'
+        : 'https://runcyra.app/live/$token';
+  }
+
   LiveBeaconSession startBeacon({
     required String athleteName,
     required String activityType,
@@ -197,11 +211,7 @@ class LiveBeaconService {
     final token = _generateToken();
     final now = DateTime.now();
     unawaited(PrivacyGeofenceService.instance.init());
-    final resolvedApi = ApiConfig.resolvedBaseUrl?.trim() ?? '';
-    final shareUrl =
-        (resolvedApi.isNotEmpty && !resolvedApi.contains('localhost'))
-        ? 'https://runcyra.app/live/$token?api=${Uri.encodeQueryComponent(resolvedApi)}'
-        : 'https://runcyra.app/live/$token';
+    final shareUrl = _buildShareUrl(token);
     final session = LiveBeaconSession(
       token: token,
       athleteName: athleteName.trim().isEmpty ? 'RunCyra Atlet' : athleteName,
@@ -210,6 +220,7 @@ class LiveBeaconService {
       startedAt: now,
       lastUpdatedAt: now,
       isActive: true,
+      serverMinted: false,
     );
     _seenCheerIds.clear();
     _lastCheerSeenAt = null;
@@ -458,22 +469,36 @@ class LiveBeaconService {
         _client.setAuthToken(token);
       }
     }
+    if (!session.serverMinted && !session.isActive) {
+      return true;
+    }
     try {
-      await _client.post(
-        '/api/social/beacon',
-        body: {
-          'token': session.token,
-          'athleteName': session.athleteName,
-          'activityType': session.activityType,
-          'latitude': maskCoords ? null : session.lastLatitude,
-          'longitude': maskCoords ? null : session.lastLongitude,
-          'distanceKm': session.distanceKm,
-          'elapsedSeconds': session.elapsed.inSeconds,
-          'currentPaceLabel': paceLabel,
-          'isActive': session.isActive,
-        },
-      );
-      if (activeBeacon.value?.token == session.token && session.isActive) {
+      final payload = <String, dynamic>{
+        if (session.serverMinted) 'token': session.token,
+        'athleteName': session.athleteName,
+        'activityType': session.activityType,
+        'latitude': maskCoords ? null : session.lastLatitude,
+        'longitude': maskCoords ? null : session.lastLongitude,
+        'distanceKm': session.distanceKm,
+        'elapsedSeconds': session.elapsed.inSeconds,
+        'currentPaceLabel': paceLabel,
+        'isActive': session.isActive,
+      };
+      final response = await _client.post('/api/social/beacon', body: payload);
+      final serverToken = response is Map
+          ? (response['token'] as String?)?.trim()
+          : null;
+      final current = activeBeacon.value;
+      if (current != null &&
+          current.token == session.token &&
+          session.isActive) {
+        if (serverToken != null && serverToken.isNotEmpty) {
+          activeBeacon.value = current.copyWith(
+            token: serverToken,
+            shareUrl: _buildShareUrl(serverToken),
+            serverMinted: true,
+          );
+        }
         syncState.value = LiveBeaconSyncState.synced;
         lastSyncError.value = null;
       }
@@ -498,8 +523,8 @@ class LiveBeaconService {
   }
 
   String _generateToken() {
-    const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
     final rand = math.Random.secure();
-    return List.generate(12, (_) => chars[rand.nextInt(chars.length)]).join();
+    final bytes = List<int>.generate(24, (_) => rand.nextInt(256));
+    return base64UrlEncode(bytes).replaceAll('=', '');
   }
 }

@@ -113,5 +113,57 @@ void main() {
         failingService.stopBeacon();
       },
     );
+
+    test(
+      'omits token on initial create and adopts server-minted token for updates and stop (a8cc3e0c)',
+      () async {
+        const serverToken = 'srvToken_12345678901234567890123';
+        final bodies = <Map<String, dynamic>>[];
+        final mockHttp = MockClient((http.Request request) async {
+          if (request.url.path == '/api/social/beacon' &&
+              request.method == 'POST') {
+            bodies.add(jsonDecode(request.body) as Map<String, dynamic>);
+            return http.Response(
+              jsonEncode({'success': true, 'token': serverToken}),
+              200,
+            );
+          }
+          return http.Response(jsonEncode({'cheers': []}), 200);
+        });
+
+        final service = LiveBeaconService.forTesting(
+          apiClient: ApiClient(client: mockHttp),
+        );
+        service.startBeacon(athleteName: 'Pavel', activityType: 'running');
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+
+        expect(bodies, hasLength(1));
+        expect(bodies.first.containsKey('token'), isFalse);
+        expect(service.activeBeacon.value?.token, equals(serverToken));
+        expect(
+          service.activeBeacon.value?.shareUrl,
+          equals('https://runcyra.app/live/$serverToken'),
+        );
+
+        service.updatePosition(
+          lat: 50.08,
+          lng: 14.42,
+          distanceKm: 1.2,
+          elapsed: const Duration(minutes: 5),
+          force: true,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+
+        expect(bodies, hasLength(2));
+        expect(bodies[1]['token'], equals(serverToken));
+
+        service.stopBeacon();
+        await Future<void>.delayed(const Duration(milliseconds: 30));
+
+        expect(bodies, hasLength(3));
+        expect(bodies[2]['token'], equals(serverToken));
+        expect(bodies[2]['isActive'], isFalse);
+      },
+    );
   });
 }

@@ -94,6 +94,9 @@ const dailyAnalyticsJob = async (pool) => {
     }
 
     await pool.query("DELETE FROM system_alerts WHERE created_at < NOW() - INTERVAL '30 days'");
+    await pool.query(
+      'DELETE FROM public.live_beacons WHERE is_active = false OR expires_at <= NOW()'
+    );
 
     console.log(`[CRON] Daily analytics complete for ${rows.length} users`);
   } catch (error) {

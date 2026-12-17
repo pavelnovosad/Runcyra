@@ -53,11 +53,42 @@ const mockDbPool = {
       }
       return { rows: [{ id: params[0] }] };
     }
-    if (sql.includes('INSERT INTO public.live_beacons')) {
+    if (sql.includes('DELETE FROM public.live_beacons')) {
+      if (sql.includes('WHERE token = $1 AND user_id = $2')) {
+        const existing = storedBeacons.get(params[0]);
+        if (!existing || existing.user_id !== params[1]) {
+          return { rows: [] };
+        }
+        storedBeacons.delete(params[0]);
+        return { rows: [{ token: params[0] }] };
+      }
+      for (const [k, v] of storedBeacons.entries()) {
+        if (v.user_id === params[0] && v.is_active === false) {
+          storedBeacons.delete(k);
+        }
+      }
+      return { rows: [] };
+    }
+    if (sql.includes('UPDATE public.live_beacons')) {
       const existing = storedBeacons.get(params[0]);
-      if (existing && existing.user_id !== params[1]) {
+      if (!existing || existing.user_id !== params[1] || existing.is_active !== true) {
         return { rows: [] };
       }
+      storedBeacons.set(params[0], {
+        ...existing,
+        athlete_name: params[2],
+        activity_type: params[3],
+        latitude: params[4],
+        longitude: params[5],
+        distance_km: params[6],
+        elapsed_seconds: params[7],
+        current_pace_label: params[8],
+        is_active: true,
+        updated_at: new Date().toISOString(),
+      });
+      return { rows: [{ token: params[0] }] };
+    }
+    if (sql.includes('INSERT INTO public.live_beacons')) {
       storedBeacons.set(params[0], {
         token: params[0],
         user_id: params[1],
@@ -68,7 +99,7 @@ const mockDbPool = {
         distance_km: params[6],
         elapsed_seconds: params[7],
         current_pace_label: params[8],
-        is_active: params[9],
+        is_active: true,
         updated_at: new Date().toISOString(),
       });
       return { rows: [{ token: params[0] }] };
@@ -235,13 +266,12 @@ async function run() {
     });
     assert.equal(okComment.status, 201);
 
-    // 4. Live Beacon create & public read + 404 unknown token
+    // 4. Live Beacon server-minted create & public read + 404 unknown/client-chosen token
     const beaconPost = await request(baseUrl, {
       method: 'POST',
       path: '/api/social/beacon',
       headers: authHeader,
       body: {
-        token: 'tok_abc123',
         athleteName: 'Pavel',
         activityType: 'running',
         latitude: 50.0755,
@@ -252,13 +282,43 @@ async function run() {
       },
     });
     assert.equal(beaconPost.status, 200);
+    const beaconToken = beaconPost.json.token;
+    assert.match(beaconToken, /^[A-Za-z0-9_-]{32}$/, 'Server must mint 192-bit base64url token');
+
+    // Client-chosen unknown tokens must never be created or leak existence
+    const clientChosenPost = await request(baseUrl, {
+      method: 'POST',
+      path: '/api/social/beacon',
+      headers: authHeader,
+      body: { token: 'client_chosen_tok', athleteName: 'Pavel', latitude: 50.0, longitude: 14.4 },
+    });
+    assert.equal(clientChosenPost.status, 404);
+    assert.equal(storedBeacons.has('client_chosen_tok'), false);
+
+    // Owner update with server-minted token succeeds
+    const beaconUpdate = await request(baseUrl, {
+      method: 'POST',
+      path: '/api/social/beacon',
+      headers: authHeader,
+      body: {
+        token: beaconToken,
+        athleteName: 'Pavel',
+        activityType: 'running',
+        latitude: 50.0756,
+        longitude: 14.4379,
+        distanceKm: 4.8,
+        elapsedSeconds: 1260,
+        currentPaceLabel: '4:22 /km',
+      },
+    });
+    assert.equal(beaconUpdate.status, 200);
 
     const beaconGet = await request(baseUrl, {
-      path: '/api/social/beacon/tok_abc123',
+      path: `/api/social/beacon/${beaconToken}`,
     });
     assert.equal(beaconGet.status, 200);
     assert.equal(beaconGet.json.athlete_name, 'Pavel');
-    assert.equal(beaconGet.json.distance_km, 4.2);
+    assert.equal(beaconGet.json.distance_km, 4.8);
 
     const beaconMissing = await request(baseUrl, {
       path: '/api/social/beacon/unknown_token',
@@ -268,14 +328,14 @@ async function run() {
     // 5. Spectator cheers validation, creation, and retrieval
     const emptyCheer = await request(baseUrl, {
       method: 'POST',
-      path: '/api/social/beacon/tok_abc123/cheer',
+      path: `/api/social/beacon/${beaconToken}/cheer`,
       body: { senderName: 'Máma', message: '   ' },
     });
     assert.equal(emptyCheer.status, 400);
 
     const longCheer = await request(baseUrl, {
       method: 'POST',
-      path: '/api/social/beacon/tok_abc123/cheer',
+      path: `/api/social/beacon/${beaconToken}/cheer`,
       body: { senderName: 'Máma', message: 'x'.repeat(141) },
     });
     assert.equal(longCheer.status, 400);
@@ -289,25 +349,25 @@ async function run() {
 
     const validCheer = await request(baseUrl, {
       method: 'POST',
-      path: '/api/social/beacon/tok_abc123/cheer',
+      path: `/api/social/beacon/${beaconToken}/cheer`,
       body: { senderName: 'Trenér Petr', message: 'Drž tempo, vypadáš skvěle!' },
     });
     assert.equal(validCheer.status, 201);
     assert.equal(validCheer.json.cheer.sender_name, 'Trenér Petr');
 
     const cheersList = await request(baseUrl, {
-      path: '/api/social/beacon/tok_abc123/cheers',
+      path: `/api/social/beacon/${beaconToken}/cheers`,
     });
     assert.equal(cheersList.status, 200);
     assert.equal(cheersList.json.cheers.length, 1);
     assert.equal(cheersList.json.cheers[0].message, 'Drž tempo, vypadáš skvěle!');
 
     const badSince = await request(baseUrl, {
-      path: '/api/social/beacon/tok_abc123/cheers?since=not-a-date',
+      path: `/api/social/beacon/${beaconToken}/cheers?since=not-a-date`,
     });
     assert.equal(badSince.status, 400);
 
-    // 6. IDOR protection & input validation checks
+    // 6. IDOR protection & zero token-existence oracle (uniform 404)
     const otherJwt = TokenService.generateToken('attacker-other-uuid');
     const otherAuth = { Authorization: `Bearer ${otherJwt}` };
 
@@ -323,9 +383,10 @@ async function run() {
       method: 'POST',
       path: '/api/social/beacon',
       headers: otherAuth,
-      body: { token: 'tok_abc123', athleteName: 'Attacker', latitude: 0, longitude: 0 },
+      body: { token: beaconToken, athleteName: 'Attacker', latitude: 0, longitude: 0 },
     });
-    assert.equal(idorBeaconHijack.status, 403);
+    assert.equal(idorBeaconHijack.status, 404);
+    assert.deepEqual(idorBeaconHijack.json, clientChosenPost.json);
 
     const badTokenPost = await request(baseUrl, {
       method: 'POST',
@@ -344,17 +405,17 @@ async function run() {
       method: 'POST',
       path: '/api/social/beacon',
       headers: authHeader,
-      body: { token: 'tok_coords_test', latitude: 999, longitude: 14.4 },
+      body: { latitude: 999, longitude: 14.4 },
     });
     assert.equal(badCoords.status, 400);
 
-    // 7. Stopped Live Beacon hides GPS coordinates and cheer history (404)
+    // 7. Stopped Live Beacon deletes row immediately & returns 404
     const stopBeaconPost = await request(baseUrl, {
       method: 'POST',
       path: '/api/social/beacon',
       headers: authHeader,
       body: {
-        token: 'tok_abc123',
+        token: beaconToken,
         athleteName: 'Pavel',
         latitude: 50.0755,
         longitude: 14.4378,
@@ -362,9 +423,11 @@ async function run() {
       },
     });
     assert.equal(stopBeaconPost.status, 200);
+    assert.equal(stopBeaconPost.json.deleted, true);
+    assert.equal(storedBeacons.has(beaconToken), false, 'Stopped beacon row must be deleted');
 
     const stoppedBeaconGet = await request(baseUrl, {
-      path: '/api/social/beacon/tok_abc123',
+      path: `/api/social/beacon/${beaconToken}`,
     });
     assert.equal(
       stoppedBeaconGet.status,
@@ -373,7 +436,7 @@ async function run() {
     );
 
     const stoppedBeaconCheers = await request(baseUrl, {
-      path: '/api/social/beacon/tok_abc123/cheers',
+      path: `/api/social/beacon/${beaconToken}/cheers`,
     });
     assert.equal(stoppedBeaconCheers.status, 404, 'Stopped beacon cheers must return 404');
 

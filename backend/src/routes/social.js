@@ -234,7 +234,6 @@ router.post('/beacon', authenticate, socialWriteLimiter, async (req, res, next) 
     if (rawToken && (rawToken.length > 64 || !/^[a-zA-Z0-9_-]+$/.test(rawToken))) {
       return res.status(400).json({ error: 'Valid beacon token is required' });
     }
-    const token = rawToken || crypto.randomBytes(24).toString('base64url');
     const userId = req.userId;
     const rawAthlete = typeof body.athleteName === 'string' ? sanitizeString(body.athleteName) : '';
     const athleteName = rawAthlete ? rawAthlete.slice(0, 60) : 'RunCyra Atlet';
@@ -269,8 +268,48 @@ router.post('/beacon', authenticate, socialWriteLimiter, async (req, res, next) 
     const paceLabel = rawPace ? rawPace.slice(0, 32) : null;
     const isActive = body.isActive !== false;
 
-    const result = await db.query(
-      "INSERT INTO public.live_beacons (token, user_id, athlete_name, activity_type, latitude, longitude, distance_km, elapsed_seconds, current_pace_label, is_active, expires_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, CASE WHEN $10 THEN NOW() + INTERVAL '24 hours' ELSE NOW() END, NOW()) ON CONFLICT (token) DO UPDATE SET latitude = EXCLUDED.latitude, longitude = EXCLUDED.longitude, distance_km = EXCLUDED.distance_km, elapsed_seconds = EXCLUDED.elapsed_seconds, current_pace_label = EXCLUDED.current_pace_label, is_active = EXCLUDED.is_active, expires_at = CASE WHEN EXCLUDED.is_active THEN NOW() + INTERVAL '24 hours' ELSE NOW() END, updated_at = NOW() WHERE public.live_beacons.user_id = EXCLUDED.user_id RETURNING token",
+    if (!isActive) {
+      if (!rawToken) {
+        return res.status(400).json({ error: 'Valid beacon token is required' });
+      }
+      const deleted = await db.query(
+        'DELETE FROM public.live_beacons WHERE token = $1 AND user_id = $2 RETURNING token',
+        [rawToken, userId]
+      );
+      if (!deleted || !Array.isArray(deleted.rows) || deleted.rows.length === 0) {
+        return res.status(404).json({ error: 'Live Beacon not found, stopped, or expired' });
+      }
+      return res.json({ success: true, token: rawToken, deleted: true });
+    }
+
+    if (rawToken) {
+      const updated = await db.query(
+        "UPDATE public.live_beacons SET athlete_name = $3, activity_type = $4, latitude = $5, longitude = $6, distance_km = $7, elapsed_seconds = $8, current_pace_label = $9, is_active = true, expires_at = NOW() + INTERVAL '24 hours', updated_at = NOW() WHERE token = $1 AND user_id = $2 AND is_active = true AND expires_at > NOW() RETURNING token",
+        [
+          rawToken,
+          userId,
+          athleteName,
+          activityType,
+          latitude,
+          longitude,
+          distanceKm,
+          elapsedSeconds,
+          paceLabel,
+        ]
+      );
+      if (!updated || !Array.isArray(updated.rows) || updated.rows.length === 0) {
+        return res.status(404).json({ error: 'Live Beacon not found, stopped, or expired' });
+      }
+      return res.json({ success: true, token: rawToken });
+    }
+
+    await db.query(
+      'DELETE FROM public.live_beacons WHERE user_id = $1 AND (is_active = false OR expires_at <= NOW())',
+      [userId]
+    );
+    const token = crypto.randomBytes(24).toString('base64url');
+    await db.query(
+      "INSERT INTO public.live_beacons (token, user_id, athlete_name, activity_type, latitude, longitude, distance_km, elapsed_seconds, current_pace_label, is_active, expires_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, true, NOW() + INTERVAL '24 hours', NOW()) RETURNING token",
       [
         token,
         userId,
@@ -281,12 +320,8 @@ router.post('/beacon', authenticate, socialWriteLimiter, async (req, res, next) 
         distanceKm,
         elapsedSeconds,
         paceLabel,
-        isActive,
       ]
     );
-    if (result && Array.isArray(result.rows) && result.rows.length === 0) {
-      return res.status(403).json({ error: 'Forbidden: beacon token belongs to another athlete' });
-    }
     res.json({ success: true, token });
   } catch (err) {
     next(err);
