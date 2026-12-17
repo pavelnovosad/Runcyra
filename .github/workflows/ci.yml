@@ -53,9 +53,13 @@ jobs:
           python3 infrastructure/aws-terraform/package_lambda.py
           terraform -chdir=infrastructure/aws-terraform init -backend=false -input=false
           terraform -chdir=infrastructure/aws-terraform validate
+          terraform -chdir=infrastructure/aws-terraform/state-bootstrap init -backend=false -input=false
+          terraform -chdir=infrastructure/aws-terraform/state-bootstrap validate
           rm -f infrastructure/aws-terraform/lambda.zip
           python3 -m pip install --quiet ruff==0.9.10
           ruff check .
+          python3 -m unittest discover -s infrastructure/aws-terraform/lambda -p "test_*.py" -v
+          python3 scripts/purge_s3_plan_bundle.py --help >/dev/null
           bash scripts/security_audit_dependencies.sh
           GITLEAKS_VERSION="8.24.2"
           GITLEAKS_SHA256="fa0500f6b7e41d28791ebc680f5dd9899cd42b58629218a5f041efa899151a8e"
