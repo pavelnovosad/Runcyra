@@ -117,10 +117,36 @@ variable "strava_client_id" {
   description = "Strava OAuth application client ID (inject via TF_VAR_strava_client_id)"
 }
 
-variable "strava_redirect_uri" {
+variable "strava_callback_url" {
   type        = string
   default     = "https://api.runcyra.com/api/auth/strava/callback"
-  description = "Strava OAuth callback redirect URI (inject via TF_VAR_strava_redirect_uri)"
+  description = "Strava OAuth callback redirect URI (inject via TF_VAR_strava_callback_url)"
+}
+
+variable "strava_webhook_verify_token" {
+  type        = string
+  sensitive   = true
+  default     = ""
+  description = "Strava webhook subscription verification token (inject via TF_VAR_strava_webhook_verify_token)"
+}
+
+variable "strava_webhook_subscription_id" {
+  type        = string
+  default     = ""
+  description = "Strava webhook subscription ID for fail-closed webhook validation"
+}
+
+variable "token_encryption_legacy_keys" {
+  type        = string
+  sensitive   = true
+  default     = ""
+  description = "Optional comma-separated legacy keys for zero-downtime OAuth token key rotation"
+}
+
+variable "route53_zone_id" {
+  type        = string
+  default     = ""
+  description = "Optional Route53 hosted zone ID for automated ACM DNS validation records"
 }
 
 variable "ghcr_credentials_secret_arn" {

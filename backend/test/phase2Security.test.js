@@ -2144,8 +2144,9 @@ test('Container images are digest-pinned, scanned/signed, mobile lockfiles exist
   assert(cdSource.includes('hadolint/hadolint-action@'));
   assert(cdSource.includes("scan-type: 'image'"));
   assert(cdSource.includes('CONTAINER_SMOKE_OK'));
-  assert(cdSource.includes('sbom: true'));
-  assert(cdSource.includes('provenance: mode=max'));
+  assert(cdSource.includes('/tmp/backend-sbom.spdx.json'));
+  assert(cdSource.includes('cosign attest --yes'));
+  assert(cdSource.includes('push-to-registry: true'));
   assert(cdSource.includes('sigstore/cosign-installer@'));
   assert(cdSource.includes('cosign sign --yes'));
   assert(cdSource.includes('actions/attest-build-provenance@'));
@@ -2213,7 +2214,7 @@ test('CD runs RDS migrations inside private VPC via ECS RunTask with AWS RDS CA 
     'utf8'
   );
   assert(tfMain.includes('resource "aws_acm_certificate_validation" "backend_api"'));
-  assert(tfMain.includes('aws_acm_certificate_validation.backend_api.certificate_arn'));
+  assert(tfMain.includes('aws_acm_certificate_validation.backend_api[0].certificate_arn'));
   assert(tfMain.includes('healthCheck = {'));
   assert(tfMain.includes('repositoryCredentials = {'));
   assert(tfMain.includes('{ name = "FRONTEND_URL", value = var.frontend_url }'));
@@ -2236,6 +2237,38 @@ test('CD runs RDS migrations inside private VPC via ECS RunTask with AWS RDS CA 
   assert(!cdSource.includes('npm run migrate'));
   assert(cdSource.includes('aws ecs update-service'));
   assert(cdSource.includes('aws ecs wait services-stable'));
+});
+
+test('Dockerfile SHA-256 verifies RDS CA without unpinned apk add, Terraform binds GHCR/Route53/Strava/legacy keys & CD ships single archive (19a37e23, 61f7184a)', () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const dockerfile = fs.readFileSync(path.join(__dirname, '../Dockerfile'), 'utf8');
+  assert(dockerfile.includes('sha256sum -c -'));
+  assert(!dockerfile.includes('apk add'));
+
+  const tfMain = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/main.tf'),
+    'utf8'
+  );
+  assert(tfMain.includes('compact(['));
+  assert(tfMain.includes('var.ghcr_credentials_secret_arn'));
+  assert(tfMain.includes('resource "aws_route53_record" "backend_api_acm_validation"'));
+  assert(tfMain.includes('validation_record_fqdns'));
+  assert(tfMain.includes('STRAVA_CALLBACK_URL'));
+  assert(tfMain.includes('STRAVA_WEBHOOK_SUBSCRIPTION_ID'));
+  assert(tfMain.includes('STRAVA_CLIENT_SECRET'));
+  assert(tfMain.includes('STRAVA_WEBHOOK_VERIFY_TOKEN'));
+  assert(tfMain.includes('TOKEN_ENCRYPTION_LEGACY_KEYS'));
+  assert(tfMain.includes('initProcessEnabled = true'));
+
+  const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
+  assert.equal((cdSource.match(/docker\/build-push-action@/g) || []).length, 1);
+  assert(cdSource.includes('outputs: type=docker,dest=/tmp/backend-image.tar'));
+  assert(cdSource.includes("input: '/tmp/backend-image.tar'"));
+  assert(cdSource.includes('docker push "$tag"'));
+  assert(cdSource.includes('push-to-registry: true'));
+  assert(cdSource.includes('stoppedReason'));
 });
 
 async function run() {

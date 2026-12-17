@@ -201,6 +201,50 @@ resource "aws_secretsmanager_secret_version" "redis_url" {
   secret_string = "rediss://:${urlencode(var.redis_auth_token)}@${aws_elasticache_replication_group.redis.primary_endpoint_address}:6379"
 }
 
+resource "aws_secretsmanager_secret" "strava_client_secret" {
+  name                    = "runcyra/${var.environment}/strava-client-secret"
+  recovery_window_in_days = 7
+
+  tags = {
+    Environment = var.environment
+  }
+}
+
+resource "aws_secretsmanager_secret_version" "strava_client_secret" {
+  secret_id     = aws_secretsmanager_secret.strava_client_secret.id
+  secret_string = var.strava_client_secret
+}
+
+resource "aws_secretsmanager_secret" "strava_webhook_verify_token" {
+  name                    = "runcyra/${var.environment}/strava-webhook-verify-token"
+  recovery_window_in_days = 7
+
+  tags = {
+    Environment = var.environment
+  }
+}
+
+resource "aws_secretsmanager_secret_version" "strava_webhook_verify_token" {
+  count         = var.strava_webhook_verify_token != "" ? 1 : 0
+  secret_id     = aws_secretsmanager_secret.strava_webhook_verify_token.id
+  secret_string = var.strava_webhook_verify_token
+}
+
+resource "aws_secretsmanager_secret" "token_encryption_legacy_keys" {
+  name                    = "runcyra/${var.environment}/token-encryption-legacy-keys"
+  recovery_window_in_days = 7
+
+  tags = {
+    Environment = var.environment
+  }
+}
+
+resource "aws_secretsmanager_secret_version" "token_encryption_legacy_keys" {
+  count         = var.token_encryption_legacy_keys != "" ? 1 : 0
+  secret_id     = aws_secretsmanager_secret.token_encryption_legacy_keys.id
+  secret_string = var.token_encryption_legacy_keys
+}
+
 resource "aws_iam_policy" "ecs_execution_secrets_policy" {
   name = "runcyra-${var.environment}-ecs-execution-secrets-policy"
 
@@ -212,13 +256,17 @@ resource "aws_iam_policy" "ecs_execution_secrets_policy" {
         Action = [
           "secretsmanager:GetSecretValue"
         ]
-        Resource = [
+        Resource = compact([
           aws_secretsmanager_secret.revenuecat_webhook_secret.arn,
           aws_secretsmanager_secret.jwt_secret.arn,
           aws_secretsmanager_secret.token_encryption_key.arn,
           aws_secretsmanager_secret.database_url.arn,
-          aws_secretsmanager_secret.redis_url.arn
-        ]
+          aws_secretsmanager_secret.redis_url.arn,
+          aws_secretsmanager_secret.strava_client_secret.arn,
+          aws_secretsmanager_secret.strava_webhook_verify_token.arn,
+          aws_secretsmanager_secret.token_encryption_legacy_keys.arn,
+          var.ghcr_credentials_secret_arn
+        ])
       }
     ]
   })
@@ -412,8 +460,28 @@ resource "aws_acm_certificate" "backend_api" {
   }
 }
 
+resource "aws_route53_record" "backend_api_acm_validation" {
+  for_each = var.route53_zone_id != "" ? {
+    for dvo in aws_acm_certificate.backend_api.domain_validation_options : dvo.domain_name => {
+      name   = dvo.resource_record_name
+      record = dvo.resource_record_value
+      type   = dvo.resource_record_type
+    }
+  } : {}
+
+  zone_id         = var.route53_zone_id
+  name            = each.value.name
+  type            = each.value.type
+  records         = [each.value.record]
+  ttl             = 60
+  allow_overwrite = true
+}
+
 resource "aws_acm_certificate_validation" "backend_api" {
-  certificate_arn = aws_acm_certificate.backend_api.arn
+  count = var.route53_zone_id != "" ? 1 : 0
+
+  certificate_arn         = aws_acm_certificate.backend_api.arn
+  validation_record_fqdns = [for record in aws_route53_record.backend_api_acm_validation : record.fqdn]
 }
 
 resource "aws_lb_listener" "backend_https" {
@@ -421,7 +489,7 @@ resource "aws_lb_listener" "backend_https" {
   port              = 443
   protocol          = "HTTPS"
   ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
-  certificate_arn   = aws_acm_certificate_validation.backend_api.certificate_arn
+  certificate_arn   = var.route53_zone_id != "" ? aws_acm_certificate_validation.backend_api[0].certificate_arn : aws_acm_certificate.backend_api.arn
 
   default_action {
     type             = "forward"
@@ -456,14 +524,18 @@ resource "aws_ecs_task_definition" "backend_api" {
         { name = "NODE_EXTRA_CA_CERTS", value = "/etc/ssl/certs/aws-rds-global-bundle.pem" },
         { name = "FRONTEND_URL", value = var.frontend_url },
         { name = "STRAVA_CLIENT_ID", value = var.strava_client_id },
-        { name = "STRAVA_REDIRECT_URI", value = var.strava_redirect_uri },
+        { name = "STRAVA_CALLBACK_URL", value = var.strava_callback_url },
+        { name = "STRAVA_WEBHOOK_SUBSCRIPTION_ID", value = var.strava_webhook_subscription_id },
         { name = "AWS_REGION", value = var.aws_region },
         { name = "AWS_BEDROCK_GUARDRAIL_ID", value = aws_bedrock_guardrail.ai_coach.guardrail_id },
         { name = "AWS_BEDROCK_GUARDRAIL_VERSION", value = aws_bedrock_guardrail_version.ai_coach_v1.version },
         { name = "GOOGLE_CLIENT_IDS", value = var.google_client_ids },
         { name = "APPLE_CLIENT_IDS", value = var.apple_client_ids }
       ]
-      secrets = [
+      linuxParameters = {
+        initProcessEnabled = true
+      }
+      secrets = concat([
         {
           name      = "DATABASE_URL"
           valueFrom = aws_secretsmanager_secret.database_url.arn
@@ -483,8 +555,25 @@ resource "aws_ecs_task_definition" "backend_api" {
         {
           name      = "REVENUECAT_WEBHOOK_SECRET"
           valueFrom = aws_secretsmanager_secret.revenuecat_webhook_secret.arn
+        },
+        {
+          name      = "STRAVA_CLIENT_SECRET"
+          valueFrom = aws_secretsmanager_secret.strava_client_secret.arn
         }
-      ]
+        ],
+        var.strava_webhook_verify_token != "" ? [
+          {
+            name      = "STRAVA_WEBHOOK_VERIFY_TOKEN"
+            valueFrom = aws_secretsmanager_secret.strava_webhook_verify_token.arn
+          }
+        ] : [],
+        var.token_encryption_legacy_keys != "" ? [
+          {
+            name      = "TOKEN_ENCRYPTION_LEGACY_KEYS"
+            valueFrom = aws_secretsmanager_secret.token_encryption_legacy_keys.arn
+          }
+        ] : []
+      )
       healthCheck = {
         command     = ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3001/health/live || exit 1"]
         interval    = 30

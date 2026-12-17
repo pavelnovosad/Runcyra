@@ -14,8 +14,11 @@ RUN npm ci --omit=dev && npm cache clean --force
 FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS runner
 WORKDIR /app
 
-# Install tini as init system for proper signal handling (PID 1), bundle AWS RDS CA root, and strip unused npm/corepack
-RUN apk add --no-cache tini && wget -qO /etc/ssl/certs/aws-rds-global-bundle.pem https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem && chmod 644 /etc/ssl/certs/aws-rds-global-bundle.pem && rm -rf /var/cache/apk/* /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
+# Bundle & SHA-256 verify AWS RDS global CA root, and strip unused npm/corepack
+RUN wget -qO /etc/ssl/certs/aws-rds-global-bundle.pem https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem \
+    && echo "90a6f1a7978a1b1b096dca6c57511ca48d3b8cf052f8e704baf358f34ea2f21b  /etc/ssl/certs/aws-rds-global-bundle.pem" | sha256sum -c - \
+    && chmod 644 /etc/ssl/certs/aws-rds-global-bundle.pem \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 
 # Security labels according to OCI image specifications
 LABEL org.opencontainers.image.title="Runcyra Core Backend API" \
@@ -45,6 +48,4 @@ EXPOSE 3001
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD wget --no-verbose --tries=1 --spider http://localhost:3001/health/live || exit 1
 
-# Launch through tini init process
-ENTRYPOINT ["/sbin/tini", "--"]
 CMD ["node", "src/bootstrap.js"]

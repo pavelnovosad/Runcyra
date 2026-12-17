@@ -82,7 +82,7 @@ jobs:
       id-token: write
       attestations: write
     outputs:
-      image_digest: ${{ steps.build.outputs.digest }}
+      image_digest: ${{ steps.push.outputs.digest }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Hadolint Dockerfile Lint
@@ -91,31 +91,6 @@ jobs:
           dockerfile: backend/Dockerfile
           failure-threshold: error
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
-      - name: Build Local Backend Image for Security & Smoke Checks
-        uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5
-        with:
-          context: ./backend
-          file: ./backend/Dockerfile
-          load: true
-          push: false
-          tags: runcyra/backend:cd-scan
-      - name: Trivy Container Vulnerability Scan
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          scan-type: 'image'
-          image-ref: 'runcyra/backend:cd-scan'
-          format: 'table'
-          severity: 'CRITICAL,HIGH'
-          ignore-unfixed: true
-          exit-code: '1'
-      - name: Container Runtime Smoke Test
-        run: |
-          docker run --rm --entrypoint node runcyra/backend:cd-scan -e "process.env.NODE_ENV='test'; process.env.JWT_SECRET='ci-test-secret-at-least-32-characters-long'; require('./src/app'); console.log('CONTAINER_SMOKE_OK')"
-      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
         id: meta
         with:
@@ -123,32 +98,77 @@ jobs:
           tags: |
             type=semver,pattern={{version}}
             type=sha,prefix=sha-
-      - uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5
-        id: build
+      - name: Build Backend Container Archive (Single Immutable Artifact)
+        uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5
         with:
           context: ./backend
           file: ./backend/Dockerfile
-          push: true
-          sbom: true
-          provenance: mode=max
+          push: false
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          outputs: type=docker,dest=/tmp/backend-image.tar
+      - name: Trivy Container Vulnerability Scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: 'image'
+          input: '/tmp/backend-image.tar'
+          format: 'table'
+          severity: 'CRITICAL,HIGH'
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Generate SPDX SBOM from Scanned Archive
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: 'image'
+          input: '/tmp/backend-image.tar'
+          format: 'spdx-json'
+          output: '/tmp/backend-sbom.spdx.json'
+      - name: Container Runtime Smoke Test
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          docker load -i /tmp/backend-image.tar
+          first_tag=$(printf '%s\n' "$TAGS" | head -n 1)
+          docker run --rm --entrypoint node "$first_tag" -e "process.env.NODE_ENV='test'; process.env.JWT_SECRET='ci-test-secret-at-least-32-characters-long'; require('./src/app'); console.log('CONTAINER_SMOKE_OK')"
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push Verified Container Archive to GHCR
+        id: push
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          first_tag=$(printf '%s\n' "$TAGS" | head -n 1)
+          while IFS= read -r tag; do
+            [ -z "$tag" ] && continue
+            docker push "$tag"
+          done <<< "$TAGS"
+          digest=$(docker inspect --format='{{index .RepoDigests 0}}' "$first_tag" | cut -d'@' -f2)
+          if [ -z "$digest" ]; then
+            echo "ERROR: Failed to extract pushed image digest for $first_tag" >&2
+            exit 1
+          fi
+          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
       - name: Install Cosign
         uses: sigstore/cosign-installer@d7d6bc7722e3daa8354c50bcb52f4837da5e9b6a # v3.8.1
-      - name: Sign Backend Container Image (Cosign Keyless)
+      - name: Sign Backend Container Image & Attest SPDX SBOM (Cosign Keyless)
         id: sign
         env:
-          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+          IMAGE_DIGEST: ${{ steps.push.outputs.digest }}
         run: |
           repo_lower="${GITHUB_REPOSITORY,,}"
           image_name="ghcr.io/${repo_lower}/backend"
           cosign sign --yes "${image_name}@${IMAGE_DIGEST}"
+          cosign attest --yes --predicate /tmp/backend-sbom.spdx.json --type spdxjson "${image_name}@${IMAGE_DIGEST}"
           echo "image_name=${image_name}" >> "$GITHUB_OUTPUT"
       - name: Attest Build Provenance (SLSA)
         uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2
         with:
           subject-name: ${{ steps.sign.outputs.image_name }}
-          subject-digest: ${{ steps.build.outputs.digest }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
 
   plan-infrastructure:
     name: Package Lambda & Plan Terraform
@@ -215,7 +235,11 @@ jobs:
           TF_VAR_apple_client_ids: ${{ vars.APPLE_CLIENT_IDS || '' }}
           TF_VAR_frontend_url: ${{ vars.FRONTEND_URL || 'https://app.runcyra.com' }}
           TF_VAR_strava_client_id: ${{ vars.STRAVA_CLIENT_ID || '' }}
-          TF_VAR_strava_redirect_uri: ${{ vars.STRAVA_REDIRECT_URI || 'https://api.runcyra.com/api/auth/strava/callback' }}
+          TF_VAR_strava_callback_url: ${{ vars.STRAVA_CALLBACK_URL || 'https://api.runcyra.com/api/auth/strava/callback' }}
+          TF_VAR_strava_webhook_subscription_id: ${{ vars.STRAVA_WEBHOOK_SUBSCRIPTION_ID || '' }}
+          TF_VAR_strava_webhook_verify_token: ${{ secrets.STRAVA_WEBHOOK_VERIFY_TOKEN || '' }}
+          TF_VAR_token_encryption_legacy_keys: ${{ secrets.TOKEN_ENCRYPTION_LEGACY_KEYS || '' }}
+          TF_VAR_route53_zone_id: ${{ vars.ROUTE53_ZONE_ID || '' }}
           TF_VAR_ghcr_credentials_secret_arn: ${{ secrets.GHCR_CREDENTIALS_SECRET_ARN || '' }}
           IMAGE_DIGEST: ${{ needs.build-and-push-backend.outputs.image_digest }}
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
@@ -375,6 +399,11 @@ jobs:
           aws ecs wait tasks-stopped --cluster "$ECS_CLUSTER_NAME" --tasks "$task_arn"
           exit_code=$(aws ecs describe-tasks --cluster "$ECS_CLUSTER_NAME" --tasks "$task_arn" --query 'tasks[0].containers[0].exitCode' --output text)
           if [ "$exit_code" != "0" ]; then
+            aws ecs describe-tasks \
+              --cluster "$ECS_CLUSTER_NAME" \
+              --tasks "$task_arn" \
+              --query 'tasks[0].{stopCode:stopCode,stoppedReason:stoppedReason,containerReason:containers[0].reason}' \
+              --output json >&2
             echo "ERROR: Migration task $task_arn failed with exit code $exit_code" >&2
             exit 1
           fi
