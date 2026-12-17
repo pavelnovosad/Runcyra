@@ -15,7 +15,7 @@ FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f
 WORKDIR /app
 
 # Install tini as init system for proper signal handling (PID 1) and zombie reaping
-RUN apk add --no-cache tini && rm -rf /var/cache/apk/*
+RUN apk add --no-cache tini && rm -rf /var/cache/apk/* /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 
 # Security labels according to OCI image specifications
 LABEL org.opencontainers.image.title="Runcyra Core Backend API" \
