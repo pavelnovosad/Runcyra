@@ -155,3 +155,15 @@ variable "ghcr_credentials_secret_arn" {
   description = "Optional Secrets Manager ARN with GHCR pull credentials for private container images"
 }
 
+variable "acm_certificate_arn" {
+  type        = string
+  default     = ""
+  description = "Optional pre-validated ACM certificate ARN when Route53 DNS validation is managed externally"
+}
+
+variable "tf_state_bucket" {
+  type        = string
+  default     = ""
+  description = "Optional Terraform state S3 bucket name for enforcing repository-managed lifecycle expiration on ephemeral plan bundles"
+}
+

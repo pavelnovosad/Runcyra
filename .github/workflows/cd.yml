@@ -181,6 +181,7 @@ jobs:
       id-token: write
     outputs:
       plan_s3_uri: ${{ steps.tf_plan.outputs.plan_s3_uri }}
+      plan_s3_key: ${{ steps.tf_plan.outputs.plan_s3_key }}
       plan_sha256: ${{ steps.tf_plan.outputs.plan_sha256 }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -195,12 +196,13 @@ jobs:
           REVENUECAT_WEBHOOK_SECRET: ${{ secrets.REVENUECAT_WEBHOOK_SECRET }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           TOKEN_ENCRYPTION_KEY: ${{ secrets.TOKEN_ENCRYPTION_KEY }}
+          TF_PLAN_ENCRYPTION_KEY: ${{ secrets.TF_PLAN_ENCRYPTION_KEY }}
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
           APPLE_CLIENT_IDS: ${{ vars.APPLE_CLIENT_IDS }}
           GOOGLE_CLIENT_IDS: ${{ vars.GOOGLE_CLIENT_IDS }}
         run: |
           missing=""
-          for v in AWS_ROLE_TO_ASSUME POSTGRES_PASSWORD REDIS_PASSWORD HMAC_SECRET_KEY SESSION_SECRET STRAVA_CLIENT_SECRET REVENUECAT_WEBHOOK_SECRET JWT_SECRET TOKEN_ENCRYPTION_KEY TF_STATE_BUCKET APPLE_CLIENT_IDS GOOGLE_CLIENT_IDS; do
+          for v in AWS_ROLE_TO_ASSUME POSTGRES_PASSWORD REDIS_PASSWORD HMAC_SECRET_KEY SESSION_SECRET STRAVA_CLIENT_SECRET REVENUECAT_WEBHOOK_SECRET JWT_SECRET TOKEN_ENCRYPTION_KEY TF_PLAN_ENCRYPTION_KEY TF_STATE_BUCKET APPLE_CLIENT_IDS GOOGLE_CLIENT_IDS; do
             if [ -z "${!v:-}" ]; then missing="$missing $v"; fi
           done
           if [ -n "$missing" ]; then
@@ -241,18 +243,21 @@ jobs:
           TF_VAR_strava_webhook_verify_token: ${{ secrets.STRAVA_WEBHOOK_VERIFY_TOKEN || '' }}
           TF_VAR_token_encryption_legacy_keys: ${{ secrets.TOKEN_ENCRYPTION_LEGACY_KEYS || '' }}
           TF_VAR_route53_zone_id: ${{ vars.ROUTE53_ZONE_ID || '' }}
+          TF_VAR_acm_certificate_arn: ${{ vars.ACM_CERTIFICATE_ARN || '' }}
+          TF_VAR_tf_state_bucket: ${{ vars.TF_STATE_BUCKET }}
           TF_VAR_ghcr_credentials_secret_arn: ${{ secrets.GHCR_CREDENTIALS_SECRET_ARN || '' }}
+          TF_PLAN_ENCRYPTION_KEY: ${{ secrets.TF_PLAN_ENCRYPTION_KEY }}
           IMAGE_DIGEST: ${{ needs.build-and-push-backend.outputs.image_digest }}
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
           DEPLOY_ENV: ${{ inputs.environment || 'production' }}
         run: |
+          trap 'rm -f tfplan lambda.zip plan_bundle.tar.gz plan_bundle.tar.gz.enc' EXIT
           if [ -z "${IMAGE_DIGEST:-}" ]; then
             echo "ERROR: Missing backend IMAGE_DIGEST for Terraform task definition." >&2
             exit 1
           fi
           repo_lower="${GITHUB_REPOSITORY,,}"
           export TF_VAR_backend_image="ghcr.io/${repo_lower}/backend@${IMAGE_DIGEST}"
-          export TF_VAR_release_id="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           python3 package_lambda.py
           terraform init -input=false \
             -backend-config="bucket=${TF_STATE_BUCKET}" \
@@ -264,11 +269,18 @@ jobs:
           terraform plan -input=false -out=tfplan
           umask 077
           tar -czf plan_bundle.tar.gz tfplan lambda.zip
-          plan_sha256=$(sha256sum plan_bundle.tar.gz | awk '{print $1}')
-          plan_s3_uri="s3://${TF_STATE_BUCKET}/runcyra/${DEPLOY_ENV}/plans/run-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.tar.gz"
-          aws s3 cp plan_bundle.tar.gz "$plan_s3_uri" --sse AES256 --only-show-errors
+          openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt \
+            -in plan_bundle.tar.gz \
+            -out plan_bundle.tar.gz.enc \
+            -pass env:TF_PLAN_ENCRYPTION_KEY
           rm -f tfplan lambda.zip plan_bundle.tar.gz
+          plan_sha256=$(sha256sum plan_bundle.tar.gz.enc | awk '{print $1}')
+          plan_s3_key="runcyra/${DEPLOY_ENV}/plans/run-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.tar.gz.enc"
+          plan_s3_uri="s3://${TF_STATE_BUCKET}/${plan_s3_key}"
+          aws s3 cp plan_bundle.tar.gz.enc "$plan_s3_uri" --sse AES256 --only-show-errors
+          rm -f plan_bundle.tar.gz.enc
           echo "plan_s3_uri=${plan_s3_uri}" >> "$GITHUB_OUTPUT"
+          echo "plan_s3_key=${plan_s3_key}" >> "$GITHUB_OUTPUT"
           echo "plan_sha256=${plan_sha256}" >> "$GITHUB_OUTPUT"
 
   deploy-infrastructure:
@@ -295,12 +307,13 @@ jobs:
       - name: Verify Infrastructure Deployment Secrets (Fail-Fast)
         env:
           AWS_ROLE_TO_ASSUME: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          TF_PLAN_ENCRYPTION_KEY: ${{ secrets.TF_PLAN_ENCRYPTION_KEY }}
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
           PLAN_S3_URI: ${{ needs.plan-infrastructure.outputs.plan_s3_uri }}
           PLAN_SHA256: ${{ needs.plan-infrastructure.outputs.plan_sha256 }}
         run: |
           missing=""
-          for v in AWS_ROLE_TO_ASSUME TF_STATE_BUCKET PLAN_S3_URI PLAN_SHA256; do
+          for v in AWS_ROLE_TO_ASSUME TF_PLAN_ENCRYPTION_KEY TF_STATE_BUCKET PLAN_S3_URI PLAN_SHA256; do
             if [ -z "${!v:-}" ]; then missing="$missing $v"; fi
           done
           if [ -n "$missing" ]; then
@@ -320,13 +333,19 @@ jobs:
         env:
           TF_VAR_aws_region: ${{ vars.AWS_REGION || 'eu-west-1' }}
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          TF_PLAN_ENCRYPTION_KEY: ${{ secrets.TF_PLAN_ENCRYPTION_KEY }}
           DEPLOY_ENV: ${{ inputs.environment || 'production' }}
           PLAN_S3_URI: ${{ needs.plan-infrastructure.outputs.plan_s3_uri }}
           PLAN_SHA256: ${{ needs.plan-infrastructure.outputs.plan_sha256 }}
         run: |
           umask 077
-          aws s3 cp "$PLAN_S3_URI" plan_bundle.tar.gz --only-show-errors
-          echo "${PLAN_SHA256}  plan_bundle.tar.gz" | sha256sum -c -
+          trap 'rm -f tfplan lambda.zip plan_bundle.tar.gz plan_bundle.tar.gz.enc' EXIT
+          aws s3 cp "$PLAN_S3_URI" plan_bundle.tar.gz.enc --only-show-errors
+          echo "${PLAN_SHA256}  plan_bundle.tar.gz.enc" | sha256sum -c -
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 \
+            -in plan_bundle.tar.gz.enc \
+            -out plan_bundle.tar.gz \
+            -pass env:TF_PLAN_ENCRYPTION_KEY
           tar -xzf plan_bundle.tar.gz
           terraform init -input=false \
             -backend-config="bucket=${TF_STATE_BUCKET}" \
@@ -357,16 +376,10 @@ jobs:
           echo "ecs_private_subnet_ids=${ecs_private_subnet_ids}" >> "$GITHUB_OUTPUT"
           echo "ecs_backend_security_group_id=${ecs_backend_security_group_id}" >> "$GITHUB_OUTPUT"
           echo "rds_instance_identifier=${rds_id}" >> "$GITHUB_OUTPUT"
-      - name: Cleanup Ephemeral Plan Bundle
+      - name: Cleanup Local Plan Workspace
         if: always()
         working-directory: infrastructure/aws-terraform
-        env:
-          PLAN_S3_URI: ${{ needs.plan-infrastructure.outputs.plan_s3_uri }}
-        run: |
-          rm -f tfplan lambda.zip plan_bundle.tar.gz
-          if [ -n "${PLAN_S3_URI:-}" ]; then
-            aws s3 rm "$PLAN_S3_URI" --only-show-errors || true
-          fi
+        run: rm -f tfplan lambda.zip plan_bundle.tar.gz plan_bundle.tar.gz.enc
       - name: Create Pre-Migration RDS Snapshot (Fail-Fast)
         env:
           RDS_INSTANCE_ID: ${{ steps.tf_apply.outputs.rds_instance_identifier }}
@@ -408,6 +421,45 @@ jobs:
             echo "ERROR: Migration task $task_arn failed with exit code $exit_code" >&2
             exit 1
           fi
+
+  cleanup-plan-bundle:
+    name: Purge Ephemeral Terraform Plan Bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [plan-infrastructure, deploy-infrastructure]
+    if: always() && needs.plan-infrastructure.outputs.plan_s3_key != ''
+    environment: ${{ inputs.environment || 'production' }}-plan
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ vars.AWS_REGION || 'eu-west-1' }}
+      - name: Delete Plan Object and Version History
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          PLAN_S3_KEY: ${{ needs.plan-infrastructure.outputs.plan_s3_key }}
+        run: |
+          set -euo pipefail
+          aws s3api delete-object --bucket "$TF_STATE_BUCKET" --key "$PLAN_S3_KEY" >/dev/null
+          versions_json=$(aws s3api list-object-versions --bucket "$TF_STATE_BUCKET" --prefix "$PLAN_S3_KEY" --output json)
+          python3 - "$TF_STATE_BUCKET" "$PLAN_S3_KEY" <<'PY' <<<"$versions_json"
+          import json, subprocess, sys
+          bucket, target_key = sys.argv[1], sys.argv[2]
+          data = json.load(sys.stdin)
+          for section in ("Versions", "DeleteMarkers"):
+              for entry in data.get(section) or []:
+                  if entry.get("Key") != target_key:
+                      continue
+                  vid = entry.get("VersionId")
+                  if vid and vid != "null":
+                      subprocess.run(
+                          ["aws", "s3api", "delete-object", "--bucket", bucket, "--key", target_key, "--version-id", vid],
+                          check=True,
+                      )
+          PY
 
   deploy-backend-runtime:
     name: Roll Out Backend Container & Verify Health

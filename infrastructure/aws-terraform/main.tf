@@ -465,7 +465,7 @@ resource "aws_acm_certificate" "backend_api" {
 }
 
 resource "aws_route53_record" "backend_api_acm_validation" {
-  for_each = var.route53_zone_id != "" ? {
+  for_each = var.acm_certificate_arn == "" && var.route53_zone_id != "" ? {
     for dvo in aws_acm_certificate.backend_api.domain_validation_options : dvo.domain_name => {
       name   = dvo.resource_record_name
       record = dvo.resource_record_value
@@ -482,7 +482,7 @@ resource "aws_route53_record" "backend_api_acm_validation" {
 }
 
 resource "aws_acm_certificate_validation" "backend_api" {
-  count = var.route53_zone_id != "" ? 1 : 0
+  count = var.acm_certificate_arn == "" && var.route53_zone_id != "" ? 1 : 0
 
   certificate_arn         = aws_acm_certificate.backend_api.arn
   validation_record_fqdns = [for record in aws_route53_record.backend_api_acm_validation : record.fqdn]
@@ -493,7 +493,14 @@ resource "aws_lb_listener" "backend_https" {
   port              = 443
   protocol          = "HTTPS"
   ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
-  certificate_arn   = var.route53_zone_id != "" ? aws_acm_certificate_validation.backend_api[0].certificate_arn : aws_acm_certificate.backend_api.arn
+  certificate_arn   = var.acm_certificate_arn != "" ? var.acm_certificate_arn : aws_acm_certificate_validation.backend_api[0].certificate_arn
+
+  lifecycle {
+    precondition {
+      condition     = var.route53_zone_id != "" || var.acm_certificate_arn != ""
+      error_message = "Either route53_zone_id (for automated ACM DNS validation) or a pre-validated acm_certificate_arn must be provided; refusing to attach an unvalidated ACM certificate."
+    }
+  }
 
   default_action {
     type             = "forward"
@@ -630,7 +637,21 @@ resource "aws_ecs_service" "backend_api" {
     ignore_changes = [task_definition]
   }
 
-  depends_on = [aws_lb_listener.backend_https]
+  depends_on = [
+    aws_lb_listener.backend_https,
+    aws_route_table_association.private,
+    aws_iam_role_policy_attachment.ecs_execution,
+    aws_iam_role_policy_attachment.ecs_execution_secrets,
+    aws_iam_role_policy_attachment.ecs_task_custom,
+    aws_secretsmanager_secret_version.database_url,
+    aws_secretsmanager_secret_version.redis_url,
+    aws_secretsmanager_secret_version.jwt_secret,
+    aws_secretsmanager_secret_version.token_encryption_key,
+    aws_secretsmanager_secret_version.revenuecat_webhook_secret,
+    aws_secretsmanager_secret_version.strava_client_secret,
+    aws_secretsmanager_secret_version.strava_webhook_verify_token,
+    aws_secretsmanager_secret_version.token_encryption_legacy_keys
+  ]
 
   tags = {
     Environment = var.environment
@@ -778,8 +799,8 @@ resource "aws_iam_policy" "lambda_policy" {
           "logs:PutLogEvents"
         ]
         Resource = [
-          "arn:aws:logs:${var.aws_region}:*:log-group:/aws/lambda/runcyra-serverless-api",
-          "arn:aws:logs:${var.aws_region}:*:log-group:/aws/lambda/runcyra-serverless-api:*"
+          "arn:aws:logs:${var.aws_region}:*:log-group:/aws/lambda/runcyra-${var.environment}-serverless-api",
+          "arn:aws:logs:${var.aws_region}:*:log-group:/aws/lambda/runcyra-${var.environment}-serverless-api:*"
         ]
       },
       {
@@ -924,7 +945,13 @@ resource "aws_lambda_function" "serverless_api" {
     }
   }
 
-  depends_on = [aws_cloudwatch_log_group.lambda_api]
+  depends_on = [
+    aws_cloudwatch_log_group.lambda_api,
+    aws_iam_role_policy_attachment.lambda_policy_attach,
+    aws_iam_role_policy_attachment.lambda_vpc_access,
+    aws_secretsmanager_secret_version.lambda_runtime_secrets,
+    aws_route_table_association.private
+  ]
 }
 
 resource "aws_apigatewayv2_api" "http_api" {
@@ -1263,7 +1290,7 @@ resource "aws_db_instance" "postgres" {
   backup_retention_period         = 7
   deletion_protection             = true
   skip_final_snapshot             = false
-  final_snapshot_identifier       = "runcyra-postgres-${var.environment}-final-${var.release_id}"
+  final_snapshot_identifier       = "runcyra-postgres-${var.environment}-final"
   enabled_cloudwatch_logs_exports = ["postgresql", "upgrade"]
 
   tags = {
@@ -1345,4 +1372,43 @@ resource "aws_bedrock_guardrail" "ai_coach" {
 resource "aws_bedrock_guardrail_version" "ai_coach_v1" {
   description   = "Published baseline guardrail version for Runcyra AI Coach"
   guardrail_arn = aws_bedrock_guardrail.ai_coach.guardrail_arn
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "tf_plan_expiration" {
+  count  = var.tf_state_bucket != "" ? 1 : 0
+  bucket = var.tf_state_bucket
+
+  rule {
+    id     = "expire-ephemeral-terraform-plans"
+    status = "Enabled"
+
+    filter {
+      prefix = "runcyra/${var.environment}/plans/"
+    }
+
+    expiration {
+      days = 1
+    }
+
+    noncurrent_version_expiration {
+      noncurrent_days = 1
+    }
+
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 1
+    }
+  }
+
+  rule {
+    id     = "cleanup-expired-plan-delete-markers"
+    status = "Enabled"
+
+    filter {
+      prefix = "runcyra/${var.environment}/plans/"
+    }
+
+    expiration {
+      expired_object_delete_marker = true
+    }
+  }
 }

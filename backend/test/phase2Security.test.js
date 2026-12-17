@@ -1235,9 +1235,7 @@ test('CI/CD workflows enforce least-privilege permissions, pinned Ruff, verified
   assert(/deletion_protection\s+=\s+true/.test(tfMain));
   assert(/skip_final_snapshot\s+=\s+false/.test(tfMain));
   assert(
-    /final_snapshot_identifier\s+=\s+"runcyra-postgres-\$\{var\.environment\}-final-\$\{var\.release_id\}"/.test(
-      tfMain
-    )
+    /final_snapshot_identifier\s+=\s+"runcyra-postgres-\$\{var\.environment\}-final"/.test(tfMain)
   );
 });
 
@@ -1361,7 +1359,7 @@ test('Terraform & Docker Compose harden ElastiCache Redis TLS/auth, IAM resource
   assert(/REDIS_TLS\s+=\s+"true"/.test(tfMain));
   assert(tfMain.includes('force_destroy = false'));
   assert(!tfMain.includes('arn:aws:logs:*:*:*'));
-  assert(tfMain.includes('log-group:/aws/lambda/runcyra-serverless-api'));
+  assert(tfMain.includes('log-group:/aws/lambda/runcyra-${var.environment}-serverless-api'));
 
   const tfVars = fs.readFileSync(
     path.join(__dirname, '../../infrastructure/aws-terraform/variables.tf'),
@@ -1920,7 +1918,7 @@ test('CD Lambda packaging (pinned redis), Terraform >=1.10/approval plan-apply s
   assert(!cdSource.includes('actions/download-artifact'));
   assert(cdSource.includes('--sse AES256'));
   assert(cdSource.includes('sha256sum -c -'));
-  assert(cdSource.includes('aws s3 rm'));
+  assert(cdSource.includes('aws s3api delete-object'));
   assert(cdSource.includes('TF_VAR_environment:'));
   assert(cdSource.includes('rds_instance_identifier'));
   assert(!cdSource.includes('--db-instance-identifier runcyra-postgres-production'));
@@ -2304,6 +2302,36 @@ test('ALB /health/ready, 384M heap, staging domain, and pinned full-history Gitl
   const preCommit = fs.readFileSync(path.join(__dirname, '../../.githooks/pre-commit'), 'utf8');
   assert(!preCommit.includes('warn_or_fail "gitleaks"'));
   assert(preCommit.includes('ALLOW_MISSING_GITLEAKS'));
+});
+
+test('Terraform plans are client-side encrypted & purged via dedicated cleanup job + S3 lifecycle, and apply races/ACM/RDS diff are fixed (dc9bf231 & 47894791)', () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
+  assert(cdSource.includes('openssl enc -aes-256-cbc -pbkdf2 -iter 600000'));
+  assert(cdSource.includes('openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000'));
+  assert(cdSource.includes('TF_PLAN_ENCRYPTION_KEY'));
+  assert(cdSource.includes('cleanup-plan-bundle:'));
+  assert(cdSource.includes('list-object-versions'));
+  assert(!cdSource.includes('aws s3 rm "$PLAN_S3_URI" --only-show-errors || true'));
+  assert(!cdSource.includes('TF_VAR_release_id'));
+
+  const tfMain = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/main.tf'),
+    'utf8'
+  );
+  assert(tfMain.includes('resource "aws_s3_bucket_lifecycle_configuration" "tf_plan_expiration"'));
+  assert(tfMain.includes('expired_object_delete_marker = true'));
+  assert(tfMain.includes('refusing to attach an unvalidated ACM certificate'));
+  assert(tfMain.includes('/aws/lambda/runcyra-${var.environment}-serverless-api'));
+  assert(tfMain.includes('aws_route_table_association.private'));
+  assert(tfMain.includes('aws_iam_role_policy_attachment.ecs_execution_secrets'));
+  assert(tfMain.includes('aws_secretsmanager_secret_version.database_url'));
+  assert(tfMain.includes('aws_iam_role_policy_attachment.lambda_vpc_access'));
+  assert(
+    tfMain.includes('final_snapshot_identifier       = "runcyra-postgres-${var.environment}-final"')
+  );
 });
 
 async function run() {
