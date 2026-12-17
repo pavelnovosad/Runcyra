@@ -14,6 +14,8 @@ class SecureStorageService {
   final Map<String, dynamic> _fallbackMemoryStorage = {};
   bool _usingMemoryFallback = false;
 
+  bool _mockHealthy = false;
+
   /// Whether the encrypted box actually opened.
   ///
   /// When it does not — a keychain that is not readable yet on a cold boot, a
@@ -22,7 +24,7 @@ class SecureStorageService {
   /// personal records simply look absent. That is survivable on screen but it
   /// must never be mistaken for "the athlete has no data": anything that
   /// mirrors local state somewhere durable has to check this first.
-  bool get isHealthy => _box != null;
+  bool get isHealthy => _box != null || _mockHealthy;
 
   /// True when reads are being served from the empty in-memory fallback.
   bool get isUsingMemoryFallback => _usingMemoryFallback;
@@ -30,10 +32,12 @@ class SecureStorageService {
   Future<void>? _initFuture;
 
   @visibleForTesting
-  void setMockInitialized() {
+  void setMockInitialized({bool healthy = false}) {
     _initialized = true;
     _initFuture = Future.value();
     _box = null;
+    _mockHealthy = healthy;
+    _usingMemoryFallback = false;
     _fallbackMemoryStorage.clear();
   }
 
@@ -264,7 +268,9 @@ class SecureStorageService {
         if (legacy.isNotEmpty) {
           await put(key, legacy);
         }
-        await prefs.remove(key);
+        if (isHealthy) {
+          await prefs.remove(key);
+        }
         return legacy.isEmpty ? null : legacy;
       }
     } catch (_) {}
@@ -282,7 +288,9 @@ class SecureStorageService {
       final legacy = prefs.getStringList(key);
       if (legacy != null) {
         await put(key, legacy);
-        await prefs.remove(key);
+        if (isHealthy) {
+          await prefs.remove(key);
+        }
         return legacy;
       }
     } catch (_) {}
@@ -299,7 +307,9 @@ class SecureStorageService {
       final legacy = prefs.getDouble(key);
       if (legacy != null) {
         await put(key, legacy);
-        await prefs.remove(key);
+        if (isHealthy) {
+          await prefs.remove(key);
+        }
         return legacy;
       }
     } catch (_) {}
@@ -315,7 +325,9 @@ class SecureStorageService {
       final legacy = prefs.getBool(key);
       if (legacy != null) {
         await put(key, legacy);
-        await prefs.remove(key);
+        if (isHealthy) {
+          await prefs.remove(key);
+        }
         return legacy;
       }
     } catch (_) {}
@@ -325,6 +337,7 @@ class SecureStorageService {
   Future<void> putAndPurgeLegacy(String key, dynamic value) async {
     await init();
     await put(key, value);
+    if (!isHealthy) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(key);

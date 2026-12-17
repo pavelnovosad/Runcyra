@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../app_refresh_service.dart';
+import '../crash_reporting_service.dart';
 import '../strava/strava_service.dart';
 import '../strava/strava_auth_service.dart';
 import '../aws/aws_backup_service.dart';
@@ -116,8 +118,17 @@ class ActivitySyncService {
         trainingService: TrainingService(),
       );
 
+  static const String _lastSyncedAtPrefKey = 'strava_last_synced_at';
+  static final ValueNotifier<DateTime?> sharedLastSyncedAt =
+      ValueNotifier<DateTime?>(null);
+  static final ValueNotifier<String?> sharedLastSyncError =
+      ValueNotifier<String?>(null);
+
   static DateTime? _lastAutoSyncTime;
   static bool _isAutoSyncing = false;
+
+  ValueNotifier<DateTime?> get lastSyncedAt => sharedLastSyncedAt;
+  ValueNotifier<String?> get lastSyncError => sharedLastSyncError;
 
   final StravaAuthService _authService;
   final StravaService _stravaService;
@@ -137,8 +148,47 @@ class ActivitySyncService {
        _stravaService = stravaService,
        _trainingService = trainingService;
 
-  /// Silently syncs recent activities if Strava is connected and at least
-  /// [minInterval] has passed since the last sync.
+  Future<DateTime?> loadLastSyncedAt() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_lastSyncedAtPrefKey);
+      if (raw == null || raw.isEmpty) return sharedLastSyncedAt.value;
+      final parsed = DateTime.tryParse(raw);
+      if (parsed != null) {
+        sharedLastSyncedAt.value = parsed;
+      }
+      return parsed;
+    } catch (_) {
+      return sharedLastSyncedAt.value;
+    }
+  }
+
+  Future<void> _recordSyncSuccess() async {
+    final now = DateTime.now();
+    sharedLastSyncedAt.value = now;
+    sharedLastSyncError.value = null;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_lastSyncedAtPrefKey, now.toIso8601String());
+    } catch (_) {}
+  }
+
+  void _recordSyncError(
+    Object error,
+    StackTrace stackTrace, {
+    required String context,
+  }) {
+    sharedLastSyncError.value = error.toString();
+    debugPrint('[ActivitySyncService] $context: $error');
+    CrashReportingService.instance.recordError(
+      error,
+      stackTrace,
+      reason: context,
+    );
+  }
+
+  /// Syncs recent activities if Strava is connected and at least
+  /// [minInterval] has passed since the last sync, recording errors visibly.
   Future<ActivitySyncResult?> autoSyncSilently({
     Duration minInterval = const Duration(minutes: 3),
     bool force = false,
@@ -156,7 +206,7 @@ class ActivitySyncService {
     _isAutoSyncing = true;
     _lastAutoSyncTime = now;
     try {
-      final result = await syncActivitiesToLocal();
+      final result = await syncActivitiesToLocal(rethrowOnError: true);
       final hasChanges =
           result.importedCount > 0 ||
           result.replacedCount > 0 ||
@@ -166,8 +216,8 @@ class ActivitySyncService {
         AppRefreshService.instance.bump();
       }
       return result;
-    } catch (e) {
-      debugPrint('[ActivitySyncService] autoSyncSilently error: $e');
+    } catch (e, st) {
+      _recordSyncError(e, st, context: 'activity_auto_sync_failed');
       return null;
     } finally {
       _isAutoSyncing = false;
@@ -367,7 +417,9 @@ class ActivitySyncService {
   }
 
   /// Sync all activities from backend to local storage
-  Future<ActivitySyncResult> syncActivitiesToLocal() async {
+  Future<ActivitySyncResult> syncActivitiesToLocal({
+    bool rethrowOnError = false,
+  }) async {
     if (!_authService.isConnected) {
       return const ActivitySyncResult(
         importedCount: 0,
@@ -650,6 +702,7 @@ class ActivitySyncService {
           upgradedCount: upgradedCount,
           removedDuplicatesCount: removedDuplicatesCount,
         );
+        await _recordSyncSuccess();
         return ActivitySyncResult(
           importedCount: forceImported.length,
           replacedCount: replacedCount,
@@ -690,9 +743,10 @@ class ActivitySyncService {
         upgradedCount: upgradedCount,
         removedDuplicatesCount: removedDuplicatesCount,
       );
+      await _recordSyncSuccess();
       return result;
-    } catch (e) {
-      debugPrint('Failed to sync activities: $e');
+    } catch (e, st) {
+      _recordSyncError(e, st, context: 'activity_sync_failed');
       _syncStopwatch.stop();
       _setProgress(
         progress.value.copyWith(
@@ -702,6 +756,9 @@ class ActivitySyncService {
           etaSeconds: null,
         ),
       );
+      if (rethrowOnError) {
+        rethrow;
+      }
       return const ActivitySyncResult(
         importedCount: 0,
         replacedCount: 0,

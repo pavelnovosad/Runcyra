@@ -44,7 +44,7 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
-    SecureStorageService.instance.setMockInitialized();
+    SecureStorageService.instance.setMockInitialized(healthy: true);
     AwsBackupService.instance.disableSyncForTesting = true;
     MapService.clearCache();
     HabitService.clearCache();
@@ -674,6 +674,49 @@ void main() {
 
         final reloaded = await RouteFingerprintMatcher.getClusters();
         expect(reloaded, isNotEmpty);
+      },
+    );
+
+    test(
+      'preserves legacy SharedPreferences keys when SecureStorageService is unhealthy (memory fallback)',
+      () async {
+        SharedPreferences.setMockInitialValues(<String, Object>{
+          'habit_definitions_v1': '[{"id":"h1"}]',
+          'gps_routes': <String>['{"id":"r1"}'],
+          'territory_capture_v1_stolen_m2': 42.5,
+          'territory_capture_v2_anchor': true,
+          'coach_profile_v2': '{"goal":"5k"}',
+        });
+        SecureStorageService.instance.setMockInitialized(healthy: false);
+        expect(SecureStorageService.instance.isHealthy, isFalse);
+
+        final strVal = await SecureStorageService.instance.getStringMigrated(
+          'habit_definitions_v1',
+        );
+        final listVal = await SecureStorageService.instance
+            .getStringListMigrated('gps_routes');
+        final dblVal = await SecureStorageService.instance.getDoubleMigrated(
+          'territory_capture_v1_stolen_m2',
+        );
+        final boolVal = await SecureStorageService.instance.getBoolMigrated(
+          'territory_capture_v2_anchor',
+        );
+        await SecureStorageService.instance.putAndPurgeLegacy(
+          'coach_profile_v2',
+          '{"goal":"10k"}',
+        );
+
+        expect(strVal, '[{"id":"h1"}]');
+        expect(listVal, <String>['{"id":"r1"}']);
+        expect(dblVal, 42.5);
+        expect(boolVal, isTrue);
+
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.getString('habit_definitions_v1'), '[{"id":"h1"}]');
+        expect(prefs.getStringList('gps_routes'), <String>['{"id":"r1"}']);
+        expect(prefs.getDouble('territory_capture_v1_stolen_m2'), 42.5);
+        expect(prefs.getBool('territory_capture_v2_anchor'), isTrue);
+        expect(prefs.getString('coach_profile_v2'), '{"goal":"5k"}');
       },
     );
   });

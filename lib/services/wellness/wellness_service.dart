@@ -72,8 +72,9 @@ class WellnessService {
   final PlatformHealthReader _reader = PlatformHealthReader.instance;
   final WellnessScoreCalculator _calculator = WellnessScoreCalculator.instance;
 
-  Future<WellnessSnapshot> getSnapshot() async {
-    if (_snapshotCache != null &&
+  Future<WellnessSnapshot> getSnapshot({bool forceRefresh = false}) async {
+    if (!forceRefresh &&
+        _snapshotCache != null &&
         _snapshotCachedAt != null &&
         DateTime.now().difference(_snapshotCachedAt!) < _cacheTtl) {
       return _snapshotCache!;

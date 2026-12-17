@@ -256,6 +256,7 @@ class AwsBackupService {
 
   bool get isAvailable =>
       !OfflineModeService.instance.isOfflineMode &&
+      AwsSyncService.instance.isEndpointConfigured &&
       AwsAuthService.instance.isReady &&
       AwsAuthService.instance.isSignedIn;
 

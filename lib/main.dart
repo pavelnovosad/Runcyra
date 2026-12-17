@@ -15,6 +15,7 @@ import 'services/garmin/garmin_auth_service.dart';
 import 'services/app_refresh_service.dart';
 import 'services/aws/aws_auth_service.dart';
 import 'services/aws/aws_backup_service.dart';
+import 'services/sync/aws_sync_service.dart';
 import 'screens/main_shell.dart';
 import 'screens/training/activity_recording_screen.dart';
 import 'theme/app_motion.dart';
@@ -535,6 +536,7 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
         OfflineModeService.instance.init(),
         SecureStorageService.instance.init(),
       ]);
+      AwsSyncService.instance.attachOnlineDrainListener();
       unawaited(PrivacyGeofenceService.instance.init());
       if (!kIsWeb &&
           (kReleaseMode || !OfflineModeService.instance.isOfflineMode)) {
@@ -544,6 +546,7 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
       if (!OfflineModeService.instance.isOfflineMode) {
         await _initializeAWSBackends();
         _listenForAwsAuth();
+        unawaited(AwsSyncService.instance.drainOfflineQueue());
       }
       await _handleInitialLink();
 
@@ -689,6 +692,7 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
           if (result.restored) {
             AppRefreshService.instance.bump();
           }
+          unawaited(AwsSyncService.instance.drainOfflineQueue());
         } catch (e, st) {
           // Backup restore/sync should never block auth state propagation.
           unawaited(
@@ -719,6 +723,7 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
         unawaited(
           AwsBackupService.instance.flushPendingSync(reason: 'app_resumed'),
         );
+        unawaited(AwsSyncService.instance.drainOfflineQueue());
         if (StravaAuthService.instance.isConnected) {
           unawaited(ActivitySyncService.instance.autoSyncSilently());
         }

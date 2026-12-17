@@ -13,6 +13,7 @@ import '../aws/aws_auth_service.dart';
 import '../aws/aws_backup_service.dart';
 import '../aws/aws_config.dart';
 import '../security/spki_pinning_service.dart';
+import '../network/connectivity_service.dart';
 import '../offline/offline_mode_service.dart';
 import '../offline/offline_mutation_queue.dart';
 import '../crash_reporting_service.dart';
@@ -42,11 +43,26 @@ class AwsSyncService {
   @visibleForTesting
   bool allowUnconfiguredForTesting = false;
 
+  bool get _isEndpointAvailable =>
+      AwsConfig.isConfigured || allowUnconfiguredForTesting;
+
+  /// Whether AWS sync endpoints are usable (configured via `--dart-define`
+  /// or explicitly unlocked in unit tests).
+  bool get isEndpointConfigured => _isEndpointAvailable;
+
   bool _onlineDrainListenerAttached = false;
   Future<QueueProcessingSummary>? _activeDrainFuture;
 
   void _onOfflineModeChanged() {
-    if (!OfflineModeService.instance.isOfflineMode) {
+    if (!OfflineModeService.instance.isOfflineMode &&
+        ConnectivityService.instance.isOnline.value) {
+      unawaited(drainOfflineQueue());
+    }
+  }
+
+  void _onConnectivityChanged() {
+    if (ConnectivityService.instance.isOnline.value &&
+        !OfflineModeService.instance.isOfflineMode) {
       unawaited(drainOfflineQueue());
     }
   }
@@ -59,6 +75,7 @@ class AwsSyncService {
     OfflineModeService.instance.offlineModeNotifier.addListener(
       _onOfflineModeChanged,
     );
+    ConnectivityService.instance.isOnline.addListener(_onConnectivityChanged);
   }
 
   /// Processes pending mutations from [OfflineMutationQueue] when online and
@@ -258,6 +275,9 @@ class AwsSyncService {
 
   /// Securely syncs the user's profile and game progress directly to AWS DynamoDB.
   Future<bool> syncAthleteState() async {
+    if (!_isEndpointAvailable) {
+      return false;
+    }
     if (OfflineModeService.instance.isOfflineMode) {
       await _enqueueOfflineMutation(
         'sync_athlete_state',
@@ -360,6 +380,9 @@ class AwsSyncService {
     Map<String, dynamic> payload, {
     bool enqueueOnFailure = true,
   }) async {
+    if (!_isEndpointAvailable) {
+      return false;
+    }
     if (OfflineModeService.instance.isOfflineMode) {
       if (enqueueOnFailure && _activeDrainFuture == null) {
         await _enqueueOfflineMutation(
@@ -447,6 +470,9 @@ class AwsSyncService {
     String userId, {
     http.Client? client,
   }) async {
+    if (!_isEndpointAvailable) {
+      return http.Response('{"error":"aws_endpoint_not_configured"}', 503);
+    }
     final timestamp = _currentTimestampSeconds();
     final nonce = _generateRequestNonce();
     final queryPath =
@@ -525,6 +551,9 @@ class AwsSyncService {
     ({Map<String, dynamic>? payload, DateTime? updatedAt, bool fetchFailed})
   >
   restoreCloudDataDetailed() async {
+    if (!_isEndpointAvailable) {
+      return (payload: null, updatedAt: null, fetchFailed: true);
+    }
     if (AwsConfig.isConfigured && !(await hasDynamicSessionKey())) {
       return (payload: null, updatedAt: null, fetchFailed: true);
     }
@@ -681,6 +710,16 @@ class AwsSyncService {
       };
       builtPayload = payload;
 
+      if (!_isEndpointAvailable) {
+        return {
+          "success": false,
+          "isValid": true,
+          "message":
+              "Cloud sync endpoint not configured. Workout was saved safely locally."
+                  .tr(),
+        };
+      }
+
       if (OfflineModeService.instance.isOfflineMode ||
           (AwsConfig.isConfigured && !(await hasDynamicSessionKey()))) {
         await _enqueueOfflineMutation(
@@ -821,6 +860,9 @@ class AwsSyncService {
     required int prestige,
     required int fans,
   }) async {
+    if (!_isEndpointAvailable) {
+      return false;
+    }
     if (AwsConfig.isConfigured && !(await hasDynamicSessionKey())) {
       return false;
     }

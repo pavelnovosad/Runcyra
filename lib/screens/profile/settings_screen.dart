@@ -63,6 +63,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _isAppleHealthConnected = false;
   bool _isHealthConnecting = false;
   bool _isHealthDisconnecting = false;
+  bool _isSyncingHealth = false;
+  bool _isSyncingStrava = false;
+  bool _isSyncingGarmin = false;
+  DateTime? _appleHealthLastSyncedAt;
+  DateTime? _stravaLastSyncedAt;
+  DateTime? _garminLastSyncedAt;
+  String? _stravaLastSyncError;
   bool _autoWriteWorkoutsToHealth = true;
   bool _enable3DBackground = true;
   WatchConnectionStatus _watchStatus =
@@ -99,12 +106,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
           : const WatchConnectionStatus.unavailable();
 
       final prefs = await SharedPreferences.getInstance();
+      final stravaLastSynced = await _activitySyncService.loadLastSyncedAt();
+      final appleHealthLastRaw = prefs.getString('apple_health_last_synced_at');
+      final garminLastRaw = prefs.getString('garmin_last_synced_at');
       if (mounted) {
         setState(() {
           _isAppleHealthConnected = healthConnected;
           _autoWriteWorkoutsToHealth = autoWriteWorkouts;
           _watchStatus = watchStatus;
           _enable3DBackground = prefs.getBool('enable_3d_background') ?? true;
+          _appleHealthLastSyncedAt = appleHealthLastRaw == null
+              ? null
+              : DateTime.tryParse(appleHealthLastRaw);
+          _stravaLastSyncedAt = stravaLastSynced;
+          _garminLastSyncedAt = garminLastRaw == null
+              ? null
+              : DateTime.tryParse(garminLastRaw);
+          _stravaLastSyncError = _activitySyncService.lastSyncError.value;
         });
       }
     } catch (error) {
@@ -134,6 +152,209 @@ class _SettingsScreenState extends State<SettingsScreen> {
         setState(() => _isSyncingWatch = false);
       }
     }
+  }
+
+  static const String _appleHealthLastSyncedKey = 'apple_health_last_synced_at';
+  static const String _garminLastSyncedKey = 'garmin_last_synced_at';
+
+  String _formatLastSynced(DateTime? dt, BuildContext context) {
+    if (dt == null) return 'Not synced yet'.tr(context);
+    final local = dt.toLocal();
+    final hh = local.hour.toString().padLeft(2, '0');
+    final mm = local.minute.toString().padLeft(2, '0');
+    return 'Last synced {time}'.trWith({'time': '$hh:$mm'}, context);
+  }
+
+  Future<void> _syncAppleHealthManually() async {
+    if (_isSyncingHealth) return;
+    setState(() => _isSyncingHealth = true);
+    final messenger = ScaffoldMessenger.of(context);
+    final isIos = defaultTargetPlatform == TargetPlatform.iOS;
+    final serviceName = isIos ? 'Apple Health' : 'Health Connect';
+    final successMsg = '{service} synced'.trWith({
+      'service': serviceName,
+    }, context);
+    try {
+      await HapticService.selection();
+      await WellnessService.instance.getSnapshot(forceRefresh: true);
+      final now = DateTime.now();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_appleHealthLastSyncedKey, now.toIso8601String());
+      AppRefreshService.instance.bump();
+      if (!mounted) return;
+      setState(() => _appleHealthLastSyncedAt = now);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(successMsg),
+          backgroundColor: const Color(0xFF34C759),
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              '{service} sync failed: {error}'.trWith({
+                'service': serviceName,
+                'error': e.toString(),
+              }, context),
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSyncingHealth = false);
+      }
+    }
+  }
+
+  Future<void> _syncStravaManually() async {
+    if (_isSyncingStrava) return;
+    setState(() => _isSyncingStrava = true);
+    final messenger = ScaffoldMessenger.of(context);
+    final syncedLabel = 'Strava synced: {count} new activities';
+    try {
+      await HapticService.selection();
+      try {
+        await _stravaService.triggerSync();
+      } catch (_) {
+        // Proceed with local incremental fetch if triggerSync is throttled.
+      }
+      final result = await _activitySyncService.syncActivitiesToLocal(
+        rethrowOnError: true,
+      );
+      AppRefreshService.instance.bump();
+      if (!mounted) return;
+      setState(() {
+        _stravaLastSyncedAt =
+            _activitySyncService.lastSyncedAt.value ?? DateTime.now();
+        _stravaLastSyncError = null;
+      });
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            syncedLabel.trWith({'count': '${result.importedCount}'}, context),
+          ),
+          backgroundColor: const Color(0xFF34C759),
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _stravaLastSyncError =
+              _activitySyncService.lastSyncError.value ?? e.toString();
+        });
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              'Strava sync failed: {error}'.trWith({
+                'error': _stravaLastSyncError ?? e.toString(),
+              }, context),
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSyncingStrava = false);
+      }
+    }
+  }
+
+  Future<void> _syncGarminManually() async {
+    if (_isSyncingGarmin) return;
+    setState(() => _isSyncingGarmin = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await HapticService.selection();
+      final importedCount = await _garminService.triggerSync();
+      final now = DateTime.now();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_garminLastSyncedKey, now.toIso8601String());
+      AppRefreshService.instance.bump();
+      if (!mounted) return;
+      setState(() => _garminLastSyncedAt = now);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            'Garmin synced: {count} activities'.trWith({
+              'count': '$importedCount',
+            }, context),
+          ),
+          backgroundColor: const Color(0xFF34C759),
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              'Garmin sync failed: {error}'.trWith({
+                'error': e.toString(),
+              }, context),
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSyncingGarmin = false);
+      }
+    }
+  }
+
+  Widget _buildConnectedWearableTrailing({
+    required BuildContext context,
+    required bool isSyncing,
+    required VoidCallback onSync,
+    required VoidCallback onDisconnect,
+  }) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (isSyncing)
+          const SizedBox(
+            width: 32,
+            height: 32,
+            child: Center(
+              child: SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            ),
+          )
+        else
+          IconButton(
+            icon: const Icon(
+              Icons.sync_rounded,
+              color: AppTheme.cyanAccent,
+              size: 20,
+            ),
+            onPressed: onSync,
+            tooltip: 'Sync now'.tr(context),
+          ),
+        CyraBadge(
+          label: 'Active'.tr(context),
+          accent: const Color(0xFF34C759),
+          variant: CyraBadgeVariant.subtle,
+        ),
+        const SizedBox(width: 4),
+        IconButton(
+          icon: const Icon(
+            Icons.link_off_rounded,
+            color: Colors.redAccent,
+            size: 20,
+          ),
+          onPressed: onDisconnect,
+          tooltip: 'Disconnect'.tr(context),
+        ),
+      ],
+    );
   }
 
   // Allowlist mirrors the one in main.dart — must stay in sync.
@@ -323,7 +544,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             backgroundColor: Colors.green,
           ),
         );
-        setState(() {});
+        setState(() {
+          _stravaLastSyncedAt =
+              _activitySyncService.lastSyncedAt.value ?? DateTime.now();
+          _stravaLastSyncError = _activitySyncService.lastSyncError.value;
+        });
       } else if (mounted) {
         final errorMsg =
             _stravaAuthService.lastError ??
@@ -572,7 +797,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final success = await _garminAuthService.handleDeepLink(uri);
       if (success) {
         final importedCount = await _runInitialGarminImport();
+        final now = DateTime.now();
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(_garminLastSyncedKey, now.toIso8601String());
         if (mounted) {
+          setState(() => _garminLastSyncedAt = now);
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
@@ -1526,7 +1755,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           title: healthTitle,
           subtitle: _isAppleHealthConnected
-              ? 'Steps, Sleep, HRV & Workouts'.tr(context)
+              ? '${'Steps, Sleep, HRV & Workouts'.tr(context)} • ${_formatLastSynced(_appleHealthLastSyncedAt, context)}'
               : 'Biometrics & workout sync'.tr(context),
           trailing: (_isHealthConnecting || _isHealthDisconnecting)
               ? const SizedBox(
@@ -1535,25 +1764,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : _isAppleHealthConnected
-              ? Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CyraBadge(
-                      label: 'Active'.tr(context),
-                      accent: const Color(0xFF34C759),
-                      variant: CyraBadgeVariant.subtle,
-                    ),
-                    const SizedBox(width: 4),
-                    IconButton(
-                      icon: const Icon(
-                        Icons.link_off_rounded,
-                        color: Colors.redAccent,
-                        size: 20,
-                      ),
-                      onPressed: _disconnectAppleHealth,
-                      tooltip: 'Disconnect'.tr(context),
-                    ),
-                  ],
+              ? _buildConnectedWearableTrailing(
+                  context: context,
+                  isSyncing: _isSyncingHealth,
+                  onSync: _syncAppleHealthManually,
+                  onDisconnect: _disconnectAppleHealth,
                 )
               : CyraButton(
                   label: 'Connect'.tr(context),
@@ -1619,8 +1834,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           title: 'Strava',
           subtitle: _stravaAuthService.isConnected
-              ? (_stravaAuthService.athleteInfo?['name'] ??
-                    'Connected'.tr(context))
+              ? '${_stravaAuthService.athleteInfo?['name'] ?? 'Connected'.tr(context)} • ${_stravaLastSyncError != null ? 'Sync error — tap sync to retry'.tr(context) : _formatLastSynced(_stravaLastSyncedAt, context)}'
               : 'Automatic run sync'.tr(context),
           trailing: (_isConnecting || _isDisconnecting)
               ? const SizedBox(
@@ -1629,25 +1843,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : _stravaAuthService.isConnected
-              ? Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CyraBadge(
-                      label: 'Active'.tr(context),
-                      accent: const Color(0xFF34C759),
-                      variant: CyraBadgeVariant.subtle,
-                    ),
-                    const SizedBox(width: 4),
-                    IconButton(
-                      icon: const Icon(
-                        Icons.link_off_rounded,
-                        color: Colors.redAccent,
-                        size: 20,
-                      ),
-                      onPressed: _disconnectStrava,
-                      tooltip: 'Disconnect'.tr(context),
-                    ),
-                  ],
+              ? _buildConnectedWearableTrailing(
+                  context: context,
+                  isSyncing: _isSyncingStrava,
+                  onSync: _syncStravaManually,
+                  onDisconnect: _disconnectStrava,
                 )
               : CyraButton(
                   label: 'Connect'.tr(context),
@@ -1662,8 +1862,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           title: 'Garmin Connect',
           subtitle: _garminAuthService.isConnected
-              ? (_garminAuthService.userInfo?['name'] ??
-                    'Connected'.tr(context))
+              ? '${_garminAuthService.userInfo?['name'] ?? 'Connected'.tr(context)} • ${_formatLastSynced(_garminLastSyncedAt, context)}'
               : 'Activities, heart rate, and sleep'.tr(context),
           trailing: (_isGarminConnecting || _isGarminDisconnecting)
               ? const SizedBox(
@@ -1672,25 +1871,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : _garminAuthService.isConnected
-              ? Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CyraBadge(
-                      label: 'Active'.tr(context),
-                      accent: const Color(0xFF34C759),
-                      variant: CyraBadgeVariant.subtle,
-                    ),
-                    const SizedBox(width: 4),
-                    IconButton(
-                      icon: const Icon(
-                        Icons.link_off_rounded,
-                        color: Colors.redAccent,
-                        size: 20,
-                      ),
-                      onPressed: _disconnectGarmin,
-                      tooltip: 'Disconnect'.tr(context),
-                    ),
-                  ],
+              ? _buildConnectedWearableTrailing(
+                  context: context,
+                  isSyncing: _isSyncingGarmin,
+                  onSync: _syncGarminManually,
+                  onDisconnect: _disconnectGarmin,
                 )
               : CyraButton(
                   label: 'Connect'.tr(context),
