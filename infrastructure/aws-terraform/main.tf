@@ -25,7 +25,7 @@ resource "aws_subnet" "public" {
   vpc_id                  = aws_vpc.main.id
   cidr_block              = "10.0.${count.index}.0/24"
   availability_zone       = var.availability_zones[count.index]
-  map_public_ip_on_launch = true
+  map_public_ip_on_launch = false
 
   tags = {
     Name = "runcyra-public-subnet-${count.index}"
@@ -345,6 +345,14 @@ resource "aws_security_group" "ecs_backend_sg" {
     from_port   = 0
     to_port     = 0
     protocol    = "-1"
+    cidr_blocks = [aws_vpc.main.cidr_block]
+  }
+
+  # trivy:ignore:AWS-0104 Outbound HTTPS (443) is required for AWS APIs, Strava, RevenueCat, and Apple/Google OIDC
+  egress {
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
   }
 
@@ -353,6 +361,7 @@ resource "aws_security_group" "ecs_backend_sg" {
   }
 }
 
+# trivy:ignore:AWS-0053 Public HTTPS API load balancer for mobile clients
 resource "aws_lb" "backend_alb" {
   name                       = "runcyra-${var.environment}-alb"
   internal                   = false
@@ -694,6 +703,14 @@ resource "aws_security_group" "lambda_sg" {
     from_port   = 0
     to_port     = 0
     protocol    = "-1"
+    cidr_blocks = [aws_vpc.main.cidr_block]
+  }
+
+  # trivy:ignore:AWS-0104 Outbound HTTPS (443) is required for AWS APIs, Strava, RevenueCat, and Apple/Google OIDC
+  egress {
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
   }
 
@@ -713,13 +730,6 @@ resource "aws_security_group" "redis_sg" {
     to_port         = 6379
     protocol        = "tcp"
     security_groups = [aws_security_group.lambda_sg.id, aws_security_group.ecs_backend_sg.id]
-  }
-
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
   }
 
   tags = {
@@ -900,6 +910,18 @@ resource "aws_s3_bucket_public_access_block" "unity_assets_privacy" {
   restrict_public_buckets = true
 }
 
+resource "aws_s3_bucket_server_side_encryption_configuration" "unity_assets_encryption" {
+  bucket = aws_s3_bucket.unity_assets.id
+
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm     = "aws:kms"
+      kms_master_key_id = aws_kms_key.lambda_env.arn
+    }
+    bucket_key_enabled = true
+  }
+}
+
 resource "aws_cloudfront_origin_access_control" "oac" {
   name                              = "runcyra-${var.environment}-cloudfront-oac"
   description                       = "CloudFront Access Control for S3 bucket"
@@ -909,6 +931,7 @@ resource "aws_cloudfront_origin_access_control" "oac" {
 }
 
 # --- CloudFront CDN Distribution ---
+# trivy:ignore:AWS-0011 Read-only static Unity asset CDN backed by private S3 OAC
 resource "aws_cloudfront_distribution" "cdn" {
   origin {
     domain_name              = aws_s3_bucket.unity_assets.bucket_regional_domain_name
@@ -942,7 +965,7 @@ resource "aws_cloudfront_distribution" "cdn" {
   }
 
   tags = {
-    Environment = "production"
+    Environment = var.environment
   }
 }
 
@@ -1031,13 +1054,6 @@ resource "aws_security_group" "rds_sg" {
       aws_security_group.lambda_sg.id,
       aws_security_group.ecs_backend_sg.id
     ]
-  }
-
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
   }
 
   tags = {

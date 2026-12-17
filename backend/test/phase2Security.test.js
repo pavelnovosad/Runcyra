@@ -1818,8 +1818,12 @@ test('Terraform and Lambda harden secrets via KMS/Secrets Manager, CloudWatch re
     tfMain.indexOf('resource "aws_security_group" "ecs_backend_sg"'),
     tfMain.indexOf('resource "aws_lb" "backend_alb"')
   );
-  assert(ecsSgBlock.includes('security_groups = [aws_security_group.alb_sg.id]'));
-  assert(!ecsSgBlock.includes('cidr_blocks = [aws_vpc.main.cidr_block]'));
+  const ecsIngressBlock = ecsSgBlock.slice(
+    ecsSgBlock.indexOf('ingress {'),
+    ecsSgBlock.indexOf('egress {')
+  );
+  assert(ecsIngressBlock.includes('security_groups = [aws_security_group.alb_sg.id]'));
+  assert(!ecsIngressBlock.includes('cidr_blocks = [aws_vpc.main.cidr_block]'));
 
   // 4. RDS SSL parameter group, PostgreSQL 15.10, CloudWatch log exports, and verify-full DSN
   assert(tfMain.includes('resource "aws_db_parameter_group" "postgres"'));
