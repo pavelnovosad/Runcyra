@@ -27,7 +27,7 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          fetch-depth: 20
+          fetch-depth: 0
 
       - name: Setup Node.js 20
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -57,10 +57,11 @@ jobs:
           python3 -m pip install --quiet ruff==0.9.10
           ruff check .
           bash scripts/security_audit_dependencies.sh
-          curl -sSL -o /tmp/gitleaks_8.24.2_linux_x64.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v8.24.2/gitleaks_8.24.2_linux_x64.tar.gz"
-          curl -sSL -o /tmp/gitleaks_8.24.2_checksums.txt "https://github.com/gitleaks/gitleaks/releases/download/v8.24.2/gitleaks_8.24.2_checksums.txt"
-          (cd /tmp && grep "gitleaks_8.24.2_linux_x64.tar.gz" gitleaks_8.24.2_checksums.txt | sha256sum -c -)
-          tar -xzf /tmp/gitleaks_8.24.2_linux_x64.tar.gz -C /tmp gitleaks
+          GITLEAKS_VERSION="8.24.2"
+          GITLEAKS_SHA256="fa0500f6b7e41d28791ebc680f5dd9899cd42b58629218a5f041efa899151a8e"
+          curl -sSL -o "/tmp/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  /tmp/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | sha256sum -c -
+          tar -xzf "/tmp/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -C /tmp gitleaks
           gitleaks_log_opts="-1"
           if [ "${GITHUB_EVENT_NAME:-}" = "pull_request" ]; then
             base_sha="${{ github.event.pull_request.base.sha }}"
@@ -77,30 +78,27 @@ jobs:
             exit 1
           fi
           python3 -c '
-          import pathlib, re, sys
+          import pathlib, re, subprocess, sys
           patterns = [
               re.compile(r"(AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|AIza[0-9A-Za-z_-]{35}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|sk_live_[0-9a-zA-Z]{24,})"),
               re.compile(r"eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}"),
           ]
-          roots = [
-              pathlib.Path("lib"),
-              pathlib.Path("backend/src"),
-              pathlib.Path("infrastructure/aws-terraform/lambda"),
-              pathlib.Path("scripts"),
-          ]
-          for root in roots:
-              if not root.exists():
+          skip_exact = {".github/workflows/ci.yml", ".githooks/pre-commit", "backend/scripts/lint-js.js"}
+          skip_exts = {".png", ".jpg", ".jpeg", ".gif", ".ico", ".webp", ".ttf", ".otf", ".woff", ".woff2", ".pdf", ".jar", ".zip", ".gz", ".mp3", ".mp4", ".wav", ".ogg", ".bin", ".so", ".dylib", ".a", ".lock"}
+          files = subprocess.check_output(["git", "ls-files", "-z"]).decode("utf-8", errors="ignore").split("\0")
+          for f in files:
+              if not f or f in skip_exact:
                   continue
-              for p in root.rglob("*"):
-                  if not p.is_file():
-                      continue
-                  if any(part in {"__pycache__", ".git", "node_modules", "dist"} for part in p.parts):
-                      continue
-                  txt = p.read_text(errors="ignore")
-                  for rx in patterns:
-                      if rx.search(txt):
-                          sys.stderr.write(f"ERROR: High-confidence secret or JWT literal in {p}\n")
-                          sys.exit(1)
+              p = pathlib.Path(f)
+              if not p.is_file() or p.suffix.lower() in skip_exts:
+                  continue
+              if any(part in {"__pycache__", ".git", "node_modules", "dist", ".terraform"} for part in p.parts):
+                  continue
+              txt = p.read_text(errors="ignore")
+              for rx in patterns:
+                  if rx.search(txt):
+                      sys.stderr.write(f"ERROR: High-confidence secret or JWT literal in {p}\n")
+                      sys.exit(1)
           '
 
       - name: Trivy Terraform IaC Security Scan
@@ -161,7 +159,7 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          fetch-depth: 20
+          fetch-depth: 0
 
       - name: Hadolint Dockerfile Lint
         uses: hadolint/hadolint-action@54c9adbab1582c2ef04b2016b760714a4bfde3cf # v3.1.0
@@ -204,7 +202,7 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          fetch-depth: 20
+          fetch-depth: 0
 
       - name: Setup Flutter
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
@@ -234,7 +232,7 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          fetch-depth: 20
+          fetch-depth: 0
 
       - name: Setup Java 17
         uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
@@ -275,7 +273,7 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          fetch-depth: 20
+          fetch-depth: 0
 
       - name: Setup Flutter
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2

@@ -2094,7 +2094,7 @@ test('Workflows pin 40-char SHAs, define timeouts, enforce moderate npm audit, L
 
   assert(!ciSource.includes('--no-git'));
   assert(ciSource.includes('--log-opts="$gitleaks_log_opts"'));
-  assert(ciSource.includes('fetch-depth: 20'));
+  assert(ciSource.includes('fetch-depth: 0'));
   assert(ciSource.includes('terraform -chdir=infrastructure/aws-terraform validate'));
   assert(!cdSource.includes('skip_audit:true'));
 
@@ -2269,6 +2269,41 @@ test('Dockerfile SHA-256 verifies RDS CA without unpinned apk add, Terraform bin
   assert(cdSource.includes('docker push "$tag"'));
   assert(cdSource.includes('push-to-registry: true'));
   assert(cdSource.includes('stoppedReason'));
+});
+
+test('ALB /health/ready, 384M heap, staging domain, and pinned full-history Gitleaks (2590b394 & fb6ca612)', () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const tfMain = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/main.tf'),
+    'utf8'
+  );
+  assert(/health_check\s*\{[\s\S]*?path\s*=\s*"\/health\/ready"/.test(tfMain));
+  assert(tfMain.includes('Staging deployments must not use production backend_domain'));
+
+  const dockerfile = fs.readFileSync(path.join(__dirname, '../Dockerfile'), 'utf8');
+  assert(dockerfile.includes('--max-old-space-size=384'));
+  assert(!dockerfile.includes('--max-old-space-size=1024'));
+  assert(dockerfile.includes('SHELL ["/bin/ash", "-o", "pipefail", "-c"]'));
+
+  const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
+  assert(cdSource.includes('TF_VAR_backend_domain:'));
+  assert(cdSource.includes('staging-api.runcyra.com'));
+
+  const ciSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/ci.yml'), 'utf8');
+  assert(ciSource.includes('fetch-depth: 0'));
+  assert(
+    ciSource.includes(
+      'GITLEAKS_SHA256="fa0500f6b7e41d28791ebc680f5dd9899cd42b58629218a5f041efa899151a8e"'
+    )
+  );
+  assert(!ciSource.includes('gitleaks_8.24.2_checksums.txt'));
+  assert(ciSource.includes('"git", "ls-files", "-z"'));
+
+  const preCommit = fs.readFileSync(path.join(__dirname, '../../.githooks/pre-commit'), 'utf8');
+  assert(!preCommit.includes('warn_or_fail "gitleaks"'));
+  assert(preCommit.includes('ALLOW_MISSING_GITLEAKS'));
 });
 
 async function run() {

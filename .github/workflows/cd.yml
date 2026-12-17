@@ -233,9 +233,10 @@ jobs:
           TF_VAR_token_encryption_key: ${{ secrets.TOKEN_ENCRYPTION_KEY }}
           TF_VAR_google_client_ids: ${{ vars.GOOGLE_CLIENT_IDS || '' }}
           TF_VAR_apple_client_ids: ${{ vars.APPLE_CLIENT_IDS || '' }}
-          TF_VAR_frontend_url: ${{ vars.FRONTEND_URL || 'https://app.runcyra.com' }}
+          TF_VAR_backend_domain: ${{ vars.BACKEND_DOMAIN || (inputs.environment == 'staging' && 'staging-api.runcyra.com' || 'api.runcyra.com') }}
+          TF_VAR_frontend_url: ${{ vars.FRONTEND_URL || (inputs.environment == 'staging' && 'https://staging.runcyra.com' || 'https://app.runcyra.com') }}
           TF_VAR_strava_client_id: ${{ vars.STRAVA_CLIENT_ID || '' }}
-          TF_VAR_strava_callback_url: ${{ vars.STRAVA_CALLBACK_URL || 'https://api.runcyra.com/api/auth/strava/callback' }}
+          TF_VAR_strava_callback_url: ${{ vars.STRAVA_CALLBACK_URL || (inputs.environment == 'staging' && 'https://staging-api.runcyra.com/api/auth/strava/callback' || 'https://api.runcyra.com/api/auth/strava/callback') }}
           TF_VAR_strava_webhook_subscription_id: ${{ vars.STRAVA_WEBHOOK_SUBSCRIPTION_ID || '' }}
           TF_VAR_strava_webhook_verify_token: ${{ secrets.STRAVA_WEBHOOK_VERIFY_TOKEN || '' }}
           TF_VAR_token_encryption_legacy_keys: ${{ secrets.TOKEN_ENCRYPTION_LEGACY_KEYS || '' }}

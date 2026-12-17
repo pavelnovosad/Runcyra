@@ -15,6 +15,7 @@ FROM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f
 WORKDIR /app
 
 # Bundle & SHA-256 verify AWS RDS global CA root, and strip unused npm/corepack
+SHELL ["/bin/ash", "-o", "pipefail", "-c"]
 RUN wget -qO /etc/ssl/certs/aws-rds-global-bundle.pem https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem \
     && echo "90a6f1a7978a1b1b096dca6c57511ca48d3b8cf052f8e704baf358f34ea2f21b  /etc/ssl/certs/aws-rds-global-bundle.pem" | sha256sum -c - \
     && chmod 644 /etc/ssl/certs/aws-rds-global-bundle.pem \
@@ -31,7 +32,7 @@ LABEL org.opencontainers.image.title="Runcyra Core Backend API" \
 ENV NODE_ENV=production \
     PORT=3001 \
     NODE_EXTRA_CA_CERTS=/etc/ssl/certs/aws-rds-global-bundle.pem \
-    NODE_OPTIONS="--enable-source-maps --max-old-space-size=1024"
+    NODE_OPTIONS="--enable-source-maps --max-old-space-size=384"
 
 # Copy pre-built production dependencies and application sources
 COPY --chown=node:node --from=dependencies /app/node_modules ./node_modules

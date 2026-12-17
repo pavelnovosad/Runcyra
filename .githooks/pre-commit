@@ -191,6 +191,9 @@ fi
 
 if command -v gitleaks >/dev/null 2>&1; then
   gitleaks protect --staged --config .gitleaks.toml --redact --exit-code 1
+elif [ "${ALLOW_MISSING_GITLEAKS:-0}" = "1" ]; then
+  echo "[pre-commit] WARN: gitleaks not installed locally; bypassing because ALLOW_MISSING_GITLEAKS=1 (CI enforces gitleaks)." >&2
 else
-  warn_or_fail "gitleaks" "gitleaks not installed locally; CI enforces gitleaks"
+  echo "[pre-commit] ERROR: gitleaks is required for pre-commit secret scanning. Install it (e.g. 'brew install gitleaks') or set ALLOW_MISSING_GITLEAKS=1 to bypass." >&2
+  exit 1
 fi

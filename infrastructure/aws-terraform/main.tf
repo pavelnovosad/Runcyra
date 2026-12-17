@@ -433,7 +433,7 @@ resource "aws_lb_target_group" "backend_api" {
   vpc_id      = aws_vpc.main.id
 
   health_check {
-    path                = "/health"
+    path                = "/health/ready"
     protocol            = "HTTP"
     matcher             = "200"
     interval            = 30
@@ -453,6 +453,10 @@ resource "aws_acm_certificate" "backend_api" {
 
   lifecycle {
     create_before_destroy = true
+    precondition {
+      condition     = var.environment == "production" || var.backend_domain != "api.runcyra.com"
+      error_message = "Staging deployments must not use production backend_domain (api.runcyra.com)."
+    }
   }
 
   tags = {
