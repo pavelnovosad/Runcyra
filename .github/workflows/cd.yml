@@ -545,13 +545,29 @@ jobs:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEY_PROPERTIES: ${{ secrets.ANDROID_KEY_PROPERTIES }}
           SUPPLY_JSON_KEY_DATA: ${{ secrets.GOOGLE_PLAY_JSON_KEY }}
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+          AWS_ENDPOINT: ${{ vars.AWS_ENDPOINT }}
+          HMAC_SECRET_KEY: ${{ secrets.HMAC_SECRET_KEY }}
+          REVENUECAT_GOOGLE_KEY: ${{ secrets.REVENUECAT_GOOGLE_KEY }}
+          ADMOB_ANDROID_BANNER_UNIT: ${{ vars.ADMOB_ANDROID_BANNER_UNIT }}
+          ADMOB_ANDROID_INTERSTITIAL_UNIT: ${{ vars.ADMOB_ANDROID_INTERSTITIAL_UNIT }}
+          ADMOB_ANDROID_AD_UNIT: ${{ vars.ADMOB_ANDROID_AD_UNIT }}
+          CRASH_REPORT_ENDPOINT: ${{ vars.CRASH_REPORT_ENDPOINT }}
+          CRASH_REPORT_API_KEY: ${{ secrets.CRASH_REPORT_API_KEY }}
+          MAPY_API_KEY: ${{ secrets.MAPY_API_KEY }}
+          GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
+          STRAVA_CLIENT_ID: ${{ vars.STRAVA_CLIENT_ID }}
+          STRAVA_REDIRECT_URL: ${{ vars.STRAVA_REDIRECT_URL }}
         run: |
           if [ -z "${ANDROID_KEYSTORE_BASE64:-}" ] || [ -z "${ANDROID_KEY_PROPERTIES:-}" ] || [ -z "${SUPPLY_JSON_KEY_DATA:-}" ]; then
             echo "ERROR: Missing Android signing or Google Play deployment secrets." >&2
             exit 1
           fi
           umask 077
-          trap 'rm -f android/app/release-keystore.jks android/key.properties' EXIT
+          DART_DEFINES_FILE="$RUNNER_TEMP/android-dart-defines.json"
+          trap 'rm -f android/app/release-keystore.jks android/key.properties "$DART_DEFINES_FILE"' EXIT
+          python3 scripts/build_mobile_dart_defines.py --platform android --output "$DART_DEFINES_FILE"
+          export DART_DEFINES_FILE
           echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/release-keystore.jks
           printf '%s\n' "$ANDROID_KEY_PROPERTIES" > android/key.properties
           bundle config set --local deployment 'true'
@@ -598,6 +614,20 @@ jobs:
           IOS_WIDGET_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_WIDGET_PROVISIONING_PROFILE_BASE64 }}
           IOS_WATCH_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_WATCH_PROVISIONING_PROFILE_BASE64 }}
           IOS_WATCH_WIDGET_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_WATCH_WIDGET_PROVISIONING_PROFILE_BASE64 }}
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+          AWS_ENDPOINT: ${{ vars.AWS_ENDPOINT }}
+          HMAC_SECRET_KEY: ${{ secrets.HMAC_SECRET_KEY }}
+          REVENUECAT_APPLE_KEY: ${{ secrets.REVENUECAT_APPLE_KEY }}
+          ADMOB_IOS_BANNER_UNIT: ${{ vars.ADMOB_IOS_BANNER_UNIT }}
+          ADMOB_IOS_INTERSTITIAL_UNIT: ${{ vars.ADMOB_IOS_INTERSTITIAL_UNIT }}
+          ADMOB_IOS_AD_UNIT: ${{ vars.ADMOB_IOS_AD_UNIT }}
+          CRASH_REPORT_ENDPOINT: ${{ vars.CRASH_REPORT_ENDPOINT }}
+          CRASH_REPORT_API_KEY: ${{ secrets.CRASH_REPORT_API_KEY }}
+          MAPY_API_KEY: ${{ secrets.MAPY_API_KEY }}
+          GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
+          GOOGLE_IOS_CLIENT_ID: ${{ vars.GOOGLE_IOS_CLIENT_ID }}
+          STRAVA_CLIENT_ID: ${{ vars.STRAVA_CLIENT_ID }}
+          STRAVA_REDIRECT_URL: ${{ vars.STRAVA_REDIRECT_URL }}
         run: |
           for v in APP_STORE_CONNECT_KEY_ID APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_API_KEY APPLE_TEAM_ID IOS_DIST_CERT_P12_BASE64 IOS_DIST_CERT_PASSWORD IOS_PROVISIONING_PROFILE_BASE64 IOS_WIDGET_PROVISIONING_PROFILE_BASE64 IOS_WATCH_PROVISIONING_PROFILE_BASE64 IOS_WATCH_WIDGET_PROVISIONING_PROFILE_BASE64; do
             if [ -z "${!v:-}" ]; then
@@ -607,10 +637,11 @@ jobs:
           done
 
           umask 077
+          DART_DEFINES_FILE="$RUNNER_TEMP/ios-dart-defines.json"
           KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
           KEYCHAIN_PASS="$(openssl rand -hex 24)"
           CERT_PATH="$RUNNER_TEMP/dist-cert.p12"
-          TMP_FILES=("$CERT_PATH")
+          TMP_FILES=("$CERT_PATH" "$DART_DEFINES_FILE")
           INSTALLED_PROFILES=()
           cleanup_ios_signing() {
             security delete-keychain "$KEYCHAIN_PATH" >/dev/null 2>&1 || true
@@ -677,6 +708,9 @@ jobs:
           with open('ios/ExportOptions.plist', 'wb') as f:
               plistlib.dump(data, f)
           PY
+
+          python3 scripts/build_mobile_dart_defines.py --platform ios --output "$DART_DEFINES_FILE"
+          export DART_DEFINES_FILE
 
           flutter pub get
           (cd ios && pod install --deployment)

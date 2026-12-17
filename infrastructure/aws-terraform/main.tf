@@ -935,7 +935,7 @@ resource "aws_lambda_function" "serverless_api" {
     variables = {
       DYNAMODB_TABLE     = aws_dynamodb_table.athlete_profiles.name
       STRAVA_AUTH_TABLE  = aws_dynamodb_table.strava_auth_codes.name
-      STRAVA_CLIENT_ID   = "227167"
+      STRAVA_CLIENT_ID   = var.strava_client_id
       REDIS_HOST         = aws_elasticache_replication_group.redis.primary_endpoint_address
       REDIS_PORT         = "6379"
       REDIS_TLS          = "true"
@@ -960,7 +960,7 @@ resource "aws_apigatewayv2_api" "http_api" {
   cors_configuration {
     allow_headers = ["content-type", "x-amz-date", "authorization", "x-api-key", "x-amz-security-token", "x-signature"]
     allow_methods = ["GET", "POST", "OPTIONS"]
-    allow_origins = ["https://athletics-ivory.vercel.app", "https://runcyra.com"]
+    allow_origins = distinct(compact([var.frontend_url, "https://runcyra.com"]))
     max_age       = 300
   }
 }

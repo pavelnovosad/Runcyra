@@ -133,8 +133,109 @@ function testSetupHooksVersionParity() {
   }
 }
 
+function testMobileDartDefinesAndTerraformEnvWiring() {
+  const os = require('os');
+  const scriptPath = path.join(repoRoot, 'scripts/build_mobile_dart_defines.py');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'runcyra-defines-'));
+
+  try {
+    const validAndroidEnv = {
+      ...process.env,
+      API_BASE_URL: 'https://api.runcyra.com',
+      AWS_ENDPOINT: 'https://aws-api.runcyra.com',
+      HMAC_SECRET_KEY: 'super-secret-hmac-key-for-testing-32',
+      CRASH_REPORT_ENDPOINT: 'https://crash.runcyra.com/ingest',
+      MAPY_API_KEY: 'prod-mapy-key-123',
+      REVENUECAT_GOOGLE_KEY: 'goog_prod_key_123456',
+      ADMOB_ANDROID_BANNER_UNIT: 'ca-app-pub-1234567890123456/1111111111',
+      ADMOB_ANDROID_INTERSTITIAL_UNIT: 'ca-app-pub-1234567890123456/2222222222',
+      ADMOB_ANDROID_AD_UNIT: 'ca-app-pub-1234567890123456/3333333333',
+    };
+    const androidOut = path.join(tmpDir, 'android.json');
+    execFileSync('python3', [scriptPath, '--platform', 'android', '--output', androidOut], {
+      env: validAndroidEnv,
+      encoding: 'utf8',
+    });
+    const androidDefines = JSON.parse(fs.readFileSync(androidOut, 'utf8'));
+    assert.equal(androidDefines.API_BASE_URL, 'https://api.runcyra.com');
+    assert.equal(androidDefines.REVENUECAT_GOOGLE_KEY, 'goog_prod_key_123456');
+    assert.equal(fs.statSync(androidOut).mode & 0o777, 0o600);
+
+    const validIosEnv = {
+      ...validAndroidEnv,
+      REVENUECAT_APPLE_KEY: 'appl_prod_key_123456',
+      ADMOB_IOS_BANNER_UNIT: 'ca-app-pub-1234567890123456/4444444444',
+      ADMOB_IOS_INTERSTITIAL_UNIT: 'ca-app-pub-1234567890123456/5555555555',
+      ADMOB_IOS_AD_UNIT: 'ca-app-pub-1234567890123456/6666666666',
+    };
+    const iosOut = path.join(tmpDir, 'ios.json');
+    execFileSync('python3', [scriptPath, '--platform', 'ios', '--output', iosOut], {
+      env: validIosEnv,
+      encoding: 'utf8',
+    });
+    const iosDefines = JSON.parse(fs.readFileSync(iosOut, 'utf8'));
+    assert.equal(iosDefines.REVENUECAT_APPLE_KEY, 'appl_prod_key_123456');
+    assert.equal(fs.statSync(iosOut).mode & 0o777, 0o600);
+
+    // Reject localhost URL, placeholder RevenueCat key, and Google test AdMob unit.
+    const placeholderRc = ['goog_placeholder', 'revenuecat_key'].join('_');
+    for (const badOverrides of [
+      { API_BASE_URL: 'http://localhost:3000' },
+      { REVENUECAT_GOOGLE_KEY: placeholderRc },
+      { ADMOB_ANDROID_AD_UNIT: 'ca-app-pub-3940256099942544/5224354917' },
+    ]) {
+      let failed = false;
+      try {
+        execFileSync(
+          'python3',
+          [scriptPath, '--platform', 'android', '--output', path.join(tmpDir, 'bad.json')],
+          { env: { ...validAndroidEnv, ...badOverrides }, encoding: 'utf8', stdio: 'pipe' }
+        );
+      } catch (_err) {
+        failed = true;
+      }
+      assert(
+        failed,
+        `Expected build_mobile_dart_defines.py to reject ${JSON.stringify(badOverrides)}`
+      );
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+
+  const fastfile = fs.readFileSync(path.join(repoRoot, 'fastlane/Fastfile'), 'utf8');
+  assert(
+    fastfile.includes('--dart-define-from-file=#{defines_file}'),
+    'Fastfile must pass --dart-define-from-file to Flutter release builds'
+  );
+
+  const cdYml = fs.readFileSync(path.join(repoRoot, '.github/workflows/cd.yml'), 'utf8');
+  assert(
+    cdYml.includes('build_mobile_dart_defines.py --platform android') &&
+      cdYml.includes('build_mobile_dart_defines.py --platform ios'),
+    'cd.yml must validate and generate dart-defines before Android and iOS Fastlane deploys'
+  );
+
+  const mainTf = fs.readFileSync(
+    path.join(repoRoot, 'infrastructure/aws-terraform/main.tf'),
+    'utf8'
+  );
+  assert(
+    mainTf.includes('STRAVA_CLIENT_ID   = var.strava_client_id') &&
+      !mainTf.includes('STRAVA_CLIENT_ID   = "227167"'),
+    'main.tf must parameterize STRAVA_CLIENT_ID with var.strava_client_id'
+  );
+  assert(
+    mainTf.includes(
+      'allow_origins = distinct(compact([var.frontend_url, "https://runcyra.com"]))'
+    ) && !mainTf.includes('allow_origins = ["https://athletics-ivory.vercel.app"'),
+    'main.tf API Gateway CORS must use var.frontend_url'
+  );
+}
+
 testMigrateSqlAndRollback();
 testCloudFormationTemplate();
 testVercelRedirectAssets();
 testSetupHooksVersionParity();
+testMobileDartDefinesAndTerraformEnvWiring();
 console.log('✓ IaC, CloudFormation, SQL migrations, web-redirect & hook parity checks passed.');

@@ -14,12 +14,19 @@ from decimal import Decimal
 from boto3.dynamodb.conditions import Key, Attr
 from botocore.exceptions import ClientError
 
-# Initialize DynamoDB client
-dynamodb = boto3.resource('dynamodb', region_name='eu-west-1')
-TABLE_NAME = 'runcyra_athlete_profiles'
+# Initialize DynamoDB client from Terraform-injected environment variables
+AWS_REGION = os.environ.get('AWS_REGION', 'eu-west-1').strip() or 'eu-west-1'
+dynamodb = boto3.resource('dynamodb', region_name=AWS_REGION)
+TABLE_NAME = (
+    os.environ.get('DYNAMODB_TABLE', 'runcyra_athlete_profiles').strip()
+    or 'runcyra_athlete_profiles'
+)
 table = dynamodb.Table(TABLE_NAME)
 
-STRAVA_AUTH_TABLE = os.environ.get('STRAVA_AUTH_TABLE', 'runcyra_strava_auth_codes')
+STRAVA_AUTH_TABLE = (
+    os.environ.get('STRAVA_AUTH_TABLE', 'runcyra_strava_auth_codes').strip()
+    or 'runcyra_strava_auth_codes'
+)
 strava_table = dynamodb.Table(STRAVA_AUTH_TABLE)
 
 _RUNTIME_SECRETS = {}
