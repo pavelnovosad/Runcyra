@@ -14,6 +14,8 @@ import '../native/watch_connectivity_service.dart';
 import 'recording_checkpoint_store.dart';
 
 class ActivityRecordingService extends ChangeNotifier {
+  static final ActivityRecordingService shared = ActivityRecordingService();
+
   ActivityType _activityType = ActivityType.running;
   bool _isRecording = false;
   bool _isPaused = false;

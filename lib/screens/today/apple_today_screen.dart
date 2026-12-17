@@ -218,6 +218,25 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
     }
   }
 
+  void _startPlannedWorkout(PlannedWorkout workout) {
+    HapticFeedback.mediumImpact();
+    final ActivityType activityType = switch (workout.type) {
+      TrainingType.strength => ActivityType.strengthTraining,
+      TrainingType.crossTraining => ActivityType.cycling,
+      _ => ActivityType.running,
+    };
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ActivityRecordingScreen(
+          initialActivityType: activityType,
+          initialTargetPace: workout.targetPaceSeconds?.toDouble(),
+          openIntervalPickerOnStart: workout.type == TrainingType.intervals,
+        ),
+      ),
+    ).then((_) => _loadDashboardData());
+  }
+
   Future<void> _switchToRecoveryJog() async {
     HapticFeedback.mediumImpact();
     final now = DateTime.now();
@@ -1900,7 +1919,9 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                             biometrics: _biometricsSnapshot,
                             onSwitchToRecoveryJog: _switchToRecoveryJog,
                             onActivateShield: _activateRestDayShield,
-                            onStart: widget.onStartWorkout,
+                            onStart: _todayWorkout != null
+                                ? () => _startPlannedWorkout(_todayWorkout!)
+                                : widget.onStartWorkout,
                             onOpenPlan: () {
                               Navigator.push(
                                 context,

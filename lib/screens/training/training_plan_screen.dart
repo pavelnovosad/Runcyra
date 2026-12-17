@@ -17,6 +17,7 @@ import '../../localization/app_strings.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../map/map_screen.dart';
 import '../map/mapy_route_planner_screen.dart';
+import 'activity_recording_screen.dart';
 import '../../models/user_profile.dart';
 import '../../services/push_notification_handler.dart';
 
@@ -3970,11 +3971,72 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                     icon: Icons.stacked_line_chart_rounded,
                     label: workout.strain.displayName,
                   ),
+                  if (workout.type != TrainingType.rest)
+                    InkWell(
+                      onTap: () => _startCoachWorkout(workout),
+                      borderRadius: BorderRadius.circular(999),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.play_arrow_rounded,
+                              color: Color(0xFF06111F),
+                              size: 16,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Start workout'.tr(context),
+                              style: const TextStyle(
+                                color: Color(0xFF06111F),
+                                fontWeight: FontWeight.w800,
+                                fontSize: 11.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  void _startCoachWorkout(CoachWorkout workout) {
+    HapticService.selection();
+    final ActivityType activityType = switch (workout.type) {
+      TrainingType.strength => ActivityType.strengthTraining,
+      TrainingType.crossTraining => ActivityType.cycling,
+      _ => ActivityType.running,
+    };
+    final double? targetPace =
+        (workout.distanceKm != null &&
+            workout.distanceKm! > 0 &&
+            workout.duration.inSeconds > 0)
+        ? (workout.duration.inSeconds / workout.distanceKm!)
+              .clamp(150.0, 600.0)
+              .toDouble()
+        : null;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ActivityRecordingScreen(
+          initialActivityType: activityType,
+          initialTargetPace: targetPace,
+          openIntervalPickerOnStart: workout.type == TrainingType.intervals,
+        ),
       ),
     );
   }
@@ -4897,6 +4959,26 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
             fallback: workout.fallback,
             compact: true,
           ),
+          if (workout.type != TrainingType.rest) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () => _startCoachWorkout(workout),
+                icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                label: Text('Start workout'.tr(context)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: color,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(vertical: 11),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

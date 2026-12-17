@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:geolocator/geolocator.dart' show Geolocator;
 import 'package:latlong2/latlong.dart' as ll;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -98,7 +99,8 @@ class ActivityRecordingScreen extends StatefulWidget {
 
 class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     with WidgetsBindingObserver {
-  final ActivityRecordingService _recordingService = ActivityRecordingService();
+  final ActivityRecordingService _recordingService =
+      ActivityRecordingService.shared;
   final TrainingService _trainingService = TrainingService();
   static const SessionHeartRateBackfillService _heartRateBackfill =
       SessionHeartRateBackfillService();
@@ -632,12 +634,13 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     _recordingService.onAutoPauseStateChanged = null;
     _intervalController.onCountdownTick = null;
     _intervalController.onDistanceWarning = null;
-    unawaited(LiveBroadcastService.instance.stopBroadcast());
-    LiveBeaconService.instance.stopBeacon();
+    if (!_recordingService.isRecording) {
+      unawaited(LiveBroadcastService.instance.stopBroadcast());
+      LiveBeaconService.instance.stopBeacon();
+    }
     _recordingService.removeListener(_onRecordingServiceUpdate);
     _intervalController.dispose();
     _mapController.dispose();
-    _recordingService.dispose();
     super.dispose();
   }
 
@@ -1013,12 +1016,26 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
         _handleSegmentTelemetryUpdate();
       }
     } else if (mounted) {
+      final errorMsg =
+          _recordingService.errorMessage ?? 'Unable to start recording.'.tr();
+      final lower = errorMsg.toLowerCase();
+      final isServiceDisabled =
+          lower.contains('services') || lower.contains('turned off');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            _recordingService.errorMessage ?? 'Unable to start recording.',
-          ),
+          content: Text(errorMsg),
           backgroundColor: Colors.red,
+          action: SnackBarAction(
+            label: 'Settings'.tr(context),
+            textColor: Colors.white,
+            onPressed: () {
+              if (isServiceDisabled) {
+                unawaited(Geolocator.openLocationSettings());
+              } else {
+                unawaited(Geolocator.openAppSettings());
+              }
+            },
+          ),
         ),
       );
     }
@@ -4981,6 +4998,40 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                       ),
                     ],
                   ),
+                  if (isPaused) ...[
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 44,
+                      child: OutlinedButton.icon(
+                        onPressed: _isSaving ? null : _discardRecording,
+                        icon: const Icon(
+                          Icons.delete_outline_rounded,
+                          size: 18,
+                          color: Color(0xFFFF3B30),
+                        ),
+                        label: Text(
+                          'Discard'.tr(context),
+                          style: const TextStyle(
+                            color: Color(0xFFFF3B30),
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          side: BorderSide(
+                            color: const Color(
+                              0xFFFF3B30,
+                            ).withValues(alpha: 0.4),
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
       ),

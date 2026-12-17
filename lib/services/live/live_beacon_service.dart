@@ -110,15 +110,23 @@ class LiveBeaconSession {
 /// Manages real-time Live Beacon safety link generation, throttled coordinate
 /// updates, and OS sharing.
 class LiveBeaconService {
-  LiveBeaconService._({ApiClient? apiClient}) : _apiClient = apiClient;
+  LiveBeaconService._({
+    ApiClient? apiClient,
+    Future<void> Function(String text, {String? subject})? shareCallback,
+  }) : _apiClient = apiClient,
+       _shareCallback = shareCallback;
 
   @visibleForTesting
-  LiveBeaconService.forTesting({required ApiClient apiClient})
-    : _apiClient = apiClient;
+  LiveBeaconService.forTesting({
+    required ApiClient apiClient,
+    Future<void> Function(String text, {String? subject})? shareCallback,
+  }) : _apiClient = apiClient,
+       _shareCallback = shareCallback;
 
   static final LiveBeaconService instance = LiveBeaconService._();
 
   final ApiClient? _apiClient;
+  final Future<void> Function(String text, {String? subject})? _shareCallback;
   ApiClient? _defaultClient;
   ApiClient get _client => _apiClient ?? (_defaultClient ??= ApiClient());
 
@@ -146,6 +154,7 @@ class LiveBeaconService {
   DateTime? _lastCheerSeenAt;
   Timer? _cheerPollTimer;
   Future<bool>? _pendingSyncFuture;
+  bool _hasQueuedPositionUpdate = false;
 
   /// Configures optional home-zone privacy masking so coordinates inside
   /// [radiusMeters] are suppressed from public backend beacon uploads.
@@ -224,6 +233,7 @@ class LiveBeaconService {
     );
     _seenCheerIds.clear();
     _lastCheerSeenAt = null;
+    _hasQueuedPositionUpdate = false;
     receivedCheers.value = const [];
     lastSyncError.value = null;
     activeBeacon.value = session;
@@ -267,24 +277,35 @@ class LiveBeaconService {
       elapsed: elapsed,
     );
     activeBeacon.value = updated;
+    if (!current.serverMinted && _pendingSyncFuture != null) {
+      _hasQueuedPositionUpdate = true;
+      return;
+    }
     _syncBeaconToBackend(updated);
   }
 
   /// Shares the active Live Beacon URL only after backend publish succeeds so
   /// spectators never receive dead 404/OFFLINE tracking links.
   Future<bool> shareBeaconLink() async {
-    final current = activeBeacon.value;
-    if (current == null || !current.isActive) return false;
+    final initial = activeBeacon.value;
+    if (initial == null || !initial.isActive) return false;
 
-    if (syncState.value == LiveBeaconSyncState.syncing &&
+    while (syncState.value == LiveBeaconSyncState.syncing &&
         _pendingSyncFuture != null) {
       await _pendingSyncFuture!.timeout(
         const Duration(seconds: 6),
         onTimeout: () => false,
       );
+      if (syncState.value == LiveBeaconSyncState.syncing) {
+        break;
+      }
     }
 
-    if (syncState.value != LiveBeaconSyncState.synced) {
+    final latest = activeBeacon.value;
+    if (latest == null ||
+        !latest.isActive ||
+        syncState.value != LiveBeaconSyncState.synced ||
+        !latest.serverMinted) {
       lastSyncError.value ??= syncState.value == LiveBeaconSyncState.offline
           ? 'Live Beacon is unavailable in offline mode.'.tr()
           : 'Failed to publish Live Beacon to server. Link was not shared.'
@@ -293,9 +314,10 @@ class LiveBeaconService {
     }
 
     try {
-      await Share.share(
+      final shareFn = _shareCallback ?? _defaultShare;
+      await shareFn(
         'Track my live workout ({athlete}) on RunCyra Live Beacon: {url}'
-            .trWith({'athlete': current.athleteName, 'url': current.shareUrl}),
+            .trWith({'athlete': latest.athleteName, 'url': latest.shareUrl}),
         subject: 'RunCyra Live Beacon',
       );
       return true;
@@ -312,9 +334,13 @@ class LiveBeaconService {
     }
   }
 
+  static Future<void> _defaultShare(String text, {String? subject}) =>
+      Share.share(text, subject: subject);
+
   void stopBeacon() {
     _cheerPollTimer?.cancel();
     _cheerPollTimer = null;
+    _hasQueuedPositionUpdate = false;
     final current = activeBeacon.value;
     if (current == null) {
       syncState.value = LiveBeaconSyncState.idle;
@@ -501,6 +527,14 @@ class LiveBeaconService {
         }
         syncState.value = LiveBeaconSyncState.synced;
         lastSyncError.value = null;
+        final latest = activeBeacon.value;
+        if (_hasQueuedPositionUpdate &&
+            latest != null &&
+            latest.isActive &&
+            latest.serverMinted) {
+          _hasQueuedPositionUpdate = false;
+          _syncBeaconToBackend(latest);
+        }
       }
       return true;
     } catch (e, st) {
