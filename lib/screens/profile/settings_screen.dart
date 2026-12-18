@@ -7,6 +7,7 @@ import 'package:app_links/app_links.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../localization/app_locale_controller.dart';
 import '../../localization/app_strings.dart';
+import '../../services/audio/ai_pace_audio_coach_service.dart';
 import '../../services/strava/strava_auth_service.dart';
 import '../../services/garmin/garmin_auth_service.dart';
 import '../../services/app_refresh_service.dart';
@@ -76,6 +77,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   WatchConnectionStatus _watchStatus =
       const WatchConnectionStatus.unavailable();
   bool _isSyncingWatch = false;
+  bool _voiceCoachEnabled = AiPaceAudioCoachService.instance.isEnabled;
+  String? _voiceCoachLanguageOverride =
+      AiPaceAudioCoachService.instance.languageOverrideCode;
+  bool _voiceCoachSplitsEnabled =
+      AiPaceAudioCoachService.instance.splitAnnouncementsEnabled;
+  bool _voiceCoachPaceCorrectionsEnabled =
+      AiPaceAudioCoachService.instance.paceCorrectionsEnabled;
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
 
@@ -107,6 +115,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
           : const WatchConnectionStatus.unavailable();
 
       final prefs = await SharedPreferences.getInstance();
+      await AiPaceAudioCoachService.instance.loadPreferences(
+        appLocaleCode: AppLocaleController.instance.currentCode,
+      );
       final stravaLastSynced = await _activitySyncService.loadLastSyncedAt();
       final appleHealthLastRaw = prefs.getString('apple_health_last_synced_at');
       final garminLastRaw = prefs.getString('garmin_last_synced_at');
@@ -115,6 +126,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _isAppleHealthConnected = healthConnected;
           _autoWriteWorkoutsToHealth = autoWriteWorkouts;
           _watchStatus = watchStatus;
+          _voiceCoachEnabled = AiPaceAudioCoachService.instance.isEnabled;
+          _voiceCoachLanguageOverride =
+              AiPaceAudioCoachService.instance.languageOverrideCode;
+          _voiceCoachSplitsEnabled =
+              AiPaceAudioCoachService.instance.splitAnnouncementsEnabled;
+          _voiceCoachPaceCorrectionsEnabled =
+              AiPaceAudioCoachService.instance.paceCorrectionsEnabled;
           _enable3DBackground = prefs.getBool('enable_3d_background') ?? true;
           _appleHealthLastSyncedAt = appleHealthLastRaw == null
               ? null
@@ -1178,6 +1196,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
       'english',
       'locale',
     ]);
+    final showAudioCoach = _matchesQuery([
+      'audio',
+      'voice',
+      'coach',
+      'hlas',
+      'tts',
+      'split',
+      'pace',
+      'mute',
+      'language',
+    ]);
     final showGraphics = _matchesQuery([
       'graphics',
       'grafika',
@@ -1232,6 +1261,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (showCoaching) _buildCoachingProfileSection(),
       if (showTutorial) _buildTutorialAndComplianceSection(),
       if (showLanguage) _buildLanguageSection(),
+      if (showAudioCoach) _buildAudioCoachSection(),
       if (showGraphics) _buildGraphicsAndHapticsSection(),
       if (showOffline) _buildOfflineModeSection(),
       if (showPrivacyZone)
@@ -1736,6 +1766,128 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ],
         );
       },
+    );
+  }
+
+  Widget _buildAudioCoachSection() {
+    final overrideCode = _voiceCoachLanguageOverride;
+    final String selectedLanguageLabel;
+    if (overrideCode == null) {
+      selectedLanguageLabel = 'Follow App Language'.tr(context);
+    } else {
+      selectedLanguageLabel = AppLocaleController.supportedLanguages
+          .firstWhere(
+            (lang) => lang.code == overrideCode,
+            orElse: () => AppLocaleController.supportedLanguages.first,
+          )
+          .nativeName;
+    }
+
+    return CyraGroupedSection(
+      header: 'LIVE VOICE COACH'.tr(context),
+      footer:
+          'Configure voice coaching language, mute state, and automatic split or pace alerts.'
+              .tr(context),
+      children: [
+        CyraGroupedTile(
+          leading: const CyraGroupedIcon(
+            icon: Icons.record_voice_over_rounded,
+            backgroundColor: Color(0xFF0A84FF),
+          ),
+          title: 'Voice Coach'.tr(context),
+          subtitle: 'Speak pacing and interval cues during workouts'.tr(
+            context,
+          ),
+          trailing: CyraSwitch(
+            value: _voiceCoachEnabled,
+            activeColor: const Color(0xFF34C759),
+            onChanged: (bool value) async {
+              await AiPaceAudioCoachService.instance.setEnabled(value);
+              if (!mounted) return;
+              setState(() => _voiceCoachEnabled = value);
+            },
+          ),
+        ),
+        CyraGroupedTile(
+          leading: const CyraGroupedIcon(
+            icon: Icons.translate_rounded,
+            backgroundColor: Color(0xFF5856D6),
+          ),
+          title: 'Voice Coach Language'.tr(context),
+          subtitle: 'TTS voice and spoken coaching cues'.tr(context),
+          valueText: selectedLanguageLabel,
+          onTap: () async {
+            final selected = await CyraModal.showActionSheet<String>(
+              context: context,
+              title: 'Voice Coach Language'.tr(context),
+              message: 'Select a voice language or follow app language'.tr(
+                context,
+              ),
+              actions: <CyraActionSheetItem<String>>[
+                CyraActionSheetItem<String>(
+                  label: 'Follow App Language'.tr(context),
+                  value: 'auto',
+                ),
+                ...AppLocaleController.supportedLanguages.map(
+                  (language) => CyraActionSheetItem<String>(
+                    label: language.nativeName,
+                    value: language.code,
+                  ),
+                ),
+              ],
+            );
+            if (selected == null) return;
+            await AiPaceAudioCoachService.instance.setLanguageOverride(
+              selected == 'auto' ? null : selected,
+              appLocaleCode: AppLocaleController.instance.currentCode,
+            );
+            if (!mounted) return;
+            setState(() {
+              _voiceCoachLanguageOverride =
+                  AiPaceAudioCoachService.instance.languageOverrideCode;
+            });
+          },
+        ),
+        CyraGroupedTile(
+          leading: const CyraGroupedIcon(
+            icon: Icons.timer_rounded,
+            backgroundColor: Color(0xFF30B0C7),
+          ),
+          title: 'Kilometer Split Cues'.tr(context),
+          subtitle: 'Announce split time and pace delta each km'.tr(context),
+          trailing: CyraSwitch(
+            value: _voiceCoachSplitsEnabled,
+            activeColor: const Color(0xFF34C759),
+            onChanged: (bool value) async {
+              await AiPaceAudioCoachService.instance
+                  .setSplitAnnouncementsEnabled(value);
+              if (!mounted) return;
+              setState(() => _voiceCoachSplitsEnabled = value);
+            },
+          ),
+        ),
+        CyraGroupedTile(
+          leading: const CyraGroupedIcon(
+            icon: Icons.speed_rounded,
+            backgroundColor: Color(0xFFFF9500),
+          ),
+          title: 'Pace Correction Cues'.tr(context),
+          subtitle: 'Alert when running ahead or behind target pace'.tr(
+            context,
+          ),
+          trailing: CyraSwitch(
+            value: _voiceCoachPaceCorrectionsEnabled,
+            activeColor: const Color(0xFF34C759),
+            onChanged: (bool value) async {
+              await AiPaceAudioCoachService.instance.setPaceCorrectionsEnabled(
+                value,
+              );
+              if (!mounted) return;
+              setState(() => _voiceCoachPaceCorrectionsEnabled = value);
+            },
+          ),
+        ),
+      ],
     );
   }
 

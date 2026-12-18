@@ -28,6 +28,7 @@ import '../../services/training/shoe_wear_alert_evaluator.dart';
 import '../../services/training/training_service.dart';
 import '../../services/wellness/platform_health_reader.dart';
 import '../../widgets/map/map_tile_presets.dart';
+import '../../localization/app_locale_controller.dart';
 import '../../localization/app_strings.dart';
 import '../../models/segment_models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -135,7 +136,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
   double _segmentUserDistanceMeters = 0.0;
   StreamSubscription<LiveCheerEvent>? _cheerSub;
   StreamSubscription<BeaconCheer>? _beaconCheerSub;
-  bool _isVoiceCoachEnabled = true;
+  bool _isVoiceCoachEnabled = AiPaceAudioCoachService.instance.isEnabled;
   int _announcedSplitsCount = 0;
   DateTime? _lastPaceCorrectionTime;
   String? _activeCoachCueMessage;
@@ -325,6 +326,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     unawaited(_loadTerritorySnapshot());
     unawaited(_loadMapDarkModePreference());
     unawaited(_loadAutoPausePreference());
+    unawaited(_loadVoiceCoachPreferences());
     unawaited(_checkPendingCheckpoint());
     unawaited(_loadGearCatalog());
     if (widget.initialCadenceSpm != null && widget.initialCadenceSpm! > 0) {
@@ -679,9 +681,11 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
 
   void _toggleVoiceCoach() {
     HapticService.selection();
+    final nextEnabled = !_isVoiceCoachEnabled;
     setState(() {
-      _isVoiceCoachEnabled = !_isVoiceCoachEnabled;
+      _isVoiceCoachEnabled = nextEnabled;
     });
+    unawaited(AiPaceAudioCoachService.instance.setEnabled(nextEnabled));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -695,6 +699,16 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
             : const Color(0xFF8E8E93),
       ),
     );
+  }
+
+  Future<void> _loadVoiceCoachPreferences() async {
+    await AiPaceAudioCoachService.instance.loadPreferences(
+      appLocaleCode: AppLocaleController.instance.currentCode,
+    );
+    if (!mounted) return;
+    setState(() {
+      _isVoiceCoachEnabled = AiPaceAudioCoachService.instance.isEnabled;
+    });
   }
 
   void _onRecordingServiceUpdate() {

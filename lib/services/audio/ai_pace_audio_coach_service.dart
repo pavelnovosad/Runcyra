@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../haptic_service.dart';
 
 enum AudioCoachLanguage { cs, en, de, es }
@@ -55,10 +56,22 @@ class AiPaceAudioCoachService {
 
   factory AiPaceAudioCoachService() => instance;
 
+  static const String _prefEnabledKey = 'audio_coach_enabled';
+  static const String _prefLanguageOverrideKey =
+      'audio_coach_language_override';
+  static const String _prefSplitsEnabledKey = 'audio_coach_splits_enabled';
+  static const String _prefPaceCorrectionsEnabledKey =
+      'audio_coach_pace_corrections_enabled';
+
   Timer? _cadenceHapticTimer;
   bool _isMetronomeRunning = false;
   int _currentBpm = 180;
-  AudioCoachLanguage _currentLanguage = AudioCoachLanguage.cs;
+  AudioCoachLanguage _currentLanguage = AudioCoachLanguage.en;
+  String? _languageOverrideCode;
+  bool _isEnabled = true;
+  bool _splitAnnouncementsEnabled = true;
+  bool _paceCorrectionsEnabled = true;
+  bool _preferencesLoaded = false;
 
   final FlutterTts _flutterTts = FlutterTts();
   bool _isTtsInitialized = false;
@@ -72,12 +85,113 @@ class AiPaceAudioCoachService {
   int get currentBpm => _currentBpm;
   bool get isAudioDuckingActive => _isAudioDuckingActive;
   AudioCoachLanguage get currentLanguage => _currentLanguage;
+  String? get languageOverrideCode => _languageOverrideCode;
+  bool get isEnabled => _isEnabled;
+  bool get splitAnnouncementsEnabled => _splitAnnouncementsEnabled;
+  bool get paceCorrectionsEnabled => _paceCorrectionsEnabled;
+  String get ttsLocaleTag => _ttsLocaleFor(_currentLanguage);
   Stream<AudioCoachEvent> get events => _eventStreamController.stream;
+
+  String _ttsLocaleFor(AudioCoachLanguage lang) {
+    switch (lang) {
+      case AudioCoachLanguage.cs:
+        return 'cs-CZ';
+      case AudioCoachLanguage.de:
+        return 'de-DE';
+      case AudioCoachLanguage.es:
+        return 'es-ES';
+      case AudioCoachLanguage.en:
+        return 'en-US';
+    }
+  }
+
+  String? _normalizeOverrideCode(String? code) {
+    if (code == null) return null;
+    final trimmed = code.trim().toLowerCase();
+    if (trimmed.isEmpty || trimmed == 'auto') return null;
+    if (trimmed == 'cs' ||
+        trimmed == 'de' ||
+        trimmed == 'es' ||
+        trimmed == 'en') {
+      return trimmed;
+    }
+    return null;
+  }
+
+  Future<void> loadPreferences({String? appLocaleCode}) async {
+    final prefs = await SharedPreferences.getInstance();
+    _isEnabled = prefs.getBool(_prefEnabledKey) ?? true;
+    _splitAnnouncementsEnabled = prefs.getBool(_prefSplitsEnabledKey) ?? true;
+    _paceCorrectionsEnabled =
+        prefs.getBool(_prefPaceCorrectionsEnabledKey) ?? true;
+    _languageOverrideCode = _normalizeOverrideCode(
+      prefs.getString(_prefLanguageOverrideKey),
+    );
+    _preferencesLoaded = true;
+    final effectiveCode = _languageOverrideCode ?? appLocaleCode ?? 'en';
+    setLanguage(effectiveCode);
+  }
+
+  Future<void> syncWithAppLocale(String appLocaleCode) async {
+    if (!_preferencesLoaded) {
+      await loadPreferences(appLocaleCode: appLocaleCode);
+      return;
+    }
+    if (_languageOverrideCode == null) {
+      setLanguage(appLocaleCode);
+    }
+  }
+
+  Future<void> setEnabled(bool enabled) async {
+    _isEnabled = enabled;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_prefEnabledKey, enabled);
+  }
+
+  Future<void> setLanguageOverride(
+    String? code, {
+    String? appLocaleCode,
+  }) async {
+    final normalized = _normalizeOverrideCode(code);
+    _languageOverrideCode = normalized;
+    final prefs = await SharedPreferences.getInstance();
+    if (normalized == null) {
+      await prefs.remove(_prefLanguageOverrideKey);
+    } else {
+      await prefs.setString(_prefLanguageOverrideKey, normalized);
+    }
+    setLanguage(normalized ?? appLocaleCode ?? 'en');
+  }
+
+  Future<void> setSplitAnnouncementsEnabled(bool enabled) async {
+    _splitAnnouncementsEnabled = enabled;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_prefSplitsEnabledKey, enabled);
+  }
+
+  Future<void> setPaceCorrectionsEnabled(bool enabled) async {
+    _paceCorrectionsEnabled = enabled;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_prefPaceCorrectionsEnabledKey, enabled);
+  }
+
+  @visibleForTesting
+  void resetForTesting() {
+    stopCadenceMetronome();
+    _currentLanguage = AudioCoachLanguage.en;
+    _languageOverrideCode = null;
+    _isEnabled = true;
+    _splitAnnouncementsEnabled = true;
+    _paceCorrectionsEnabled = true;
+    _preferencesLoaded = false;
+    _isTtsInitialized = false;
+    _isAudioDuckingActive = false;
+  }
 
   Future<void> _initTts() async {
     if (_isTtsInitialized) return;
     try {
-      await _flutterTts.setLanguage('cs-CZ');
+      await _flutterTts.setLanguage(_ttsLocaleFor(_currentLanguage));
       await _flutterTts.setSpeechRate(0.52);
       await _flutterTts.setPitch(1.0);
       await _flutterTts.setVolume(1.0);
@@ -133,20 +247,25 @@ class AiPaceAudioCoachService {
     switch (langCode.toLowerCase()) {
       case 'cs':
         _currentLanguage = AudioCoachLanguage.cs;
-        _flutterTts.setLanguage('cs-CZ');
         break;
       case 'de':
         _currentLanguage = AudioCoachLanguage.de;
-        _flutterTts.setLanguage('de-DE');
         break;
       case 'es':
         _currentLanguage = AudioCoachLanguage.es;
-        _flutterTts.setLanguage('es-ES');
         break;
       default:
         _currentLanguage = AudioCoachLanguage.en;
-        _flutterTts.setLanguage('en-US');
         break;
+    }
+    try {
+      unawaited(
+        Future<dynamic>.value(
+          _flutterTts.setLanguage(_ttsLocaleFor(_currentLanguage)),
+        ).catchError((_) => null),
+      );
+    } catch (_) {
+      // Safe fallback in headless unit test environments without TTS channel
     }
   }
 
@@ -195,6 +314,7 @@ class AiPaceAudioCoachService {
     AudioCoachEventType eventType = AudioCoachEventType.customCue,
     Duration speechDuration = const Duration(milliseconds: 3200),
   }) async {
+    if (!_isEnabled) return;
     await _initTts();
 
     duckBackgroundMusic();
@@ -244,6 +364,7 @@ class AiPaceAudioCoachService {
     required int targetPaceSecondsPerKm,
     int? avgHeartRateBpm,
   }) async {
+    if (!_isEnabled || !_splitAnnouncementsEnabled) return;
     final splitPaceStr = _formatPace(splitDurationSeconds);
     final deltaSeconds = splitDurationSeconds - targetPaceSecondsPerKm;
 
@@ -339,7 +460,12 @@ class AiPaceAudioCoachService {
     required String message,
   }) async {
     final cleanSender = senderName.trim().isEmpty
-        ? 'Fanoušek'
+        ? switch (_currentLanguage) {
+            AudioCoachLanguage.cs => 'Fanoušek',
+            AudioCoachLanguage.de => 'Fan',
+            AudioCoachLanguage.es => 'Seguidor',
+            AudioCoachLanguage.en => 'Supporter',
+          }
         : senderName.trim();
     final cleanMsg = message.trim();
     if (cleanMsg.isEmpty) return;
@@ -369,6 +495,7 @@ class AiPaceAudioCoachService {
     required double currentPaceSecondsPerKm,
     required double targetPaceSecondsPerKm,
   }) async {
+    if (!_isEnabled || !_paceCorrectionsEnabled) return;
     final deltaSeconds = currentPaceSecondsPerKm - targetPaceSecondsPerKm;
 
     String cue;
@@ -435,10 +562,10 @@ class AiPaceAudioCoachService {
     int? durationSeconds,
   }) {
     final paceStr = _formatPace(targetPaceSecondsPerKm.round());
-    final distanceStr = _formatDistanceCz(distanceMeters);
 
     switch (_currentLanguage) {
       case AudioCoachLanguage.cs:
+        final distanceStr = _formatDistanceCz(distanceMeters);
         final repPrefix = totalReps > 1 ? 'Úsek $repIndex z $totalReps. ' : '';
         if (durationSeconds != null && durationSeconds > 0) {
           final mins = (durationSeconds / 60).round();
@@ -461,13 +588,23 @@ class AiPaceAudioCoachService {
         final repPrefix = totalReps > 1
             ? 'Intervall $repIndex von $totalReps. '
             : '';
-        return '${repPrefix}Bereitmachen, in 3, 2, 1... Tempo anziehen! $distanceStr bei $paceStr.';
+        if (durationSeconds != null && durationSeconds > 0) {
+          final mins = (durationSeconds / 60).round();
+          return '${repPrefix}Bereitmachen, in 3, 2, 1... Tempo anziehen! $mins Minuten bei $paceStr.';
+        }
+        final distDe = _formatDistanceDe(distanceMeters);
+        return '${repPrefix}Bereitmachen, in 3, 2, 1... Tempo anziehen! $distDe bei $paceStr.';
 
       case AudioCoachLanguage.es:
         final repPrefix = totalReps > 1
             ? 'Intervalo $repIndex de $totalReps. '
             : '';
-        return '$repPrefix¡Prepárate, en 3, 2, 1... aceleramos! $distanceStr al ritmo de $paceStr.';
+        if (durationSeconds != null && durationSeconds > 0) {
+          final mins = (durationSeconds / 60).round();
+          return '$repPrefix¡Prepárate, en 3, 2, 1... aceleramos! $mins minutos al ritmo de $paceStr.';
+        }
+        final distEs = _formatDistanceEs(distanceMeters);
+        return '$repPrefix¡Prepárate, en 3, 2, 1... aceleramos! $distEs al ritmo de $paceStr.';
     }
   }
 
@@ -478,11 +615,11 @@ class AiPaceAudioCoachService {
     required double currentPaceSecondsPerKm,
     required double targetPaceSecondsPerKm,
   }) {
-    final distCz = _formatDistanceCz(completedDistanceMeters);
     final paceDiff = currentPaceSecondsPerKm - targetPaceSecondsPerKm;
 
     switch (_currentLanguage) {
       case AudioCoachLanguage.cs:
+        final distCz = _formatDistanceCz(completedDistanceMeters);
         if (paceDiff.abs() <= 6) {
           return 'Máš za sebou $distCz, tempo držíš skvěle.';
         } else if (paceDiff > 6) {
@@ -502,16 +639,16 @@ class AiPaceAudioCoachService {
 
       case AudioCoachLanguage.de:
         if (paceDiff.abs() <= 6) {
-          return 'Halbzeit! Tempo ist genau im Zielbereich.';
+          return 'Halbzeit nach ${_formatDistanceDe(completedDistanceMeters)}! Tempo ist genau im Zielbereich.';
         } else {
-          return 'Halbzeit! Passe dein Tempo an den Zielbereich an.';
+          return 'Halbzeit nach ${_formatDistanceDe(completedDistanceMeters)}! Passe dein Tempo an den Zielbereich an.';
         }
 
       case AudioCoachLanguage.es:
         if (paceDiff.abs() <= 6) {
-          return '¡Mitad del tramo! Estás clavando el ritmo.';
+          return '¡Mitad del tramo tras ${_formatDistanceEs(completedDistanceMeters)}! Estás clavando el ritmo.';
         } else {
-          return '¡Mitad del tramo! Ajusta el paso al ritmo objetivo.';
+          return '¡Mitad del tramo tras ${_formatDistanceEs(completedDistanceMeters)}! Ajusta el paso al ritmo objetivo.';
         }
     }
   }
@@ -537,10 +674,101 @@ class AiPaceAudioCoachService {
         return 'Interval complete! Now $recoveryDurationSeconds seconds recovery jog.';
 
       case AudioCoachLanguage.de:
+        if (recoveryDistanceMeters != null && recoveryDistanceMeters > 0) {
+          return 'Intervall geschafft! Jetzt ${_formatDistanceDe(recoveryDistanceMeters)} Erholungstrab.';
+        }
         return 'Intervall geschafft! Jetzt $recoveryDurationSeconds Sekunden Erholungstrab.';
 
       case AudioCoachLanguage.es:
+        if (recoveryDistanceMeters != null && recoveryDistanceMeters > 0) {
+          return '¡Intervalo completado! Ahora ${_formatDistanceEs(recoveryDistanceMeters)} de trote suave.';
+        }
         return '¡Intervalo completado! Ahora $recoveryDurationSeconds segundos de trote suave de recuperación.';
+    }
+  }
+
+  String formatGymRestCompleteCue() {
+    switch (_currentLanguage) {
+      case AudioCoachLanguage.cs:
+        return 'Pauza skončila, další série!';
+      case AudioCoachLanguage.de:
+        return 'Pause beendet, nächster Satz!';
+      case AudioCoachLanguage.es:
+        return '¡Descanso terminado, siguiente serie!';
+      case AudioCoachLanguage.en:
+        return 'Rest complete, next set!';
+    }
+  }
+
+  String formatRampTestStartCue(String warmupPaceFormatted) {
+    switch (_currentLanguage) {
+      case AudioCoachLanguage.cs:
+        return 'Začínáme řízený metabolický test. První 3 minuty poběžíme lehký rozklus v tempu $warmupPaceFormatted.';
+      case AudioCoachLanguage.de:
+        return 'Der gesteuerte Stoffwechseltest beginnt. Die ersten 3 Minuten locker einlaufen bei $warmupPaceFormatted.';
+      case AudioCoachLanguage.es:
+        return 'Comenzamos el test metabólico guiado. Primeros 3 minutos de trote suave a ritmo $warmupPaceFormatted.';
+      case AudioCoachLanguage.en:
+        return 'Starting controlled metabolic ramp test. First 3 minutes easy warmup at $warmupPaceFormatted pace.';
+    }
+  }
+
+  String formatRampTestFinishCue() {
+    switch (_currentLanguage) {
+      case AudioCoachLanguage.cs:
+        return 'Výborná práce! Test byl úspěšně dokončen. Generuji tvůj metabolický certifikát prahů VT1 a VT2.';
+      case AudioCoachLanguage.de:
+        return 'Stark gemacht! Test erfolgreich abgeschlossen. Dein VT1- und VT2-Stoffwechselzertifikat wird erstellt.';
+      case AudioCoachLanguage.es:
+        return '¡Excelente trabajo! Test completado con éxito. Generando tu certificado metabólico VT1 y VT2.';
+      case AudioCoachLanguage.en:
+        return 'Great job! Test completed successfully. Generating your VT1 and VT2 metabolic threshold certificate.';
+    }
+  }
+
+  String formatRampTestWarningCue(double nextSpeedKmh) {
+    final speed = nextSpeedKmh.toStringAsFixed(1);
+    switch (_currentLanguage) {
+      case AudioCoachLanguage.cs:
+        return 'Pozor, za 15 sekund zrychlíme na $speed km/h.';
+      case AudioCoachLanguage.de:
+        return 'Achtung, in 15 Sekunden steigern wir auf $speed km/h.';
+      case AudioCoachLanguage.es:
+        return 'Atención, en 15 segundos aceleramos a $speed km/h.';
+      case AudioCoachLanguage.en:
+        return 'Heads up, increasing speed to $speed km/h in 15 seconds.';
+    }
+  }
+
+  String formatRampTestStageOneCue(double speedKmh, String paceFormatted) {
+    final speed = speedKmh.toStringAsFixed(1);
+    switch (_currentLanguage) {
+      case AudioCoachLanguage.cs:
+        return 'Stupeň 1! Zrychlujeme na $speed km/h v tempu $paceFormatted. Dýchej zhluboka.';
+      case AudioCoachLanguage.de:
+        return 'Stufe 1! Beschleunigen auf $speed km/h, Tempo $paceFormatted. Ruhig und tief atmen.';
+      case AudioCoachLanguage.es:
+        return '¡Nivel 1! Aceleramos a $speed km/h a ritmo $paceFormatted. Respira profundo.';
+      case AudioCoachLanguage.en:
+        return 'Stage 1! Picking up to $speed km/h at $paceFormatted pace. Breathe steadily.';
+    }
+  }
+
+  String formatRampTestStageAdvanceCue(
+    int stageIndex,
+    double speedKmh,
+    String paceFormatted,
+  ) {
+    final speed = speedKmh.toStringAsFixed(1);
+    switch (_currentLanguage) {
+      case AudioCoachLanguage.cs:
+        return 'Stupeň $stageIndex: $speed km/h. Tempo $paceFormatted.';
+      case AudioCoachLanguage.de:
+        return 'Stufe $stageIndex: $speed km/h. Tempo $paceFormatted.';
+      case AudioCoachLanguage.es:
+        return 'Nivel $stageIndex: $speed km/h. Ritmo $paceFormatted.';
+      case AudioCoachLanguage.en:
+        return 'Stage $stageIndex: $speed km/h. Pace $paceFormatted.';
     }
   }
 
@@ -667,5 +895,22 @@ class AiPaceAudioCoachService {
       return '${km.toStringAsFixed(1)} km';
     }
     return '${meters.round()}m';
+  }
+
+  String _formatDistanceDe(double meters) {
+    if (meters >= 1000) {
+      final km = meters / 1000.0;
+      return '${km.toStringAsFixed(km.truncateToDouble() == km ? 0 : 1)} Kilometer';
+    }
+    return '${meters.round()} Meter';
+  }
+
+  String _formatDistanceEs(double meters) {
+    if (meters >= 1000) {
+      final km = meters / 1000.0;
+      final label = km == 1.0 ? 'kilómetro' : 'kilómetros';
+      return '${km.toStringAsFixed(km.truncateToDouble() == km ? 0 : 1)} $label';
+    }
+    return '${meters.round()} metros';
   }
 }

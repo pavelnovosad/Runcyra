@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../services/audio/ai_pace_audio_coach_service.dart';
 
 class AppLocaleController extends ValueNotifier<Locale> {
   AppLocaleController._() : super(_initialLocale()) {
@@ -51,12 +52,18 @@ class AppLocaleController extends ValueNotifier<Locale> {
     final storedCode = prefs.getString(_preferenceKey);
     value = _localeFromCode(storedCode) ?? _defaultLocale;
     Intl.defaultLocale = value.languageCode;
+    await AiPaceAudioCoachService.instance.loadPreferences(
+      appLocaleCode: value.languageCode,
+    );
   }
 
   Future<void> setLocaleCode(String code) async {
     final locale = _localeFromCode(code) ?? _defaultLocale;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_preferenceKey, locale.languageCode);
+    await AiPaceAudioCoachService.instance.syncWithAppLocale(
+      locale.languageCode,
+    );
     if (value == locale) return;
     value = locale;
     Intl.defaultLocale = locale.languageCode;

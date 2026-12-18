@@ -145,7 +145,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
         );
         unawaited(
           AiPaceAudioCoachService.instance.speakWithDucking(
-            'Pauza skončila, další série!',
+            AiPaceAudioCoachService.instance.formatGymRestCompleteCue(),
             eventType: AudioCoachEventType.customCue,
           ),
         );

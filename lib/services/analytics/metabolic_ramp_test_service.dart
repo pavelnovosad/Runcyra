@@ -213,7 +213,9 @@ class MetabolicRampTestService {
     _certificate = null;
 
     _speakCue(
-      'Začínáme řízený metabolický test. První 3 minuty poběžíme lehký rozklus v tempu ${_formatPace(_warmupSpeedKmh)}.',
+      AiPaceAudioCoachService.instance.formatRampTestStartCue(
+        _formatPace(_warmupSpeedKmh),
+      ),
     );
 
     _tickerTimer?.cancel();
@@ -247,9 +249,7 @@ class MetabolicRampTestService {
     _status = RampTestStatus.completed;
     _tickerTimer?.cancel();
 
-    _speakCue(
-      'Výborná práce! Test byl úspěšně dokončen. Generuji tvůj metabolický certifikát prahů VT1 a VT2.',
-    );
+    _speakCue(AiPaceAudioCoachService.instance.formatRampTestFinishCue());
 
     _generateCertificate();
     _emitTick();
@@ -280,7 +280,7 @@ class MetabolicRampTestService {
           ? _initialRampSpeedKmh
           : _currentTargetSpeed() + _speedStepKmh;
       _speakCue(
-        'Pozor, za 15 sekund zrychlíme na ${nextSpeed.toStringAsFixed(1)} km/h.',
+        AiPaceAudioCoachService.instance.formatRampTestWarningCue(nextSpeed),
       );
     } else if (remainingInStage == 3) {
       _speakCue('3');
@@ -300,7 +300,10 @@ class MetabolicRampTestService {
         _status = RampTestStatus.activeStage;
         final speed = _initialRampSpeedKmh;
         _speakCue(
-          'Stupeň 1! Zrychlujeme na ${speed.toStringAsFixed(1)} km/h v tempu ${_formatPace(speed)}. Dýchej zhluboka.',
+          AiPaceAudioCoachService.instance.formatRampTestStageOneCue(
+            speed,
+            _formatPace(speed),
+          ),
         );
       } else {
         _currentStageIndex++;
@@ -312,7 +315,11 @@ class MetabolicRampTestService {
         } else {
           final speed = _currentTargetSpeed();
           _speakCue(
-            'Stupeň $_currentStageIndex: ${speed.toStringAsFixed(1)} km/h. Tempo ${_formatPace(speed)}.',
+            AiPaceAudioCoachService.instance.formatRampTestStageAdvanceCue(
+              _currentStageIndex,
+              speed,
+              _formatPace(speed),
+            ),
           );
         }
       }
