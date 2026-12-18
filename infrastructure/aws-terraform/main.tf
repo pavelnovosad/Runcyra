@@ -694,16 +694,28 @@ resource "aws_dynamodb_table" "athlete_profiles" {
 
   global_secondary_index {
     name               = "LeaderboardIndex"
-    hash_key           = "season"
-    range_key          = "fans"
     projection_type    = "INCLUDE"
     non_key_attributes = ["display_name", "prestige", "career_level", "is_pro"]
+
+    key_schema {
+      attribute_name = "season"
+      key_type       = "HASH"
+    }
+
+    key_schema {
+      attribute_name = "fans"
+      key_type       = "RANGE"
+    }
   }
 
   global_secondary_index {
     name            = "OwnerUserIndex"
-    hash_key        = "owner_user_id"
     projection_type = "KEYS_ONLY"
+
+    key_schema {
+      attribute_name = "owner_user_id"
+      key_type       = "HASH"
+    }
   }
 
   ttl {
@@ -1216,8 +1228,12 @@ resource "aws_dynamodb_table" "strava_auth_codes" {
 
   global_secondary_index {
     name            = "UserIdIndex"
-    hash_key        = "user_id"
     projection_type = "KEYS_ONLY"
+
+    key_schema {
+      attribute_name = "user_id"
+      key_type       = "HASH"
+    }
   }
 
   ttl {
@@ -1267,12 +1283,16 @@ resource "aws_security_group" "rds_sg" {
 }
 
 resource "aws_db_parameter_group" "postgres" {
-  name   = "runcyra-${var.environment}-postgres15-params"
-  family = "postgres15"
+  name   = "runcyra-${var.environment}-postgres16-params"
+  family = "postgres16"
 
   parameter {
     name  = "rds.force_ssl"
     value = "1"
+  }
+
+  lifecycle {
+    create_before_destroy = true
   }
 
   tags = {
@@ -1283,7 +1303,7 @@ resource "aws_db_parameter_group" "postgres" {
 resource "aws_db_instance" "postgres" {
   identifier                      = "runcyra-postgres-${var.environment}"
   engine                          = "postgres"
-  engine_version                  = "15.10"
+  engine_version                  = "16.8"
   instance_class                  = "db.t4g.micro"
   allocated_storage               = 20
   max_allocated_storage           = 100

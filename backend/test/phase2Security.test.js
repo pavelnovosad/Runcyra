@@ -1215,7 +1215,7 @@ test('CI/CD workflows enforce least-privilege permissions, pinned Ruff, verified
 
   const ciSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/ci.yml'), 'utf8');
   assert(ciSource.includes('permissions:\n  contents: read'));
-  assert(ciSource.includes('ruff==0.9.10'));
+  assert(ciSource.includes('RUFF_VERSION="0.9.10"'));
   assert(ciSource.includes('sha256sum -c -'));
   assert(ciSource.includes('npm audit --omit=dev --audit-level=moderate'));
   assert(!ciSource.includes('npm audit --omit=dev --audit-level=moderate || true'));
@@ -1825,10 +1825,10 @@ test('Terraform and Lambda harden secrets via KMS/Secrets Manager, CloudWatch re
   assert(ecsIngressBlock.includes('security_groups = [aws_security_group.alb_sg.id]'));
   assert(!ecsIngressBlock.includes('cidr_blocks = [aws_vpc.main.cidr_block]'));
 
-  // 4. RDS SSL parameter group, PostgreSQL 15.10, CloudWatch log exports, and verify-full DSN
+  // 4. RDS SSL parameter group, PostgreSQL 16.8, CloudWatch log exports, and verify-full DSN
   assert(tfMain.includes('resource "aws_db_parameter_group" "postgres"'));
   assert(tfMain.includes('name  = "rds.force_ssl"'));
-  assert(tfMain.includes('engine_version                  = "15.10"'));
+  assert(tfMain.includes('engine_version                  = "16.8"'));
   assert(tfMain.includes('enabled_cloudwatch_logs_exports = ["postgresql", "upgrade"]'));
   assert(tfMain.includes('?sslmode=verify-full"'));
 });
@@ -2623,6 +2623,69 @@ test('Batch 149: Workflows upgrade all GitHub Actions to Node.js 24 SHAs with ac
 
   const dependabot = fs.readFileSync(path.join(__dirname, '../../.github/dependabot.yml'), 'utf8');
   assert(dependabot.includes('package-ecosystem: "github-actions"'));
+});
+
+test('Batch 150: Terraform 1.11.4 & -lockfile=readonly, PG16/DynamoDB GSI key_schema, CodeQL/SARIF, persist-credentials=false & Cosign verify (f914bda4, 03d0dccc)', () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  for (const lockRel of [
+    'infrastructure/aws-terraform/.terraform.lock.hcl',
+    'infrastructure/aws-terraform/state-bootstrap/.terraform.lock.hcl',
+  ]) {
+    const lockTxt = fs.readFileSync(path.join(__dirname, '../..', lockRel), 'utf8');
+    const h1Count = (lockTxt.match(/"h1:[^"]+"/g) || []).length;
+    assert(h1Count >= 2, `${lockRel} must contain both darwin_arm64 and linux_amd64 h1 hashes`);
+  }
+
+  const tfMain = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/main.tf'),
+    'utf8'
+  );
+  assert(tfMain.includes('key_schema {'), 'main.tf GSIs must use key_schema blocks');
+  const gsiBlocks = tfMain.match(/global_secondary_index\s*\{[\s\S]*?\n  \}/g) || [];
+  assert.strictEqual(gsiBlocks.length, 3);
+  for (const block of gsiBlocks) {
+    assert(!/\bhash_key\s*=/.test(block), 'GSI must not use deprecated hash_key attribute');
+    assert(!/\brange_key\s*=/.test(block), 'GSI must not use deprecated range_key attribute');
+  }
+  assert(tfMain.includes('family = "postgres16"'));
+  assert(tfMain.includes('engine_version                  = "16.8"'));
+
+  const ciSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/ci.yml'), 'utf8');
+  assert(ciSource.includes("terraform_version: '1.11.4'"));
+  assert(ciSource.includes('init -backend=false -input=false -lockfile=readonly'));
+  assert(!ciSource.includes('pip install'));
+  assert(ciSource.includes('1612de28c132b9605da220014177c5c9963f3ed3db203951f22968306f183f97'));
+  assert(ciSource.includes('github/codeql-action/upload-sarif@'));
+  assert(ciSource.includes('.github/workflows/*.yml'));
+
+  const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
+  assert((cdSource.match(/terraform init -input=false -lockfile=readonly/g) || []).length === 4);
+  assert((cdSource.match(/\bcosign verify\s/g) || []).length === 2);
+  assert((cdSource.match(/\bcosign verify-attestation\b/g) || []).length === 2);
+
+  const codeqlSource = fs.readFileSync(
+    path.join(__dirname, '../../.github/workflows/codeql.yml'),
+    'utf8'
+  );
+  assert(codeqlSource.includes('github/codeql-action/init@'));
+  assert(codeqlSource.includes('github/codeql-action/analyze@'));
+
+  for (const rel of [
+    '.github/workflows/ci.yml',
+    '.github/workflows/cd.yml',
+    '.github/workflows/codeql.yml',
+  ]) {
+    const wf = fs.readFileSync(path.join(__dirname, '../..', rel), 'utf8');
+    const checkoutCount = (wf.match(/uses:\s*actions\/checkout@/g) || []).length;
+    const persistFalseCount = (wf.match(/persist-credentials:\s*false/g) || []).length;
+    assert.strictEqual(
+      persistFalseCount,
+      checkoutCount,
+      `${rel}: every actions/checkout must set persist-credentials: false`
+    );
+  }
 });
 
 async function run() {

@@ -18,6 +18,9 @@ jobs:
     name: Backend Security & Unit Tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
 
     services:
       postgres:
@@ -43,6 +46,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup Node.js 20
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -58,6 +62,8 @@ jobs:
         run: npm run lint
 
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: '1.11.4'
 
       - name: ShellCheck, Terraform Format & Validate, Ruff & Gitleaks Secret Scan
         working-directory: ${{ github.workspace }}
@@ -66,13 +72,17 @@ jobs:
           shellcheck -S error .githooks/pre-commit scripts/*.sh
           terraform fmt -check -diff -recursive infrastructure/aws-terraform
           python3 infrastructure/aws-terraform/package_lambda.py
-          terraform -chdir=infrastructure/aws-terraform init -backend=false -input=false
+          terraform -chdir=infrastructure/aws-terraform init -backend=false -input=false -lockfile=readonly
           terraform -chdir=infrastructure/aws-terraform validate
-          terraform -chdir=infrastructure/aws-terraform/state-bootstrap init -backend=false -input=false
+          terraform -chdir=infrastructure/aws-terraform/state-bootstrap init -backend=false -input=false -lockfile=readonly
           terraform -chdir=infrastructure/aws-terraform/state-bootstrap validate
           rm -f infrastructure/aws-terraform/lambda.zip
-          python3 -m pip install --quiet ruff==0.9.10
-          ruff check .
+          RUFF_VERSION="0.9.10"
+          RUFF_SHA256="1612de28c132b9605da220014177c5c9963f3ed3db203951f22968306f183f97"
+          curl -sSL -o "/tmp/ruff_${RUFF_VERSION}_linux_x86_64.tar.gz" "https://github.com/astral-sh/ruff/releases/download/${RUFF_VERSION}/ruff-x86_64-unknown-linux-gnu.tar.gz"
+          echo "${RUFF_SHA256}  /tmp/ruff_${RUFF_VERSION}_linux_x86_64.tar.gz" | sha256sum -c -
+          tar -xzf "/tmp/ruff_${RUFF_VERSION}_linux_x86_64.tar.gz" -C /tmp --strip-components=1 ruff-x86_64-unknown-linux-gnu/ruff
+          /tmp/ruff check .
           python3 -m unittest discover -s infrastructure/aws-terraform/lambda -p "test_*.py" -v
           python3 scripts/purge_s3_plan_bundle.py --help >/dev/null
           python3 scripts/build_mobile_dart_defines.py --help >/dev/null
@@ -85,7 +95,7 @@ jobs:
           curl -sSL -o "/tmp/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
           echo "${ACTIONLINT_SHA256}  /tmp/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" | sha256sum -c -
           tar -xzf "/tmp/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" -C /tmp actionlint
-          /tmp/actionlint -color .github/workflows/ci.yml .github/workflows/cd.yml
+          /tmp/actionlint -color .github/workflows/*.yml
           GITLEAKS_VERSION="8.24.2"
           GITLEAKS_SHA256="fa0500f6b7e41d28791ebc680f5dd9899cd42b58629218a5f041efa899151a8e"
           curl -sSL -o "/tmp/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
@@ -129,6 +139,23 @@ jobs:
                       sys.stderr.write(f"ERROR: High-confidence secret or JWT literal in {p}\n")
                       sys.exit(1)
           '
+
+      - name: Trivy Terraform IaC SARIF Report
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: 'config'
+          scan-ref: 'infrastructure/aws-terraform'
+          format: 'sarif'
+          output: 'trivy-iac.sarif'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '0'
+
+      - name: Upload Trivy IaC SARIF to Code Scanning
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@85fbd84f16fa50e45d9220231f4d97196476e3bf # codeql-bundle-v2.27.7
+        with:
+          sarif_file: 'trivy-iac.sarif'
+          category: 'trivy-iac'
 
       - name: Trivy Terraform IaC Security Scan
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -189,12 +216,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     needs: backend-security-and-tests
+    permissions:
+      contents: read
+      security-events: write
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Hadolint Dockerfile Lint
         uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
@@ -213,6 +244,24 @@ jobs:
           load: true
           push: false
           tags: runcyra/backend:ci-test
+
+      - name: Trivy Container SARIF Report
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: 'image'
+          image-ref: 'runcyra/backend:ci-test'
+          format: 'sarif'
+          output: 'trivy-container.sarif'
+          severity: 'CRITICAL,HIGH'
+          ignore-unfixed: true
+          exit-code: '0'
+
+      - name: Upload Trivy Container SARIF to Code Scanning
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@85fbd84f16fa50e45d9220231f4d97196476e3bf # codeql-bundle-v2.27.7
+        with:
+          sarif_file: 'trivy-container.sarif'
+          category: 'trivy-container'
 
       - name: Trivy Container Vulnerability Scan
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -238,6 +287,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup Flutter
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
@@ -268,6 +318,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup Java 17
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -309,6 +360,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup Flutter
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2

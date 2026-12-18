@@ -54,6 +54,8 @@ jobs:
           --health-retries=10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 20
@@ -83,6 +85,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: 'stable'
@@ -111,6 +115,8 @@ jobs:
       image_digest: ${{ steps.push.outputs.digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Hadolint Dockerfile Lint
         uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
         with:
@@ -211,6 +217,8 @@ jobs:
       plan_sha256: ${{ steps.tf_plan.outputs.plan_sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Verify Infrastructure Deployment Secrets (Fail-Fast)
         env:
           AWS_ROLE_TO_ASSUME: ${{ secrets.AWS_ROLE_TO_ASSUME }}
@@ -290,7 +298,7 @@ jobs:
           repo_lower="${GITHUB_REPOSITORY,,}"
           export TF_VAR_backend_image="ghcr.io/${repo_lower}/backend@${IMAGE_DIGEST}"
           python3 package_lambda.py
-          terraform init -input=false \
+          terraform init -input=false -lockfile=readonly \
             -backend-config="bucket=${TF_STATE_BUCKET}" \
             -backend-config="key=runcyra/${DEPLOY_ENV}/terraform.tfstate" \
             -backend-config="region=${TF_VAR_aws_region}" \
@@ -337,6 +345,8 @@ jobs:
       rds_instance_identifier: ${{ steps.tf_apply.outputs.rds_instance_identifier }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Verify Infrastructure Deployment Secrets & Runtime Config (Fail-Fast)
         env:
           AWS_ROLE_TO_ASSUME: ${{ secrets.AWS_ROLE_TO_ASSUME }}
@@ -354,6 +364,26 @@ jobs:
             echo "ERROR: Missing required release secrets/vars/plan outputs:$missing" >&2
             exit 1
           fi
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Verify Backend Image Signature & SPDX Attestation Before Apply
+        env:
+          IMAGE_DIGEST: ${{ needs.build-and-push-backend.outputs.image_digest }}
+        run: |
+          if [ -z "${IMAGE_DIGEST:-}" ]; then
+            echo "ERROR: Missing IMAGE_DIGEST for Cosign verification." >&2
+            exit 1
+          fi
+          repo_lower="${GITHUB_REPOSITORY,,}"
+          image_ref="ghcr.io/${repo_lower}/backend@${IMAGE_DIGEST}"
+          cosign verify \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            --certificate-identity-regexp "^https://github\.com/${GITHUB_REPOSITORY}/\.github/workflows/cd\.yml@" \
+            "$image_ref"
+          cosign verify-attestation \
+            --type spdxjson \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            --certificate-identity-regexp "^https://github\.com/${GITHUB_REPOSITORY}/\.github/workflows/cd\.yml@" \
+            "$image_ref" >/dev/null
       - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
@@ -381,7 +411,7 @@ jobs:
             -out plan_bundle.tar.gz \
             -pass env:TF_PLAN_ENCRYPTION_KEY
           tar -xzf plan_bundle.tar.gz
-          terraform init -input=false \
+          terraform init -input=false -lockfile=readonly \
             -backend-config="bucket=${TF_STATE_BUCKET}" \
             -backend-config="key=runcyra/${DEPLOY_ENV}/terraform.tfstate" \
             -backend-config="region=${TF_VAR_aws_region}" \
@@ -470,6 +500,8 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
@@ -494,6 +526,26 @@ jobs:
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
           aws-region: ${{ vars.AWS_REGION || 'eu-west-1' }}
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Verify Backend Image Signature & SPDX Attestation Before ECS Rollout
+        env:
+          IMAGE_DIGEST: ${{ needs.build-and-push-backend.outputs.image_digest }}
+        run: |
+          if [ -z "${IMAGE_DIGEST:-}" ]; then
+            echo "ERROR: Missing IMAGE_DIGEST for Cosign verification." >&2
+            exit 1
+          fi
+          repo_lower="${GITHUB_REPOSITORY,,}"
+          image_ref="ghcr.io/${repo_lower}/backend@${IMAGE_DIGEST}"
+          cosign verify \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            --certificate-identity-regexp "^https://github\.com/${GITHUB_REPOSITORY}/\.github/workflows/cd\.yml@" \
+            "$image_ref"
+          cosign verify-attestation \
+            --type spdxjson \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            --certificate-identity-regexp "^https://github\.com/${GITHUB_REPOSITORY}/\.github/workflows/cd\.yml@" \
+            "$image_ref" >/dev/null
       - name: Update ECS Service & Verify Readiness Probe
         id: rollout
         env:
@@ -562,6 +614,8 @@ jobs:
     if: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || inputs.deploy_mobile == true }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: 'temurin'
@@ -647,6 +701,8 @@ jobs:
     if: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || inputs.deploy_mobile == true }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: 'stable'
@@ -823,6 +879,8 @@ jobs:
       plan_sha256: ${{ steps.bootstrap_plan.outputs.plan_sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Verify State Bootstrap Plan Inputs
         env:
           AWS_ROLE_TO_ASSUME: ${{ secrets.AWS_ROLE_TO_ASSUME }}
@@ -852,7 +910,7 @@ jobs:
         run: |
           umask 077
           trap 'rm -f tfplan plan_bundle.tar.gz plan_bundle.tar.gz.enc' EXIT
-          terraform init -input=false \
+          terraform init -input=false -lockfile=readonly \
             -backend-config="bucket=$TF_STATE_BUCKET" \
             -backend-config="key=runcyra/state-bootstrap/terraform.tfstate" \
             -backend-config="region=$AWS_REGION" \
@@ -889,6 +947,8 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Verify State Bootstrap Apply Inputs
         env:
           AWS_ROLE_TO_ASSUME: ${{ secrets.AWS_ROLE_TO_ASSUME }}
@@ -928,7 +988,7 @@ jobs:
             -out plan_bundle.tar.gz \
             -pass env:TF_PLAN_ENCRYPTION_KEY
           tar -xzf plan_bundle.tar.gz
-          terraform init -input=false \
+          terraform init -input=false -lockfile=readonly \
             -backend-config="bucket=$TF_STATE_BUCKET" \
             -backend-config="key=runcyra/state-bootstrap/terraform.tfstate" \
             -backend-config="region=$AWS_REGION" \
@@ -949,6 +1009,8 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
