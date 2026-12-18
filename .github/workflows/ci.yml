@@ -335,7 +335,10 @@ jobs:
 
       - name: Verify Zero Legacy Secrets or Package IDs
         run: |
-          ! grep -rnE "com\.example\.athletics_app|0xFF050816" lib/
+          if grep -rnE "com\.example\.athletics_app|0xFF050816" lib/; then
+            echo "Legacy identifier detected" >&2
+            exit 1
+          fi
           python3 -c '
           import hashlib, pathlib, re, sys
           banned = {
@@ -357,8 +360,8 @@ jobs:
 
       - name: Select Xcode 26 (iOS 26 SDK)
         run: |
-          ls -d /Applications/Xcode*.app || true
-          XCODE_APP=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1 || true)
+          find /Applications -maxdepth 1 -name 'Xcode*.app' -print || true
+          XCODE_APP=$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' -print 2>/dev/null | sort -V | tail -n 1 || true)
           if [ -n "$XCODE_APP" ]; then
             echo "Selecting $XCODE_APP"
             sudo xcode-select -s "$XCODE_APP/Contents/Developer"
