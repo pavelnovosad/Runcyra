@@ -2478,7 +2478,7 @@ test('Batch 142: Terraform ACM count guard, state-bootstrap provider/backend ali
     '../../infrastructure/aws-terraform/state-bootstrap/.terraform.lock.hcl'
   );
   assert(fs.existsSync(bootstrapLockPath));
-  assert(fs.readFileSync(bootstrapLockPath, 'utf8').includes('version = "6.46.0"'));
+  assert(/version\s*=\s*"6\.46\.0"/.test(fs.readFileSync(bootstrapLockPath, 'utf8')));
 
   const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
   assert(cdSource.includes('ROUTE53_ZONE_ID'));
