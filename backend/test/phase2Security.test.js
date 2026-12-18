@@ -2717,6 +2717,28 @@ test('Batch 151: Backend runner runs unit+integration+rollback with Redis 7, CD 
   assert(cdSource.includes('https://github.com/CocoaPods/Specs.git'));
 });
 
+test('Batch 152: CI scans CFN/Compose, CD deploys CFN/Vercel + publishes releases + governs branches + deeper smoke check (d691501d, 05f770fc)', () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const ciSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/ci.yml'), 'utf8');
+  assert(ciSource.includes("scan-ref: 'aws/cloudformation'"));
+  assert(ciSource.includes("scan-ref: 'docker-compose.yml'"));
+
+  const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
+  assert(cdSource.includes('deploy-cloudformation-team-challenges:'));
+  assert(cdSource.includes('deploy-vercel-redirect:'));
+  assert(cdSource.includes('publish-github-release:'));
+  assert(cdSource.includes('Enforce Release Branch/Tag Governance'));
+  assert(cdSource.includes('BUILD_COMMIT_SHA=${{ github.sha }}'));
+  assert(cdSource.includes('EXPECTED_COMMIT_SHA: ${{ github.sha }}'));
+  assert(cdSource.includes('/api/v1/activities'));
+
+  const appSource = fs.readFileSync(path.join(__dirname, '../src/app.js'), 'utf8');
+  assert(appSource.includes('commitSha'));
+  assert(appSource.includes('redis: redisStatus'));
+});
+
 async function run() {
   let passed = 0;
   for (const [name, fn] of cases) {

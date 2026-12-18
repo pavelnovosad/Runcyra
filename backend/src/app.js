@@ -8,6 +8,7 @@ const express = require('express');
 const cors = require('cors');
 const compression = require('compression');
 const { isLocalDevEnv, isProductionLikeEnv } = require('./utils/runtimeEnv');
+const redisService = require('./services/redisService');
 
 function createApp(dbPool) {
   const app = express();
@@ -78,7 +79,7 @@ function createApp(dbPool) {
     });
   });
 
-  // Readiness probe (Checks if dependent database is ready)
+  // Readiness probe (Checks dependent database, Redis cache, and deployed commit)
   app.get('/health/ready', async (req, res) => {
     let dbStatus = 'disconnected';
     try {
@@ -88,17 +89,23 @@ function createApp(dbPool) {
       dbStatus = 'disconnected';
     }
 
+    const activeRedis = redisService.getRedisClient();
+    const redisStatus = activeRedis && activeRedis.isReady ? 'connected' : 'fallback';
+    const commitSha = process.env.APP_COMMIT_SHA || process.env.GITHUB_SHA || 'unknown';
+
     if (dbStatus === 'connected') {
       res.json({
         status: 'ready',
+        commitSha,
         timestamp: new Date().toISOString(),
-        services: { database: 'connected' },
+        services: { database: 'connected', redis: redisStatus },
       });
     } else {
       res.status(503).json({
         status: 'not_ready',
+        commitSha,
         timestamp: new Date().toISOString(),
-        services: { database: 'disconnected' },
+        services: { database: 'disconnected', redis: redisStatus },
       });
     }
   });

@@ -29,9 +29,12 @@ LABEL org.opencontainers.image.title="Runcyra Core Backend API" \
       org.opencontainers.image.vendor="Runcyra Inc." \
       org.opencontainers.image.licenses="Proprietary"
 
+ARG BUILD_COMMIT_SHA=unknown
+
 # Environment configuration
 ENV NODE_ENV=production \
     PORT=3001 \
+    APP_COMMIT_SHA=${BUILD_COMMIT_SHA} \
     NODE_EXTRA_CA_CERTS=/etc/ssl/certs/aws-rds-global-bundle.pem \
     NODE_OPTIONS="--enable-source-maps --max-old-space-size=384"
 

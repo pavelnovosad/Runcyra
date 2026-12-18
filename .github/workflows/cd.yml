@@ -62,6 +62,15 @@ jobs:
           --health-timeout=5s
           --health-retries=10
     steps:
+      - name: Enforce Release Branch/Tag Governance
+        if: github.event_name == 'workflow_dispatch' && (inputs.environment == 'production' || inputs.deploy_mobile == true)
+        env:
+          DEPLOY_REF: ${{ github.ref }}
+        run: |
+          if [ "$DEPLOY_REF" != "refs/heads/main" ] && [[ "$DEPLOY_REF" != refs/tags/v* ]]; then
+            echo "ERROR: Production and mobile deployments are restricted to refs/heads/main or refs/tags/v* (got $DEPLOY_REF)." >&2
+            exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -148,6 +157,7 @@ jobs:
         with:
           context: ./backend
           file: ./backend/Dockerfile
+          build-args: BUILD_COMMIT_SHA=${{ github.sha }}
           push: false
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -586,6 +596,7 @@ jobs:
         id: rollout
         env:
           BACKEND_HEALTH_URL: ${{ vars.BACKEND_HEALTH_URL }}
+          EXPECTED_COMMIT_SHA: ${{ github.sha }}
           ECS_BACKEND_TASK_DEFINITION_ARN: ${{ needs.deploy-infrastructure.outputs.ecs_backend_task_definition_arn }}
           ECS_CLUSTER_NAME: ${{ needs.deploy-infrastructure.outputs.ecs_cluster_name }}
           ECS_SERVICE_NAME: ${{ needs.deploy-infrastructure.outputs.ecs_service_name }}
@@ -603,8 +614,18 @@ jobs:
             --force-new-deployment > /dev/null
           aws ecs wait services-stable --cluster "$ECS_CLUSTER_NAME" --services "$ECS_SERVICE_NAME"
           ready_url="${BACKEND_HEALTH_URL%/}/health/ready"
+          auth_probe_url="${BACKEND_HEALTH_URL%/}/api/v1/activities"
+          ready_file=$(mktemp)
+          trap 'rm -f "$ready_file"' EXIT
           for attempt in 1 2 3 4 5; do
-            if curl -fsSL --max-time 15 "$ready_url"; then
+            if curl -fsSL --max-time 15 "$ready_url" > "$ready_file"; then
+              python3 -c 'import json, sys; p = json.load(open(sys.argv[1], encoding="utf-8")); assert p.get("status") == "ready", p; assert p.get("commitSha") == sys.argv[2], (p.get("commitSha"), sys.argv[2])' "$ready_file" "$EXPECTED_COMMIT_SHA"
+              api_code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 "$auth_probe_url")
+              if [ "$api_code" != "401" ]; then
+                echo "ERROR: Expected HTTP 401 from unauthenticated smoke route $auth_probe_url, got $api_code" >&2
+                exit 1
+              fi
+              echo "Smoke check OK: ready commitSha=${EXPECTED_COMMIT_SHA}, /api/v1/activities auth guard HTTP 401"
               exit 0
             fi
             echo "Readiness attempt $attempt failed; waiting 10s..."
@@ -649,6 +670,15 @@ jobs:
     environment: ${{ inputs.environment || 'production' }}
     if: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || inputs.deploy_mobile == true }}
     steps:
+      - name: Enforce Release Branch/Tag Governance
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          DEPLOY_REF: ${{ github.ref }}
+        run: |
+          if [ "$DEPLOY_REF" != "refs/heads/main" ] && [[ "$DEPLOY_REF" != refs/tags/v* ]]; then
+            echo "ERROR: Mobile releases are restricted to refs/heads/main or refs/tags/v* (got $DEPLOY_REF)." >&2
+            exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -736,6 +766,15 @@ jobs:
     environment: ${{ inputs.environment || 'production' }}
     if: ${{ (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || inputs.deploy_mobile == true }}
     steps:
+      - name: Enforce Release Branch/Tag Governance
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          DEPLOY_REF: ${{ github.ref }}
+        run: |
+          if [ "$DEPLOY_REF" != "refs/heads/main" ] && [[ "$DEPLOY_REF" != refs/tags/v* ]]; then
+            echo "ERROR: Mobile releases are restricted to refs/heads/main or refs/tags/v* (got $DEPLOY_REF)." >&2
+            exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -1067,3 +1106,96 @@ jobs:
           python3 scripts/purge_s3_plan_bundle.py \
             --bucket "$TF_STATE_BUCKET" \
             --key "$PLAN_S3_KEY"
+
+  deploy-cloudformation-team-challenges:
+    name: Deploy Team Challenges CloudFormation Stack
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [deploy-infrastructure]
+    environment: ${{ inputs.environment || 'production' }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ vars.AWS_REGION || 'eu-west-1' }}
+      - name: Deploy CloudFormation DynamoDB Stack
+        env:
+          DEPLOY_ENV: ${{ inputs.environment || 'production' }}
+        run: |
+          aws cloudformation deploy \
+            --template-file aws/cloudformation/team_challenges.yaml \
+            --stack-name "runcyra-${DEPLOY_ENV}-team-challenges" \
+            --parameter-overrides "Environment=${DEPLOY_ENV}" \
+            --no-fail-on-empty-changeset
+
+  deploy-vercel-redirect:
+    name: Deploy Vercel Live Beacon Redirect
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [deploy-backend-runtime]
+    environment: ${{ inputs.environment || 'production' }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20
+      - name: Deploy vercel-redirect Static Bundle
+        env:
+          DEPLOY_ENV: ${{ inputs.environment || 'production' }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          if [ -z "${VERCEL_TOKEN:-}" ] || [ -z "${VERCEL_ORG_ID:-}" ] || [ -z "${VERCEL_PROJECT_ID:-}" ]; then
+            if [ "$DEPLOY_ENV" = "staging" ]; then
+              echo "NOTICE: Vercel staging credentials not configured; skipping staging vercel-redirect deploy."
+              exit 0
+            fi
+            echo "ERROR: VERCEL_TOKEN, VERCEL_ORG_ID, and VERCEL_PROJECT_ID are required for production deploy." >&2
+            exit 1
+          fi
+          vercel_args=(deploy vercel-redirect --yes "--token=$VERCEL_TOKEN")
+          if [ "$DEPLOY_ENV" = "production" ]; then
+            vercel_args+=(--prod)
+          fi
+          npx --yes vercel@41.4.0 "${vercel_args[@]}"
+
+  publish-github-release:
+    name: Publish GitHub Release & Provenance Notes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [build-and-push-backend, deploy-backend-runtime, deploy-cloudformation-team-challenges, deploy-vercel-redirect]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Create Release with Container Digest & Commit Provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ github.ref_name }}
+          COMMIT_SHA: ${{ github.sha }}
+          IMAGE_DIGEST: ${{ needs.build-and-push-backend.outputs.image_digest }}
+        run: |
+          repo_lower="${GITHUB_REPOSITORY,,}"
+          notes_file=$(mktemp)
+          trap 'rm -f "$notes_file"' EXIT
+          printf 'Release %s\n\n- Commit: `%s`\n- Container: `ghcr.io/%s/backend@%s`\n' \
+            "$TAG_NAME" "$COMMIT_SHA" "$repo_lower" "$IMAGE_DIGEST" > "$notes_file"
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release edit "$TAG_NAME" --notes-file "$notes_file"
+          else
+            gh release create "$TAG_NAME" --title "$TAG_NAME" --notes-file "$notes_file" --generate-notes
+          fi

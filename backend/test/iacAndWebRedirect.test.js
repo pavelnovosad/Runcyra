@@ -74,11 +74,17 @@ with open(sys.argv[1], "r", encoding="utf-8") as fh:
     doc = yaml.load(fh, Loader=CfnLoader)
 
 assert doc.get("AWSTemplateFormatVersion") == "2010-09-09"
+params = doc.get("Parameters") or {}
+assert "Environment" in params, "CloudFormation template must parameterize Environment"
+assert params["Environment"].get("AllowedValues") == ["staging", "production"]
 resources = doc.get("Resources") or {}
 for name in ("TeamChallengesTable", "ChallengeContributionsTable"):
     res = resources[name]
     assert res["Type"] == "AWS::DynamoDB::Table"
-    assert res["Properties"]["BillingMode"] == "PAY_PER_REQUEST"
+    props = res["Properties"]
+    assert props["BillingMode"] == "PAY_PER_REQUEST"
+    assert (props.get("SSESpecification") or {}).get("SSEEnabled") is True
+    assert (props.get("PointInTimeRecoverySpecification") or {}).get("PointInTimeRecoveryEnabled") is True
 assert doc.get("Outputs"), "CloudFormation template must expose Outputs"
 print(json.dumps({"ok": True, "resources": sorted(resources.keys())}))
 `;
@@ -109,6 +115,17 @@ function testVercelRedirectAssets() {
   ]) {
     assert(headerKeys.has(required), `vercel.json missing security header: ${required}`);
   }
+  const cspHeader = globalHeaders.headers.find((h) => h.key === 'Content-Security-Policy');
+  assert(
+    cspHeader && cspHeader.value.includes('https://staging-api.runcyra.com'),
+    'vercel.json CSP must allow https://staging-api.runcyra.com'
+  );
+
+  const liveHtml = fs.readFileSync(path.join(vercelDir, 'live.html'), 'utf8');
+  assert(
+    liveHtml.includes('https://staging-api.runcyra.com'),
+    'live.html must allow https://staging-api.runcyra.com for staging parity'
+  );
 
   for (const htmlFile of ['index.html', 'live.html']) {
     const html = fs.readFileSync(path.join(vercelDir, htmlFile), 'utf8');

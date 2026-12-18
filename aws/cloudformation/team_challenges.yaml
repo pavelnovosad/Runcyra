@@ -3,6 +3,15 @@ Description: >
   Team Challenges backend — DynamoDB tables and API Gateway endpoints
   for cooperative group challenges with real-time progress tracking.
 
+Parameters:
+  Environment:
+    Type: String
+    Default: production
+    AllowedValues:
+      - staging
+      - production
+    Description: Deployment environment prefix for isolated Team Challenges tables.
+
 Resources:
   # ─────────────────────────────────────────────────────────────────
   # DynamoDB: team_challenges
@@ -10,8 +19,13 @@ Resources:
   TeamChallengesTable:
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: team_challenges
+      TableName:
+        Fn::Sub: runcyra-${Environment}-team-challenges
       BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
       AttributeDefinitions:
         - AttributeName: id
           AttributeType: S
@@ -42,8 +56,13 @@ Resources:
   ChallengeContributionsTable:
     Type: AWS::DynamoDB::Table
     Properties:
-      TableName: challenge_contributions
+      TableName:
+        Fn::Sub: runcyra-${Environment}-challenge-contributions
       BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
       AttributeDefinitions:
         - AttributeName: id
           AttributeType: S
@@ -70,6 +89,12 @@ Resources:
 
 Outputs:
   TeamChallengesTableArn:
-    Value: !GetAtt TeamChallengesTable.Arn
+    Value:
+      Fn::GetAtt:
+        - TeamChallengesTable
+        - Arn
   ChallengeContributionsTableArn:
-    Value: !GetAtt ChallengeContributionsTable.Arn
+    Value:
+      Fn::GetAtt:
+        - ChallengeContributionsTable
+        - Arn
