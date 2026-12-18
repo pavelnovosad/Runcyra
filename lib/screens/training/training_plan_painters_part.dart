@@ -1,5 +1,3 @@
-// ignore_for_file: unused_element
-
 part of 'training_plan_screen.dart';
 
 enum _CoachDeckBucketType { easier, balanced, challenge, variety }
@@ -215,29 +213,6 @@ class _CoachDeckCardPainter extends CustomPainter {
   }
 }
 
-class _CoachStageBackdrop extends StatelessWidget {
-  const _CoachStageBackdrop();
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            Color(0xFF040713),
-            Color(0xFF07172B),
-            Color(0xFF10203A),
-            Color(0xFF2A123B),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: CustomPaint(painter: _CoachStagePainter()),
-    );
-  }
-}
-
 class _CoachSurfacePainter extends CustomPainter {
   const _CoachSurfacePainter({required this.accent, required this.isDark});
 
@@ -307,128 +282,6 @@ class _CoachSurfacePainter extends CustomPainter {
   bool shouldRepaint(covariant _CoachSurfacePainter oldDelegate) {
     return oldDelegate.accent != accent || oldDelegate.isDark != isDark;
   }
-}
-
-class _CoachCommandStripPainter extends CustomPainter {
-  const _CoachCommandStripPainter({required this.accent});
-
-  final Color accent;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final scanPaint = Paint()
-      ..shader = LinearGradient(
-        colors: [
-          const Color(0x00FFFFFF),
-          accent.withValues(alpha: 0.22),
-          const Color(0x00FFFFFF),
-        ],
-        begin: Alignment.centerLeft,
-        end: Alignment.centerRight,
-      ).createShader(rect)
-      ..strokeWidth = 2;
-
-    canvas.drawLine(
-      Offset(size.width * 0.03, size.height * 0.20),
-      Offset(size.width * 0.96, size.height * 0.05),
-      scanPaint,
-    );
-    canvas.drawLine(
-      Offset(size.width * 0.05, size.height * 0.86),
-      Offset(size.width * 0.98, size.height * 0.72),
-      scanPaint,
-    );
-
-    final nodePaint = Paint()..color = accent.withValues(alpha: 0.18);
-    final glowPaint = Paint()
-      ..color = accent.withValues(alpha: 0.08)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12);
-    for (final offset in <Offset>[
-      Offset(size.width * 0.10, size.height * 0.18),
-      Offset(size.width * 0.42, size.height * 0.08),
-      Offset(size.width * 0.72, size.height * 0.88),
-      Offset(size.width * 0.92, size.height * 0.26),
-    ]) {
-      canvas.drawCircle(offset, 12, glowPaint);
-      canvas.drawCircle(offset, 3.5, nodePaint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _CoachCommandStripPainter oldDelegate) {
-    return oldDelegate.accent != accent;
-  }
-}
-
-class _CoachStagePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final horizon = size.height * 0.24;
-    final floorTop = horizon + 38;
-    final floorPaint = Paint()
-      ..shader = const LinearGradient(
-        colors: [Color(0x2238BDF8), Color(0x1134D399), Color(0x22FB7185)],
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-      ).createShader(Rect.fromLTWH(0, floorTop, size.width, size.height));
-    final floor = Path()
-      ..moveTo(0, floorTop)
-      ..lineTo(size.width, horizon)
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
-      ..close();
-    canvas.drawPath(floor, floorPaint);
-
-    final gridPaint = Paint()
-      ..color = const Color(0xFF67E8F9).withValues(alpha: 0.13)
-      ..strokeWidth = 1;
-    for (var i = 0; i < 15; i++) {
-      final t = i / 14;
-      final y = floorTop + (t * t) * (size.height - floorTop);
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
-    }
-    for (var i = -8; i <= 8; i++) {
-      final startX = size.width * 0.5 + (i * 22);
-      final endX = size.width * 0.5 + (i * size.width * 0.12);
-      canvas.drawLine(
-        Offset(startX, floorTop),
-        Offset(endX, size.height),
-        gridPaint,
-      );
-    }
-
-    final beamPaint = Paint()
-      ..shader = const LinearGradient(
-        colors: [Color(0x004ADE80), Color(0x3338BDF8), Color(0x00FB7185)],
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
-    final beam = Path()
-      ..moveTo(size.width * 0.10, 0)
-      ..lineTo(size.width * 0.22, 0)
-      ..lineTo(size.width * 0.72, size.height)
-      ..lineTo(size.width * 0.54, size.height)
-      ..close();
-    canvas.drawPath(beam, beamPaint);
-
-    final panelPaint = Paint()
-      ..shader = const LinearGradient(
-        colors: [Color(0x18FBBF24), Color(0x0038BDF8)],
-        begin: Alignment.topRight,
-        end: Alignment.bottomLeft,
-      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
-    final panel = Path()
-      ..moveTo(size.width * 0.70, 0)
-      ..lineTo(size.width, 0)
-      ..lineTo(size.width, size.height * 0.46)
-      ..lineTo(size.width * 0.82, size.height * 0.38)
-      ..close();
-    canvas.drawPath(panel, panelPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 extension<T> on List<T> {

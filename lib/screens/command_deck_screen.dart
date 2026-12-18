@@ -1,9 +1,8 @@
-// ignore_for_file: unused_element, unused_import, use_build_context_synchronously
+// ignore_for_file: use_build_context_synchronously
 
 import '../services/crash_reporting_service.dart';
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -13,8 +12,6 @@ import '../utils/safe_url_launcher.dart';
 
 import '../models/command_deck_models.dart';
 import '../widgets/cyra/cyra.dart';
-import '../widgets/effects/glow_effect.dart';
-import '../widgets/three_d_progress_ring.dart';
 import '../models/athlete_identity_profile.dart';
 import '../models/challenge_hub_models.dart';
 import '../models/game_mode_athlete.dart';
@@ -35,7 +32,6 @@ import '../services/haptic_service.dart';
 import '../services/nutrition/nutrition_command_service.dart';
 import '../services/nutrition/nutrition_service.dart';
 import '../services/nutrition/glucose_command_service.dart';
-import '../models/glucose_command_models.dart';
 import '../models/game_leaderboard.dart';
 import '../services/setup/athlete_identity_service.dart';
 import '../services/setup/shell_experience_service.dart';
@@ -122,50 +118,14 @@ import 'streak_meaning_screen.dart';
 import 'unity_world_screen.dart';
 import 'widget_studio_screen.dart';
 import 'season_journey_screen.dart';
-import 'map/shoewise_route_planner_screen.dart';
-import 'wellness/muscle_oxygen_simulator_screen.dart';
-import 'wellness/stroop_test_screen.dart';
-import 'wellness/hrv_breathing_screen.dart';
-import 'wellness/circadian_optimizer_screen.dart';
-import 'wellness/lactate_cortisol_screen.dart';
-import 'game_mode/p2p_wager_duels_screen.dart';
-import 'game_mode/ekg_guild_raid_screen.dart';
-import 'wellness/cgm_glucose_screen.dart';
-import 'training/ai_autopilot_screen.dart';
-import 'wellness/vo2_max_estimator_screen.dart';
-import 'game_mode/ai_shadow_duel_screen.dart';
-import 'wellness/shoe_insole_telemetry_screen.dart';
-import 'wellness/hydration_optimizer_screen.dart';
-import 'game_mode/guild_fortress_screen.dart';
-import 'wellness/cognitive_reflex_screen.dart';
-import 'training/interactive_pacing_screen.dart';
-import 'wellness/virtual_gear_analyzer_screen.dart';
-import 'wellness/sensor_fusion_screen.dart';
-import 'wellness/digital_wellness_screen.dart';
-import 'wellness/metabolic_zones_screen.dart';
-import 'wellness/hrv_trend_analysis_screen.dart';
-import 'training/chronic_load_screen.dart';
-import 'wellness/sweat_sodium_screen.dart';
-import 'training/cardio_drift_screen.dart';
-import 'wellness/altitude_acclimatization_screen.dart';
-import 'training/race_predictor_screen.dart';
-import 'wellness/hormone_load_planner_screen.dart';
-import 'training/supercompensation_taper_screen.dart';
-import 'social/activity_story_overlay_screen.dart';
-import 'social/weekly_aura_share_screen.dart';
 import 'profile/wellness_detail_screen.dart';
-import 'wellness/gym_anatomy_atlas_screen.dart';
-import '../widgets/app_cinematic_background.dart';
-import 'wellness/scientific_labs_screen.dart';
 import '../localization/app_strings.dart';
-import '../widgets/app_mode_icon.dart';
 import '../services/screen_registry.dart';
 import 'command_deck/athlete_identity_hub.dart';
 import 'command_deck/coach_decision_priorities.dart';
 import 'command_deck/biofeedback_system_hub.dart';
 import 'command_deck/unified_command_center_hub.dart';
 import 'command_deck/priority_launches_hub.dart';
-import '../widgets/command_deck_painters.dart';
 
 class CommandDeckScreen extends StatefulWidget {
   const CommandDeckScreen({super.key});
@@ -486,10 +446,6 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
         _loadError = 'Používají se uložená diagnostická data (offline mód).';
       });
     }
-  }
-
-  Future<void> _loadLiteSnapshot() async {
-    await _load();
   }
 
   String _normalizeDeckQuery(String input) {
@@ -1400,40 +1356,6 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     );
   }
 
-  Widget _buildLimitedModeBanner(Color accent) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE5E5EA), width: 0.8),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Limited mode'.tr(),
-            style: const TextStyle(
-              color: Color(0xFF1C1C1E),
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Some command layers are temporarily unavailable, so the deck is showing the most reliable surfaces first.'
-                .tr(),
-            style: const TextStyle(
-              color: Color(0xFF6E6E73),
-              fontSize: 12,
-              height: 1.35,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildHubCard({
     required String title,
     required String subtitle,
@@ -2308,54 +2230,6 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     );
   }
 
-  Widget _ghostButton({
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () {
-          HapticService.selection();
-          onTap();
-        },
-        borderRadius: BorderRadius.circular(16),
-        child: Ink(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFE5E5EA)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              PremiumIconBadge(
-                icon: icon,
-                accent: const Color(0xFF007AFF),
-                background: const Color(0xFFF2F2F7),
-                size: 30,
-                iconSize: 14,
-                active: false,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                label.tr(),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Color(0xFF1C1C1E),
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Color _accentFor(int score) {
     if (score >= 80) {
       return const Color(0xFF22C55E);
@@ -2376,276 +2250,6 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
       MaterialPageRoute(
         builder: (context) => WidgetStudioScreen(profile: profile),
       ),
-    );
-  }
-
-  void _openShoewiseRoutePlanner() {
-    final profile = _profile;
-    if (profile == null) return;
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) =>
-            ShoewiseRoutePlannerScreen(profile: profile, sessions: _sessions),
-      ),
-    );
-  }
-
-  void _openMuscleOxygenSimulator() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const MuscleOxygenSimulatorScreen(),
-      ),
-    );
-  }
-
-  void _openStroopTest() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => StroopTestScreen(
-          onTestComplete: (biometrics) {
-            debugPrint(
-              '[CNS Test Complete] Reaction: ${biometrics.cognitiveReactionTimeMs}ms',
-            );
-          },
-        ),
-      ),
-    );
-  }
-
-  void _openHrvBreathing() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const HrvBreathingScreen()),
-    );
-  }
-
-  void _openEegFlowState() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const HrvBreathingScreen()),
-    );
-  }
-
-  void _openCircadianOptimizer() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const CircadianOptimizerScreen()),
-    );
-  }
-
-  void _openDnaGenotype() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const HrvTrendAnalysisScreen()),
-    );
-  }
-
-  void _openLactateCortisol() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const LactateCortisolScreen()),
-    );
-  }
-
-  void _openBiometricResonanceCore() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const HrvTrendAnalysisScreen()),
-    );
-  }
-
-  void _openGymAnatomyAtlas() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const GymAnatomyAtlasScreen()),
-    );
-  }
-
-  void _openP2PWagerDuels() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const P2PWagerDuelsScreen()),
-    );
-  }
-
-  void _openEkgGuildRaid() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const EkgGuildRaidScreen()),
-    );
-  }
-
-  void _openCgmGlucose() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const CgmGlucoseScreen()),
-    );
-  }
-
-  void _openAiAutopilot() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const AiAutopilotScreen()),
-    );
-  }
-
-  void _openVo2MaxEstimator() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const Vo2MaxEstimatorScreen()),
-    );
-  }
-
-  void _openAiShadowDuel() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const AiShadowDuelScreen()),
-    );
-  }
-
-  void _openShoeInsoleTelemetry() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const ShoeInsoleTelemetryScreen(),
-      ),
-    );
-  }
-
-  void _openHydrationOptimizer() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const HydrationOptimizerScreen()),
-    );
-  }
-
-  void _openGuildFortress() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const GuildFortressScreen()),
-    );
-  }
-
-  void _openCognitiveReflex() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const CognitiveReflexScreen()),
-    );
-  }
-
-  void _openInteractivePacing() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const InteractivePacingScreen()),
-    );
-  }
-
-  void _openVirtualGearAnalyzer() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const VirtualGearAnalyzerScreen(),
-      ),
-    );
-  }
-
-  void _openSensorFusion() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const SensorFusionScreen()),
-    );
-  }
-
-  void _openDigitalWellness() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const DigitalWellnessScreen()),
-    );
-  }
-
-  void _openMetabolicZones() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const MetabolicZonesScreen()),
-    );
-  }
-
-  void _openHrvTrendAnalysis() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const HrvTrendAnalysisScreen()),
-    );
-  }
-
-  void _openChronicLoad() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const ChronicLoadScreen()),
-    );
-  }
-
-  void _openSweatSodium() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const SweatSodiumScreen()),
-    );
-  }
-
-  void _openCardioDrift() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const CardioDriftScreen()),
-    );
-  }
-
-  void _openAltitudeAcclimatization() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const AltitudeAcclimatizationScreen(),
-      ),
-    );
-  }
-
-  void _openRacePredictor() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const RacePredictorScreen()),
-    );
-  }
-
-  void _openHormoneLoadPlanner() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const HormoneLoadPlannerScreen()),
-    );
-  }
-
-  void _openSupercompensationTaper() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const SupercompensationTaperScreen(),
-      ),
-    );
-  }
-
-  void _openActivityStoryOverlay() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const ActivityStoryOverlayScreen(),
-      ),
-    );
-  }
-
-  void _openWeeklyAuraShare() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const WeeklyAuraShareScreen()),
     );
   }
 

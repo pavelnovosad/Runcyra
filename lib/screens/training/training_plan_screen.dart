@@ -1,5 +1,3 @@
-// ignore_for_file: unused_element
-
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -884,10 +882,6 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
         ),
       ),
     );
-  }
-
-  void _moveWeek(int delta) {
-    _loadCoachWorkspace();
   }
 
   DateTime _focusDateForWeek(CoachWeek week) {
@@ -2086,113 +2080,6 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildWeekNavigator(String weekRange) {
-    return _surface(
-      color: Colors.white,
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Current coach horizon'.tr(),
-                      style: const TextStyle(
-                        color: AppTheme.shellMuted,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.2,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      weekRange,
-                      style: const TextStyle(
-                        color: AppTheme.shellText,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.7,
-                        fontFeatures: [ui.FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              _navButton(
-                Icons.chevron_left_rounded,
-                'Previous week'.tr(),
-                () => _moveWeek(-1),
-              ),
-              const SizedBox(width: 8),
-              _navButton(
-                Icons.chevron_right_rounded,
-                'Next week'.tr(),
-                () => _moveWeek(1),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              color: AppTheme.shellBackground,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: const Row(
-              children: [
-                Icon(
-                  Icons.tips_and_updates_outlined,
-                  color: AppTheme.blueAccent,
-                  size: 18,
-                ),
-                SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Coach plánuje celý týden, ale po dokončených a odreviewovaných session umí přestavět i další dny.',
-                    style: TextStyle(
-                      color: AppTheme.shellMuted,
-                      fontSize: 12.5,
-                      height: 1.35,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _navButton(IconData icon, String label, VoidCallback onTap) {
-    return Semantics(
-      container: true,
-      button: true,
-      label: label,
-      child: InkWell(
-        onTap: () {
-          HapticService.selection();
-          onTap();
-        },
-        borderRadius: BorderRadius.circular(16),
-        child: Ink(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: const Color(0xFFF1E7D8),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFE2D5C2)),
-          ),
-          child: Icon(icon, size: 28, color: const Color(0xFF06364D)),
-        ),
       ),
     );
   }

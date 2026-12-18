@@ -1,5 +1,3 @@
-// ignore_for_file: unused_element
-
 part of 'training_plan_screen.dart';
 
 extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
@@ -6321,49 +6319,6 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
     );
   }
 
-  Widget _sliderRow({
-    required String label,
-    required String valueLabel,
-    required double value,
-    required double min,
-    required double max,
-    required ValueChanged<double> onChanged,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ),
-              Text(
-                valueLabel,
-                style: const TextStyle(
-                  color: Color(0xFF00A7C2),
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-          Slider(
-            value: value.clamp(min, max),
-            min: min,
-            max: max,
-            activeColor: const Color(0xFF00A7C2),
-            inactiveColor: const Color(0xFFBDEAF5),
-            onChanged: onChanged,
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _stepperCard({
     required String title,
     required int value,
@@ -6465,43 +6420,6 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
             border: Border.all(color: const Color(0xFFBDEAF5)),
           ),
           child: Icon(icon, size: 18, color: const Color(0xFF06364D)),
-        ),
-      ),
-    );
-  }
-
-  Widget _weekdayPicker({
-    required String label,
-    required WeekDay selected,
-    required ValueChanged<WeekDay> onChanged,
-  }) {
-    return PopupMenuButton<WeekDay>(
-      onSelected: (val) {
-        HapticService.selection();
-        onChanged(val);
-      },
-      itemBuilder: (context) => WeekDay.values
-          .map((day) => PopupMenuItem(value: day, child: Text(day.fullName)))
-          .toList(),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: const Color(0xFFEAFBFF),
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              '$label: ${selected.fullName}',
-              style: const TextStyle(
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF06364D),
-              ),
-            ),
-            const SizedBox(width: 8),
-            const Icon(Icons.expand_more, size: 18),
-          ],
         ),
       ),
     );
@@ -7157,10 +7075,6 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
     );
   }
 
-  Future<void> _pickTargetDate(CoachAthleteProfile profile) async {
-    await _showTargetEventEditor(profile);
-  }
-
   List<CoachTargetEvent> _sortedTargetEvents(CoachAthleteProfile profile) {
     final events = [...profile.targetEvents];
     events.sort((a, b) {
@@ -7559,77 +7473,6 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
           fontSize: 11,
           fontWeight: FontWeight.w800,
         ),
-      ),
-    );
-  }
-
-  Widget _detailLine(String label, String value) {
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 7),
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.70),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFBDEAF5)),
-      ),
-      child: RichText(
-        text: TextSpan(
-          style: const TextStyle(
-            color: Color(0xFF315866),
-            fontSize: 13,
-            height: 1.42,
-          ),
-          children: [
-            TextSpan(
-              text: '$label: ',
-              style: const TextStyle(
-                color: Color(0xFF06364D),
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            TextSpan(text: value),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _sessionInfoBlock(String label, String value) {
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFFFFFF), Color(0xFFEAFBFF)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Color(0xFFBDEAF5)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              color: Color(0xFF06364D),
-              fontWeight: FontWeight.w800,
-              fontSize: 12,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: const TextStyle(
-              color: Color(0xFF315866),
-              fontSize: 13,
-              height: 1.42,
-            ),
-          ),
-        ],
       ),
     );
   }
