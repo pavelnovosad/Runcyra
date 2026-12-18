@@ -5,6 +5,8 @@ on:
     branches: [ main, master ]
   pull_request:
     branches: [ main, master ]
+  schedule:
+    - cron: '0 4 * * 1'
   workflow_dispatch:
 
 concurrency:
@@ -25,11 +27,12 @@ jobs:
       flutter: ${{ steps.filter.outputs.flutter }}
       android: ${{ steps.filter.outputs.android }}
       ios: ${{ steps.filter.outputs.ios }}
+      screenshots: ${{ steps.filter.outputs.screenshots }}
     steps:
       - name: Checkout repository history for diff
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 2
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Compute affected domains
@@ -43,20 +46,17 @@ jobs:
               echo "flutter=true"
               echo "android=true"
               echo "ios=true"
+              echo "screenshots=true"
             } >> "$GITHUB_OUTPUT"
           }
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ github.event_name }}" = "schedule" ]; then
             set_all_true
             exit 0
           fi
           BASE_SHA="${{ github.event.pull_request.base.sha || github.event.before }}"
           if [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
-            if git rev-parse --verify HEAD^ >/dev/null 2>&1; then
-              BASE_SHA=$(git rev-parse HEAD^)
-            else
-              set_all_true
-              exit 0
-            fi
+            set_all_true
+            exit 0
           fi
           CHANGED=$(git diff --name-only "$BASE_SHA" HEAD || true)
           if [ -z "$CHANGED" ] || echo "$CHANGED" | grep -qE '^(\.github/workflows/|pubspec\.yaml$|pubspec\.lock$|analysis_options\.yaml$|scripts/check_asset_hygiene\.py$)'; then
@@ -68,8 +68,11 @@ jobs:
           FLUTTER=false
           ANDROID=false
           IOS=false
-          if echo "$CHANGED" | grep -qE '^(backend/|database/)'; then
+          SCREENSHOTS=false
+          if echo "$CHANGED" | grep -qE '^(backend/|database/|vercel-redirect/|infrastructure/|docker-compose.*\.yml$)'; then
             BACKEND=true
+          fi
+          if echo "$CHANGED" | grep -qE '^(backend/|database/|docker-compose.*\.yml$)'; then
             DOCKER=true
           fi
           if echo "$CHANGED" | grep -qE '^(lib/|test/|assets/|design-system/|packages/)'; then
@@ -83,51 +86,25 @@ jobs:
           if echo "$CHANGED" | grep -qE '^ios/'; then
             IOS=true
           fi
+          if echo "$CHANGED" | grep -qE '^test/(screenshots_test\.dart|support/screenshot_harness\.dart)$'; then
+            SCREENSHOTS=true
+          fi
           {
             echo "backend=${BACKEND}"
             echo "docker=${DOCKER}"
             echo "flutter=${FLUTTER}"
             echo "android=${ANDROID}"
             echo "ios=${IOS}"
+            echo "screenshots=${SCREENSHOTS}"
           } >> "$GITHUB_OUTPUT"
 
-  backend-security-and-tests:
-    needs: [changes]
-    if: needs.changes.outputs.backend == 'true'
-    name: Backend Security & Unit Tests
+  repo-security-and-iac:
+    name: Repo Security, IaC, Lockfiles & Script Linters
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
       security-events: write
-
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: runcyra_admin
-          POSTGRES_PASSWORD: password
-          POSTGRES_DB: athletics
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd="pg_isready -U runcyra_admin -d athletics"
-          --health-interval=5s
-          --health-timeout=5s
-          --health-retries=10
-      redis:
-        image: redis:7-alpine
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd="redis-cli ping"
-          --health-interval=5s
-          --health-timeout=5s
-          --health-retries=10
-
-    defaults:
-      run:
-        working-directory: backend
 
     steps:
       - name: Checkout Repository
@@ -136,25 +113,11 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Setup Node.js 22
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-          cache: 'npm'
-          cache-dependency-path: backend/package-lock.json
-
-      - name: Install Dependencies
-        run: npm ci
-
-      - name: Run JS Lint & TypeScript Check (checkJs)
-        run: npm run lint
-
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_version: '1.11.4'
 
       - name: ShellCheck, Terraform Format & Validate, Ruff & Gitleaks Secret Scan
-        working-directory: ${{ github.workspace }}
         run: |
           bash -n .githooks/pre-commit scripts/*.sh
           shellcheck -S error .githooks/pre-commit scripts/*.sh
@@ -303,6 +266,63 @@ jobs:
           ignore-unfixed: true
           exit-code: '1'
 
+  backend-security-and-tests:
+    needs: [changes]
+    if: needs.changes.outputs.backend == 'true'
+    name: Backend Security & Unit Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: runcyra_admin
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: athletics
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U runcyra_admin -d athletics"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: 'npm'
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Run JS Lint & TypeScript Check (checkJs)
+        run: npm run lint
+
       - name: Audit Production Dependencies
         run: npm audit --omit=dev --audit-level=moderate
 
@@ -321,14 +341,17 @@ jobs:
           node src/config/migrate.js
           node src/config/migrate.js --rollback
           node src/config/migrate.js
-          npm test | tee "${GITHUB_WORKSPACE}/backend-test-report.log"
+          BACKEND_COVERAGE=1 JUNIT_OUTPUT_PATH="${GITHUB_WORKSPACE}/backend-junit.xml" npm test | tee "${GITHUB_WORKSPACE}/backend-test-report.log"
 
       - name: Upload Backend Test Report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: backend-test-report
-          path: backend-test-report.log
+          path: |
+            backend-test-report.log
+            backend-junit.xml
+            backend/coverage/summary.json
           if-no-files-found: warn
           retention-days: 14
 
@@ -434,19 +457,15 @@ jobs:
       - name: Run Flutter Test Suite & Enforce Coverage Gate
         run: |
           set -euo pipefail
-          flutter test --concurrency=2 --coverage --reporter expanded | tee flutter-test-report.log
+          flutter test --concurrency=2 --coverage --file-reporter json:flutter-test-results.json --reporter expanded | tee flutter-test-report.log
+          python3 scripts/flutter_json_to_junit.py flutter-test-results.json flutter-junit.xml
           python3 -c "import sys; lines = open('coverage/lcov.info').read().splitlines(); lf = sum(int(x[3:]) for x in lines if x.startswith('LF:')); lh = sum(int(x[3:]) for x in lines if x.startswith('LH:')); pct = (lh / lf * 100.0) if lf else 0.0; print(f'Flutter line coverage: {lh}/{lf} ({pct:.2f}%)'); sys.exit(0 if pct >= 35.0 else 1)"
 
-      - name: Audit Local Packages (Non-Blocking)
+      - name: Analyze Local Dart Packages
         run: |
-          set -u
-          UNITY_OUT=$(dart analyze packages/flutter_unity_widget_2 2>&1 || true)
-          FIT_OUT=$(dart analyze packages/fit_tool 2>&1 || true)
-          {
-            printf '%s\n' '### Local Package Analysis (Non-Blocking)'
-            printf '* packages/flutter_unity_widget_2: %s\n' "$(printf '%s\n' "$UNITY_OUT" | tail -n 1)"
-            printf '* packages/fit_tool: %s\n' "$(printf '%s\n' "$FIT_OUT" | tail -n 1)"
-          } >> "$GITHUB_STEP_SUMMARY"
+          set -euo pipefail
+          dart analyze --fatal-infos packages/flutter_unity_widget_2
+          dart analyze --no-fatal-warnings packages/fit_tool
 
       - name: Upload Flutter Test & Coverage Artifacts
         if: always()
@@ -455,6 +474,7 @@ jobs:
           name: flutter-test-coverage-report
           path: |
             coverage/lcov.info
+            flutter-junit.xml
             flutter-test-report.log
           if-no-files-found: warn
           retention-days: 14
@@ -601,7 +621,8 @@ jobs:
     name: Flutter Visual Screenshot Verification
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    needs: [changes]
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' || needs.changes.outputs.screenshots == 'true'
     steps:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -619,15 +640,23 @@ jobs:
         run: flutter pub get
 
       - name: Run Screenshot Suite
-        run: flutter test --dart-define=RUN_SCREENSHOTS=true test/screenshots_test.dart
+        run: |
+          set -euo pipefail
+          flutter test --dart-define=SCREENSHOTS=true test/screenshots_test.dart
+          PNG_COUNT=$(find build/screenshots -maxdepth 1 -name '*.png' | wc -l | tr -d ' ')
+          echo "Generated ${PNG_COUNT} screenshot PNGs in build/screenshots"
+          if [ "$PNG_COUNT" -lt 9 ]; then
+            echo "ERROR: Expected at least 9 screenshot PNGs in build/screenshots, found ${PNG_COUNT}" >&2
+            exit 1
+          fi
 
       - name: Upload Generated Screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: flutter-screenshots
-          path: screenshots/
-          if-no-files-found: warn
+          path: build/screenshots/
+          if-no-files-found: error
           retention-days: 14
 
   ci-gate:
@@ -636,9 +665,11 @@ jobs:
     timeout-minutes: 5
     needs:
       - changes
+      - repo-security-and-iac
       - backend-security-and-tests
       - docker-build-check
       - flutter-analyze-and-tests
+      - flutter-screenshot-verification
       - android-build-check
       - ios-watchos-validation
     if: always()
@@ -646,25 +677,29 @@ jobs:
       - name: Verify all triggered CI jobs succeeded
         env:
           CHANGES_RESULT: ${{ needs.changes.result }}
+          SECURITY_RESULT: ${{ needs.repo-security-and-iac.result }}
           BACKEND_RESULT: ${{ needs.backend-security-and-tests.result }}
           DOCKER_RESULT: ${{ needs.docker-build-check.result }}
           FLUTTER_RESULT: ${{ needs.flutter-analyze-and-tests.result }}
+          SCREENSHOTS_RESULT: ${{ needs.flutter-screenshot-verification.result }}
           ANDROID_RESULT: ${{ needs.android-build-check.result }}
           IOS_RESULT: ${{ needs.ios-watchos-validation.result }}
         run: |
           set -euo pipefail
           for entry in \
             "changes:${CHANGES_RESULT}" \
+            "repo-security-and-iac:${SECURITY_RESULT}" \
             "backend-security-and-tests:${BACKEND_RESULT}" \
             "docker-build-check:${DOCKER_RESULT}" \
             "flutter-analyze-and-tests:${FLUTTER_RESULT}" \
+            "flutter-screenshot-verification:${SCREENSHOTS_RESULT}" \
             "android-build-check:${ANDROID_RESULT}" \
             "ios-watchos-validation:${IOS_RESULT}"; do
             job="${entry%%:*}"
             res="${entry#*:}"
             echo "${job}=${res}"
-            if [ "$job" = "changes" ] && [ "$res" != "success" ]; then
-              echo "ERROR: changes job did not succeed ($res)" >&2
+            if { [ "$job" = "changes" ] || [ "$job" = "repo-security-and-iac" ]; } && [ "$res" != "success" ]; then
+              echo "ERROR: required job ${job} did not succeed ($res)" >&2
               exit 1
             fi
             if [ "$res" != "success" ] && [ "$res" != "skipped" ]; then

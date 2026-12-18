@@ -3099,6 +3099,114 @@ test('Batch 157: reproducible CI caches, coverage gate, fail-closed hooks, and r
   assert.match(cdYml, /cache-from:\s*type=gha/);
 });
 
+test('Batch 158: always-run repo security job, fail-open diff, JUnit XML, backend coverage gate, screenshot CI, and local package analysis are configured', async () => {
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+  const { execFileSync } = require('child_process');
+  const repoRoot = path.resolve(__dirname, '..', '..');
+
+  const ciYml = fs.readFileSync(path.join(repoRoot, '.github', 'workflows', 'ci.yml'), 'utf8');
+  assert.match(ciYml, /\bschedule:/);
+  assert.match(ciYml, /\brepo-security-and-iac:/);
+
+  const repoSecStart = ciYml.indexOf('  repo-security-and-iac:');
+  const backendStart = ciYml.indexOf('  backend-security-and-tests:');
+  assert.ok(repoSecStart > 0 && backendStart > repoSecStart);
+  const repoSecBlock = ciYml.slice(repoSecStart, backendStart);
+  assert.equal(repoSecBlock.includes('needs.changes.outputs'), false);
+
+  const changesStart = ciYml.indexOf('  changes:');
+  const changesBlock = ciYml.slice(changesStart, repoSecStart);
+  assert.match(changesBlock, /fetch-depth:\s*0/);
+  assert.equal(changesBlock.includes('HEAD^'), false);
+
+  assert.match(ciYml, /repo-security-and-iac/);
+  assert.match(ciYml, /--dart-define=SCREENSHOTS=true/);
+  assert.match(ciYml, /path:\s*build\/screenshots\//);
+  assert.match(ciYml, /flutter-junit\.xml/);
+  assert.match(ciYml, /backend-junit\.xml/);
+  assert.match(ciYml, /BACKEND_COVERAGE=1/);
+  assert.match(ciYml, /dart analyze --fatal-infos packages\/flutter_unity_widget_2/);
+  assert.match(ciYml, /dart analyze --no-fatal-warnings packages\/fit_tool/);
+
+  const analysisYml = fs.readFileSync(path.join(repoRoot, 'analysis_options.yaml'), 'utf8');
+  assert.equal(analysisYml.includes('"packages/**"'), false);
+  assert.match(analysisYml, /packages\/fit_tool\/\*\*/);
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'runcyra-junit-test-'));
+  try {
+    const sampleJson = path.join(tmpDir, 'flutter.json');
+    const sampleXml = path.join(tmpDir, 'flutter.xml');
+    fs.writeFileSync(
+      sampleJson,
+      [
+        JSON.stringify({ type: 'suite', suite: { id: 0, path: 'test/sample_test.dart' }, time: 0 }),
+        JSON.stringify({
+          type: 'testStart',
+          test: { id: 1, name: 'passes', suiteID: 0 },
+          time: 10,
+        }),
+        JSON.stringify({
+          type: 'testDone',
+          testID: 1,
+          result: 'success',
+          skipped: false,
+          hidden: false,
+          time: 110,
+        }),
+        JSON.stringify({
+          type: 'testStart',
+          test: { id: 2, name: 'skips', suiteID: 0 },
+          time: 120,
+        }),
+        JSON.stringify({
+          type: 'testDone',
+          testID: 2,
+          result: 'success',
+          skipped: true,
+          hidden: false,
+          time: 125,
+        }),
+        JSON.stringify({
+          type: 'testStart',
+          test: { id: 3, name: 'fails', suiteID: 0 },
+          time: 130,
+        }),
+        JSON.stringify({
+          type: 'error',
+          testID: 3,
+          error: 'Expected true',
+          stackTrace: 'test/sample_test.dart:10',
+          time: 140,
+        }),
+        JSON.stringify({
+          type: 'testDone',
+          testID: 3,
+          result: 'failure',
+          skipped: false,
+          hidden: false,
+          time: 150,
+        }),
+      ].join('\n'),
+      'utf8'
+    );
+    execFileSync(
+      'python3',
+      [path.join(repoRoot, 'scripts', 'flutter_json_to_junit.py'), sampleJson, sampleXml],
+      { stdio: 'pipe' }
+    );
+    const xml = fs.readFileSync(sampleXml, 'utf8');
+    assert.match(xml, /<testsuites[^>]*tests="3"[^>]*failures="1"[^>]*skipped="1"/);
+    assert.match(xml, /<testsuite[^>]*name="test\/sample_test\.dart"/);
+    assert.match(xml, /<testcase[^>]*name="passes"/);
+    assert.match(xml, /<skipped \/>/);
+    assert.match(xml, /<failure message="Expected true">/);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
 async function run() {
   let passed = 0;
   for (const [name, fn] of cases) {

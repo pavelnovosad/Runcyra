@@ -16,7 +16,7 @@ analyzer:
     - "backend-go/**"
     - "build/**"
     - ".dart_tool/**"
-    - "packages/**"
+    - "packages/fit_tool/**"
 
 linter:
   # The lint rules applied to this project can be customized in the
