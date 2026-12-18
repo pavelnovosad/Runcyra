@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -24,6 +25,9 @@ class StravaAuthService {
   static const String _expiresAtKey = 'strava_token_expires_at';
   static const String _modeKey = 'strava_auth_mode';
   static const String _customSecretKey = 'strava_custom_client_secret';
+  static const String _codeVerifierKey = 'strava_pkce_code_verifier';
+  static const String oauthCallbackUrl =
+      'https://runcyra.com/auth/strava/callback';
 
   static const String _backendMode = 'backend';
   static const String _directMode = 'direct';
@@ -36,6 +40,7 @@ class StravaAuthService {
   String _authMode = _backendMode;
   String? _lastError;
   String? _memoryState;
+  String? _memoryCodeVerifier;
   Future<bool>? _inFlightDeepLink;
   String? _lastHandledCode;
 
@@ -295,9 +300,22 @@ class StravaAuthService {
     await _secureStorage.delete(key: _expiresAtKey);
     await _secureStorage.delete(key: _modeKey);
     await _secureStorage.delete(key: _customSecretKey);
+    await _secureStorage.delete(key: _codeVerifierKey);
+    _memoryCodeVerifier = null;
   }
 
-  /// Get the OAuth URL with Vercel redirect
+  String _generatePkceVerifier() {
+    final random = Random.secure();
+    final bytes = List<int>.generate(32, (_) => random.nextInt(256));
+    return base64UrlEncode(bytes).replaceAll('=', '');
+  }
+
+  String _computePkceChallenge(String verifier) {
+    final digest = sha256.convert(utf8.encode(verifier));
+    return base64UrlEncode(digest.bytes).replaceAll('=', '');
+  }
+
+  /// Get the OAuth URL with PKCE (S256) challenge and HTTPS App/Universal Link redirect
   Future<String> getConnectUrl({bool forceApproval = false}) async {
     final clientId = (clientIdOverride ?? ApiConfig.stravaClientId).trim();
     if (clientId.isEmpty) {
@@ -313,8 +331,12 @@ class StravaAuthService {
       24,
       (_) => random.nextInt(256),
     ).map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
+    final codeVerifier = _generatePkceVerifier();
+    final codeChallenge = _computePkceChallenge(codeVerifier);
     _memoryState = state;
+    _memoryCodeVerifier = codeVerifier;
     await _secureStorage.write(key: _stateKey, value: state);
+    await _secureStorage.write(key: _codeVerifierKey, value: codeVerifier);
 
     final approvalPrompt = forceApproval ? 'force' : 'auto';
     return Uri.parse(
@@ -324,12 +346,13 @@ class StravaAuthService {
       '&response_type=code'
       '&scope=read,profile:read_all,activity:read_all'
       '&approval_prompt=$approvalPrompt'
+      '&code_challenge=${Uri.encodeComponent(codeChallenge)}'
+      '&code_challenge_method=S256'
       '&state=$state',
     ).toString();
   }
 
-  /// Handle deep link callback from OAuth redirect
-  /// This is called when app receives runcyra:// URL with code and state
+  /// Handle callback from domain-verified HTTPS Universal/App Link or debug custom scheme
   Future<bool> handleDeepLink(Uri uri) async {
     final params = _extractAuthParams(uri);
     final code = params['code'];
@@ -525,10 +548,19 @@ class StravaAuthService {
   /// Redeems a short-lived single-use OAuth exchange code returned by backend callback.
   Future<bool> redeemExchangeCode(String exchangeCode) async {
     try {
+      final codeVerifier =
+          (await _secureStorage.read(key: _codeVerifierKey)) ??
+          _memoryCodeVerifier;
+      await _secureStorage.delete(key: _codeVerifierKey);
+      _memoryCodeVerifier = null;
       final response = await _apiClient
           .post(
             Endpoints.stravaExchange,
-            body: {'exchangeCode': exchangeCode},
+            body: {
+              'exchangeCode': exchangeCode,
+              if (codeVerifier != null && codeVerifier.isNotEmpty)
+                'code_verifier': codeVerifier,
+            },
             requiresAuth: false,
           )
           .timeout(const Duration(seconds: 5));

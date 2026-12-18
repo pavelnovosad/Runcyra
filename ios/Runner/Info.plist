@@ -279,7 +279,6 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>runcyra</string>
-				<string>athletics</string>
 			</array>
 		</dict>
 		<dict>

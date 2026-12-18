@@ -42,9 +42,36 @@ function consumeOneTimeExchangeCode(exchangeCode) {
   return entry;
 }
 
+const PKCE_CHALLENGE_REGEX = /^[A-Za-z0-9_-]{43,128}$/;
+const PKCE_VERIFIER_REGEX = /^[A-Za-z0-9\-._~]{43,128}$/;
+const DEFAULT_OAUTH_CALLBACK_URL = 'https://runcyra.com/auth/strava/callback';
+
+function isValidPkceChallenge(value) {
+  return typeof value === 'string' && PKCE_CHALLENGE_REGEX.test(value);
+}
+
+function verifyPkceVerifier(codeVerifier, expectedChallenge) {
+  if (
+    typeof codeVerifier !== 'string' ||
+    !PKCE_VERIFIER_REGEX.test(codeVerifier) ||
+    !isValidPkceChallenge(expectedChallenge)
+  ) {
+    return false;
+  }
+  const digest = crypto.createHash('sha256').update(codeVerifier).digest('base64url');
+  const a = Buffer.from(digest, 'utf8');
+  const b = Buffer.from(expectedChallenge, 'utf8');
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 function buildFrontendRedirect(params = {}) {
-  const frontendUrl = process.env.FRONTEND_URL || 'runcyra://strava-callback';
+  const frontendUrl = process.env.FRONTEND_URL || DEFAULT_OAUTH_CALLBACK_URL;
   const redirectUrl = new URL(frontendUrl);
+  const allowCustomScheme =
+    process.env.ALLOW_CUSTOM_OAUTH_SCHEME === 'true' && process.env.NODE_ENV !== 'production';
+  if (redirectUrl.protocol !== 'https:' && !allowCustomScheme) {
+    throw new Error('FRONTEND_URL must use https:// for OAuth callbacks');
+  }
 
   Object.entries(params).forEach(([key, value]) => {
     if (value !== undefined && value !== null && value !== '') {
@@ -148,13 +175,28 @@ const getConnectUrl = async (req, res, next) => {
       return res.status(400).json({ error: 'User ID required' });
     }
 
+    const rawChallenge =
+      typeof req.query?.code_challenge === 'string' ? req.query.code_challenge.trim() : '';
+    const rawMethod =
+      typeof req.query?.code_challenge_method === 'string'
+        ? req.query.code_challenge_method.trim()
+        : '';
+    if (rawMethod && rawMethod !== 'S256') {
+      return res.status(400).json({ error: 'Only S256 code_challenge_method is supported' });
+    }
+    if (rawChallenge && !isValidPkceChallenge(rawChallenge)) {
+      return res.status(400).json({ error: 'Invalid PKCE code_challenge' });
+    }
+
     // Verify user exists
     const user = await User.findById(userId);
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
 
-    const authUrl = StravaService.getAuthUrl(userId);
+    const authUrl = StravaService.getAuthUrl(userId, {
+      codeChallenge: rawChallenge || undefined,
+    });
     res.json({ authUrl });
   } catch (error) {
     next(error);
@@ -180,10 +222,11 @@ const handleCallback = async (req, res, next) => {
 
     // State is signed and expiring; a raw user id here used to be enough to
     // mint a token for that user (see services/stravaState.js).
-    const userId = require('../services/stravaState').verifyState(state);
-    if (!userId) {
+    const statePayload = require('../services/stravaState').verifyStatePayload(state);
+    if (!statePayload) {
       return res.redirect(buildFrontendRedirect({ error: 'invalid_or_expired_state' }));
     }
+    const { userId, codeChallenge } = statePayload;
 
     const { connection, targetUser, tokens } = await connectStravaAccount({
       code,
@@ -208,6 +251,7 @@ const handleCallback = async (req, res, next) => {
     // instead of leaking raw JWT or Strava tokens in redirect URL query parameters.
     const jwtToken = TokenService.generateToken(targetUser.id);
     const exchangeCode = createOneTimeExchangeCode({
+      codeChallenge,
       token: jwtToken,
       user: {
         id: targetUser.id,
@@ -245,12 +289,16 @@ const handleCallback = async (req, res, next) => {
  */
 const exchangeCode = async (req, res, next) => {
   try {
-    const { code, exchangeCode: oneTimeExchangeCode } = req.body || {};
+    const body = req.body || {};
+    const { code, exchangeCode: oneTimeExchangeCode } = body;
+    const codeVerifier = body.code_verifier || body.codeVerifier;
 
     if (oneTimeExchangeCode) {
       const redeemed = consumeOneTimeExchangeCode(oneTimeExchangeCode);
-      if (!redeemed) {
-        return res.status(401).json({ error: 'Invalid or expired exchange code' });
+      if (!redeemed || !verifyPkceVerifier(codeVerifier, redeemed.codeChallenge)) {
+        return res
+          .status(401)
+          .json({ error: 'Invalid, expired, or PKCE-unverified exchange code' });
       }
       return res.json({
         token: redeemed.token,

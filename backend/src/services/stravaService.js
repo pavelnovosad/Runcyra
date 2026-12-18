@@ -17,8 +17,10 @@ class StravaService {
 
   /**
    * Generate OAuth URL for Strava authorization
+   * @param {string} userId
+   * @param {{ codeChallenge?: string }} [options]
    */
-  static getAuthUrl(userId) {
+  static getAuthUrl(userId, { codeChallenge } = {}) {
     const params = new URLSearchParams({
       client_id: config.strava.clientId,
       redirect_uri: config.strava.callbackUrl,
@@ -28,7 +30,7 @@ class StravaService {
       // Signed, expiring state. The raw user id used to travel here in the
       // clear, which let anyone craft an authorize URL for someone else's
       // account — see services/stravaState.js.
-      state: require('./stravaState').createState(userId),
+      state: require('./stravaState').createState(userId, { codeChallenge }),
     });
 
     return `${config.strava.authUrl}?${params.toString()}`;

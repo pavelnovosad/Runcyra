@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -16,6 +17,9 @@ class GarminAuthService {
   static const String _stateKey = 'garmin_auth_state';
   static const String _codeKey = 'garmin_auth_code';
   static const String _expiresAtKey = 'garmin_token_expires_at';
+  static const String _codeVerifierKey = 'garmin_pkce_code_verifier';
+  static const String oauthRedirectUri =
+      'https://runcyra.com/auth/garmin/callback';
 
   static const String _clientId = String.fromEnvironment(
     'GARMIN_CLIENT_ID',
@@ -30,6 +34,9 @@ class GarminAuthService {
       _clientId.isNotEmpty &&
       _clientSecret.isNotEmpty &&
       !_clientSecret.contains('REDACTED');
+
+  @visibleForTesting
+  String? clientIdOverride;
 
   final ApiClient _apiClient;
 
@@ -64,8 +71,11 @@ class GarminAuthService {
         if (expiresAtStr != null) {
           final expiresAt = DateTime.tryParse(expiresAtStr);
           if (expiresAt != null && DateTime.now().isAfter(expiresAt)) {
-            await _clearCredentials();
-            return;
+            final refreshToken = prefs[_refreshTokenKey];
+            if (refreshToken == null || refreshToken.isEmpty) {
+              await _clearCredentials();
+              return;
+            }
           }
         }
 
@@ -138,10 +148,23 @@ class GarminAuthService {
     await _secureStorage.delete(key: _stateKey);
     await _secureStorage.delete(key: _codeKey);
     await _secureStorage.delete(key: _expiresAtKey);
+    await _secureStorage.delete(key: _codeVerifierKey);
+  }
+
+  String _generatePkceVerifier() {
+    final random = Random.secure();
+    final bytes = List<int>.generate(32, (_) => random.nextInt(256));
+    return base64UrlEncode(bytes).replaceAll('=', '');
+  }
+
+  String _computePkceChallenge(String verifier) {
+    final digest = sha256.convert(utf8.encode(verifier));
+    return base64UrlEncode(digest.bytes).replaceAll('=', '');
   }
 
   Future<String> getConnectUrl() async {
-    if (_clientId.isEmpty) {
+    final effectiveClientId = (clientIdOverride ?? _clientId).trim();
+    if (effectiveClientId.isEmpty) {
       throw StateError(
         'Garmin OAuth není nakonfigurován (chybí GARMIN_CLIENT_ID).',
       );
@@ -149,16 +172,21 @@ class GarminAuthService {
 
     final random = Random.secure();
     final stateBytes = List<int>.generate(32, (_) => random.nextInt(256));
-    final state = base64UrlEncode(stateBytes);
+    final state = base64UrlEncode(stateBytes).replaceAll('=', '');
+    final codeVerifier = _generatePkceVerifier();
+    final codeChallenge = _computePkceChallenge(codeVerifier);
     await _secureStorage.write(key: _stateKey, value: state);
+    await _secureStorage.write(key: _codeVerifierKey, value: codeVerifier);
 
-    // Official Garmin OAuth 2.0 Authorize URL
+    // Official Garmin OAuth 2.0 + PKCE (S256) Authorize URL with verified App/Universal Link
     return Uri.parse(
       'https://connect.garmin.com/oauth-service/oauth/authorize'
-      '?client_id=${Uri.encodeComponent(_clientId)}'
-      '&redirect_uri=${Uri.encodeComponent('runcyra://garmin-auth')}'
+      '?client_id=${Uri.encodeComponent(effectiveClientId)}'
+      '&redirect_uri=${Uri.encodeComponent(oauthRedirectUri)}'
       '&response_type=code'
       '&scope=activity,sleep,hrv'
+      '&code_challenge=${Uri.encodeComponent(codeChallenge)}'
+      '&code_challenge_method=S256'
       '&state=$state',
     ).toString();
   }
@@ -262,6 +290,8 @@ class GarminAuthService {
     }
 
     try {
+      final codeVerifier = await _secureStorage.read(key: _codeVerifierKey);
+      await _secureStorage.delete(key: _codeVerifierKey);
       final response = await http
           .post(
             Uri.parse('https://connect.garmin.com/oauth-service/oauth/token'),
@@ -271,7 +301,9 @@ class GarminAuthService {
               'client_secret': _clientSecret,
               'code': code,
               'grant_type': 'authorization_code',
-              'redirect_uri': 'runcyra://garmin-auth',
+              'redirect_uri': oauthRedirectUri,
+              if (codeVerifier != null && codeVerifier.isNotEmpty)
+                'code_verifier': codeVerifier,
             }),
           )
           .timeout(const Duration(seconds: 4));

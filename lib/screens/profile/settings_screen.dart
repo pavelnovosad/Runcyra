@@ -387,6 +387,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   void _setupDeepLinkListener() {
     _deepLinkSubscription = _appLinks.uriLinkStream.listen((uri) {
+      if (uri.scheme == 'https' &&
+          uri.host == 'runcyra.com' &&
+          uri.path.startsWith('/auth/')) {
+        if (uri.path == '/auth/aws/callback') {
+          _handleAwsOAuthCallback(uri);
+        } else if (uri.path == '/auth/garmin/callback') {
+          _handleGarminCallback(uri);
+        } else if (uri.path == '/auth/strava/callback') {
+          _handleStravaCallback(uri);
+        }
+        return;
+      }
+
+      if (!kDebugMode) return;
       final validScheme = uri.scheme == 'runcyra' || uri.scheme == 'athletics';
       if (!validScheme || !_validDeepLinkHosts.contains(uri.host)) return;
 

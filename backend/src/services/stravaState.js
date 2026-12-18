@@ -29,46 +29,61 @@ const config = require('../config/strava');
  */
 
 const DEFAULT_TTL_MS = 10 * 60 * 1000; // an OAuth round trip, not a session
+const PKCE_CHALLENGE_REGEX = /^[A-Za-z0-9_-]{43,128}$/;
 
 function sign(payload) {
   return crypto.createHmac('sha256', config.jwt.secret).update(payload).digest('base64url');
 }
 
 /**
- * Build an opaque state string for [userId].
+ * Build an opaque state string for [userId], optionally binding an S256 PKCE codeChallenge.
  *
  * `issuedAt` is injectable so tests can produce an expired value without
  * sleeping.
+ * @param {string} userId
+ * @param {{ issuedAt?: number; ttlMs?: number; codeChallenge?: string }} [options]
  */
-function createState(userId, { issuedAt = Date.now(), ttlMs = DEFAULT_TTL_MS } = {}) {
+function createState(
+  userId,
+  { issuedAt = Date.now(), ttlMs = DEFAULT_TTL_MS, codeChallenge } = {}
+) {
   if (userId === undefined || userId === null || String(userId) === '') {
     throw new Error('createState requires a user id');
+  }
+
+  let normalizedChallenge = null;
+  if (codeChallenge !== undefined && codeChallenge !== null && String(codeChallenge) !== '') {
+    normalizedChallenge = String(codeChallenge).trim();
+    if (!PKCE_CHALLENGE_REGEX.test(normalizedChallenge)) {
+      throw new Error('createState received invalid PKCE code_challenge');
+    }
   }
 
   const nonce = crypto.randomBytes(9).toString('base64url');
   const expiresAt = issuedAt + ttlMs;
   // base64url the id so a separator can never appear inside it.
   const encodedId = Buffer.from(String(userId), 'utf8').toString('base64url');
-  const payload = `${encodedId}.${expiresAt}.${nonce}`;
+  const payload = normalizedChallenge
+    ? `${encodedId}.${expiresAt}.${nonce}.${normalizedChallenge}`
+    : `${encodedId}.${expiresAt}.${nonce}`;
 
   return `${payload}.${sign(payload)}`;
 }
 
 /**
- * Recover the user id from a state string, or null if it is missing, malformed,
- * expired, or not signed by this server.
- *
- * Returning null rather than throwing keeps the callback's error handling in one
- * place; the caller decides what to tell the user.
+ * Recover `{ userId, codeChallenge }` from a signed state string, or null if invalid/expired.
  */
-function verifyState(state, { now = Date.now() } = {}) {
+function verifyStatePayload(state, { now = Date.now() } = {}) {
   if (typeof state !== 'string' || state.length === 0) return null;
 
   const parts = state.split('.');
-  if (parts.length !== 4) return null;
+  if (parts.length !== 4 && parts.length !== 5) return null;
 
-  const [encodedId, expiresAtRaw, nonce, signature] = parts;
-  const payload = `${encodedId}.${expiresAtRaw}.${nonce}`;
+  const signature = parts[parts.length - 1];
+  const encodedId = parts[0];
+  const expiresAtRaw = parts[1];
+  const codeChallenge = parts.length === 5 ? parts[3] : null;
+  const payload = parts.slice(0, -1).join('.');
   const expected = sign(payload);
 
   const a = Buffer.from(signature);
@@ -79,8 +94,21 @@ function verifyState(state, { now = Date.now() } = {}) {
   const expiresAt = Number(expiresAtRaw);
   if (!Number.isFinite(expiresAt) || now > expiresAt) return null;
 
+  if (codeChallenge !== null && !PKCE_CHALLENGE_REGEX.test(codeChallenge)) {
+    return null;
+  }
+
   const userId = Buffer.from(encodedId, 'base64url').toString('utf8');
-  return userId.length > 0 ? userId : null;
+  return userId.length > 0 ? { userId, codeChallenge } : null;
 }
 
-module.exports = { createState, verifyState, DEFAULT_TTL_MS };
+/**
+ * Recover the user id from a state string, or null if it is missing, malformed,
+ * expired, or not signed by this server.
+ */
+function verifyState(state, { now = Date.now() } = {}) {
+  const verified = verifyStatePayload(state, { now });
+  return verified ? verified.userId : null;
+}
+
+module.exports = { createState, verifyState, verifyStatePayload, DEFAULT_TTL_MS };

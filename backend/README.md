@@ -103,7 +103,7 @@ npm start
 |----------|-------------|----------|
 | DATABASE_URL | PostgreSQL connection string | Yes |
 | PORT | Server port (default: 3000) | No |
-| FRONTEND_URL | App/web redirect target after Strava OAuth. For mobile use `runcyra://strava-callback` | No |
+| FRONTEND_URL | App/web redirect target after Strava OAuth (HTTPS App/Universal Link: `https://runcyra.com/auth/strava/callback`) | No |
 | JWT_SECRET | JWT signing secret | Yes |
 | STRAVA_CLIENT_ID | Strava API client ID | Yes |
 | STRAVA_CLIENT_SECRET | Strava API client secret | Yes |

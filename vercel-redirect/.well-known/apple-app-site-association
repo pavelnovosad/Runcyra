@@ -1,0 +1,15 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "8R3H3UVGRP.com.athletics.athleticsApp",
+        "paths": [
+          "/auth/strava/callback",
+          "/auth/garmin/callback",
+          "/auth/aws/callback"
+        ]
+      }
+    ]
+  }
+}

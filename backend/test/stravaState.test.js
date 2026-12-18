@@ -30,7 +30,13 @@ const fs = require('fs');
 const path = require('path');
 const { closeRedisClient } = require('../src/services/redisService');
 
-const { createState, verifyState, DEFAULT_TTL_MS } = require('../src/services/stravaState');
+const crypto = require('crypto');
+const {
+  createState,
+  verifyState,
+  verifyStatePayload,
+  DEFAULT_TTL_MS,
+} = require('../src/services/stravaState');
 
 const cases = [];
 function test(name, fn) {
@@ -120,7 +126,124 @@ test('the callback verifies the state instead of trusting it', () => {
     !/const userId = state;/.test(source),
     'the callback must not use the state as a user id directly'
   );
-  assert.ok(/verifyState\(state\)/.test(source), 'the callback must verify the state');
+  assert.ok(/verifyState(?:Payload)?\(state\)/.test(source), 'the callback must verify the state');
+});
+
+test('PKCE code_challenge round-trips through state and exchangeCode enforces S256 verifier', async () => {
+  const verifier = crypto.randomBytes(32).toString('base64url');
+  const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
+  const state = createState('user-pkce-1', { codeChallenge: challenge });
+
+  const parsed = verifyStatePayload(state);
+  assert.ok(parsed);
+  assert.equal(parsed.userId, 'user-pkce-1');
+  assert.equal(parsed.codeChallenge, challenge);
+
+  // Tampered code_challenge breaks signature
+  const parts = state.split('.');
+  parts[3] = crypto.randomBytes(32).toString('base64url');
+  assert.equal(verifyStatePayload(parts.join('.')), null);
+
+  // Full handleCallback -> exchangeCode fail-closed verification with stubbed models
+  const User = require('../src/models/User');
+  const StravaConnection = require('../src/models/StravaConnection');
+  const StravaService = require('../src/services/stravaService');
+  const SyncService = require('../src/services/syncService');
+  const authController = require('../src/controllers/authController');
+
+  const origExchange = StravaService.exchangeCodeForTokens;
+  const origFindOrCreate = User.findOrCreate;
+  const origFindByUser = StravaConnection.findByUserId;
+  const origFindByAthlete = StravaConnection.findByStravaAthleteId;
+  const origDelete = StravaConnection.delete;
+  const origCreate = StravaConnection.create;
+  const origFullSync = SyncService.fullSync;
+
+  StravaService.exchangeCodeForTokens = async () => ({
+    accessToken: 'strava-acc-1',
+    refreshToken: 'strava-ref-1',
+    expiresAt: new Date(Date.now() + 3600000),
+    athleteId: 777001,
+    athleteName: 'Test Runner',
+    athleteAvatar: 'https://example.com/a.png',
+  });
+  User.findOrCreate = async ({ id }) => ({ id });
+  StravaConnection.findByUserId = async () => null;
+  StravaConnection.findByStravaAthleteId = async () => null;
+  StravaConnection.delete = async () => {};
+  StravaConnection.create = async (p) => p;
+  SyncService.fullSync = async () => {};
+
+  const invokeExchange = async (codeVerifier) => {
+    const cbState = createState('user-pkce-1', { codeChallenge: challenge });
+    let redirectedTo = '';
+    await authController.handleCallback(
+      { query: { code: 'strava-auth-code', state: cbState } },
+      {
+        redirect: (url) => {
+          redirectedTo = url;
+        },
+        status: () => ({ json: () => {} }),
+      },
+      (err) => {
+        if (err) throw err;
+      }
+    );
+    const parsedRedirect = new URL(redirectedTo);
+    assert.equal(parsedRedirect.protocol, 'https:');
+    assert.equal(
+      parsedRedirect.origin + parsedRedirect.pathname,
+      'https://runcyra.com/auth/strava/callback'
+    );
+    const exchangeCode = parsedRedirect.searchParams.get('exchangeCode');
+    assert.ok(exchangeCode);
+
+    let statusCode = 200;
+    let jsonBody = null;
+    await authController.exchangeCode(
+      {
+        body:
+          codeVerifier !== undefined
+            ? { exchangeCode, code_verifier: codeVerifier }
+            : { exchangeCode },
+      },
+      {
+        status: (c) => ({
+          json: (b) => {
+            statusCode = c;
+            jsonBody = b;
+          },
+        }),
+        json: (b) => {
+          jsonBody = b;
+        },
+      },
+      (err) => {
+        if (err) throw err;
+      }
+    );
+    return { statusCode, jsonBody };
+  };
+
+  try {
+    const missing = await invokeExchange(undefined);
+    assert.equal(missing.statusCode, 401);
+
+    const wrong = await invokeExchange(crypto.randomBytes(32).toString('base64url'));
+    assert.equal(wrong.statusCode, 401);
+
+    const valid = await invokeExchange(verifier);
+    assert.equal(valid.statusCode, 200);
+    assert.ok(valid.jsonBody && valid.jsonBody.token);
+  } finally {
+    StravaService.exchangeCodeForTokens = origExchange;
+    User.findOrCreate = origFindOrCreate;
+    StravaConnection.findByUserId = origFindByUser;
+    StravaConnection.findByStravaAthleteId = origFindByAthlete;
+    StravaConnection.delete = origDelete;
+    StravaConnection.create = origCreate;
+    SyncService.fullSync = origFullSync;
+  }
 });
 
 test('findOrCreate does not re-address an existing user', () => {

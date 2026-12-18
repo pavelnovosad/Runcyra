@@ -36,7 +36,8 @@ class AwsAuthService {
   AwsAuthService._();
 
   static final AwsAuthService instance = AwsAuthService._();
-  static const String oauthRedirectUri = 'runcyra://aws-auth';
+  static const String oauthRedirectUri =
+      'https://runcyra.com/auth/aws/callback';
   static String get _awsEndpoint => AwsConfig.awsEndpoint;
   static String get _secretKey => AwsConfig.hmacSecretKey;
   static const _secureStorage = FlutterSecureStorage(

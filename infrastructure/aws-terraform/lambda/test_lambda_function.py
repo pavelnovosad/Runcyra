@@ -31,11 +31,49 @@ class _FakeTable:
         return {"Item": dict(item)} if item else {}
 
     def put_item(self, Item=None, ConditionExpression=None, **_kwargs):
-        state_key = (Item or {}).get("state", "")
+        item = dict(Item or {})
+        state_key = item.get("state", "")
+        user_key = item.get("user_id", "")
         if ConditionExpression == "attribute_not_exists(#s)" and state_key in self.nonces:
             raise _FakeClientError({"Error": {"Code": "ConditionalCheckFailedException"}})
-        self.nonces.add(state_key)
+        if ConditionExpression == "attribute_not_exists(user_id)" and user_key in self.sessions:
+            raise _FakeClientError({"Error": {"Code": "ConditionalCheckFailedException"}})
+        if state_key:
+            self.nonces.add(state_key)
+        if user_key:
+            self.sessions[user_key] = item
         return {}
+
+    def update_item(
+        self,
+        Key=None,
+        UpdateExpression=None,
+        ConditionExpression=None,
+        ExpressionAttributeValues=None,
+        **_kwargs,
+    ):
+        user_key = (Key or {}).get("user_id", "")
+        vals = ExpressionAttributeValues or {}
+        existing = dict(self.sessions.get(user_key) or {"user_id": user_key})
+        if ConditionExpression and "daily_count" in ConditionExpression:
+            cnt = existing.get("daily_count", Decimal("0"))
+            km = existing.get("daily_km", Decimal("0"))
+            if cnt >= vals.get(":max_runs", Decimal("6")) or km > vals.get(
+                ":max_km_before", Decimal("100")
+            ):
+                raise _FakeClientError({"Error": {"Code": "ConditionalCheckFailedException"}})
+        if UpdateExpression and "ADD " in UpdateExpression:
+            if "daily_count :one" in UpdateExpression:
+                existing["daily_count"] = existing.get("daily_count", Decimal("0")) + vals[":one"]
+                existing["daily_km"] = existing.get("daily_km", Decimal("0")) + vals[":dist"]
+            if "weekly_accumulated_km :dist" in UpdateExpression:
+                existing["weekly_accumulated_km"] = (
+                    existing.get("weekly_accumulated_km", Decimal("0")) + vals[":dist"]
+                )
+                existing["xp"] = existing.get("xp", Decimal("0")) + vals[":xp"]
+                existing["fans"] = existing.get("fans", Decimal("0")) + vals[":fans"]
+        self.sessions[user_key] = existing
+        return {"Attributes": dict(existing)}
 
 
 class _FakeDynamoResource:
@@ -264,6 +302,196 @@ class LambdaFunctionSecurityTests(unittest.TestCase):
 
         prod_cfg = deploy_mod.resolve_deploy_config(environment="production")
         self.assertEqual(prod_cfg["function_name"], "runcyra-production-serverless-api")
+
+    def _signed_post_event(self, user_id, path, payload_dict):
+        import json as _json
+        import time
+
+        session_nonce = "sess-nonce-telemetry"
+        existing = dict(self.mod.table.sessions.get(user_id) or {})
+        existing.update(
+            {
+                "user_id": user_id,
+                "session_nonce": session_nonce,
+                "session_expires_at": int(time.time()) + 3600,
+            }
+        )
+        self.mod.table.sessions[user_id] = existing
+        derived_key = hmac.new(
+            self.mod.SESSION_SECRET,
+            f"{user_id}:{session_nonce}".encode("utf-8"),
+            hashlib.sha256,
+        ).hexdigest().encode("utf-8")
+        ts = str(int(time.time()))
+        req_nonce = f"n-{len(self.mod.strava_table.nonces)}-{time.time_ns()}"
+        body = _json.dumps(payload_dict)
+        canonical = f"POST:{path}:{body}:{ts}:{req_nonce}"
+        sig = hmac.new(derived_key, canonical.encode("utf-8"), hashlib.sha256).hexdigest()
+        return {
+            "requestContext": {"http": {"method": "POST", "path": path}},
+            "headers": {
+                "origin": "https://runcyra.com",
+                "x-signature": sig,
+                "x-timestamp": ts,
+                "x-nonce": req_nonce,
+            },
+            "body": body,
+        }
+
+    def test_get_auth_strava_requires_signed_state_and_uses_https_callback(self):
+        missing_state = self.mod.lambda_handler(
+            {
+                "requestContext": {"http": {"method": "GET", "path": "/auth/strava"}},
+                "headers": {"origin": "https://runcyra.com"},
+                "queryStringParameters": {"code": "abc_code_123"},
+            },
+            None,
+        )
+        self.assertEqual(missing_state["statusCode"], 400)
+
+        state, _exp = self.mod._sign_strava_state("athlete-oauth-1", ttl_seconds=120)
+        ok = self.mod.lambda_handler(
+            {
+                "requestContext": {"http": {"method": "GET", "path": "/auth/strava"}},
+                "headers": {"origin": "https://runcyra.com"},
+                "queryStringParameters": {"code": "abc_code_123", "state": state},
+            },
+            None,
+        )
+        self.assertEqual(ok["statusCode"], 200)
+        self.assertIn("https://runcyra.com/auth/strava/callback", ok["body"])
+        self.assertNotIn("runcyra://", ok["body"])
+
+    def test_telemetry_withholds_ranked_rewards_without_verified_strava_activity(self):
+        import json as _json
+        import time
+
+        user_id = "athlete-tel-1"
+        unverified_ev = self._signed_post_event(
+            user_id,
+            "/telemetry",
+            {"user_id": user_id, "session_id": "s1", "distance": 15.0, "duration_seconds": 3600},
+        )
+        res = self.mod.lambda_handler(unverified_ev, None)
+        self.assertEqual(res["statusCode"], 200)
+        body = _json.loads(res["body"])
+        self.assertEqual(body["status"], "local_unverified")
+        self.assertFalse(body["awarded"])
+        self.assertNotIn("xp", self.mod.table.sessions[user_id])
+
+        # Connect encrypted Strava credentials for user_id
+        self.mod.table.sessions[f"strava_conn#{user_id}"] = {
+            "user_id": f"strava_conn#{user_id}",
+            "athlete_id": "998877",
+            "access_token": self.mod._encrypt_strava_token("strava-tok"),
+            "refresh_token": self.mod._encrypt_strava_token("strava-ref"),
+            "token_expires_at": Decimal(str(int(time.time()) + 3600)),
+        }
+
+        orig_fetch = self.mod._fetch_strava_activity
+        try:
+            # Manual Strava activity -> rejected
+            self.mod._fetch_strava_activity = lambda *_a: (
+                200,
+                {
+                    "id": 111,
+                    "athlete": {"id": 998877},
+                    "manual": True,
+                    "sport_type": "Run",
+                    "distance": 10000,
+                    "moving_time": 3000,
+                },
+            )
+            manual_res = self.mod.lambda_handler(
+                self._signed_post_event(
+                    user_id,
+                    "/telemetry",
+                    {
+                        "user_id": user_id,
+                        "session_id": "s2",
+                        "strava_activity_id": "111",
+                        "distance": 99.0,
+                        "duration_seconds": 3000,
+                    },
+                ),
+                None,
+            )
+            self.assertEqual(_json.loads(manual_res["body"])["status"], "rejected_manual")
+            self.assertNotIn("xp", self.mod.table.sessions[user_id])
+
+            # Non-running activity -> rejected
+            self.mod._fetch_strava_activity = lambda *_a: (
+                200,
+                {
+                    "id": 222,
+                    "athlete": {"id": 998877},
+                    "manual": False,
+                    "sport_type": "Ride",
+                    "distance": 50000,
+                    "moving_time": 5000,
+                },
+            )
+            ride_res = self.mod.lambda_handler(
+                self._signed_post_event(
+                    user_id,
+                    "/telemetry",
+                    {"user_id": user_id, "session_id": "s3", "strava_activity_id": "222"},
+                ),
+                None,
+            )
+            self.assertEqual(_json.loads(ride_res["body"])["status"], "rejected_sport_type")
+
+            # Valid Strava Run (10 km) -> awards strictly 500 XP / 100 fans even if client lied 99 km
+            self.mod._fetch_strava_activity = lambda *_a: (
+                200,
+                {
+                    "id": 333,
+                    "athlete": {"id": 998877},
+                    "manual": False,
+                    "sport_type": "Run",
+                    "distance": 10000,
+                    "moving_time": 2700,
+                },
+            )
+            ok_res = self.mod.lambda_handler(
+                self._signed_post_event(
+                    user_id,
+                    "/telemetry",
+                    {
+                        "user_id": user_id,
+                        "session_id": "s4",
+                        "strava_activity_id": "333",
+                        "distance": 99.0,
+                        "duration_seconds": 3600,
+                    },
+                ),
+                None,
+            )
+            ok_body = _json.loads(ok_res["body"])
+            self.assertEqual(ok_body["status"], "verified")
+            self.assertTrue(ok_body["awarded"])
+            self.assertEqual(self.mod.table.sessions[user_id]["xp"], Decimal("500"))
+            self.assertEqual(self.mod.table.sessions[user_id]["fans"], Decimal("100"))
+            self.assertEqual(
+                self.mod.table.sessions[user_id]["weekly_accumulated_km"],
+                Decimal("10.000"),
+            )
+
+            # Duplicate strava_activity_id with different session_id -> duplicate, no double award
+            dup_res = self.mod.lambda_handler(
+                self._signed_post_event(
+                    user_id,
+                    "/telemetry",
+                    {"user_id": user_id, "session_id": "s5-replay", "strava_activity_id": "333"},
+                ),
+                None,
+            )
+            dup_body = _json.loads(dup_res["body"])
+            self.assertEqual(dup_body["status"], "duplicate")
+            self.assertFalse(dup_body["awarded"])
+            self.assertEqual(self.mod.table.sessions[user_id]["xp"], Decimal("500"))
+        finally:
+            self.mod._fetch_strava_activity = orig_fetch
 
 
 if __name__ == "__main__":

@@ -2786,6 +2786,66 @@ test('Batch 153: CD auth smoke route returns HTTP 401 on Express, retry loop is 
   assert(ciSource.includes('python3 scripts/check_asset_hygiene.py'));
 });
 
+test('Batch 154: HTTPS App/Universal Links, PKCE S256 & Lambda Strava telemetry verification are enforced (10e48f9d, ad6efd93)', () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const authControllerSrc = fs.readFileSync(
+    path.join(__dirname, '../src/controllers/authController.js'),
+    'utf8'
+  );
+  assert(authControllerSrc.includes('https://runcyra.com/auth/strava/callback'));
+  assert(authControllerSrc.includes("redirectUrl.protocol !== 'https:'"));
+  assert(authControllerSrc.includes('verifyPkceVerifier'));
+
+  const manifestSrc = fs.readFileSync(
+    path.join(__dirname, '../../android/app/src/main/AndroidManifest.xml'),
+    'utf8'
+  );
+  assert(manifestSrc.includes('android:autoVerify="true"'));
+  assert(manifestSrc.includes('android:pathPrefix="/auth/"'));
+  assert(!manifestSrc.includes('android:scheme="athletics"'));
+
+  const entitlementsSrc = fs.readFileSync(
+    path.join(__dirname, '../../ios/Runner/Runner.entitlements'),
+    'utf8'
+  );
+  assert(entitlementsSrc.includes('com.apple.developer.associated-domains'));
+  assert(entitlementsSrc.includes('applinks:runcyra.com'));
+
+  const infoPlistSrc = fs.readFileSync(path.join(__dirname, '../../ios/Runner/Info.plist'), 'utf8');
+  assert(!infoPlistSrc.includes('<string>athletics</string>'));
+
+  const aasa = JSON.parse(
+    fs.readFileSync(
+      path.join(__dirname, '../../vercel-redirect/.well-known/apple-app-site-association'),
+      'utf8'
+    )
+  );
+  assert(aasa.applinks.details[0].paths.includes('/auth/strava/callback'));
+  const assetLinks = JSON.parse(
+    fs.readFileSync(
+      path.join(__dirname, '../../vercel-redirect/.well-known/assetlinks.json'),
+      'utf8'
+    )
+  );
+  assert.equal(assetLinks[0].target.package_name, 'com.athletics.athletics_app');
+
+  const vercelCfg = JSON.parse(
+    fs.readFileSync(path.join(__dirname, '../../vercel-redirect/vercel.json'), 'utf8')
+  );
+  assert(vercelCfg.headers.some((h) => h.source === '/.well-known/(.*)'));
+
+  const lambdaSrc = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/lambda/lambda_function.py'),
+    'utf8'
+  );
+  assert(!lambdaSrc.includes('runcyra://auth'));
+  assert(lambdaSrc.includes('/auth/strava/callback'));
+  assert(lambdaSrc.includes('_fetch_strava_activity'));
+  assert(lambdaSrc.includes('telemetry_strava#{user_id}#{strava_activity_id}'));
+});
+
 async function run() {
   let passed = 0;
   for (const [name, fn] of cases) {

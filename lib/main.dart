@@ -449,9 +449,29 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
     Uri uri, {
     bool isInitialLaunch = false,
   }) async {
+    final isHttpsOAuthCallback =
+        uri.scheme == 'https' &&
+        uri.host == 'runcyra.com' &&
+        uri.path.startsWith('/auth/');
     final isSupportedAppScheme =
-        uri.scheme == 'runcyra' || uri.scheme == 'athletics';
-    if (!isSupportedAppScheme) return;
+        uri.scheme == 'runcyra' || (kDebugMode && uri.scheme == 'athletics');
+    if (!isHttpsOAuthCallback && !isSupportedAppScheme) return;
+
+    if (isHttpsOAuthCallback) {
+      if (uri.path == '/auth/strava/callback') {
+        final success = await StravaAuthService.instance.handleDeepLink(uri);
+        if (success) {
+          unawaited(ActivitySyncService.instance.autoSyncSilently(force: true));
+        }
+      } else if (uri.path == '/auth/garmin/callback') {
+        await GarminAuthService.instance.handleDeepLink(uri);
+      } else if (uri.path == '/auth/aws/callback') {
+        if (!OfflineModeService.instance.isOfflineMode) {
+          await AwsAuthService.instance.handleOAuthCallback(uri);
+        }
+      }
+      return;
+    }
 
     if (kDebugMode && uri.host == 'debug-nav') {
       final tab = int.tryParse(uri.queryParameters['tab'] ?? '') ?? 0;
@@ -486,20 +506,21 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
       return;
     }
 
-    if (uri.host == 'strava-auth' ||
-        uri.host == 'strava-callback' ||
-        uri.host == 'oauth-callback') {
+    if (kDebugMode &&
+        (uri.host == 'strava-auth' ||
+            uri.host == 'strava-callback' ||
+            uri.host == 'oauth-callback')) {
       final success = await StravaAuthService.instance.handleDeepLink(uri);
       if (success) {
         unawaited(ActivitySyncService.instance.autoSyncSilently(force: true));
       }
       return;
     }
-    if (uri.host == 'garmin-auth') {
+    if (kDebugMode && uri.host == 'garmin-auth') {
       await GarminAuthService.instance.handleDeepLink(uri);
       return;
     }
-    if (uri.host == 'aws-auth' || uri.host == 'supabase-auth') {
+    if (kDebugMode && (uri.host == 'aws-auth' || uri.host == 'supabase-auth')) {
       if (!OfflineModeService.instance.isOfflineMode) {
         await AwsAuthService.instance.handleOAuthCallback(uri);
       }

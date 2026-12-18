@@ -61,13 +61,23 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Deep link intent filter for Strava OAuth -->
+            <!-- Verified Android App Links for OAuth callbacks -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https" android:host="runcyra.com" android:pathPrefix="/auth/"/>
+            </intent-filter>
+            <!-- Restricted non-OAuth local custom scheme hosts (QR athlete connect, widgets, quick-start) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="runcyra"/>
-                <data android:scheme="athletics"/>
+                <data android:scheme="runcyra" android:host="athlete"/>
+                <data android:scheme="runcyra" android:host="widget"/>
+                <data android:scheme="runcyra" android:host="live"/>
+                <data android:scheme="runcyra" android:host="debug-nav"/>
+                <data android:scheme="runcyra" android:host="run"/>
             </intent-filter>
             <intent-filter>
                 <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />

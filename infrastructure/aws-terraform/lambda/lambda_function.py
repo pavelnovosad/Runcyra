@@ -4,6 +4,7 @@ import re
 import secrets
 import boto3
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import hmac
@@ -256,6 +257,59 @@ def exchange_strava_code(code):
     except Exception as e:
         print(f"Strava Token Exchange failed: {e}")
         return None
+
+
+def _get_oauth_callback_origin():
+    origin = os.environ.get('OAUTH_CALLBACK_ORIGIN', 'https://runcyra.com').strip().rstrip('/')
+    if not origin.startswith('https://'):
+        raise ValueError('OAUTH_CALLBACK_ORIGIN must start with https://')
+    return origin
+
+
+def _refresh_strava_access_token(refresh_token):
+    if not refresh_token:
+        return None
+    client_id = os.environ.get("STRAVA_CLIENT_ID", "").strip()
+    client_secret = _get_runtime_secret("STRAVA_CLIENT_SECRET")
+    if not client_id or not client_secret:
+        return None
+    payload = {
+        "client_id": client_id,
+        "client_secret": client_secret,
+        "refresh_token": refresh_token,
+        "grant_type": "refresh_token",
+    }
+    req = urllib.request.Request(
+        "https://www.strava.com/oauth/token",
+        data=json.dumps(payload).encode('utf-8'),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            return json.loads(resp.read().decode('utf-8'))
+    except Exception as e:
+        print(f"Strava Token Refresh failed: {e}")
+        return None
+
+
+def _fetch_strava_activity(access_token, activity_id):
+    if not access_token or not activity_id:
+        return 400, None
+    url = f"https://www.strava.com/api/v3/activities/{urllib.parse.quote(str(activity_id), safe='')}"
+    req = urllib.request.Request(
+        url,
+        headers={"Authorization": f"Bearer {access_token}"},
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            return resp.status, json.loads(resp.read().decode('utf-8'))
+    except urllib.error.HTTPError as err:
+        return err.code, None
+    except Exception as e:
+        print(f"Strava Activity Fetch failed: {e}")
+        return 502, None
 
 
 _APPLE_JWKS_URL = 'https://appleid.apple.com/auth/keys'
@@ -632,6 +686,7 @@ def lambda_handler(event, context):
             params = event.get('queryStringParameters', {}) or {}
             code = params.get('code')
             error = params.get('error')
+            state = params.get('state')
 
             if error:
                 return reply(400, {'error': error})
@@ -639,9 +694,15 @@ def lambda_handler(event, context):
                 return reply(400, {'error': 'Missing code'})
             if not re.fullmatch(r'[A-Za-z0-9._-]{1,256}', code):
                 return reply(400, {'error': 'Invalid code parameter'})
+            if not state or not _verify_strava_state(state):
+                return reply(400, {'error': 'Invalid or expired Strava OAuth state'})
 
-            deep_link = f"runcyra://auth?code={urllib.parse.quote(code, safe='')}"
-            # Redirect to app deep link
+            deep_link = (
+                f"{_get_oauth_callback_origin()}/auth/strava/callback"
+                f"?code={urllib.parse.quote(code, safe='')}"
+                f"&state={urllib.parse.quote(state, safe='')}"
+            )
+            # Redirect to OS-verified HTTPS App / Universal Link
             html = f"""<!DOCTYPE html>
             <html>
             <head><title>Redirecting to RUNCYRA...</title></head>
@@ -696,6 +757,17 @@ def lambda_handler(event, context):
                             'created_at': Decimal(str(now_ts))
                         }
                         strava_table.put_item(Item=item_payload)
+                        table.put_item(
+                            Item={
+                                'user_id': f"strava_conn#{bound_user_id}",
+                                'owner_user_id': bound_user_id,
+                                'athlete_id': str(athlete.get('id', '')),
+                                'access_token': _encrypt_strava_token(token_data.get('access_token')),
+                                'refresh_token': _encrypt_strava_token(token_data.get('refresh_token')),
+                                'token_expires_at': Decimal(str(now_ts + strava_expires_in)),
+                                'updated_at': Decimal(str(now_ts)),
+                            }
+                        )
                     
                     # Return success HTML
                     html = """<!DOCTYPE html>
@@ -1071,34 +1143,48 @@ def lambda_handler(event, context):
             if not user_id or not session_id or len(session_id) > 128:
                 return reply(400, {'error': 'Missing or invalid user_id or session_id'})
 
-            max_speed = float(body.get('max_speed', 0.0))
-            avg_hr = float(body.get('avg_hr', 0.0))
-            distance = Decimal(str(body.get('distance', 0.0)))
-            duration_raw = body.get('duration_seconds') if body.get('duration_seconds') is not None else body.get('duration')
-            if duration_raw is None:
-                return reply(400, {'error': 'Missing or invalid duration_seconds'})
-            try:
-                duration_sec = float(duration_raw)
-            except (TypeError, ValueError):
-                return reply(400, {'error': 'Missing or invalid duration_seconds'})
-            if duration_sec <= 0:
-                return reply(400, {'error': 'Missing or invalid duration_seconds'})
-            implied_speed = float(distance) / (duration_sec / 3600.0)
+            raw_strava_activity_id = body.get('strava_activity_id')
+            strava_activity_id = (
+                str(raw_strava_activity_id).strip()
+                if raw_strava_activity_id is not None
+                else ''
+            )
+            now_ts = int(time.time())
 
-            # Anti-Cheat check
-            is_valid = True
-            message = "Telemetry signature verified. Run successfully logged."
+            # Local-only telemetry (without verified Strava activity) never awards ranked rewards
+            if not strava_activity_id:
+                max_speed = float(body.get('max_speed', 0.0))
+                avg_hr = float(body.get('avg_hr', 0.0))
+                distance = Decimal(str(body.get('distance', 0.0)))
+                duration_raw = (
+                    body.get('duration_seconds')
+                    if body.get('duration_seconds') is not None
+                    else body.get('duration')
+                )
+                if duration_raw is None:
+                    return reply(400, {'error': 'Missing or invalid duration_seconds'})
+                try:
+                    duration_sec = float(duration_raw)
+                except (TypeError, ValueError):
+                    return reply(400, {'error': 'Missing or invalid duration_seconds'})
+                if duration_sec <= 0:
+                    return reply(400, {'error': 'Missing or invalid duration_seconds'})
+                implied_speed = float(distance) / (duration_sec / 3600.0)
 
-            if max_speed > 45.0 or implied_speed > 45.0 or (implied_speed > 28.0 and duration_sec > 120) or distance > Decimal('100'):
-                is_valid = False
-                message = "Anti-Cheat Flag: Unrealistic speed or distance exceeding 100 km detected."
-            elif avg_hr > 0 and avg_hr < 45.0:
-                message += " Warning: Abnormally low heart rate detected for high speed."
+                is_valid = True
+                message = 'Local telemetry recorded without ranked leaderboard rewards; verified Strava activity required.'
+                if (
+                    max_speed > 45.0
+                    or implied_speed > 45.0
+                    or (implied_speed > 28.0 and duration_sec > 120)
+                    or distance > Decimal('100')
+                ):
+                    is_valid = False
+                    message = 'Anti-Cheat Flag: Unrealistic speed or distance exceeding 100 km detected.'
+                elif avg_hr > 0 and avg_hr < 45.0:
+                    message += ' Warning: Abnormally low heart rate detected for high speed.'
 
-            awarded = False
-            if is_valid and Decimal('0') < distance <= Decimal('100'):
                 dedup_user_key = f"telemetry#{user_id}#{session_id}"
-                now_ts = int(time.time())
                 try:
                     table.put_item(
                         Item={
@@ -1116,64 +1202,200 @@ def lambda_handler(event, context):
                         return reply(200, {
                             'status': 'duplicate',
                             'session_id': session_id,
-                            'isValid': True,
+                            'isValid': is_valid,
                             'awarded': False,
+                            'ranked': False,
                             'message': 'Telemetry session already processed.',
                         })
                     raise
 
-                utc_day = time.strftime('%Y-%m-%d', time.gmtime(now_ts))
-                daily_quota_key = f"telemetry_daily#{user_id}#{utc_day}"
-                try:
-                    table.update_item(
-                        Key={'user_id': daily_quota_key},
-                        UpdateExpression="ADD daily_count :one, daily_km :dist SET owner_user_id = :owner, #ttl = :ttl, updated_at = :now",
-                        ConditionExpression=(
-                            "(attribute_not_exists(daily_count) OR daily_count < :max_runs) "
-                            "AND (attribute_not_exists(daily_km) OR daily_km <= :max_km_before)"
-                        ),
-                        ExpressionAttributeNames={'#ttl': 'ttl'},
-                        ExpressionAttributeValues={
-                            ':one': Decimal('1'),
-                            ':dist': distance,
-                            ':max_runs': Decimal('6'),
-                            ':max_km_before': Decimal('100') - distance,
-                            ':owner': user_id,
-                            ':ttl': Decimal(str(now_ts + 7 * 86400)),
-                            ':now': Decimal(str(now_ts)),
-                        },
-                    )
-                except Exception as quota_err:
-                    err_code = getattr(quota_err, 'response', {}).get('Error', {}).get('Code', '')
-                    if err_code == 'ConditionalCheckFailedException' or 'ConditionalCheckFailed' in str(quota_err):
-                        return reply(429, {
-                            'error': 'Daily telemetry quota exceeded (max 6 runs / 100 km per UTC day).'
-                        })
-                    raise
+                return reply(200, {
+                    'status': 'local_unverified' if is_valid else 'flagged',
+                    'session_id': session_id,
+                    'isValid': is_valid,
+                    'awarded': False,
+                    'ranked': False,
+                    'message': message,
+                })
 
-                try:
-                    earned_xp = Decimal(min(int(distance * 50), 5000))
-                    earned_fans = Decimal(min(int(distance * 10), 1000))
-                    table.update_item(
-                        Key={'user_id': user_id},
-                        UpdateExpression="ADD weekly_accumulated_km :dist, xp :xp, fans :fans SET updated_at = :updated",
-                        ExpressionAttributeValues={
-                            ':dist': distance,
-                            ':xp': earned_xp,
-                            ':fans': earned_fans,
-                            ':updated': Decimal(str(now_ts))
+            if not re.fullmatch(r'[0-9]{1,20}', strava_activity_id) or int(strava_activity_id) <= 0:
+                return reply(400, {'error': 'Invalid strava_activity_id'})
+
+            conn_res = table.get_item(Key={'user_id': f"strava_conn#{user_id}"})
+            conn_item = conn_res.get('Item') or {}
+            enc_access = conn_item.get('access_token')
+            enc_refresh = conn_item.get('refresh_token')
+            expected_athlete_id = str(conn_item.get('athlete_id') or '').strip()
+            if not enc_access or not expected_athlete_id:
+                return reply(403, {'error': 'Strava connection required for ranked leaderboard telemetry.'})
+
+            access_token = _decrypt_strava_token(enc_access)
+            refresh_token = _decrypt_strava_token(enc_refresh) if enc_refresh else ''
+            expires_at = int(conn_item.get('token_expires_at') or 0)
+            if expires_at <= now_ts and refresh_token:
+                refreshed = _refresh_strava_access_token(refresh_token)
+                if not refreshed or 'access_token' not in refreshed:
+                    return reply(401, {'error': 'Failed to refresh Strava OAuth token'})
+                access_token = refreshed['access_token']
+                refresh_token = refreshed.get('refresh_token') or refresh_token
+                new_exp = now_ts + int(refreshed.get('expires_in', 21600))
+                table.put_item(
+                    Item={
+                        **conn_item,
+                        'access_token': _encrypt_strava_token(access_token),
+                        'refresh_token': _encrypt_strava_token(refresh_token),
+                        'token_expires_at': Decimal(str(new_exp)),
+                        'updated_at': Decimal(str(now_ts)),
+                    }
+                )
+
+            status_code, activity = _fetch_strava_activity(access_token, strava_activity_id)
+            if status_code == 401 and refresh_token:
+                refreshed = _refresh_strava_access_token(refresh_token)
+                if refreshed and 'access_token' in refreshed:
+                    access_token = refreshed['access_token']
+                    refresh_token = refreshed.get('refresh_token') or refresh_token
+                    new_exp = now_ts + int(refreshed.get('expires_in', 21600))
+                    table.put_item(
+                        Item={
+                            **conn_item,
+                            'access_token': _encrypt_strava_token(access_token),
+                            'refresh_token': _encrypt_strava_token(refresh_token),
+                            'token_expires_at': Decimal(str(new_exp)),
+                            'updated_at': Decimal(str(now_ts)),
                         }
                     )
-                    awarded = True
-                except Exception as e:
-                    print(f"Failed to increment weekly km: {e}")
+                    status_code, activity = _fetch_strava_activity(access_token, strava_activity_id)
+
+            if status_code != 200 or not isinstance(activity, dict):
+                return reply(502 if status_code >= 500 else 400, {'error': 'Unable to verify Strava activity'})
+
+            activity_athlete_id = str((activity.get('athlete') or {}).get('id', '')).strip()
+            if activity_athlete_id != expected_athlete_id:
+                return reply(403, {'error': 'Strava activity does not belong to authenticated athlete'})
+
+            if activity.get('manual') is True:
+                return reply(200, {
+                    'status': 'rejected_manual',
+                    'session_id': session_id,
+                    'strava_activity_id': strava_activity_id,
+                    'isValid': False,
+                    'awarded': False,
+                    'ranked': False,
+                    'message': 'Manual Strava activities are ineligible for ranked leaderboard rewards.',
+                })
+
+            sport_type = str(activity.get('sport_type') or activity.get('type') or '').strip()
+            if sport_type not in {'Run', 'TrailRun', 'VirtualRun', 'Track'}:
+                return reply(200, {
+                    'status': 'rejected_sport_type',
+                    'session_id': session_id,
+                    'strava_activity_id': strava_activity_id,
+                    'isValid': False,
+                    'awarded': False,
+                    'ranked': False,
+                    'message': 'Only running Strava activities qualify for ranked leaderboard rewards.',
+                })
+
+            distance = (Decimal(str(activity.get('distance') or 0)) / Decimal('1000')).quantize(Decimal('0.001'))
+            duration_sec = float(activity.get('moving_time') or activity.get('elapsed_time') or 0)
+            if duration_sec <= 0 or distance <= Decimal('0'):
+                return reply(400, {'error': 'Verified Strava activity has non-positive distance or moving time'})
+
+            implied_speed = float(distance) / (duration_sec / 3600.0)
+            if implied_speed > 45.0 or (implied_speed > 28.0 and duration_sec > 120) or distance > Decimal('100'):
+                return reply(200, {
+                    'status': 'flagged',
+                    'session_id': session_id,
+                    'strava_activity_id': strava_activity_id,
+                    'isValid': False,
+                    'awarded': False,
+                    'ranked': False,
+                    'message': 'Anti-Cheat Flag: Unrealistic speed or distance exceeding 100 km detected.',
+                })
+
+            dedup_strava_key = f"telemetry_strava#{user_id}#{strava_activity_id}"
+            try:
+                table.put_item(
+                    Item={
+                        'user_id': dedup_strava_key,
+                        'strava_activity_id': strava_activity_id,
+                        'session_id': session_id,
+                        'owner_user_id': user_id,
+                        'ttl': Decimal(str(now_ts + 90 * 86400)),
+                        'created_at': Decimal(str(now_ts)),
+                    },
+                    ConditionExpression="attribute_not_exists(user_id)",
+                )
+            except Exception as dedup_err:
+                err_code = getattr(dedup_err, 'response', {}).get('Error', {}).get('Code', '')
+                if err_code == 'ConditionalCheckFailedException' or 'ConditionalCheckFailed' in str(dedup_err):
+                    return reply(200, {
+                        'status': 'duplicate',
+                        'session_id': session_id,
+                        'strava_activity_id': strava_activity_id,
+                        'isValid': True,
+                        'awarded': False,
+                        'ranked': False,
+                        'message': 'Strava activity already awarded ranked telemetry.',
+                    })
+                raise
+
+            utc_day = time.strftime('%Y-%m-%d', time.gmtime(now_ts))
+            daily_quota_key = f"telemetry_daily#{user_id}#{utc_day}"
+            try:
+                table.update_item(
+                    Key={'user_id': daily_quota_key},
+                    UpdateExpression="ADD daily_count :one, daily_km :dist SET owner_user_id = :owner, #ttl = :ttl, updated_at = :now",
+                    ConditionExpression=(
+                        "(attribute_not_exists(daily_count) OR daily_count < :max_runs) "
+                        "AND (attribute_not_exists(daily_km) OR daily_km <= :max_km_before)"
+                    ),
+                    ExpressionAttributeNames={'#ttl': 'ttl'},
+                    ExpressionAttributeValues={
+                        ':one': Decimal('1'),
+                        ':dist': distance,
+                        ':max_runs': Decimal('6'),
+                        ':max_km_before': Decimal('100') - distance,
+                        ':owner': user_id,
+                        ':ttl': Decimal(str(now_ts + 7 * 86400)),
+                        ':now': Decimal(str(now_ts)),
+                    },
+                )
+            except Exception as quota_err:
+                err_code = getattr(quota_err, 'response', {}).get('Error', {}).get('Code', '')
+                if err_code == 'ConditionalCheckFailedException' or 'ConditionalCheckFailed' in str(quota_err):
+                    return reply(429, {
+                        'error': 'Daily telemetry quota exceeded (max 6 runs / 100 km per UTC day).'
+                    })
+                raise
+
+            awarded = False
+            try:
+                earned_xp = Decimal(min(int(distance * 50), 5000))
+                earned_fans = Decimal(min(int(distance * 10), 1000))
+                table.update_item(
+                    Key={'user_id': user_id},
+                    UpdateExpression="ADD weekly_accumulated_km :dist, xp :xp, fans :fans SET updated_at = :updated",
+                    ExpressionAttributeValues={
+                        ':dist': distance,
+                        ':xp': earned_xp,
+                        ':fans': earned_fans,
+                        ':updated': Decimal(str(now_ts)),
+                    },
+                )
+                awarded = True
+            except Exception as e:
+                print(f"Failed to increment weekly km: {e}")
 
             return reply(200, {
-                'status': 'verified' if is_valid else 'flagged',
+                'status': 'verified',
                 'session_id': session_id,
-                'isValid': is_valid,
+                'strava_activity_id': strava_activity_id,
+                'isValid': True,
                 'awarded': awarded,
-                'message': message
+                'ranked': awarded,
+                'message': 'Strava activity verified and ranked rewards awarded.',
             })
 
         # Route: GET /leaderboard or POST /leaderboard
