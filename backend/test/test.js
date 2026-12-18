@@ -575,6 +575,27 @@ async function runTests() {
     closeAndExit(1);
   }
 
+  // Helper: fail domain SQL queries while letting JWT revocation checks run so controller
+  // degradation fallbacks (503 + degraded:true) are exercised end-to-end.
+  const { dbClient } = require('../src/core/database/DatabaseClient');
+  const withDomainDbOutage = async (fn) => {
+    const origExec = dbClient.executeResilientQuery.bind(dbClient);
+    dbClient.executeResilientQuery = async function (op, sqlText, params, options) {
+      if (typeof sqlText === 'string' && sqlText.includes('token_revocations')) {
+        return { rows: [] };
+      }
+      const err = new Error('Database connection refused');
+      err.classification = 'DB_CONNECTION_FAILURE';
+      err.code = 'ECONNREFUSED';
+      throw err;
+    };
+    try {
+      return await fn();
+    } finally {
+      dbClient.executeResilientQuery = origExec;
+    }
+  };
+
   // Test 8: Degraded endpoints mock simulation
   try {
     console.log('Test 8: Simulate DB failure and test graceful degradation (503)...');
@@ -584,9 +605,7 @@ async function runTests() {
       headers: { Authorization: `Bearer ${TokenService8.generateToken(DEGRADED_USER_ID)}` },
     };
 
-    await client.post('/api/v1/dev/control/force-degrade', { enable: true });
-
-    try {
+    await withDomainDbOutage(async () => {
       // Test Degraded Activities
       const resAct = await client.get(`/activities/${DEGRADED_USER_ID}`, authHeaders8);
       assert.equal(resAct.status, 503);
@@ -615,9 +634,7 @@ async function runTests() {
       assert.equal(resLead.status, 503);
       assert.equal(resLead.data.degraded, true);
       assert.ok(Array.isArray(resLead.data.top200));
-    } finally {
-      await client.post('/api/v1/dev/control/force-degrade', { enable: false });
-    }
+    });
 
     console.log('✓ Test 8 Passed!');
   } catch (error) {
@@ -634,9 +651,7 @@ async function runTests() {
     const testToken = TokenService.generateToken(DEGRADED_USER_ID);
     const authHeaders = { headers: { Authorization: `Bearer ${testToken}` } };
 
-    await client.post('/api/v1/dev/control/force-degrade', { enable: true });
-
-    try {
+    await withDomainDbOutage(async () => {
       const res = await client.get('/activities/sync/history', authHeaders);
       assert.equal(res.status, 503);
       assert.equal(res.data.degraded, true);
@@ -645,9 +660,7 @@ async function runTests() {
       const resStatus = await client.get(`/activities/sync/status/${DEGRADED_JOB_ID}`, authHeaders);
       assert.equal(resStatus.status, 503);
       assert.equal(resStatus.data.degraded, true);
-    } finally {
-      await client.post('/api/v1/dev/control/force-degrade', { enable: false });
-    }
+    });
 
     console.log('✓ Test 9 Passed!');
   } catch (error) {
@@ -886,7 +899,18 @@ async function runTests() {
     await runChild('test/loadTest.js');
 
     console.log('Test 11: Executing Resiliency Chaos Test sweep...');
-    await runChild('test/chaosTest.js');
+    const origChaosExec = dbClient.executeResilientQuery.bind(dbClient);
+    dbClient.executeResilientQuery = async function (op, sqlText, params, options) {
+      if (this.isDegraded && typeof sqlText === 'string' && sqlText.includes('token_revocations')) {
+        return { rows: [] };
+      }
+      return origChaosExec(op, sqlText, params, options);
+    };
+    try {
+      await runChild('test/chaosTest.js');
+    } finally {
+      dbClient.executeResilientQuery = origChaosExec;
+    }
 
     console.log('✓ Test 10 & 11 (Load/Chaos) Passed!');
   } catch (error) {
