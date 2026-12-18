@@ -23,6 +23,8 @@ let server;
 // these routes anonymously, which is exactly the behaviour that was closed.
 const AI_USER_ID = '00000000-0000-4000-8000-000000000101';
 const LOAD_TEST_USER_ID = '00000000-0000-4000-8000-000000000102';
+const DEGRADED_USER_ID = '00000000-0000-4000-8000-000000000103';
+const DEGRADED_JOB_ID = '00000000-0000-4000-8000-000000000199';
 const aiAuth = () => ({
   headers: {
     Authorization: `Bearer ${require('../src/services/tokenService').generateToken(AI_USER_ID)}`,
@@ -577,52 +579,46 @@ async function runTests() {
   try {
     console.log('Test 8: Simulate DB failure and test graceful degradation (503)...');
 
-    // These per-user routes now require a token whose subject matches the
-    // :userId segment. They used to answer for any id with no token at all,
-    // which is what this test was unintentionally asserting; the degradation
-    // behaviour it actually cares about is unchanged.
     const TokenService8 = require('../src/services/tokenService');
     const authHeaders8 = {
-      headers: { Authorization: `Bearer ${TokenService8.generateToken('some-user-uuid')}` },
+      headers: { Authorization: `Bearer ${TokenService8.generateToken(DEGRADED_USER_ID)}` },
     };
 
-    // Override pg pool query method to force Connection Failure
-    const originalQuery = database.pool.query;
-    database.pool.query = async function () {
-      const error = new Error('Database connection refused');
-      error.classification = 'DB_CONNECTION_FAILURE';
-      error.code = 'ECONNREFUSED';
-      throw error;
-    };
+    await client.post('/api/v1/dev/control/force-degrade', { enable: true });
 
-    // Test Degraded Activities
-    const resAct = await client.get('/activities/some-user-uuid', authHeaders8);
-    assert.equal(resAct.status, 503);
-    assert.equal(resAct.data.degraded, true);
-    assert.equal(resAct.data.code, 'DB_CONNECTION_FAILURE');
-    assert.ok(Array.isArray(resAct.data.activities));
-    assert.equal(resAct.data.activities.length, 0);
+    try {
+      // Test Degraded Activities
+      const resAct = await client.get(`/activities/${DEGRADED_USER_ID}`, authHeaders8);
+      assert.equal(resAct.status, 503);
+      assert.equal(resAct.data.degraded, true);
+      assert.equal(resAct.data.code, 'DB_CONNECTION_FAILURE');
+      assert.ok(Array.isArray(resAct.data.activities));
+      assert.equal(resAct.data.activities.length, 0);
 
-    // Test Degraded Nutrition History
-    const resNut = await client.get('/api/nutrition/history/some-user-uuid', authHeaders8);
-    assert.equal(resNut.status, 503);
-    assert.equal(resNut.data.degraded, true);
-    assert.ok(Array.isArray(resNut.data.history));
+      // Test Degraded Nutrition History
+      const resNut = await client.get(`/api/nutrition/history/${DEGRADED_USER_ID}`, authHeaders8);
+      assert.equal(resNut.status, 503);
+      assert.equal(resNut.data.degraded, true);
+      assert.ok(Array.isArray(resNut.data.history));
 
-    // Test Degraded Gamification Profile
-    const resProf = await client.get('/api/gamification/profile/some-user-uuid', authHeaders8);
-    assert.equal(resProf.status, 503);
-    assert.equal(resProf.data.degraded, true);
-    assert.ok(resProf.data.level);
+      // Test Degraded Gamification Profile
+      const resProf = await client.get(
+        `/api/gamification/profile/${DEGRADED_USER_ID}`,
+        authHeaders8
+      );
+      assert.equal(resProf.status, 503);
+      assert.equal(resProf.data.degraded, true);
+      assert.ok(resProf.data.level);
 
-    // Test Degraded Leaderboard
-    const resLead = await client.get('/api/gamification/leaderboard', authHeaders8);
-    assert.equal(resLead.status, 503);
-    assert.equal(resLead.data.degraded, true);
-    assert.ok(Array.isArray(resLead.data.top200));
+      // Test Degraded Leaderboard
+      const resLead = await client.get('/api/gamification/leaderboard', authHeaders8);
+      assert.equal(resLead.status, 503);
+      assert.equal(resLead.data.degraded, true);
+      assert.ok(Array.isArray(resLead.data.top200));
+    } finally {
+      await client.post('/api/v1/dev/control/force-degrade', { enable: false });
+    }
 
-    // Restore query
-    database.pool.query = originalQuery;
     console.log('✓ Test 8 Passed!');
   } catch (error) {
     console.error('✗ Test 8 Failed:', error);
@@ -635,29 +631,24 @@ async function runTests() {
       'Test 9: GET /activities/sync/history and /activities/sync/status/:jobId in degraded mode...'
     );
     const TokenService = require('../src/services/tokenService');
-    const testToken = TokenService.generateToken('some-user-uuid');
+    const testToken = TokenService.generateToken(DEGRADED_USER_ID);
     const authHeaders = { headers: { Authorization: `Bearer ${testToken}` } };
 
-    // Override pg pool query to force connection failure
-    const originalQuery = database.pool.query;
-    database.pool.query = async function () {
-      const error = new Error('Database connection refused');
-      error.classification = 'DB_CONNECTION_FAILURE';
-      error.code = 'ECONNREFUSED';
-      throw error;
-    };
+    await client.post('/api/v1/dev/control/force-degrade', { enable: true });
 
-    const res = await client.get('/activities/sync/history', authHeaders);
-    assert.equal(res.status, 503);
-    assert.equal(res.data.degraded, true);
-    assert.ok(Array.isArray(res.data.history));
+    try {
+      const res = await client.get('/activities/sync/history', authHeaders);
+      assert.equal(res.status, 503);
+      assert.equal(res.data.degraded, true);
+      assert.ok(Array.isArray(res.data.history));
 
-    const resStatus = await client.get('/activities/sync/status/some-job-uuid', authHeaders);
-    assert.equal(resStatus.status, 503);
-    assert.equal(resStatus.data.degraded, true);
+      const resStatus = await client.get(`/activities/sync/status/${DEGRADED_JOB_ID}`, authHeaders);
+      assert.equal(resStatus.status, 503);
+      assert.equal(resStatus.data.degraded, true);
+    } finally {
+      await client.post('/api/v1/dev/control/force-degrade', { enable: false });
+    }
 
-    // Restore query
-    database.pool.query = originalQuery;
     console.log('✓ Test 9 Passed!');
   } catch (error) {
     console.error('✗ Test 9 Failed:', error);
@@ -777,7 +768,7 @@ async function runTests() {
     const resChat = await client.post(
       '/api/ai/coach/chat',
       {
-        userId: 'demo-user-uuid-mocked',
+        userId: AI_USER_ID,
         message: 'Ahoj, jak funguje superkompenzace?',
       },
       aiAuth()
@@ -810,7 +801,7 @@ async function runTests() {
     const resChatFollowUp = await client.post(
       '/api/ai/coach/chat',
       {
-        userId: 'demo-user-uuid-mocked',
+        userId: AI_USER_ID,
         sessionId: sessionId,
         message: 'A kdy mám naplánovat další běh?',
       },
@@ -824,7 +815,7 @@ async function runTests() {
     const resStory = await client.post(
       '/api/ai/athlete-story',
       {
-        userId: 'demo-user-uuid-mocked',
+        userId: AI_USER_ID,
       },
       aiAuth()
     );
