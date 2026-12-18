@@ -130,10 +130,11 @@ flutter:
   # PNGs. Before adding anything here, check what the directory actually holds —
   # source assets belong in blender_sources/, not in assets/.
   assets:
-    - assets/
+    - assets/runcyra_monogram.png
     - assets/recipes/
-    - assets/models/
-    - assets/splash/
+    - assets/models/athletics_stadium.glb
+    - assets/models/dna_helix.glb
+    - assets/models/runner_anatomy.glb
     - assets/anatomy/
 
   # To add assets to your application, add an assets section, like this:

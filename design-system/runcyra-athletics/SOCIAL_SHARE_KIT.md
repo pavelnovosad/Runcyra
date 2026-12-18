@@ -117,7 +117,7 @@ Four master SVG template blueprints have been created in `brand/share/` (strictl
 | `share_card_personal_best.svg` | 1080 x 1080 px | **6.83 KB** | Olympic Gold (`#FDE047`, `#F59E0B`, `#B45309`) | Olympic Gold laurel wreath, champion crest, 45.94s 400m hurdles record, `-0.48s PB CRUSHED` delta pill. |
 | `share_card_turf_conquest.svg` | 1080 x 1080 px | **7.10 KB** | Laser Cyan (`#39E9FF`) & Electric Magenta (`#FF31E3`) | 3D isometric hexagonal radar topography, Sector 07 Zátopek, 02:34.2 split, sector champion crown badge. |
 
-*(All files are mirrored to `design-system/brand/share/` and validated for 100% pure XML parsing.)*
+*(All files live in `design-system/runcyra-athletics/brand/share/` and are validated for 100% pure XML parsing.)*
 
 ---
 

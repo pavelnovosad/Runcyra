@@ -18,7 +18,6 @@ export 'spatial_3d_elevation_ribbon.dart';
 export 'spatial_3d_engine.dart';
 export 'spatial_3d_exploded_shoe.dart';
 export 'spatial_3d_foot_strike_map.dart';
-export 'spatial_3d_glb_deck.dart';
 export 'spatial_3d_hurdle_kinematics.dart';
 export 'spatial_3d_javelin_aero.dart';
 export 'spatial_3d_jump_trajectory.dart';

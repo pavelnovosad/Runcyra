@@ -131,21 +131,21 @@ The app icon and launch splash constitute the first physical and psychological c
 
 ## 6. Asset File Manifest Verification
 
-Verify all source vectors and mirrored targets exist and are readable:
+Verify all canonical source vectors exist and are readable:
 
-| Canonical Asset Path | Mirrored Brand Path | File Check |
-| :--- | :--- | :---: |
-| `design-system/runcyra-athletics/brand/icons/android_adaptive_foreground.svg` | `design-system/brand/icons/android_adaptive_foreground.svg` | [x] |
-| `design-system/runcyra-athletics/brand/icons/android_adaptive_background.svg` | `design-system/brand/icons/android_adaptive_background.svg` | [x] |
-| `design-system/runcyra-athletics/brand/icons/android_adaptive_background_light.svg` | `design-system/brand/icons/android_adaptive_background_light.svg` | [x] |
-| `design-system/runcyra-athletics/brand/icons/android_monochrome_icon.svg` | `design-system/brand/icons/android_monochrome_icon.svg` | [x] |
-| `design-system/runcyra-athletics/brand/icons/ios_app_icon_dark.svg` | `design-system/brand/icons/ios_app_icon_dark.svg` | [x] |
-| `design-system/runcyra-athletics/brand/icons/ios_app_icon_light.svg` | `design-system/brand/icons/ios_app_icon_light.svg` | [x] |
-| `design-system/runcyra-athletics/brand/icons/ios_app_icon_tinted.svg` | `design-system/brand/icons/ios_app_icon_tinted.svg` | [x] |
-| `design-system/runcyra-athletics/brand/launch-screens/launch_screen_android_dark.svg` | `design-system/brand/launch-screens/launch_screen_android_dark.svg` | [x] |
-| `design-system/runcyra-athletics/brand/launch-screens/launch_screen_android_light.svg` | `design-system/brand/launch-screens/launch_screen_android_light.svg` | [x] |
-| `design-system/runcyra-athletics/brand/launch-screens/launch_screen_ios_dark.svg` | `design-system/brand/launch-screens/launch_screen_ios_dark.svg` | [x] |
-| `design-system/runcyra-athletics/brand/launch-screens/launch_screen_ios_light.svg` | `design-system/brand/launch-screens/launch_screen_ios_light.svg` | [x] |
+| Canonical Asset Path | File Check |
+| :--- | :---: |
+| `design-system/runcyra-athletics/brand/icons/android_adaptive_foreground.svg` | [x] |
+| `design-system/runcyra-athletics/brand/icons/android_adaptive_background.svg` | [x] |
+| `design-system/runcyra-athletics/brand/icons/android_adaptive_background_light.svg` | [x] |
+| `design-system/runcyra-athletics/brand/icons/android_monochrome_icon.svg` | [x] |
+| `design-system/runcyra-athletics/brand/icons/ios_app_icon_dark.svg` | [x] |
+| `design-system/runcyra-athletics/brand/icons/ios_app_icon_light.svg` | [x] |
+| `design-system/runcyra-athletics/brand/icons/ios_app_icon_tinted.svg` | [x] |
+| `design-system/runcyra-athletics/brand/launch-screens/launch_screen_android_dark.svg` | [x] |
+| `design-system/runcyra-athletics/brand/launch-screens/launch_screen_android_light.svg` | [x] |
+| `design-system/runcyra-athletics/brand/launch-screens/launch_screen_ios_dark.svg` | [x] |
+| `design-system/runcyra-athletics/brand/launch-screens/launch_screen_ios_light.svg` | [x] |
 
 ---
 

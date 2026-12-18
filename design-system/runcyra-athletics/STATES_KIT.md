@@ -66,7 +66,7 @@ All state components inherit the foundational **Cyber-Athletics Luxury** tokens:
 
 ## 3. Vector Illustration Asset Suite (`brand/illustrations/states/`)
 
-Nine dedicated vector SVG illustrations have been handcrafted for this kit, stored in `design-system/runcyra-athletics/brand/illustrations/states/` (and mirrored in `design-system/brand/illustrations/states/`).
+Nine dedicated vector SVG illustrations have been handcrafted for this kit, stored in `design-system/runcyra-athletics/brand/illustrations/states/`.
 
 | Filename | Dimensions | Theme & Accent Tokens | Semantic Screen Binding | Description |
 |---|---|---|---|---|

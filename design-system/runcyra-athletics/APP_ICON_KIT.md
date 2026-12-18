@@ -320,7 +320,7 @@ design-system/runcyra-athletics/brand/
     └── launch_screen_ios_light.svg           [1242×2688 px, 9:19.5 iPhone launch light]
 ```
 
-*(Mirrored identically in `design-system/brand/icons/` and `design-system/brand/launch-screens/`)*
+*(Canonical assets stored in `design-system/runcyra-athletics/brand/icons/` and `design-system/runcyra-athletics/brand/launch-screens/`.)*
 
 ---
 

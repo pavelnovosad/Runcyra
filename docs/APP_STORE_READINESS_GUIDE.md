@@ -303,7 +303,7 @@ open build/ios/archive/Runner.xcarchive
 Tento protokol je závaznou podmínkou před každým nahráním na **Apple App Store (TestFlight & App Store Review)** a **Google Play (Internal / Production Track)**. Vychází z master specifikace [`STORE_LAUNCH_KIT.md`](STORE_LAUNCH_KIT.md).
 
 ### 6.1 Vizuální podklady & Store Launch Kit
-- [x] **10 Vektorových SVG Screenshotů:** Připraveny v `design-system/runcyra-athletics/brand/launch/` a `design-system/brand/launch/`.
+- [x] **10 Vektorových SVG Screenshotů:** Připraveny v `design-system/runcyra-athletics/brand/launch/`.
 - [x] **Google Play Feature Graphic:** `feature_graphic_play_store.svg` (`1024 x 500 px`) s dodržením bezpečné zóny > 45px.
 - [ ] **Rasterizace pro obchody (Před odesláním):**
   - Export do neprůhledných 24-bit PNG / JPG (RGB) bez alfa kanálu.

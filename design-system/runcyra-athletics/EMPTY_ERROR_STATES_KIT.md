@@ -153,7 +153,7 @@ Replaces all 23 raw `CircularProgressIndicator` instances:
 
 ## 4. Master Vector Illustration Asset Suite (`brand/illustrations/states/`)
 
-All 9 official state illustrations are stored in `design-system/runcyra-athletics/brand/illustrations/states/` (and mirrored in `design-system/brand/illustrations/states/`):
+All 9 official state illustrations are stored in `design-system/runcyra-athletics/brand/illustrations/states/`:
 
 | Asset Filename | ViewBox | Accent Tokens | Semantic Binding | Visual Metaphor |
 |---|---|---|---|---|

@@ -4,7 +4,7 @@
 > **Source of Truth:** `design-system/runcyra-athletics/tokens.json` & `MASTER.md`  
 > **Language Mandate:** English-First (Global Primary), Czech (Secondary Localized)  
 > **Target Stores:** Apple App Store (iOS, iPadOS, macOS) & Google Play Store (Android, Tablets)  
-> **Asset Directory:** `design-system/runcyra-athletics/brand/launch/` & `design-system/brand/launch/`  
+> **Asset Directory:** `design-system/runcyra-athletics/brand/launch/`  
 > **Version:** 3.0.0 • Production Release Kit
 
 ---

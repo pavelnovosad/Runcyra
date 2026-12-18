@@ -2732,11 +2732,58 @@ test('Batch 152: CI scans CFN/Compose, CD deploys CFN/Vercel + publishes release
   assert(cdSource.includes('Enforce Release Branch/Tag Governance'));
   assert(cdSource.includes('BUILD_COMMIT_SHA=${{ github.sha }}'));
   assert(cdSource.includes('EXPECTED_COMMIT_SHA: ${{ github.sha }}'));
-  assert(cdSource.includes('/api/v1/activities'));
+  assert(cdSource.includes('/api/v1/activities/sync/history'));
 
   const appSource = fs.readFileSync(path.join(__dirname, '../src/app.js'), 'utf8');
   assert(appSource.includes('commitSha'));
   assert(appSource.includes('redis: redisStatus'));
+});
+
+test('Batch 153: CD auth smoke route returns HTTP 401 on Express, retry loop is set -e safe & asset hygiene enforced (3bd63bc0, ab616539)', async () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
+  const probeMatch = cdSource.match(/auth_probe_url="\$\{BACKEND_HEALTH_URL%\/\}([^"]+)"/);
+  assert(probeMatch, 'cd.yml must define auth_probe_url from BACKEND_HEALTH_URL');
+  const authProbePath = probeMatch[1];
+  assert.equal(authProbePath, '/api/v1/activities/sync/history');
+
+  const rolloutBlockMatch = cdSource.match(
+    /for attempt in 1 2 3 4 5; do[\s\S]*?Backend readiness\/auth smoke check failed/
+  );
+  assert(rolloutBlockMatch, 'cd.yml must wrap smoke check in 5-attempt retry loop');
+  const rolloutBlock = rolloutBlockMatch[0];
+  assert(
+    rolloutBlock.includes('if python3 -c'),
+    'cd.yml readiness commitSha check must run inside set -e-safe if condition'
+  );
+  assert(
+    rolloutBlock.includes('if [ "$api_code" = "401" ]'),
+    'cd.yml auth probe must check HTTP 401 without aborting early retry attempts'
+  );
+  assert(
+    !rolloutBlock.includes('exit 1\n              fi'),
+    'cd.yml smoke retry loop must not exit 1 on first non-401 attempt'
+  );
+
+  const app = require('../src/app');
+  const server = app.listen(0);
+  try {
+    const addr = server.address();
+    const port = typeof addr === 'object' && addr ? addr.port : 0;
+    const res = await fetch(`http://127.0.0.1:${port}${authProbePath}`);
+    assert.equal(
+      res.status,
+      401,
+      `Unauthenticated GET ${authProbePath} must return HTTP 401, got ${res.status}`
+    );
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+
+  const ciSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/ci.yml'), 'utf8');
+  assert(ciSource.includes('python3 scripts/check_asset_hygiene.py'));
 });
 
 async function run() {

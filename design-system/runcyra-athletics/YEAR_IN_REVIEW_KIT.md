@@ -275,4 +275,4 @@ design-system/runcyra-athletics/brand/year-in-review/
 └── review_card_07_apex_persona.svg       [Chapter 07: Supersonic Sovereign, QR Deep Link]
 ```
 
-*(Mirrored identically in `design-system/brand/year-in-review/`)*
+*(Canonical assets stored in `design-system/runcyra-athletics/brand/year-in-review/`.)*

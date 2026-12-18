@@ -236,4 +236,4 @@ design-system/runcyra-athletics/brand/preview-video/
 └── scene7_sovereign_cta.svg          [26.5–30.0s: App Icon, Store Badges & Privacy Seal]
 ```
 
-*(Mirrored identically in `design-system/brand/preview-video/`)*
+*(Canonical assets stored in `design-system/runcyra-athletics/brand/preview-video/`.)*

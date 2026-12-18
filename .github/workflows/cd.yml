@@ -614,24 +614,28 @@ jobs:
             --force-new-deployment > /dev/null
           aws ecs wait services-stable --cluster "$ECS_CLUSTER_NAME" --services "$ECS_SERVICE_NAME"
           ready_url="${BACKEND_HEALTH_URL%/}/health/ready"
-          auth_probe_url="${BACKEND_HEALTH_URL%/}/api/v1/activities"
+          auth_probe_url="${BACKEND_HEALTH_URL%/}/api/v1/activities/sync/history"
           ready_file=$(mktemp)
-          trap 'rm -f "$ready_file"' EXIT
+          cleanup_ready() { rm -f "$ready_file"; }
+          trap cleanup_ready EXIT
           for attempt in 1 2 3 4 5; do
             if curl -fsSL --max-time 15 "$ready_url" > "$ready_file"; then
-              python3 -c 'import json, sys; p = json.load(open(sys.argv[1], encoding="utf-8")); assert p.get("status") == "ready", p; assert p.get("commitSha") == sys.argv[2], (p.get("commitSha"), sys.argv[2])' "$ready_file" "$EXPECTED_COMMIT_SHA"
-              api_code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 "$auth_probe_url")
-              if [ "$api_code" != "401" ]; then
-                echo "ERROR: Expected HTTP 401 from unauthenticated smoke route $auth_probe_url, got $api_code" >&2
-                exit 1
+              if python3 -c 'import json, sys; p = json.load(open(sys.argv[1], encoding="utf-8")); assert p.get("status") == "ready", p; assert p.get("commitSha") == sys.argv[2], (p.get("commitSha"), sys.argv[2])' "$ready_file" "$EXPECTED_COMMIT_SHA"; then
+                api_code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 "$auth_probe_url" || true)
+                if [ "$api_code" = "401" ]; then
+                  echo "Smoke check OK: ready commitSha=${EXPECTED_COMMIT_SHA}, /api/v1/activities/sync/history auth guard HTTP 401"
+                  exit 0
+                fi
+                echo "Attempt $attempt: expected HTTP 401 from $auth_probe_url, got ${api_code:-curl_error}; retrying in 10s..." >&2
+              else
+                echo "Attempt $attempt: readiness payload/commitSha mismatch; retrying in 10s..." >&2
               fi
-              echo "Smoke check OK: ready commitSha=${EXPECTED_COMMIT_SHA}, /api/v1/activities auth guard HTTP 401"
-              exit 0
+            else
+              echo "Attempt $attempt: readiness probe failed at $ready_url; retrying in 10s..." >&2
             fi
-            echo "Readiness attempt $attempt failed; waiting 10s..."
             sleep 10
           done
-          echo "ERROR: Backend readiness probe failed at $ready_url" >&2
+          echo "ERROR: Backend readiness/auth smoke check failed after 5 attempts ($ready_url / $auth_probe_url)" >&2
           exit 1
       - name: Rollback Backend on Failed Health Check
         if: failure() && steps.rollout.outputs.prev_task_def != '' && steps.rollout.outputs.prev_task_def != 'None'

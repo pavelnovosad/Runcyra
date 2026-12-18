@@ -11,9 +11,8 @@
 
 This catalog documents the entire vector SVG brand asset library for **RunCyra Athletics**. All assets are engineered to conform strictly to the **Cyber-Athletics Luxury** design language: deep obsidian canvas backgrounds (`#030712`, `#070B19`), 1px specular highlight rims (`rgba(255, 255, 255, 0.08)`), high-visibility kinetic accent glows (Laser Cyan `#39E9FF`, Radiant Orange `#FB923C`, Emerald Mint `#34D399`, Electric Magenta `#FF31E3`, Olympic Gold `#F59E0B`), and precision athletic geometry.
 
-The entire asset library is stored in two synchronized locations:
+The entire canonical asset library is stored in a single source of truth:
 1. Master Design System: `design-system/runcyra-athletics/brand/`
-2. Root Mirror: `design-system/brand/`
 
 ---
 
