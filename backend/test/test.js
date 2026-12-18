@@ -533,8 +533,11 @@ async function runTests() {
     assert.equal(resLive.data.status, 'ok');
 
     const resReady = await client.get('/health/ready');
-    // If DB is offline, status is 503; if online, status is 200. Both are valid based on DB availability.
-    assert.ok(resReady.status === 200 || resReady.status === 503);
+    if (process.env.RUN_INTEGRATION_TESTS === '1' || isIntegrationOnly) {
+      assert.equal(resReady.status, 200);
+    } else {
+      assert.ok(resReady.status === 200 || resReady.status === 503);
+    }
     console.log('✓ Test 6 Passed!');
   } catch (error) {
     console.error('✗ Test 6 Failed:', error);
@@ -555,6 +558,9 @@ async function runTests() {
         ]
       );
     } catch (seedErr) {
+      if (process.env.RUN_INTEGRATION_TESTS === '1' || isIntegrationOnly) {
+        throw seedErr;
+      }
       console.warn('Skipping test user tier seed:', seedErr.message);
     }
     const res = await client.post(

@@ -2688,6 +2688,34 @@ test('Batch 150: Terraform 1.11.4 & -lockfile=readonly, PG16/DynamoDB GSI key_sc
   }
 });
 
+test('Batch 151: Backend runner runs unit+integration+rollback with Redis 7, CD prunes RDS snapshots, authenticates GHCR for Cosign & falls back CocoaPods (0824ecbe, 1a5ab588)', () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const runnerSource = fs.readFileSync(path.join(__dirname, '../scripts/run-tests.js'), 'utf8');
+  assert(runnerSource.includes("runSuite([path.join('test', 'test.js'), '--unit'])"));
+  assert(runnerSource.includes("runSuite([path.join('test', 'test.js'), '--integration'])"));
+  assert(!runnerSource.includes("includeIntegration ? '--integration' : '--unit'"));
+
+  const testJs = fs.readFileSync(path.join(__dirname, '../test/test.js'), 'utf8');
+  assert(testJs.includes('assert.equal(resReady.status, 200)'));
+  assert(testJs.includes('throw seedErr;'));
+
+  const ciSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/ci.yml'), 'utf8');
+  assert(ciSource.includes('image: redis:7-alpine'));
+  assert(ciSource.includes('REDIS_URL: redis://127.0.0.1:6379'));
+  assert(ciSource.includes('node src/config/migrate.js --rollback'));
+
+  const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
+  assert(cdSource.includes('image: redis:7-alpine'));
+  assert(cdSource.includes('REDIS_URL: redis://127.0.0.1:6379'));
+  assert(cdSource.includes('node src/config/migrate.js --rollback'));
+  assert(cdSource.includes('aws rds delete-db-snapshot --db-snapshot-identifier'));
+  assert((cdSource.match(/packages: read/g) || []).length >= 2);
+  assert((cdSource.match(/registry: ghcr\.io/g) || []).length >= 3);
+  assert(cdSource.includes('https://github.com/CocoaPods/Specs.git'));
+});
+
 async function run() {
   let passed = 0;
   for (const [name, fn] of cases) {

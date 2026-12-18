@@ -52,6 +52,15 @@ jobs:
           --health-interval=5s
           --health-timeout=5s
           --health-retries=10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -67,12 +76,16 @@ jobs:
           NODE_ENV: test
           JWT_SECRET: ci-test-secret-at-least-32-characters-long
           DATABASE_URL: postgresql://runcyra_admin:password@127.0.0.1:5432/athletics
+          REDIS_URL: redis://127.0.0.1:6379
           RUN_INTEGRATION_TESTS: '1'
         run: |
           TOKEN_ENCRYPTION_KEY="$(openssl rand -hex 32)"
           export TOKEN_ENCRYPTION_KEY
           npm ci
           npm run lint
+          node src/config/migrate.js
+          node src/config/migrate.js
+          node src/config/migrate.js --rollback
           node src/config/migrate.js
           npm test
           npm audit --omit=dev --audit-level=moderate
@@ -332,6 +345,7 @@ jobs:
     environment: ${{ inputs.environment || 'production' }}
     permissions:
       contents: read
+      packages: read
       id-token: write
     outputs:
       bedrock_guardrail_id: ${{ steps.tf_apply.outputs.bedrock_guardrail_id }}
@@ -364,6 +378,11 @@ jobs:
             echo "ERROR: Missing required release secrets/vars/plan outputs:$missing" >&2
             exit 1
           fi
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Verify Backend Image Signature & SPDX Attestation Before Apply
         env:
@@ -457,6 +476,17 @@ jobs:
             --db-snapshot-identifier "$SNAPSHOT_ID"
           aws rds wait db-snapshot-available \
             --db-snapshot-identifier "$SNAPSHOT_ID"
+          old_snapshots=$(aws rds describe-db-snapshots \
+            --db-instance-identifier "$RDS_INSTANCE_ID" \
+            --snapshot-type manual \
+            --query "reverse(sort_by(DBSnapshots[?starts_with(DBSnapshotIdentifier, 'runcyra-${DEPLOY_ENV}-pre-migrate-')], &SnapshotCreateTime))[5:].DBSnapshotIdentifier" \
+            --output text)
+          for old_snap in $old_snapshots; do
+            if [ -z "$old_snap" ] || [ "$old_snap" = "None" ]; then
+              continue
+            fi
+            aws rds delete-db-snapshot --db-snapshot-identifier "$old_snap" > /dev/null
+          done
       - name: Run PostgreSQL Migrations in Private VPC (ECS RunTask)
         env:
           ECS_CLUSTER_NAME: ${{ steps.tf_apply.outputs.ecs_cluster_name }}
@@ -520,12 +550,18 @@ jobs:
     environment: ${{ inputs.environment || 'production' }}
     permissions:
       contents: read
+      packages: read
       id-token: write
     steps:
       - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
           aws-region: ${{ vars.AWS_REGION || 'eu-west-1' }}
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Verify Backend Image Signature & SPDX Attestation Before ECS Rollout
         env:
@@ -849,7 +885,15 @@ jobs:
           export DART_DEFINES_FILE
 
           flutter pub get
-          (cd ios && pod install --deployment)
+          if ! (cd ios && pod install --deployment); then
+            echo "CocoaPods CDN trunk failed; falling back to GitHub CocoaPods/Specs..."
+            rm -rf "$HOME/.cocoapods/repos/trunk" "$HOME/.cocoapods/repos/master"
+            mkdir -p "$HOME/.cocoapods/repos"
+            git clone --depth=1 https://github.com/CocoaPods/Specs.git "$HOME/.cocoapods/repos/master"
+            printf "source 'https://github.com/CocoaPods/Specs.git'\n%s\n" "$(cat ios/Podfile)" > ios/Podfile.tmp
+            mv ios/Podfile.tmp ios/Podfile
+            (cd ios && pod install --no-repo-update)
+          fi
           bundle config set --local deployment 'true'
           bundle install --jobs 4 --retry 3
           bundle exec fastlane deploy_ios_testflight

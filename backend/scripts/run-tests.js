@@ -48,7 +48,10 @@ for (const suite of discoveredSuites) {
 }
 
 if (!securityOnly) {
-  runSuite([path.join('test', 'test.js'), includeIntegration ? '--integration' : '--unit']);
+  runSuite([path.join('test', 'test.js'), '--unit']);
+  if (includeIntegration) {
+    runSuite([path.join('test', 'test.js'), '--integration']);
+  }
 }
 
 console.log(

@@ -36,6 +36,15 @@ jobs:
           --health-interval=5s
           --health-timeout=5s
           --health-retries=10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
 
     defaults:
       run:
@@ -204,10 +213,14 @@ jobs:
           NODE_ENV: test
           JWT_SECRET: ci-test-secret-at-least-32-characters-long
           DATABASE_URL: postgresql://runcyra_admin:password@127.0.0.1:5432/athletics
+          REDIS_URL: redis://127.0.0.1:6379
           RUN_INTEGRATION_TESTS: '1'
         run: |
           TOKEN_ENCRYPTION_KEY="$(openssl rand -hex 32)"
           export TOKEN_ENCRYPTION_KEY
+          node src/config/migrate.js
+          node src/config/migrate.js
+          node src/config/migrate.js --rollback
           node src/config/migrate.js
           npm test
 
