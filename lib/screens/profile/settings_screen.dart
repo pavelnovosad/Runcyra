@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../utils/safe_url_launcher.dart';
 import 'package:app_links/app_links.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -1912,11 +1913,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
             final supportFallback = 'Support: {email}'.trWith({
               'email': 'support@runcyra.com',
             }, context);
+            final copyLabel = 'Copy'.tr(context);
             final launched = await SafeUrlLauncher.launch(
               'mailto:support@runcyra.com?subject=RunCyra%20Podpora',
             );
             if (!launched && mounted) {
-              messenger.showSnackBar(SnackBar(content: Text(supportFallback)));
+              messenger.showSnackBar(
+                SnackBar(
+                  behavior: SnackBarBehavior.floating,
+                  content: Text(supportFallback),
+                  action: SnackBarAction(
+                    label: copyLabel,
+                    onPressed: () => unawaited(
+                      Clipboard.setData(
+                        const ClipboardData(text: 'support@runcyra.com'),
+                      ),
+                    ),
+                  ),
+                ),
+              );
             }
           },
         ),

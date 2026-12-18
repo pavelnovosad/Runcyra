@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter/services.dart';
 
 import '../../localization/app_strings.dart';
 import '../../services/aws/aws_backup_service.dart';
 import '../../services/crash_reporting_service.dart';
+import '../../utils/safe_url_launcher.dart';
 import 'data_privacy_screen.dart';
 
 /// Clean Apple HIG Help Center with interactive FAQ, bug-report mailto
@@ -84,6 +85,11 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
   }
 
   Future<void> _launchSupportEmail({required bool isBugReport}) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final supportFallback = 'Support: {email}'.trWith({
+      'email': _supportEmail,
+    }, context);
+    final copyLabel = 'Copy'.tr(context);
     final reportCount = CrashReportingService.instance.reportCount;
     final lastError = (_syncStatus?.lastError ?? '').trim();
     final subject = isBugReport
@@ -106,12 +112,26 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
     final uri = Uri(
       scheme: 'mailto',
       path: _supportEmail,
-      queryParameters: <String, String>{
+      query: SafeUrlLauncher.encodeMailtoQueryParameters(<String, String>{
         'subject': subject,
         'body': bodyLines.join('\n'),
-      },
+      }),
     );
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
+    final launched = await SafeUrlLauncher.launch(uri.toString());
+    if (!launched && mounted) {
+      messenger.showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          content: Text(supportFallback),
+          action: SnackBarAction(
+            label: copyLabel,
+            onPressed: () => unawaited(
+              Clipboard.setData(const ClipboardData(text: _supportEmail)),
+            ),
+          ),
+        ),
+      );
+    }
   }
 
   Widget _buildCard({required Widget child}) {

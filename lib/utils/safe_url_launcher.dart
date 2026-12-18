@@ -8,6 +8,17 @@ import 'package:url_launcher/url_launcher.dart';
 abstract final class SafeUrlLauncher {
   static const _allowedSchemes = {'https', 'http', 'mailto', 'tel'};
 
+  /// Encodes query parameters for `mailto:` URIs using `%20` for spaces
+  /// (RFC 6068) instead of `+`, which mail clients render literally.
+  static String encodeMailtoQueryParameters(Map<String, String> params) {
+    return params.entries
+        .map(
+          (e) =>
+              '${Uri.encodeComponent(e.key)}=${Uri.encodeComponent(e.value)}',
+        )
+        .join('&');
+  }
+
   /// Opens [url] in an external application.
   ///
   /// Returns false if the URL is rejected (bad scheme, malformed, or
@@ -42,8 +53,7 @@ abstract final class SafeUrlLauncher {
     }
 
     try {
-      if (!await canLaunchUrl(uri)) return false;
-      return launchUrl(uri, mode: LaunchMode.externalApplication);
+      return await launchUrl(uri, mode: LaunchMode.externalApplication);
     } catch (e) {
       if (kDebugMode) debugPrint('[SafeUrlLauncher] Launch failed: $e');
       return false;
