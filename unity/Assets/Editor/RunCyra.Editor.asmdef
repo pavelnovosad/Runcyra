@@ -1,0 +1,26 @@
+{
+  "name": "RunCyra.Editor",
+  "rootNamespace": "",
+  "references": [
+    "RunCyra.Runtime",
+    "RunCyra.Experimental.Editor",
+    "FlutterUnityIntegration",
+    "Unity.TextMeshPro",
+    "UnityEngine.UI",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

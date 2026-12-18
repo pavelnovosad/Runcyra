@@ -2530,6 +2530,53 @@ test('Batch 146: Fastlane Ruby regex, build_release empty-array guard, CI Trivy 
   );
 });
 
+test('Batch 147: Unity asmdef isolation, dead-script quarantine & CI reachability guard (8238b398)', () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const ciSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/ci.yml'), 'utf8');
+  assert(ciSource.includes('python3 scripts/audit_unity_scripts.py --check'));
+
+  const runtimeAsm = JSON.parse(
+    fs.readFileSync(
+      path.join(__dirname, '../../unity/Assets/Scripts/RunCyra.Runtime.asmdef'),
+      'utf8'
+    )
+  );
+  assert.strictEqual(runtimeAsm.name, 'RunCyra.Runtime');
+  assert(!(runtimeAsm.includePlatforms || []).includes('Editor'));
+  assert(!(runtimeAsm.references || []).includes('RunCyra.Experimental.Editor'));
+  assert(!(runtimeAsm.references || []).includes('RunCyra.Editor'));
+
+  const expAsm = JSON.parse(
+    fs.readFileSync(
+      path.join(
+        __dirname,
+        '../../unity/Assets/Scripts/Experimental/RunCyra.Experimental.Editor.asmdef'
+      ),
+      'utf8'
+    )
+  );
+  assert.strictEqual(expAsm.name, 'RunCyra.Experimental.Editor');
+  assert.deepStrictEqual(expAsm.includePlatforms, ['Editor']);
+  assert((expAsm.references || []).includes('RunCyra.Runtime'));
+
+  const editorAsm = JSON.parse(
+    fs.readFileSync(path.join(__dirname, '../../unity/Assets/Editor/RunCyra.Editor.asmdef'), 'utf8')
+  );
+  assert.deepStrictEqual(editorAsm.includePlatforms, ['Editor']);
+  assert((editorAsm.references || []).includes('RunCyra.Runtime'));
+  assert((editorAsm.references || []).includes('RunCyra.Experimental.Editor'));
+
+  const typecheckSh = fs.readFileSync(
+    path.join(__dirname, '../../scripts/unity_typecheck.sh'),
+    'utf8'
+  );
+  assert(typecheckSh.includes('Pass2a_RunCyra_Runtime_Player'));
+  assert(typecheckSh.includes('Pass3_RunCyra_Experimental_Editor'));
+  assert(typecheckSh.includes('-not -path "$ROOT/Assets/Scripts/Experimental/*"'));
+});
+
 async function run() {
   let passed = 0;
   for (const [name, fn] of cases) {

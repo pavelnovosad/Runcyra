@@ -76,6 +76,7 @@ jobs:
           python3 -m unittest discover -s infrastructure/aws-terraform/lambda -p "test_*.py" -v
           python3 scripts/purge_s3_plan_bundle.py --help >/dev/null
           python3 scripts/build_mobile_dart_defines.py --help >/dev/null
+          python3 scripts/audit_unity_scripts.py --check
           bash scripts/security_audit_dependencies.sh
           ruby -c -w fastlane/Fastfile fastlane/Appfile
           ruby -ryaml -e 'Dir.glob(".github/workflows/*.yml").each { |f| YAML.safe_load(File.read(f)) }; puts "YAML OK"'
