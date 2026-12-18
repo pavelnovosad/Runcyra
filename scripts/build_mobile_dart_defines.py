@@ -122,6 +122,12 @@ def build_dart_defines(platform: str, env: dict[str, str] | None = None) -> dict
         else:
             defines[ad_key] = ad_val
 
+    offline_mode_raw = str(source.get("OFFLINE_MODE", "false")).strip().lower() or "false"
+    if offline_mode_raw not in {"true", "false"}:
+        errors.append("OFFLINE_MODE must be 'true' or 'false'")
+    else:
+        defines["OFFLINE_MODE"] = offline_mode_raw
+
     for key in OPTIONAL_PASSTHROUGH_KEYS:
         val = str(source.get(key, "")).strip()
         if val and not _is_placeholder(val):

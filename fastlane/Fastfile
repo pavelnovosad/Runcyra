@@ -20,6 +20,25 @@ ensure
   File.delete(tmp_path) if tmp_path && File.exist?(tmp_path)
 end
 
+def resolve_flutter_version_args
+  args = +""
+  build_name = ENV["BUILD_NAME"].to_s.strip
+  if build_name.empty?
+    ref_name = ENV["GITHUB_REF_NAME"].to_s.strip
+    if ref_name =~ /^v(\d+\.\d+\.\d+(?:[-+._0-9A-Za-z]+)?)$/
+      build_name = Regexp.last_match(1).split("+").first
+    end
+  end
+  build_number = ENV["BUILD_NUMBER"].to_s.strip
+  if build_number.empty?
+    gh_num = ENV["GITHUB_RUN_NUMBER"].to_s.strip
+    build_number = gh_num if gh_num =~ /^\d+$/ && gh_num.to_i > 0
+  end
+  args << " --build-name=#{build_name}" unless build_name.empty?
+  args << " --build-number=#{build_number}" if build_number =~ /^\d+$/ && build_number.to_i > 0
+  args
+end
+
 default_platform(:all)
 
 platform :all do
@@ -43,9 +62,10 @@ platform :all do
   desc "Build Android App Bundle (.aab) with R8 obfuscation enabled"
   lane :build_android do |options|
     audit unless options[:skip_audit]
+    version_args = resolve_flutter_version_args
     with_mobile_dart_defines("android") do |defines_file|
       Dir.chdir(REPO_ROOT) do
-        sh("flutter build appbundle --release --obfuscate --split-debug-info=build/app/outputs/symbols --dart-define-from-file=#{defines_file}")
+        sh("flutter build appbundle --release --obfuscate --split-debug-info=build/app/outputs/symbols#{version_args} --dart-define-from-file=#{defines_file}")
       end
     end
   end
@@ -53,18 +73,22 @@ platform :all do
   desc "Upload Android App Bundle to Google Play Internal Testing"
   lane :deploy_android_internal do |options|
     build_android(skip_audit: options[:skip_audit])
-    upload_to_play_store(
+    mapping_path = File.join(REPO_ROOT, "build/app/outputs/mapping/release/mapping.txt")
+    upload_params = {
       track: "internal",
       aab: File.join(REPO_ROOT, "build/app/outputs/bundle/release/app-release.aab"),
       skip_upload_metadata: true,
       skip_upload_images: true,
       skip_upload_screenshots: true
-    )
+    }
+    upload_params[:mapping] = mapping_path if File.exist?(mapping_path)
+    upload_to_play_store(**upload_params)
   end
 
   desc "Build iOS IPA with Bitcode disabled and symbol maps"
   lane :build_ios do |options|
     audit unless options[:skip_audit]
+    version_args = resolve_flutter_version_args
     export_opts_path = File.join(REPO_ROOT, "ios/ExportOptions.plist")
     export_opts = File.exist?(export_opts_path) ? " --export-options-plist=ios/ExportOptions.plist" : ""
     if ENV["CI"] == "true"
@@ -90,7 +114,7 @@ platform :all do
     end
     with_mobile_dart_defines("ios") do |defines_file|
       Dir.chdir(REPO_ROOT) do
-        sh("flutter build ipa --release --obfuscate --split-debug-info=build/ios/outputs/symbols#{export_opts} --dart-define-from-file=#{defines_file}")
+        sh("flutter build ipa --release --obfuscate --split-debug-info=build/ios/outputs/symbols#{version_args}#{export_opts} --dart-define-from-file=#{defines_file}")
       end
     end
   end

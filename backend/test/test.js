@@ -21,7 +21,8 @@ let server;
 // /api/ai/* now requires a token, and the controllers take the subject from that
 // token rather than from `userId` in the query or body. The suite used to call
 // these routes anonymously, which is exactly the behaviour that was closed.
-const AI_USER_ID = 'demo-user-uuid-mocked';
+const AI_USER_ID = '00000000-0000-4000-8000-000000000101';
+const LOAD_TEST_USER_ID = '00000000-0000-4000-8000-000000000102';
 const aiAuth = () => ({
   headers: {
     Authorization: `Bearer ${require('../src/services/tokenService').generateToken(AI_USER_ID)}`,
@@ -541,6 +542,19 @@ async function runTests() {
   // Test 7: /api/ai/predict POST
   try {
     console.log('Test 7: POST /api/ai/predict...');
+    try {
+      await database.pool.query(
+        "INSERT INTO users (id, email, subscription_tier) VALUES ($1, $2, 'elite'), ($3, $4, 'elite') ON CONFLICT (id) DO UPDATE SET subscription_tier = 'elite'",
+        [
+          AI_USER_ID,
+          'ai-integration@runcyra.test',
+          LOAD_TEST_USER_ID,
+          'load-integration@runcyra.test',
+        ]
+      );
+    } catch (seedErr) {
+      console.warn('Skipping test user tier seed:', seedErr.message);
+    }
     const res = await client.post(
       '/api/ai/predict',
       {

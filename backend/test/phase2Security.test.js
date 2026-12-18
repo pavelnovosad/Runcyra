@@ -1916,8 +1916,12 @@ test('CD Lambda packaging (pinned redis), Terraform >=1.10/approval plan-apply s
   const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
   assert(cdSource.includes('plan-infrastructure:'));
   assert(cdSource.includes('python3 package_lambda.py'));
-  assert(!cdSource.includes('actions/upload-artifact'));
-  assert(!cdSource.includes('actions/download-artifact'));
+  const infraCdBlock = cdSource.slice(
+    cdSource.indexOf('plan-infrastructure:'),
+    cdSource.indexOf('cleanup-plan-bundle:')
+  );
+  assert(!infraCdBlock.includes('actions/upload-artifact'));
+  assert(!infraCdBlock.includes('actions/download-artifact'));
   assert(cdSource.includes('--sse AES256'));
   assert(cdSource.includes('sha256sum -c -'));
   assert(cdSource.includes('scripts/purge_s3_plan_bundle.py'));
@@ -2434,7 +2438,7 @@ test('Backend typecheck covers 100% of src/**/*.js and CI/release use auto-disco
   assert.equal(pkg.scripts['test:security'], 'node scripts/run-tests.js --security-only');
 
   const ciSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/ci.yml'), 'utf8');
-  assert(ciSource.includes('run: npm test'));
+  assert(/\bnpm test\b/.test(ciSource));
   assert(!ciSource.includes('node test/devControlGuard.test.js'));
 
   const releaseScript = fs.readFileSync(

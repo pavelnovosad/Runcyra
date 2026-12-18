@@ -150,6 +150,12 @@ function testMobileDartDefinesAndTerraformEnvWiring() {
       ADMOB_ANDROID_BANNER_UNIT: 'ca-app-pub-1234567890123456/1111111111',
       ADMOB_ANDROID_INTERSTITIAL_UNIT: 'ca-app-pub-1234567890123456/2222222222',
       ADMOB_ANDROID_AD_UNIT: 'ca-app-pub-1234567890123456/3333333333',
+      SPKI_PIN_API_PRIMARY: 'ImHOSAhYxiwiGDow1XVXfOo1+iNVP5qAAsTNfg+jFR0=',
+      SPKI_PIN_API_BACKUP: 'k2/2x693m0o+0fGk+v5nK5vT0fTqK9hC9P7aH/8vV/M=',
+      SPKI_PIN_AUTH_PRIMARY: 'tmJm49iXDsVJ3xsBKNE3HqALIEM5TlcKlNCVdkZ++uM=',
+      SPKI_PIN_AUTH_BACKUP: 'iJi/LtBIe9HaUtL2EpBNqKJMVu7BZvoQqLI/w1DpRQM=',
+      SPKI_PIN_SYNC_PRIMARY: '3yKgSg8F0KDqr7bg5oRZzP8OBKF81vHDTm03OTxHsr8=',
+      SPKI_PIN_SYNC_BACKUP: 'a9wD/FP5UvmLZLfREvK8VHWPqKMHZsuFTrbnfUnUv6c=',
     };
     const androidOut = path.join(tmpDir, 'android.json');
     execFileSync('python3', [scriptPath, '--platform', 'android', '--output', androidOut], {
@@ -159,6 +165,11 @@ function testMobileDartDefinesAndTerraformEnvWiring() {
     const androidDefines = JSON.parse(fs.readFileSync(androidOut, 'utf8'));
     assert.equal(androidDefines.API_BASE_URL, 'https://api.runcyra.com');
     assert.equal(androidDefines.REVENUECAT_GOOGLE_KEY, 'goog_prod_key_123456');
+    assert.equal(androidDefines.OFFLINE_MODE, 'false');
+    assert.equal(
+      androidDefines.SPKI_PIN_API_PRIMARY,
+      'ImHOSAhYxiwiGDow1XVXfOo1+iNVP5qAAsTNfg+jFR0='
+    );
     assert.equal(fs.statSync(androidOut).mode & 0o777, 0o600);
 
     const validIosEnv = {
@@ -205,16 +216,62 @@ function testMobileDartDefinesAndTerraformEnvWiring() {
 
   const fastfile = fs.readFileSync(path.join(repoRoot, 'fastlane/Fastfile'), 'utf8');
   assert(
-    fastfile.includes('--dart-define-from-file=#{defines_file}'),
-    'Fastfile must pass --dart-define-from-file to Flutter release builds'
+    fastfile.includes('--dart-define-from-file=#{defines_file}') &&
+      fastfile.includes('--build-name=#{build_name}') &&
+      fastfile.includes('--build-number=#{build_number}') &&
+      fastfile.includes('upload_params[:mapping] = mapping_path'),
+    'Fastfile must pass --dart-define-from-file, versioning flags, and R8 mapping'
   );
 
   const cdYml = fs.readFileSync(path.join(repoRoot, '.github/workflows/cd.yml'), 'utf8');
   assert(
     cdYml.includes('build_mobile_dart_defines.py --platform android') &&
-      cdYml.includes('build_mobile_dart_defines.py --platform ios'),
-    'cd.yml must validate and generate dart-defines before Android and iOS Fastlane deploys'
+      cdYml.includes('build_mobile_dart_defines.py --platform ios') &&
+      cdYml.includes("OFFLINE_MODE: 'false'") &&
+      cdYml.includes('SPKI_PIN_API_PRIMARY:') &&
+      cdYml.includes('SPKI_PIN_SYNC_BACKUP:') &&
+      cdYml.includes('android-release-symbols-') &&
+      cdYml.includes('ios-release-symbols-') &&
+      cdYml.includes('actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02') &&
+      cdYml.includes('postgres:16-alpine') &&
+      cdYml.includes("RUN_INTEGRATION_TESTS: '1'"),
+    'cd.yml must configure dart-defines, SPKI pins, OFFLINE_MODE, symbols, and Postgres integration tests'
   );
+
+  const ciYml = fs.readFileSync(path.join(repoRoot, '.github/workflows/ci.yml'), 'utf8');
+  assert(
+    ciYml.includes('postgres:16-alpine') &&
+      ciYml.includes('node src/config/migrate.js') &&
+      ciYml.includes("RUN_INTEGRATION_TESTS: '1'"),
+    'ci.yml must run migrations and backend HTTP integration tests against postgres:16-alpine'
+  );
+
+  // Contract check: every key in dart_define.example.json must match an actual lib/ fromEnvironment key.
+  const exampleDefines = JSON.parse(
+    fs.readFileSync(path.join(repoRoot, 'dart_define.example.json'), 'utf8')
+  );
+  const libKeys = new Set();
+  const walkDart = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walkDart(full);
+      else if (entry.name.endsWith('.dart')) {
+        const src = fs.readFileSync(full, 'utf8');
+        for (const m of src.matchAll(
+          /(?:String|bool|int)\.fromEnvironment\(\s*['"]([A-Z0-9_]+)['"]/g
+        )) {
+          libKeys.add(m[1]);
+        }
+      }
+    }
+  };
+  walkDart(path.join(repoRoot, 'lib'));
+  for (const k of Object.keys(exampleDefines)) {
+    assert(
+      libKeys.has(k),
+      `dart_define.example.json contains unknown key ${k} not present in lib/`
+    );
+  }
 
   const mainTf = fs.readFileSync(
     path.join(repoRoot, 'infrastructure/aws-terraform/main.tf'),

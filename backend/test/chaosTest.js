@@ -19,12 +19,15 @@ async function executeChaosTest() {
   // Per-user routes require a token whose subject matches the :userId segment.
   // The chaos sweep is about how they behave when the database drops, not about
   // whether they answer to strangers — so authenticate as the id being read.
+  const chaosUserId = '00000000-0000-4000-8000-000000000103';
   const chaosAuth = {
-    headers: { Authorization: `Bearer ${TokenService.generateToken('user-chaos-id')}` },
+    headers: { Authorization: `Bearer ${TokenService.generateToken(chaosUserId)}` },
   };
 
-  // 1. Simulate a database dropout by overriding pool query behavior
+  // 1. Simulate a database dropout by enabling force-degrade in the HTTP server + local pool stub
   console.log('  1. Inducing database network outage (ECONNREFUSED)...');
+
+  await client.post('/api/v1/dev/control/force-degrade', { enable: true });
 
   const originalQuery = database.pool.query;
   database.pool.query = async function () {
@@ -37,7 +40,7 @@ async function executeChaosTest() {
   try {
     // 2. Execute core queries expecting graceful degraded state recovery
     console.log('  2. Verifying graceful degradation of activities endpoint...');
-    const resAct = await client.get('/activities/user-chaos-id', chaosAuth);
+    const resAct = await client.get(`/activities/${chaosUserId}`, chaosAuth);
 
     assert.equal(resAct.status, 503, 'Should degrade gracefully returning 503 Service Unavailable');
     assert.equal(resAct.data.degraded, true, 'Response must identify itself as degraded');
@@ -52,7 +55,7 @@ async function executeChaosTest() {
     );
 
     console.log('  3. Verifying graceful degradation of gamification profiles...');
-    const resProf = await client.get('/api/gamification/profile/user-chaos-id', chaosAuth);
+    const resProf = await client.get(`/api/gamification/profile/${chaosUserId}`, chaosAuth);
 
     assert.equal(resProf.status, 503);
     assert.equal(resProf.data.degraded, true);
@@ -62,11 +65,21 @@ async function executeChaosTest() {
   } catch (error) {
     console.error('✗ Chaos test failed:', error);
     database.pool.query = originalQuery;
+    try {
+      await client.post('/api/v1/dev/control/force-degrade', { enable: false });
+    } catch (_) {
+      // Ignore cleanup failure on exit
+    }
     process.exit(1);
   }
 
-  // Restore query behavior
+  // Restore query behavior & server degradation state
   database.pool.query = originalQuery;
+  try {
+    await client.post('/api/v1/dev/control/force-degrade', { enable: false });
+  } catch (_) {
+    // Ignore cleanup failure on exit
+  }
   console.log('✓ Resiliency chaos test successfully completed.');
   process.exit(0);
 }

@@ -19,6 +19,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: runcyra_admin
+          POSTGRES_PASSWORD: password
+          POSTGRES_DB: athletics
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U runcyra_admin -d athletics"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
     defaults:
       run:
         working-directory: backend
@@ -118,11 +133,16 @@ jobs:
       - name: Audit Production Dependencies
         run: npm audit --omit=dev --audit-level=moderate
 
-      - name: Run All Discovered Backend Security & Unit Tests
+      - name: Run All Discovered Backend Security & Integration Tests
         env:
           NODE_ENV: test
           JWT_SECRET: ci-test-secret-at-least-32-characters-long
-        run: npm test
+          DATABASE_URL: postgresql://runcyra_admin:password@127.0.0.1:5432/athletics
+          TOKEN_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          RUN_INTEGRATION_TESTS: '1'
+        run: |
+          node src/config/migrate.js
+          npm test
 
   docker-build-check:
     name: Docker Container Build Verification

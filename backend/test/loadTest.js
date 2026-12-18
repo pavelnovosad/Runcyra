@@ -8,7 +8,9 @@ const TEST_PORT = process.env.TEST_PORT || 3001;
 const TokenService = require('../src/services/tokenService');
 // /api/ai/* is authenticated now; the load sweep measures throughput, not access.
 const aiAuth = {
-  headers: { Authorization: `Bearer ${TokenService.generateToken('load-test-user')}` },
+  headers: {
+    Authorization: `Bearer ${TokenService.generateToken('00000000-0000-4000-8000-000000000102')}`,
+  },
 };
 
 const client = axios.create({

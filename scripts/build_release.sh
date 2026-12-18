@@ -30,8 +30,12 @@ export NODE_ENV="test"
 export JWT_SECRET="${JWT_SECRET:-ci-test-secret-at-least-32-characters-long}"
 
 echo ""
-echo "[*] Running all auto-discovered backend security & unit test suites..."
-(cd "$ROOT_DIR/backend" && "$NODE_BIN" scripts/run-tests.js)
+echo "[*] Running all auto-discovered backend security & test suites..."
+RUNNER_ARGS=()
+if [ "${RUN_INTEGRATION_TESTS:-0}" = "1" ] || [ -n "${DATABASE_URL:-}" ]; then
+  RUNNER_ARGS+=(--integration)
+fi
+(cd "$ROOT_DIR/backend" && "$NODE_BIN" scripts/run-tests.js "${RUNNER_ARGS[@]}")
 
 if [ -x "./scripts/security_audit_dependencies.sh" ]; then
   echo ""
