@@ -15,6 +15,7 @@
  */
 
 const assert = require('assert').strict;
+const { closeRedisClient } = require('../src/services/redisService');
 const {
   devControlsEnabled,
   requireDevControl,
@@ -240,7 +241,10 @@ async function run() {
 }
 
 if (require.main === module) {
-  run();
+  Promise.resolve(run()).then(async () => {
+    await closeRedisClient();
+    process.exit(process.exitCode || 0);
+  });
 }
 
 module.exports = { run };

@@ -9,6 +9,7 @@ const { URL } = require('url');
 
 const { createApp } = require('../src/app');
 const TokenService = require('../src/services/tokenService');
+const { closeRedisClient } = require('../src/services/redisService');
 
 const storedActivities = [];
 const storedBeacons = new Map();
@@ -443,10 +444,15 @@ async function run() {
     console.log('✓ All socialRoutes & live beacon API tests passed!');
   } finally {
     await new Promise((resolve) => server.close(resolve));
+    await closeRedisClient();
   }
 }
 
-run().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+run()
+  .then(() => {
+    process.exit(0);
+  })
+  .catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });

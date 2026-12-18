@@ -33,9 +33,14 @@ function runSuite(args) {
     cwd: backendRoot,
     env,
     stdio: 'inherit',
+    timeout: 120000,
   });
   if (res.error) {
     console.error(`ERROR: Failed to launch ${args.join(' ')}:`, res.error.message);
+    process.exit(1);
+  }
+  if (res.signal) {
+    console.error(`ERROR: ${args.join(' ')} terminated by signal ${res.signal}`);
     process.exit(1);
   }
   if (res.status !== 0) {

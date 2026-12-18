@@ -10,6 +10,7 @@ const alerts = require('../src/utils/alerts');
 const featureTracker = require('../src/core/middleware/featureTracker');
 const performanceBudget = require('../src/core/middleware/performanceBudget');
 const TokenService = require('../src/services/tokenService');
+const { closeRedisClient } = require('../src/services/redisService');
 const { authenticate, optionalAuth } = require('../src/middleware/auth');
 
 function makeMockReq({ path = '/activities', baseUrl = '', method = 'GET', userId = null } = {}) {
@@ -313,10 +314,15 @@ async function runTests() {
     alerts.raiseSystemAlert = origRaiseAlert;
     TokenService.isTokenBlacklisted = origIsBlacklisted;
     TokenService.verifyToken = origVerifyToken;
+    await closeRedisClient();
   }
 }
 
-runTests().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+runTests()
+  .then(() => {
+    process.exit(0);
+  })
+  .catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });

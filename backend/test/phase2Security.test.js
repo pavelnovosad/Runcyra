@@ -9,6 +9,7 @@ process.env.STRAVA_WEBHOOK_VERIFY_TOKEN = 'secure_strava_webhook_token_9988';
 const assert = require('assert').strict;
 const crypto = require('crypto');
 const TokenService = require('../src/services/tokenService');
+const { closeRedisClient } = require('../src/services/redisService');
 const { validateAiMessage } = require('../src/middleware/aiGuard');
 
 const cases = [];
@@ -2728,7 +2729,8 @@ async function run() {
     }
   }
   console.log(`\nPhase 2 Security Tests: ${passed}/${cases.length} passed.`);
-  if (passed !== cases.length) process.exit(1);
+  await closeRedisClient();
+  process.exit(passed === cases.length ? 0 : 1);
 }
 
 run();

@@ -28,6 +28,7 @@ process.env.NODE_ENV = process.env.NODE_ENV || 'test';
 const assert = require('assert').strict;
 const fs = require('fs');
 const path = require('path');
+const { closeRedisClient } = require('../src/services/redisService');
 
 const { createState, verifyState, DEFAULT_TTL_MS } = require('../src/services/stravaState');
 
@@ -175,7 +176,10 @@ async function run() {
 }
 
 if (require.main === module) {
-  run();
+  Promise.resolve(run()).then(async () => {
+    await closeRedisClient();
+    process.exit(process.exitCode || 0);
+  });
 }
 
 module.exports = { run };

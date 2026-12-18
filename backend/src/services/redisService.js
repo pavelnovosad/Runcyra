@@ -107,8 +107,29 @@ function getRedisClient() {
   }
 }
 
+async function closeRedisClient() {
+  if (!redisClient) return;
+  const client = redisClient;
+  redisClient = null;
+  isRedisConnecting = false;
+  try {
+    if (client.isOpen) {
+      await withRedisTimeout(client.quit(), 500);
+    } else {
+      await client.disconnect();
+    }
+  } catch (_) {
+    try {
+      client.disconnect();
+    } catch (_) {
+      // Ignore cleanup errors on shutdown
+    }
+  }
+}
+
 module.exports = {
   getRedisClient,
+  closeRedisClient,
   withRedisTimeout,
   isRedisCircuitOpen,
   recordRedisFailure,
