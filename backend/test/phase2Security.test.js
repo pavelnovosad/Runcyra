@@ -2577,6 +2577,54 @@ test('Batch 147: Unity asmdef isolation, dead-script quarantine & CI reachabilit
   assert(typecheckSh.includes('-not -path "$ROOT/Assets/Scripts/Experimental/*"'));
 });
 
+test('Batch 149: Workflows upgrade all GitHub Actions to Node.js 24 SHAs with actionlint & Dependabot (b52c191c)', () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const deprecatedShaPrefixes = [
+    '11d5960a',
+    '49933ea5',
+    'cf277c60',
+    'a26af69b',
+    'ea165f8d',
+    'e8998f94',
+    '7474bc46',
+    '8d2750c6',
+    'c94ce9fb',
+    'c299e40c',
+    'ca052bb5',
+    '48b5f213',
+    'b9cd54a3',
+    'd7d6bc77',
+    '54c9adba',
+  ];
+
+  for (const relPath of ['.github/workflows/ci.yml', '.github/workflows/cd.yml']) {
+    const src = fs.readFileSync(path.join(__dirname, '../..', relPath), 'utf8');
+    for (const prefix of deprecatedShaPrefixes) {
+      assert(!src.includes(prefix), `${relPath} must not reference deprecated SHA ${prefix}`);
+    }
+    const usesLines = src
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => /^(?:-\s+)?uses:\s+/.test(line));
+    assert(usesLines.length > 0, `${relPath} must contain pinned uses: steps`);
+    for (const line of usesLines) {
+      assert(
+        /@[0-9a-f]{40}\b/.test(line),
+        `${relPath} step must be pinned to a 40-char lowercase hex SHA: ${line}`
+      );
+    }
+  }
+
+  const ciSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/ci.yml'), 'utf8');
+  assert(ciSource.includes('8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8'));
+  assert(ciSource.includes('/tmp/actionlint'));
+
+  const dependabot = fs.readFileSync(path.join(__dirname, '../../.github/dependabot.yml'), 'utf8');
+  assert(dependabot.includes('package-ecosystem: "github-actions"'));
+});
+
 async function run() {
   let passed = 0;
   for (const [name, fn] of cases) {
