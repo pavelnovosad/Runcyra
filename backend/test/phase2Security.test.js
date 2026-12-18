@@ -1908,7 +1908,7 @@ test('CD Lambda packaging (pinned redis), Terraform >=1.10/approval plan-apply s
     'utf8'
   );
   assert(tfMain.includes('required_version = ">= 1.10.0"'));
-  assert(tfVars.includes('variable "release_id"'));
+  assert(!tfVars.includes('variable "release_id"'));
   assert(tfVars.includes('variable "environment"'));
   assert(tfMain.includes('runcyra-postgres-${var.environment}'));
   assert(tfOutputs.includes('output "rds_instance_identifier"'));
@@ -2447,6 +2447,45 @@ test('Backend typecheck covers 100% of src/**/*.js and CI/release use auto-disco
   );
   assert(releaseScript.includes('scripts/run-tests.js'));
   assert(!releaseScript.includes('SUITES=('));
+});
+
+test('Batch 142: Terraform ACM count guard, state-bootstrap provider/backend alignment & CD preflight', async () => {
+  const fs = require('fs');
+  const path = require('path');
+  const tfMain = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/main.tf'),
+    'utf8'
+  );
+  assert(/required_providers\s*\{[\s\S]*version\s*=\s*"~> 6\.0"/.test(tfMain));
+  assert(tfMain.includes('backend "s3" {}'));
+  assert(
+    /resource "aws_acm_certificate" "backend_api"\s*\{\s*count\s*=\s*var\.acm_certificate_arn == "" \? 1 : 0/.test(
+      tfMain
+    )
+  );
+  assert(tfMain.includes('aws_acm_certificate.backend_api[0].domain_validation_options'));
+  assert(tfMain.includes('aws_acm_certificate.backend_api[0].arn'));
+
+  const bootstrapMain = fs.readFileSync(
+    path.join(__dirname, '../../infrastructure/aws-terraform/state-bootstrap/main.tf'),
+    'utf8'
+  );
+  assert(/required_providers\s*\{[\s\S]*version\s*=\s*"~> 6\.0"/.test(bootstrapMain));
+  assert(bootstrapMain.includes('backend "s3" {}'));
+
+  const bootstrapLockPath = path.join(
+    __dirname,
+    '../../infrastructure/aws-terraform/state-bootstrap/.terraform.lock.hcl'
+  );
+  assert(fs.existsSync(bootstrapLockPath));
+  assert(fs.readFileSync(bootstrapLockPath, 'utf8').includes('version = "6.46.0"'));
+
+  const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
+  assert(cdSource.includes('ROUTE53_ZONE_ID'));
+  assert(cdSource.includes('ACM_CERTIFICATE_ARN'));
+  assert(cdSource.includes('Either ROUTE53_ZONE_ID or ACM_CERTIFICATE_ARN must be set'));
+  assert(cdSource.includes('deploy-state-bootstrap:'));
+  assert(cdSource.includes('runcyra/state-bootstrap/terraform.tfstate'));
 });
 
 async function run() {

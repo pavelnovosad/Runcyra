@@ -1,6 +1,13 @@
 terraform {
   required_version = ">= 1.10.0"
 
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 6.0"
+    }
+  }
+
   backend "s3" {}
 }
 
@@ -448,6 +455,7 @@ resource "aws_lb_target_group" "backend_api" {
 }
 
 resource "aws_acm_certificate" "backend_api" {
+  count             = var.acm_certificate_arn == "" ? 1 : 0
   domain_name       = var.backend_domain
   validation_method = "DNS"
 
@@ -466,7 +474,7 @@ resource "aws_acm_certificate" "backend_api" {
 
 resource "aws_route53_record" "backend_api_acm_validation" {
   for_each = var.acm_certificate_arn == "" && var.route53_zone_id != "" ? {
-    for dvo in aws_acm_certificate.backend_api.domain_validation_options : dvo.domain_name => {
+    for dvo in aws_acm_certificate.backend_api[0].domain_validation_options : dvo.domain_name => {
       name   = dvo.resource_record_name
       record = dvo.resource_record_value
       type   = dvo.resource_record_type
@@ -484,7 +492,7 @@ resource "aws_route53_record" "backend_api_acm_validation" {
 resource "aws_acm_certificate_validation" "backend_api" {
   count = var.acm_certificate_arn == "" && var.route53_zone_id != "" ? 1 : 0
 
-  certificate_arn         = aws_acm_certificate.backend_api.arn
+  certificate_arn         = aws_acm_certificate.backend_api[0].arn
   validation_record_fqdns = [for record in aws_route53_record.backend_api_acm_validation : record.fqdn]
 }
 

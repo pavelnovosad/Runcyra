@@ -99,12 +99,6 @@ variable "environment" {
   }
 }
 
-variable "release_id" {
-  type        = string
-  default     = "v1"
-  description = "Unique release or workflow run identifier appended to final RDS snapshot identifiers"
-}
-
 variable "frontend_url" {
   type        = string
   default     = "https://app.runcyra.com"

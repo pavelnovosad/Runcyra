@@ -23,6 +23,11 @@ on:
         required: false
         default: false
         type: boolean
+      bootstrap_state:
+        description: 'Apply shared S3 Terraform state-bucket lifecycle rules (state-bootstrap)'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -219,6 +224,8 @@ jobs:
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
           APPLE_CLIENT_IDS: ${{ vars.APPLE_CLIENT_IDS }}
           GOOGLE_CLIENT_IDS: ${{ vars.GOOGLE_CLIENT_IDS }}
+          ROUTE53_ZONE_ID: ${{ vars.ROUTE53_ZONE_ID || '' }}
+          ACM_CERTIFICATE_ARN: ${{ vars.ACM_CERTIFICATE_ARN || '' }}
         run: |
           missing=""
           for v in AWS_ROLE_TO_ASSUME POSTGRES_PASSWORD REDIS_PASSWORD HMAC_SECRET_KEY SESSION_SECRET STRAVA_CLIENT_SECRET REVENUECAT_WEBHOOK_SECRET JWT_SECRET TOKEN_ENCRYPTION_KEY TF_PLAN_ENCRYPTION_KEY TF_STATE_BUCKET APPLE_CLIENT_IDS GOOGLE_CLIENT_IDS; do
@@ -226,6 +233,10 @@ jobs:
           done
           if [ -n "$missing" ]; then
             echo "ERROR: Missing required release secrets/vars:$missing" >&2
+            exit 1
+          fi
+          if [ -z "${ROUTE53_ZONE_ID:-}" ] && [ -z "${ACM_CERTIFICATE_ARN:-}" ]; then
+            echo "ERROR: Either ROUTE53_ZONE_ID or ACM_CERTIFICATE_ARN must be set" >&2
             exit 1
           fi
       - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
@@ -786,3 +797,46 @@ jobs:
             build/ios/archive/Runner.xcarchive/dSYMs/**
           if-no-files-found: ignore
           retention-days: 90
+
+  deploy-state-bootstrap:
+    name: Apply Shared Terraform State Lifecycle (Bootstrap)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: github.event_name == 'workflow_dispatch' && inputs.bootstrap_state == true
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Verify State Bootstrap Inputs
+        env:
+          AWS_ROLE_TO_ASSUME: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+        run: |
+          if [ -z "${AWS_ROLE_TO_ASSUME:-}" ] || [ -z "${TF_STATE_BUCKET:-}" ]; then
+            echo "ERROR: AWS_ROLE_TO_ASSUME and TF_STATE_BUCKET must be set" >&2
+            exit 1
+          fi
+      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ vars.AWS_REGION || 'eu-west-1' }}
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_version: '1.11.4'
+      - name: Init & Apply State Bootstrap
+        working-directory: infrastructure/aws-terraform/state-bootstrap
+        env:
+          AWS_REGION: ${{ vars.AWS_REGION || 'eu-west-1' }}
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          TF_VAR_aws_region: ${{ vars.AWS_REGION || 'eu-west-1' }}
+          TF_VAR_tf_state_bucket: ${{ vars.TF_STATE_BUCKET }}
+        run: |
+          terraform init -input=false \
+            -backend-config="bucket=$TF_STATE_BUCKET" \
+            -backend-config="key=runcyra/state-bootstrap/terraform.tfstate" \
+            -backend-config="region=$AWS_REGION" \
+            -backend-config="encrypt=true" \
+            -backend-config="use_lockfile=true"
+          terraform apply -input=false -auto-approve
