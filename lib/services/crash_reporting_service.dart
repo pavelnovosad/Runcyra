@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'api/api_client.dart';
+import 'api/api_config.dart';
+import 'security/spki_pinning_service.dart';
 
 /// Severity level of a logged error or event.
 enum ErrorSeverity { info, warning, error, fatal }
@@ -135,37 +137,81 @@ class CrashReportingService {
     'CRASH_REPORT_ENDPOINT',
   );
 
+  @visibleForTesting
+  String? resolvedApiBaseUrlOverride;
+
   bool get isInitialized => _isInitialized;
   bool get hasTransport => _transport != null;
   List<CrashReportEntry> get reports => List.unmodifiable(_reports);
   List<String> get breadcrumbs => List.unmodifiable(_breadcrumbs);
   int get reportCount => _reports.length;
 
-  /// Configures an HTTP JSON transport for dispatching crash reports remotely.
+  static int _effectivePort(Uri uri) {
+    if (uri.hasPort) return uri.port;
+    return uri.scheme.toLowerCase() == 'https' ? 443 : 80;
+  }
+
+  static http.Client _createPinnedClient() {
+    if (kIsWeb) return http.Client();
+    try {
+      return SpkiPinningService.instance.createClient();
+    } catch (_) {
+      if (kReleaseMode) rethrow;
+      return http.Client();
+    }
+  }
+
+  /// Configures an HTTPS JSON transport for dispatching crash reports.
   ///
-  /// Uses `--dart-define=CRASH_REPORT_ENDPOINT=...` and optional runtime
-  /// caller-supplied auth header (no secret is bundled at compile time).
+  /// Uses `--dart-define=CRASH_REPORT_ENDPOINT=...` and enforces HTTPS
+  /// (allowing plain HTTP only for local debug loopback). Uses an SPKI-pinned
+  /// client and attaches the user's session Bearer token ONLY when the target
+  /// matches [ApiConfig.resolvedBaseUrl] on the exact same origin.
   void configureHttpTransport({
     String? endpointUrl,
     String? apiKey,
     http.Client? client,
   }) {
+    _transport = null;
     final resolvedUrl = (endpointUrl ?? _defaultEndpoint).trim();
     if (resolvedUrl.isEmpty) return;
 
     final uri = Uri.tryParse(resolvedUrl);
-    if (uri == null || !uri.hasScheme) return;
+    if (uri == null || !uri.hasScheme || uri.host.isEmpty) return;
+
+    final scheme = uri.scheme.toLowerCase();
+    final isLocalDebugLoopback =
+        kDebugMode &&
+        scheme == 'http' &&
+        (uri.host == 'localhost' || uri.host == '127.0.0.1');
+    if (scheme != 'https' && !isLocalDebugLoopback) {
+      debugPrint(
+        '[CrashReportingService] Rejected insecure crash endpoint scheme: $scheme',
+      );
+      return;
+    }
+
+    final apiBase =
+        (resolvedApiBaseUrlOverride ?? ApiConfig.resolvedBaseUrl ?? '').trim();
+    final apiUri = apiBase.isNotEmpty ? Uri.tryParse(apiBase) : null;
+    final isSameOriginApi =
+        apiUri != null &&
+        apiUri.hasScheme &&
+        apiUri.host.isNotEmpty &&
+        scheme == apiUri.scheme.toLowerCase() &&
+        uri.host.toLowerCase() == apiUri.host.toLowerCase() &&
+        _effectivePort(uri) == _effectivePort(apiUri);
 
     final resolvedKey = (apiKey ?? '').trim();
-    final httpClient = client ?? http.Client();
+    final httpClient = client ?? _createPinnedClient();
 
     _transport = (CrashReportEntry entry) async {
       try {
-        final bearer = ApiClient().authToken?.trim() ?? '';
+        final bearer = ApiClient.globalAuthToken?.trim() ?? '';
         final headers = <String, String>{
           'Content-Type': 'application/json',
           if (resolvedKey.isNotEmpty) 'x-api-key': resolvedKey,
-          if (resolvedKey.isEmpty && bearer.isNotEmpty)
+          if (isSameOriginApi && resolvedKey.isEmpty && bearer.isNotEmpty)
             'Authorization': 'Bearer $bearer',
         };
         final response = await httpClient

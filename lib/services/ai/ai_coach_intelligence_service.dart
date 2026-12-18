@@ -20,7 +20,7 @@ class AiCoachIntelligenceService {
     required String athleteFeedback,
     String? heartRateStats,
   }) async {
-    final token = ApiClient().authToken;
+    final token = ApiClient.globalAuthToken;
     if (OfflineModeService.instance.isOfflineMode ||
         !ApiConfig.isBackendConfigured ||
         token == null ||

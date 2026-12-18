@@ -2820,16 +2820,17 @@ test('Batch 154: HTTPS App/Universal Links, PKCE S256 & Lambda Strava telemetry 
     )
   );
   assert(aasa.applinks.details[0].paths.includes('/auth/strava/callback'));
-  const assetLinks = JSON.parse(
-    fs.readFileSync(
-      path.join(__dirname, '../../vercel-redirect/.well-known/assetlinks.json'),
-      'utf8'
-    )
+  assert(
+    !fs.existsSync(path.join(__dirname, '../../vercel-redirect/.well-known/assetlinks.json')),
+    'Static sample assetlinks.json must be removed in favor of /api/assetlinks'
   );
-  assert.equal(assetLinks[0].target.package_name, 'com.athletics.athletics_app');
-
   const vercelCfg = JSON.parse(
     fs.readFileSync(path.join(__dirname, '../../vercel-redirect/vercel.json'), 'utf8')
+  );
+  assert(
+    vercelCfg.rewrites.some(
+      (r) => r.source === '/.well-known/assetlinks.json' && r.destination === '/api/assetlinks'
+    )
   );
   assert(vercelCfg.headers.some((h) => h.source === '/.well-known/(.*)'));
 
@@ -2891,15 +2892,8 @@ test('Batch 155: Zero client-bundled secrets, App Links assetlinks fingerprints 
   assert(!redirectHtml.includes('runcyra://strava-callback'));
   assert(redirectHtml.includes('https://runcyra.com/auth/strava/callback'));
 
-  const assetLinks = JSON.parse(
-    fs.readFileSync(
-      path.join(__dirname, '../../vercel-redirect/.well-known/assetlinks.json'),
-      'utf8'
-    )
-  );
-  const fps = assetLinks[0]?.target?.sha256_cert_fingerprints;
-  assert(Array.isArray(fps) && fps.length >= 1);
-  assert(/^[0-9A-F]{2}(:[0-9A-F]{2}){31}$/.test(fps[0]));
+  const assetLinksMod = require('../../vercel-redirect/api/assetlinks');
+  assert.equal(assetLinksMod.buildAssetLinksPayload(''), null);
 
   const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
   const mobileCdSection = cdSource.slice(
@@ -2932,6 +2926,104 @@ test('Batch 155: Zero client-bundled secrets, App Links assetlinks fingerprints 
       body: JSON.stringify({ code: 'raw-unauthenticated-code' }),
     });
     assert.equal(res.status, 401);
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+});
+
+test('Batch 156: Same-origin pinned crash reporting proxy and fail-closed Vercel assetlinks endpoint (351916b5, 10e48f9d)', async () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const mainDart = fs.readFileSync(path.join(__dirname, '../../lib/main.dart'), 'utf8');
+  const spkiIdx = mainDart.indexOf('SpkiPinningService.instance');
+  const crashCfgIdx = mainDart.indexOf('CrashReportingService.instance.configureHttpTransport()');
+  assert(
+    spkiIdx > 0 && crashCfgIdx > spkiIdx,
+    'configureHttpTransport must run after SpkiPinningService'
+  );
+
+  const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
+  assert(cdSource.includes('ANDROID_APP_LINKS_SHA256_FINGERPRINTS'));
+
+  const assetLinksFn = require('../../vercel-redirect/api/assetlinks');
+  const invokeFn = (envVal) => {
+    const prevA = process.env.ANDROID_APP_LINKS_SHA256_FINGERPRINTS;
+    const prevB = process.env.ANDROID_APP_LINKS_SHA256_FINGERPRINT;
+    if (envVal === undefined) {
+      delete process.env.ANDROID_APP_LINKS_SHA256_FINGERPRINTS;
+      delete process.env.ANDROID_APP_LINKS_SHA256_FINGERPRINT;
+    } else {
+      process.env.ANDROID_APP_LINKS_SHA256_FINGERPRINTS = envVal;
+    }
+    let statusCode = 200;
+    const headers = {};
+    let body = '';
+    try {
+      assetLinksFn(
+        {},
+        {
+          setHeader: (k, v) => {
+            headers[k] = v;
+          },
+          end: (txt) => {
+            body = txt;
+          },
+          set statusCode(code) {
+            statusCode = code;
+          },
+          get statusCode() {
+            return statusCode;
+          },
+        }
+      );
+      return { statusCode, headers, parsed: JSON.parse(body) };
+    } finally {
+      if (prevA === undefined) delete process.env.ANDROID_APP_LINKS_SHA256_FINGERPRINTS;
+      else process.env.ANDROID_APP_LINKS_SHA256_FINGERPRINTS = prevA;
+      if (prevB === undefined) delete process.env.ANDROID_APP_LINKS_SHA256_FINGERPRINT;
+      else process.env.ANDROID_APP_LINKS_SHA256_FINGERPRINT = prevB;
+    }
+  };
+
+  assert.equal(invokeFn(undefined).statusCode, 503);
+  assert.equal(
+    invokeFn(
+      '14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42:E6:1D:BE:A8:8A:04:96:B2:3F:CF:44:E5'
+    ).statusCode,
+    503
+  );
+  assert.equal(invokeFn('not-a-sha256').statusCode, 503);
+  const validAsset = invokeFn(
+    'AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99'
+  );
+  assert.equal(validAsset.statusCode, 200);
+  assert.equal(validAsset.parsed[0].target.package_name, 'com.athletics.athletics_app');
+
+  const app = require('../src/app');
+  const TokenService = require('../src/services/tokenService');
+  const server = app.listen(0);
+  try {
+    const addr = server.address();
+    const port = typeof addr === 'object' && addr ? addr.port : 0;
+
+    const unauth = await fetch(`http://127.0.0.1:${port}/api/v1/crash-reports`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ error: 'Boom' }),
+    });
+    assert.equal(unauth.status, 401);
+
+    const jwtToken = TokenService.generateToken('11111111-2222-4333-8444-555555555555');
+    const authRes = await fetch(`http://127.0.0.1:${port}/api/v1/crash-reports`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${jwtToken}`,
+      },
+      body: JSON.stringify({ error: 'Unhandled exception in workout sync', severity: 'error' }),
+    });
+    assert.equal(authRes.status, 202);
   } finally {
     await new Promise((r) => server.close(r));
   }

@@ -540,10 +540,6 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
 
   Future<void> _finishDeferredBootstrap() async {
     // Defer hardware & secondary services until post-first-frame
-    CrashReportingService.instance.configureHttpTransport();
-    unawaited(
-      MetricKitTelemetryService.instance.forwardDiagnosticsToCrashReporting(),
-    );
     unawaited(ConnectivityService.instance.initialize());
     unawaited(LocalNotificationService.instance.initialize());
     unawaited(HapticService.init());
@@ -564,6 +560,10 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
         HttpOverrides.global = SpkiPinningService.instance
             .createHttpOverrides();
       }
+      CrashReportingService.instance.configureHttpTransport();
+      unawaited(
+        MetricKitTelemetryService.instance.forwardDiagnosticsToCrashReporting(),
+      );
       if (!OfflineModeService.instance.isOfflineMode) {
         await _initializeAWSBackends();
         _listenForAwsAuth();

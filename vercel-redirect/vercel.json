@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/.well-known/assetlinks.json",
+      "destination": "/api/assetlinks"
+    },
+    {
       "source": "/live/:id*",
       "destination": "/live.html"
     },

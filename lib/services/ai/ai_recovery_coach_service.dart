@@ -21,7 +21,7 @@ class AiRecoveryCoachService {
     required NeuroBiometrics neuroData,
   }) async {
     final double baseMultiplier = neuroData.cognitiveFatigueMultiplier;
-    final token = ApiClient().authToken;
+    final token = ApiClient.globalAuthToken;
 
     if (OfflineModeService.instance.isOfflineMode ||
         !ApiConfig.isBackendConfigured ||

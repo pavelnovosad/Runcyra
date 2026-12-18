@@ -1150,7 +1150,7 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-          ANDROID_APP_LINKS_SHA256_FINGERPRINT: ${{ vars.ANDROID_APP_LINKS_SHA256_FINGERPRINT }}
+          ANDROID_APP_LINKS_SHA256_FINGERPRINTS: ${{ vars.ANDROID_APP_LINKS_SHA256_FINGERPRINTS || vars.ANDROID_APP_LINKS_SHA256_FINGERPRINT }}
         run: |
           if [ -z "${VERCEL_TOKEN:-}" ] || [ -z "${VERCEL_ORG_ID:-}" ] || [ -z "${VERCEL_PROJECT_ID:-}" ]; then
             if [ "$DEPLOY_ENV" = "staging" ]; then
@@ -1160,12 +1160,15 @@ jobs:
             echo "ERROR: VERCEL_TOKEN, VERCEL_ORG_ID, and VERCEL_PROJECT_ID are required for production deploy." >&2
             exit 1
           fi
-          if [ -n "${ANDROID_APP_LINKS_SHA256_FINGERPRINT:-}" ]; then
-            python3 -c 'import json, os, pathlib; p = pathlib.Path("vercel-redirect/.well-known/assetlinks.json"); d = json.loads(p.read_text(encoding="utf-8")); d[0]["target"]["sha256_cert_fingerprints"] = [os.environ["ANDROID_APP_LINKS_SHA256_FINGERPRINT"].strip().upper()]; p.write_text(json.dumps(d, indent=2) + "\n", encoding="utf-8")'
+          if [ "$DEPLOY_ENV" = "production" ]; then
+            python3 -c 'import os, re, sys; raw = (os.environ.get("ANDROID_APP_LINKS_SHA256_FINGERPRINTS") or "").strip(); deny = {"14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42:E6:1D:BE:A8:8A:04:96:B2:3F:CF:44:E5"}; fps = [x.strip().upper() for x in raw.split(",") if x.strip()]; rx = re.compile(r"^[0-9A-F]{2}(:[0-9A-F]{2}){31}$"); sys.exit(0 if fps and all(rx.fullmatch(fp) and fp not in deny for fp in fps) else "ERROR: ANDROID_APP_LINKS_SHA256_FINGERPRINTS must contain valid non-sample Play signing SHA-256 fingerprint(s) for production.")'
           fi
           vercel_args=(deploy vercel-redirect --yes "--token=$VERCEL_TOKEN")
           if [ "$DEPLOY_ENV" = "production" ]; then
             vercel_args+=(--prod)
+          fi
+          if [ -n "${ANDROID_APP_LINKS_SHA256_FINGERPRINTS:-}" ]; then
+            vercel_args+=(-e "ANDROID_APP_LINKS_SHA256_FINGERPRINTS=${ANDROID_APP_LINKS_SHA256_FINGERPRINTS}")
           fi
           npx --yes vercel@41.4.0 "${vercel_args[@]}"
 

@@ -266,6 +266,7 @@ function createApp(dbPool) {
   const meetsRoutes = require('./routes/meets');
   const privacyRoutes = require('./routes/privacy');
   const socialRoutes = require('./routes/social');
+  const crashReportsRoutes = require('./routes/crashReports');
 
   // Mount API v1 routes
   const v1Router = express.Router();
@@ -279,6 +280,7 @@ function createApp(dbPool) {
   v1Router.use('/meets', meetsRoutes);
   v1Router.use('/privacy', privacyRoutes);
   v1Router.use('/social', socialRoutes);
+  v1Router.use('/crash-reports', crashReportsRoutes);
   v1Router.use('/dev/control', requireDevControl, devRoutes);
   app.use('/api/v1', v1Router);
 
