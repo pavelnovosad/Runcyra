@@ -686,6 +686,7 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
 
     var isAvailable = false;
     try {
+      await UnitySyncManager.instance.provisionNativeBridgeKey();
       isAvailable =
           await _unityRuntimeChannel.invokeMethod<bool>(
             'isUnityRuntimeAvailable',
@@ -775,6 +776,26 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
 
     if ((command.type == 'world_ready' || command.type == 'stadium_ready') &&
         mounted) {
+      final verified = command.payload['verified'];
+      final safeMode = command.payload['safeMode'];
+      if (verified == false || safeMode == true) {
+        _unityLoadTimeoutTimer?.cancel();
+        _unityVisibleFallbackTimer?.cancel();
+        _bootstrapRetryTimer?.cancel();
+        setState(() {
+          _unityReady = false;
+          _showFallback = true;
+        });
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Ověření 3D světa selhalo — přepnuto do bezpečného režimu.',
+            ),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
       _markUnityReady();
     }
   }

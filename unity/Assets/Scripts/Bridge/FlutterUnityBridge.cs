@@ -87,6 +87,19 @@ public class FlutterUnityBridge : MonoBehaviour
         }
     }
 
+    private static string ResolveBridgeHmacKey()
+    {
+        if (string.IsNullOrEmpty(_bridgeHmacKey))
+        {
+            var envKey = Environment.GetEnvironmentVariable("RUNCYRA_UNITY_HMAC_KEY");
+            if (!string.IsNullOrEmpty(envKey))
+            {
+                _bridgeHmacKey = envKey;
+            }
+        }
+        return _bridgeHmacKey;
+    }
+
     private static bool FixedTimeEquals(string a, string b)
     {
         if (a == null || b == null || a.Length != b.Length)
@@ -180,7 +193,8 @@ public class FlutterUnityBridge : MonoBehaviour
     /// <summary>Verifies an HMAC-SHA256 signed JSON envelope produced by Flutter's UnityBridge / UnitySyncManager.</summary>
     public static bool VerifySignedPayload(string rawJson)
     {
-        if (string.IsNullOrEmpty(_bridgeHmacKey) || !TryExtractTrailingSignature(rawJson, out var signedPart, out var signatureToVerify))
+        var key = ResolveBridgeHmacKey();
+        if (string.IsNullOrEmpty(key) || !TryExtractTrailingSignature(rawJson, out var signedPart, out var signatureToVerify))
         {
             return false;
         }
@@ -190,14 +204,15 @@ public class FlutterUnityBridge : MonoBehaviour
 
     private static bool VerifySignedContent(string signedPart, string signatureToVerify)
     {
-        if (string.IsNullOrEmpty(_bridgeHmacKey) || !IsHexSha256(signatureToVerify) || string.IsNullOrEmpty(signedPart))
+        var key = ResolveBridgeHmacKey();
+        if (string.IsNullOrEmpty(key) || !IsHexSha256(signatureToVerify) || string.IsNullOrEmpty(signedPart))
         {
             return false;
         }
 
         try
         {
-            byte[] keyBytes = Encoding.UTF8.GetBytes(_bridgeHmacKey);
+            byte[] keyBytes = Encoding.UTF8.GetBytes(key);
             byte[] payloadBytes = Encoding.UTF8.GetBytes(signedPart);
 
             using (var hmac = new HMACSHA256(keyBytes))

@@ -866,20 +866,27 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
     HapticService.selection();
     setState(() {
       _isExporting = true;
+      _statusMessage = null;
     });
 
-    await _syncService.pushWorkoutToDevice(
-      workout: widget.workout,
-      deviceType: WearableDeviceType.appleWatch,
-    );
+    var success = false;
+    try {
+      success = await _syncService.pushWorkoutToDevice(
+        workout: widget.workout,
+        deviceType: WearableDeviceType.appleWatch,
+      );
+    } catch (_) {
+      success = false;
+    }
 
     if (mounted) {
       setState(() {
         _isExporting = false;
-        _isSuccess = true;
-        _statusMessage =
-            '🍏 Struktura Apple WorkoutKit byla vygenerována. '
-            'V aplikaci Cvičení na Apple Watch se trénink zobrazí pod vlastním profilem.';
+        _isSuccess = success;
+        _statusMessage = success
+            ? '🍏 Strukturovaný trénink byl odeslán přes Apple WorkoutKit do hodinek Apple Watch.'
+            : '⚠️ Přímé odeslání přes Apple WorkoutKit není na tomto zařízení k dispozici. '
+                  'Použijte prosím export .FIT nebo .TCX výše.';
       });
     }
   }

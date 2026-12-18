@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 import 'package:crypto/crypto.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/game_mode_athlete.dart';
 import '../../utils/calorie_calculator.dart';
@@ -16,6 +17,9 @@ class UnitySyncManager {
   final TrainingService _trainingService = TrainingService();
   static const String _secretKey = AwsConfig.hmacSecretKey;
   static final String _ephemeralSessionKey = _generateEphemeralKey();
+  static const MethodChannel _bridgeSecurityChannel = MethodChannel(
+    'com.runcyra.unity_bridge_security',
+  );
 
   static String _generateEphemeralKey() {
     final random = Random.secure();
@@ -28,6 +32,21 @@ class UnitySyncManager {
   /// per-session 256-bit CSPRNG key for signing bridge envelopes.
   String get activeBridgeKey =>
       _secretKey.isNotEmpty ? _secretKey : _ephemeralSessionKey;
+
+  /// Provisions [activeBridgeKey] once per native process via trusted host channel
+  /// so the embedded Unity runtime verifies signed envelopes without trusting
+  /// unauthenticated Unity message-bus provisioning.
+  Future<bool> provisionNativeBridgeKey() async {
+    try {
+      final result = await _bridgeSecurityChannel.invokeMethod<bool>(
+        'setBridgeHmacKey',
+        <String, dynamic>{'key': activeBridgeKey},
+      );
+      return result ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
 
   /// Securely hashes a payload using HMAC-SHA256.
   String _generateHMACSignature(String payload) {

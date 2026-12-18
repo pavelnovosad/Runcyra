@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:math' as math;
-import 'package:flutter/widgets.dart' show Rect;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../models/training_plan.dart';
@@ -520,6 +520,10 @@ class WearableWorkoutSyncService {
       WearableWorkoutSyncService._internal();
 
   factory WearableWorkoutSyncService() => instance;
+
+  static const MethodChannel _wearableSyncChannel = MethodChannel(
+    'com.runcyra.wearable_sync',
+  );
 
   /// Builds a [WearableStructuredWorkout] from a PlannedWorkout model
   WearableStructuredWorkout buildFromPlannedWorkout(
@@ -1114,15 +1118,23 @@ class WearableWorkoutSyncService {
 
       if (deviceType == WearableDeviceType.garminConnect) {
         // Direct cloud sync to Garmin Connect
-        final success = await GarminService.instance.uploadWorkout(workout);
-        return success;
+        return await GarminService.instance.uploadWorkout(workout);
       } else if (deviceType == WearableDeviceType.appleWatch) {
-        // WorkoutKit payload simulation/bridge
-        await Future<void>.delayed(const Duration(milliseconds: 300));
-        return true;
+        // Native Apple Watch / WorkoutKit bridge; returns false if unimplemented on host.
+        return await _wearableSyncChannel.invokeMethod<bool>(
+              'pushStructuredWorkout',
+              workout.toJson(),
+            ) ??
+            false;
       }
 
-      return true;
+      // Direct cloud push for Polar/COROS/Suunto is not configured; callers use .FIT/.TCX export.
+      return false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException catch (e) {
+      debugPrint('[WearableSync] Native push failed: ${e.message}');
+      return false;
     } catch (e) {
       debugPrint('[WearableSync] Push failed: $e');
       return false;

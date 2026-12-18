@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import android.system.Os
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -13,6 +14,7 @@ import org.json.JSONObject
 class MainActivity : FlutterFragmentActivity() {
     private val galleryChannel = "runcyra/gallery"
     private val unityRuntimeChannel = "runcyra/unity_runtime"
+    private val unityBridgeSecurityChannel = "com.runcyra.unity_bridge_security"
     private val nativeSurfacesChannel = "runcyra/native_surfaces"
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
@@ -98,6 +100,23 @@ class MainActivity : FlutterFragmentActivity() {
             }
 
             result.success(isUnityRuntimeAvailable())
+        }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            unityBridgeSecurityChannel,
+        ).setMethodCallHandler { call, result ->
+            if (call.method != "setBridgeHmacKey") {
+                result.notImplemented()
+                return@setMethodCallHandler
+            }
+            val key = call.argument<String>("key")?.trim().orEmpty()
+            if (key.isEmpty()) {
+                result.error("invalid_key", "Bridge HMAC key must be a non-empty string.", null)
+                return@setMethodCallHandler
+            }
+            Os.setenv("RUNCYRA_UNITY_HMAC_KEY", key, false)
+            result.success(true)
         }
 
         MethodChannel(

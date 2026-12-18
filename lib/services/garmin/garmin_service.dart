@@ -133,10 +133,25 @@ class GarminService {
     }
   }
 
-  /// Push structured workout to Garmin Connect cloud API
+  /// Push structured workout to Garmin Connect cloud API.
+  /// Returns true only when an authenticated cloud request succeeds (HTTP 200/201).
   Future<bool> uploadWorkout(WearableStructuredWorkout workout) async {
+    if (!isConnected) {
+      debugPrint(
+        '[GarminService] Skipping workout upload "${workout.title}": Garmin Connect is not connected.',
+      );
+      return false;
+    }
+
     try {
       final token = await _authService.getValidAuthToken();
+      if (token == null || token.isEmpty || token.startsWith('mock_')) {
+        debugPrint(
+          '[GarminService] Skipping workout upload "${workout.title}": missing real OAuth token.',
+        );
+        return false;
+      }
+
       final payload = workout.toGarminConnectPayload();
 
       if (kDebugMode) {
@@ -145,52 +160,34 @@ class GarminService {
         );
       }
 
-      if (token != null && !token.startsWith('mock_')) {
-        try {
-          final response = await http
-              .post(
-                Uri.parse(
-                  'https://connect.garmin.com/modern/proxy/workout-service/workout',
-                ),
-                headers: {
-                  'Authorization': 'Bearer $token',
-                  'Content-Type': 'application/json',
-                  'Accept': 'application/json',
-                },
-                body: jsonEncode(payload),
-              )
-              .timeout(const Duration(seconds: 8));
+      final response = await http
+          .post(
+            Uri.parse(
+              'https://connect.garmin.com/modern/proxy/workout-service/workout',
+            ),
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Content-Type': 'application/json',
+              'Accept': 'application/json',
+            },
+            body: jsonEncode(payload),
+          )
+          .timeout(const Duration(seconds: 8));
 
-          if (response.statusCode == 200 || response.statusCode == 201) {
-            debugPrint(
-              '[GarminService] Workout uploaded successfully to Garmin Connect',
-            );
-            return true;
-          } else {
-            debugPrint(
-              '[GarminService] Garmin Connect upload returned ${response.statusCode}: ${response.body}',
-            );
-          }
-        } catch (netErr) {
-          debugPrint('[GarminService] Network error during upload: $netErr');
-        }
-      }
-
-      // If in debug/mock or sandbox fallback
-      if (enableMockFallback ||
-          (token != null && token.startsWith('mock_')) ||
-          !isConnected) {
+      if (response.statusCode == 200 || response.statusCode == 201) {
         debugPrint(
-          '[GarminService] Direct cloud sync simulated for "${workout.title}". '
-          'Workout is ready on Garmin watch!',
+          '[GarminService] Workout uploaded successfully to Garmin Connect',
         );
         return true;
       }
 
+      debugPrint(
+        '[GarminService] Garmin Connect upload returned ${response.statusCode}: ${response.body}',
+      );
       return false;
     } catch (e) {
       debugPrint('[GarminService] Workout upload failed: $e');
-      return enableMockFallback;
+      return false;
     }
   }
 

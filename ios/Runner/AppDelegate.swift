@@ -25,6 +25,7 @@ import ImageIO
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private let galleryChannel = "runcyra/gallery"
   private let unityRuntimeChannel = "runcyra/unity_runtime"
+  private let unityBridgeSecurityChannel = "com.runcyra.unity_bridge_security"
   private let nativeSurfaceChannel = "runcyra/native_surfaces"
   private let liveActivityChannel = "runcyra/live_activity"
   private let privacyChannel = "runcyra/privacy"
@@ -124,6 +125,34 @@ import ImageIO
         let hasData = Bundle.main.path(forResource: "globalgamemanagers", ofType: nil, inDirectory: "Data") != nil
         result(hasFramework && hasData && Bundle(path: frameworkPath) != nil)
         #endif
+      }
+    }
+    if let registrar = registry.registrar(forPlugin: "AthleticsUnityBridgeSecurityChannel") {
+      let channel = FlutterMethodChannel(
+        name: unityBridgeSecurityChannel,
+        binaryMessenger: registrar.messenger()
+      )
+      channel.setMethodCallHandler { call, result in
+        if call.method != "setBridgeHmacKey" {
+          result(FlutterMethodNotImplemented)
+          return
+        }
+        guard
+          let args = call.arguments as? [String: Any],
+          let key = (args["key"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
+          !key.isEmpty
+        else {
+          result(
+            FlutterError(
+              code: "invalid_key",
+              message: "Bridge HMAC key must be a non-empty string.",
+              details: nil
+            )
+          )
+          return
+        }
+        setenv("RUNCYRA_UNITY_HMAC_KEY", key, 0)
+        result(true)
       }
     }
     if let registrar = registry.registrar(forPlugin: "AthleticsNativeSurfaceChannel") {
