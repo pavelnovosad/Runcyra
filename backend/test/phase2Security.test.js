@@ -2525,10 +2525,7 @@ test('Batch 146: Fastlane Ruby regex, build_release empty-array guard, CI Trivy 
     (cdSource.match(/GARMIN_CLIENT_ID:\s*\$\{\{\s*vars\.GARMIN_CLIENT_ID\s*\}\}/g) || []).length ===
       2
   );
-  assert(
-    (cdSource.match(/GARMIN_CLIENT_SECRET:\s*\$\{\{\s*secrets\.GARMIN_CLIENT_SECRET\s*\}\}/g) || [])
-      .length === 2
-  );
+  assert(!cdSource.includes('GARMIN_CLIENT_SECRET:'));
 });
 
 test('Batch 147: Unity asmdef isolation, dead-script quarantine & CI reachability guard (8238b398)', () => {
@@ -2844,6 +2841,100 @@ test('Batch 154: HTTPS App/Universal Links, PKCE S256 & Lambda Strava telemetry 
   assert(lambdaSrc.includes('/auth/strava/callback'));
   assert(lambdaSrc.includes('_fetch_strava_activity'));
   assert(lambdaSrc.includes('telemetry_strava#{user_id}#{strava_activity_id}'));
+});
+
+test('Batch 155: Zero client-bundled secrets, App Links assetlinks fingerprints & Strava direct exchange auth guard (10e48f9d, d0eeb2bf)', async () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const libRoot = path.join(__dirname, '../../lib');
+  const dartFiles = [];
+  const walkDart = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walkDart(full);
+      else if (entry.name.endsWith('.dart')) dartFiles.push(full);
+    }
+  };
+  walkDart(libRoot);
+
+  const secretEnvNames = [
+    'GEMINI_API_KEY',
+    'MAPY_API_KEY',
+    'STRAVA_CLIENT_SECRET',
+    'GARMIN_CLIENT_SECRET',
+    'HMAC_SECRET_KEY',
+    'CRASH_REPORT_API_KEY',
+  ];
+  for (const file of dartFiles) {
+    const content = fs.readFileSync(file, 'utf8');
+    assert(
+      !content.includes('generativelanguage.googleapis.com'),
+      `Forbidden direct Gemini URL in ${path.relative(libRoot, file)}`
+    );
+    for (const secretName of secretEnvNames) {
+      const fromEnvRegex = new RegExp(`String\\.fromEnvironment\\([^)]*['"]${secretName}['"]`);
+      assert(
+        !fromEnvRegex.test(content),
+        `Forbidden String.fromEnvironment('${secretName}') in ${path.relative(libRoot, file)}`
+      );
+    }
+  }
+
+  const apiConfigSrc = fs.readFileSync(path.join(libRoot, 'services/api/api_config.dart'), 'utf8');
+  assert(apiConfigSrc.includes("defaultValue: 'https://runcyra.com/auth/strava/callback'"));
+
+  const redirectHtml = fs.readFileSync(
+    path.join(__dirname, '../../vercel-redirect/index.html'),
+    'utf8'
+  );
+  assert(!redirectHtml.includes('runcyra://strava-callback'));
+  assert(redirectHtml.includes('https://runcyra.com/auth/strava/callback'));
+
+  const assetLinks = JSON.parse(
+    fs.readFileSync(
+      path.join(__dirname, '../../vercel-redirect/.well-known/assetlinks.json'),
+      'utf8'
+    )
+  );
+  const fps = assetLinks[0]?.target?.sha256_cert_fingerprints;
+  assert(Array.isArray(fps) && fps.length >= 1);
+  assert(/^[0-9A-F]{2}(:[0-9A-F]{2}){31}$/.test(fps[0]));
+
+  const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
+  const mobileCdSection = cdSource.slice(
+    cdSource.indexOf('release-mobile-android:'),
+    cdSource.indexOf('bootstrap-terraform-state:')
+  );
+  assert(mobileCdSection.length > 200);
+  for (const secretName of [
+    'GEMINI_API_KEY',
+    'MAPY_API_KEY',
+    'STRAVA_CLIENT_SECRET',
+    'HMAC_SECRET_KEY',
+    'CRASH_REPORT_API_KEY',
+    'GARMIN_CLIENT_SECRET',
+  ]) {
+    assert(
+      !new RegExp(`${secretName}:\\s*\\$\\{\\{`).test(mobileCdSection),
+      `CD must not inject server secret ${secretName} into Flutter builds`
+    );
+  }
+
+  const app = require('../src/app');
+  const server = app.listen(0);
+  try {
+    const addr = server.address();
+    const port = typeof addr === 'object' && addr ? addr.port : 0;
+    const res = await fetch(`http://127.0.0.1:${port}/api/v1/auth/strava/exchange`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: 'raw-unauthenticated-code' }),
+    });
+    assert.equal(res.status, 401);
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
 });
 
 async function run() {

@@ -338,11 +338,19 @@ class StravaAuthService {
     await _secureStorage.write(key: _stateKey, value: state);
     await _secureStorage.write(key: _codeVerifierKey, value: codeVerifier);
 
+    final configuredRedirect = Uri.tryParse(ApiConfig.stravaRedirectUrl);
+    final effectiveRedirectUrl =
+        (configuredRedirect != null &&
+            configuredRedirect.scheme == 'https' &&
+            configuredRedirect.host == 'runcyra.com' &&
+            configuredRedirect.path.startsWith('/auth/'))
+        ? configuredRedirect.toString()
+        : oauthCallbackUrl;
     final approvalPrompt = forceApproval ? 'force' : 'auto';
     return Uri.parse(
       '${ApiConfig.stravaAuthUrl}'
       '?client_id=$clientId'
-      '&redirect_uri=${Uri.encodeComponent(ApiConfig.stravaRedirectUrl)}'
+      '&redirect_uri=${Uri.encodeComponent(effectiveRedirectUrl)}'
       '&response_type=code'
       '&scope=read,profile:read_all,activity:read_all'
       '&approval_prompt=$approvalPrompt'

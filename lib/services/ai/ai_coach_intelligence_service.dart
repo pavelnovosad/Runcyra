@@ -1,6 +1,7 @@
-import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
+import '../api/api_client.dart';
+import '../api/api_config.dart';
+import '../api/endpoints.dart';
 import '../offline/offline_mode_service.dart';
 
 class AiCoachIntelligenceService {
@@ -8,13 +9,8 @@ class AiCoachIntelligenceService {
   static final AiCoachIntelligenceService instance =
       AiCoachIntelligenceService._();
 
-  static const String _apiKey = String.fromEnvironment(
-    'GEMINI_API_KEY',
-    defaultValue: '',
-  );
-
-  /// Calls Google Gemini API to analyze a workout and player feedback.
-  /// Generates extremely tailored, professional feedback in Czech.
+  /// Generates tailored workout feedback via authenticated backend AI proxy
+  /// (never bundling LLM API keys in the client) with local Czech fallback.
   Future<String> generateWorkoutFeedback({
     required String athleteName,
     required String activityType,
@@ -24,8 +20,11 @@ class AiCoachIntelligenceService {
     required String athleteFeedback,
     String? heartRateStats,
   }) async {
-    // Use local Czech physiological coach heuristic offline or when key is unset
-    if (OfflineModeService.instance.isOfflineMode || _apiKey.isEmpty) {
+    final token = ApiClient().authToken;
+    if (OfflineModeService.instance.isOfflineMode ||
+        !ApiConfig.isBackendConfigured ||
+        token == null ||
+        token.isEmpty) {
       return _generateLocalFallbackFeedback(
         activityType,
         distanceKm,
@@ -58,46 +57,25 @@ class AiCoachIntelligenceService {
         .replaceAll('{hr_context}', hrContext);
 
     try {
-      final response = await http.post(
-        Uri.parse(
-          'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$_apiKey',
-        ),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'contents': [
-            {
-              'parts': [
-                {'text': formattedPrompt},
-              ],
-            },
-          ],
-          'generationConfig': {'temperature': 0.7, 'maxOutputTokens': 150},
-        }),
+      final response = await ApiClient().post(
+        Endpoints.coachChat,
+        body: {'message': formattedPrompt},
       );
-
-      if (response.statusCode == 200) {
-        final decoded = jsonDecode(utf8.decode(response.bodyBytes));
-        final String text =
-            decoded['candidates'][0]['content']['parts'][0]['text'] as String;
-        return text.trim();
-      } else {
-        debugPrint(
-          '[AiCoach] Gemini API failed with status ${response.statusCode}: ${response.body}',
-        );
-        return _generateLocalFallbackFeedback(
-          activityType,
-          distanceKm,
-          perceivedExertion,
-        );
+      final text =
+          (response['reply'] ?? response['message'] ?? response['response'])
+              ?.toString()
+              .trim();
+      if (text != null && text.isNotEmpty) {
+        return text;
       }
     } catch (e) {
-      debugPrint('[AiCoach] Exception during Gemini API call: $e');
-      return _generateLocalFallbackFeedback(
-        activityType,
-        distanceKm,
-        perceivedExertion,
-      );
+      debugPrint('[AiCoach] Exception during backend AI call: $e');
     }
+    return _generateLocalFallbackFeedback(
+      activityType,
+      distanceKm,
+      perceivedExertion,
+    );
   }
 
   String _formatDuration(Duration d) {

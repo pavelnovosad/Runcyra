@@ -1,16 +1,9 @@
 /// Centralized map tile & API configuration for RunCyra.
 ///
-/// Inject `MAPY_API_KEY` at build or run time via:
-/// `flutter run --dart-define=MAPY_API_KEY=your_api_key`
-///
-/// Defaults to empty (no secret embedded in source); when unset, the map
-/// automatically falls back to public OpenStreetMap / Waymarked Trails /
-/// ArcGIS / OpenTopoMap tile layers.
+/// Server-side map API keys stay strictly on the backend; the mobile binary
+/// renders public OpenStreetMap / Waymarked Trails / ArcGIS / OpenTopoMap tile layers.
 abstract final class MapConfig {
-  static const String mapyApiKey = String.fromEnvironment(
-    'MAPY_API_KEY',
-    defaultValue: '',
-  );
+  static const String mapyApiKey = '';
 
   static const String userAgentPackageName = 'com.athletics.athleticsApp';
 

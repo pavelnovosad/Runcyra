@@ -17,8 +17,17 @@ SHARED_REQUIRED_HTTPS_URLS = (
     "CRASH_REPORT_ENDPOINT",
 )
 
-SHARED_REQUIRED_NONEMPTY = (
-    "MAPY_API_KEY",
+SHARED_REQUIRED_NONEMPTY: tuple[str, ...] = ()
+
+FORBIDDEN_CLIENT_SECRET_KEYS = frozenset(
+    {
+        "GEMINI_API_KEY",
+        "MAPY_API_KEY",
+        "STRAVA_CLIENT_SECRET",
+        "GARMIN_CLIENT_SECRET",
+        "HMAC_SECRET_KEY",
+        "CRASH_REPORT_API_KEY",
+    }
 )
 
 PLATFORM_REQUIRED = {
@@ -41,13 +50,11 @@ PLATFORM_REQUIRED = {
 }
 
 OPTIONAL_PASSTHROUGH_KEYS = (
-    "CRASH_REPORT_API_KEY",
     "GOOGLE_WEB_CLIENT_ID",
     "GOOGLE_IOS_CLIENT_ID",
     "STRAVA_CLIENT_ID",
     "STRAVA_REDIRECT_URL",
     "GARMIN_CLIENT_ID",
-    "GARMIN_CLIENT_SECRET",
     "SPKI_PIN_API_PRIMARY",
     "SPKI_PIN_API_BACKUP",
     "SPKI_PIN_AUTH_PRIMARY",
@@ -96,18 +103,15 @@ def build_dart_defines(platform: str, env: dict[str, str] | None = None) -> dict
         else:
             defines[key] = val
 
-    hmac_key = str(source.get("HMAC_SECRET_KEY", "")).strip()
-    if _is_placeholder(hmac_key) or len(hmac_key) < 16:
-        errors.append("HMAC_SECRET_KEY must be set (>= 16 non-placeholder chars)")
-    else:
-        defines["HMAC_SECRET_KEY"] = hmac_key
-
     for key in SHARED_REQUIRED_NONEMPTY:
         val = str(source.get(key, "")).strip()
         if _is_placeholder(val):
             errors.append(f"{key} must be set to a non-placeholder value")
         else:
             defines[key] = val
+
+    for secret_key in sorted(FORBIDDEN_CLIENT_SECRET_KEYS):
+        defines.pop(secret_key, None)
 
     platform_spec = PLATFORM_REQUIRED[platform]
     rc_key = platform_spec["revenuecat"]

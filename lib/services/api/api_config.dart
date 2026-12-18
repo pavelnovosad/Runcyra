@@ -23,21 +23,17 @@ class ApiConfig {
   static const Duration connectTimeout = Duration(seconds: 30);
   static const Duration receiveTimeout = Duration(seconds: 30);
 
-  // Strava OAuth Configuration
-  // Inject via --dart-define=STRAVA_CLIENT_ID=... --dart-define=STRAVA_CLIENT_SECRET=...
+  // Strava OAuth Configuration (client_secret stays strictly server-side;
+  // only client_id and verified HTTPS App/Universal Link redirect live on client).
   static const String stravaClientId = String.fromEnvironment(
     'STRAVA_CLIENT_ID',
     defaultValue: '',
   );
-  static const String stravaClientSecret = String.fromEnvironment(
-    'STRAVA_CLIENT_SECRET',
-    defaultValue: '',
-  );
-  static bool get isStravaDirectOAuthConfigured =>
-      stravaClientId.trim().isNotEmpty && stravaClientSecret.trim().isNotEmpty;
+  static const String stravaClientSecret = '';
+  static bool get isStravaDirectOAuthConfigured => false;
   static const String stravaRedirectUrl = String.fromEnvironment(
     'STRAVA_REDIRECT_URL',
-    defaultValue: 'https://athletics-ivory.vercel.app',
+    defaultValue: 'https://runcyra.com/auth/strava/callback',
   );
 
   // Strava OAuth URLs

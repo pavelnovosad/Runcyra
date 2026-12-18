@@ -25,15 +25,9 @@ class GarminAuthService {
     'GARMIN_CLIENT_ID',
     defaultValue: '',
   );
-  static const String _clientSecret = String.fromEnvironment(
-    'GARMIN_CLIENT_SECRET',
-    defaultValue: '',
-  );
 
-  static bool get isDirectOAuthConfigured =>
-      _clientId.isNotEmpty &&
-      _clientSecret.isNotEmpty &&
-      !_clientSecret.contains('REDACTED');
+  // Garmin client_secret stays strictly server-side; never bundle secrets in the client binary.
+  static bool get isDirectOAuthConfigured => false;
 
   @visibleForTesting
   String? clientIdOverride;
@@ -284,7 +278,7 @@ class GarminAuthService {
   Future<bool> exchangeCodeDirect(String code) async {
     if (!isDirectOAuthConfigured) {
       debugPrint(
-        '[GarminAuth] Direct token exchange blocked: GARMIN_CLIENT_ID / GARMIN_CLIENT_SECRET missing.',
+        '[GarminAuth] Direct client-side Garmin token exchange is disabled; server-side OAuth exchange required.',
       );
       return false;
     }
@@ -298,7 +292,6 @@ class GarminAuthService {
             headers: {'Content-Type': 'application/json'},
             body: jsonEncode({
               'client_id': _clientId,
-              'client_secret': _clientSecret,
               'code': code,
               'grant_type': 'authorization_code',
               'redirect_uri': oauthRedirectUri,
@@ -374,7 +367,6 @@ class GarminAuthService {
               headers: {'Content-Type': 'application/json'},
               body: jsonEncode({
                 'client_id': _clientId,
-                'client_secret': _clientSecret,
                 'grant_type': 'refresh_token',
                 'refresh_token': refreshToken,
               }),

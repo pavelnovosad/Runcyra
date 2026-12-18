@@ -160,9 +160,14 @@ function testMobileDartDefinesAndTerraformEnvWiring() {
       ...process.env,
       API_BASE_URL: 'https://api.runcyra.com',
       AWS_ENDPOINT: 'https://aws-api.runcyra.com',
-      HMAC_SECRET_KEY: 'super-secret-hmac-key-for-testing-32',
       CRASH_REPORT_ENDPOINT: 'https://crash.runcyra.com/ingest',
-      MAPY_API_KEY: 'prod-mapy-key-123',
+      // Verify server-only secrets are stripped even if present in environment
+      GEMINI_API_KEY: 'must-not-bundle-gemini',
+      MAPY_API_KEY: 'must-not-bundle-mapy',
+      STRAVA_CLIENT_SECRET: 'must-not-bundle-strava-secret',
+      GARMIN_CLIENT_SECRET: 'must-not-bundle-garmin-secret',
+      HMAC_SECRET_KEY: 'must-not-bundle-hmac-secret',
+      CRASH_REPORT_API_KEY: 'must-not-bundle-crash-key',
       REVENUECAT_GOOGLE_KEY: 'goog_prod_key_123456',
       ADMOB_ANDROID_BANNER_UNIT: 'ca-app-pub-1234567890123456/1111111111',
       ADMOB_ANDROID_INTERSTITIAL_UNIT: 'ca-app-pub-1234567890123456/2222222222',
@@ -183,6 +188,16 @@ function testMobileDartDefinesAndTerraformEnvWiring() {
     assert.equal(androidDefines.API_BASE_URL, 'https://api.runcyra.com');
     assert.equal(androidDefines.REVENUECAT_GOOGLE_KEY, 'goog_prod_key_123456');
     assert.equal(androidDefines.OFFLINE_MODE, 'false');
+    for (const forbidden of [
+      'GEMINI_API_KEY',
+      'MAPY_API_KEY',
+      'STRAVA_CLIENT_SECRET',
+      'GARMIN_CLIENT_SECRET',
+      'HMAC_SECRET_KEY',
+      'CRASH_REPORT_API_KEY',
+    ]) {
+      assert(!(forbidden in androidDefines), `Mobile defines must exclude secret: ${forbidden}`);
+    }
     assert.equal(
       androidDefines.SPKI_PIN_API_PRIMARY,
       'ImHOSAhYxiwiGDow1XVXfOo1+iNVP5qAAsTNfg+jFR0='

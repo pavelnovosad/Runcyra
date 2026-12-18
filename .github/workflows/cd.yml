@@ -706,14 +706,11 @@ jobs:
           SUPPLY_JSON_KEY_DATA: ${{ secrets.GOOGLE_PLAY_JSON_KEY }}
           API_BASE_URL: ${{ vars.API_BASE_URL }}
           AWS_ENDPOINT: ${{ vars.AWS_ENDPOINT }}
-          HMAC_SECRET_KEY: ${{ secrets.HMAC_SECRET_KEY }}
           REVENUECAT_GOOGLE_KEY: ${{ secrets.REVENUECAT_GOOGLE_KEY }}
           ADMOB_ANDROID_BANNER_UNIT: ${{ vars.ADMOB_ANDROID_BANNER_UNIT }}
           ADMOB_ANDROID_INTERSTITIAL_UNIT: ${{ vars.ADMOB_ANDROID_INTERSTITIAL_UNIT }}
           ADMOB_ANDROID_AD_UNIT: ${{ vars.ADMOB_ANDROID_AD_UNIT }}
           CRASH_REPORT_ENDPOINT: ${{ vars.CRASH_REPORT_ENDPOINT }}
-          CRASH_REPORT_API_KEY: ${{ secrets.CRASH_REPORT_API_KEY }}
-          MAPY_API_KEY: ${{ secrets.MAPY_API_KEY }}
           OFFLINE_MODE: 'false'
           SPKI_PIN_API_PRIMARY: ${{ vars.SPKI_PIN_API_PRIMARY }}
           SPKI_PIN_API_BACKUP: ${{ vars.SPKI_PIN_API_BACKUP }}
@@ -725,7 +722,6 @@ jobs:
           STRAVA_CLIENT_ID: ${{ vars.STRAVA_CLIENT_ID }}
           STRAVA_REDIRECT_URL: ${{ vars.STRAVA_REDIRECT_URL }}
           GARMIN_CLIENT_ID: ${{ vars.GARMIN_CLIENT_ID }}
-          GARMIN_CLIENT_SECRET: ${{ secrets.GARMIN_CLIENT_SECRET }}
         run: |
           if [ -z "${ANDROID_KEYSTORE_BASE64:-}" ] || [ -z "${ANDROID_KEY_PROPERTIES:-}" ] || [ -z "${SUPPLY_JSON_KEY_DATA:-}" ]; then
             echo "ERROR: Missing Android signing or Google Play deployment secrets." >&2
@@ -813,14 +809,11 @@ jobs:
           IOS_WATCH_WIDGET_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_WATCH_WIDGET_PROVISIONING_PROFILE_BASE64 }}
           API_BASE_URL: ${{ vars.API_BASE_URL }}
           AWS_ENDPOINT: ${{ vars.AWS_ENDPOINT }}
-          HMAC_SECRET_KEY: ${{ secrets.HMAC_SECRET_KEY }}
           REVENUECAT_APPLE_KEY: ${{ secrets.REVENUECAT_APPLE_KEY }}
           ADMOB_IOS_BANNER_UNIT: ${{ vars.ADMOB_IOS_BANNER_UNIT }}
           ADMOB_IOS_INTERSTITIAL_UNIT: ${{ vars.ADMOB_IOS_INTERSTITIAL_UNIT }}
           ADMOB_IOS_AD_UNIT: ${{ vars.ADMOB_IOS_AD_UNIT }}
           CRASH_REPORT_ENDPOINT: ${{ vars.CRASH_REPORT_ENDPOINT }}
-          CRASH_REPORT_API_KEY: ${{ secrets.CRASH_REPORT_API_KEY }}
-          MAPY_API_KEY: ${{ secrets.MAPY_API_KEY }}
           OFFLINE_MODE: 'false'
           SPKI_PIN_API_PRIMARY: ${{ vars.SPKI_PIN_API_PRIMARY }}
           SPKI_PIN_API_BACKUP: ${{ vars.SPKI_PIN_API_BACKUP }}
@@ -833,7 +826,6 @@ jobs:
           STRAVA_CLIENT_ID: ${{ vars.STRAVA_CLIENT_ID }}
           STRAVA_REDIRECT_URL: ${{ vars.STRAVA_REDIRECT_URL }}
           GARMIN_CLIENT_ID: ${{ vars.GARMIN_CLIENT_ID }}
-          GARMIN_CLIENT_SECRET: ${{ secrets.GARMIN_CLIENT_SECRET }}
         run: |
           for v in APP_STORE_CONNECT_KEY_ID APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_API_KEY APPLE_TEAM_ID IOS_DIST_CERT_P12_BASE64 IOS_DIST_CERT_PASSWORD IOS_PROVISIONING_PROFILE_BASE64 IOS_WIDGET_PROVISIONING_PROFILE_BASE64 IOS_WATCH_PROVISIONING_PROFILE_BASE64 IOS_WATCH_WIDGET_PROVISIONING_PROFILE_BASE64; do
             if [ -z "${!v:-}" ]; then
@@ -1158,6 +1150,7 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          ANDROID_APP_LINKS_SHA256_FINGERPRINT: ${{ vars.ANDROID_APP_LINKS_SHA256_FINGERPRINT }}
         run: |
           if [ -z "${VERCEL_TOKEN:-}" ] || [ -z "${VERCEL_ORG_ID:-}" ] || [ -z "${VERCEL_PROJECT_ID:-}" ]; then
             if [ "$DEPLOY_ENV" = "staging" ]; then
@@ -1166,6 +1159,9 @@ jobs:
             fi
             echo "ERROR: VERCEL_TOKEN, VERCEL_ORG_ID, and VERCEL_PROJECT_ID are required for production deploy." >&2
             exit 1
+          fi
+          if [ -n "${ANDROID_APP_LINKS_SHA256_FINGERPRINT:-}" ]; then
+            python3 -c 'import json, os, pathlib; p = pathlib.Path("vercel-redirect/.well-known/assetlinks.json"); d = json.loads(p.read_text(encoding="utf-8")); d[0]["target"]["sha256_cert_fingerprints"] = [os.environ["ANDROID_APP_LINKS_SHA256_FINGERPRINT"].strip().upper()]; p.write_text(json.dumps(d, indent=2) + "\n", encoding="utf-8")'
           fi
           vercel_args=(deploy vercel-redirect --yes "--token=$VERCEL_TOKEN")
           if [ "$DEPLOY_ENV" = "production" ]; then

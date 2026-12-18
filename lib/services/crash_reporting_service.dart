@@ -4,6 +4,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'api/api_client.dart';
 
 /// Severity level of a logged error or event.
 enum ErrorSeverity { info, warning, error, fatal }
@@ -133,9 +134,6 @@ class CrashReportingService {
   static const String _defaultEndpoint = String.fromEnvironment(
     'CRASH_REPORT_ENDPOINT',
   );
-  static const String _defaultApiKey = String.fromEnvironment(
-    'CRASH_REPORT_API_KEY',
-  );
 
   bool get isInitialized => _isInitialized;
   bool get hasTransport => _transport != null;
@@ -145,9 +143,8 @@ class CrashReportingService {
 
   /// Configures an HTTP JSON transport for dispatching crash reports remotely.
   ///
-  /// Defaults to `--dart-define=CRASH_REPORT_ENDPOINT=...` and optional
-  /// `--dart-define=CRASH_REPORT_API_KEY=...`. When no endpoint is provided,
-  /// reports remain queued locally in [SharedPreferences].
+  /// Uses `--dart-define=CRASH_REPORT_ENDPOINT=...` and optional runtime
+  /// caller-supplied auth header (no secret is bundled at compile time).
   void configureHttpTransport({
     String? endpointUrl,
     String? apiKey,
@@ -159,14 +156,17 @@ class CrashReportingService {
     final uri = Uri.tryParse(resolvedUrl);
     if (uri == null || !uri.hasScheme) return;
 
-    final resolvedKey = (apiKey ?? _defaultApiKey).trim();
+    final resolvedKey = (apiKey ?? '').trim();
     final httpClient = client ?? http.Client();
 
     _transport = (CrashReportEntry entry) async {
       try {
+        final bearer = ApiClient().authToken?.trim() ?? '';
         final headers = <String, String>{
           'Content-Type': 'application/json',
           if (resolvedKey.isNotEmpty) 'x-api-key': resolvedKey,
+          if (resolvedKey.isEmpty && bearer.isNotEmpty)
+            'Authorization': 'Bearer $bearer',
         };
         final response = await httpClient
             .post(uri, headers: headers, body: json.encode(entry.toJson()))

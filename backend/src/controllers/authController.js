@@ -311,6 +311,12 @@ const exchangeCode = async (req, res, next) => {
       return res.status(400).json({ error: 'Authorization code required' });
     }
 
+    if (!req.userId) {
+      return res
+        .status(401)
+        .json({ error: 'Authentication required for direct Strava authorization code exchange' });
+    }
+
     // `userId` and `email` used to be read from the body and passed straight to
     // User.findOrCreate, so a caller could name any account, receive a JWT for
     // it, and overwrite its email on the way. The subject is now either the

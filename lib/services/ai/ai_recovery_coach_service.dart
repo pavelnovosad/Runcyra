@@ -1,20 +1,17 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
 import '../../models/neuro_biometrics.dart';
+import '../api/api_client.dart';
+import '../api/api_config.dart';
+import '../api/endpoints.dart';
 import '../offline/offline_mode_service.dart';
 
 class AiRecoveryCoachService {
   AiRecoveryCoachService._();
   static final AiRecoveryCoachService instance = AiRecoveryCoachService._();
 
-  static const String _apiKey = String.fromEnvironment(
-    'GEMINI_API_KEY',
-    defaultValue: '',
-  );
-
-  /// Analyzes morning biometric readiness and subjective reports to compute an adjusted Strain target.
-  /// Generates a premium training recommendation and load multiplier.
+  /// Analyzes morning biometric readiness via authenticated backend AI proxy
+  /// (never bundling LLM API keys in the client) with local Czech fallback.
   Future<Map<String, dynamic>> analyzeMorningReadiness({
     required String athleteName,
     required double sleepScore, // 0 - 100
@@ -23,11 +20,13 @@ class AiRecoveryCoachService {
     required String subjectiveFeeling, // Athlete's verbal report
     required NeuroBiometrics neuroData,
   }) async {
-    // Cognitive load baseline adjuster
     final double baseMultiplier = neuroData.cognitiveFatigueMultiplier;
+    final token = ApiClient().authToken;
 
-    // Execute local biological heuristic immediately offline or without key
-    if (OfflineModeService.instance.isOfflineMode || _apiKey.isEmpty) {
+    if (OfflineModeService.instance.isOfflineMode ||
+        !ApiConfig.isBackendConfigured ||
+        token == null ||
+        token.isEmpty) {
       return _generateLocalFallbackAdvice(
         sleepScore,
         hrvStatus,
@@ -49,55 +48,26 @@ class AiRecoveryCoachService {
         '2. "coach_advice": (2-3 věty v češtině, vysoce odborné, chápavé a povzbuzující, navrhující konkrétní typ aktivity a dýchání/regeneraci)';
 
     try {
-      final response = await http.post(
-        Uri.parse(
-          'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=$_apiKey',
-        ),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'contents': [
-            {
-              'parts': [
-                {'text': prompt},
-              ],
-            },
-          ],
-          'generationConfig': {
-            'temperature': 0.4,
-            'responseMimeType': 'application/json',
-          },
-        }),
+      final response = await ApiClient().post(
+        Endpoints.coachChat,
+        body: {'message': prompt},
       );
-
-      if (response.statusCode == 200) {
-        final decoded = jsonDecode(utf8.decode(response.bodyBytes));
-        final String text =
-            decoded['candidates'][0]['content']['parts'][0]['text'] as String;
-        final parsedJson = jsonDecode(text.trim());
-
-        return {
-          'strain_multiplier': (parsedJson['strain_multiplier'] as num)
-              .toDouble(),
-          'coach_advice': parsedJson['coach_advice'] as String,
-        };
-      } else {
-        debugPrint(
-          '[AiRecoveryCoach] Gemini API failed with status ${response.statusCode}',
-        );
-        return _generateLocalFallbackAdvice(
-          sleepScore,
-          hrvStatus,
-          baseMultiplier,
-        );
+      final rawText =
+          (response['reply'] ?? response['message'] ?? response['response'])
+              ?.toString()
+              .trim();
+      if (rawText != null && rawText.startsWith('{')) {
+        final parsedJson = jsonDecode(rawText) as Map<String, dynamic>;
+        final mult = parsedJson['strain_multiplier'];
+        final advice = parsedJson['coach_advice']?.toString();
+        if (mult is num && advice != null && advice.isNotEmpty) {
+          return {'strain_multiplier': mult.toDouble(), 'coach_advice': advice};
+        }
       }
     } catch (e) {
-      debugPrint('[AiRecoveryCoach] Exception during Gemini API call: $e');
-      return _generateLocalFallbackAdvice(
-        sleepScore,
-        hrvStatus,
-        baseMultiplier,
-      );
+      debugPrint('[AiRecoveryCoach] Exception during backend AI call: $e');
     }
+    return _generateLocalFallbackAdvice(sleepScore, hrvStatus, baseMultiplier);
   }
 
   /// High-fidelity local biological heuristic in Czech in case API is offline.

@@ -16,10 +16,9 @@ class AwsConfig {
     defaultValue: '',
   );
 
-  static const String hmacSecretKey = String.fromEnvironment(
-    'HMAC_SECRET_KEY',
-    defaultValue: '',
-  );
+  // Shared master HMAC secret never ships in client binaries; runtime
+  // signing uses per-user session_key issued after OIDC authentication.
+  static const String hmacSecretKey = '';
 
   static bool get isConfigured =>
       awsEndpoint.isNotEmpty && !awsEndpoint.contains('REDACTED');
