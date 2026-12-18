@@ -13,8 +13,9 @@ abstract class OnDeviceOcrService {
   Future<void> dispose();
 }
 
-/// Offline OCR backed by Apple's native Vision framework (`VNRecognizeTextRequest`)
-/// over the `runcyra/ocr` MethodChannel, eliminating third-party MLKit native bloat.
+/// Offline OCR backed by native Apple Vision (`VNRecognizeTextRequest` on iOS)
+/// and bundled Google ML Kit Text Recognition (on Android) over the `runcyra/ocr`
+/// MethodChannel.
 class NativeVisionOcrService implements OnDeviceOcrService {
   NativeVisionOcrService({MethodChannel? channel})
     : _channel = channel ?? const MethodChannel(channelName);
@@ -38,7 +39,7 @@ class NativeVisionOcrService implements OnDeviceOcrService {
       return (result ?? '').trim();
     } on MissingPluginException {
       throw Exception(
-        'Offline rozpoznávání textu z fotky je dostupné na iOS; vložte text ručně.',
+        'Offline rozpoznávání textu z fotky není na tomto zařízení dostupné; vložte text ručně.',
       );
     } on PlatformException catch (e, stack) {
       if (kDebugMode) {

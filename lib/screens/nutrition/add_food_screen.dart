@@ -1507,10 +1507,12 @@ class _AddFoodScreenState extends State<AddFoodScreen>
 
       final ocr = NativeVisionOcrService();
       String recognized = '';
+      String? ocrError;
       try {
         recognized = await ocr.recognizeTextFromPath(picked.path);
-      } catch (_) {
+      } catch (e) {
         recognized = '';
+        ocrError = e.toString();
       } finally {
         await ocr.dispose();
       }
@@ -1520,6 +1522,14 @@ class _AddFoodScreenState extends State<AddFoodScreen>
       if (parsed.isNotEmpty) {
         _nlpController.text = recognized;
         await _parseAndPreviewMealText(recognized);
+      } else if (ocrError != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Rozpoznání textu z fotky selhalo — napište nebo nadiktujte suroviny ručně.',
+            ),
+          ),
+        );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(

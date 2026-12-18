@@ -16,6 +16,11 @@ class MainActivity : FlutterFragmentActivity() {
     private val unityRuntimeChannel = "runcyra/unity_runtime"
     private val unityBridgeSecurityChannel = "com.runcyra.unity_bridge_security"
     private val nativeSurfacesChannel = "runcyra/native_surfaces"
+    private val bleHrChannelName = "runcyra/ble_hr"
+    private val ocrChannelName = "runcyra/ocr"
+
+    private var bleHeartRateManager: BleHeartRateManager? = null
+    private var ocrHandler: OnDeviceOcrHandler? = null
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
@@ -165,6 +170,43 @@ class MainActivity : FlutterFragmentActivity() {
                 else -> result.notImplemented()
             }
         }
+
+        val bleChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            bleHrChannelName,
+        )
+        val bleManager = BleHeartRateManager(this, bleChannel)
+        bleHeartRateManager = bleManager
+        bleChannel.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "scanAndConnect" -> bleManager.scanAndConnect(result)
+                "disconnect" -> {
+                    bleManager.disconnect()
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        val ocr = OnDeviceOcrHandler(applicationContext)
+        ocrHandler = ocr
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            ocrChannelName,
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "recognizeText" -> ocr.recognizeText(call.argument<String>("path"), result)
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        bleHeartRateManager?.dispose()
+        bleHeartRateManager = null
+        ocrHandler?.dispose()
+        ocrHandler = null
+        super.onDestroy()
     }
 
     private fun isUnityRuntimeAvailable(): Boolean = false

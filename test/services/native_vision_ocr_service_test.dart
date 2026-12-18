@@ -67,7 +67,9 @@ void main() {
         await expectLater(
           () => service.recognizeTextFromPath(sampleFile.path),
           throwsA(
-            predicate<Object>((e) => e.toString().contains('dostupné na iOS')),
+            predicate<Object>(
+              (e) => e.toString().contains('vložte text ručně'),
+            ),
           ),
         );
 
