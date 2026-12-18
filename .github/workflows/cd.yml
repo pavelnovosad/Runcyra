@@ -1191,8 +1191,9 @@ jobs:
         run: |
           repo_lower="${GITHUB_REPOSITORY,,}"
           notes_file=$(mktemp)
-          trap 'rm -f "$notes_file"' EXIT
-          printf 'Release %s\n\n- Commit: `%s`\n- Container: `ghcr.io/%s/backend@%s`\n' \
+          cleanup() { rm -f "$notes_file"; }
+          trap cleanup EXIT
+          printf 'Release %s\n\n- Commit: \140%s\140\n- Container: \140ghcr.io/%s/backend@%s\140\n' \
             "$TAG_NAME" "$COMMIT_SHA" "$repo_lower" "$IMAGE_DIGEST" > "$notes_file"
           if gh release view "$TAG_NAME" >/dev/null 2>&1; then
             gh release edit "$TAG_NAME" --notes-file "$notes_file"
