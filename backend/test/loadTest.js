@@ -30,7 +30,7 @@ async function executeLoadTest() {
     const isAi = i % 2 === 0;
     const requestPromise = isAi
       ? client.post('/api/ai/predict', { vo2max: 50 + (i % 5), fatigue: 40 }, aiAuth)
-      : client.get('/api/gamification/leaderboard');
+      : client.get('/api/gamification/leaderboard', aiAuth);
     requests.push(requestPromise);
   }
 
