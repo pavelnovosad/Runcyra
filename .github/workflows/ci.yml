@@ -138,9 +138,10 @@ jobs:
           NODE_ENV: test
           JWT_SECRET: ci-test-secret-at-least-32-characters-long
           DATABASE_URL: postgresql://runcyra_admin:password@127.0.0.1:5432/athletics
-          TOKEN_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
           RUN_INTEGRATION_TESTS: '1'
         run: |
+          TOKEN_ENCRYPTION_KEY="$(openssl rand -hex 32)"
+          export TOKEN_ENCRYPTION_KEY
           node src/config/migrate.js
           npm test
 
