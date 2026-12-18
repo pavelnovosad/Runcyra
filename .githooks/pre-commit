@@ -7,11 +7,13 @@ set -euo pipefail
 warn_or_fail() {
   local tool="$1"
   local msg="$2"
-  echo "[pre-commit] WARN: $msg (set STRICT_HOOKS=1 to fail closed)." >&2
-  if [ "${STRICT_HOOKS:-0}" = "1" ]; then
-    echo "[pre-commit] Blocked because STRICT_HOOKS=1 and $tool is unavailable." >&2
-    exit 1
+  if [ "${ALLOW_MISSING_TOOLS:-0}" = "1" ] && [ "${STRICT_HOOKS:-0}" != "1" ]; then
+    echo "[pre-commit] WARN: $msg (bypassed via ALLOW_MISSING_TOOLS=1; CI enforces it)." >&2
+    return 0
   fi
+  echo "[pre-commit] ERROR: $msg (set ALLOW_MISSING_TOOLS=1 to bypass locally)." >&2
+  echo "[pre-commit] Blocked because required tool '$tool' is unavailable." >&2
+  exit 1
 }
 
 STAGED_FILES=()

@@ -442,18 +442,21 @@ class AppSecurityService {
         }
       }
 
-      // 2. VM service / Dart observatory attachment check
-      final vmInfo = await developer.Service.getInfo();
-      if (vmInfo.serverUri != null) {
-        return true;
-      }
-
-      // 3. Executable arguments check for debug flags
-      for (final arg in Platform.executableArguments) {
-        if (arg.contains('--observe') ||
-            arg.contains('--enable-vm-service') ||
-            arg.contains('--pause-isolates-on-start')) {
+      // Skip live host VM-service / CLI flag inspection when testing synthetic TracerPid parsing
+      if (testTracerPidContent == null) {
+        // 2. VM service / Dart observatory attachment check
+        final vmInfo = await developer.Service.getInfo();
+        if (vmInfo.serverUri != null) {
           return true;
+        }
+
+        // 3. Executable arguments check for debug flags
+        for (final arg in Platform.executableArguments) {
+          if (arg.contains('--observe') ||
+              arg.contains('--enable-vm-service') ||
+              arg.contains('--pause-isolates-on-start')) {
+            return true;
+          }
         }
       }
     } catch (e, st) {

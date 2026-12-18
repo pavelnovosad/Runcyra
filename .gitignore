@@ -1,8 +1,6 @@
 # Miscellaneous
 *.class
-*.lock
-!Gemfile.lock
-!ios/Podfile.lock
+# Keep lockfiles (pubspec.lock, package-lock.json, Gemfile.lock, Podfile.lock) tracked for reproducible CI builds.
 *.log
 *.pyc
 *.swp

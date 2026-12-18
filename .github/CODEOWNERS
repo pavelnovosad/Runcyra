@@ -1,0 +1,9 @@
+# Default repository owner for review routing
+* @pavelnovosad
+
+# Security & CI/CD workflows
+/.github/ @pavelnovosad
+/infrastructure/ @pavelnovosad
+/backend/ @pavelnovosad
+/ios/ @pavelnovosad
+/android/ @pavelnovosad

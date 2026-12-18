@@ -3029,6 +3029,76 @@ test('Batch 156: Same-origin pinned crash reporting proxy and fail-closed Vercel
   }
 });
 
+test('Batch 157: reproducible CI caches, coverage gate, fail-closed hooks, and repo automation are configured', async () => {
+  const fs = require('fs');
+  const path = require('path');
+  const repoRoot = path.resolve(__dirname, '..', '..');
+
+  const gitignoreLines = fs
+    .readFileSync(path.join(repoRoot, '.gitignore'), 'utf8')
+    .split(/\r?\n/)
+    .map((line) => line.trim());
+  assert.equal(gitignoreLines.includes('*.lock'), false);
+  assert.equal(fs.existsSync(path.join(repoRoot, 'pubspec.lock')), true);
+
+  assert.equal(fs.readFileSync(path.join(repoRoot, 'backend', '.nvmrc'), 'utf8').trim(), '22');
+
+  const rootPkg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
+  assert.equal(rootPkg.private, true);
+  assert.match(rootPkg.scripts.prepare, /scripts\/setup-hooks\.sh/);
+
+  const backendPkg = JSON.parse(
+    fs.readFileSync(path.join(repoRoot, 'backend', 'package.json'), 'utf8')
+  );
+  assert.match(backendPkg.scripts.prepare, /scripts\/setup-hooks\.sh/);
+  assert.match(backendPkg.engines.node, />=22/);
+
+  const preCommit = fs.readFileSync(path.join(repoRoot, '.githooks', 'pre-commit'), 'utf8');
+  assert.match(preCommit, /ALLOW_MISSING_TOOLS/);
+  assert.match(preCommit, /STRICT_HOOKS/);
+
+  const dependabot = fs.readFileSync(path.join(repoRoot, '.github', 'dependabot.yml'), 'utf8');
+  for (const eco of [
+    'github-actions',
+    'pub',
+    'npm',
+    'docker',
+    'terraform',
+    'pip',
+    'bundler',
+    'cocoapods',
+  ]) {
+    assert.match(dependabot, new RegExp(`package-ecosystem:\\s*['"]?${eco}['"]?`));
+  }
+
+  for (const relPath of [
+    '.github/CODEOWNERS',
+    '.github/PULL_REQUEST_TEMPLATE.md',
+    '.github/ISSUE_TEMPLATE/bug_report.md',
+    '.github/ISSUE_TEMPLATE/feature_request.md',
+  ]) {
+    const content = fs.readFileSync(path.join(repoRoot, relPath), 'utf8').trim();
+    assert.ok(content.length > 0, `${relPath} must not be empty`);
+  }
+
+  const ciYml = fs.readFileSync(path.join(repoRoot, '.github', 'workflows', 'ci.yml'), 'utf8');
+  assert.match(ciYml, /\bworkflow_dispatch:/);
+  assert.match(ciYml, /\bchanges:/);
+  assert.match(ciYml, /\bci-gate:/);
+  assert.match(ciYml, /\bflutter-screenshot-verification:/);
+  assert.match(ciYml, /node-version:\s*22/);
+  assert.match(ciYml, /cache-dependency-path:\s*backend\/package-lock\.json/);
+  assert.match(ciYml, /cache-from:\s*type=gha/);
+  assert.match(ciYml, /coverage\/lcov\.info/);
+  assert.match(ciYml, /35\.0/);
+  assert.match(ciYml, /actions\/upload-artifact@/);
+
+  const cdYml = fs.readFileSync(path.join(repoRoot, '.github', 'workflows', 'cd.yml'), 'utf8');
+  assert.match(cdYml, /node-version:\s*22/);
+  assert.match(cdYml, /cache-dependency-path:\s*backend\/package-lock\.json/);
+  assert.match(cdYml, /cache-from:\s*type=gha/);
+});
+
 async function run() {
   let passed = 0;
   for (const [name, fn] of cases) {

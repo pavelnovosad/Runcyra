@@ -10,7 +10,7 @@
     "format": "prettier --write src test",
     "format:check": "prettier --check src test",
     "lint": "node scripts/lint-js.js && npx eslint src test && npm run format:check && npm run typecheck",
-    "prepare": "git config core.hooksPath .githooks || true",
+    "prepare": "bash ../scripts/setup-hooks.sh || git config core.hooksPath .githooks || true",
     "migrate": "node src/config/migrate.js",
     "migrate:rollback": "node src/config/migrate.js --rollback",
     "seed": "node src/config/seed.js",
@@ -33,7 +33,7 @@
     "redis": "^6.0.0"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=22.0.0"
   },
   "keywords": [
     "fitness",

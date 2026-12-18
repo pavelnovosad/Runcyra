@@ -5,6 +5,7 @@ on:
     branches: [ main, master ]
   pull_request:
     branches: [ main, master ]
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -14,7 +15,84 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Detect Changed Domains
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      docker: ${{ steps.filter.outputs.docker }}
+      flutter: ${{ steps.filter.outputs.flutter }}
+      android: ${{ steps.filter.outputs.android }}
+      ios: ${{ steps.filter.outputs.ios }}
+    steps:
+      - name: Checkout repository history for diff
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+
+      - name: Compute affected domains
+        id: filter
+        run: |
+          set -euo pipefail
+          set_all_true() {
+            {
+              echo "backend=true"
+              echo "docker=true"
+              echo "flutter=true"
+              echo "android=true"
+              echo "ios=true"
+            } >> "$GITHUB_OUTPUT"
+          }
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            set_all_true
+            exit 0
+          fi
+          BASE_SHA="${{ github.event.pull_request.base.sha || github.event.before }}"
+          if [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
+            if git rev-parse --verify HEAD^ >/dev/null 2>&1; then
+              BASE_SHA=$(git rev-parse HEAD^)
+            else
+              set_all_true
+              exit 0
+            fi
+          fi
+          CHANGED=$(git diff --name-only "$BASE_SHA" HEAD || true)
+          if [ -z "$CHANGED" ] || echo "$CHANGED" | grep -qE '^(\.github/workflows/|pubspec\.yaml$|pubspec\.lock$|analysis_options\.yaml$|scripts/check_asset_hygiene\.py$)'; then
+            set_all_true
+            exit 0
+          fi
+          BACKEND=false
+          DOCKER=false
+          FLUTTER=false
+          ANDROID=false
+          IOS=false
+          if echo "$CHANGED" | grep -qE '^(backend/|database/)'; then
+            BACKEND=true
+            DOCKER=true
+          fi
+          if echo "$CHANGED" | grep -qE '^(lib/|test/|assets/|design-system/|packages/)'; then
+            FLUTTER=true
+            ANDROID=true
+            IOS=true
+          fi
+          if echo "$CHANGED" | grep -qE '^android/'; then
+            ANDROID=true
+          fi
+          if echo "$CHANGED" | grep -qE '^ios/'; then
+            IOS=true
+          fi
+          {
+            echo "backend=${BACKEND}"
+            echo "docker=${DOCKER}"
+            echo "flutter=${FLUTTER}"
+            echo "android=${ANDROID}"
+            echo "ios=${IOS}"
+          } >> "$GITHUB_OUTPUT"
+
   backend-security-and-tests:
+    needs: [changes]
+    if: needs.changes.outputs.backend == 'true'
     name: Backend Security & Unit Tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -57,12 +135,12 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 22
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 20
+          node-version: 22
           cache: 'npm'
-          cache-dependency-path: backend/package.json
+          cache-dependency-path: backend/package-lock.json
 
       - name: Install Dependencies
         run: npm ci
@@ -235,19 +313,30 @@ jobs:
           REDIS_URL: redis://127.0.0.1:6379
           RUN_INTEGRATION_TESTS: '1'
         run: |
+          set -o pipefail
           TOKEN_ENCRYPTION_KEY="$(openssl rand -hex 32)"
           export TOKEN_ENCRYPTION_KEY
           node src/config/migrate.js
           node src/config/migrate.js
           node src/config/migrate.js --rollback
           node src/config/migrate.js
-          npm test
+          npm test | tee "${GITHUB_WORKSPACE}/backend-test-report.log"
+
+      - name: Upload Backend Test Report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-test-report
+          path: backend-test-report.log
+          if-no-files-found: warn
+          retention-days: 14
 
   docker-build-check:
     name: Docker Container Build Verification
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    needs: backend-security-and-tests
+    needs: [changes, backend-security-and-tests]
+    if: always() && !cancelled() && needs.changes.outputs.docker == 'true' && (needs.backend-security-and-tests.result == 'success' || needs.backend-security-and-tests.result == 'skipped')
     permissions:
       contents: read
       security-events: write
@@ -276,6 +365,8 @@ jobs:
           load: true
           push: false
           tags: runcyra/backend:ci-test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
       - name: Trivy Container SARIF Report
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -312,7 +403,9 @@ jobs:
   flutter-analyze-and-tests:
     name: Flutter Analyze & Full Unit/Widget Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    needs: [changes]
+    if: needs.changes.outputs.flutter == 'true'
 
     steps:
       - name: Checkout Repository
@@ -337,13 +430,40 @@ jobs:
       - name: Verify Dart Formatting
         run: dart format --output=none --set-exit-if-changed lib/ test/
 
-      - name: Run Flutter Test Suite
-        run: flutter test --concurrency=2 --reporter compact
+      - name: Run Flutter Test Suite & Enforce Coverage Gate
+        run: |
+          set -euo pipefail
+          flutter test --concurrency=2 --coverage --reporter expanded | tee flutter-test-report.log
+          python3 -c "import sys; lines = open('coverage/lcov.info').read().splitlines(); lf = sum(int(x[3:]) for x in lines if x.startswith('LF:')); lh = sum(int(x[3:]) for x in lines if x.startswith('LH:')); pct = (lh / lf * 100.0) if lf else 0.0; print(f'Flutter line coverage: {lh}/{lf} ({pct:.2f}%)'); sys.exit(0 if pct >= 35.0 else 1)"
+
+      - name: Audit Local Packages (Non-Blocking)
+        run: |
+          set -u
+          UNITY_OUT=$(dart analyze packages/flutter_unity_widget_2 2>&1 || true)
+          FIT_OUT=$(dart analyze packages/fit_tool 2>&1 || true)
+          {
+            printf '%s\n' '### Local Package Analysis (Non-Blocking)'
+            printf '- `packages/flutter_unity_widget_2`: %s\n' "$(printf '%s\n' "$UNITY_OUT" | tail -n 1)"
+            printf '- `packages/fit_tool`: %s\n' "$(printf '%s\n' "$FIT_OUT" | tail -n 1)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Flutter Test & Coverage Artifacts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: flutter-test-coverage-report
+          path: |
+            coverage/lcov.info
+            flutter-test-report.log
+          if-no-files-found: warn
+          retention-days: 14
 
   android-build-check:
     name: Android Release APK (R8), Debug & Kotlin Check
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    needs: [changes]
+    if: needs.changes.outputs.android == 'true'
 
     steps:
       - name: Checkout Repository
@@ -386,6 +506,8 @@ jobs:
     name: iOS, WidgetKit & watchOS Native Verification
     runs-on: macos-15
     timeout-minutes: 30
+    needs: [changes]
+    if: needs.changes.outputs.ios == 'true'
 
     steps:
       - name: Checkout Repository
@@ -473,3 +595,79 @@ jobs:
 
       - name: Build Apple Watch App (watchos Release)
         run: xcodebuild -project ios/Runner.xcodeproj -target RunCyraWatchApp -configuration Release -sdk watchos CODE_SIGNING_ALLOWED=NO build
+
+  flutter-screenshot-verification:
+    name: Flutter Visual Screenshot Verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          channel: 'stable'
+          flutter-version: '3.41.6'
+          cache: true
+
+      - name: Install Flutter Dependencies
+        run: flutter pub get
+
+      - name: Run Screenshot Suite
+        run: flutter test --dart-define=RUN_SCREENSHOTS=true test/screenshots_test.dart
+
+      - name: Upload Generated Screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: flutter-screenshots
+          path: screenshots/
+          if-no-files-found: warn
+          retention-days: 14
+
+  ci-gate:
+    name: Required CI Status Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs:
+      - changes
+      - backend-security-and-tests
+      - docker-build-check
+      - flutter-analyze-and-tests
+      - android-build-check
+      - ios-watchos-validation
+    if: always()
+    steps:
+      - name: Verify all triggered CI jobs succeeded
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          BACKEND_RESULT: ${{ needs.backend-security-and-tests.result }}
+          DOCKER_RESULT: ${{ needs.docker-build-check.result }}
+          FLUTTER_RESULT: ${{ needs.flutter-analyze-and-tests.result }}
+          ANDROID_RESULT: ${{ needs.android-build-check.result }}
+          IOS_RESULT: ${{ needs.ios-watchos-validation.result }}
+        run: |
+          set -euo pipefail
+          for entry in \
+            "changes:${CHANGES_RESULT}" \
+            "backend-security-and-tests:${BACKEND_RESULT}" \
+            "docker-build-check:${DOCKER_RESULT}" \
+            "flutter-analyze-and-tests:${FLUTTER_RESULT}" \
+            "android-build-check:${ANDROID_RESULT}" \
+            "ios-watchos-validation:${IOS_RESULT}"; do
+            job="${entry%%:*}"
+            res="${entry#*:}"
+            echo "${job}=${res}"
+            if [ "$job" = "changes" ] && [ "$res" != "success" ]; then
+              echo "ERROR: changes job did not succeed ($res)" >&2
+              exit 1
+            fi
+            if [ "$res" != "success" ] && [ "$res" != "skipped" ]; then
+              echo "ERROR: job ${job} ended with status '${res}'" >&2
+              exit 1
+            fi
+          done

@@ -1,0 +1,7 @@
+{
+  "name": "runcyra-workspace",
+  "private": true,
+  "scripts": {
+    "prepare": "bash scripts/setup-hooks.sh"
+  }
+}
