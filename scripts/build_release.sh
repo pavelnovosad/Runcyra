@@ -35,7 +35,7 @@ RUNNER_ARGS=()
 if [ "${RUN_INTEGRATION_TESTS:-0}" = "1" ] || [ -n "${DATABASE_URL:-}" ]; then
   RUNNER_ARGS+=(--integration)
 fi
-(cd "$ROOT_DIR/backend" && "$NODE_BIN" scripts/run-tests.js "${RUNNER_ARGS[@]}")
+(cd "$ROOT_DIR/backend" && "$NODE_BIN" scripts/run-tests.js ${RUNNER_ARGS[@]+"${RUNNER_ARGS[@]}"})
 
 if [ -x "./scripts/security_audit_dependencies.sh" ]; then
   echo ""

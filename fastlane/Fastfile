@@ -25,7 +25,7 @@ def resolve_flutter_version_args
   build_name = ENV["BUILD_NAME"].to_s.strip
   if build_name.empty?
     ref_name = ENV["GITHUB_REF_NAME"].to_s.strip
-    if ref_name =~ /^v(\d+\.\d+\.\d+(?:[-+._0-9A-Za-z]+)?)$/
+    if ref_name =~ /^v(\d+\.\d+\.\d+[+\-._0-9A-Za-z]*)$/
       build_name = Regexp.last_match(1).split("+").first
     end
   end

@@ -1,7 +1,7 @@
 name: Runcyra Continuous Deployment & Release
 
 concurrency:
-  group: deploy-${{ inputs.environment || 'production' }}
+  group: deploy-${{ (github.event_name == 'workflow_dispatch' && inputs.bootstrap_state == true) && 'production' || inputs.environment || 'production' }}
   cancel-in-progress: false
 
 on:
@@ -35,6 +35,7 @@ permissions:
 jobs:
   pre-release-audit:
     name: Pre-Release Backend & Format Audit
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.bootstrap_state == true) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -77,6 +78,7 @@ jobs:
 
   pre-release-flutter-audit:
     name: Pre-Release Flutter Format, Analyze & Test Audit
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.bootstrap_state == true) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -595,6 +597,8 @@ jobs:
           GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
           STRAVA_CLIENT_ID: ${{ vars.STRAVA_CLIENT_ID }}
           STRAVA_REDIRECT_URL: ${{ vars.STRAVA_REDIRECT_URL }}
+          GARMIN_CLIENT_ID: ${{ vars.GARMIN_CLIENT_ID }}
+          GARMIN_CLIENT_SECRET: ${{ secrets.GARMIN_CLIENT_SECRET }}
         run: |
           if [ -z "${ANDROID_KEYSTORE_BASE64:-}" ] || [ -z "${ANDROID_KEY_PROPERTIES:-}" ] || [ -z "${SUPPLY_JSON_KEY_DATA:-}" ]; then
             echo "ERROR: Missing Android signing or Google Play deployment secrets." >&2
@@ -690,6 +694,8 @@ jobs:
           GOOGLE_IOS_CLIENT_ID: ${{ vars.GOOGLE_IOS_CLIENT_ID }}
           STRAVA_CLIENT_ID: ${{ vars.STRAVA_CLIENT_ID }}
           STRAVA_REDIRECT_URL: ${{ vars.STRAVA_REDIRECT_URL }}
+          GARMIN_CLIENT_ID: ${{ vars.GARMIN_CLIENT_ID }}
+          GARMIN_CLIENT_SECRET: ${{ secrets.GARMIN_CLIENT_SECRET }}
         run: |
           for v in APP_STORE_CONNECT_KEY_ID APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_API_KEY APPLE_TEAM_ID IOS_DIST_CERT_P12_BASE64 IOS_DIST_CERT_PASSWORD IOS_PROVISIONING_PROFILE_BASE64 IOS_WIDGET_PROVISIONING_PROFILE_BASE64 IOS_WATCH_PROVISIONING_PROFILE_BASE64 IOS_WATCH_WIDGET_PROVISIONING_PROFILE_BASE64; do
             if [ -z "${!v:-}" ]; then
@@ -798,24 +804,29 @@ jobs:
           if-no-files-found: ignore
           retention-days: 90
 
-  deploy-state-bootstrap:
-    name: Apply Shared Terraform State Lifecycle (Bootstrap)
+  plan-state-bootstrap:
+    name: Plan Shared Terraform State Lifecycle (Bootstrap)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     if: github.event_name == 'workflow_dispatch' && inputs.bootstrap_state == true
-    environment: production
+    environment: production-plan
     permissions:
       contents: read
       id-token: write
+    outputs:
+      plan_s3_uri: ${{ steps.bootstrap_plan.outputs.plan_s3_uri }}
+      plan_s3_key: ${{ steps.bootstrap_plan.outputs.plan_s3_key }}
+      plan_sha256: ${{ steps.bootstrap_plan.outputs.plan_sha256 }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Verify State Bootstrap Inputs
+      - name: Verify State Bootstrap Plan Inputs
         env:
           AWS_ROLE_TO_ASSUME: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          TF_PLAN_ENCRYPTION_KEY: ${{ secrets.TF_PLAN_ENCRYPTION_KEY }}
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
         run: |
-          if [ -z "${AWS_ROLE_TO_ASSUME:-}" ] || [ -z "${TF_STATE_BUCKET:-}" ]; then
-            echo "ERROR: AWS_ROLE_TO_ASSUME and TF_STATE_BUCKET must be set" >&2
+          if [ -z "${AWS_ROLE_TO_ASSUME:-}" ] || [ -z "${TF_PLAN_ENCRYPTION_KEY:-}" ] || [ -z "${TF_STATE_BUCKET:-}" ]; then
+            echo "ERROR: AWS_ROLE_TO_ASSUME, TF_PLAN_ENCRYPTION_KEY, and TF_STATE_BUCKET must be set" >&2
             exit 1
           fi
       - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
@@ -825,18 +836,122 @@ jobs:
       - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
         with:
           terraform_version: '1.11.4'
-      - name: Init & Apply State Bootstrap
+      - name: Validate, Plan & Upload Encrypted State Bootstrap Plan
+        id: bootstrap_plan
         working-directory: infrastructure/aws-terraform/state-bootstrap
         env:
           AWS_REGION: ${{ vars.AWS_REGION || 'eu-west-1' }}
           TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          TF_PLAN_ENCRYPTION_KEY: ${{ secrets.TF_PLAN_ENCRYPTION_KEY }}
           TF_VAR_aws_region: ${{ vars.AWS_REGION || 'eu-west-1' }}
           TF_VAR_tf_state_bucket: ${{ vars.TF_STATE_BUCKET }}
         run: |
+          umask 077
+          trap 'rm -f tfplan plan_bundle.tar.gz plan_bundle.tar.gz.enc' EXIT
           terraform init -input=false \
             -backend-config="bucket=$TF_STATE_BUCKET" \
             -backend-config="key=runcyra/state-bootstrap/terraform.tfstate" \
             -backend-config="region=$AWS_REGION" \
             -backend-config="encrypt=true" \
             -backend-config="use_lockfile=true"
-          terraform apply -input=false -auto-approve
+          terraform validate
+          terraform plan -input=false -out=tfplan
+          tar -czf plan_bundle.tar.gz tfplan
+          openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt \
+            -in plan_bundle.tar.gz \
+            -out plan_bundle.tar.gz.enc \
+            -pass env:TF_PLAN_ENCRYPTION_KEY
+          rm -f tfplan plan_bundle.tar.gz
+          plan_sha256=$(sha256sum plan_bundle.tar.gz.enc | awk '{print $1}')
+          plan_s3_key="runcyra/production/plans/state-bootstrap-run-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.tar.gz.enc"
+          plan_s3_uri="s3://${TF_STATE_BUCKET}/${plan_s3_key}"
+          aws s3 cp plan_bundle.tar.gz.enc "$plan_s3_uri" --sse AES256 --only-show-errors
+          rm -f plan_bundle.tar.gz.enc
+          echo "plan_s3_uri=${plan_s3_uri}" >> "$GITHUB_OUTPUT"
+          echo "plan_s3_key=${plan_s3_key}" >> "$GITHUB_OUTPUT"
+          echo "plan_sha256=${plan_sha256}" >> "$GITHUB_OUTPUT"
+
+  deploy-state-bootstrap:
+    name: Apply Shared Terraform State Lifecycle (Manual Approval)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: plan-state-bootstrap
+    if: github.event_name == 'workflow_dispatch' && inputs.bootstrap_state == true
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Verify State Bootstrap Apply Inputs
+        env:
+          AWS_ROLE_TO_ASSUME: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          TF_PLAN_ENCRYPTION_KEY: ${{ secrets.TF_PLAN_ENCRYPTION_KEY }}
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          PLAN_S3_URI: ${{ needs.plan-state-bootstrap.outputs.plan_s3_uri }}
+          PLAN_SHA256: ${{ needs.plan-state-bootstrap.outputs.plan_sha256 }}
+        run: |
+          if [ -z "${AWS_ROLE_TO_ASSUME:-}" ] || [ -z "${TF_PLAN_ENCRYPTION_KEY:-}" ] || [ -z "${TF_STATE_BUCKET:-}" ] || [ -z "${PLAN_S3_URI:-}" ] || [ -z "${PLAN_SHA256:-}" ]; then
+            echo "ERROR: Missing state-bootstrap secrets/vars/plan outputs" >&2
+            exit 1
+          fi
+      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ vars.AWS_REGION || 'eu-west-1' }}
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_version: '1.11.4'
+      - name: Validate & Apply Encrypted State Bootstrap Plan
+        working-directory: infrastructure/aws-terraform/state-bootstrap
+        env:
+          AWS_REGION: ${{ vars.AWS_REGION || 'eu-west-1' }}
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          TF_PLAN_ENCRYPTION_KEY: ${{ secrets.TF_PLAN_ENCRYPTION_KEY }}
+          PLAN_S3_URI: ${{ needs.plan-state-bootstrap.outputs.plan_s3_uri }}
+          PLAN_SHA256: ${{ needs.plan-state-bootstrap.outputs.plan_sha256 }}
+          TF_VAR_aws_region: ${{ vars.AWS_REGION || 'eu-west-1' }}
+          TF_VAR_tf_state_bucket: ${{ vars.TF_STATE_BUCKET }}
+        run: |
+          umask 077
+          trap 'rm -f tfplan plan_bundle.tar.gz plan_bundle.tar.gz.enc' EXIT
+          aws s3 cp "$PLAN_S3_URI" plan_bundle.tar.gz.enc --only-show-errors
+          echo "${PLAN_SHA256}  plan_bundle.tar.gz.enc" | sha256sum -c -
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 \
+            -in plan_bundle.tar.gz.enc \
+            -out plan_bundle.tar.gz \
+            -pass env:TF_PLAN_ENCRYPTION_KEY
+          tar -xzf plan_bundle.tar.gz
+          terraform init -input=false \
+            -backend-config="bucket=$TF_STATE_BUCKET" \
+            -backend-config="key=runcyra/state-bootstrap/terraform.tfstate" \
+            -backend-config="region=$AWS_REGION" \
+            -backend-config="encrypt=true" \
+            -backend-config="use_lockfile=true"
+          terraform validate
+          terraform apply -input=false tfplan
+
+  cleanup-state-bootstrap-plan:
+    name: Purge Ephemeral State Bootstrap Plan Bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: [plan-state-bootstrap, deploy-state-bootstrap]
+    if: always() && needs.plan-state-bootstrap.outputs.plan_s3_key != ''
+    environment: production-plan
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ vars.AWS_REGION || 'eu-west-1' }}
+      - name: Delete Encrypted State Bootstrap Plan from S3
+        env:
+          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          PLAN_S3_KEY: ${{ needs.plan-state-bootstrap.outputs.plan_s3_key }}
+        run: |
+          python3 scripts/purge_s3_plan_bundle.py \
+            --bucket "$TF_STATE_BUCKET" \
+            --key "$PLAN_S3_KEY"

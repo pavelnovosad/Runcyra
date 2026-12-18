@@ -2488,6 +2488,48 @@ test('Batch 142: Terraform ACM count guard, state-bootstrap provider/backend ali
   assert(cdSource.includes('runcyra/state-bootstrap/terraform.tfstate'));
 });
 
+test('Batch 146: Fastlane Ruby regex, build_release empty-array guard, CI Trivy fs/YAML/Ruby checks & CD bootstrap/Garmin wiring (80620709, 95549ee6, 223965c2)', () => {
+  const fs = require('fs');
+  const path = require('path');
+
+  const fastfile = fs.readFileSync(path.join(__dirname, '../../fastlane/Fastfile'), 'utf8');
+  assert(fastfile.includes('[+\\-._0-9A-Za-z]*'));
+  assert(!fastfile.includes('[-+._0-9A-Za-z]+'));
+
+  const buildRelease = fs.readFileSync(
+    path.join(__dirname, '../../scripts/build_release.sh'),
+    'utf8'
+  );
+  assert(buildRelease.includes('${RUNNER_ARGS[@]+"${RUNNER_ARGS[@]}"}'));
+  assert(!/run-tests\.js\s+"?\$\{RUNNER_ARGS\[@\]\}"?/.test(buildRelease));
+
+  const ciSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/ci.yml'), 'utf8');
+  assert(ciSource.includes('ruby -c -w fastlane/Fastfile fastlane/Appfile'));
+  assert(ciSource.includes('YAML.safe_load'));
+  assert(ciSource.includes("scan-ref: 'infrastructure/aws-terraform/lambda/requirements.txt'"));
+  assert(ciSource.includes("scan-ref: 'Gemfile.lock'"));
+  assert(ciSource.includes("scan-ref: 'ios/Podfile.lock'"));
+
+  const cdSource = fs.readFileSync(path.join(__dirname, '../../.github/workflows/cd.yml'), 'utf8');
+  assert(cdSource.includes("inputs.bootstrap_state == true) && 'production'"));
+  assert(
+    cdSource.includes(
+      "!(github.event_name == 'workflow_dispatch' && inputs.bootstrap_state == true)"
+    )
+  );
+  assert(cdSource.includes('plan-state-bootstrap:'));
+  assert(cdSource.includes('cleanup-state-bootstrap-plan:'));
+  assert(!cdSource.includes('terraform apply -input=false -auto-approve'));
+  assert(
+    (cdSource.match(/GARMIN_CLIENT_ID:\s*\$\{\{\s*vars\.GARMIN_CLIENT_ID\s*\}\}/g) || []).length ===
+      2
+  );
+  assert(
+    (cdSource.match(/GARMIN_CLIENT_SECRET:\s*\$\{\{\s*secrets\.GARMIN_CLIENT_SECRET\s*\}\}/g) || [])
+      .length === 2
+  );
+});
+
 async function run() {
   let passed = 0;
   for (const [name, fn] of cases) {

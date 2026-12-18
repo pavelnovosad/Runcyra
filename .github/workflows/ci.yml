@@ -77,6 +77,8 @@ jobs:
           python3 scripts/purge_s3_plan_bundle.py --help >/dev/null
           python3 scripts/build_mobile_dart_defines.py --help >/dev/null
           bash scripts/security_audit_dependencies.sh
+          ruby -c -w fastlane/Fastfile fastlane/Appfile
+          ruby -ryaml -e 'Dir.glob(".github/workflows/*.yml").each { |f| YAML.safe_load(File.read(f)) }; puts "YAML OK"'
           GITLEAKS_VERSION="8.24.2"
           GITLEAKS_SHA256="fa0500f6b7e41d28791ebc680f5dd9899cd42b58629218a5f041efa899151a8e"
           curl -sSL -o "/tmp/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
@@ -128,6 +130,36 @@ jobs:
           scan-ref: 'infrastructure/aws-terraform'
           format: 'table'
           severity: 'CRITICAL,HIGH'
+          exit-code: '1'
+
+      - name: Trivy Python Lambda Dependency Scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: 'fs'
+          scan-ref: 'infrastructure/aws-terraform/lambda/requirements.txt'
+          format: 'table'
+          severity: 'CRITICAL,HIGH'
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Trivy Ruby Bundler Lockfile Scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: 'fs'
+          scan-ref: 'Gemfile.lock'
+          format: 'table'
+          severity: 'CRITICAL,HIGH'
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Trivy iOS CocoaPods Lockfile Scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: 'fs'
+          scan-ref: 'ios/Podfile.lock'
+          format: 'table'
+          severity: 'CRITICAL,HIGH'
+          ignore-unfixed: true
           exit-code: '1'
 
       - name: Audit Production Dependencies
