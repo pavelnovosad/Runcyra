@@ -313,12 +313,14 @@ class MapyRoutePlannerService {
     required RouteTransportMode transportMode,
     required BikeSubtype bikeSubtype,
     UserProfile? profile,
+    String? apiKey,
   }) async {
     if (stops.length < 2) {
       return buildDefault35kRoute(profile: profile);
     }
 
-    if (!MapConfig.hasMapyApiKey) {
+    final effectiveApiKey = (apiKey ?? MapConfig.mapyApiKey).trim();
+    if (effectiveApiKey.isEmpty) {
       return _buildSyntheticRoute(
         stops: stops,
         transportMode: transportMode,
@@ -358,20 +360,10 @@ class MapyRoutePlannerService {
       final end = stops.last.point;
       final viaPoints = stops.sublist(1, stops.length - 1);
 
-      await PrivacyGeofenceService.instance.init();
-      final geofence = PrivacyGeofenceService.instance;
-      if (geofence.isPointInsideAnyZone(start.latitude, start.longitude) ||
-          geofence.isPointInsideAnyZone(end.latitude, end.longitude)) {
-        return _buildSyntheticRoute(
-          stops: stops,
-          transportMode: transportMode,
-          bikeSubtype: bikeSubtype,
-          profile: profile,
-        );
-      }
-
+      // Personal route planning must stay road-snapped even when starting or
+      // passing inside a PrivacyZone; quantize to ~110 m (3 decimals) instead.
       final queryParams = <String, dynamic>{
-        'apikey': MapConfig.mapyApiKey,
+        'apikey': effectiveApiKey,
         'start':
             '${start.longitude.toStringAsFixed(3)},${start.latitude.toStringAsFixed(3)}',
         'end':
@@ -383,12 +375,6 @@ class MapyRoutePlannerService {
 
       if (viaPoints.isNotEmpty) {
         queryParams['waypoints'] = viaPoints
-            .where(
-              (p) => !geofence.isPointInsideAnyZone(
-                p.point.latitude,
-                p.point.longitude,
-              ),
-            )
             .map(
               (p) =>
                   '${p.point.longitude.toStringAsFixed(3)},${p.point.latitude.toStringAsFixed(3)}',
@@ -681,6 +667,7 @@ class MapyRoutePlannerService {
       shoeRecommendation: shoeRecommendation,
       transportMode: transportMode,
       bikeSubtype: bikeSubtype,
+      isSyntheticFallback: false,
     );
   }
 
@@ -917,6 +904,7 @@ class MapyRoutePlannerService {
       shoeRecommendation: shoeRecommendation,
       transportMode: transportMode,
       bikeSubtype: bikeSubtype,
+      isSyntheticFallback: true,
     );
   }
 

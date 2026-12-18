@@ -129,6 +129,7 @@ class AdaptivePlanCompanionService {
       AdaptivePlanCompanionService._();
 
   static const String _lifeModePrefKey = 'runcyra_plan_life_mode_v1';
+  static const String _paceAdjustmentPrefKey = 'runcyra_pace_insight_state_v1';
 
   Future<PlanLifeModeState> getLifeMode() async {
     final prefs = await SharedPreferences.getInstance();
@@ -146,6 +147,110 @@ class AdaptivePlanCompanionService {
   Future<void> setLifeMode(PlanLifeModeState state) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_lifeModePrefKey, jsonEncode(state.toJson()));
+  }
+
+  Future<Map<String, dynamic>> _readPaceInsightState() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_paceAdjustmentPrefKey);
+    if (raw == null || raw.isEmpty) return <String, dynamic>{};
+    try {
+      return Map<String, dynamic>.from(jsonDecode(raw) as Map);
+    } catch (_) {
+      return <String, dynamic>{};
+    }
+  }
+
+  Future<int> getAppliedPaceDeltaSecPerKm() async {
+    final state = await _readPaceInsightState();
+    return (state['appliedDeltaSecPerKm'] as num?)?.toInt() ?? 0;
+  }
+
+  Future<int?> getDismissedPaceDeltaSecPerKm() async {
+    final state = await _readPaceInsightState();
+    return (state['dismissedDeltaSecPerKm'] as num?)?.toInt();
+  }
+
+  Future<void> applyPaceInsightDelta(int deltaSecPerKm) async {
+    final prefs = await SharedPreferences.getInstance();
+    final state = await _readPaceInsightState();
+    state['appliedDeltaSecPerKm'] = deltaSecPerKm;
+    state.remove('dismissedDeltaSecPerKm');
+    state['updatedAt'] = DateTime.now().toIso8601String();
+    await prefs.setString(_paceAdjustmentPrefKey, jsonEncode(state));
+  }
+
+  Future<void> dismissPaceInsightDelta(int deltaSecPerKm) async {
+    final prefs = await SharedPreferences.getInstance();
+    final state = await _readPaceInsightState();
+    state['dismissedDeltaSecPerKm'] = deltaSecPerKm;
+    state['updatedAt'] = DateTime.now().toIso8601String();
+    await prefs.setString(_paceAdjustmentPrefKey, jsonEncode(state));
+  }
+
+  /// Applies a persisted pace calibration delta (in sec/km) across unfinished
+  /// running workouts in [plan] without mutating already-completed sessions.
+  WeeklyPlan applyPaceDeltaToWeekPlan(WeeklyPlan plan, int deltaSecPerKm) {
+    if (deltaSecPerKm == 0) return plan;
+
+    final sign = deltaSecPerKm > 0 ? '+' : '';
+    final paceTag = '[Kalibrace tempa: $sign$deltaSecPerKm s/km]';
+    final tagPattern = RegExp(r'\s*\[Kalibrace tempa:[^\]]*\]');
+
+    final adaptedWorkouts = plan.workouts.map((w) {
+      if (w.isCompleted ||
+          w.type == TrainingType.rest ||
+          w.type == TrainingType.strength) {
+        return w;
+      }
+      final isRunning =
+          w.type == TrainingType.easyRun ||
+          w.type == TrainingType.tempoRun ||
+          w.type == TrainingType.intervals ||
+          w.type == TrainingType.longRun ||
+          w.type == TrainingType.recovery;
+      if (!isRunning) return w;
+
+      final distKm = w.plannedDistance;
+      final Duration? adjustedDuration;
+      if (distKm != null && distKm > 0) {
+        final baseDuration =
+            w.plannedDuration ?? Duration(minutes: (distKm * 5.5).round());
+        final nextSec =
+            (baseDuration.inSeconds + (distKm * deltaSecPerKm).round()).clamp(
+              600,
+              86400,
+            );
+        adjustedDuration = Duration(seconds: nextSec);
+      } else {
+        adjustedDuration = w.plannedDuration;
+      }
+
+      final cleanedDescription = (w.description ?? '')
+          .replaceAll(tagPattern, '')
+          .trim();
+      final updatedDescription = cleanedDescription.isEmpty
+          ? paceTag
+          : '$cleanedDescription $paceTag';
+      final nextTargetPace = w.targetPaceSeconds != null
+          ? (w.targetPaceSeconds! + deltaSecPerKm).clamp(150.0, 600.0)
+          : null;
+
+      return w.copyWith(
+        plannedDuration: adjustedDuration,
+        targetPaceSeconds: nextTargetPace,
+        description: updatedDescription,
+      );
+    }).toList();
+
+    final newDur = adaptedWorkouts.fold<Duration>(
+      Duration.zero,
+      (sum, w) => sum + (w.plannedDuration ?? Duration.zero),
+    );
+
+    return plan.copyWith(
+      workouts: adaptedWorkouts,
+      totalPlannedDuration: newDur,
+    );
   }
 
   /// Adapts [plan] cleanly according to [state] without mutating the original plan.

@@ -309,6 +309,7 @@ class PlannedRoute {
   final RouteTransportMode transportMode;
   final BikeSubtype bikeSubtype;
   final String departureTime;
+  final bool isSyntheticFallback;
 
   const PlannedRoute({
     required this.stops,
@@ -327,6 +328,7 @@ class PlannedRoute {
     this.transportMode = RouteTransportMode.bike,
     this.bikeSubtype = BikeSubtype.road,
     this.departureTime = 'Odjezd nyní',
+    this.isSyntheticFallback = false,
   });
 
   /// Formatted duration string: e.g. "2:27 h" or "45 min".
@@ -435,6 +437,7 @@ class PlannedRoute {
     RouteTransportMode? transportMode,
     BikeSubtype? bikeSubtype,
     String? departureTime,
+    bool? isSyntheticFallback,
   }) {
     return PlannedRoute(
       stops: stops ?? this.stops,
@@ -453,6 +456,7 @@ class PlannedRoute {
       transportMode: transportMode ?? this.transportMode,
       bikeSubtype: bikeSubtype ?? this.bikeSubtype,
       departureTime: departureTime ?? this.departureTime,
+      isSyntheticFallback: isSyntheticFallback ?? this.isSyntheticFallback,
     );
   }
 }

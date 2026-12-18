@@ -2494,6 +2494,55 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                 ),
               ],
             ),
+            if (route.isSyntheticFallback) ...[
+              const SizedBox(height: 8),
+              Container(
+                key: const Key('synthetic_route_fallback_banner'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF8E1),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: const Color(0xFFFFB300),
+                    width: 0.8,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.warning_amber_rounded,
+                      size: 16,
+                      color: Color(0xFFB26A00),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Offline estimate — road routing unavailable'.tr(
+                          context,
+                        ),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF6D4C00),
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => unawaited(_recalculateRoute()),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: const Size(0, 28),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: Text('Retry'.tr(context)),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 2),
 
             // Big text: 35 km and 2:27 h (IMG_8087.PNG)

@@ -148,6 +148,8 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
   CoachGoalPressureAlignment? _goalPressureAlignment;
   PlanLifeModeState _lifeModeState = PlanLifeModeState.normal();
   PaceInsightRecommendation? _paceInsight;
+  int _appliedPaceDeltaSecPerKm = 0;
+  int? _dismissedPaceDeltaSecPerKm;
   _CoachWorkspaceInputs? _secondaryCoachInputs;
   bool _secondaryModelsComputed = false;
   bool _isLoading = true;
@@ -245,12 +247,20 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
 
     final paceInsight = AdaptivePlanCompanionService.instance
         .evaluatePaceInsights(recentSessions);
-    final adaptedSyncedWeek = syncedWeek != null
+    final appliedPaceDelta = await AdaptivePlanCompanionService.instance
+        .getAppliedPaceDeltaSecPerKm();
+    final dismissedPaceDelta = await AdaptivePlanCompanionService.instance
+        .getDismissedPaceDeltaSecPerKm();
+    var adaptedSyncedWeek = syncedWeek != null
         ? AdaptivePlanCompanionService.instance.applyLifeModeToWeekPlan(
             syncedWeek,
             lifeModeState,
           )
         : null;
+    if (adaptedSyncedWeek != null && appliedPaceDelta != 0) {
+      adaptedSyncedWeek = AdaptivePlanCompanionService.instance
+          .applyPaceDeltaToWeekPlan(adaptedSyncedWeek, appliedPaceDelta);
+    }
 
     if (!mounted || generation != _workspaceLoadGeneration) return;
     setState(() {
@@ -260,6 +270,8 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
       _syncedWeek = adaptedSyncedWeek;
       _lifeModeState = lifeModeState;
       _paceInsight = paceInsight;
+      _appliedPaceDeltaSecPerKm = appliedPaceDelta;
+      _dismissedPaceDeltaSecPerKm = dismissedPaceDelta;
       _historicalPlans = historicalPlans;
       _dailyCheckIn = dailyCheckIn;
       _coachTodayRecommendation = coachTodayRecommendation;
@@ -5214,8 +5226,53 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
     );
   }
 
+  Future<void> _applyPaceInsight(PaceInsightRecommendation insight) async {
+    HapticService.selection();
+    await AdaptivePlanCompanionService.instance.applyPaceInsightDelta(
+      insight.suggestedDeltaSecPerKm,
+    );
+    final currentSynced = _syncedWeek;
+    if (currentSynced != null) {
+      final adjusted = AdaptivePlanCompanionService.instance
+          .applyPaceDeltaToWeekPlan(
+            currentSynced,
+            insight.suggestedDeltaSecPerKm,
+          );
+      await _planService.saveWeeklyPlan(adjusted);
+    }
+    if (!mounted) return;
+    await _loadCoachWorkspace(silent: true);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          insight.suggestedDeltaSecPerKm < 0
+              ? 'Cílová tempa plánu byla zrychlena o ${insight.suggestedDeltaSecPerKm.abs()} s/km.'
+              : 'Cílová tempa plánu byla zpomalena o ${insight.suggestedDeltaSecPerKm} s/km.',
+        ),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  Future<void> _dismissPaceInsight(PaceInsightRecommendation insight) async {
+    HapticService.selection();
+    await AdaptivePlanCompanionService.instance.dismissPaceInsightDelta(
+      insight.suggestedDeltaSecPerKm,
+    );
+    if (!mounted) return;
+    setState(() {
+      _dismissedPaceDeltaSecPerKm = insight.suggestedDeltaSecPerKm;
+    });
+  }
+
   Widget _buildLifeModeAndPaceInsightsStrip() {
     final insight = _paceInsight;
+    final showPaceInsight =
+        insight != null &&
+        insight.shouldAdjust &&
+        _dismissedPaceDeltaSecPerKm != insight.suggestedDeltaSecPerKm &&
+        _appliedPaceDeltaSecPerKm != insight.suggestedDeltaSecPerKm;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -5296,7 +5353,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
             ],
           ),
         ),
-        if (insight != null && insight.shouldAdjust) ...[
+        if (showPaceInsight) ...[
           const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.all(14),
@@ -5306,11 +5363,15 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
               border: Border.all(color: const Color(0xFFE5E5EA), width: 0.8),
             ),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
-                  Icons.speed_rounded,
-                  color: Color(0xFFFF5E3A),
-                  size: 18,
+                const Padding(
+                  padding: EdgeInsets.only(top: 2),
+                  child: Icon(
+                    Icons.speed_rounded,
+                    color: Color(0xFFFF5E3A),
+                    size: 18,
+                  ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -5332,6 +5393,47 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                           color: Color(0xFF6C6C70),
                           fontSize: 12,
                         ),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          FilledButton(
+                            key: const Key('pace_insight_apply_button'),
+                            onPressed: () => _applyPaceInsight(insight),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: const Color(0xFF111111),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 8,
+                              ),
+                              minimumSize: const Size(0, 34),
+                              textStyle: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            child: const Text('Použít'),
+                          ),
+                          const SizedBox(width: 8),
+                          TextButton(
+                            key: const Key('pace_insight_dismiss_button'),
+                            onPressed: () => _dismissPaceInsight(insight),
+                            style: TextButton.styleFrom(
+                              foregroundColor: const Color(0xFF6C6C70),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              minimumSize: const Size(0, 34),
+                              textStyle: const TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            child: const Text('Zavřít'),
+                          ),
+                        ],
                       ),
                     ],
                   ),

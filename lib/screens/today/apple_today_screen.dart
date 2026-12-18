@@ -128,8 +128,16 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
       final profile = results[0] as UserProfile;
       final allSessions = results[1] as List<TrainingSession>;
       final weekSessions = results[2] as List<TrainingSession>;
-      final weekPlan = results[3] as WeeklyPlan?;
+      final rawWeekPlan = results[3] as WeeklyPlan?;
       final volumeGoals = results[4] as VolumeGoalSettings;
+      final lifeMode = await AdaptivePlanCompanionService.instance
+          .getLifeMode();
+      final weekPlan = rawWeekPlan == null
+          ? null
+          : AdaptivePlanCompanionService.instance.applyLifeModeToWeekPlan(
+              rawWeekPlan,
+              lifeMode,
+            );
 
       PlannedWorkout? todayWorkout;
       if (weekPlan != null) {
@@ -166,8 +174,6 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
       }).toList();
       final fuelingAdjustment = RaceFuelingService.instance
           .computeDailyFuelingAdjustment(todaySessions: todaySessions);
-      final lifeMode = await AdaptivePlanCompanionService.instance
-          .getLifeMode();
       final int? validRecoveryScore =
           (biometrics != null && biometrics.hasSufficientData)
           ? biometrics.recoveryScore
