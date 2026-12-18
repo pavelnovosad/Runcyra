@@ -616,8 +616,7 @@ jobs:
           ready_url="${BACKEND_HEALTH_URL%/}/health/ready"
           auth_probe_url="${BACKEND_HEALTH_URL%/}/api/v1/activities/sync/history"
           ready_file=$(mktemp)
-          cleanup_ready() { rm -f "$ready_file"; }
-          trap cleanup_ready EXIT
+          trap 'rm -f "$ready_file"' EXIT
           for attempt in 1 2 3 4 5; do
             if curl -fsSL --max-time 15 "$ready_url" > "$ready_file"; then
               if python3 -c 'import json, sys; p = json.load(open(sys.argv[1], encoding="utf-8")); assert p.get("status") == "ready", p; assert p.get("commitSha") == sys.argv[2], (p.get("commitSha"), sys.argv[2])' "$ready_file" "$EXPECTED_COMMIT_SHA"; then
