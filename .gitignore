@@ -7,6 +7,8 @@
 *.hive
 runcyra_secure_box.hive
 .buildlog/
+scripts/csharp-syntax-checker/bin/
+scripts/csharp-syntax-checker/obj/
 .agents/
 skills/
 skills-lock.json

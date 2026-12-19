@@ -63,7 +63,7 @@ check_tool() {
   fi
 }
 
-check_tool "node" "v20."
+check_tool "node" "v22."
 check_tool "flutter" "3.41.6"
 check_tool "dart" ""
 check_tool "python3" ""

@@ -26,14 +26,18 @@ set -u
   exit 2
 }
 
-HERE=$(cd "$(dirname "$0")" && pwd)
-UNITY=/Applications/Unity/Hub/Editor/6000.4.4f1/Unity.app/Contents
-DOTNET=$UNITY/Resources/Scripting/NetCoreRuntime/dotnet
-CSC=$UNITY/Resources/Scripting/DotNetSdkRoslyn/csc.dll
-UE=$UNITY/Resources/Scripting/Managed/UnityEngine
-NETSTD=$UNITY/Resources/Scripting/NetStandard/ref/2.1.0
-SHIMS=$UNITY/Resources/Scripting/NetStandard/compat/2.1.0/shims/netfx
-NUNIT=$UNITY/Resources/PackageManager/BuiltInPackages/com.unity.ext.nunit/net40/unity-custom/nunit.framework.dll
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=unity_env.sh
+source "$HERE/unity_env.sh"
+resolve_unity_env
+require_unity_contents
+UNITY="$UNITY_CONTENTS"
+DOTNET="$UNITY/Resources/Scripting/NetCoreRuntime/dotnet"
+CSC="$UNITY/Resources/Scripting/DotNetSdkRoslyn/csc.dll"
+UE="$UNITY/Resources/Scripting/Managed/UnityEngine"
+NETSTD="$UNITY/Resources/Scripting/NetStandard/ref/2.1.0"
+SHIMS="$UNITY/Resources/Scripting/NetStandard/compat/2.1.0/shims/netfx"
+NUNIT="$UNITY/Resources/PackageManager/BuiltInPackages/com.unity.ext.nunit/net40/unity-custom/nunit.framework.dll"
 
 WORK=${WORK:-$(mktemp -d)}
 mkdir -p "$WORK"

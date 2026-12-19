@@ -3002,6 +3002,10 @@ test('Batch 156: Same-origin pinned crash reporting proxy and fail-closed Vercel
 
   const app = require('../src/app');
   const TokenService = require('../src/services/tokenService');
+  const origAppDb = app.get('db');
+  if (process.env.RUN_INTEGRATION_TESTS !== '1') {
+    app.set('db', { query: async () => ({ rows: [], rowCount: 0 }) });
+  }
   const server = app.listen(0);
   try {
     const addr = server.address();
@@ -3025,6 +3029,7 @@ test('Batch 156: Same-origin pinned crash reporting proxy and fail-closed Vercel
     });
     assert.equal(authRes.status, 202);
   } finally {
+    app.set('db', origAppDb);
     await new Promise((r) => server.close(r));
   }
 });
@@ -3207,6 +3212,74 @@ test('Batch 158: always-run repo security job, fail-open diff, JUnit XML, backen
   }
 });
 
+test('Batch 159: JUnit-on-failure, screenshot triggers, Node 22 hook parity, Unity Roslyn CI & portable scripts, and Android/iOS native tests + lint are configured', async () => {
+  const fs = require('fs');
+  const path = require('path');
+  const repoRoot = path.resolve(__dirname, '..', '..');
+
+  const setupHooks = fs.readFileSync(path.join(repoRoot, 'scripts', 'setup-hooks.sh'), 'utf8');
+  assert.match(setupHooks, /check_tool\s+"node"\s+"v22\."/);
+
+  const ciYml = fs.readFileSync(path.join(repoRoot, '.github', 'workflows', 'ci.yml'), 'utf8');
+  assert.match(ciYml, /\bunity-csharp-check:/);
+  assert.match(ciYml, /CSharpSyntaxChecker\.csproj/);
+  assert.match(ciYml, /testDebugUnitTest/);
+  assert.match(ciYml, /lintDebug/);
+  assert.match(ciYml, /flutter build appbundle --release/);
+  assert.match(ciYml, /-only-testing:RunnerTests/);
+  assert.match(ciYml, /TEST_EXIT=\$\?/);
+  assert.match(ciYml, /\^\(lib\/\|assets\/\|design-system\/\|test\/\(screenshots_test/);
+
+  const preCommit = fs.readFileSync(path.join(repoRoot, '.githooks', 'pre-commit'), 'utf8');
+  assert.match(preCommit, /audit_unity_scripts\.py/);
+  assert.match(preCommit, /CSharpSyntaxChecker\.csproj/);
+
+  assert.equal(
+    fs.existsSync(
+      path.join(repoRoot, 'scripts', 'csharp-syntax-checker', 'CSharpSyntaxChecker.csproj')
+    ),
+    true
+  );
+  assert.equal(
+    fs.existsSync(path.join(repoRoot, 'scripts', 'csharp-syntax-checker', 'Program.cs')),
+    true
+  );
+
+  for (const rel of [
+    'scripts/build_unity_ios.sh',
+    'scripts/unity_typecheck.sh',
+    'scripts/csharp_syntax_check.sh',
+    'scripts/run_pure_tests.sh',
+    'scripts/run_headless_fixtures.sh',
+    'scripts/unity_env.sh',
+  ]) {
+    const scriptText = fs.readFileSync(path.join(repoRoot, rel), 'utf8');
+    assert.equal(scriptText.includes('/Users/pavelnovosad'), false, `${rel} must be portable`);
+    assert.equal(
+      scriptText.includes('/Applications/Unity/Hub/Editor/6000.4.4f1'),
+      false,
+      `${rel} must use resolved UNITY_VERSION`
+    );
+  }
+
+  const kotlinTest = fs.readFileSync(
+    path.join(
+      repoRoot,
+      'android/app/src/test/kotlin/com/athletics/athletics_app/BleHeartRateManagerTest.kt'
+    ),
+    'utf8'
+  );
+  assert.match(kotlinTest, /parseHeartRateMeasurement/);
+
+  const swiftTests = fs.readFileSync(
+    path.join(repoRoot, 'ios/RunnerTests/RunnerTests.swift'),
+    'utf8'
+  );
+  assert.equal(swiftTests.includes('func testExample()'), false);
+  assert.match(swiftTests, /RunCyraMetricKitCollector/);
+  assert.match(swiftTests, /RunCyraWatchBridge/);
+});
+
 async function run() {
   let passed = 0;
   for (const [name, fn] of cases) {
@@ -3218,9 +3291,11 @@ async function run() {
       console.error(`  ✗ ${name}:`, e.message);
     }
   }
+  const exitCode = passed === cases.length ? 0 : 1;
+  process.exitCode = exitCode;
   console.log(`\nPhase 2 Security Tests: ${passed}/${cases.length} passed.`);
-  await closeRedisClient();
-  process.exit(passed === cases.length ? 0 : 1);
+  await Promise.race([closeRedisClient(), new Promise((r) => setTimeout(r, 500))]);
+  process.exit(exitCode);
 }
 
 run();

@@ -2,8 +2,10 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=unity_env.sh
+source "$ROOT_DIR/scripts/unity_env.sh"
+resolve_unity_env
 CONFIGURATION="${1:-Debug}"
-UNITY_APP="${UNITY_APP:-/Applications/Unity/Hub/Editor/6000.4.4f1/Unity.app/Contents/MacOS/Unity}"
 
 case "$CONFIGURATION" in
   Debug|debug)
@@ -20,9 +22,9 @@ case "$CONFIGURATION" in
     ;;
 esac
 
-if [[ ! -x "$UNITY_APP" ]]; then
-  echo "Unity executable not found: $UNITY_APP" >&2
-  echo "Set UNITY_APP=/path/to/Unity.app/Contents/MacOS/Unity and retry." >&2
+if [[ -z "${UNITY_APP:-}" || ! -x "$UNITY_APP" ]]; then
+  echo "Unity executable not found for version ${UNITY_VERSION}." >&2
+  echo "Set UNITY_APP=/path/to/Unity or UNITY_EDITOR_PATH=/path/to/Editor and retry." >&2
   exit 69
 fi
 

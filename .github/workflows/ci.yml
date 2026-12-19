@@ -28,6 +28,7 @@ jobs:
       android: ${{ steps.filter.outputs.android }}
       ios: ${{ steps.filter.outputs.ios }}
       screenshots: ${{ steps.filter.outputs.screenshots }}
+      unity: ${{ steps.filter.outputs.unity }}
     steps:
       - name: Checkout repository history for diff
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -47,6 +48,7 @@ jobs:
               echo "android=true"
               echo "ios=true"
               echo "screenshots=true"
+              echo "unity=true"
             } >> "$GITHUB_OUTPUT"
           }
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "${{ github.event_name }}" = "schedule" ]; then
@@ -69,6 +71,7 @@ jobs:
           ANDROID=false
           IOS=false
           SCREENSHOTS=false
+          UNITY=false
           if echo "$CHANGED" | grep -qE '^(backend/|database/|vercel-redirect/|infrastructure/|docker-compose.*\.yml$)'; then
             BACKEND=true
           fi
@@ -80,14 +83,17 @@ jobs:
             ANDROID=true
             IOS=true
           fi
+          if echo "$CHANGED" | grep -qE '^(lib/|assets/|design-system/|test/(screenshots_test\.dart|support/screenshot_harness\.dart)$)'; then
+            SCREENSHOTS=true
+          fi
           if echo "$CHANGED" | grep -qE '^android/'; then
             ANDROID=true
           fi
           if echo "$CHANGED" | grep -qE '^ios/'; then
             IOS=true
           fi
-          if echo "$CHANGED" | grep -qE '^test/(screenshots_test\.dart|support/screenshot_harness\.dart)$'; then
-            SCREENSHOTS=true
+          if echo "$CHANGED" | grep -qE '^(unity/|scripts/audit_unity_scripts\.py$|scripts/csharp-syntax-checker/|scripts/(build_unity_ios|unity_typecheck|csharp_syntax_check|run_pure_tests|run_headless_fixtures|unity_env)\.sh$)'; then
+            UNITY=true
           fi
           {
             echo "backend=${BACKEND}"
@@ -96,6 +102,7 @@ jobs:
             echo "android=${ANDROID}"
             echo "ios=${IOS}"
             echo "screenshots=${SCREENSHOTS}"
+            echo "unity=${UNITY}"
           } >> "$GITHUB_OUTPUT"
 
   repo-security-and-iac:
@@ -456,9 +463,19 @@ jobs:
 
       - name: Run Flutter Test Suite & Enforce Coverage Gate
         run: |
+          set +e
+          (
+            set -o pipefail
+            flutter test --concurrency=2 --coverage --file-reporter json:flutter-test-results.json --reporter expanded | tee flutter-test-report.log
+          )
+          TEST_EXIT=$?
           set -euo pipefail
-          flutter test --concurrency=2 --coverage --file-reporter json:flutter-test-results.json --reporter expanded | tee flutter-test-report.log
-          python3 scripts/flutter_json_to_junit.py flutter-test-results.json flutter-junit.xml
+          if [ -s flutter-test-results.json ]; then
+            python3 scripts/flutter_json_to_junit.py flutter-test-results.json flutter-junit.xml
+          fi
+          if [ "$TEST_EXIT" -ne 0 ]; then
+            exit "$TEST_EXIT"
+          fi
           python3 -c "import sys; lines = open('coverage/lcov.info').read().splitlines(); lf = sum(int(x[3:]) for x in lines if x.startswith('LF:')); lh = sum(int(x[3:]) for x in lines if x.startswith('LH:')); pct = (lh / lf * 100.0) if lf else 0.0; print(f'Flutter line coverage: {lh}/{lf} ({pct:.2f}%)'); sys.exit(0 if pct >= 35.0 else 1)"
 
       - name: Analyze Local Dart Packages
@@ -516,6 +533,12 @@ jobs:
       - name: Compile Android Kotlin & Resources
         run: chmod +x android/gradlew && cd android && ./gradlew :app:compileDebugKotlin :app:processDebugResources --no-daemon --stacktrace
 
+      - name: Run Android Kotlin Unit Tests
+        run: cd android && ./gradlew testDebugUnitTest --no-daemon
+
+      - name: Run Android Lint
+        run: cd android && ./gradlew lintDebug --no-daemon
+
       - name: Build Android Debug APK
         run: flutter build apk --debug
 
@@ -523,6 +546,11 @@ jobs:
         env:
           ALLOW_UNSIGNED_RELEASE_CI: 'true'
         run: flutter build apk --release
+
+      - name: Build Android Release App Bundle (AAB)
+        env:
+          ALLOW_UNSIGNED_RELEASE_CI: 'true'
+        run: flutter build appbundle --release
 
   ios-watchos-validation:
     name: iOS, WidgetKit & watchOS Native Verification
@@ -612,6 +640,34 @@ jobs:
           fi
           flutter build ios --simulator
 
+      - name: Run iOS Native Unit Tests (RunnerTests)
+        run: |
+          set -euo pipefail
+          SIM_UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; devs=[d['udid'] for rt,ds in json.load(sys.stdin)['devices'].items() if 'iOS' in rt for d in ds if d.get('isAvailable') and 'iPhone' in d.get('name','')]; print(devs[0] if devs else '')")
+          if [ -z "$SIM_UDID" ]; then
+            echo "ERROR: No available iPhone Simulator found for RunnerTests" >&2
+            exit 1
+          fi
+          echo "Running RunnerTests on Simulator UDID=${SIM_UDID}"
+          xcodebuild test \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "id=${SIM_UDID}" \
+            -only-testing:RunnerTests \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Verify iOS Runner Release (iphoneos, conditional on UnityFramework)
+        run: |
+          set -euo pipefail
+          if [ -f ios/UnityLibrary/UnityFramework.framework/UnityFramework ]; then
+            xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO build
+          else
+            echo "INFO: ios/UnityLibrary/UnityFramework.framework/UnityFramework is not built in git; verifying Release iphoneos build settings instead."
+            xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release -sdk iphoneos -showBuildSettings >/dev/null
+          fi
+
       - name: Build Watch Complications Extension (watchos Release)
         run: xcodebuild -project ios/Runner.xcodeproj -target RunCyraWatchWidgetsExtension -configuration Release -sdk watchos CODE_SIGNING_ALLOWED=NO build
 
@@ -660,6 +716,30 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  unity-csharp-check:
+    name: Unity C# Roslyn Syntax & Asmdef Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [changes]
+    if: needs.changes.outputs.unity == 'true'
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Audit Unity Asmdefs & Bridge Reachability
+        run: python3 scripts/audit_unity_scripts.py --check
+
+      - name: Run Roslyn C# Syntax & Manifest Check (.NET 8)
+        run: |
+          dotnet --info
+          dotnet run --project scripts/csharp-syntax-checker/CSharpSyntaxChecker.csproj -- unity/Assets
+
   ci-gate:
     name: Required CI Status Gate
     runs-on: ubuntu-latest
@@ -673,6 +753,7 @@ jobs:
       - flutter-screenshot-verification
       - android-build-check
       - ios-watchos-validation
+      - unity-csharp-check
     if: always()
     steps:
       - name: Verify all triggered CI jobs succeeded
@@ -685,6 +766,7 @@ jobs:
           SCREENSHOTS_RESULT: ${{ needs.flutter-screenshot-verification.result }}
           ANDROID_RESULT: ${{ needs.android-build-check.result }}
           IOS_RESULT: ${{ needs.ios-watchos-validation.result }}
+          UNITY_RESULT: ${{ needs.unity-csharp-check.result }}
         run: |
           set -euo pipefail
           for entry in \
@@ -695,7 +777,8 @@ jobs:
             "flutter-analyze-and-tests:${FLUTTER_RESULT}" \
             "flutter-screenshot-verification:${SCREENSHOTS_RESULT}" \
             "android-build-check:${ANDROID_RESULT}" \
-            "ios-watchos-validation:${IOS_RESULT}"; do
+            "ios-watchos-validation:${IOS_RESULT}" \
+            "unity-csharp-check:${UNITY_RESULT}"; do
             job="${entry%%:*}"
             res="${entry#*:}"
             echo "${job}=${res}"

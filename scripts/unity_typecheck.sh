@@ -6,15 +6,20 @@
 #   Pass 3:  RunCyra.Experimental.Editor.dll      (Editor-only quarantine, refs Runtime + FlutterUnityIntegration)
 #   Pass 4:  RunCyra.Editor.dll                   (Editor + NUnit, refs Runtime + Experimental + FlutterUnityIntegration)
 set -u
-ROOT=${ROOT:-/Users/pavelnovosad/Desktop/Test/unity}
-UNITY=/Applications/Unity/Hub/Editor/6000.4.4f1/Unity.app/Contents
-DOTNET=$UNITY/Resources/Scripting/NetCoreRuntime/dotnet
-CSC=$UNITY/Resources/Scripting/DotNetSdkRoslyn/csc.dll
-UE=$UNITY/Resources/Scripting/Managed/UnityEngine
-NETSTD=$UNITY/Resources/Scripting/NetStandard/ref/2.1.0
-SHIMS=$UNITY/Resources/Scripting/NetStandard/compat/2.1.0/shims/netfx
-PKG=$ROOT/Library/ScriptAssemblies
-NUNIT=$UNITY/Resources/PackageManager/BuiltInPackages/com.unity.ext.nunit/net40/unity-custom/nunit.framework.dll
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=unity_env.sh
+source "$HERE/unity_env.sh"
+resolve_unity_env
+require_unity_contents
+ROOT="$UNITY_PROJECT_ROOT"
+UNITY="$UNITY_CONTENTS"
+DOTNET="$UNITY/Resources/Scripting/NetCoreRuntime/dotnet"
+CSC="$UNITY/Resources/Scripting/DotNetSdkRoslyn/csc.dll"
+UE="$UNITY/Resources/Scripting/Managed/UnityEngine"
+NETSTD="$UNITY/Resources/Scripting/NetStandard/ref/2.1.0"
+SHIMS="$UNITY/Resources/Scripting/NetStandard/compat/2.1.0/shims/netfx"
+PKG="$ROOT/Library/ScriptAssemblies"
+NUNIT="$UNITY/Resources/PackageManager/BuiltInPackages/com.unity.ext.nunit/net40/unity-custom/nunit.framework.dll"
 
 TMP_DIR=$(mktemp -d -t runcyra_typecheck)
 trap 'rm -rf "$TMP_DIR"' EXIT

@@ -36,6 +36,8 @@ SH_FILES=()
 JSON_FILES=()
 YAML_FILES=()
 TF_FILES=()
+CS_FILES=()
+ASMDEF_FILES=()
 
 for file in "${STAGED_FILES[@]}"; do
   if [ -f "$file" ]; then
@@ -91,6 +93,12 @@ for line in sys.stdin:
       ;;
     *.tf|*.tfvars)
       TF_FILES+=("$file")
+      ;;
+    unity/Assets/*.cs|unity/Assets/**/*.cs)
+      CS_FILES+=("$file")
+      ;;
+    unity/Assets/*.asmdef|unity/Assets/**/*.asmdef)
+      ASMDEF_FILES+=("$file")
       ;;
   esac
 done
@@ -188,6 +196,19 @@ if [ ${#TF_FILES[@]} -gt 0 ]; then
     terraform fmt -check -diff "${TF_FILES[@]}"
   else
     warn_or_fail "terraform" "terraform not installed locally; CI enforces terraform fmt"
+  fi
+fi
+
+if [ ${#CS_FILES[@]} -gt 0 ] || [ ${#ASMDEF_FILES[@]} -gt 0 ]; then
+  if command -v python3 >/dev/null 2>&1; then
+    python3 scripts/audit_unity_scripts.py --check
+  fi
+  if [ ${#CS_FILES[@]} -gt 0 ]; then
+    if command -v dotnet >/dev/null 2>&1; then
+      dotnet run --project scripts/csharp-syntax-checker/CSharpSyntaxChecker.csproj -- "${CS_FILES[@]}"
+    else
+      warn_or_fail "dotnet" "dotnet not installed locally; CI enforces Roslyn CSharpSyntaxChecker"
+    fi
   fi
 fi
 

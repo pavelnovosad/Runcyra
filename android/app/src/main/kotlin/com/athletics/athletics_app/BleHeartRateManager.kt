@@ -33,6 +33,11 @@ class BleHeartRateManager(
     private val activity: Activity,
     private val channel: MethodChannel,
 ) {
+    internal data class HeartRateMeasurement(
+        val bpm: Int,
+        val rrMs: Int?,
+    )
+
     companion object {
         private const val REQUEST_CODE_BLE = 4107
         private const val SCAN_TIMEOUT_MS = 8000L
@@ -40,6 +45,38 @@ class BleHeartRateManager(
         val HR_SERVICE_UUID: UUID = UUID.fromString("0000180d-0000-1000-8000-00805f9b34fb")
         val HR_MEASUREMENT_UUID: UUID = UUID.fromString("00002a37-0000-1000-8000-00805f9b34fb")
         val CCCD_UUID: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
+
+        internal fun parseHeartRateMeasurement(bytes: ByteArray): HeartRateMeasurement? {
+            if (bytes.size < 2) return null
+            val flags = bytes[0].toInt() and 0xFF
+            val is16BitHr = (flags and 0x01) != 0
+            val hasEnergyExpended = (flags and 0x08) != 0
+            val hasRrInterval = (flags and 0x10) != 0
+
+            var offset = 1
+            val bpm = if (is16BitHr) {
+                if (bytes.size < offset + 2) return null
+                val v = (bytes[offset].toInt() and 0xFF) or ((bytes[offset + 1].toInt() and 0xFF) shl 8)
+                offset += 2
+                v
+            } else {
+                val v = bytes[offset].toInt() and 0xFF
+                offset += 1
+                v
+            }
+
+            if (hasEnergyExpended) {
+                offset += 2
+            }
+
+            var rrMs: Int? = null
+            if (hasRrInterval && bytes.size >= offset + 2) {
+                val rrRaw = (bytes[offset].toInt() and 0xFF) or ((bytes[offset + 1].toInt() and 0xFF) shl 8)
+                rrMs = ((rrRaw * 1000.0) / 1024.0).toInt()
+            }
+
+            return HeartRateMeasurement(bpm = bpm, rrMs = rrMs)
+        }
     }
 
     private val context: Context = activity.applicationContext
@@ -263,33 +300,7 @@ class BleHeartRateManager(
 
     @SuppressLint("MissingPermission")
     private fun emitHeartRateSample(gatt: BluetoothGatt, bytes: ByteArray) {
-        if (bytes.size < 2) return
-        val flags = bytes[0].toInt() and 0xFF
-        val is16BitHr = (flags and 0x01) != 0
-        val hasEnergyExpended = (flags and 0x08) != 0
-        val hasRrInterval = (flags and 0x10) != 0
-
-        var offset = 1
-        val bpm = if (is16BitHr) {
-            if (bytes.size < offset + 2) return
-            val v = (bytes[offset].toInt() and 0xFF) or ((bytes[offset + 1].toInt() and 0xFF) shl 8)
-            offset += 2
-            v
-        } else {
-            val v = bytes[offset].toInt() and 0xFF
-            offset += 1
-            v
-        }
-
-        if (hasEnergyExpended) {
-            offset += 2
-        }
-
-        var rrMs: Int? = null
-        if (hasRrInterval && bytes.size >= offset + 2) {
-            val rrRaw = (bytes[offset].toInt() and 0xFF) or ((bytes[offset + 1].toInt() and 0xFF) shl 8)
-            rrMs = ((rrRaw * 1000.0) / 1024.0).toInt()
-        }
+        val measurement = parseHeartRateMeasurement(bytes) ?: return
 
         val deviceName = try {
             gatt.device?.name
@@ -298,11 +309,11 @@ class BleHeartRateManager(
         } ?: "BLE HR Senzor"
 
         val payload = mutableMapOf<String, Any?>(
-            "bpm" to bpm,
+            "bpm" to measurement.bpm,
             "deviceName" to deviceName,
         )
-        if (rrMs != null) {
-            payload["rrMs"] = rrMs
+        if (measurement.rrMs != null) {
+            payload["rrMs"] = measurement.rrMs
         }
 
         mainHandler.post {
