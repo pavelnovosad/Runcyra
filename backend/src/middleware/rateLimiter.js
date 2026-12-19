@@ -4,6 +4,117 @@ const { sanitizePath } = require('../utils/sanitizeRoute');
 const MAX_MEMORY_KEYS = 5000;
 const HEALTH_PROBE_PATHS = new Set(['/health', '/health/live', '/health/ready']);
 
+/**
+ * Declarative registry matching all 12 scoped route/app rate-limiter buckets across
+ * legacy and /api/v1 mounts so `pipelinedAuthAndLimit` enforces both the global and
+ * matching scoped bucket in a single Redis MULTI/EXEC round-trip.
+ */
+const ROUTE_RATE_LIMIT_POLICIES = [
+  {
+    scope: 'auth',
+    methods: null,
+    pattern: /^(?:\/api\/v1)?\/auth(?:\/|$)/,
+    max: 15,
+    windowMs: 60000,
+  },
+  {
+    scope: 'webhook',
+    methods: null,
+    pattern: /^(?:\/api\/v1)?\/webhook(?:\/|$)/,
+    max: 30,
+    windowMs: 60000,
+  },
+  {
+    scope: 'ai-coach',
+    methods: null,
+    pattern: /^(?:\/api\/v1|\/api)?\/ai(?:\/|$)/,
+    max: 20,
+    windowMs: 60000,
+  },
+  {
+    scope: 'privacy',
+    methods: null,
+    pattern: /^(?:\/api\/v1)?\/privacy(?:\/|$)/,
+    max: 5,
+    windowMs: 60 * 60 * 1000,
+  },
+  {
+    scope: 'crash-reports',
+    methods: new Set(['POST']),
+    pattern: /^(?:\/api\/v1)?\/crash-reports(?:\/|$)/,
+    max: 30,
+    windowMs: 15 * 60 * 1000,
+  },
+  {
+    scope: 'meets-read',
+    methods: new Set(['GET']),
+    pattern: /^(?:\/api\/v1)?\/meets(?:\/|$)/,
+    max: 60,
+    windowMs: 60000,
+  },
+  {
+    scope: 'gamification-read',
+    methods: new Set(['GET']),
+    pattern: /^(?:\/api\/v1|\/api)?\/gamification(?:\/|$)/,
+    max: 60,
+    windowMs: 60000,
+  },
+  {
+    scope: 'gamification-write',
+    methods: null,
+    pattern: /^(?:\/api\/v1|\/api)?\/gamification(?:\/|$)/,
+    max: 30,
+    windowMs: 60000,
+    excludeMethods: new Set(['GET']),
+  },
+  {
+    scope: 'beacon-cheer',
+    methods: new Set(['POST']),
+    pattern: /^(?:\/api\/v1|\/api)?\/social\/beacon\/[^/]+\/cheer(?:\/|$)/,
+    max: 20,
+    windowMs: 60000,
+  },
+  {
+    scope: 'beacon-read',
+    methods: new Set(['GET']),
+    pattern: /^(?:\/api\/v1|\/api)?\/social\/beacon(?:\/|$)/,
+    max: 120,
+    windowMs: 60000,
+  },
+  {
+    scope: 'feed-read',
+    methods: new Set(['GET']),
+    pattern: /^(?:\/api\/v1|\/api)?\/social(?:\/|$)/,
+    max: 60,
+    windowMs: 60000,
+  },
+  {
+    scope: 'social-write',
+    methods: null,
+    pattern: /^(?:\/api\/v1|\/api)?\/social(?:\/|$)/,
+    max: 30,
+    windowMs: 60000,
+    excludeMethods: new Set(['GET']),
+  },
+];
+
+function resolveScopedRateLimitPolicy(method, path) {
+  const upperMethod = String(method || 'GET').toUpperCase();
+  const normalizedPath = String(path || '/');
+  for (const policy of ROUTE_RATE_LIMIT_POLICIES) {
+    if (policy.methods && !policy.methods.has(upperMethod)) continue;
+    if (policy.excludeMethods && policy.excludeMethods.has(upperMethod)) continue;
+    if (policy.pattern.test(normalizedPath)) {
+      return {
+        scope: policy.scope,
+        max: policy.max,
+        windowMs: policy.windowMs,
+      };
+    }
+  }
+  return null;
+}
+
 function redactClientKey(key) {
   return crypto
     .createHash('sha256')
@@ -132,6 +243,19 @@ const rateLimiter = (options = {}) => {
     // Robust client key derivation: prioritize authenticated userId, then trusted IP
     const key = resolveClientKey(req);
 
+    // 0. Reuse precomputed count when already pipelined by `pipelinedAuthAndLimit` (0 extra Redis RTTs)
+    const precomputed = req._pipelinedRateLimits && req._pipelinedRateLimits[scope];
+    if (precomputed && typeof precomputed.current === 'number') {
+      if (precomputed.current > max) {
+        const safePath = sanitizePath(req.originalUrl || req.path || '/');
+        const clientHash = redactClientKey(key);
+        console.warn(
+          `⚠️ [REDIS RATE LIMIT EXCEEDED] ${clientHash} requested ${safePath} too frequently (${precomputed.current}/${max}). Blocked.`
+        );
+      }
+      return sendRateLimitResponse(res, max, precomputed.current, windowMs, next);
+    }
+
     // 1. Distributed Redis rate limiting (if Redis is operational, bounded by 150ms timeout & circuit breaker)
     const {
       getRedisClient,
@@ -236,6 +360,7 @@ rateLimiter.pipelinedAuthAndLimit = (options = {}) => {
         (!activeDecoded || TokenService.canUseFastPipeline())
       ) {
         const redisKey = `ratelimit:${scope}:${key}`;
+        const scopedPolicy = resolveScopedRateLimitPolicy(req.method, req.path);
         const pipeline = redis.multi();
         let authMode = 'none';
         let revKeyCount = 0;
@@ -254,10 +379,13 @@ rateLimiter.pipelinedAuthAndLimit = (options = {}) => {
           }
         }
 
-        const results = await withRedisTimeout(
-          pipeline.incr(redisKey).pExpire(redisKey, windowMs, 'NX').exec(),
-          150
-        );
+        pipeline.incr(redisKey).pExpire(redisKey, windowMs, 'NX');
+        if (scopedPolicy) {
+          const scopedRedisKey = `ratelimit:${scopedPolicy.scope}:${key}`;
+          pipeline.incr(scopedRedisKey).pExpire(scopedRedisKey, scopedPolicy.windowMs, 'NX');
+        }
+
+        const results = await withRedisTimeout(pipeline.exec(), 150);
         recordRedisSuccess();
 
         const resArray = Array.isArray(results) ? results : [];
@@ -269,6 +397,18 @@ rateLimiter.pipelinedAuthAndLimit = (options = {}) => {
         } else if (authMode === 'gets') {
           revValues = resArray.slice(0, revKeyCount);
           incrIndex = revKeyCount;
+        }
+
+        if (scopedPolicy && resArray.length > incrIndex + 2) {
+          const scopedCurrent = Number(resArray[incrIndex + 2]);
+          if (Number.isFinite(scopedCurrent)) {
+            req._pipelinedRateLimits = req._pipelinedRateLimits || {};
+            req._pipelinedRateLimits[scopedPolicy.scope] = {
+              current: scopedCurrent,
+              max: scopedPolicy.max,
+              windowMs: scopedPolicy.windowMs,
+            };
+          }
         }
 
         if (activeDecoded && token) {
@@ -283,6 +423,10 @@ rateLimiter.pipelinedAuthAndLimit = (options = {}) => {
             if (!cached.revoked) {
               req.userId = activeDecoded.userId;
               req._verifiedAuthToken = token;
+              const db = req.app?.get?.('db') || null;
+              if (typeof TokenService.maybeScheduleBackgroundRevocationRefresh === 'function') {
+                TokenService.maybeScheduleBackgroundRevocationRefresh(db, redis);
+              }
             }
           } else {
             const db = req.app?.get?.('db') || null;
@@ -290,7 +434,8 @@ rateLimiter.pipelinedAuthAndLimit = (options = {}) => {
               token,
               activeDecoded.userId,
               activeDecoded.iat,
-              db
+              db,
+              { skipRedisRead: true, activeRedis: redis, backgroundHydrate: true }
             );
             if (!revoked && !unavailable) {
               req.userId = activeDecoded.userId;
@@ -331,5 +476,8 @@ rateLimiter.pipelinedAuthAndLimit = (options = {}) => {
     return applyInMemoryRateLimit(hits, fallbackKey, windowMs, max, req, res, next);
   };
 };
+
+rateLimiter.ROUTE_RATE_LIMIT_POLICIES = ROUTE_RATE_LIMIT_POLICIES;
+rateLimiter.resolveScopedRateLimitPolicy = resolveScopedRateLimitPolicy;
 
 module.exports = rateLimiter;

@@ -229,9 +229,11 @@ async function refreshUserGamificationSummary(pool, userId) {
   }
 }
 
-function clearGamificationCaches() {
+function clearGamificationCaches({ keepStale = false } = {}) {
   leaderboardCache = { entries: null, lastUpdated: null, expiresAt: 0 };
-  lastGoodLeaderboard = { entries: null, lastUpdated: null };
+  if (!keepStale) {
+    lastGoodLeaderboard = { entries: null, lastUpdated: null };
+  }
   leaderboardInFlight = null;
   profileCache.clear();
 }

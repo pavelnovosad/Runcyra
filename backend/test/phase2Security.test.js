@@ -3561,79 +3561,96 @@ test('Batch 163: leaderboard reads user_gamification_summary, serves stale cache
     return res;
   };
 
-  const res1 = makeRes();
-  await getGlobalLeaderboard({ userId: 'u-lb-1', app: { get: () => mockPool } }, res1);
-  assert.equal(res1.statusCode, 200);
-  assert.equal(res1.body.top200.length, 1);
-  assert.equal(res1.body.status, 'synced');
-  assert.ok(
-    capturedSql[0].includes('FROM user_gamification_summary'),
-    'Leaderboard must read from user_gamification_summary'
-  );
-
-  // Force L1 cache expiry by simulating DB failure after clearing only expiresAt via clear?
-  // Wait: simulate DB failure with fresh test by checking streak sweep + stale fallback via Redis-free timeout:
-  let sweepQueries = 0;
-  await gamificationStreakSweepJob({
-    query: async (sql) => {
-      sweepQueries++;
-      assert.ok(sql.includes('UPDATE user_gamification_summary'));
-      return { rows: [] };
-    },
-  });
-  assert.equal(sweepQueries, 1, 'gamificationStreakSweepJob must run 1 O(1) query');
-
-  // Verify Redis read path on cache miss
   const redisService = require('../src/services/redisService');
   const redisClient = redisService.getRedisClient();
   const origGet = redisClient?.get;
+  const origSet = redisClient?.set;
   if (redisClient) {
     redisService.resetRedisCircuit();
     Object.defineProperty(redisClient, 'isReady', { get: () => true, configurable: true });
-    redisClient.get = async (key) => {
-      if (key === 'gamification:leaderboard:v1') {
-        return JSON.stringify({
-          entries: [
-            {
-              userRef: 'abc',
-              rank: 1,
-              username: 'Athlete #1',
-              totalXP: 500,
-              level: 1,
-              totalDistance: 10,
-              currentStreak: 2,
-            },
-          ],
-          lastUpdated: '2026-12-19T00:00:00Z',
-        });
-      }
-      return null;
-    };
+    redisClient.get = async () => null;
+    redisClient.set = async () => 'OK';
   }
+
   try {
-    clearGamificationCaches();
-    const resRedis = makeRes();
-    let dbHits = 0;
-    await getGlobalLeaderboard(
-      {
-        userId: 'u-lb-1',
-        app: {
-          get: () => ({
-            query: async () => {
-              dbHits++;
-              return { rows: [] };
-            },
-          }),
-        },
-      },
-      resRedis
+    const res1 = makeRes();
+    await getGlobalLeaderboard({ userId: 'u-lb-1', app: { get: () => mockPool } }, res1);
+    assert.equal(res1.statusCode, 200);
+    assert.equal(res1.body.top200.length, 1);
+    assert.equal(res1.body.status, 'synced');
+    assert.ok(
+      capturedSql[0] && capturedSql[0].includes('FROM user_gamification_summary'),
+      'Leaderboard must read from user_gamification_summary'
     );
-    assert.equal(dbHits, 0, 'Redis cache hit must skip PostgreSQL query');
-    assert.equal(resRedis.body.top200.length, 1);
+
+    // Expire L1 cache while keeping lastGoodLeaderboard and simulate DB failure -> stale fallback
+    clearGamificationCaches({ keepStale: true });
+    shouldFail = true;
+    const resStale = makeRes();
+    await getGlobalLeaderboard({ userId: 'u-lb-1', app: { get: () => mockPool } }, resStale);
+    assert.equal(resStale.statusCode, 200);
+    assert.equal(resStale.body.status, 'stale');
+    assert.equal(resStale.body.isCached, true);
+    assert.equal(resStale.body.top200.length, 1);
+    shouldFail = false;
+
+    let sweepQueries = 0;
+    await gamificationStreakSweepJob({
+      query: async (sql) => {
+        sweepQueries++;
+        assert.ok(sql.includes('UPDATE user_gamification_summary'));
+        return { rows: [] };
+      },
+    });
+    assert.equal(sweepQueries, 1, 'gamificationStreakSweepJob must run 1 O(1) query');
+
+    // Verify Redis read path on cache miss
+    if (redisClient) {
+      redisService.resetRedisCircuit();
+      redisClient.get = async (key) => {
+        if (key === 'gamification:leaderboard:v1') {
+          return JSON.stringify({
+            entries: [
+              {
+                userRef: 'abc',
+                rank: 1,
+                username: 'Athlete #1',
+                totalXP: 500,
+                level: 1,
+                totalDistance: 10,
+                currentStreak: 2,
+              },
+            ],
+            lastUpdated: '2026-12-19T00:00:00Z',
+          });
+        }
+        return null;
+      };
+      clearGamificationCaches();
+      const resRedis = makeRes();
+      let dbHits = 0;
+      await getGlobalLeaderboard(
+        {
+          userId: 'u-lb-1',
+          app: {
+            get: () => ({
+              query: async () => {
+                dbHits++;
+                return { rows: [] };
+              },
+            }),
+          },
+        },
+        resRedis
+      );
+      assert.equal(dbHits, 0, 'Redis cache hit must skip PostgreSQL query');
+      assert.equal(resRedis.body.top200.length, 1);
+    }
   } finally {
     if (redisClient) {
       delete redisClient.isReady;
       if (origGet) redisClient.get = origGet;
+      if (origSet) redisClient.set = origSet;
     }
     clearGamificationCaches();
   }
@@ -3851,6 +3868,205 @@ test('Batch 163: stravaStreamProcessor handles inline & worker paths and SyncSer
     SyncService.queue = [];
     SyncService.activeWorkers = 0;
     SyncService.isProcessing = false;
+  }
+});
+
+test('Batch 163b: pipelinedAuthAndLimit coalesces scoped limiters, skips duplicate mGet, and chunks revocation hydration at 100', async () => {
+  const rateLimiter = require('../src/middleware/rateLimiter');
+  const TokenService = require('../src/services/tokenService');
+  const redisService = require('../src/services/redisService');
+
+  assert.equal(TokenService.REVOCATION_SYNC_TTL_SECONDS >= 300, true);
+  assert.equal(TokenService.HYDRATE_PIPELINE_CHUNK, 100);
+  assert.deepEqual(rateLimiter.resolveScopedRateLimitPolicy('POST', '/api/v1/ai/daily'), {
+    scope: 'ai-coach',
+    max: 20,
+    windowMs: 60000,
+  });
+  assert.equal(
+    rateLimiter.resolveScopedRateLimitPolicy('POST', '/api/social/beacon/abc/cheer')?.scope,
+    'beacon-cheer'
+  );
+  assert.equal(
+    rateLimiter.resolveScopedRateLimitPolicy('GET', '/api/gamification/leaderboard')?.scope,
+    'gamification-read'
+  );
+  assert.equal(
+    rateLimiter.resolveScopedRateLimitPolicy('POST', '/api/gamification/challenge')?.scope,
+    'gamification-write'
+  );
+
+  // Verify 1 Redis MULTI/EXEC RTT covers auth revocation + global + scoped bucket,
+  // and sentinel miss calls checkRevocation with skipRedisRead: true & backgroundHydrate: true
+  const redisClient = redisService.getRedisClient();
+  const origMulti = redisClient?.multi;
+  const origMGet = redisClient?.mGet;
+  const origSet = redisClient?.set;
+  const origCheckRevocation = TokenService.checkRevocation;
+  const origCanUseFastPipeline = TokenService.canUseFastPipeline;
+  const prevNodeEnv = process.env.NODE_ENV;
+
+  let multiExecCalls = 0;
+  let extraMGetCalls = 0;
+  let checkRevOpts = null;
+  let scopedCountToReturn = 5;
+
+  try {
+    redisService.resetRedisCircuit();
+    if (redisClient) {
+      Object.defineProperty(redisClient, 'isReady', { get: () => true, configurable: true });
+      redisClient.mGet = async () => {
+        extraMGetCalls++;
+        return [null, null, null, null];
+      };
+      redisClient.multi = () => {
+        const ops = [];
+        const p = {
+          mGet(keys) {
+            ops.push(['mGet', keys]);
+            return p;
+          },
+          incr(k) {
+            ops.push(['incr', k]);
+            return p;
+          },
+          pExpire(k, ms, flag) {
+            ops.push(['pExpire', k, ms, flag]);
+            return p;
+          },
+          set(k, v, opt) {
+            ops.push(['set', k, v, opt]);
+            return p;
+          },
+          async exec() {
+            multiExecCalls++;
+            return ops.map(([op, k]) => {
+              if (op === 'mGet') return [null, null, null, null]; // sentinel miss
+              if (op === 'incr') return String(k).includes(':ai-coach:') ? scopedCountToReturn : 1;
+              return 'OK';
+            });
+          },
+        };
+        return p;
+      };
+    }
+
+    TokenService.canUseFastPipeline = () => true;
+    TokenService.checkRevocation = async (_tok, _uid, _iat, _db, opts) => {
+      checkRevOpts = opts || null;
+      return { revoked: false };
+    };
+
+    process.env.NODE_ENV = 'production';
+    const token = TokenService.generateToken('u-pipe-1');
+    const globalMw = rateLimiter.pipelinedAuthAndLimit({
+      scope: 'global',
+      max: 300,
+      windowMs: 60000,
+    });
+    const scopedMw = rateLimiter({ scope: 'ai-coach', max: 20, windowMs: 60000 });
+
+    const req = {
+      method: 'POST',
+      path: '/api/v1/ai/daily',
+      originalUrl: '/api/v1/ai/daily',
+      headers: { authorization: `Bearer ${token}` },
+      ip: '127.0.0.1',
+      app: { get: () => null },
+    };
+    const makeRes = () => ({
+      statusCode: 200,
+      headers: {},
+      body: null,
+      setHeader(k, v) {
+        this.headers[k] = v;
+      },
+      status(c) {
+        this.statusCode = c;
+        return this;
+      },
+      json(b) {
+        this.body = b;
+        return this;
+      },
+    });
+
+    const resOk = makeRes();
+    let nextCalled = false;
+    await globalMw(req, resOk, () => {
+      nextCalled = true;
+    });
+    assert.equal(nextCalled, true);
+    assert.equal(multiExecCalls, 1, 'Global pipeline must run 1 multi().exec()');
+    assert.equal(extraMGetCalls, 0, 'Sentinel miss must skip redundant second redis.mGet');
+    assert.equal(checkRevOpts?.skipRedisRead, true);
+    assert.equal(checkRevOpts?.backgroundHydrate, true);
+
+    let scopedNext = false;
+    await scopedMw(req, resOk, () => {
+      scopedNext = true;
+    });
+    assert.equal(scopedNext, true);
+    assert.equal(multiExecCalls, 1, 'Scoped limiter must reuse pipelined count with 0 extra RTTs');
+    assert.equal(resOk.headers['X-RateLimit-Remaining'], 15);
+
+    // Over-limit scoped bucket returns 429 with 0 extra Redis RTTs
+    scopedCountToReturn = 21;
+    const reqOver = { ...req, _pipelinedRateLimits: undefined };
+    const resOver = makeRes();
+    await globalMw(reqOver, resOver, () => {});
+    let overNext = false;
+    await scopedMw(reqOver, resOver, () => {
+      overNext = true;
+    });
+    assert.equal(overNext, false);
+    assert.equal(resOver.statusCode, 429);
+    assert.equal(multiExecCalls, 2, 'Over-limit check must still use exactly 1 RTT per request');
+
+    // Verify _hydrateFromDbToRedis chunks 250 revocations into pipelines of <= 100 commands
+    const chunkSizes = [];
+    const chunkRedis = {
+      isReady: true,
+      set: async () => 'OK',
+      del: async () => 1,
+      multi: () => {
+        let count = 0;
+        const p = {
+          set() {
+            count++;
+            return p;
+          },
+          async exec() {
+            chunkSizes.push(count);
+            return new Array(count).fill('OK');
+          },
+        };
+        return p;
+      },
+    };
+    const fakeRows = Array.from({ length: 250 }, (_, idx) => ({
+      revocation_key: `token:h${String(idx).padStart(4, '0')}`,
+      revoked_at: 1000,
+      expires_at: new Date(Date.now() + 60000).toISOString(),
+    }));
+    const hydrateRes = await TokenService._hydrateFromDbToRedis(
+      { query: async () => ({ rows: fakeRows }) },
+      chunkRedis,
+      { batchSize: 1000, maxPages: 2 }
+    );
+    assert.equal(hydrateRes.drainedCompletely, true);
+    assert.deepEqual(chunkSizes, [100, 100, 50]);
+  } finally {
+    process.env.NODE_ENV = prevNodeEnv;
+    TokenService.canUseFastPipeline = origCanUseFastPipeline;
+    TokenService.checkRevocation = origCheckRevocation;
+    if (redisClient) {
+      delete redisClient.isReady;
+      if (origMulti) redisClient.multi = origMulti;
+      if (origMGet) redisClient.mGet = origMGet;
+      if (origSet) redisClient.set = origSet;
+    }
+    redisService.resetRedisCircuit();
   }
 });
 
