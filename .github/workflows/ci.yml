@@ -465,6 +465,7 @@ jobs:
         run: |
           set -euo pipefail
           dart analyze --fatal-infos packages/flutter_unity_widget_2
+          (cd packages/fit_tool && dart pub get >/dev/null)
           dart analyze --no-fatal-warnings packages/fit_tool
 
       - name: Upload Flutter Test & Coverage Artifacts
