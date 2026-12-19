@@ -724,22 +724,25 @@ const analyzeNutrition = async (req, res) => {
     const userId = req.userId;
     const pool = req.app.get('db');
 
-    // Get training load from activities if not provided
+    // Get training load from activities using sargable UTC half-open range if not provided
     let effectiveTrainingLoad = trainingLoad || 0;
     if (!effectiveTrainingLoad) {
+      const targetDateStr =
+        typeof date === 'string' && /^\d{4}-\d{2}-\d{2}/.test(date.trim())
+          ? date.trim().slice(0, 10)
+          : new Date().toISOString().slice(0, 10);
+      const dayStart = new Date(`${targetDateStr}T00:00:00.000Z`);
+      const dayEnd = new Date(dayStart.getTime() + 86400000);
       const activitiesResult = await pool.query(
         `
-        SELECT training_load FROM activities
-        WHERE user_id = $1 AND start_date::date = $2::date
-        LIMIT 100
+        SELECT COALESCE(SUM(training_load), 0)::float AS total_load
+        FROM activities
+        WHERE user_id = $1 AND start_date >= $2 AND start_date < $3
       `,
-        [userId, date || new Date().toISOString().split('T')[0]]
+        [userId, dayStart, dayEnd]
       );
 
-      effectiveTrainingLoad = activitiesResult.rows.reduce(
-        (sum, a) => sum + (a.training_load || 0),
-        0
-      );
+      effectiveTrainingLoad = Number(activitiesResult.rows[0]?.total_load) || 0;
     }
 
     // Analyze nutrition

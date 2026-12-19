@@ -610,11 +610,22 @@ class OfflineMutationQueue {
     await init();
 
     final currentTime = now ?? DateTime.now();
+    if (_queue.isEmpty) {
+      return const QueueProcessingSummary(
+        processedCount: 0,
+        succeededCount: 0,
+        failedCount: 0,
+        deferredCount: 0,
+        escalatedCount: 0,
+      );
+    }
+
     int processed = 0;
     int succeeded = 0;
     int failed = 0;
     int deferred = 0;
     int escalated = 0;
+    bool dirty = false;
 
     // Snapshot current keys to iterate safely while preserving FIFO
     final itemsToProcess = List<OfflineMutation>.from(_queue);
@@ -670,10 +681,12 @@ class OfflineMutationQueue {
 
       if (success) {
         succeeded++;
+        dirty = true;
         // Successfully synced: remove from queue (FIFO dequeue)
         _queue.removeAt(currentIndex);
       } else {
         failed++;
+        dirty = true;
         final newRetryCount = mutation.retryCount + 1;
         final bool shouldEscalate = newRetryCount >= maxRetries;
 
@@ -704,8 +717,10 @@ class OfflineMutationQueue {
       }
     }
 
-    await _persistQueue();
-    _updateStatus(lastSyncTime: currentTime);
+    if (dirty) {
+      await _persistQueue();
+      _updateStatus(lastSyncTime: currentTime);
+    }
 
     return QueueProcessingSummary(
       processedCount: processed,

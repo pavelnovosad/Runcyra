@@ -30,6 +30,22 @@ class Activity {
     return repository.findByUserIdAndDateRange(userId, startDate, endDate, options);
   }
 
+  static async getStatsSummaryInRange(userId, startDate, endDate) {
+    return repository.getStatsSummaryInRange(userId, startDate, endDate);
+  }
+
+  static async findStatActivityListInRange(userId, startDate, endDate, options = {}) {
+    return repository.findStatActivityListInRange(userId, startDate, endDate, options);
+  }
+
+  static async findWeeklyStatsRowsInRange(userId, startDate, endDate) {
+    return repository.findWeeklyStatsRowsInRange(userId, startDate, endDate);
+  }
+
+  static async getDailyStatsInRange(userId, startDate, endDate) {
+    return repository.getDailyStatsInRange(userId, startDate, endDate);
+  }
+
   static async create(data) {
     return repository.create(data);
   }

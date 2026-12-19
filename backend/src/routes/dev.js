@@ -65,54 +65,57 @@ router.get('/stats', async (req, res) => {
     let aiAlertsCount = 0;
 
     try {
-      const usersRes = await pool.query('SELECT COUNT(*) FROM users', []);
-      tableCounts.users = parseInt(usersRes.rows[0].count, 10);
+      const [countsRes, popRes, syncStatsRes, alertsRes] = await Promise.all([
+        pool.query(
+          `SELECT
+             (SELECT COUNT(*)::int FROM users) AS users_count,
+             (SELECT COUNT(*)::int FROM activities) AS activities_count,
+             (SELECT COUNT(*)::int FROM nutrition_logs) AS nutrition_logs_count,
+             (SELECT COUNT(*)::int FROM leaderboard) AS leaderboard_count`,
+          []
+        ),
+        pool.query(
+          'SELECT feature_name as name, COUNT(*)::int as count FROM feature_usage GROUP BY feature_name ORDER BY count DESC',
+          []
+        ),
+        pool.query('SELECT status, COUNT(*)::int as count FROM sync_jobs GROUP BY status', []),
+        pool.query(
+          `SELECT alert_type, COUNT(*)::int as count
+           FROM system_alerts
+           WHERE resolved = false AND created_at >= NOW() - INTERVAL '24 hours'
+           GROUP BY alert_type`,
+          []
+        ),
+      ]);
 
-      const activitiesRes = await pool.query('SELECT COUNT(*) FROM activities', []);
-      tableCounts.activities = parseInt(activitiesRes.rows[0].count, 10);
+      const countRow = countsRes.rows[0] || {};
+      tableCounts.users = parseInt(countRow.users_count, 10) || 0;
+      tableCounts.activities = parseInt(countRow.activities_count, 10) || 0;
+      tableCounts.nutritionLogs = parseInt(countRow.nutrition_logs_count, 10) || 0;
+      tableCounts.leaderboard = parseInt(countRow.leaderboard_count, 10) || 0;
 
-      const syncRes = await pool.query('SELECT COUNT(*) FROM sync_jobs', []);
-      tableCounts.syncJobs = parseInt(syncRes.rows[0].count, 10);
+      // Derive featureUsage total from grouped rows to avoid a second table scan
+      let totalFeatureUsage = 0;
+      featurePopularity = popRes.rows.map((r) => {
+        const count = parseInt(r.count, 10) || 0;
+        totalFeatureUsage += count;
+        return { name: r.name, count };
+      });
+      tableCounts.featureUsage = totalFeatureUsage;
 
-      const usageRes = await pool.query('SELECT COUNT(*) FROM feature_usage', []);
-      tableCounts.featureUsage = parseInt(usageRes.rows[0].count, 10);
-
-      const nutritionRes = await pool.query('SELECT COUNT(*) FROM nutrition_logs', []);
-      tableCounts.nutritionLogs = parseInt(nutritionRes.rows[0].count, 10);
-
-      const leaderboardRes = await pool.query('SELECT COUNT(*) FROM leaderboard', []);
-      tableCounts.leaderboard = parseInt(leaderboardRes.rows[0].count, 10);
-
-      // Query feature popularity
-      const popRes = await pool.query(
-        'SELECT feature_name as name, COUNT(*) as count FROM feature_usage GROUP BY feature_name ORDER BY count DESC',
-        []
-      );
-      featurePopularity = popRes.rows.map((r) => ({ name: r.name, count: parseInt(r.count, 10) }));
-
-      // Query sync jobs statistics
-      const syncStatsRes = await pool.query(
-        'SELECT status, COUNT(*) FROM sync_jobs GROUP BY status',
-        []
-      );
+      // Derive syncJobs total from grouped rows to avoid a second table scan
+      let totalSyncJobs = 0;
       syncStatsRes.rows.forEach((r) => {
+        const count = parseInt(r.count, 10) || 0;
+        totalSyncJobs += count;
         if (syncStats[r.status] !== undefined) {
-          syncStats[r.status] = parseInt(r.count, 10);
+          syncStats[r.status] = count;
         }
       });
+      tableCounts.syncJobs = totalSyncJobs;
 
-      // Query unresolved alerts count (last 24 hours)
-      const alertsRes = await pool.query(
-        `
-        SELECT alert_type, COUNT(*) 
-        FROM system_alerts 
-        WHERE resolved = false AND created_at >= NOW() - INTERVAL '24 hours'
-        GROUP BY alert_type
-      `,
-        []
-      );
       alertsRes.rows.forEach((r) => {
-        const count = parseInt(r.count, 10);
+        const count = parseInt(r.count, 10) || 0;
         recentAlertsCount += count;
         if (r.alert_type === 'ai_failure') {
           aiAlertsCount += count;

@@ -106,6 +106,77 @@ class ActivitiesRepository extends BaseRepository {
     return Number(result.rows[0]?.total_load) || 0;
   }
 
+  async getStatsSummaryInRange(userId, startDate, endDate) {
+    const result = await this.query(
+      'GetStatsSummaryInRange',
+      `SELECT
+         COUNT(*)::int AS activity_count,
+         COUNT(*) FILTER (WHERE activity_type IN ('run', 'running'))::int AS running_count,
+         COUNT(*) FILTER (WHERE activity_type IN ('ride', 'cycling'))::int AS cycling_count,
+         COALESCE(SUM(distance), 0)::float AS total_distance,
+         COALESCE(SUM(moving_time), 0)::int AS total_time,
+         COALESCE(SUM(total_elevation_gain), 0)::float AS total_elevation,
+         AVG(average_heartrate) FILTER (WHERE average_heartrate IS NOT NULL AND average_heartrate > 0)::float AS avg_heartrate
+       FROM activities
+       WHERE user_id = $1 AND start_date >= $2 AND start_date <= $3`,
+      [userId, startDate, endDate]
+    );
+    return (
+      result.rows[0] || {
+        activity_count: 0,
+        running_count: 0,
+        cycling_count: 0,
+        total_distance: 0,
+        total_time: 0,
+        total_elevation: 0,
+        avg_heartrate: null,
+      }
+    );
+  }
+
+  async findStatActivityListInRange(userId, startDate, endDate, { limit = 500 } = {}) {
+    const safeLimit = Math.min(Math.max(parseInt(String(limit), 10) || 500, 1), 1000);
+    const result = await this.query(
+      'FindStatActivityListInRange',
+      `SELECT id, name, activity_type, distance, start_date
+       FROM activities
+       WHERE user_id = $1 AND start_date >= $2 AND start_date <= $3
+       ORDER BY start_date ASC
+       LIMIT $4`,
+      [userId, startDate, endDate, safeLimit]
+    );
+    return result.rows;
+  }
+
+  async findWeeklyStatsRowsInRange(userId, startDate, endDate) {
+    const result = await this.query(
+      'FindWeeklyStatsRowsInRange',
+      `SELECT id, name, activity_type, distance, moving_time, total_elevation_gain, average_heartrate, start_date
+       FROM activities
+       WHERE user_id = $1 AND start_date >= $2 AND start_date <= $3
+       ORDER BY start_date ASC`,
+      [userId, startDate, endDate]
+    );
+    return result.rows;
+  }
+
+  async getDailyStatsInRange(userId, startDate, endDate) {
+    const result = await this.query(
+      'GetDailyStatsInRange',
+      `SELECT
+         TO_CHAR(start_date AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS date,
+         COALESCE(SUM(distance), 0)::float AS total_distance,
+         COALESCE(SUM(moving_time), 0)::int AS total_time,
+         COUNT(*)::int AS activity_count
+       FROM activities
+       WHERE user_id = $1 AND start_date >= $2 AND start_date <= $3
+       GROUP BY TO_CHAR(start_date AT TIME ZONE 'UTC', 'YYYY-MM-DD')
+       ORDER BY date ASC`,
+      [userId, startDate, endDate]
+    );
+    return result.rows;
+  }
+
   async create(data) {
     const toJsonParam = (v) => {
       if (v === null || v === undefined) return null;

@@ -222,7 +222,7 @@ async function runTests() {
       throw err;
     });
     assert.equal(capturedQueries.length, 1, 'getWeeklyStats must issue only 1 SQL query');
-    assert.equal(capturedQueries[0].name, 'FindActivitiesByUserIdAndDateRange');
+    assert.equal(capturedQueries[0].name, 'FindWeeklyStatsRowsInRange');
     assert.equal(weeklyRes.body.weekly.length, 12);
     assert.equal(weeklyRes.body.weekly[11].activityCount, 1);
     assert.equal(weeklyRes.body.weekly[11].totalDistanceKm, 12);

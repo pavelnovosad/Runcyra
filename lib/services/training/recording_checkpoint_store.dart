@@ -184,13 +184,20 @@ class RecordingCheckpointStore {
   const RecordingCheckpointStore();
 
   static const String storageKey = 'active_recording_checkpoint_v1';
+  static bool _legacyCleared = false;
+
+  static String _encodeCheckpointInIsolate(RecordingCheckpoint checkpoint) {
+    return jsonEncode(checkpoint.toJson());
+  }
 
   Future<void> _removeLegacyPrefs() async {
+    if (_legacyCleared) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       if (prefs.containsKey(storageKey)) {
         await prefs.remove(storageKey);
       }
+      _legacyCleared = true;
     } catch (_) {}
   }
 
@@ -198,7 +205,10 @@ class RecordingCheckpointStore {
     try {
       final secureStorage = SecureStorageService.instance;
       await secureStorage.init();
-      await secureStorage.put(storageKey, jsonEncode(checkpoint.toJson()));
+      final encoded = checkpoint.route.length >= 200
+          ? await compute(_encodeCheckpointInIsolate, checkpoint)
+          : jsonEncode(checkpoint.toJson());
+      await secureStorage.put(storageKey, encoded);
       await _removeLegacyPrefs();
     } catch (e, st) {
       debugPrint('[RecordingCheckpointStore] save failed: $e');

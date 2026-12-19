@@ -72,6 +72,19 @@ class ActivityRecordingService extends ChangeNotifier {
   final RecordingCheckpointStore _checkpointStore =
       const RecordingCheckpointStore();
   int _secondsSinceLastCheckpoint = 0;
+  bool _isSavingCheckpoint = false;
+  int _lastCheckpointRouteLen = -1;
+  double _lastCheckpointDistanceKm = -1.0;
+  int _lastCheckpointSplitsLen = -1;
+  int _lastCheckpointElapsedSec = -1;
+
+  void _resetCheckpointTracking() {
+    _secondsSinceLastCheckpoint = 0;
+    _lastCheckpointRouteLen = -1;
+    _lastCheckpointDistanceKm = -1.0;
+    _lastCheckpointSplitsLen = -1;
+    _lastCheckpointElapsedSec = -1;
+  }
 
   // Biometrics and runner configuration
   double _runnerWeightKg = 70.0;
@@ -371,7 +384,7 @@ class ActivityRecordingService extends ChangeNotifier {
     _isAutoPaused = false;
     _lowSpeedSince = null;
     _lastMovementAt = _startedAt;
-    _secondsSinceLastCheckpoint = 0;
+    _resetCheckpointTracking();
     _currentPowerWatts = 0;
     _maxPowerWatts = 0;
     _currentCadence = 0;
@@ -649,7 +662,7 @@ class ActivityRecordingService extends ChangeNotifier {
     _lastSplitStreamIndex = 0;
     _nextAutoSplitKm = 1.0;
     _manualLapCount = 0;
-    _secondsSinceLastCheckpoint = 0;
+    _resetCheckpointTracking();
     _activeIntervalLabel = null;
     unawaited(_checkpointStore.clear());
     _notifyNow();
@@ -1063,10 +1076,27 @@ class ActivityRecordingService extends ChangeNotifier {
     );
   }
 
-  Future<void> saveCheckpointNow() async {
+  Future<void> saveCheckpointNow({bool force = false}) async {
+    if (_isSavingCheckpoint) return;
     final checkpoint = buildCheckpoint();
     if (checkpoint == null) return;
-    await _checkpointStore.save(checkpoint);
+    if (!force &&
+        checkpoint.route.length == _lastCheckpointRouteLen &&
+        checkpoint.distanceKm == _lastCheckpointDistanceKm &&
+        checkpoint.splits.length == _lastCheckpointSplitsLen &&
+        checkpoint.activeElapsedSeconds == _lastCheckpointElapsedSec) {
+      return;
+    }
+    _isSavingCheckpoint = true;
+    try {
+      await _checkpointStore.save(checkpoint);
+      _lastCheckpointRouteLen = checkpoint.route.length;
+      _lastCheckpointDistanceKm = checkpoint.distanceKm;
+      _lastCheckpointSplitsLen = checkpoint.splits.length;
+      _lastCheckpointElapsedSec = checkpoint.activeElapsedSeconds;
+    } finally {
+      _isSavingCheckpoint = false;
+    }
   }
 
   Future<bool> restoreFromCheckpoint(
@@ -1119,7 +1149,7 @@ class ActivityRecordingService extends ChangeNotifier {
     _currentCadence = 0;
     _currentGradePercent = 0.0;
     _currentGapSecondsPerKm = null;
-    _secondsSinceLastCheckpoint = 0;
+    _resetCheckpointTracking();
     _errorMessage = null;
 
     if (!startPaused && await requestPermissions()) {
@@ -1186,7 +1216,7 @@ class ActivityRecordingService extends ChangeNotifier {
     _isAutoPaused = false;
     _lowSpeedSince = null;
     _lastMovementAt = _startedAt;
-    _secondsSinceLastCheckpoint = 0;
+    _resetCheckpointTracking();
     _currentPowerWatts = 0;
     _maxPowerWatts = 0;
     _currentCadence = 0;

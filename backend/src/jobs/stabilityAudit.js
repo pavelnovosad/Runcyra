@@ -36,17 +36,27 @@ async function runStabilityAudit() {
     );
   }
 
-  // 2. Audit slow-running queries and sync failures if DB is online
+  // 2. Audit slow-running queries and sync failures if DB is online (parallelized)
   if (report.checks.databaseConnection === 'ONLINE') {
-    try {
-      // Find sync job stats
-      const syncStatsSql = `
-        SELECT status, COUNT(*), AVG(retry_count) as avg_retries 
-        FROM sync_jobs 
-        GROUP BY status;
-      `;
-      const syncResult = await dbClient.query('AuditSyncJobs', syncStatsSql);
-      report.checks.syncJobsHealth = syncResult.rows.reduce((acc, row) => {
+    const syncStatsSql = `
+      SELECT status, COUNT(*), AVG(retry_count) as avg_retries
+      FROM sync_jobs
+      GROUP BY status;
+    `;
+    const usageSql = `
+      SELECT feature_name, COUNT(*) as usage_count, MAX(accessed_at) as last_access
+      FROM feature_usage
+      GROUP BY feature_name
+      ORDER BY usage_count ASC;
+    `;
+
+    const [syncSettled, usageSettled] = await Promise.allSettled([
+      dbClient.query('AuditSyncJobs', syncStatsSql),
+      dbClient.query('AuditFeatureUsage', usageSql),
+    ]);
+
+    if (syncSettled.status === 'fulfilled') {
+      report.checks.syncJobsHealth = syncSettled.value.rows.reduce((acc, row) => {
         acc[row.status] = {
           count: parseInt(row.count),
           avgRetries: parseFloat(row.avg_retries),
@@ -60,38 +70,36 @@ async function runStabilityAudit() {
           `High number of failed sync activities (${failedSyncs}). Review Strava API webhook logs.`
         );
       }
-    } catch (err) {
-      console.warn('Failed to query sync stats for audit:', err.message);
+    } else {
+      console.warn(
+        'Failed to query sync stats for audit:',
+        syncSettled.reason?.message || syncSettled.reason
+      );
     }
 
-    try {
-      // Find low usage features to recommend pruning
-      const usageSql = `
-        SELECT feature_name, COUNT(*) as usage_count, MAX(accessed_at) as last_access
-        FROM feature_usage
-        GROUP BY feature_name
-        ORDER BY usage_count ASC;
-      `;
-      const usageResult = await dbClient.query('AuditFeatureUsage', usageSql);
-      report.checks.featureUsageOverview = usageResult.rows;
+    if (usageSettled.status === 'fulfilled') {
+      report.checks.featureUsageOverview = usageSettled.value.rows;
 
-      const lowUseFeatures = usageResult.rows.filter((f) => parseInt(f.usage_count) < 10);
+      const lowUseFeatures = usageSettled.value.rows.filter((f) => parseInt(f.usage_count) < 10);
       if (lowUseFeatures.length > 0) {
         report.recommendations.push(
           `The following features have extremely low engagement and are recommended for pruning: ${lowUseFeatures.map((f) => f.feature_name).join(', ')}.`
         );
       }
-    } catch (err) {
-      console.warn('Failed to query feature usage stats for audit:', err.message);
+    } else {
+      console.warn(
+        'Failed to query feature usage stats for audit:',
+        usageSettled.reason?.message || usageSettled.reason
+      );
     }
   } else {
     report.checks.syncJobsHealth = { status: 'DEGRADED', reason: 'Database is offline' };
     report.checks.featureUsageOverview = [];
   }
 
-  // Save report to file
+  // Save report asynchronously without blocking the Express event loop
   try {
-    fs.writeFileSync(reportPath, JSON.stringify(report, null, 2), 'utf8');
+    await fs.promises.writeFile(reportPath, JSON.stringify(report, null, 2), 'utf8');
     console.log(`✓ Stability audit completed. Report written to: ${reportPath}`);
   } catch (fsErr) {
     console.error('Failed to write stability audit report:', fsErr);

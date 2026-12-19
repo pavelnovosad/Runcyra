@@ -89,8 +89,7 @@ import ImageIO
 
         guard
           let args = call.arguments as? [String: Any],
-          let typedData = args["bytes"] as? FlutterStandardTypedData,
-          let image = UIImage(data: typedData.data)
+          let typedData = args["bytes"] as? FlutterStandardTypedData
         else {
           result(
             FlutterError(
@@ -102,7 +101,24 @@ import ImageIO
           return
         }
 
-        ImageSaver.shared.save(image: image, result: result)
+        let rawBytes = typedData.data
+        DispatchQueue.global(qos: .userInitiated).async {
+          guard let image = UIImage(data: rawBytes) else {
+            DispatchQueue.main.async {
+              result(
+                FlutterError(
+                  code: "missing_bytes",
+                  message: "Image bytes are invalid.",
+                  details: nil
+                )
+              )
+            }
+            return
+          }
+          DispatchQueue.main.async {
+            ImageSaver.shared.save(image: image, result: result)
+          }
+        }
       }
     }
     if let registrar = registry.registrar(forPlugin: "AthleticsUnityRuntimeChannel") {
@@ -314,9 +330,17 @@ import ImageIO
       channel.setMethodCallHandler { call, result in
         switch call.method {
         case "getSummary":
-          result(RunCyraMetricKitCollector.shared.readSummary())
+          RunCyraMetricKitCollector.shared.readSummaryAsync { summary in
+            DispatchQueue.main.async {
+              result(summary)
+            }
+          }
         case "clearOutbox":
-          result(RunCyraMetricKitCollector.shared.clearOutbox())
+          RunCyraMetricKitCollector.shared.clearOutboxAsync { ok in
+            DispatchQueue.main.async {
+              result(ok)
+            }
+          }
         default:
           result(FlutterMethodNotImplemented)
         }
@@ -343,21 +367,23 @@ import ImageIO
     result: @escaping FlutterResult
   ) {
     #if canImport(Vision)
-    guard
-      let image = UIImage(contentsOfFile: path),
-      let cgImage = image.cgImage
-    else {
-      result(
-        FlutterError(
-          code: "invalid_image",
-          message: "Obrázek se nepodařilo načíst pro rozpoznávání textu.",
-          details: nil
-        )
-      )
-      return
-    }
-    let orientation = CGImagePropertyOrientation(image.imageOrientation)
     DispatchQueue.global(qos: .userInitiated).async {
+      guard
+        let image = UIImage(contentsOfFile: path),
+        let cgImage = image.cgImage
+      else {
+        DispatchQueue.main.async {
+          result(
+            FlutterError(
+              code: "invalid_image",
+              message: "Obrázek se nepodařilo načíst pro rozpoznávání textu.",
+              details: nil
+            )
+          )
+        }
+        return
+      }
+      let orientation = CGImagePropertyOrientation(image.imageOrientation)
       let request = VNRecognizeTextRequest()
       request.recognitionLevel = .accurate
       request.usesLanguageCorrection = true
@@ -490,7 +516,6 @@ final class NativeSurfaceStore {
     defaults.set(payload, forKey: payloadKey)
     defaults.set(isoTimestamp(), forKey: exportedAtKey)
     defaults.set(payload["surfaceCount"] as? Int ?? 0, forKey: surfaceCountKey)
-    defaults.synchronize()
 
     #if canImport(WidgetKit)
     if #available(iOS 14.0, *) {
@@ -506,7 +531,6 @@ final class NativeSurfaceStore {
     defaults.removeObject(forKey: payloadKey)
     defaults.removeObject(forKey: exportedAtKey)
     defaults.removeObject(forKey: surfaceCountKey)
-    defaults.synchronize()
 
     let unityKeys = [
       "unity_world_state_json",
@@ -519,7 +543,6 @@ final class NativeSurfaceStore {
     for key in unityKeys {
       standard.removeObject(forKey: key)
     }
-    standard.synchronize()
 
     #if canImport(WidgetKit)
     if #available(iOS 14.0, *) {

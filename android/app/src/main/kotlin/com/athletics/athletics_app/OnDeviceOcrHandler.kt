@@ -2,20 +2,35 @@ package com.athletics.athletics_app
 
 import android.content.Context
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.TextRecognizer
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.util.concurrent.Executors
 
 /**
  * Offline on-device OCR handler backed by bundled Google ML Kit Text Recognition
  * over the `runcyra/ocr` MethodChannel.
  */
 class OnDeviceOcrHandler(private val context: Context) {
-    private val recognizer: TextRecognizer by lazy {
-        TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+    @Volatile
+    private var recognizer: TextRecognizer? = null
+    private val recognizerLock = Any()
+    private val ioExecutor = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    private fun getOrCreateRecognizer(): TextRecognizer {
+        val current = recognizer
+        if (current != null) return current
+        return synchronized(recognizerLock) {
+            recognizer ?: TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).also {
+                recognizer = it
+            }
+        }
     }
 
     fun recognizeText(imagePath: String?, result: MethodChannel.Result) {
@@ -24,27 +39,43 @@ class OnDeviceOcrHandler(private val context: Context) {
             result.error("invalid_arguments", "Missing image path.", null)
             return
         }
-        val file = File(cleanPath)
-        if (!file.exists()) {
-            result.error("file_not_found", "Image file does not exist.", null)
-            return
-        }
 
-        try {
-            val image = InputImage.fromFilePath(context, Uri.fromFile(file))
-            recognizer.process(image)
-                .addOnSuccessListener { visionText ->
-                    result.success(visionText.text.trim())
+        ioExecutor.execute {
+            val file = File(cleanPath)
+            if (!file.exists()) {
+                mainHandler.post {
+                    result.error("file_not_found", "Image file does not exist.", null)
                 }
-                .addOnFailureListener { e ->
-                    result.error("ocr_failed", e.message ?: "Text recognition failed.", null)
+                return@execute
+            }
+
+            try {
+                val image = InputImage.fromFilePath(context, Uri.fromFile(file))
+                val client = getOrCreateRecognizer()
+                client.process(image)
+                    .addOnSuccessListener { visionText ->
+                        mainHandler.post {
+                            result.success(visionText.text.trim())
+                        }
+                    }
+                    .addOnFailureListener { e ->
+                        mainHandler.post {
+                            result.error("ocr_failed", e.message ?: "Text recognition failed.", null)
+                        }
+                    }
+            } catch (e: Exception) {
+                mainHandler.post {
+                    result.error("ocr_failed", e.message ?: "Failed to load image for OCR.", null)
                 }
-        } catch (e: Exception) {
-            result.error("ocr_failed", e.message ?: "Failed to load image for OCR.", null)
+            }
         }
     }
 
     fun dispose() {
-        recognizer.close()
+        ioExecutor.shutdown()
+        synchronized(recognizerLock) {
+            recognizer?.close()
+            recognizer = null
+        }
     }
 }

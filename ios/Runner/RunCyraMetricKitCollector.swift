@@ -33,8 +33,33 @@ final class RunCyraMetricKitCollector: NSObject {
     }
   }
 
+  func readSummaryAsync(completion: @escaping ([String: Any]) -> Void) {
+    queue.async { [weak self] in
+      guard let self else {
+        completion([:])
+        return
+      }
+      completion(self.readSummaryUnlocked())
+    }
+  }
+
+  func clearOutboxAsync(completion: @escaping (Bool) -> Void) {
+    queue.async { [weak self] in
+      guard let self else {
+        completion(false)
+        return
+      }
+      completion(self.clearOutboxUnlocked())
+    }
+  }
+
   func readSummary() -> [String: Any] {
     queue.sync {
+      readSummaryUnlocked()
+    }
+  }
+
+  private func readSummaryUnlocked() -> [String: Any] {
       let dir = outboxDirectoryURL()
       let files = listOutboxFiles(in: dir)
       var metricReportCount = 0
@@ -88,11 +113,15 @@ final class RunCyraMetricKitCollector: NSObject {
         "lastReceivedAt": lastReceivedAt,
         "outboxDirectory": dir?.path ?? "",
       ]
-    }
   }
 
   func clearOutbox() -> Bool {
     queue.sync {
+      clearOutboxUnlocked()
+    }
+  }
+
+  private func clearOutboxUnlocked() -> Bool {
       guard let dir = outboxDirectoryURL() else { return false }
       let files = listOutboxFiles(in: dir)
       var allDeleted = true
@@ -104,7 +133,6 @@ final class RunCyraMetricKitCollector: NSObject {
         }
       }
       return allDeleted
-    }
   }
 
   private func outboxDirectoryURL() -> URL? {

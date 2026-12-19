@@ -4,12 +4,15 @@ import android.content.ContentValues
 import android.content.Context
 import android.os.Build
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import android.system.Os
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import org.json.JSONObject
+import java.util.concurrent.Executors
 
 class MainActivity : FlutterFragmentActivity() {
     private val galleryChannel = "runcyra/gallery"
@@ -21,6 +24,8 @@ class MainActivity : FlutterFragmentActivity() {
 
     private var bleHeartRateManager: BleHeartRateManager? = null
     private var ocrHandler: OnDeviceOcrHandler? = null
+    private val ioExecutor = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
@@ -50,48 +55,61 @@ class MainActivity : FlutterFragmentActivity() {
                 return@setMethodCallHandler
             }
 
-            try {
-                val resolver = applicationContext.contentResolver
-                val values = ContentValues().apply {
-                    put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
-                    put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+            val appCtx = applicationContext
+            ioExecutor.execute {
+                try {
+                    val resolver = appCtx.contentResolver
+                    val values = ContentValues().apply {
+                        put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
+                        put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            put(
+                                MediaStore.Images.Media.RELATIVE_PATH,
+                                "${Environment.DIRECTORY_PICTURES}/$albumName",
+                            )
+                            put(MediaStore.Images.Media.IS_PENDING, 1)
+                        }
+                    }
+
+                    val uri = resolver.insert(
+                        MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                        values,
+                    )
+
+                    if (uri == null) {
+                        mainHandler.post {
+                            result.error("save_failed", "Could not create gallery entry.", null)
+                        }
+                        return@execute
+                    }
+
+                    val outputStream = resolver.openOutputStream(uri)
+                    if (outputStream == null) {
+                        mainHandler.post {
+                            result.error("save_failed", "Could not open gallery output stream.", null)
+                        }
+                        return@execute
+                    }
+                    outputStream.use { stream ->
+                        stream.write(bytes)
+                        stream.flush()
+                    }
+
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        put(
-                            MediaStore.Images.Media.RELATIVE_PATH,
-                            "${Environment.DIRECTORY_PICTURES}/$albumName",
-                        )
-                        put(MediaStore.Images.Media.IS_PENDING, 1)
+                        val completedValues = ContentValues().apply {
+                            put(MediaStore.Images.Media.IS_PENDING, 0)
+                        }
+                        resolver.update(uri, completedValues, null, null)
+                    }
+
+                    mainHandler.post {
+                        result.success("Overlay uložen do fotek.")
+                    }
+                } catch (error: Exception) {
+                    mainHandler.post {
+                        result.error("save_failed", error.message, null)
                     }
                 }
-
-                val uri = resolver.insert(
-                    MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
-                    values,
-                )
-
-                if (uri == null) {
-                    result.error("save_failed", "Could not create gallery entry.", null)
-                    return@setMethodCallHandler
-                }
-
-                resolver.openOutputStream(uri)?.use { stream ->
-                    stream.write(bytes)
-                    stream.flush()
-                } ?: run {
-                    result.error("save_failed", "Could not open gallery output stream.", null)
-                    return@setMethodCallHandler
-                }
-
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    val completedValues = ContentValues().apply {
-                        put(MediaStore.Images.Media.IS_PENDING, 0)
-                    }
-                    resolver.update(uri, completedValues, null, null)
-                }
-
-                result.success("Overlay uložen do fotek.")
-            } catch (error: Exception) {
-                result.error("save_failed", error.message, null)
             }
         }
 
@@ -128,11 +146,13 @@ class MainActivity : FlutterFragmentActivity() {
             flutterEngine.dartExecutor.binaryMessenger,
             nativeSurfacesChannel,
         ).setMethodCallHandler { call, result ->
+            val appCtx = applicationContext
             when (call.method) {
                 "readSurfaceStatus" -> {
-                    result.success(
-                        RunCyraReadinessWidgetProvider.readStatus(applicationContext),
-                    )
+                    ioExecutor.execute {
+                        val status = RunCyraReadinessWidgetProvider.readStatus(appCtx)
+                        mainHandler.post { result.success(status) }
+                    }
                 }
                 "exportSurfacePayload" -> {
                     val rawArgs = call.arguments as? Map<*, *>
@@ -140,32 +160,36 @@ class MainActivity : FlutterFragmentActivity() {
                         result.error("invalid_args", "Surface payload must be a map.", null)
                         return@setMethodCallHandler
                     }
-                    val payloadJson = JSONObject(rawArgs).toString()
                     val surfaceCount = (rawArgs["surfaceCount"] as? Number)?.toInt() ?: 0
-                    result.success(
-                        RunCyraReadinessWidgetProvider.savePayloadAndRefresh(
-                            applicationContext,
+                    val copyArgs = HashMap<Any?, Any?>(rawArgs)
+                    ioExecutor.execute {
+                        val payloadJson = JSONObject(copyArgs).toString()
+                        val updated = RunCyraReadinessWidgetProvider.savePayloadAndRefresh(
+                            appCtx,
                             payloadJson,
                             surfaceCount,
-                        ),
-                    )
+                        )
+                        mainHandler.post { result.success(updated) }
+                    }
                 }
                 "clearSurfacePayload" -> {
-                    RunCyraReadinessWidgetProvider.clearPayload(applicationContext)
-                    val playerPrefs = applicationContext.getSharedPreferences(
-                        "${applicationContext.packageName}.v2.playerprefs",
-                        Context.MODE_PRIVATE,
-                    )
-                    val editor = playerPrefs.edit()
-                    listOf(
-                        "unity_world_state_json",
-                        "runcyra_trophy_room_state_v1",
-                        "runcyra_field_tutorial_done",
-                        "runcyra_tutorial_complete",
-                        "runcyra_ghost_offset",
-                    ).forEach { key -> editor.remove(key) }
-                    editor.apply()
-                    result.success(null)
+                    ioExecutor.execute {
+                        RunCyraReadinessWidgetProvider.clearPayload(appCtx)
+                        val playerPrefs = appCtx.getSharedPreferences(
+                            "${appCtx.packageName}.v2.playerprefs",
+                            Context.MODE_PRIVATE,
+                        )
+                        val editor = playerPrefs.edit()
+                        listOf(
+                            "unity_world_state_json",
+                            "runcyra_trophy_room_state_v1",
+                            "runcyra_field_tutorial_done",
+                            "runcyra_tutorial_complete",
+                            "runcyra_ghost_offset",
+                        ).forEach { key -> editor.remove(key) }
+                        editor.apply()
+                        mainHandler.post { result.success(null) }
+                    }
                 }
                 else -> result.notImplemented()
             }
@@ -206,6 +230,7 @@ class MainActivity : FlutterFragmentActivity() {
         bleHeartRateManager = null
         ocrHandler?.dispose()
         ocrHandler = null
+        ioExecutor.shutdown()
         super.onDestroy()
     }
 

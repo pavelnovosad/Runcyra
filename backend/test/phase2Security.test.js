@@ -1985,10 +1985,17 @@ test('CD Lambda packaging (pinned redis), Terraform >=1.10/approval plan-apply s
       '2026-12-16_security_indexes_and_revocations',
       '2026-12-19_performance_indexes_and_summaries',
       '2026-12-19_users_lower_email_index',
+      '2026-12-19_maintenance_and_audit_indexes',
     ]);
     assert(applied.has('2026-12-16_security_indexes_and_revocations'));
     assert(applied.has('2026-12-19_performance_indexes_and_summaries'));
     assert(applied.has('2026-12-19_users_lower_email_index'));
+    assert(applied.has('2026-12-19_maintenance_and_audit_indexes'));
+
+    const rolledBackMaint = await rollbackLast(fakePool);
+    assert.equal(rolledBackMaint, '2026-12-19_maintenance_and_audit_indexes');
+    assert(!applied.has('2026-12-19_maintenance_and_audit_indexes'));
+    assert(executedSql.some((s) => s.includes('DROP INDEX IF EXISTS idx_live_beacons_expires_at')));
 
     const rolledBackIdx = await rollbackLast(fakePool);
     assert.equal(rolledBackIdx, '2026-12-19_users_lower_email_index');
@@ -4285,6 +4292,78 @@ test('Batch 165: CI concurrency queues main pushes, Lambda auth/session/JSON opt
   const socialRoute = fs.readFileSync(path.join(repoRoot, 'backend/src/routes/social.js'), 'utf8');
   assert.ok(socialRoute.includes('LEFT JOIN LATERAL'));
   assert.ok(socialRoute.includes('FROM public.live_beacons'));
+});
+
+test('Batch 166: stats SQL aggregation, sargable nutrition range, parallel dev stats, async audit, and native main-thread unblocking (e808fb81, 2fa8c3c3, 8c3dbc32, ce7c43b2)', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const repoRoot = path.join(__dirname, '../..');
+
+  // 1. Stats endpoints SQL aggregation & projection (e808fb81)
+  const activitiesRepo = fs.readFileSync(
+    path.join(repoRoot, 'backend/src/features/activities/ActivitiesRepository.js'),
+    'utf8'
+  );
+  assert.ok(activitiesRepo.includes('async getStatsSummaryInRange('));
+  assert.ok(activitiesRepo.includes('async findStatActivityListInRange('));
+  assert.ok(activitiesRepo.includes('async findWeeklyStatsRowsInRange('));
+  assert.ok(activitiesRepo.includes('async getDailyStatsInRange('));
+
+  const statsCtrl = fs.readFileSync(
+    path.join(repoRoot, 'backend/src/controllers/statsController.js'),
+    'utf8'
+  );
+  assert.ok(statsCtrl.includes('Activity.getStatsSummaryInRange('));
+  assert.ok(statsCtrl.includes('Activity.getDailyStatsInRange('));
+  assert.ok(statsCtrl.includes('Activity.findWeeklyStatsRowsInRange('));
+
+  // 2. Sargable predicate, parallel dev stats, async stability audit (2fa8c3c3)
+  const aiCtrl = fs.readFileSync(
+    path.join(repoRoot, 'backend/src/controllers/aiController.js'),
+    'utf8'
+  );
+  assert.equal(aiCtrl.includes('start_date::date'), false);
+  assert.ok(aiCtrl.includes('start_date >= $2 AND start_date < $3'));
+
+  const devRoute = fs.readFileSync(path.join(repoRoot, 'backend/src/routes/dev.js'), 'utf8');
+  assert.ok(devRoute.includes('Promise.all(['));
+  assert.equal(devRoute.includes('SELECT COUNT(*) FROM sync_jobs'), false);
+
+  const stabilityAudit = fs.readFileSync(
+    path.join(repoRoot, 'backend/src/jobs/stabilityAudit.js'),
+    'utf8'
+  );
+  assert.ok(stabilityAudit.includes('fs.promises.writeFile('));
+  assert.equal(stabilityAudit.includes('fs.writeFileSync('), false);
+
+  // 3. Android & iOS native channel main-thread unblocking (8c3dbc32)
+  const mainActivityKt = fs.readFileSync(
+    path.join(repoRoot, 'android/app/src/main/kotlin/com/athletics/athletics_app/MainActivity.kt'),
+    'utf8'
+  );
+  assert.ok(mainActivityKt.includes('ioExecutor.execute'));
+  assert.ok(mainActivityKt.includes('mainHandler.post'));
+
+  const ocrKt = fs.readFileSync(
+    path.join(
+      repoRoot,
+      'android/app/src/main/kotlin/com/athletics/athletics_app/OnDeviceOcrHandler.kt'
+    ),
+    'utf8'
+  );
+  assert.equal(ocrKt.includes('by lazy'), false);
+  assert.ok(ocrKt.includes('getOrCreateRecognizer()'));
+
+  const appDelegate = fs.readFileSync(path.join(repoRoot, 'ios/Runner/AppDelegate.swift'), 'utf8');
+  assert.equal(appDelegate.includes('.synchronize()'), false);
+  assert.ok(appDelegate.includes('readSummaryAsync'));
+
+  const metricKit = fs.readFileSync(
+    path.join(repoRoot, 'ios/Runner/RunCyraMetricKitCollector.swift'),
+    'utf8'
+  );
+  assert.ok(metricKit.includes('func readSummaryAsync('));
+  assert.ok(metricKit.includes('func clearOutboxAsync('));
 });
 
 async function run() {

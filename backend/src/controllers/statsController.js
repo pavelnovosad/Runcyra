@@ -30,12 +30,39 @@ const getStats = async (req, res, next) => {
         startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     }
 
-    const activities = await Activity.findByUserIdAndDateRange(userId, startDate, now);
+    const [summary, activityList] = await Promise.all([
+      Activity.getStatsSummaryInRange(userId, startDate, now),
+      Activity.findStatActivityListInRange(userId, startDate, now),
+    ]);
 
-    // Calculate aggregates
-    const stats = calculateStats(activities, period);
+    const totalDistance = Number(summary.total_distance) || 0;
+    const totalTime = Number(summary.total_time) || 0;
+    const totalElevation = Number(summary.total_elevation) || 0;
+    const avgPace = totalDistance > 0 ? totalTime / (totalDistance / 1000) : 0;
+    const avgHeartrate =
+      summary.avg_heartrate !== null && summary.avg_heartrate !== undefined
+        ? Math.round(Number(summary.avg_heartrate))
+        : null;
 
-    res.json(stats);
+    res.json({
+      period,
+      activityCount: Number(summary.activity_count) || 0,
+      runningCount: Number(summary.running_count) || 0,
+      cyclingCount: Number(summary.cycling_count) || 0,
+      totalDistanceKm: totalDistance / 1000,
+      totalTimeSeconds: totalTime,
+      totalElevationMeters: totalElevation,
+      averagePaceSecondsPerKm: avgPace,
+      averagePaceFormatted: formatPace(avgPace),
+      averageHeartrate: avgHeartrate,
+      activities: activityList.map((a) => ({
+        id: a.id,
+        name: a.name,
+        type: a.activity_type,
+        distanceKm: (parseFloat(a.distance) || 0) / 1000,
+        startDate: a.start_date,
+      })),
+    });
   } catch (error) {
     next(error);
   }
@@ -49,13 +76,24 @@ const getWeeklyStats = async (req, res, next) => {
   try {
     const { userId } = req.params;
     const now = new Date();
+    const nowMs = now.getTime();
+    const weekMs = 7 * 24 * 60 * 60 * 1000;
     const rangeStart = new Date(now);
     rangeStart.setDate(now.getDate() - 84);
 
-    // Fetch all 12 weeks of activity summaries in a single query instead of 12 sequential round-trips
-    const allActivities = await Activity.findByUserIdAndDateRange(userId, rangeStart, now, {
-      limit: 1000,
-    });
+    // Fetch lean 8-column rows for the 12-week window in a single query
+    const allActivities = await Activity.findWeeklyStatsRowsInRange(userId, rangeStart, now);
+
+    // Bucket into 12 weeks in a single O(N) pass with one Date parse per row
+    const buckets = Array.from({ length: 12 }, () => []);
+    for (const activity of allActivities) {
+      const t = new Date(activity.start_date).getTime();
+      if (!Number.isFinite(t) || t > nowMs) continue;
+      const idx = Math.floor((nowMs - t) / weekMs);
+      if (idx >= 0 && idx < 12) {
+        buckets[idx].push(activity);
+      }
+    }
 
     const weeklyData = [];
 
@@ -66,14 +104,7 @@ const getWeeklyStats = async (req, res, next) => {
       const weekStart = new Date(weekEnd);
       weekStart.setDate(weekEnd.getDate() - 7);
 
-      const startMs = weekStart.getTime();
-      const endMs = weekEnd.getTime();
-      const weekActivities = allActivities.filter((a) => {
-        const t = new Date(a.start_date).getTime();
-        return t >= startMs && t <= endMs;
-      });
-
-      const stats = calculateStats(weekActivities, 'week');
+      const stats = calculateStats(buckets[i], 'week');
 
       weeklyData.unshift({
         weekStart: weekStart.toISOString(),
@@ -102,38 +133,13 @@ const getDailyStats = async (req, res, next) => {
     const startDate = new Date(now);
     startDate.setDate(now.getDate() - safeDays);
 
-    const activities = await Activity.findByUserIdAndDateRange(userId, startDate, now, {
-      limit: 1000,
-    });
+    const rows = await Activity.getDailyStatsInRange(userId, startDate, now);
 
-    // Group by day
-    const dailyMap = new Map();
-
-    for (const activity of activities) {
-      const dateKey = new Date(activity.start_date).toISOString().split('T')[0];
-
-      if (!dailyMap.has(dateKey)) {
-        dailyMap.set(dateKey, {
-          date: dateKey,
-          totalDistance: 0,
-          totalTime: 0,
-          activityCount: 0,
-          activities: [],
-        });
-      }
-
-      const dayStats = dailyMap.get(dateKey);
-      dayStats.totalDistance += parseFloat(activity.distance) || 0;
-      dayStats.totalTime += activity.moving_time || 0;
-      dayStats.activityCount++;
-      dayStats.activities.push(activity);
-    }
-
-    const daily = Array.from(dailyMap.values()).map((day) => ({
-      date: day.date,
-      totalDistanceKm: day.totalDistance / 1000,
-      totalTimeSeconds: day.totalTime,
-      activityCount: day.activityCount,
+    const daily = rows.map((row) => ({
+      date: row.date,
+      totalDistanceKm: (Number(row.total_distance) || 0) / 1000,
+      totalTimeSeconds: Number(row.total_time) || 0,
+      activityCount: Number(row.activity_count) || 0,
     }));
 
     res.json({ daily });
@@ -143,50 +149,58 @@ const getDailyStats = async (req, res, next) => {
 };
 
 /**
- * Calculate stats from activities
+ * Calculate stats from activities in a single O(N) pass
  */
 function calculateStats(activities, period) {
-  const running = activities.filter(
-    (a) => a.activity_type === 'run' || a.activity_type === 'running'
-  );
-  const cycling = activities.filter(
-    (a) => a.activity_type === 'ride' || a.activity_type === 'cycling'
-  );
+  let runningCount = 0;
+  let cyclingCount = 0;
+  let totalDistance = 0;
+  let totalTime = 0;
+  let totalElevation = 0;
+  let hrSum = 0;
+  let hrCount = 0;
+  const mappedActivities = new Array(activities.length);
 
-  const totalDistance = activities.reduce((sum, a) => sum + (parseFloat(a.distance) || 0), 0);
-  const totalTime = activities.reduce((sum, a) => sum + (a.moving_time || 0), 0);
-  const totalElevation = activities.reduce(
-    (sum, a) => sum + (parseFloat(a.total_elevation_gain) || 0),
-    0
-  );
+  for (let i = 0; i < activities.length; i++) {
+    const a = activities[i];
+    const type = a.activity_type;
+    if (type === 'run' || type === 'running') runningCount++;
+    else if (type === 'ride' || type === 'cycling') cyclingCount++;
+
+    const dist = parseFloat(a.distance) || 0;
+    totalDistance += dist;
+    totalTime += a.moving_time || 0;
+    totalElevation += parseFloat(a.total_elevation_gain) || 0;
+
+    if (a.average_heartrate) {
+      hrSum += parseFloat(a.average_heartrate);
+      hrCount++;
+    }
+
+    mappedActivities[i] = {
+      id: a.id,
+      name: a.name,
+      type,
+      distanceKm: dist / 1000,
+      startDate: a.start_date,
+    };
+  }
 
   const avgPace = totalDistance > 0 ? totalTime / (totalDistance / 1000) : 0;
-
-  // Heart rate stats
-  const withHR = activities.filter((a) => a.average_heartrate);
-  const avgHeartrate =
-    withHR.length > 0
-      ? withHR.reduce((sum, a) => sum + parseFloat(a.average_heartrate), 0) / withHR.length
-      : null;
+  const avgHeartrate = hrCount > 0 ? Math.round(hrSum / hrCount) : null;
 
   return {
     period,
     activityCount: activities.length,
-    runningCount: running.length,
-    cyclingCount: cycling.length,
+    runningCount,
+    cyclingCount,
     totalDistanceKm: totalDistance / 1000,
     totalTimeSeconds: totalTime,
     totalElevationMeters: totalElevation,
     averagePaceSecondsPerKm: avgPace,
     averagePaceFormatted: formatPace(avgPace),
-    averageHeartrate: avgHeartrate ? Math.round(avgHeartrate) : null,
-    activities: activities.map((a) => ({
-      id: a.id,
-      name: a.name,
-      type: a.activity_type,
-      distanceKm: parseFloat(a.distance) / 1000,
-      startDate: a.start_date,
-    })),
+    averageHeartrate: avgHeartrate,
+    activities: mappedActivities,
   };
 }
 

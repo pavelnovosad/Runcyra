@@ -39,6 +39,7 @@ class SecureStorageService {
     _mockHealthy = healthy;
     _usingMemoryFallback = false;
     _fallbackMemoryStorage.clear();
+    _purgedLegacyKeys.clear();
   }
 
   final Set<String> _secureKeys = {
@@ -334,22 +335,31 @@ class SecureStorageService {
     return null;
   }
 
+  final Set<String> _purgedLegacyKeys = <String>{};
+
   Future<void> putAndPurgeLegacy(String key, dynamic value) async {
     await init();
     await put(key, value);
-    if (!isHealthy) return;
+    if (!isHealthy || _purgedLegacyKeys.contains(key)) return;
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(key);
+      if (prefs.containsKey(key)) {
+        await prefs.remove(key);
+      }
+      _purgedLegacyKeys.add(key);
     } catch (_) {}
   }
 
   Future<void> removeBoth(String key) async {
     await init();
     await remove(key);
+    if (_purgedLegacyKeys.contains(key)) return;
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(key);
+      if (prefs.containsKey(key)) {
+        await prefs.remove(key);
+      }
+      _purgedLegacyKeys.add(key);
     } catch (_) {}
   }
 
@@ -389,6 +399,7 @@ class SecureStorageService {
   }
 
   Future<void> clear() async {
+    _purgedLegacyKeys.clear();
     if (_box != null) {
       await _box!.clear();
       await _box!.put(_migrationVersionKey, _migrationSchemaVersion);

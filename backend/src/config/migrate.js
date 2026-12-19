@@ -729,6 +729,40 @@ const MIGRATIONS = [
       await client.query('DROP INDEX IF EXISTS idx_users_lower_email;');
     },
   },
+  {
+    version: '2026-12-19_maintenance_and_audit_indexes',
+    description:
+      'Add indexes for scheduled cleanup sweeps, dev diagnostics, and stability audit aggregations',
+    up: async (client) => {
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_live_beacons_expires_at
+        ON public.live_beacons(expires_at);
+      `);
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_system_alerts_created_at
+        ON system_alerts(created_at);
+      `);
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_user_metrics_updated_at
+        ON user_metrics(updated_at);
+      `);
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_user_gamification_summary_last_activity
+        ON user_gamification_summary(last_activity_date);
+      `);
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_feature_usage_feature_accessed
+        ON feature_usage(feature_name, accessed_at DESC);
+      `);
+    },
+    down: async (client) => {
+      await client.query('DROP INDEX IF EXISTS idx_feature_usage_feature_accessed;');
+      await client.query('DROP INDEX IF EXISTS idx_user_gamification_summary_last_activity;');
+      await client.query('DROP INDEX IF EXISTS idx_user_metrics_updated_at;');
+      await client.query('DROP INDEX IF EXISTS idx_system_alerts_created_at;');
+      await client.query('DROP INDEX IF EXISTS idx_live_beacons_expires_at;');
+    },
+  },
 ];
 
 async function ensureMigrationsTable(client) {
