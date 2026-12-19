@@ -11,8 +11,13 @@ import '../api/api_config.dart';
 import '../effects/celebration_service.dart';
 import '../aws/aws_backup_service.dart';
 
+String _encodeFeedIsolate(List<Map<String, dynamic>> payloads) {
+  return jsonEncode(payloads);
+}
+
 class FeedService {
   static const String _cacheKey = 'social_feed_activities_v1';
+  static const int maxCachedEntries = 100;
 
   FeedService._({ApiClient? apiClient}) : _apiClient = apiClient;
   static final FeedService instance = FeedService._();
@@ -29,24 +34,32 @@ class FeedService {
   Stream<List<FeedActivityEntry>> get feedStream => _feedController.stream;
 
   List<FeedActivityEntry> _inMemoryCache = [];
+  bool _hasLoadedFromStorage = false;
 
-  /// Loads activity feed from local cache and triggers stream.
+  @visibleForTesting
+  void clearCache() {
+    _inMemoryCache = [];
+    _hasLoadedFromStorage = false;
+  }
+
+  /// Loads activity feed from local cache without re-emitting on [feedStream]
+  /// (so empty feeds never trigger a StreamBuilder/FutureBuilder rebuild loop).
   Future<List<FeedActivityEntry>> getFeed() async {
-    if (_inMemoryCache.isNotEmpty) {
+    if (_hasLoadedFromStorage) {
       return _inMemoryCache;
     }
 
     final prefs = await _prefs();
     final raw = prefs.getString(_cacheKey);
-    if (raw == null) {
+    if (raw == null || raw.isEmpty) {
       _inMemoryCache = [];
-      _feedController.add(_inMemoryCache);
+      _hasLoadedFromStorage = true;
       return _inMemoryCache;
     }
 
     try {
       final List<dynamic> decoded = jsonDecode(raw);
-      _inMemoryCache =
+      final parsed =
           decoded
               .map(
                 (item) =>
@@ -54,11 +67,15 @@ class FeedService {
               )
               .toList()
             ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
-      _feedController.add(_inMemoryCache);
+      _inMemoryCache = parsed.length > maxCachedEntries
+          ? parsed.sublist(0, maxCachedEntries)
+          : parsed;
+      _hasLoadedFromStorage = true;
       return _inMemoryCache;
     } catch (e) {
       debugPrint("[FeedService] Cache parse error: $e");
       _inMemoryCache = [];
+      _hasLoadedFromStorage = true;
       return _inMemoryCache;
     }
   }
@@ -86,9 +103,13 @@ class FeedService {
             .toList();
         final merged = [...remoteEntries, ...localOnly]
           ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
-        _inMemoryCache = merged;
-        await cacheFeed(merged);
-        return merged;
+        final capped = merged.length > maxCachedEntries
+            ? merged.sublist(0, maxCachedEntries)
+            : merged;
+        _inMemoryCache = capped;
+        _hasLoadedFromStorage = true;
+        await cacheFeed(capped);
+        return capped;
       }
     } catch (e) {
       debugPrint('[FeedService] Remote refresh skipped: $e');
@@ -100,8 +121,12 @@ class FeedService {
   Future<void> publishActivity(FeedActivityEntry entry) async {
     final currentFeed = await getFeed();
     final updated = [entry, ...currentFeed];
-    _inMemoryCache = updated;
-    await cacheFeed(updated);
+    final capped = updated.length > maxCachedEntries
+        ? updated.sublist(0, maxCachedEntries)
+        : updated;
+    _inMemoryCache = capped;
+    _hasLoadedFromStorage = true;
+    await cacheFeed(capped);
 
     AwsBackupService.instance.scheduleSync();
     if (ApiConfig.isBackendConfigured && !ApiConfig.isOfflineMode) {
@@ -228,11 +253,19 @@ class FeedService {
     }
   }
 
-  /// Save activities list to local shared prefs.
+  /// Save activities list to local shared prefs (capped and isolate-encoded for larger feeds).
   Future<void> cacheFeed(List<FeedActivityEntry> feed) async {
+    final capped = feed.length > maxCachedEntries
+        ? feed.sublist(0, maxCachedEntries)
+        : feed;
+    _inMemoryCache = capped;
+    _hasLoadedFromStorage = true;
+    final payloads = capped.map((e) => e.toJson()).toList(growable: false);
+    final raw = payloads.length >= 10
+        ? await compute(_encodeFeedIsolate, payloads)
+        : _encodeFeedIsolate(payloads);
     final prefs = await _prefs();
-    final raw = jsonEncode(feed.map((e) => e.toJson()).toList());
     await prefs.setString(_cacheKey, raw);
-    _feedController.add(feed);
+    _feedController.add(capped);
   }
 }

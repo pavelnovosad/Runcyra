@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/nutrition_models.dart';
 import '../../models/performance_center_snapshot.dart';
+import '../../models/training_session.dart';
 import '../../models/user_profile.dart';
 import '../../models/wellness_snapshot.dart';
 import '../nutrition/nutrition_service.dart';
@@ -32,7 +33,7 @@ class PerformanceCenterService {
   static String? _cachedProfileKey;
   static DateTime? _cachedAt;
   static Future<PerformanceCenterSnapshot>? _inFlightBuild;
-  static const Duration _cacheTtl = Duration(seconds: 5);
+  static const Duration _cacheTtl = Duration(seconds: 60);
 
   static void clearCache() {
     _cachedSnapshot = null;
@@ -75,28 +76,41 @@ class PerformanceCenterService {
   Future<PerformanceCenterSnapshot> _computeBuild({
     required UserProfile profile,
   }) async {
-    final prefs = await SharedPreferences.getInstance();
+    final stage1 = await Future.wait([
+      SharedPreferences.getInstance(),
+      _wellnessService.getSnapshot(),
+      _wellnessService.getSources(),
+      _trainingService.getAllTrainingSessions(),
+    ]);
+    final prefs = stage1[0] as SharedPreferences;
+    final wellnessSnapshot = stage1[1] as WellnessSnapshot;
+    final wellnessSources = stage1[2] as List<WellnessSourceInfo>;
+    final sessions = stage1[3] as List<TrainingSession>;
     final nutritionService = NutritionService(prefs);
-
-    final wellnessSnapshot = await _wellnessService.getSnapshot();
-    final wellnessSources = await _wellnessService.getSources();
-    final sessions = await _trainingService.getAllTrainingSessions();
-    final mealEntries = await nutritionService.getMealEntries();
-    final hydrationEntries = await nutritionService.getHydrationEntries();
-    final goals = await nutritionService.getGoals();
 
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
+    final stage2 = await Future.wait([
+      nutritionService.getMealEntries(),
+      nutritionService.getHydrationEntries(),
+      nutritionService.getGoals(),
+      _buildJournalPulses(
+        referenceDate: today,
+        summaries: wellnessSnapshot.dailySummaries,
+      ),
+    ]);
+    final mealEntries = stage2[0] as List<FoodEntry>;
+    final hydrationEntries = stage2[1] as List<HydrationEntry>;
+    final goals = stage2[2] as List<NutritionGoal>;
+    final recentJournalPulses =
+        stage2[3] as List<PerformanceCenterJournalPulse>;
+
     final todayMeals = mealEntries
         .where((entry) => _isSameDay(entry.timestamp, today))
         .toList();
     final todayHydration = hydrationEntries
         .where((entry) => _isSameDay(entry.timestamp, today))
         .toList();
-    final recentJournalPulses = await _buildJournalPulses(
-      referenceDate: today,
-      summaries: wellnessSnapshot.dailySummaries,
-    );
 
     final functionalAgeInsight = _functionalAgeService.build(
       profile: profile,
@@ -280,24 +294,38 @@ class PerformanceCenterService {
     required DateTime referenceDate,
     required List<WellnessDailySummary> summaries,
   }) async {
+    final dates = List<DateTime>.generate(
+      7,
+      (offset) => referenceDate.subtract(Duration(days: offset)),
+      growable: false,
+    );
+    final annotations = await Future.wait(
+      dates.map(_wellnessService.loadDayAnnotation),
+    );
+    final readinessByDay = <int, int>{};
+    for (final summary in summaries) {
+      final d = summary.date;
+      readinessByDay.putIfAbsent(
+        d.year * 10000 + d.month * 100 + d.day,
+        () => summary.readinessScore,
+      );
+    }
+
     final result = <PerformanceCenterJournalPulse>[];
-    for (var offset = 0; offset < 7; offset++) {
-      final date = referenceDate.subtract(Duration(days: offset));
-      final annotation = await _wellnessService.loadDayAnnotation(date);
+    for (var i = 0; i < dates.length; i++) {
+      final annotation = annotations[i];
       if (annotation.tags.isEmpty && annotation.note.trim().isEmpty) {
         continue;
       }
-      final readiness = summaries
-          .where((summary) => _isSameDay(summary.date, date))
-          .map((summary) => summary.readinessScore)
-          .cast<int?>()
-          .firstWhere((_) => true, orElse: () => null);
+      final date = dates[i];
+      final readiness =
+          readinessByDay[date.year * 10000 + date.month * 100 + date.day] ?? 0;
       result.add(
         PerformanceCenterJournalPulse(
           date: date,
           tags: annotation.tags,
           note: annotation.note,
-          readinessScore: readiness ?? 0,
+          readinessScore: readiness,
         ),
       );
     }

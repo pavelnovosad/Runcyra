@@ -44,8 +44,12 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
 
   Future<void> _loadData() async {
     setState(() => _isLoading = true);
-    final today = await _service.getCheckInForDate(DateTime.now());
-    final reports = await _service.computeImpactReports();
+    final results = await Future.wait([
+      _service.getCheckInForDate(DateTime.now()),
+      _service.computeImpactReports(),
+    ]);
+    final today = results[0] as HabitCheckInEntry;
+    final reports = results[1] as List<HabitImpactReport>;
 
     if (mounted) {
       setState(() {

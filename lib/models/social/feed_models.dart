@@ -35,6 +35,8 @@ class FeedActivityEntry {
     this.isSyncedRemote = false,
   });
 
+  static final RegExp _ipv4HostRegex = RegExp(r'^\d{1,3}(\.\d{1,3}){3}$');
+
   static String? sanitizeAvatarUrl(String? raw) {
     if (raw == null) return null;
     final trimmed = raw.trim();
@@ -49,7 +51,7 @@ class FeedActivityEntry {
         host.endsWith('.internal') ||
         host.endsWith('.localhost') ||
         host.contains(':') ||
-        RegExp(r'^\d{1,3}(\.\d{1,3}){3}$').hasMatch(host)) {
+        _ipv4HostRegex.hasMatch(host)) {
       return null;
     }
     return uri.toString();

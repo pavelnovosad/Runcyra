@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -5,7 +6,6 @@ import '../../localization/app_strings.dart';
 import '../../models/social/feed_models.dart';
 import '../../services/haptic_service.dart';
 import '../../services/social/feed_service.dart';
-import '../../widgets/effects/biometric_status_aura.dart';
 import '../../widgets/effects/tactile_spring_card.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/app_typography.dart';
@@ -30,30 +30,59 @@ class FeedScreen extends StatefulWidget {
 
 class _FeedScreenState extends State<FeedScreen> {
   final TextEditingController _commentController = TextEditingController();
+  StreamSubscription<List<FeedActivityEntry>>? _feedSubscription;
+  List<FeedActivityEntry> _allActivities = const [];
+  bool _isInitialLoading = true;
   String? _activeCommentActivityId;
   int _selectedFilter = 0; // 0: Vše, 1: Běhy, 2: Oblíbené
   bool _isRefreshing = false;
 
   @override
+  void initState() {
+    super.initState();
+    _feedSubscription = FeedService.instance.feedStream.listen((entries) {
+      if (!mounted) return;
+      setState(() {
+        _allActivities = entries;
+        _isInitialLoading = false;
+      });
+    });
+    unawaited(_loadInitialFeed());
+  }
+
+  Future<void> _loadInitialFeed() async {
+    final entries = await FeedService.instance.getFeed();
+    if (!mounted) return;
+    setState(() {
+      _allActivities = entries;
+      _isInitialLoading = false;
+    });
+  }
+
+  @override
   void dispose() {
+    _feedSubscription?.cancel();
     _commentController.dispose();
     super.dispose();
   }
 
-  List<FeedActivityEntry> _applyFilter(List<FeedActivityEntry> all) {
-    switch (_selectedFilter) {
-      case 1:
-        return all
-            .where((a) => a.activityType.toLowerCase().contains('run'))
-            .toList();
-      case 2:
-        return all
-            .where((a) => a.kudosCount > 0 || a.likedByUsers.isNotEmpty)
-            .toList();
-      case 0:
-      default:
-        return all;
+  ({List<FeedActivityEntry> filtered, int runCount, int favCount})
+  _computeFilteredFeed(List<FeedActivityEntry> all) {
+    var runCount = 0;
+    var favCount = 0;
+    final filtered = _selectedFilter == 0 ? all : <FeedActivityEntry>[];
+    for (final entry in all) {
+      final isRun = entry.activityType.toLowerCase().contains('run');
+      final isFav = entry.kudosCount > 0 || entry.likedByUsers.isNotEmpty;
+      if (isRun) runCount++;
+      if (isFav) favCount++;
+      if (_selectedFilter == 1 && isRun) {
+        filtered.add(entry);
+      } else if (_selectedFilter == 2 && isFav) {
+        filtered.add(entry);
+      }
     }
+    return (filtered: filtered, runCount: runCount, favCount: favCount);
   }
 
   Future<void> _handleRefresh() async {
@@ -69,16 +98,13 @@ class _FeedScreenState extends State<FeedScreen> {
     }
   }
 
-  Widget _buildFilterStrip(List<FeedActivityEntry> allActivities) {
-    final runCount = allActivities
-        .where((a) => a.activityType.toLowerCase().contains('run'))
-        .length;
-    final favCount = allActivities
-        .where((a) => a.kudosCount > 0 || a.likedByUsers.isNotEmpty)
-        .length;
-
+  Widget _buildFilterStrip({
+    required int totalCount,
+    required int runCount,
+    required int favCount,
+  }) {
     final filters = [
-      (label: 'Vše', count: allActivities.length),
+      (label: 'Vše', count: totalCount),
       (label: 'Běhy', count: runCount),
       (label: 'Oblíbené', count: favCount),
     ];
@@ -238,82 +264,77 @@ class _FeedScreenState extends State<FeedScreen> {
   }
 
   Widget _buildFeedBody(BuildContext context) {
-    return StreamBuilder<List<FeedActivityEntry>>(
-      stream: FeedService.instance.feedStream,
-      builder: (context, snapshot) {
-        return FutureBuilder<List<FeedActivityEntry>>(
-          future: FeedService.instance.getFeed(),
-          builder: (context, futureSnapshot) {
-            if (futureSnapshot.connectionState == ConnectionState.waiting &&
-                !snapshot.hasData) {
-              return ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
-                children: const [
-                  _FeedLoadingCard(),
-                  SizedBox(height: 16),
-                  _FeedLoadingCard(),
-                ],
-              );
-            }
+    if (_isInitialLoading) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
+        children: const [
+          _FeedLoadingCard(),
+          SizedBox(height: 16),
+          _FeedLoadingCard(),
+        ],
+      );
+    }
 
-            final allActivities = snapshot.data ?? futureSnapshot.data ?? [];
-            final activities = _applyFilter(allActivities);
+    final allActivities = _allActivities;
+    if (allActivities.isEmpty) {
+      return _buildEmptyState(hasAnyActivities: false);
+    }
 
-            if (allActivities.isEmpty) {
-              return _buildEmptyState(hasAnyActivities: false);
-            }
+    final computed = _computeFilteredFeed(allActivities);
+    final activities = computed.filtered;
 
-            return Column(
-              children: [
-                _buildFilterStrip(allActivities),
-                Expanded(
-                  child: activities.isEmpty
-                      ? _buildEmptyState(hasAnyActivities: true)
-                      : RefreshIndicator(
-                          color: _feedAccent,
-                          backgroundColor: AppTheme.shellSurface,
-                          onRefresh: _handleRefresh,
-                          child: ListView.builder(
-                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 80),
-                            itemCount: activities.length,
-                            itemBuilder: (context, index) {
-                              final activity = activities[index];
-                              return _ActivityCard(
-                                activity: activity,
-                                currentUserId: widget.currentUserId,
-                                commentController: _commentController,
-                                isActiveComment:
-                                    _activeCommentActivityId == activity.id,
-                                onCommentTap: () {
-                                  setState(() {
-                                    if (_activeCommentActivityId ==
-                                        activity.id) {
-                                      _activeCommentActivityId = null;
-                                    } else {
-                                      _activeCommentActivityId = activity.id;
-                                    }
-                                  });
-                                },
-                                onSendComment: (text) async {
-                                  await FeedService.instance.addComment(
-                                    activity.id,
-                                    text,
-                                  );
-                                  _commentController.clear();
-                                  setState(() {
-                                    _activeCommentActivityId = null;
-                                  });
-                                },
-                              );
-                            },
-                          ),
-                        ),
+    return Column(
+      children: [
+        _buildFilterStrip(
+          totalCount: allActivities.length,
+          runCount: computed.runCount,
+          favCount: computed.favCount,
+        ),
+        Expanded(
+          child: activities.isEmpty
+              ? _buildEmptyState(hasAnyActivities: true)
+              : RefreshIndicator(
+                  color: _feedAccent,
+                  backgroundColor: AppTheme.shellSurface,
+                  onRefresh: _handleRefresh,
+                  child: ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 80),
+                    itemCount: activities.length,
+                    itemBuilder: (context, index) {
+                      final activity = activities[index];
+                      return _ActivityCard(
+                        activity: activity,
+                        currentUserId: widget.currentUserId,
+                        commentController: _commentController,
+                        isActiveComment:
+                            _activeCommentActivityId == activity.id,
+                        onCommentTap: () {
+                          setState(() {
+                            if (_activeCommentActivityId == activity.id) {
+                              _activeCommentActivityId = null;
+                            } else {
+                              _activeCommentActivityId = activity.id;
+                            }
+                          });
+                        },
+                        onSendComment: (text) async {
+                          await FeedService.instance.addComment(
+                            activity.id,
+                            text,
+                          );
+                          _commentController.clear();
+                          if (mounted) {
+                            setState(() {
+                              _activeCommentActivityId = null;
+                            });
+                          }
+                        },
+                      );
+                    },
+                  ),
                 ),
-              ],
-            );
-          },
-        );
-      },
+        ),
+      ],
     );
   }
 
@@ -412,10 +433,17 @@ class _ActivityCard extends StatelessWidget {
                       final safeAvatarUrl = FeedActivityEntry.sanitizeAvatarUrl(
                         activity.userAvatarUrl,
                       );
-                      return BiometricStatusAura(
-                        size: 44,
-                        strokeWidth: 2.0,
-                        readinessScore: 88,
+                      return Container(
+                        width: 44,
+                        height: 44,
+                        padding: const EdgeInsets.all(2),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: _feedAccent.withValues(alpha: 0.45),
+                            width: 1.8,
+                          ),
+                        ),
                         child: CircleAvatar(
                           radius: 19,
                           backgroundImage: safeAvatarUrl != null

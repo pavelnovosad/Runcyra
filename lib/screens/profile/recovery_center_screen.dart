@@ -64,12 +64,12 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
 
   Future<void> _load() async {
     setState(() => _isLoading = true);
-    final identity = await _identityService.load(
-      fallbackName: widget.profile.name,
-    );
-    final performance = await _performanceService.build(
-      profile: widget.profile,
-    );
+    final results = await Future.wait([
+      _identityService.load(fallbackName: widget.profile.name),
+      _performanceService.build(profile: widget.profile),
+    ]);
+    final identity = results[0] as AthleteIdentityProfile;
+    final performance = results[1] as PerformanceCenterSnapshot;
     final snapshot = _recoveryService.build(performance: performance);
     if (!mounted) {
       return;

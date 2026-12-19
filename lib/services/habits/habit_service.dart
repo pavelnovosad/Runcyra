@@ -15,12 +15,33 @@ class HabitService {
   static HabitsDashboardSnapshot? _cachedDashboardSnapshot;
   static DateTime? _cachedDashboardAt;
   static Future<HabitsDashboardSnapshot>? _inFlightDashboard;
+  static List<HabitDefinition>? _cachedHabits;
+  static String? _cachedHabitsRaw;
+  static List<HabitLogEntry>? _cachedLogs;
+  static String? _cachedLogsRaw;
+  static List<RecoveryCheckIn>? _cachedCheckIns;
+  static String? _cachedCheckInsRaw;
 
   static void clearCache() {
     _cachedDashboardSnapshot = null;
     _cachedDashboardAt = null;
     _inFlightDashboard = null;
+    _cachedHabits = null;
+    _cachedHabitsRaw = null;
+    _cachedLogs = null;
+    _cachedLogsRaw = null;
+    _cachedCheckIns = null;
+    _cachedCheckInsRaw = null;
   }
+
+  static void _invalidateDashboard() {
+    _cachedDashboardSnapshot = null;
+    _cachedDashboardAt = null;
+    _inFlightDashboard = null;
+  }
+
+  static int _dayKey(DateTime date) =>
+      date.year * 10000 + date.month * 100 + date.day;
 
   Future<HabitsDashboardSnapshot> getDashboardSnapshot({
     bool forceRefresh = false,
@@ -57,11 +78,23 @@ class HabitService {
     final logs = results[1] as List<HabitLogEntry>;
     final checkIns = results[2] as List<RecoveryCheckIn>;
     final today = _day(DateTime.now());
+    final countsByHabitAndDay = <String, Map<int, int>>{};
+    for (final entry in logs) {
+      countsByHabitAndDay.putIfAbsent(
+        entry.habitId,
+        () => <int, int>{},
+      )[_dayKey(entry.date)] = entry.completedCount;
+    }
 
     final progress = habits.map((habit) {
-      final todayCount = _entryFor(logs, habit.id, today)?.completedCount ?? 0;
-      final weeklyConsistency = _weeklyConsistency(habit, logs, today);
-      final streak = _currentStreak(habit, logs, today);
+      final habitCounts = countsByHabitAndDay[habit.id];
+      final todayCount = habitCounts?[_dayKey(today)] ?? 0;
+      final weeklyConsistency = _weeklyConsistencyIndexed(
+        habit,
+        habitCounts,
+        today,
+      );
+      final streak = _currentStreakIndexed(habit, habitCounts, today);
       return HabitProgress(
         habit: habit,
         completedToday: todayCount,
@@ -102,24 +135,34 @@ class HabitService {
     final raw = await storage.getStringMigrated(_habitsKey);
     if (raw == null || raw.isEmpty) {
       final defaults = _defaultHabits();
-      await storage.putAndPurgeLegacy(
-        _habitsKey,
-        jsonEncode(defaults.map((habit) => habit.toJson()).toList()),
+      final encoded = jsonEncode(
+        defaults.map((habit) => habit.toJson()).toList(),
       );
+      await storage.putAndPurgeLegacy(_habitsKey, encoded);
+      _cachedHabits = List<HabitDefinition>.unmodifiable(defaults);
+      _cachedHabitsRaw = encoded;
       return defaults;
+    }
+    if (_cachedHabits != null && _cachedHabitsRaw == raw) {
+      return List<HabitDefinition>.from(_cachedHabits!);
     }
 
     try {
       final decoded = jsonDecode(raw) as List<dynamic>;
-      return decoded
+      final parsed = decoded
           .map((item) => HabitDefinition.fromJson(item as Map<String, dynamic>))
           .toList();
+      _cachedHabits = List<HabitDefinition>.unmodifiable(parsed);
+      _cachedHabitsRaw = raw;
+      return List<HabitDefinition>.from(parsed);
     } catch (_) {
       final defaults = _defaultHabits();
-      await storage.putAndPurgeLegacy(
-        _habitsKey,
-        jsonEncode(defaults.map((habit) => habit.toJson()).toList()),
+      final encoded = jsonEncode(
+        defaults.map((habit) => habit.toJson()).toList(),
       );
+      await storage.putAndPurgeLegacy(_habitsKey, encoded);
+      _cachedHabits = List<HabitDefinition>.unmodifiable(defaults);
+      _cachedHabitsRaw = encoded;
       return defaults;
     }
   }
@@ -206,14 +249,22 @@ class HabitService {
       _habitLogsKey,
     );
     if (raw == null || raw.isEmpty) {
+      _cachedLogs = const [];
+      _cachedLogsRaw = raw;
       return <HabitLogEntry>[];
+    }
+    if (_cachedLogs != null && _cachedLogsRaw == raw) {
+      return List<HabitLogEntry>.from(_cachedLogs!);
     }
 
     try {
       final decoded = jsonDecode(raw) as List<dynamic>;
-      return decoded
+      final parsed = decoded
           .map((item) => HabitLogEntry.fromJson(item as Map<String, dynamic>))
           .toList();
+      _cachedLogs = List<HabitLogEntry>.unmodifiable(parsed);
+      _cachedLogsRaw = raw;
+      return List<HabitLogEntry>.from(parsed);
     } catch (_) {
       return <HabitLogEntry>[];
     }
@@ -224,70 +275,78 @@ class HabitService {
       _checkInsKey,
     );
     if (raw == null || raw.isEmpty) {
+      _cachedCheckIns = const [];
+      _cachedCheckInsRaw = raw;
       return <RecoveryCheckIn>[];
+    }
+    if (_cachedCheckIns != null && _cachedCheckInsRaw == raw) {
+      return List<RecoveryCheckIn>.from(_cachedCheckIns!);
     }
 
     try {
       final decoded = jsonDecode(raw) as List<dynamic>;
-      return decoded
-          .map((item) => RecoveryCheckIn.fromJson(item as Map<String, dynamic>))
-          .toList()
-        ..sort((a, b) => a.date.compareTo(b.date));
+      final parsed =
+          decoded
+              .map(
+                (item) =>
+                    RecoveryCheckIn.fromJson(item as Map<String, dynamic>),
+              )
+              .toList()
+            ..sort((a, b) => a.date.compareTo(b.date));
+      _cachedCheckIns = List<RecoveryCheckIn>.unmodifiable(parsed);
+      _cachedCheckInsRaw = raw;
+      return List<RecoveryCheckIn>.from(parsed);
     } catch (_) {
       return <RecoveryCheckIn>[];
     }
   }
 
   Future<void> _saveHabits(List<HabitDefinition> habits) async {
-    clearCache();
-    await SecureStorageService.instance.putAndPurgeLegacy(
-      _habitsKey,
-      jsonEncode(habits.map((habit) => habit.toJson()).toList()),
-    );
+    _invalidateDashboard();
+    final encoded = jsonEncode(habits.map((habit) => habit.toJson()).toList());
+    await SecureStorageService.instance.putAndPurgeLegacy(_habitsKey, encoded);
+    _cachedHabits = List<HabitDefinition>.unmodifiable(habits);
+    _cachedHabitsRaw = encoded;
     AwsBackupService.instance.scheduleSync();
   }
 
   Future<void> _saveHabitLogs(List<HabitLogEntry> logs) async {
-    clearCache();
+    _invalidateDashboard();
+    final encoded = jsonEncode(logs.map((entry) => entry.toJson()).toList());
     await SecureStorageService.instance.putAndPurgeLegacy(
       _habitLogsKey,
-      jsonEncode(logs.map((entry) => entry.toJson()).toList()),
+      encoded,
     );
+    _cachedLogs = List<HabitLogEntry>.unmodifiable(logs);
+    _cachedLogsRaw = encoded;
     AwsBackupService.instance.scheduleSync();
   }
 
   Future<void> _saveRecoveryCheckIns(List<RecoveryCheckIn> checkIns) async {
-    clearCache();
+    _invalidateDashboard();
+    final sorted = List<RecoveryCheckIn>.from(checkIns)
+      ..sort((a, b) => a.date.compareTo(b.date));
+    final encoded = jsonEncode(sorted.map((entry) => entry.toJson()).toList());
     await SecureStorageService.instance.putAndPurgeLegacy(
       _checkInsKey,
-      jsonEncode(checkIns.map((entry) => entry.toJson()).toList()),
+      encoded,
     );
+    _cachedCheckIns = List<RecoveryCheckIn>.unmodifiable(sorted);
+    _cachedCheckInsRaw = encoded;
     AwsBackupService.instance.scheduleSync();
   }
 
-  HabitLogEntry? _entryFor(
-    List<HabitLogEntry> logs,
-    String habitId,
-    DateTime date,
-  ) {
-    for (final entry in logs) {
-      if (entry.habitId == habitId && _isSameDay(entry.date, date)) {
-        return entry;
-      }
-    }
-    return null;
-  }
-
-  int _currentStreak(
+  int _currentStreakIndexed(
     HabitDefinition habit,
-    List<HabitLogEntry> logs,
+    Map<int, int>? habitCounts,
     DateTime today,
   ) {
+    if (habitCounts == null || habitCounts.isEmpty) return 0;
     var streak = 0;
     var cursor = _day(today);
     while (true) {
       if (habit.frequency == HabitFrequency.daily) {
-        final count = _entryFor(logs, habit.id, cursor)?.completedCount ?? 0;
+        final count = habitCounts[_dayKey(cursor)] ?? 0;
         if (count >= habit.targetCount) {
           streak++;
           cursor = DateTime(cursor.year, cursor.month, cursor.day - 1);
@@ -295,16 +354,15 @@ class HabitService {
         }
       } else {
         final weekStart = _startOfWeek(cursor);
-        final weekDates = List<DateTime>.generate(
-          7,
-          (index) =>
-              DateTime(weekStart.year, weekStart.month, weekStart.day + index),
-        );
-        final weeklyCount = weekDates.fold<int>(
-          0,
-          (sum, date) =>
-              sum + (_entryFor(logs, habit.id, date)?.completedCount ?? 0),
-        );
+        var weeklyCount = 0;
+        for (var index = 0; index < 7; index++) {
+          final date = DateTime(
+            weekStart.year,
+            weekStart.month,
+            weekStart.day + index,
+          );
+          weeklyCount += habitCounts[_dayKey(date)] ?? 0;
+        }
         if (weeklyCount >= habit.targetCount) {
           streak++;
           cursor = DateTime(weekStart.year, weekStart.month, weekStart.day - 1);
@@ -316,17 +374,18 @@ class HabitService {
     return streak;
   }
 
-  double _weeklyConsistency(
+  double _weeklyConsistencyIndexed(
     HabitDefinition habit,
-    List<HabitLogEntry> logs,
+    Map<int, int>? habitCounts,
     DateTime today,
   ) {
+    if (habitCounts == null || habitCounts.isEmpty) return 0.0;
     final start = DateTime(today.year, today.month, today.day - 6);
     if (habit.frequency == HabitFrequency.daily) {
       var completedDays = 0;
       for (var offset = 0; offset < 7; offset++) {
         final date = DateTime(start.year, start.month, start.day + offset);
-        final count = _entryFor(logs, habit.id, date)?.completedCount ?? 0;
+        final count = habitCounts[_dayKey(date)] ?? 0;
         if (count >= habit.targetCount) {
           completedDays++;
         }
@@ -335,16 +394,15 @@ class HabitService {
     }
 
     final weekStart = _startOfWeek(today);
-    final weekDates = List<DateTime>.generate(
-      7,
-      (index) =>
-          DateTime(weekStart.year, weekStart.month, weekStart.day + index),
-    );
-    final count = weekDates.fold<int>(
-      0,
-      (sum, date) =>
-          sum + (_entryFor(logs, habit.id, date)?.completedCount ?? 0),
-    );
+    var count = 0;
+    for (var index = 0; index < 7; index++) {
+      final date = DateTime(
+        weekStart.year,
+        weekStart.month,
+        weekStart.day + index,
+      );
+      count += habitCounts[_dayKey(date)] ?? 0;
+    }
     return (count / habit.targetCount).clamp(0.0, 1.0);
   }
 

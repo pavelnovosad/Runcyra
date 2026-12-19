@@ -112,6 +112,14 @@ class HabitImpactService {
   static final HabitImpactService instance = HabitImpactService._internal();
 
   static const String _storageKey = 'whoop_habit_impact_checkins_v1';
+  static List<HabitCheckInEntry>? _cachedCheckIns;
+  static String? _cachedCheckInsRaw;
+
+  @visibleForTesting
+  void clearCache() {
+    _cachedCheckIns = null;
+    _cachedCheckInsRaw = null;
+  }
 
   /// Saves today's 5-switch check-in.
   Future<void> saveCheckIn(HabitCheckInEntry entry) async {
@@ -128,10 +136,10 @@ class HabitImpactService {
 
     all.sort((a, b) => a.date.compareTo(b.date));
 
-    await SecureStorageService.instance.putAndPurgeLegacy(
-      _storageKey,
-      jsonEncode(all.map((e) => e.toJson()).toList()),
-    );
+    final encoded = jsonEncode(all.map((e) => e.toJson()).toList());
+    await SecureStorageService.instance.putAndPurgeLegacy(_storageKey, encoded);
+    _cachedCheckIns = List<HabitCheckInEntry>.unmodifiable(all);
+    _cachedCheckInsRaw = encoded;
   }
 
   /// Retrieves check-in for a specific date (or defaults to empty entry).
@@ -158,13 +166,19 @@ class HabitImpactService {
     if (raw == null || raw.isEmpty) {
       if (seedIfEmpty) {
         final seeded = _generateSeededHistory();
-        await storage.putAndPurgeLegacy(
-          _storageKey,
-          jsonEncode(seeded.map((e) => e.toJson()).toList()),
-        );
+        final encoded = jsonEncode(seeded.map((e) => e.toJson()).toList());
+        await storage.putAndPurgeLegacy(_storageKey, encoded);
+        _cachedCheckIns = List<HabitCheckInEntry>.unmodifiable(seeded);
+        _cachedCheckInsRaw = encoded;
         return seeded;
       }
+      _cachedCheckIns = const [];
+      _cachedCheckInsRaw = raw;
       return <HabitCheckInEntry>[];
+    }
+
+    if (_cachedCheckIns != null && _cachedCheckInsRaw == raw) {
+      return List<HabitCheckInEntry>.from(_cachedCheckIns!);
     }
 
     try {
@@ -177,7 +191,9 @@ class HabitImpactService {
               )
               .toList()
             ..sort((a, b) => a.date.compareTo(b.date));
-      return list;
+      _cachedCheckIns = List<HabitCheckInEntry>.unmodifiable(list);
+      _cachedCheckInsRaw = raw;
+      return List<HabitCheckInEntry>.from(list);
     } catch (_) {
       return <HabitCheckInEntry>[];
     }
