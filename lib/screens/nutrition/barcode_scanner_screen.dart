@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/nutrition_models.dart';
 import '../../services/nutrition/food_api_service.dart';
@@ -66,8 +65,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
 
   Future<FoodApiService> _ensureApiService() async {
     if (_apiService != null) return _apiService!;
-    final prefs = await SharedPreferences.getInstance();
-    _apiService = FoodApiService(prefs);
+    _apiService = await FoodApiService.init();
     return _apiService!;
   }
 

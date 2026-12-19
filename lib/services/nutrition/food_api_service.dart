@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -5,9 +6,11 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/nutrition_models.dart';
-import '../aws/aws_backup_service.dart';
 import '../offline/offline_mode_service.dart';
 import '../crash_reporting_service.dart';
+
+dynamic _decodeFoodApiJsonIsolate(String body) => jsonDecode(body);
+String _encodeFoodApiJsonIsolate(Object value) => jsonEncode(value);
 
 /// Kilocalories per 100 g from an Open Food Facts `nutriments` map.
 ///
@@ -56,6 +59,11 @@ class FoodApiService {
   static const String _baseUrl = 'https://world.openfoodfacts.org';
   static const String _searchUrl = '$_baseUrl/cgi/search.pl';
   static const String _productUrl = '$_baseUrl/api/v0/product';
+  static const String _offFields =
+      '_id,id,code,product_name,brands,generic_name,ingredients_text,categories_tags,serving_quantity,quantity,serving_size,nutriments';
+
+  @visibleForTesting
+  static String get openFoodFactsFields => _offFields;
   static const List<String> _supplementKeywords = [
     'creatine',
     'protein',
@@ -109,17 +117,31 @@ class FoodApiService {
 
   final SharedPreferences _prefs;
   final http.Client _client;
-  String? _lastRawSearchCache;
-  Map<String, dynamic>? _decodedSearchCache;
-  String? _lastRawBarcodeCache;
-  Map<String, dynamic>? _decodedBarcodeCache;
+  static Future<FoodApiService>? _sharedInitFuture;
+  static String? _lastRawSearchCache;
+  static Map<String, dynamic>? _decodedSearchCache;
+  static bool _searchCacheDirty = false;
+  static String? _lastRawBarcodeCache;
+  static Map<String, dynamic>? _decodedBarcodeCache;
+  static bool _barcodeCacheDirty = false;
 
   FoodApiService(this._prefs, {http.Client? client})
     : _client = client ?? _defaultClient;
 
-  static Future<FoodApiService> init() async {
-    final prefs = await SharedPreferences.getInstance();
-    return FoodApiService(prefs);
+  static Future<FoodApiService> init() {
+    return _sharedInitFuture ??= SharedPreferences.getInstance().then(
+      (prefs) => FoodApiService(prefs),
+    );
+  }
+
+  static void clearCache() {
+    _sharedInitFuture = null;
+    _lastRawSearchCache = null;
+    _decodedSearchCache = null;
+    _searchCacheDirty = false;
+    _lastRawBarcodeCache = null;
+    _decodedBarcodeCache = null;
+    _barcodeCacheDirty = false;
   }
 
   Future<List<Food>> searchFoods(
@@ -157,16 +179,20 @@ class FoodApiService {
             (searchTerm) => _client
                 .get(
                   Uri.parse(
-                    '$_searchUrl?search_terms=${Uri.encodeQueryComponent(searchTerm)}&search_simple=1&action=process&json=1&page_size=24',
+                    '$_searchUrl?search_terms=${Uri.encodeQueryComponent(searchTerm)}&search_simple=1&action=process&json=1&page_size=24&fields=$_offFields',
                   ),
                 )
                 .timeout(_requestTimeout),
           ),
         );
-        for (final response in responses) {
-          if (response.statusCode != 200) continue;
-          final data = jsonDecode(response.body);
-          final List<dynamic> products = data['products'] ?? [];
+        final decodedBodies = await Future.wait(
+          responses
+              .where((r) => r.statusCode == 200)
+              .map((r) => compute(_decodeFoodApiJsonIsolate, r.body)),
+        );
+        for (final data in decodedBodies) {
+          final List<dynamic> products =
+              (data is Map ? data['products'] : null) ?? [];
           onlineResults.addAll(
             products
                 .map((item) => _mapApiToFood(item as Map<String, dynamic>))
@@ -300,12 +326,14 @@ class FoodApiService {
 
     try {
       final response = await _client
-          .get(Uri.parse('$_productUrl/$barcode.json'))
+          .get(Uri.parse('$_productUrl/$barcode.json?fields=$_offFields'))
           .timeout(_requestTimeout);
       if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        if (data['status'] == 1) {
-          final food = _mapApiToFood(data['product'] as Map<String, dynamic>);
+        final data = await compute(_decodeFoodApiJsonIsolate, response.body);
+        if (data is Map && data['status'] == 1 && data['product'] is Map) {
+          final food = _mapApiToFood(
+            Map<String, dynamic>.from(data['product'] as Map),
+          );
           if (food != null) {
             _saveBarcodeToCache(barcode, food);
             if (category == null || food.category == category) {
@@ -415,6 +443,9 @@ class FoodApiService {
   }
 
   Map<String, dynamic> _readDecodedSearchCache() {
+    if (_searchCacheDirty && _decodedSearchCache != null) {
+      return _decodedSearchCache!;
+    }
     final cacheData = _prefs.getString(_searchCacheKey);
     if (cacheData == null) {
       _lastRawSearchCache = null;
@@ -431,6 +462,9 @@ class FoodApiService {
   }
 
   Map<String, dynamic> _readDecodedBarcodeCache() {
+    if (_barcodeCacheDirty && _decodedBarcodeCache != null) {
+      return _decodedBarcodeCache!;
+    }
     final cacheData = _prefs.getString(_barcodeCacheKey);
     if (cacheData == null) {
       _lastRawBarcodeCache = null;
@@ -460,11 +494,9 @@ class FoodApiService {
       cache.remove(cache.keys.first);
     }
 
-    final encoded = jsonEncode(cache);
-    _lastRawSearchCache = encoded;
     _decodedSearchCache = cache;
-    _prefs.setString(_searchCacheKey, encoded);
-    AwsBackupService.instance.scheduleSync();
+    _searchCacheDirty = true;
+    unawaited(_persistCacheAsync(_searchCacheKey, cache, isSearch: true));
   }
 
   List<Food>? _getSearchFromCache(String query, {NutritionCategory? category}) {
@@ -486,11 +518,33 @@ class FoodApiService {
       cache.remove(cache.keys.first);
     }
 
-    final encoded = jsonEncode(cache);
-    _lastRawBarcodeCache = encoded;
     _decodedBarcodeCache = cache;
-    _prefs.setString(_barcodeCacheKey, encoded);
-    AwsBackupService.instance.scheduleSync();
+    _barcodeCacheDirty = true;
+    unawaited(_persistCacheAsync(_barcodeCacheKey, cache, isSearch: false));
+  }
+
+  Future<void> _persistCacheAsync(
+    String storageKey,
+    Map<String, dynamic> cacheSnapshot, {
+    required bool isSearch,
+  }) async {
+    try {
+      final encoded = await compute(_encodeFoodApiJsonIsolate, cacheSnapshot);
+      await _prefs.setString(storageKey, encoded);
+      if (isSearch) {
+        if (identical(_decodedSearchCache, cacheSnapshot)) {
+          _lastRawSearchCache = encoded;
+          _searchCacheDirty = false;
+        }
+      } else {
+        if (identical(_decodedBarcodeCache, cacheSnapshot)) {
+          _lastRawBarcodeCache = encoded;
+          _barcodeCacheDirty = false;
+        }
+      }
+    } catch (e) {
+      debugPrint('[FoodApiService] Failed to persist cache $storageKey: $e');
+    }
   }
 
   Food? _getBarcodeFromCache(String barcode) {

@@ -9,6 +9,22 @@ import 'aws/aws_backup_service.dart';
 import 'training/training_service.dart';
 import 'effects/celebration_service.dart';
 
+class _XpBatchContext {
+  _XpBatchContext({required this.profile, required this.remainingUnlocksToday})
+    : unlockedChallenges = profile.unlockedChallenges.toSet(),
+      nowMicros = DateTime.now().microsecondsSinceEpoch;
+
+  final UserProfile profile;
+  final Set<String> unlockedChallenges;
+  int remainingUnlocksToday;
+  int unlocksUsed = 0;
+  int nowMicros;
+  final List<XpTransaction> pendingTransactions = [];
+  final List<String> pendingUnlocks = [];
+
+  int nextIdStamp() => ++nowMicros;
+}
+
 class XpService {
   final UserProfileService _profileService;
   final TrainingService _trainingService;
@@ -16,154 +32,272 @@ class XpService {
   XpService(this._profileService, this._trainingService);
 
   static const int _dailyChallengeUnlockLimit = 5;
+  static final RegExp _trailingIntRegex = RegExp(r'_(\d+)$');
+  static final RegExp _nonAlnumRegex = RegExp(r'[^a-z0-9]+');
+  static final RegExp _multiUnderscoreRegex = RegExp(r'_+');
+  static final RegExp _edgeUnderscoreRegex = RegExp(r'^_|_$');
+  static final Map<String, List<({Challenge challenge, int target})>>
+  _seriesIndex = _buildSeriesIndex();
 
-  Future<void> processNewWorkout(TrainingSession newSession) async {
-    // 1. Give +10 XP for workout
-    await _profileService.addXpTransaction(
-      XpTransaction(
-        id: '${DateTime.now().millisecondsSinceEpoch}_workout',
-        amount: 10,
-        title: 'Workout Completed',
-        timestamp: DateTime.now(),
-        type: XpTransactionType.workout,
-      ),
+  static Map<String, List<({Challenge challenge, int target})>>
+  _buildSeriesIndex() {
+    final index = <String, List<({Challenge challenge, int target})>>{};
+    for (final challenge in AppChallenges.all) {
+      final match = _trailingIntRegex.firstMatch(challenge.id);
+      if (match == null) continue;
+      final target = int.tryParse(match.group(1) ?? '');
+      if (target == null) continue;
+      final prefix = challenge.id.substring(0, match.start);
+      (index[prefix] ??= []).add((challenge: challenge, target: target));
+    }
+    for (final list in index.values) {
+      list.sort((a, b) => a.target.compareTo(b.target));
+    }
+    return index;
+  }
+
+  _XpBatchContext? _activeBatch;
+
+  Future<void> _flushBatch(_XpBatchContext batch) async {
+    await _profileService.applyXpBatch(
+      transactions: batch.pendingTransactions,
+      unlockedChallenges: batch.pendingUnlocks,
     );
-
-    // 2. Fetch all sessions to calculate streaks
-    // We fetch them here. Important: The new session must already be saved by TrainingService
-    final sessions = await _trainingService.getAllTrainingSessions();
-    if (sessions.isEmpty) return;
-
-    // 3. Daily Streak
-    int dailyStreak = _calculateDailyStreak(sessions);
-    // If the workout was done today/yesterday and hits a multiple of 5
-    // We only grant it if THIS session actually triggered the multiple of 5
-    // For simplicity, if they do multiple workouts a day, we only grant once per day.
-    // _isFirstSessionOfDay checks this.
-    if (dailyStreak > 0 &&
-        dailyStreak % 5 == 0 &&
-        _isFirstSessionOfDay(sessions, newSession)) {
-      CelebrationService.instance.trigger(CelebrationType.streakMilestone);
-      await _profileService.addXpTransaction(
-        XpTransaction(
-          id: '${DateTime.now().millisecondsSinceEpoch}_daily_$dailyStreak',
-          amount: 50,
-          title: '$dailyStreak Day Streak!',
-          timestamp: DateTime.now(),
-          type: XpTransactionType.dailyStreak,
-        ),
-      );
+    if (batch.unlocksUsed > 0) {
+      final prefs = await SharedPreferences.getInstance();
+      final today = _ymd(DateTime.now());
+      final storedDay = prefs.getString('challenge_unlock_day') ?? '';
+      final baseUsed = storedDay == today
+          ? (prefs.getInt('challenge_unlock_used') ?? 0)
+          : 0;
+      if (storedDay != today) {
+        await prefs.setString('challenge_unlock_day', today);
+      }
+      await prefs.setInt('challenge_unlock_used', baseUsed + batch.unlocksUsed);
+      AwsBackupService.instance.scheduleSync();
     }
+  }
 
-    // 4. Weekly Streak
-    int weeklyStreak = _calculateWeeklyStreak(sessions);
-    if (weeklyStreak > 1 && _isFirstSessionOfWeek(sessions, newSession)) {
-      CelebrationService.instance.trigger(CelebrationType.streakMilestone);
-      await _profileService.addXpTransaction(
-        XpTransaction(
-          id: '${DateTime.now().millisecondsSinceEpoch}_weekly_$weeklyStreak',
-          amount: 50,
-          title: '$weeklyStreak Week Streak!',
-          timestamp: DateTime.now(),
-          type: XpTransactionType.weeklyStreak,
-        ),
+  Future<void> processNewWorkout(
+    TrainingSession newSession, {
+    List<TrainingSession>? allSessionsOverride,
+  }) => processNewWorkoutsBatch([
+    newSession,
+  ], allSessionsOverride: allSessionsOverride);
+
+  /// Processes XP transactions, streaks, PRs, and global challenge checks for
+  /// one or more newly saved workouts with a single profile write.
+  Future<void> processNewWorkoutsBatch(
+    List<TrainingSession> newSessions, {
+    List<TrainingSession>? allSessionsOverride,
+  }) async {
+    if (newSessions.isEmpty) return;
+
+    final profileFuture = _profileService.getProfile();
+    final sessionsFuture = allSessionsOverride != null
+        ? Future.value(allSessionsOverride)
+        : _trainingService.getAllTrainingSessions();
+    final remainingFuture = _remainingUnlocksToday();
+    final loaded = await Future.wait([
+      profileFuture,
+      sessionsFuture,
+      remainingFuture,
+    ]);
+    final profile = loaded[0] as UserProfile;
+    final sessions = loaded[1] as List<TrainingSession>;
+    final remainingUnlocks = loaded[2] as int;
+
+    final batch = _XpBatchContext(
+      profile: profile,
+      remainingUnlocksToday: remainingUnlocks,
+    );
+    _activeBatch = batch;
+    try {
+      final now = DateTime.now();
+      for (var i = 0; i < newSessions.length; i++) {
+        batch.pendingTransactions.add(
+          XpTransaction(
+            id: '${batch.nextIdStamp()}_workout',
+            amount: 10,
+            title: 'Workout Completed',
+            timestamp: now,
+            type: XpTransactionType.workout,
+          ),
+        );
+      }
+
+      if (sessions.isNotEmpty) {
+        final dailyStreak = _calculateDailyStreak(sessions);
+        final weeklyStreak = _calculateWeeklyStreak(sessions);
+        for (final newSession in newSessions) {
+          if (dailyStreak > 0 &&
+              dailyStreak % 5 == 0 &&
+              _isFirstSessionOfDay(sessions, newSession)) {
+            CelebrationService.instance.trigger(
+              CelebrationType.streakMilestone,
+            );
+            batch.pendingTransactions.add(
+              XpTransaction(
+                id: '${batch.nextIdStamp()}_daily_$dailyStreak',
+                amount: 50,
+                title: '$dailyStreak Day Streak!',
+                timestamp: now,
+                type: XpTransactionType.dailyStreak,
+              ),
+            );
+          }
+
+          if (weeklyStreak > 1 && _isFirstSessionOfWeek(sessions, newSession)) {
+            CelebrationService.instance.trigger(
+              CelebrationType.streakMilestone,
+            );
+            batch.pendingTransactions.add(
+              XpTransaction(
+                id: '${batch.nextIdStamp()}_weekly_$weeklyStreak',
+                amount: 50,
+                title: '$weeklyStreak Week Streak!',
+                timestamp: now,
+                type: XpTransactionType.weeklyStreak,
+              ),
+            );
+          }
+
+          await _checkPersonalRecords(newSession, profile);
+        }
+      }
+
+      await updateGlobalChallenges(
+        includeNutrition: true,
+        profileOverride: profile,
+        sessionsOverride: sessions,
       );
+      await _flushBatch(batch);
+    } finally {
+      _activeBatch = null;
     }
-    // 10. Goals & Personal Records (Automatic Detection)
-    final profile = await _profileService.getProfile();
-    await _checkPersonalRecords(newSession, profile);
-
-    // Evaluate all challenge ladders (slow drip + daily unlock cap)
-    await updateGlobalChallenges(includeNutrition: true);
   }
 
   /// Evaluates challenges that depend on global profile status rather than a specific session.
   /// Call this after manual PR entries or level-up events.
-  Future<void> updateGlobalChallenges({bool includeNutrition = false}) async {
-    final profile = await _profileService.getProfile();
-    final sessions = await _trainingService.getAllTrainingSessions();
-    final dailyStreak = _calculateDailyStreak(sessions);
-    final weeklyStreak = _calculateWeeklyStreak(sessions);
+  Future<void> updateGlobalChallenges({
+    bool includeNutrition = false,
+    UserProfile? profileOverride,
+    List<TrainingSession>? sessionsOverride,
+  }) async {
+    final ownsBatch = _activeBatch == null;
+    final profile =
+        profileOverride ??
+        _activeBatch?.profile ??
+        await _profileService.getProfile();
+    final sessions =
+        sessionsOverride ?? await _trainingService.getAllTrainingSessions();
 
-    final totalSessions = sessions.length;
-    final totalDistanceKm = sessions.fold<double>(
-      0.0,
-      (sum, s) => sum + s.distance,
-    );
-    final totalElevationM = sessions.fold<double>(
-      0.0,
-      (sum, s) => sum + (s.elevationGain ?? 0),
-    );
+    _XpBatchContext? localBatch;
+    if (ownsBatch) {
+      localBatch = _XpBatchContext(
+        profile: profile,
+        remainingUnlocksToday: await _remainingUnlocksToday(),
+      );
+      _activeBatch = localBatch;
+    }
 
-    // PR Count Check (Goal Hunter)
-    int prCount = profile.xpHistory
-        .where((t) => t.type == XpTransactionType.personalRecord)
-        .length;
-    await _unlockSeriesNextTier(
-      seriesPrefix: 'pr_total',
-      currentValue: prCount,
-      xpBase: 30,
-      xpPerTier: 10,
-    );
+    try {
+      final dailyStreak = _calculateDailyStreak(sessions);
+      final weeklyStreak = _calculateWeeklyStreak(sessions);
 
-    // Big legacy badges (still supported)
-    await _unlockIf(
-      id: AppChallenges.records_10.id,
-      shouldUnlock: prCount >= 10,
-      xpBonus: 200,
-    );
-    await _unlockIf(
-      id: AppChallenges.level_50.id,
-      shouldUnlock: profile.level >= 50,
-      xpBonus: 500,
-    );
+      final totalSessions = sessions.length;
+      final totalDistanceKm = sessions.fold<double>(
+        0.0,
+        (sum, s) => sum + s.distance,
+      );
+      final totalElevationM = sessions.fold<double>(
+        0.0,
+        (sum, s) => sum + (s.elevationGain ?? 0),
+      );
 
-    // Streak ladders
-    await _unlockSeriesNextTier(
-      seriesPrefix: 'streak_daily',
-      currentValue: dailyStreak,
-      xpBase: 25,
-      xpPerTier: 8,
-    );
-    await _unlockSeriesNextTier(
-      seriesPrefix: 'streak_weekly',
-      currentValue: weeklyStreak,
-      xpBase: 25,
-      xpPerTier: 8,
-    );
+      // PR Count Check (Goal Hunter)
+      final prCount =
+          profile.xpHistory
+              .where((t) => t.type == XpTransactionType.personalRecord)
+              .length +
+          (_activeBatch?.pendingTransactions
+                  .where((t) => t.type == XpTransactionType.personalRecord)
+                  .length ??
+              0);
+      await _unlockSeriesNextTier(
+        seriesPrefix: 'pr_total',
+        currentValue: prCount,
+        xpBase: 30,
+        xpPerTier: 10,
+      );
 
-    // Core activity ladders
-    await _unlockSeriesNextTier(
-      seriesPrefix: 'sessions_total',
-      currentValue: totalSessions,
-      xpBase: 20,
-      xpPerTier: 6,
-    );
-    await _unlockSeriesNextTier(
-      seriesPrefix: 'distance_total_km',
-      currentValue: totalDistanceKm.floor(),
-      xpBase: 20,
-      xpPerTier: 6,
-    );
-    await _unlockSeriesNextTier(
-      seriesPrefix: 'elevation_total_m',
-      currentValue: totalElevationM.floor(),
-      xpBase: 20,
-      xpPerTier: 6,
-    );
+      // Big legacy badges (still supported)
+      await _unlockIf(
+        id: AppChallenges.records_10.id,
+        shouldUnlock: prCount >= 10,
+        xpBonus: 200,
+      );
+      await _unlockIf(
+        id: AppChallenges.level_50.id,
+        shouldUnlock: profile.level >= 50,
+        xpBonus: 500,
+      );
 
-    // Legacy “single-condition” challenges (drip fed by daily cap)
-    await _unlockLegacyWorkoutBadges(
-      sessions: sessions,
-      dailyStreak: dailyStreak,
-      weeklyStreak: weeklyStreak,
-    );
+      // Streak ladders
+      await _unlockSeriesNextTier(
+        seriesPrefix: 'streak_daily',
+        currentValue: dailyStreak,
+        xpBase: 25,
+        xpPerTier: 8,
+      );
+      await _unlockSeriesNextTier(
+        seriesPrefix: 'streak_weekly',
+        currentValue: weeklyStreak,
+        xpBase: 25,
+        xpPerTier: 8,
+      );
 
-    // Discipline mastery ladders: unlock at most one per update call (budget permitting)
-    await _unlockNextDisciplineTier(profile);
+      // Core activity ladders
+      await _unlockSeriesNextTier(
+        seriesPrefix: 'sessions_total',
+        currentValue: totalSessions,
+        xpBase: 20,
+        xpPerTier: 6,
+      );
+      await _unlockSeriesNextTier(
+        seriesPrefix: 'distance_total_km',
+        currentValue: totalDistanceKm.floor(),
+        xpBase: 20,
+        xpPerTier: 6,
+      );
+      await _unlockSeriesNextTier(
+        seriesPrefix: 'elevation_total_m',
+        currentValue: totalElevationM.floor(),
+        xpBase: 20,
+        xpPerTier: 6,
+      );
 
-    if (includeNutrition) {
-      await _unlockNutritionChallenges();
+      // Legacy “single-condition” challenges (drip fed by daily cap)
+      await _unlockLegacyWorkoutBadges(
+        sessions: sessions,
+        dailyStreak: dailyStreak,
+        weeklyStreak: weeklyStreak,
+      );
+
+      // Discipline mastery ladders: unlock at most one per update call (budget permitting)
+      await _unlockNextDisciplineTier(profile);
+
+      if (includeNutrition) {
+        await _unlockNutritionChallenges();
+      }
+
+      if (ownsBatch && localBatch != null) {
+        await _flushBatch(localBatch);
+      }
+    } finally {
+      if (ownsBatch) {
+        _activeBatch = null;
+      }
     }
   }
 
@@ -195,15 +329,19 @@ class XpService {
       }
 
       if (isNewPR) {
-        await _profileService.addXpTransaction(
-          XpTransaction(
-            id: '${DateTime.now().microsecondsSinceEpoch}_auto_pr_1000m_${session.id}',
-            amount: 100,
-            title: 'New 1000m PR from activity!',
-            timestamp: DateTime.now(),
-            type: XpTransactionType.personalRecord,
-          ),
+        final tx = XpTransaction(
+          id: '${_activeBatch?.nextIdStamp() ?? DateTime.now().microsecondsSinceEpoch}_auto_pr_1000m_${session.id}',
+          amount: 100,
+          title: 'New 1000m PR from activity!',
+          timestamp: DateTime.now(),
+          type: XpTransactionType.personalRecord,
         );
+        final batch = _activeBatch;
+        if (batch != null) {
+          batch.pendingTransactions.add(tx);
+        } else {
+          await _profileService.addXpTransaction(tx);
+        }
       }
     }
 
@@ -236,15 +374,19 @@ class XpService {
         }
 
         if (isNewPR) {
-          await _profileService.addXpTransaction(
-            XpTransaction(
-              id: '${DateTime.now().microsecondsSinceEpoch}_auto_pr_${entry.key.replaceAll(' ', '_')}_${session.id}',
-              amount: 100,
-              title: 'New ${entry.key} PR from activity!',
-              timestamp: DateTime.now(),
-              type: XpTransactionType.personalRecord,
-            ),
+          final tx = XpTransaction(
+            id: '${_activeBatch?.nextIdStamp() ?? DateTime.now().microsecondsSinceEpoch}_auto_pr_${entry.key.replaceAll(' ', '_')}_${session.id}',
+            amount: 100,
+            title: 'New ${entry.key} PR from activity!',
+            timestamp: DateTime.now(),
+            type: XpTransactionType.personalRecord,
           );
+          final batch = _activeBatch;
+          if (batch != null) {
+            batch.pendingTransactions.add(tx);
+          } else {
+            await _profileService.addXpTransaction(tx);
+          }
         }
       }
     }
@@ -282,32 +424,34 @@ class XpService {
     required int xpBase,
     required int xpPerTier,
   }) async {
-    final profile = await _profileService.getProfile();
-    final unlocked = profile.unlockedChallenges.toSet();
-    if (await _remainingUnlocksToday() <= 0) return;
-
-    final candidates = AppChallenges.all
-        .where((challenge) => challenge.id.startsWith('${seriesPrefix}_'))
-        .toList();
-
-    candidates.sort((a, b) {
-      final ta = _parseTrailingInt(a.id);
-      final tb = _parseTrailingInt(b.id);
-      return ta.compareTo(tb);
-    });
-
-    for (final challenge in candidates) {
-      final target = _parseTrailingInt(challenge.id);
-      if (currentValue < target) {
+    final batch = _activeBatch;
+    if (batch != null) {
+      if (batch.remainingUnlocksToday <= 0) return;
+      final candidates = _seriesIndex[seriesPrefix];
+      if (candidates == null || candidates.isEmpty) return;
+      for (var i = 0; i < candidates.length; i++) {
+        final item = candidates[i];
+        if (currentValue < item.target) return;
+        if (batch.unlockedChallenges.contains(item.challenge.id)) continue;
+        final xp = xpBase + (i * xpPerTier);
+        await _unlockChallengeById(id: item.challenge.id, xpBonus: xp);
         return;
       }
-      if (unlocked.contains(challenge.id)) {
-        continue;
-      }
+      return;
+    }
 
-      final tierIndex = candidates.indexOf(challenge);
-      final xp = xpBase + (tierIndex * xpPerTier);
-      await _unlockChallengeById(id: challenge.id, xpBonus: xp);
+    if (await _remainingUnlocksToday() <= 0) return;
+    final profile = await _profileService.getProfile();
+    final unlocked = profile.unlockedChallenges.toSet();
+    final candidates = _seriesIndex[seriesPrefix];
+    if (candidates == null || candidates.isEmpty) return;
+
+    for (var i = 0; i < candidates.length; i++) {
+      final item = candidates[i];
+      if (currentValue < item.target) return;
+      if (unlocked.contains(item.challenge.id)) continue;
+      final xp = xpBase + (i * xpPerTier);
+      await _unlockChallengeById(id: item.challenge.id, xpBonus: xp);
       return;
     }
   }
@@ -316,6 +460,27 @@ class XpService {
     required String id,
     required int xpBonus,
   }) async {
+    final batch = _activeBatch;
+    if (batch != null) {
+      if (batch.remainingUnlocksToday <= 0) return;
+      if (!batch.unlockedChallenges.add(id)) return;
+      batch.remainingUnlocksToday--;
+      batch.unlocksUsed++;
+      batch.pendingUnlocks.add(id);
+      CelebrationService.instance.trigger(CelebrationType.challengeClaim);
+      final title = AppChallenges.byId[id]?.title ?? id;
+      batch.pendingTransactions.add(
+        XpTransaction(
+          id: '${batch.nextIdStamp()}_badge_$id',
+          amount: xpBonus,
+          title: 'Badge Unlocked: $title',
+          timestamp: DateTime.now(),
+          type: XpTransactionType.other,
+        ),
+      );
+      return;
+    }
+
     if (await _remainingUnlocksToday() <= 0) return;
 
     final profile = await _profileService.getProfile();
@@ -337,12 +502,6 @@ class XpService {
         type: XpTransactionType.other,
       ),
     );
-  }
-
-  int _parseTrailingInt(String id) {
-    final match = RegExp(r'_(\\d+)$').firstMatch(id);
-    if (match == null) return 0;
-    return int.tryParse(match.group(1) ?? '') ?? 0;
   }
 
   Future<int> _remainingUnlocksToday() async {
@@ -761,17 +920,23 @@ class XpService {
   }
 
   Future<void> _unlockNextDisciplineTier(UserProfile profile) async {
-    if (await _remainingUnlocksToday() <= 0) return;
+    final batch = _activeBatch;
+    if (batch != null) {
+      if (batch.remainingUnlocksToday <= 0) return;
+    } else if (await _remainingUnlocksToday() <= 0) {
+      return;
+    }
 
     String disciplineSlug(String raw) {
       final lower = raw.toLowerCase().trim();
-      final cleaned = lower.replaceAll(RegExp(r'[^a-z0-9]+'), '_');
+      final cleaned = lower.replaceAll(_nonAlnumRegex, '_');
       return cleaned
-          .replaceAll(RegExp(r'_+'), '_')
-          .replaceAll(RegExp(r'^_|_$'), '');
+          .replaceAll(_multiUnderscoreRegex, '_')
+          .replaceAll(_edgeUnderscoreRegex, '');
     }
 
-    final unlocked = profile.unlockedChallenges.toSet();
+    final unlocked =
+        batch?.unlockedChallenges ?? profile.unlockedChallenges.toSet();
     final candidates = <_DisciplineCandidate>[];
 
     for (final record in profile.disciplineRecords) {
@@ -809,13 +974,24 @@ class XpService {
   }
 
   Future<void> _unlockNutritionChallenges() async {
-    if (await _remainingUnlocksToday() <= 0) return;
+    final batch = _activeBatch;
+    if (batch != null) {
+      if (batch.remainingUnlocksToday <= 0) return;
+    } else if (await _remainingUnlocksToday() <= 0) {
+      return;
+    }
 
     final nutrition = await NutritionService.init();
-    final goals = await nutrition.getGoals();
-    final meals = await nutrition.getMealEntries();
-    final hydration = await nutrition.getHydrationEntries();
-    final supplements = await nutrition.getSupplementEntries();
+    final nutritionResults = await Future.wait([
+      nutrition.getGoals(),
+      nutrition.getMealEntries(),
+      nutrition.getHydrationEntries(),
+      nutrition.getSupplementEntries(),
+    ]);
+    final goals = nutritionResults[0] as List<NutritionGoal>;
+    final meals = nutritionResults[1] as List<FoodEntry>;
+    final hydration = nutritionResults[2] as List<HydrationEntry>;
+    final supplements = nutritionResults[3] as List<SupplementRoutineEntry>;
 
     final goalByMetric = {
       for (final goal in goals) goal.metric: goal.targetValue,

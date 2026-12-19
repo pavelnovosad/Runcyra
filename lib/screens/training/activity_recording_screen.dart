@@ -1125,7 +1125,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     } else {
       await _trainingService.saveTrainingSession(session);
       try {
-        await MapService().syncRoutesFromSessions();
+        await MapService().upsertRouteFromSession(session);
         if (session.route != null && session.route!.length >= 4) {
           final capturePoints = session.route!
               .map((p) => ll.LatLng(p.latitude, p.longitude))

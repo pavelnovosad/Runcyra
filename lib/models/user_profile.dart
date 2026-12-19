@@ -2378,6 +2378,48 @@ class UserProfileService {
     }
   }
 
+  /// Applies multiple XP transactions and challenge unlocks in a single
+  /// encrypted profile write, avoiding repeated JSON encodes and Hive rewrites.
+  Future<void> applyXpBatch({
+    List<XpTransaction> transactions = const [],
+    Iterable<String> unlockedChallenges = const [],
+  }) async {
+    if (transactions.isEmpty && unlockedChallenges.isEmpty) return;
+
+    final profile = await getProfile();
+    final existingTxIds = profile.xpHistory.map((t) => t.id).toSet();
+    final addedTransactions = <XpTransaction>[];
+    var addedXp = 0;
+    for (final tx in transactions) {
+      if (existingTxIds.add(tx.id)) {
+        addedTransactions.add(tx);
+        addedXp += tx.amount;
+      }
+    }
+
+    final existingChallenges = profile.unlockedChallenges.toSet();
+    final addedChallenges = <String>[];
+    for (final id in unlockedChallenges) {
+      if (existingChallenges.add(id)) {
+        addedChallenges.add(id);
+      }
+    }
+
+    if (addedTransactions.isEmpty && addedChallenges.isEmpty) return;
+
+    await saveProfile(
+      profile.copyWith(
+        totalXp: profile.totalXp + addedXp,
+        xpHistory: addedTransactions.isEmpty
+            ? profile.xpHistory
+            : [...addedTransactions.reversed, ...profile.xpHistory],
+        unlockedChallenges: addedChallenges.isEmpty
+            ? profile.unlockedChallenges
+            : [...profile.unlockedChallenges, ...addedChallenges],
+      ),
+    );
+  }
+
   Future<void> updatePinnedChallenges(List<String> pinned) async {
     final profile = await getProfile();
     await saveProfile(profile.copyWith(pinnedChallenges: pinned));

@@ -28,11 +28,74 @@ class DecisionReplayService {
   final PerformanceCenterService _performanceService;
   final HabitService _habitService;
 
-  Future<DecisionReplaySnapshot> build({required UserProfile profile}) async {
-    final outcomes = await _outcomeTimelineService.build(profile: profile);
-    final sprint = await _experimentSprintService.build(profile: profile);
-    final performance = await _performanceService.build(profile: profile);
-    final habits = await _habitService.getDashboardSnapshot();
+  static const Duration _cacheTtl = Duration(seconds: 60);
+  static DecisionReplaySnapshot? _cachedSnapshot;
+  static DateTime? _cachedAt;
+  static String? _cachedProfileKey;
+  static Future<DecisionReplaySnapshot>? _inFlightBuild;
+  static String? _inFlightProfileKey;
+
+  static void clearCache() {
+    _cachedSnapshot = null;
+    _cachedAt = null;
+    _cachedProfileKey = null;
+    _inFlightBuild = null;
+    _inFlightProfileKey = null;
+  }
+
+  Future<DecisionReplaySnapshot> build({
+    required UserProfile profile,
+    bool forceRefresh = false,
+  }) {
+    final profileKey =
+        '${profile.name}|${profile.totalXp}|${profile.unlockedChallenges.length}';
+    if (!forceRefresh &&
+        _cachedSnapshot != null &&
+        _cachedAt != null &&
+        _cachedProfileKey == profileKey &&
+        DateTime.now().difference(_cachedAt!) < _cacheTtl) {
+      return Future.value(_cachedSnapshot!);
+    }
+    if (!forceRefresh &&
+        _inFlightBuild != null &&
+        _inFlightProfileKey == profileKey) {
+      return _inFlightBuild!;
+    }
+    final future = _computeBuild(profile: profile)
+        .then((snapshot) {
+          _cachedSnapshot = snapshot;
+          _cachedAt = DateTime.now();
+          _cachedProfileKey = profileKey;
+          return snapshot;
+        })
+        .whenComplete(() {
+          if (_inFlightProfileKey == profileKey) {
+            _inFlightBuild = null;
+            _inFlightProfileKey = null;
+          }
+        });
+    _inFlightBuild = future;
+    _inFlightProfileKey = profileKey;
+    return future;
+  }
+
+  Future<DecisionReplaySnapshot> _computeBuild({
+    required UserProfile profile,
+  }) async {
+    final outcomesFuture = _outcomeTimelineService.build(profile: profile);
+    final sprintFuture = _experimentSprintService.build(profile: profile);
+    final performanceFuture = _performanceService.build(profile: profile);
+    final habitsFuture = _habitService.getDashboardSnapshot();
+    await Future.wait([
+      outcomesFuture,
+      sprintFuture,
+      performanceFuture,
+      habitsFuture,
+    ]);
+    final outcomes = await outcomesFuture;
+    final sprint = await sprintFuture;
+    final performance = await performanceFuture;
+    final habits = await habitsFuture;
 
     final activeSprint = sprint.activeSprint;
     final consistency = habits.completionRate;

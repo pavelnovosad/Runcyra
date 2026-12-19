@@ -2,7 +2,6 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../localization/app_strings.dart';
 import '../../models/nutrition_models.dart';
@@ -86,9 +85,12 @@ class _AddFoodScreenState extends State<AddFoodScreen>
   }
 
   Future<void> _initServices() async {
-    final prefs = await SharedPreferences.getInstance();
-    _nutritionService = NutritionService(prefs);
-    _apiService = FoodApiService(prefs);
+    final services = await Future.wait([
+      NutritionService.init(),
+      FoodApiService.init(),
+    ]);
+    _nutritionService = services[0] as NutritionService;
+    _apiService = services[1] as FoodApiService;
     await _reloadData();
 
     if (widget.initialFood != null && mounted) {

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart' as ll;
 import '../models/map_area.dart';
 import '../models/training_session.dart';
@@ -7,6 +8,9 @@ import 'privacy/privacy_geofence_service.dart';
 import 'security/secure_storage_service.dart';
 import 'training/training_service.dart';
 import 'crash_reporting_service.dart';
+
+List<String> _encodeGpsRoutesIsolate(List<Map<String, dynamic>> rawMaps) =>
+    rawMaps.map((m) => jsonEncode(m)).toList(growable: false);
 
 class MapService {
   static const String _mapAreasKey = 'map_areas';
@@ -97,13 +101,46 @@ class MapService {
 
   /// Save all GPS routes
   Future<void> saveRoutes(List<GpsRoute> routes) async {
-    final routesJson = routes.map((r) => jsonEncode(r.toJson())).toList();
+    final rawMaps = routes.map((r) => r.toJson()).toList(growable: false);
+    final routesJson = routes.length >= 10
+        ? await compute(_encodeGpsRoutesIsolate, rawMaps)
+        : _encodeGpsRoutesIsolate(rawMaps);
     await SecureStorageService.instance.putAndPurgeLegacy(
       _gpsRoutesKey,
       routesJson,
     );
     _routesCache = List<GpsRoute>.from(routes, growable: false);
     AwsBackupService.instance.scheduleSync();
+  }
+
+  /// Incrementally inserts or updates a single session's GPS route without
+  /// reloading all training sessions from storage.
+  Future<void> upsertRouteFromSession(TrainingSession session) async {
+    final sessionRoute = session.route;
+    if (sessionRoute == null || sessionRoute.isEmpty) return;
+
+    final existing = await getAllRoutes();
+    final latlongPoints = sessionRoute
+        .map((p) => ll.LatLng(p.latitude, p.longitude))
+        .toList(growable: false);
+    final nextRoute = GpsRoute(
+      id: session.id,
+      points: latlongPoints,
+      isClosedLoop: _isClosedLoop(latlongPoints),
+      recordedAt: session.dateTime,
+      sessionId: session.id,
+      trainingType: null,
+      activityType: session.activityType.storageKey,
+    );
+
+    final updated = List<GpsRoute>.from(existing);
+    final idx = updated.indexWhere((r) => r.id == session.id);
+    if (idx >= 0) {
+      updated[idx] = nextRoute;
+    } else {
+      updated.add(nextRoute);
+    }
+    await saveRoutes(updated);
   }
 
   /// Extract routes from training sessions

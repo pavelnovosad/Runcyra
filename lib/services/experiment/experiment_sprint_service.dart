@@ -22,10 +22,67 @@ class ExperimentSprintService {
   final InterventionImpactService _impactService;
   final HabitService _habitService;
 
-  Future<ExperimentSprintSnapshot> build({required UserProfile profile}) async {
-    final impact = await _impactService.build(profile: profile);
-    final habits = await _habitService.getDashboardSnapshot();
-    final activeState = await _loadActiveState();
+  static const Duration _cacheTtl = Duration(seconds: 60);
+  static ExperimentSprintSnapshot? _cachedSnapshot;
+  static DateTime? _cachedAt;
+  static String? _cachedProfileKey;
+  static Future<ExperimentSprintSnapshot>? _inFlightBuild;
+  static String? _inFlightProfileKey;
+
+  static void clearCache() {
+    _cachedSnapshot = null;
+    _cachedAt = null;
+    _cachedProfileKey = null;
+    _inFlightBuild = null;
+    _inFlightProfileKey = null;
+  }
+
+  Future<ExperimentSprintSnapshot> build({
+    required UserProfile profile,
+    bool forceRefresh = false,
+  }) {
+    final profileKey =
+        '${profile.name}|${profile.totalXp}|${profile.unlockedChallenges.length}';
+    if (!forceRefresh &&
+        _cachedSnapshot != null &&
+        _cachedAt != null &&
+        _cachedProfileKey == profileKey &&
+        DateTime.now().difference(_cachedAt!) < _cacheTtl) {
+      return Future.value(_cachedSnapshot!);
+    }
+    if (!forceRefresh &&
+        _inFlightBuild != null &&
+        _inFlightProfileKey == profileKey) {
+      return _inFlightBuild!;
+    }
+    final future = _computeBuild(profile: profile)
+        .then((snapshot) {
+          _cachedSnapshot = snapshot;
+          _cachedAt = DateTime.now();
+          _cachedProfileKey = profileKey;
+          return snapshot;
+        })
+        .whenComplete(() {
+          if (_inFlightProfileKey == profileKey) {
+            _inFlightBuild = null;
+            _inFlightProfileKey = null;
+          }
+        });
+    _inFlightBuild = future;
+    _inFlightProfileKey = profileKey;
+    return future;
+  }
+
+  Future<ExperimentSprintSnapshot> _computeBuild({
+    required UserProfile profile,
+  }) async {
+    final impactFuture = _impactService.build(profile: profile);
+    final habitsFuture = _habitService.getDashboardSnapshot();
+    final activeStateFuture = _loadActiveState();
+    await Future.wait([impactFuture, habitsFuture, activeStateFuture]);
+    final impact = await impactFuture;
+    final habits = await habitsFuture;
+    final activeState = await activeStateFuture;
     final sprints =
         impact.interventions
             .take(4)
@@ -179,12 +236,14 @@ class ExperimentSprintService {
       completedStepIds: const <String>[],
     );
     await prefs.setString(_activeKey, jsonEncode(next.toJson()));
+    clearCache();
     AwsBackupService.instance.scheduleSync();
   }
 
   Future<void> clearActiveSprint() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_activeKey);
+    clearCache();
     AwsBackupService.instance.scheduleSync();
   }
 
@@ -207,6 +266,7 @@ class ExperimentSprintService {
     );
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_activeKey, jsonEncode(next.toJson()));
+    clearCache();
     AwsBackupService.instance.scheduleSync();
   }
 

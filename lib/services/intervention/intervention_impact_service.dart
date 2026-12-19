@@ -35,6 +35,20 @@ class InterventionImpactService {
        _weeklyOsService = weeklyOsService ?? WeeklyOsService();
 
   static const String _stateKey = 'intervention_impact_state_v1';
+  static const Duration _cacheTtl = Duration(seconds: 60);
+  static InterventionImpactSnapshot? _cachedSnapshot;
+  static DateTime? _cachedAt;
+  static String? _cachedProfileKey;
+  static Future<InterventionImpactSnapshot>? _inFlightBuild;
+  static String? _inFlightProfileKey;
+
+  static void clearCache() {
+    _cachedSnapshot = null;
+    _cachedAt = null;
+    _cachedProfileKey = null;
+    _inFlightBuild = null;
+    _inFlightProfileKey = null;
+  }
 
   final PerformanceCenterService _performanceService;
   final NutritionCommandService _nutritionService;
@@ -45,14 +59,66 @@ class InterventionImpactService {
 
   Future<InterventionImpactSnapshot> build({
     required UserProfile profile,
+    bool forceRefresh = false,
+  }) {
+    final profileKey =
+        '${profile.name}|${profile.totalXp}|${profile.unlockedChallenges.length}';
+    if (!forceRefresh &&
+        _cachedSnapshot != null &&
+        _cachedAt != null &&
+        _cachedProfileKey == profileKey &&
+        DateTime.now().difference(_cachedAt!) < _cacheTtl) {
+      return Future.value(_cachedSnapshot!);
+    }
+    if (!forceRefresh &&
+        _inFlightBuild != null &&
+        _inFlightProfileKey == profileKey) {
+      return _inFlightBuild!;
+    }
+    final future = _computeBuild(profile: profile)
+        .then((snapshot) {
+          _cachedSnapshot = snapshot;
+          _cachedAt = DateTime.now();
+          _cachedProfileKey = profileKey;
+          return snapshot;
+        })
+        .whenComplete(() {
+          if (_inFlightProfileKey == profileKey) {
+            _inFlightBuild = null;
+            _inFlightProfileKey = null;
+          }
+        });
+    _inFlightBuild = future;
+    _inFlightProfileKey = profileKey;
+    return future;
+  }
+
+  Future<InterventionImpactSnapshot> _computeBuild({
+    required UserProfile profile,
   }) async {
-    final performance = await _performanceService.build(profile: profile);
-    final nutrition = await _nutritionService.build();
-    final sleep = await _sleepService.build();
-    final habits = await _habitService.getDashboardSnapshot();
-    final protocols = await _protocolService.build(profile: profile);
-    final weekly = await _weeklyOsService.build(profile: profile);
-    final state = await _loadState();
+    final performanceFuture = _performanceService.build(profile: profile);
+    final nutritionFuture = _nutritionService.build();
+    final sleepFuture = _sleepService.build();
+    final habitsFuture = _habitService.getDashboardSnapshot();
+    final protocolsFuture = _protocolService.build(profile: profile);
+    final weeklyFuture = _weeklyOsService.build(profile: profile);
+    final stateFuture = _loadState();
+    await Future.wait([
+      performanceFuture,
+      nutritionFuture,
+      sleepFuture,
+      habitsFuture,
+      protocolsFuture,
+      weeklyFuture,
+      stateFuture,
+    ]);
+    final performance = await performanceFuture;
+    final nutrition = await nutritionFuture;
+    final sleep = await sleepFuture;
+    final habits = await habitsFuture;
+    final protocols = await protocolsFuture;
+    final weekly = await weeklyFuture;
+    final state = await stateFuture;
 
     final interventions = _buildInterventions(
       performance: performance,
@@ -201,6 +267,7 @@ class InterventionImpactService {
     final next = Map<String, String>.from(state.verdicts);
     next[interventionId] = verdict.name;
     await _saveState(InterventionImpactState(verdicts: next));
+    clearCache();
     AwsBackupService.instance.scheduleSync();
   }
 

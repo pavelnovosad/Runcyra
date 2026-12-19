@@ -23,9 +23,14 @@ class WeeklyAutopilotService {
   final DataTruthService _dataTruthService;
 
   Future<WeeklyAutopilotSnapshot> build({required UserProfile profile}) async {
-    final weekly = await _weeklyOsService.build(profile: profile);
-    final autopilotDay = await _autopilotDayService.build(profile: profile);
-    final dataTruth = await _dataTruthService.build(profile: profile);
+    final results = await Future.wait([
+      _weeklyOsService.build(profile: profile),
+      _autopilotDayService.build(profile: profile),
+      _dataTruthService.build(profile: profile),
+    ]);
+    final weekly = results[0] as WeeklyOsSnapshot;
+    final autopilotDay = results[1] as AutopilotDaySnapshot;
+    final dataTruth = results[2] as DataTruthSnapshot;
 
     final truthProgress = dataTruth.commandScore / 100;
     final dayProgress = autopilotDay.commandScore / 100;

@@ -1650,19 +1650,31 @@ class _SocialHubScreenLoaderState extends State<SocialHubScreenLoader> {
 
   Future<void> _load() async {
     _profile = widget.profile ?? await UserProfileService().getProfile();
-    final identity = await AthleteIdentityService().load(
+    final identityFuture = AthleteIdentityService().load(
       fallbackName: _profile.name,
     );
-    final athlete = await GameModeService().getAthlete(
+    final athleteFuture = GameModeService().getAthlete(
       profileName: _profile.name,
     );
+    final sessionsFuture = TrainingService().getAllTrainingSessions();
+    final challengesFuture = ChallengeHubService().build(profile: _profile);
+    final streakDaysFuture = StreakService().getCurrentStreak();
+    await Future.wait([
+      identityFuture,
+      athleteFuture,
+      sessionsFuture,
+      challengesFuture,
+      streakDaysFuture,
+    ]);
+    final identity = await identityFuture;
+    final athlete = await athleteFuture;
+    final sessions = await sessionsFuture;
+    final challenges = await challengesFuture;
+    final streakDays = await streakDaysFuture;
     final leaderboard = await GameLeaderboardService().getSnapshot(
       profile: _profile,
       athlete: athlete,
     );
-    final sessions = await TrainingService().getAllTrainingSessions();
-    final challenges = await ChallengeHubService().build(profile: _profile);
-    final streakDays = await StreakService().getCurrentStreak();
 
     final social = const SocialEngagementService().build(
       identity: identity,

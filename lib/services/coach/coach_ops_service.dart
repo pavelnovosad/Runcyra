@@ -37,14 +37,79 @@ class CoachOpsService {
   final CommunityCommandService _communityService;
   final ReviewInboxService _reviewService;
 
-  Future<CoachOpsSnapshot> build({required UserProfile profile}) async {
-    final habits = await _habitService.getDashboardSnapshot();
-    final nutrition = await _nutritionService.build();
-    final challenges = await _challengeService.build(profile: profile);
-    final community = await _communityService.build(profile: profile);
+  static const Duration _cacheTtl = Duration(seconds: 60);
+  static CoachOpsSnapshot? _cachedSnapshot;
+  static DateTime? _cachedAt;
+  static String? _cachedProfileKey;
+  static Future<CoachOpsSnapshot>? _inFlightBuild;
+  static String? _inFlightProfileKey;
+
+  static void clearCache() {
+    _cachedSnapshot = null;
+    _cachedAt = null;
+    _cachedProfileKey = null;
+    _inFlightBuild = null;
+    _inFlightProfileKey = null;
+  }
+
+  Future<CoachOpsSnapshot> build({
+    required UserProfile profile,
+    bool forceRefresh = false,
+  }) {
+    final profileKey =
+        '${profile.name}|${profile.totalXp}|${profile.unlockedChallenges.length}';
+    if (!forceRefresh &&
+        _cachedSnapshot != null &&
+        _cachedAt != null &&
+        _cachedProfileKey == profileKey &&
+        DateTime.now().difference(_cachedAt!) < _cacheTtl) {
+      return Future.value(_cachedSnapshot!);
+    }
+    if (!forceRefresh &&
+        _inFlightBuild != null &&
+        _inFlightProfileKey == profileKey) {
+      return _inFlightBuild!;
+    }
+    final future = _computeBuild(profile: profile)
+        .then((snapshot) {
+          _cachedSnapshot = snapshot;
+          _cachedAt = DateTime.now();
+          _cachedProfileKey = profileKey;
+          return snapshot;
+        })
+        .whenComplete(() {
+          if (_inFlightProfileKey == profileKey) {
+            _inFlightBuild = null;
+            _inFlightProfileKey = null;
+          }
+        });
+    _inFlightBuild = future;
+    _inFlightProfileKey = profileKey;
+    return future;
+  }
+
+  Future<CoachOpsSnapshot> _computeBuild({required UserProfile profile}) async {
+    final habitsFuture = _habitService.getDashboardSnapshot();
+    final nutritionFuture = _nutritionService.build();
+    final challengesFuture = _challengeService.build(profile: profile);
+    final communityFuture = _communityService.build(profile: profile);
+    final seatsFuture = _loadSeats();
+    final revenueLanesFuture = _loadRevenueLanes();
+    await Future.wait([
+      habitsFuture,
+      nutritionFuture,
+      challengesFuture,
+      communityFuture,
+      seatsFuture,
+      revenueLanesFuture,
+    ]);
+    final habits = await habitsFuture;
+    final nutrition = await nutritionFuture;
+    final challenges = await challengesFuture;
+    final community = await communityFuture;
+    final seats = await seatsFuture;
+    final revenueLanes = await revenueLanesFuture;
     final review = await _reviewService.build(communitySnapshot: community);
-    final seats = await _loadSeats();
-    final revenueLanes = await _loadRevenueLanes();
 
     final followThroughScore = _followThroughScore(
       habits: habits,
@@ -167,6 +232,7 @@ class CoachOpsService {
       ),
     );
     await _storeSeats(seats);
+    clearCache();
   }
 
   Future<void> addRevenueLane({
@@ -186,6 +252,7 @@ class CoachOpsService {
       ),
     );
     await _storeRevenueLanes(lanes);
+    clearCache();
   }
 
   List<ClientRiskCard> _buildRiskBoard({

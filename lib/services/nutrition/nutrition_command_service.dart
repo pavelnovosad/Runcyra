@@ -19,7 +19,7 @@ class NutritionCommandService {
   static NutritionCommandSnapshot? _cachedSnapshot;
   static DateTime? _cachedAt;
   static Future<NutritionCommandSnapshot>? _inFlightBuild;
-  static const Duration _cacheTtl = Duration(seconds: 5);
+  static const Duration _cacheTtl = Duration(seconds: 60);
 
   static void clearCache() {
     _cachedSnapshot = null;
@@ -51,16 +51,48 @@ class NutritionCommandService {
   }
 
   Future<NutritionCommandSnapshot> _computeBuild() async {
-    final prefs = await SharedPreferences.getInstance();
-    final nutritionService = NutritionService(prefs);
-    final sessions = await _trainingService.getAllTrainingSessions();
-    final meals = await nutritionService.getMealEntries();
-    final hydration = await nutritionService.getHydrationEntries();
-    final supplements = await nutritionService.getSupplementEntries();
-    final goals = await nutritionService.getGoals();
-
     final now = DateTime.now();
     final today = _day(now);
+    final tomorrowDate = today.add(const Duration(days: 1));
+    final sameWeek = _startOfWeek(today) == _startOfWeek(tomorrowDate);
+    final planService = TrainingPlanService();
+
+    final prefsFuture = SharedPreferences.getInstance();
+    final sessionsFuture = _trainingService.getAllTrainingSessions();
+    final coachProfileFuture = planService.getCoachProfile();
+    final todayPlanFuture = planService.getWeekPlan(today);
+    final tomorrowPlanFuture = sameWeek
+        ? todayPlanFuture
+        : planService.getWeekPlan(tomorrowDate);
+    await Future.wait([
+      prefsFuture,
+      sessionsFuture,
+      coachProfileFuture,
+      todayPlanFuture,
+      if (!sameWeek) tomorrowPlanFuture,
+    ]);
+    final prefs = await prefsFuture;
+    final sessions = await sessionsFuture;
+    final coachProfile = await coachProfileFuture;
+    final todayPlan = await todayPlanFuture;
+    final tomorrowPlan = await tomorrowPlanFuture;
+
+    final nutritionService = NutritionService(prefs);
+    final mealsFuture = nutritionService.getMealEntries();
+    final hydrationFuture = nutritionService.getHydrationEntries();
+    final supplementsFuture = nutritionService.getSupplementEntries();
+    final goalsFuture = nutritionService.getGoals();
+    await Future.wait([
+      mealsFuture,
+      hydrationFuture,
+      supplementsFuture,
+      goalsFuture,
+    ]);
+    final meals = await mealsFuture;
+    final hydration = await hydrationFuture;
+    final supplements = await supplementsFuture;
+    final goals = await goalsFuture;
+
     final weekStart = _startOfWeek(now);
 
     final todaysMeals =
@@ -104,12 +136,6 @@ class NutritionCommandService {
     final carbProgress = _progress(currentCarbs, carbGoal);
     final calorieProgress = _progress(currentCalories, calorieGoal);
     final hydrationProgress = _progress(hydrationMl, hydrationGoal);
-
-    final planService = TrainingPlanService();
-    final coachProfile = await planService.getCoachProfile();
-    final todayPlan = await planService.getWeekPlan(today);
-    final tomorrowDate = today.add(const Duration(days: 1));
-    final tomorrowPlan = await planService.getWeekPlan(tomorrowDate);
 
     final upcomingWorkouts = <Map<String, dynamic>>[];
 

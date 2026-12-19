@@ -63,6 +63,18 @@ class SportsIntelligenceAnalysis {
   });
 }
 
+List<String> _encodeTrainingSessionsInBackground(
+  List<Map<String, dynamic>> rawMaps,
+) => rawMaps.map((m) => jsonEncode(m)).toList(growable: false);
+
+Future<List<String>> _encodeSessionsForStorage(List<TrainingSession> sessions) {
+  final rawMaps = sessions.map((s) => s.toJson()).toList(growable: false);
+  if (sessions.length >= 10) {
+    return compute(_encodeTrainingSessionsInBackground, rawMaps);
+  }
+  return Future.value(_encodeTrainingSessionsInBackground(rawMaps));
+}
+
 class TrainingService {
   static const String _trainingSessionsKey = 'training_sessions';
   static const String _userIdKey = 'user_id';
@@ -178,9 +190,7 @@ class TrainingService {
     }
 
     sessions.sort((a, b) => b.dateTime.compareTo(a.dateTime));
-    final sessionsJson = sessions
-        .map((item) => jsonEncode(item.toJson()))
-        .toList(growable: false);
+    final sessionsJson = await _encodeSessionsForStorage(sessions);
     await _saveRawSessionsJson(sessionsJson);
     AwsBackupService.instance.scheduleSync();
     _updateSessionsCache(sessions, synced: false);
@@ -217,7 +227,10 @@ class TrainingService {
     if (awardXp && isNewSession) {
       final profileService = UserProfileService();
       final xpService = XpService(profileService, this);
-      await xpService.processNewWorkout(normalizedSession);
+      await xpService.processNewWorkout(
+        normalizedSession,
+        allSessionsOverride: sessions,
+      );
     }
   }
 
@@ -336,9 +349,7 @@ class TrainingService {
           expectedCacheVersion != _sessionsCacheVersion) {
         return;
       }
-      final repairedJson = repairedSessions
-          .map((session) => jsonEncode(session.toJson()))
-          .toList(growable: false);
+      final repairedJson = await _encodeSessionsForStorage(repairedSessions);
       await _saveRawSessionsJson(repairedJson);
     }
 
@@ -453,9 +464,7 @@ class TrainingService {
 
     final updatedSessions = sessionsById.values.toList(growable: false)
       ..sort((a, b) => b.dateTime.compareTo(a.dateTime));
-    final sessionsJson = updatedSessions
-        .map((item) => jsonEncode(item.toJson()))
-        .toList(growable: false);
+    final sessionsJson = await _encodeSessionsForStorage(updatedSessions);
 
     await _saveRawSessionsJson(sessionsJson);
     AwsBackupService.instance.scheduleSync();
@@ -499,9 +508,7 @@ class TrainingService {
 
     final updatedSessions = sessionsById.values.toList(growable: false)
       ..sort((a, b) => b.dateTime.compareTo(a.dateTime));
-    final sessionsJson = updatedSessions
-        .map((item) => jsonEncode(item.toJson()))
-        .toList(growable: false);
+    final sessionsJson = await _encodeSessionsForStorage(updatedSessions);
 
     await _saveRawSessionsJson(sessionsJson);
     AwsBackupService.instance.scheduleSync();
@@ -511,9 +518,10 @@ class TrainingService {
     if (newSessions.isNotEmpty) {
       final profileService = UserProfileService();
       final xpService = XpService(profileService, this);
-      for (final session in newSessions) {
-        await xpService.processNewWorkout(session);
-      }
+      await xpService.processNewWorkoutsBatch(
+        newSessions,
+        allSessionsOverride: updatedSessions,
+      );
     }
 
     final coachService = TrainingPlanService();
@@ -628,9 +636,7 @@ class TrainingService {
     final remainingSessions = sessions
         .where((session) => session.id != sessionId)
         .toList(growable: false);
-    final filteredSessions = remainingSessions
-        .map((session) => jsonEncode(session.toJson()))
-        .toList(growable: false);
+    final filteredSessions = await _encodeSessionsForStorage(remainingSessions);
 
     await _saveRawSessionsJson(filteredSessions);
     AwsBackupService.instance.scheduleSync();

@@ -26,7 +26,7 @@ class SleepCommandService {
   static SleepCommandSnapshot? _cachedSnapshot;
   static DateTime? _cachedAt;
   static Future<SleepCommandSnapshot>? _inFlightBuild;
-  static const Duration _cacheTtl = Duration(seconds: 5);
+  static const Duration _cacheTtl = Duration(seconds: 60);
 
   static void clearCache() {
     _cachedSnapshot = null;
@@ -58,9 +58,13 @@ class SleepCommandService {
   }
 
   Future<SleepCommandSnapshot> _computeBuild() async {
-    final settings = await loadSettings();
-    final snapshot = await _wellnessService.getSnapshot();
-    final habits = await _habitService.getDashboardSnapshot();
+    final settingsFuture = loadSettings();
+    final snapshotFuture = _wellnessService.getSnapshot();
+    final habitsFuture = _habitService.getDashboardSnapshot();
+    await Future.wait([settingsFuture, snapshotFuture, habitsFuture]);
+    final settings = await settingsFuture;
+    final snapshot = await snapshotFuture;
+    final habits = await habitsFuture;
     final latestCheckIn = habits.latestCheckIn;
 
     final targetBedtimeMinutes = _targetBedtime(
