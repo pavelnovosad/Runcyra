@@ -113,9 +113,10 @@ class PrivacyConsentService {
   }
 
   Future<Map<DataCategory, bool>> getAllConsents() async {
+    final values = await Future.wait(DataCategory.values.map(hasConsented));
     final result = <DataCategory, bool>{};
-    for (final cat in DataCategory.values) {
-      result[cat] = await hasConsented(cat);
+    for (var i = 0; i < DataCategory.values.length; i++) {
+      result[DataCategory.values[i]] = values[i];
     }
     return result;
   }
@@ -159,12 +160,14 @@ class PrivacyConsentService {
   ///  2. Signing the user out after this completes
   Future<void> eraseAllLocalData() async {
     try {
-      // Delete all consent records
-      for (final cat in DataCategory.values) {
-        await _secureStorage.delete(key: _consentKey(cat));
-        await _secureStorage.delete(key: _consentTimestampKey(cat));
-      }
-      await _secureStorage.delete(key: _consentVersionKey);
+      // Delete all consent records concurrently
+      await Future.wait([
+        for (final cat in DataCategory.values) ...[
+          _secureStorage.delete(key: _consentKey(cat)),
+          _secureStorage.delete(key: _consentTimestampKey(cat)),
+        ],
+        _secureStorage.delete(key: _consentVersionKey),
+      ]);
       await HealthRecordsService.clearAll();
       await NativeSurfaceExportService().clearAll();
       await AwsBackupService.instance.clearTemporaryExportFiles();

@@ -106,6 +106,7 @@ class WeatherData {
 class WeatherService {
   WeatherService._();
   static final WeatherService instance = WeatherService._();
+  static final http.Client _sharedClient = http.Client();
 
   static const String _weatherCacheKey = 'weather_data_cache';
   WeatherData? _memoryCache;
@@ -197,8 +198,8 @@ class WeatherService {
       );
 
       final responses = await Future.wait([
-        http.get(forecastUrl).timeout(const Duration(seconds: 4)),
-        http.get(aqiUrl).timeout(const Duration(seconds: 4)),
+        _sharedClient.get(forecastUrl).timeout(const Duration(seconds: 4)),
+        _sharedClient.get(aqiUrl).timeout(const Duration(seconds: 4)),
       ]);
 
       final forecastRes = responses[0];

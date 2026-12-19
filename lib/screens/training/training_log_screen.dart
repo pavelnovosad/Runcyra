@@ -31,7 +31,6 @@ import 'add_edit_training_session_screen.dart';
 import 'activity_recording_screen.dart';
 import 'sports_intelligence_reports_screen.dart';
 import '../wellness/gym_anatomy_atlas_screen.dart';
-import '../../widgets/animated_flame_icon.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
@@ -188,11 +187,25 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     unawaited(_refreshPersonalBestIds());
   }
 
-  Future<void> _refreshPersonalBestIds() async {
+  static final DateFormat _shortDateFormat = DateFormat.yMMMd();
+  static final DateFormat _timeFormat = DateFormat.Hm();
+  static final DateFormat _numericDateFormat = DateFormat('d. M. yyyy');
+  int _lastPbSessionCount = -1;
+  List<Challenge> _cachedStreakChallenges = const [];
+  UserProfile? _cachedStreakProfile;
+
+  Future<void> _refreshPersonalBestIds({bool force = false}) async {
     try {
       final all = await _trainingService.getAllTrainingSessions();
+      if (!force && all.length == _lastPbSessionCount) {
+        return;
+      }
+      _lastPbSessionCount = all.length;
       final pbIds = TrainingLogFilter.findPersonalBestSessionIds(all);
-      if (mounted) {
+      final changed =
+          pbIds.length != _pbSessionIds.length ||
+          !pbIds.containsAll(_pbSessionIds);
+      if (mounted && changed) {
         setState(() => _pbSessionIds = pbIds);
       }
     } catch (_) {
@@ -1656,7 +1669,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
       session.distance >= 10 ? 0 : 1,
     );
     final metadataLine =
-        '${DateFormat.yMMMd().format(session.dateTime)} · '
+        '${_shortDateFormat.format(session.dateTime)} · '
         '${session.activityType.displayName} · '
         '$distanceLabel km · '
         '${session.duration.inMinutes} min';
@@ -1877,7 +1890,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     if (_viewMode != 'day') {
       final grouped = <String, List<TrainingSession>>{};
       for (final session in filteredSessions) {
-        final key = DateFormat.yMMMd().format(session.dateTime);
+        final key = _shortDateFormat.format(session.dateTime);
         grouped[key] ??= [];
         grouped[key]!.add(session);
       }
@@ -1950,15 +1963,18 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
   }
 
   List<Challenge> _getStreakChallenges() {
-    return _profile != null
-        ? _profile!.unlockedChallenges
-              .map(
-                (id) => AppChallenges.all.where((c) => c.id == id).firstOrNull,
-              )
-              .whereType<Challenge>()
-              .where((c) => c.category == ChallengeCategory.streak)
-              .toList()
-        : [];
+    final profile = _profile;
+    if (profile == null) return const [];
+    if (identical(profile, _cachedStreakProfile)) {
+      return _cachedStreakChallenges;
+    }
+    _cachedStreakProfile = profile;
+    _cachedStreakChallenges = profile.unlockedChallenges
+        .map((id) => AppChallenges.byId[id])
+        .whereType<Challenge>()
+        .where((c) => c.category == ChallengeCategory.streak)
+        .toList(growable: false);
+    return _cachedStreakChallenges;
   }
 
   Future<void> _openSessionDetail(TrainingSession session) async {
@@ -1990,7 +2006,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
       session.distance >= 10 ? 0 : 1,
     );
     final metadataLine =
-        '${DateFormat.yMMMd().format(session.dateTime)} · '
+        '${_shortDateFormat.format(session.dateTime)} · '
         '${session.activityType.displayName} · '
         '$distanceLabel km · '
         '${session.duration.inMinutes} min';
@@ -2162,7 +2178,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                         Row(
                           children: [
                             Text(
-                              DateFormat.Hm().format(session.dateTime),
+                              _timeFormat.format(session.dateTime),
                               style: const TextStyle(
                                 color: Color(0xFF8E8E93),
                                 fontSize: 12,
@@ -2180,7 +2196,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                             ),
                             const SizedBox(width: 6),
                             Text(
-                              DateFormat('d. M. yyyy').format(session.dateTime),
+                              _numericDateFormat.format(session.dateTime),
                               style: const TextStyle(
                                 color: Color(0xFF8E8E93),
                                 fontSize: 11.5,
@@ -2389,8 +2405,11 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                         spacing: 2,
                         children: List.generate(
                           streakChallenges.length,
-                          (i) =>
-                              const AnimatedFlameIcon(size: 14, isActive: true),
+                          (i) => const Icon(
+                            Icons.local_fire_department_rounded,
+                            size: 14,
+                            color: Color(0xFFFF9F0A),
+                          ),
                         ),
                       ),
                   ],
@@ -3023,7 +3042,7 @@ class _ImportPreviewSheetState extends State<_ImportPreviewSheet> {
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
-                                      '${DateFormat.yMMMd().format(activity.date)} • ${activity.distanceKm.toStringAsFixed(2)} km',
+                                      '${_TrainingLogScreenState._shortDateFormat.format(activity.date)} • ${activity.distanceKm.toStringAsFixed(2)} km',
                                       style: TextStyle(
                                         fontSize: 12,
                                         color: Colors.white.withValues(

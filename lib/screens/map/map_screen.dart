@@ -411,6 +411,8 @@ class _MapScreenState extends State<MapScreen> {
     });
   }
 
+  static final http.Client _nominatimClient = http.Client();
+
   Future<void> _performPlaceSearch(String query) async {
     try {
       final uri = Uri.https('nominatim.openstreetmap.org', '/search', {
@@ -419,7 +421,7 @@ class _MapScreenState extends State<MapScreen> {
         'limit': '5',
         'addressdetails': '1',
       });
-      final response = await http
+      final response = await _nominatimClient
           .get(
             uri,
             headers: const {'User-Agent': MapConfig.userAgentPackageName},

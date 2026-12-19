@@ -43,6 +43,8 @@ class StravaAuthService {
   String? _memoryCodeVerifier;
   Future<bool>? _inFlightDeepLink;
   String? _lastHandledCode;
+  bool _initialized = false;
+  Future<void>? _initFuture;
 
   int? _rateLimit15Min;
   int? _rateLimitUsage15Min;
@@ -198,8 +200,19 @@ class StravaAuthService {
     return params;
   }
 
-  /// Initialize the service and load stored token
-  Future<void> init() async {
+  /// Initialize the service and load stored token (guarded against duplicate init calls).
+  Future<void> init({bool force = false}) {
+    if (!force && _initialized) return Future.value();
+    if (!force && _initFuture != null) return _initFuture!;
+    final future = _performInit().whenComplete(() {
+      _initFuture = null;
+      _initialized = true;
+    });
+    _initFuture = future;
+    return future;
+  }
+
+  Future<void> _performInit() async {
     try {
       final prefs = await _getSecureStorage();
       final token = prefs[_tokenKey];
@@ -252,7 +265,29 @@ class StravaAuthService {
 
   Future<Map<String, String>> _getSecureStorage() async {
     try {
-      return await _secureStorage.readAll();
+      const keys = <String>[
+        _tokenKey,
+        _userIdKey,
+        _athleteKey,
+        _refreshTokenKey,
+        _stateKey,
+        _codeKey,
+        _expiresAtKey,
+        _modeKey,
+        _customSecretKey,
+        _codeVerifierKey,
+      ];
+      final values = await Future.wait(
+        keys.map((key) => _secureStorage.read(key: key)),
+      );
+      final map = <String, String>{};
+      for (var i = 0; i < keys.length; i++) {
+        final value = values[i];
+        if (value != null) {
+          map[keys[i]] = value;
+        }
+      }
+      return map;
     } catch (e) {
       debugPrint('[StravaAuth] Error reading secure storage: $e');
       return {};
@@ -266,26 +301,22 @@ class StravaAuthService {
     DateTime? expiresAt,
     String? refreshToken,
   ) async {
-    await _secureStorage.write(key: _tokenKey, value: token);
-    await _secureStorage.write(key: _userIdKey, value: userId);
-    if (athlete != null) {
-      await _secureStorage.write(key: _athleteKey, value: jsonEncode(athlete));
-    } else {
-      await _secureStorage.delete(key: _athleteKey);
-    }
-    if (expiresAt != null) {
-      await _secureStorage.write(
-        key: _expiresAtKey,
-        value: expiresAt.toIso8601String(),
-      );
-    } else {
-      await _secureStorage.delete(key: _expiresAtKey);
-    }
-    if (refreshToken != null && refreshToken.isNotEmpty) {
-      await _secureStorage.write(key: _refreshTokenKey, value: refreshToken);
-    } else {
-      await _secureStorage.delete(key: _refreshTokenKey);
-    }
+    await Future.wait([
+      _secureStorage.write(key: _tokenKey, value: token),
+      _secureStorage.write(key: _userIdKey, value: userId),
+      athlete != null
+          ? _secureStorage.write(key: _athleteKey, value: jsonEncode(athlete))
+          : _secureStorage.delete(key: _athleteKey),
+      expiresAt != null
+          ? _secureStorage.write(
+              key: _expiresAtKey,
+              value: expiresAt.toIso8601String(),
+            )
+          : _secureStorage.delete(key: _expiresAtKey),
+      refreshToken != null && refreshToken.isNotEmpty
+          ? _secureStorage.write(key: _refreshTokenKey, value: refreshToken)
+          : _secureStorage.delete(key: _refreshTokenKey),
+    ]);
   }
 
   Future<void> _setAuthMode(String mode) async {
@@ -296,14 +327,19 @@ class StravaAuthService {
   Future<void> _clearCredentials() async {
     await _secureStorage.delete(key: _tokenKey);
     await _secureStorage.delete(key: _userIdKey);
-    await _secureStorage.delete(key: _athleteKey);
-    await _secureStorage.delete(key: _refreshTokenKey);
-    await _secureStorage.delete(key: _stateKey);
-    await _secureStorage.delete(key: _codeKey);
-    await _secureStorage.delete(key: _expiresAtKey);
-    await _secureStorage.delete(key: _modeKey);
-    await _secureStorage.delete(key: _customSecretKey);
-    await _secureStorage.delete(key: _codeVerifierKey);
+    _initialized = false;
+    await Future.wait([
+      _secureStorage.delete(key: _tokenKey),
+      _secureStorage.delete(key: _userIdKey),
+      _secureStorage.delete(key: _athleteKey),
+      _secureStorage.delete(key: _refreshTokenKey),
+      _secureStorage.delete(key: _stateKey),
+      _secureStorage.delete(key: _codeKey),
+      _secureStorage.delete(key: _expiresAtKey),
+      _secureStorage.delete(key: _modeKey),
+      _secureStorage.delete(key: _customSecretKey),
+      _secureStorage.delete(key: _codeVerifierKey),
+    ]);
     _memoryCodeVerifier = null;
   }
 
@@ -724,7 +760,7 @@ class StravaAuthService {
     }
 
     try {
-      final response = await http
+      final response = await _oauthHttpClient
           .post(
             Uri.parse(ApiConfig.stravaTokenUrl),
             headers: {'Content-Type': 'application/json'},

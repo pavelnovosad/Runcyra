@@ -12,6 +12,8 @@ import 'map_config.dart';
 
 /// Senior GIS & Athletic Routing Service powering Mapy.cz replica in Runcyra.
 class MapyRoutePlannerService {
+  static final http.Client _sharedClient = http.Client();
+
   final http.Client _client;
   final ElevationDemService _elevationService;
 
@@ -20,7 +22,7 @@ class MapyRoutePlannerService {
   MapyRoutePlannerService({
     http.Client? client,
     ElevationDemService? elevationService,
-  }) : _client = client ?? http.Client(),
+  }) : _client = client ?? _sharedClient,
        _elevationService = elevationService ?? const ElevationDemService();
 
   final Map<String, String> _geocodeCache = <String, String>{};

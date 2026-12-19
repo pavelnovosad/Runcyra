@@ -19,42 +19,31 @@ class MiniRouteSilhouette extends StatelessWidget {
   final double width;
   final double height;
 
+  static const int _maxThumbnailPoints = 48;
+
   @override
   Widget build(BuildContext context) {
-    if (!_hasDistinctPoints(route)) {
+    if (route.length < 2) {
       return const SizedBox.shrink();
     }
 
-    return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.08),
-          width: 0.8,
+    return RepaintBoundary(
+      child: Container(
+        width: width,
+        height: height,
+        decoration: BoxDecoration(
+          color: const Color(0xFF1C1C1E),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.08),
+            width: 0.8,
+          ),
+        ),
+        child: CustomPaint(
+          painter: _MiniRoutePainter(route: route, accentColor: accentColor),
         ),
       ),
-      child: CustomPaint(
-        painter: _MiniRoutePainter(route: route, accentColor: accentColor),
-      ),
     );
-  }
-
-  static bool _hasDistinctPoints(List<LatLng> points) {
-    if (points.length < 2) return false;
-    var minLat = 90.0;
-    var maxLat = -90.0;
-    var minLng = 180.0;
-    var maxLng = -180.0;
-    for (final pt in points) {
-      if (pt.latitude < minLat) minLat = pt.latitude;
-      if (pt.latitude > maxLat) maxLat = pt.latitude;
-      if (pt.longitude < minLng) minLng = pt.longitude;
-      if (pt.longitude > maxLng) maxLng = pt.longitude;
-    }
-    return (maxLat - minLat) > 0.0001 || (maxLng - minLng) > 0.0001;
   }
 }
 
@@ -66,12 +55,27 @@ class _MiniRoutePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final total = route.length;
+    if (total < 2) return;
+
+    // Downsample to at most _maxThumbnailPoints for the 58x40 thumbnail.
+    final step = total > MiniRouteSilhouette._maxThumbnailPoints
+        ? (total - 1) / (MiniRouteSilhouette._maxThumbnailPoints - 1)
+        : 1.0;
+    final sampleCount = total > MiniRouteSilhouette._maxThumbnailPoints
+        ? MiniRouteSilhouette._maxThumbnailPoints
+        : total;
+    final sampled = List<LatLng>.generate(sampleCount, (i) {
+      if (i == sampleCount - 1) return route[total - 1];
+      return route[(i * step).round()];
+    }, growable: false);
+
     var minLat = 90.0;
     var maxLat = -90.0;
     var minLng = 180.0;
     var maxLng = -180.0;
 
-    for (final pt in route) {
+    for (final pt in sampled) {
       if (pt.latitude < minLat) minLat = pt.latitude;
       if (pt.latitude > maxLat) maxLat = pt.latitude;
       if (pt.longitude < minLng) minLng = pt.longitude;
@@ -102,8 +106,8 @@ class _MiniRoutePainter extends CustomPainter {
     final path = Path();
     late Offset firstOffset;
     late Offset lastOffset;
-    for (var i = 0; i < route.length; i++) {
-      final p = toCanvas(route[i]);
+    for (var i = 0; i < sampled.length; i++) {
+      final p = toCanvas(sampled[i]);
       if (i == 0) {
         firstOffset = p;
         path.moveTo(p.dx, p.dy);

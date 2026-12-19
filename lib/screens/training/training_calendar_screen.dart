@@ -53,6 +53,10 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
   double _monthElevation = 0;
   int _currentStreak = 0;
   int _longestStreak = 0;
+  List<FoodEntry>? _cachedAllMealEntries;
+  List<HydrationEntry>? _cachedAllHydrationEntries;
+  List<SupplementRoutineEntry>? _cachedAllSupplementEntries;
+  bool _streaksComputed = false;
 
   @override
   void initState() {
@@ -67,33 +71,68 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
   }
 
   Future<void> _initialize() async {
-    await _stravaAuthService.init();
-    final nutritionServiceFuture = NutritionService.init();
-    _nutritionService = await nutritionServiceFuture;
+    final results = await Future.wait([
+      _stravaAuthService.init(),
+      NutritionService.init(),
+    ]);
+    _nutritionService = results[1] as NutritionService;
     await _loadData();
   }
 
-  Future<void> _loadData() async {
+  Future<void> _loadData({bool forceRefreshNutrition = false}) async {
     setState(() => _isLoading = true);
 
-    await _syncVisibleMonthToLocal();
+    final needNutrition =
+        forceRefreshNutrition ||
+        _cachedAllMealEntries == null ||
+        _cachedAllHydrationEntries == null ||
+        _cachedAllSupplementEntries == null;
+    final needStreaks = forceRefreshNutrition || !_streaksComputed;
 
     final sessionsFuture = _trainingService.getSessionsForMonth(
       _focusedMonth.year,
       _focusedMonth.month,
     );
-    final allMealEntriesFuture = _nutritionService.getMealEntries();
-    final allHydrationEntriesFuture = _nutritionService.getHydrationEntries();
-    final allSupplementEntriesFuture = _nutritionService.getSupplementEntries();
-    final streakSessionsFuture = _loadAllStreakSessions();
-    final streakDataFuture = _streakService.getCurrentStreak();
-    final longestStreakFuture = _streakService.getLongestStreak();
+    final mealEntriesFuture = needNutrition
+        ? _nutritionService.getMealEntries()
+        : Future.value(_cachedAllMealEntries!);
+    final hydrationEntriesFuture = needNutrition
+        ? _nutritionService.getHydrationEntries()
+        : Future.value(_cachedAllHydrationEntries!);
+    final supplementEntriesFuture = needNutrition
+        ? _nutritionService.getSupplementEntries()
+        : Future.value(_cachedAllSupplementEntries!);
+    final streakSessionsFuture = needStreaks
+        ? _loadAllStreakSessions()
+        : Future.value(const <TrainingSession>[]);
+    final streakDataFuture = needStreaks
+        ? _streakService.getCurrentStreak()
+        : Future.value(_currentStreak);
+    final longestStreakFuture = needStreaks
+        ? _streakService.getLongestStreak()
+        : Future.value(_longestStreak);
 
-    final sessions = await sessionsFuture;
+    final results = await Future.wait([
+      sessionsFuture,
+      mealEntriesFuture,
+      hydrationEntriesFuture,
+      supplementEntriesFuture,
+      streakSessionsFuture,
+      streakDataFuture,
+      longestStreakFuture,
+    ]);
 
-    final allMealEntries = await allMealEntriesFuture;
-    final allHydrationEntries = await allHydrationEntriesFuture;
-    final allSupplementEntries = await allSupplementEntriesFuture;
+    final sessions = results[0] as List<TrainingSession>;
+    final allMealEntries = results[1] as List<FoodEntry>;
+    final allHydrationEntries = results[2] as List<HydrationEntry>;
+    final allSupplementEntries = results[3] as List<SupplementRoutineEntry>;
+    final streakSessions = results[4] as List<TrainingSession>;
+    var streakData = results[5] as int;
+    var longestStreakData = results[6] as int;
+
+    _cachedAllMealEntries = allMealEntries;
+    _cachedAllHydrationEntries = allHydrationEntries;
+    _cachedAllSupplementEntries = allSupplementEntries;
 
     final sessionsByDate = <DateTime, List<TrainingSession>>{};
     final mealEntriesByDate = <DateTime, List<FoodEntry>>{};
@@ -105,41 +144,41 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
       sessionsByDate.putIfAbsent(date, () => []).add(session);
     }
 
-    for (final entry in allMealEntries.where(
-      (e) =>
-          e.timestamp.year == _focusedMonth.year &&
-          e.timestamp.month == _focusedMonth.month,
-    )) {
-      mealEntriesByDate
-          .putIfAbsent(calendarDay(entry.timestamp), () => [])
-          .add(entry);
+    for (final entry in allMealEntries) {
+      if (entry.timestamp.year == _focusedMonth.year &&
+          entry.timestamp.month == _focusedMonth.month) {
+        mealEntriesByDate
+            .putIfAbsent(calendarDay(entry.timestamp), () => [])
+            .add(entry);
+      }
     }
 
-    for (final entry in allHydrationEntries.where(
-      (e) =>
-          e.timestamp.year == _focusedMonth.year &&
-          e.timestamp.month == _focusedMonth.month,
-    )) {
-      hydrationEntriesByDate
-          .putIfAbsent(calendarDay(entry.timestamp), () => [])
-          .add(entry);
+    for (final entry in allHydrationEntries) {
+      if (entry.timestamp.year == _focusedMonth.year &&
+          entry.timestamp.month == _focusedMonth.month) {
+        hydrationEntriesByDate
+            .putIfAbsent(calendarDay(entry.timestamp), () => [])
+            .add(entry);
+      }
     }
 
-    for (final entry in allSupplementEntries.where(
-      (e) =>
-          e.timestamp.year == _focusedMonth.year &&
-          e.timestamp.month == _focusedMonth.month,
-    )) {
-      supplementEntriesByDate
-          .putIfAbsent(calendarDay(entry.timestamp), () => [])
-          .add(entry);
+    for (final entry in allSupplementEntries) {
+      if (entry.timestamp.year == _focusedMonth.year &&
+          entry.timestamp.month == _focusedMonth.month) {
+        supplementEntriesByDate
+            .putIfAbsent(calendarDay(entry.timestamp), () => [])
+            .add(entry);
+      }
     }
 
-    final streakSessions = await streakSessionsFuture;
-    await _calculateStreaksFromSessions(streakSessions);
-    final streakData = await streakDataFuture;
-    final longestStreakData = await longestStreakFuture;
+    if (needStreaks) {
+      await _calculateStreaksFromSessions(streakSessions);
+      _streaksComputed = true;
+      streakData = await _streakService.getCurrentStreak();
+      longestStreakData = await _streakService.getLongestStreak();
+    }
 
+    if (!mounted) return;
     setState(() {
       _sessionsByDate = sessionsByDate;
       _mealEntriesByDate = mealEntriesByDate;
@@ -158,19 +197,23 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
       _longestStreak = longestStreakData;
       _isLoading = false;
     });
+
+    // Fire remote month sync in the background without blocking local calendar rendering.
+    _syncVisibleMonthInBackground();
   }
 
-  Future<void> _syncVisibleMonthToLocal() async {
-    if (!_stravaAuthService.isConnected) {
-      return;
-    }
-
+  void _syncVisibleMonthInBackground() {
+    if (!_stravaAuthService.isConnected) return;
     final startOfMonth = DateTime(_focusedMonth.year, _focusedMonth.month, 1);
     final endOfMonth = DateTime(_focusedMonth.year, _focusedMonth.month + 1, 1);
-    await _syncService.syncActivitiesForRangeToLocal(
-      startDate: startOfMonth,
-      endDate: endOfMonth,
-    );
+    Future<void>(() async {
+      try {
+        await _syncService.syncActivitiesForRangeToLocal(
+          startDate: startOfMonth,
+          endDate: endOfMonth,
+        );
+      } catch (_) {}
+    });
   }
 
   Future<void> _syncFromStrava() async {
@@ -189,7 +232,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
 
     try {
       final result = await _syncService.syncActivitiesToLocal();
-      await _loadData();
+      await _loadData(forceRefreshNutrition: true);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

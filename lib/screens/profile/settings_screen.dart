@@ -103,22 +103,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _initAuth() async {
     try {
-      await _stravaAuthService.init();
-      await _garminAuthService.init();
-      await _authService.init();
-      final healthConnected = await PlatformHealthReader.instance
-          .hasPlatformAccess();
-      final autoWriteWorkouts = await PlatformHealthReader.instance
-          .isAutoWriteWorkoutsEnabled();
-      final watchStatus = defaultTargetPlatform == TargetPlatform.iOS
-          ? await WatchConnectivityService.instance.getStatus()
-          : const WatchConnectionStatus.unavailable();
-
-      final prefs = await SharedPreferences.getInstance();
-      await AiPaceAudioCoachService.instance.loadPreferences(
-        appLocaleCode: AppLocaleController.instance.currentCode,
-      );
-      final stravaLastSynced = await _activitySyncService.loadLastSyncedAt();
+      final watchStatusFuture = defaultTargetPlatform == TargetPlatform.iOS
+          ? WatchConnectivityService.instance.getStatus()
+          : Future<WatchConnectionStatus>.value(
+              const WatchConnectionStatus.unavailable(),
+            );
+      final results = await Future.wait([
+        _stravaAuthService.init(),
+        _garminAuthService.init(),
+        _authService.init(),
+        PlatformHealthReader.instance.hasPlatformAccess(),
+        PlatformHealthReader.instance.isAutoWriteWorkoutsEnabled(),
+        watchStatusFuture,
+        SharedPreferences.getInstance(),
+        AiPaceAudioCoachService.instance.loadPreferences(
+          appLocaleCode: AppLocaleController.instance.currentCode,
+        ),
+        _activitySyncService.loadLastSyncedAt(),
+      ]);
+      final healthConnected = results[3] as bool;
+      final autoWriteWorkouts = results[4] as bool;
+      final watchStatus = results[5] as WatchConnectionStatus;
+      final prefs = results[6] as SharedPreferences;
+      final stravaLastSynced = results[8] as DateTime?;
       final appleHealthLastRaw = prefs.getString('apple_health_last_synced_at');
       final garminLastRaw = prefs.getString('garmin_last_synced_at');
       if (mounted) {

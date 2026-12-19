@@ -2,12 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/team_challenge.dart';
 import '../aws/aws_auth_service.dart';
 import '../aws/aws_config.dart';
+import '../security/spki_pinning_service.dart';
 import '../offline/offline_mode_service.dart';
 
 /// Service for managing cooperative team challenges.
@@ -66,7 +66,7 @@ class TeamChallengeService {
     }
     try {
       final body = jsonEncode({'club_id': clubId});
-      final response = await http
+      final response = await SpkiPinningService.instance.sharedClient
           .post(
             Uri.parse('$_endpoint/api/v1/team-challenges'),
             headers: _headers(body),
@@ -152,7 +152,7 @@ class TeamChallengeService {
         'value': value,
         'session_id': sessionId,
       });
-      final response = await http
+      final response = await SpkiPinningService.instance.sharedClient
           .post(
             Uri.parse('$_endpoint/api/v1/team-challenges/contribute'),
             headers: _headers(body),
@@ -210,7 +210,7 @@ class TeamChallengeService {
   ) async {
     try {
       final body = jsonEncode({'challenge_id': challengeId});
-      final response = await http
+      final response = await SpkiPinningService.instance.sharedClient
           .post(
             Uri.parse('$_endpoint/api/v1/team-challenges/contributions'),
             headers: _headers(body),

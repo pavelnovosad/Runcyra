@@ -594,6 +594,8 @@ class TerritoryCaptureService {
 
   // ── #1 Mapy.com Reverse Geocoding ────────────────────────────────────────
 
+  static final http.Client _sharedZoneClient = http.Client();
+
   Future<String?> resolveZoneName(
     ll.LatLng point, {
     http.Client? client,
@@ -613,8 +615,7 @@ class TerritoryCaptureService {
     final cached = _zoneNameCache[cacheKey];
     if (cached != null) return cached;
 
-    final localClient = client == null ? http.Client() : null;
-    final effectiveClient = client ?? localClient!;
+    final effectiveClient = client ?? _sharedZoneClient;
     try {
       final uri = Uri.https('api.mapy.com', '/v1/rgeocode', {
         'lon': point.longitude.toStringAsFixed(3),
@@ -670,7 +671,7 @@ class TerritoryCaptureService {
         ),
       );
     } finally {
-      localClient?.close();
+      // Shared client is reused across lookups; caller-supplied clients are owned by caller.
     }
     return null;
   }

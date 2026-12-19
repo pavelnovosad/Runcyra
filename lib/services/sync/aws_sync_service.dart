@@ -155,13 +155,37 @@ class AwsSyncService {
     }
   }
 
+  static String? _cachedDynamicHmacKey;
+  static bool _dynamicHmacKeyLoaded = false;
+
+  /// Clears or updates the cached ephemeral session HMAC key after auth changes.
+  static void setCachedDynamicHmacKey(String? key) {
+    _cachedDynamicHmacKey = (key != null && key.isNotEmpty) ? key : null;
+    _dynamicHmacKeyLoaded = true;
+  }
+
+  static void invalidateDynamicKeyCache() {
+    _cachedDynamicHmacKey = null;
+    _dynamicHmacKeyLoaded = false;
+  }
+
+  Future<String?> _readDynamicHmacKey() async {
+    if (_dynamicHmacKeyLoaded) return _cachedDynamicHmacKey;
+    final dynamicKey = await _secureStorage.read(
+      key: 'runcyra_dynamic_hmac_key',
+    );
+    _cachedDynamicHmacKey = (dynamicKey != null && dynamicKey.isNotEmpty)
+        ? dynamicKey
+        : null;
+    _dynamicHmacKeyLoaded = true;
+    return _cachedDynamicHmacKey;
+  }
+
   /// Whether a Lambda-issued dynamic session HMAC key is currently available.
   Future<bool> hasDynamicSessionKey() async {
     if (allowUnconfiguredForTesting) return true;
     try {
-      final dynamicKey = await _secureStorage.read(
-        key: 'runcyra_dynamic_hmac_key',
-      );
+      final dynamicKey = await _readDynamicHmacKey();
       return dynamicKey != null && dynamicKey.isNotEmpty;
     } catch (_) {
       return false;
@@ -171,9 +195,7 @@ class AwsSyncService {
   Future<String> _resolveHmacKey({String? userId}) async {
     String targetKey = _secretKey;
     try {
-      final dynamicKey = await _secureStorage.read(
-        key: 'runcyra_dynamic_hmac_key',
-      );
+      final dynamicKey = await _readDynamicHmacKey();
       if (dynamicKey != null && dynamicKey.isNotEmpty) {
         targetKey = dynamicKey;
       } else if (userId != null && userId.isNotEmpty) {
@@ -235,9 +257,7 @@ class AwsSyncService {
   Future<String> currentUserRef(String userId) async {
     if (userId.isEmpty) return '';
     try {
-      final dynamicKey = await _secureStorage.read(
-        key: 'runcyra_dynamic_hmac_key',
-      );
+      final dynamicKey = await _readDynamicHmacKey();
       if (dynamicKey != null && dynamicKey.length >= 16) {
         return dynamicKey.substring(0, 16);
       }

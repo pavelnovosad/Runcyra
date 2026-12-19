@@ -306,6 +306,7 @@ class AwsAuthService {
         key: 'runcyra_dynamic_hmac_key',
         value: sessionKey,
       );
+      AwsSyncService.setCachedDynamicHmacKey(sessionKey);
     } else {
       final logoutUid = _userId;
       if (logoutUid != null && logoutUid.isNotEmpty) {
@@ -317,6 +318,7 @@ class AwsAuthService {
       }
 
       await _secureStorage.delete(key: 'runcyra_dynamic_hmac_key');
+      AwsSyncService.setCachedDynamicHmacKey(null);
     }
 
     // Update in-memory state
@@ -478,6 +480,7 @@ class AwsAuthService {
           key: 'runcyra_dynamic_hmac_key',
           value: sessionKey,
         );
+        AwsSyncService.setCachedDynamicHmacKey(sessionKey);
       } else {
         final logoutUid = _userId;
         if (logoutUid != null && logoutUid.isNotEmpty) {
@@ -489,6 +492,7 @@ class AwsAuthService {
         }
 
         await _secureStorage.delete(key: 'runcyra_dynamic_hmac_key');
+        AwsSyncService.setCachedDynamicHmacKey(null);
       }
 
       // Update in-memory state
@@ -648,6 +652,7 @@ class AwsAuthService {
     }
 
     await _secureStorage.delete(key: 'runcyra_dynamic_hmac_key');
+    AwsSyncService.setCachedDynamicHmacKey(null);
     await _secureStorage.delete(key: 'strava_access_token');
 
     // 4. Update in-memory state
@@ -851,6 +856,7 @@ class AwsAuthService {
     }
 
     await _secureStorage.delete(key: 'runcyra_dynamic_hmac_key');
+    AwsSyncService.setCachedDynamicHmacKey(null);
     await _secureStorage.delete(key: 'strava_access_token');
 
     // 5. Wipe local consent records, backup data, and sessions

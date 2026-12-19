@@ -21,6 +21,7 @@ class GarminService {
 
   factory GarminService() => instance;
 
+  static final http.Client _sharedClient = http.Client();
   final GarminAuthService _authService = GarminAuthService.instance;
   final TrainingService _trainingService = TrainingService();
 
@@ -38,7 +39,7 @@ class GarminService {
       if (token != null && !token.startsWith('mock_')) {
         try {
           // Real cloud sync request to official Garmin Developer Wellness API
-          final response = await http
+          final response = await _sharedClient
               .get(
                 Uri.parse(
                   'https://apis.garmin.com/wellness-api/rest/activities',
@@ -160,7 +161,7 @@ class GarminService {
         );
       }
 
-      final response = await http
+      final response = await _sharedClient
           .post(
             Uri.parse(
               'https://connect.garmin.com/modern/proxy/workout-service/workout',
