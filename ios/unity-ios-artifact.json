@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "status": "unconfigured",
+  "url": "",
+  "sha256": "",
+  "unityInputHash": "",
+  "notes": "Populate via 'bash scripts/build_unity_ios.sh Release && bash scripts/publish_unity_ios_artifact.sh --release-tag unity-ios-<hash>' or configure UNITY_IOS_ARTIFACT_URL and UNITY_IOS_ARTIFACT_SHA256 repository variables."
+}

@@ -3356,6 +3356,39 @@ test('Batch 161: Unity C# CI toolchain pins .NET 10.0 LTS, locked NuGet restores
   assert.match(setupHooks, /check_tool\s+"dotnet"\s+"10\.0\."/);
 });
 
+test('Batch 162: Flutter/Android Trivy CVE scans, Gradle Dependabot, and fail-closed Unity iOS artifact restore are configured', async () => {
+  const fs = require('fs');
+  const path = require('path');
+  const repoRoot = path.resolve(__dirname, '..', '..');
+
+  const ciYml = fs.readFileSync(path.join(repoRoot, '.github/workflows/ci.yml'), 'utf8');
+  assert.match(ciYml, /scan-ref:\s*'pubspec\.lock'/);
+  assert.match(ciYml, /scan-ref:\s*'android\/app\/gradle\.lockfile'/);
+  assert.match(ciYml, /enable-locking\.gradle/);
+  assert.match(ciYml, /scripts\/restore_unity_ios_artifact\.sh --check-staleness/);
+
+  const cdYml = fs.readFileSync(path.join(repoRoot, '.github/workflows/cd.yml'), 'utf8');
+  assert.match(cdYml, /scripts\/restore_unity_ios_artifact\.sh --require-present/);
+
+  const dependabot = fs.readFileSync(path.join(repoRoot, '.github/dependabot.yml'), 'utf8');
+  assert.match(dependabot, /package-ecosystem:\s*"gradle"/);
+  assert.match(dependabot, /directory:\s*"\/android"/);
+
+  for (const rel of [
+    'scripts/compute_unity_ios_hash.py',
+    'scripts/publish_unity_ios_artifact.sh',
+    'scripts/restore_unity_ios_artifact.sh',
+    'ios/unity-ios-artifact.json',
+  ]) {
+    assert.equal(fs.existsSync(path.join(repoRoot, rel)), true, `Missing ${rel}`);
+  }
+
+  const manifest = JSON.parse(
+    fs.readFileSync(path.join(repoRoot, 'ios/unity-ios-artifact.json'), 'utf8')
+  );
+  assert.equal(manifest.schemaVersion, 1);
+});
+
 async function run() {
   let passed = 0;
   for (const [name, fn] of cases) {

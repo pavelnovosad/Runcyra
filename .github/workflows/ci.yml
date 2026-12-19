@@ -293,6 +293,16 @@ jobs:
           ignore-unfixed: true
           exit-code: '1'
 
+      - name: Trivy Flutter Pub Lockfile Scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: 'fs'
+          scan-ref: 'pubspec.lock'
+          format: 'table'
+          severity: 'CRITICAL,HIGH'
+          ignore-unfixed: true
+          exit-code: '1'
+
   backend-security-and-tests:
     needs: [changes]
     if: needs.changes.outputs.backend == 'true'
@@ -559,6 +569,33 @@ jobs:
       - name: Run Android Lint
         run: cd android && ./gradlew :app:lintDebug --no-daemon
 
+      - name: Generate Ephemeral Android Gradle Lockfile
+        run: |
+          set -euo pipefail
+          cat > "${RUNNER_TEMP}/enable-locking.gradle" <<'GRADLE'
+          allprojects {
+            configurations.all {
+              resolutionStrategy.activateDependencyLocking()
+            }
+          }
+          GRADLE
+          (cd android && ./gradlew -I "${RUNNER_TEMP}/enable-locking.gradle" :app:dependencies --configuration releaseRuntimeClasspath --write-locks --no-daemon)
+          test -s android/app/gradle.lockfile
+
+      - name: Trivy Android Gradle Lockfile Scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: 'fs'
+          scan-ref: 'android/app/gradle.lockfile'
+          format: 'table'
+          severity: 'CRITICAL,HIGH'
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Clean Up Ephemeral Android Gradle Lockfile
+        if: always()
+        run: rm -f android/app/gradle.lockfile "${RUNNER_TEMP}/enable-locking.gradle"
+
       - name: Build Android Debug APK
         run: flutter build apk --debug
 
@@ -677,6 +714,13 @@ jobs:
             -destination "id=${SIM_UDID}" \
             -only-testing:RunnerTests \
             CODE_SIGNING_ALLOWED=NO
+
+      - name: Restore Unity iOS Framework Artifact (if configured)
+        env:
+          UNITY_IOS_ARTIFACT_URL: ${{ vars.UNITY_IOS_ARTIFACT_URL }}
+          UNITY_IOS_ARTIFACT_SHA256: ${{ vars.UNITY_IOS_ARTIFACT_SHA256 }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/restore_unity_ios_artifact.sh --check-staleness
 
       - name: Verify iOS Runner Release (iphoneos, conditional on UnityFramework)
         run: |
