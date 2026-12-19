@@ -611,6 +611,17 @@ async function runTests() {
       headers: { Authorization: `Bearer ${TokenService8.generateToken(DEGRADED_USER_ID)}` },
     };
 
+    const { clearGamificationCaches } = require('../src/controllers/gamificationController');
+    const { getRedisClient, withRedisTimeout } = require('../src/services/redisService');
+    clearGamificationCaches();
+    const redis8 = getRedisClient();
+    if (redis8 && redis8.isReady) {
+      await withRedisTimeout(
+        redis8.del(['gamification:leaderboard:v1', `gamification:profile:v1:${DEGRADED_USER_ID}`]),
+        150
+      ).catch(() => {});
+    }
+
     await withDomainDbOutage(async () => {
       // Test Degraded Activities
       const resAct = await client.get(`/activities/${DEGRADED_USER_ID}`, authHeaders8);
