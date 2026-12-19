@@ -1427,6 +1427,7 @@ class _NewsScreenState extends State<NewsScreen> {
                       Image.network(
                         article.imageUrl,
                         fit: BoxFit.cover,
+                        cacheWidth: 960,
                         errorBuilder: (context, error, stackTrace) =>
                             _featuredFallback(accent, feed?.icon),
                       )
@@ -1606,6 +1607,7 @@ class _NewsScreenState extends State<NewsScreen> {
                     height: 192,
                     width: double.infinity,
                     fit: BoxFit.cover,
+                    cacheWidth: 960,
                     errorBuilder: (context, error, stackTrace) =>
                         _articlePlaceholder(feed),
                   ),

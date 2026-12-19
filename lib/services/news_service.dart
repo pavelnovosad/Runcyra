@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:html/parser.dart' as html_parser;
 import 'package:http/http.dart' as http;
@@ -56,7 +57,188 @@ class NewsArticle {
   });
 }
 
+final RegExp _newsImgSrcRegex = RegExp(r'<img[^>]+src="([^"]+)"');
+final RegExp _newsWhitespaceRegex = RegExp(r'\s+');
+const Map<String, int> _newsHttpMonths = <String, int>{
+  'Jan': 1,
+  'Feb': 2,
+  'Mar': 3,
+  'Apr': 4,
+  'May': 5,
+  'Jun': 6,
+  'Jul': 7,
+  'Aug': 8,
+  'Sep': 9,
+  'Oct': 10,
+  'Nov': 11,
+  'Dec': 12,
+};
+
+String _newsElementText(XmlElement item, String name) {
+  final elements = item.findElements(name);
+  if (elements.isEmpty) return '';
+  return elements.first.innerText.trim();
+}
+
+String _newsResolveSource(XmlElement item) {
+  final source = item.findElements('source');
+  if (source.isNotEmpty) {
+    final text = source.first.innerText.trim();
+    if (text.isNotEmpty) return text;
+  }
+  return '';
+}
+
+String _newsResolveGoogleSource(
+  XmlElement item,
+  String title,
+  String fallback,
+) {
+  final source = _newsResolveSource(item);
+  if (source.isNotEmpty) return source;
+  final parts = title.split(' - ');
+  if (parts.length > 1) return parts.last.trim();
+  return fallback;
+}
+
+String _newsCleanGoogleTitle(String title) {
+  final parts = title.split(' - ');
+  if (parts.length <= 1) return title.trim();
+
+  final probableSource = parts.last.trim().toLowerCase();
+  final titleText = parts.sublist(0, parts.length - 1).join(' - ').trim();
+  if (probableSource.contains('.') ||
+      probableSource.contains('athletics') ||
+      probableSource.contains('news') ||
+      probableSource.contains('world') ||
+      probableSource.contains('track') ||
+      probableSource.contains('running')) {
+    return titleText;
+  }
+  return title.trim();
+}
+
+String _newsResolveImageUrl(XmlElement item, String rawDescription) {
+  final mediaThumbnail = item.findElements('media:thumbnail');
+  if (mediaThumbnail.isNotEmpty) {
+    final url = mediaThumbnail.first.getAttribute('url');
+    if (url != null && url.isNotEmpty) return url;
+  }
+  final mediaContent = item.findElements('media:content');
+  if (mediaContent.isNotEmpty) {
+    final url = mediaContent.first.getAttribute('url');
+    if (url != null && url.isNotEmpty) return url;
+  }
+  final enclosure = item.findElements('enclosure');
+  if (enclosure.isNotEmpty) {
+    final url = enclosure.first.getAttribute('url');
+    final type = enclosure.first.getAttribute('type');
+    if (url != null && type != null && type.startsWith('image')) {
+      return url;
+    }
+  }
+  final imgMatch = _newsImgSrcRegex.firstMatch(rawDescription);
+  if (imgMatch != null) return imgMatch.group(1)!;
+  return '';
+}
+
+String _newsCleanDescription(String html) {
+  if (html.isEmpty) return '';
+  final document = html_parser.parseFragment(html);
+  final text = (document.text ?? '')
+      .replaceAll(_newsWhitespaceRegex, ' ')
+      .trim();
+  return text
+      .replaceAll('&amp;', '&')
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
+      .replaceAll('&quot;', '"')
+      .replaceAll('&#39;', "'")
+      .replaceAll('&nbsp;', ' ');
+}
+
+DateTime _newsParseDate(String dateStr) {
+  final trimmed = dateStr.trim();
+  if (trimmed.isEmpty) return DateTime.now();
+
+  // Fast-path RFC-2822 / HTTP dates used by RSS feeds without throwing.
+  final parts = trimmed.split(_newsWhitespaceRegex);
+  if (parts.length >= 4 && _newsHttpMonths.containsKey(parts[2])) {
+    final day = int.tryParse(parts[1].replaceAll(',', ''));
+    final month = _newsHttpMonths[parts[2]];
+    final year = int.tryParse(parts[3]);
+    if (day != null && month != null && year != null) {
+      var hour = 0;
+      var minute = 0;
+      var second = 0;
+      if (parts.length >= 5 && parts[4].contains(':')) {
+        final timeParts = parts[4].split(':');
+        if (timeParts.length >= 2) {
+          hour = int.tryParse(timeParts[0]) ?? 0;
+          minute = int.tryParse(timeParts[1]) ?? 0;
+          if (timeParts.length >= 3) {
+            second = int.tryParse(timeParts[2]) ?? 0;
+          }
+        }
+      }
+      return DateTime.utc(year, month, day, hour, minute, second).toLocal();
+    }
+  }
+
+  return DateTime.tryParse(trimmed) ?? DateTime.now();
+}
+
+List<NewsArticle> _parseFeedXmlIsolate(Map<String, dynamic> payload) {
+  final body = payload['body'] as String;
+  final feedLabel = payload['feedLabel'] as String;
+  final regionIndex = payload['regionIndex'] as int;
+  final official = payload['official'] as bool;
+  final isGoogleNews = payload['isGoogleNews'] as bool;
+  final region = NewsRegion.values[regionIndex];
+
+  final document = XmlDocument.parse(body);
+  final items = document.findAllElements('item');
+  final articles = <NewsArticle>[];
+
+  for (final item in items) {
+    final title = _newsElementText(item, 'title');
+    final link = _newsElementText(item, 'link');
+    if (title.isEmpty || link.isEmpty) continue;
+
+    final rawDescription = _newsElementText(item, 'description');
+    final description = _newsCleanDescription(rawDescription);
+    final category = _newsElementText(item, 'category');
+    final pubDate = _newsParseDate(_newsElementText(item, 'pubDate'));
+
+    final resolvedTitle = isGoogleNews ? _newsCleanGoogleTitle(title) : title;
+    final resolvedSource = isGoogleNews
+        ? _newsResolveGoogleSource(item, title, feedLabel)
+        : (_newsResolveSource(item).isNotEmpty
+              ? _newsResolveSource(item)
+              : feedLabel);
+    final imageUrl = _newsResolveImageUrl(item, rawDescription);
+
+    articles.add(
+      NewsArticle(
+        title: resolvedTitle,
+        link: link,
+        description: description,
+        imageUrl: imageUrl,
+        pubDate: pubDate,
+        source: resolvedSource,
+        feedLabel: feedLabel,
+        region: region,
+        official: isGoogleNews ? false : official,
+        category: category.isEmpty ? null : category,
+      ),
+    );
+  }
+
+  return articles;
+}
+
 class NewsService {
+  static final http.Client _sharedClient = http.Client();
   static const List<NewsFeedDefinition> _feeds = [
     NewsFeedDefinition(
       id: 'world-athletics',
@@ -308,7 +490,7 @@ class NewsService {
   }
 
   Future<List<NewsArticle>> _fetchRssFeed(NewsFeedDefinition feed) async {
-    final response = await http
+    final response = await _sharedClient
         .get(
           Uri.parse(feed.endpoint),
           headers: const {
@@ -319,45 +501,16 @@ class NewsService {
         .timeout(_requestTimeout);
 
     if (response.statusCode != 200) {
-      return [];
+      return const [];
     }
 
-    final document = XmlDocument.parse(response.body);
-    final items = document.findAllElements('item');
-    final articles = <NewsArticle>[];
-
-    for (final item in items) {
-      final title = _getElementText(item, 'title');
-      final link = _getElementText(item, 'link');
-      if (title.isEmpty || link.isEmpty) continue;
-
-      final description = _cleanDescription(
-        _getElementText(item, 'description'),
-      );
-      final category = _getElementText(item, 'category');
-      final pubDate = _parseDate(_getElementText(item, 'pubDate'));
-      final source = _resolveSource(item).isNotEmpty
-          ? _resolveSource(item)
-          : feed.label;
-      final imageUrl = _resolveImageFromDescription(item, description);
-
-      articles.add(
-        NewsArticle(
-          title: title,
-          link: link,
-          description: description,
-          imageUrl: imageUrl,
-          pubDate: pubDate,
-          source: source,
-          feedLabel: feed.label,
-          region: feed.region,
-          official: feed.official,
-          category: category.isEmpty ? null : category,
-        ),
-      );
-    }
-
-    return articles;
+    return compute(_parseFeedXmlIsolate, <String, dynamic>{
+      'body': response.body,
+      'feedLabel': feed.label,
+      'regionIndex': feed.region.index,
+      'official': feed.official,
+      'isGoogleNews': false,
+    });
   }
 
   Future<List<NewsArticle>> _fetchGoogleNewsFeed(
@@ -368,7 +521,7 @@ class NewsService {
       'https://news.google.com/rss/search?q=${Uri.encodeQueryComponent(query)}&hl=en-US&gl=US&ceid=US:en',
     );
 
-    final response = await http
+    final response = await _sharedClient
         .get(
           uri,
           headers: const {
@@ -379,188 +532,32 @@ class NewsService {
         .timeout(_requestTimeout);
 
     if (response.statusCode != 200) {
-      return [];
+      return const [];
     }
 
-    final document = XmlDocument.parse(response.body);
-    final items = document.findAllElements('item');
-    final articles = <NewsArticle>[];
-
-    for (final item in items) {
-      final title = _getElementText(item, 'title');
-      final link = _getElementText(item, 'link');
-      if (title.isEmpty || link.isEmpty) continue;
-
-      final description = _cleanDescription(
-        _getElementText(item, 'description'),
-      );
-      final pubDate = _parseDate(_getElementText(item, 'pubDate'));
-      final source = _resolveGoogleSource(item, feed.label);
-      final imageUrl = _resolveMediaThumbnail(item);
-      final category = _getElementText(item, 'category');
-
-      articles.add(
-        NewsArticle(
-          title: _cleanGoogleTitle(title),
-          link: link,
-          description: description,
-          imageUrl: imageUrl,
-          pubDate: pubDate,
-          source: source,
-          feedLabel: feed.label,
-          region: feed.region,
-          official: false,
-          category: category.isEmpty ? null : category,
-        ),
-      );
-    }
-
-    return articles;
+    return compute(_parseFeedXmlIsolate, <String, dynamic>{
+      'body': response.body,
+      'feedLabel': feed.label,
+      'regionIndex': feed.region.index,
+      'official': false,
+      'isGoogleNews': true,
+    });
   }
 
-  String _getElementText(XmlElement item, String name) {
-    final elements = item.findElements(name);
-    if (elements.isEmpty) return '';
-    return elements.first.innerText.trim();
-  }
-
-  String _resolveSource(XmlElement item) {
-    final source = item.findElements('source');
-    if (source.isNotEmpty) {
-      final text = source.first.innerText.trim();
-      if (text.isNotEmpty) return text;
-    }
-    return '';
-  }
-
-  String _resolveGoogleSource(XmlElement item, String fallback) {
-    final source = _resolveSource(item);
-    if (source.isNotEmpty) return source;
-
-    final title = _getElementText(item, 'title');
-    final parts = title.split(' - ');
-    if (parts.length > 1) {
-      return parts.last.trim();
-    }
-    return fallback;
-  }
-
-  String _cleanGoogleTitle(String title) {
-    final parts = title.split(' - ');
-    if (parts.length <= 1) return title.trim();
-
-    final probableSource = parts.last.trim().toLowerCase();
-    final titleText = parts.sublist(0, parts.length - 1).join(' - ').trim();
-    if (probableSource.contains('.') ||
-        probableSource.contains('athletics') ||
-        probableSource.contains('news') ||
-        probableSource.contains('world') ||
-        probableSource.contains('track') ||
-        probableSource.contains('running')) {
-      return titleText;
-    }
-    return title.trim();
-  }
-
-  String _resolveImageUrl(XmlElement item) {
-    final mediaThumbnail = item.findElements('media:thumbnail');
-    if (mediaThumbnail.isNotEmpty) {
-      final url = mediaThumbnail.first.getAttribute('url');
-      if (url != null && url.isNotEmpty) return url;
-    }
-
-    final mediaContent = item.findElements('media:content');
-    if (mediaContent.isNotEmpty) {
-      final url = mediaContent.first.getAttribute('url');
-      if (url != null && url.isNotEmpty) return url;
-    }
-
-    final enclosure = item.findElements('enclosure');
-    if (enclosure.isNotEmpty) {
-      final url = enclosure.first.getAttribute('url');
-      final type = enclosure.first.getAttribute('type');
-      if (url != null && type != null && type.startsWith('image')) {
-        return url;
-      }
-    }
-
-    final description = _getElementText(item, 'description');
-    final imgMatch = RegExp(r'<img[^>]+src="([^"]+)"').firstMatch(description);
-    if (imgMatch != null) return imgMatch.group(1)!;
-
-    return '';
-  }
-
-  String _resolveMediaThumbnail(XmlElement item) {
-    final thumbnails = item.findElements('media:thumbnail');
-    if (thumbnails.isNotEmpty) {
-      final url = thumbnails.first.getAttribute('url');
-      if (url != null && url.isNotEmpty) return url;
-    }
-    return _resolveImageUrl(item);
-  }
-
-  String _resolveImageFromDescription(XmlElement item, String description) {
-    final direct = _resolveImageUrl(item);
-    if (direct.isNotEmpty) return direct;
-
-    final imgMatch = RegExp(r'<img[^>]+src="([^"]+)"').firstMatch(description);
-    if (imgMatch != null) return imgMatch.group(1)!;
-
-    return '';
-  }
-
-  String _cleanDescription(String html) {
-    if (html.isEmpty) return '';
-
-    final document = html_parser.parseFragment(html);
-    final text = (document.text ?? '').replaceAll(RegExp(r'\s+'), ' ').trim();
-    return text
-        .replaceAll('&amp;', '&')
-        .replaceAll('&lt;', '<')
-        .replaceAll('&gt;', '>')
-        .replaceAll('&quot;', '"')
-        .replaceAll('&#39;', "'")
-        .replaceAll('&nbsp;', ' ');
-  }
-
-  DateTime _parseDate(String dateStr) {
-    if (dateStr.trim().isEmpty) return DateTime.now();
-
-    try {
-      return DateTime.parse(dateStr);
-    } catch (_) {
-      try {
-        return _parseHttpDate(dateStr);
-      } catch (_) {
-        return DateTime.now();
-      }
-    }
-  }
-
-  DateTime _parseHttpDate(String dateStr) {
-    final months = <String, int>{
-      'Jan': 1,
-      'Feb': 2,
-      'Mar': 3,
-      'Apr': 4,
-      'May': 5,
-      'Jun': 6,
-      'Jul': 7,
-      'Aug': 8,
-      'Sep': 9,
-      'Oct': 10,
-      'Nov': 11,
-      'Dec': 12,
-    };
-
-    final parts = dateStr.split(' ');
-    if (parts.length >= 4) {
-      final day = int.tryParse(parts[1].replaceAll(',', '')) ?? 1;
-      final month = months[parts[2]] ?? 1;
-      final year = int.tryParse(parts[3]) ?? DateTime.now().year;
-      return DateTime(year, month, day);
-    }
-    return DateTime.now();
+  @visibleForTesting
+  static List<NewsArticle> parseFeedXmlForTest({
+    required String body,
+    required String feedLabel,
+    required NewsRegion region,
+    bool official = false,
+    bool isGoogleNews = false,
+  }) {
+    return _parseFeedXmlIsolate(<String, dynamic>{
+      'body': body,
+      'feedLabel': feedLabel,
+      'regionIndex': region.index,
+      'official': official,
+      'isGoogleNews': isGoogleNews,
+    });
   }
 }

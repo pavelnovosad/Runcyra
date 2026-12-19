@@ -14,8 +14,24 @@ class Activity {
     return repository.findById(id);
   }
 
+  static async findByIdForUser(id, userId) {
+    return repository.findByIdForUser(id, userId);
+  }
+
+  static async existsById(id) {
+    return repository.existsById(id);
+  }
+
   static async findByStravaActivityId(stravaActivityId) {
     return repository.findByStravaActivityId(stravaActivityId);
+  }
+
+  static async findByStravaActivityIdForUser(stravaActivityId, userId) {
+    return repository.findByStravaActivityIdForUser(stravaActivityId, userId);
+  }
+
+  static async existsByStravaActivityId(stravaActivityId) {
+    return repository.existsByStravaActivityId(stravaActivityId);
   }
 
   static async findSyncStateByStravaActivityId(stravaActivityId) {

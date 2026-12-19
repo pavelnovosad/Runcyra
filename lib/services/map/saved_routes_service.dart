@@ -130,12 +130,123 @@ class SavedRoute {
   }
 }
 
+List<SavedRoute> _decodeSavedRoutesIsolate(List<String> rawList) {
+  final routes = <SavedRoute>[];
+  for (final raw in rawList) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        final parsed = SavedRoute.tryFromJson(
+          Map<String, dynamic>.from(decoded),
+        );
+        if (parsed != null) {
+          routes.add(parsed);
+        }
+      }
+    } catch (_) {
+      // Skip malformed entries safely.
+    }
+  }
+  routes.sort((a, b) => b.savedAt.compareTo(a.savedAt));
+  return routes;
+}
+
+List<String> _encodeSavedRoutesIsolate(List<Map<String, dynamic>> payloads) {
+  return payloads.map(jsonEncode).toList(growable: false);
+}
+
+String _buildGpxXmlIsolate(Map<String, dynamic> payload) {
+  final name = payload['name'] as String;
+  final savedAtIso = payload['savedAtIso'] as String;
+  final coords = payload['points'] as List<dynamic>;
+
+  final builder = XmlBuilder();
+  builder.processing('xml', 'version="1.0" encoding="UTF-8"');
+  builder.element(
+    'gpx',
+    attributes: const <String, String>{
+      'version': '1.1',
+      'creator': 'RUNCYRA',
+      'xmlns': 'http://www.topografix.com/GPX/1/1',
+    },
+    nest: () {
+      builder.element(
+        'metadata',
+        nest: () {
+          builder.element('name', nest: name);
+          builder.element('time', nest: savedAtIso);
+        },
+      );
+      builder.element(
+        'trk',
+        nest: () {
+          builder.element('name', nest: name);
+          builder.element(
+            'trkseg',
+            nest: () {
+              for (final entry in coords) {
+                final pair = entry as List<double>;
+                builder.element(
+                  'trkpt',
+                  attributes: <String, String>{
+                    'lat': pair[0].toStringAsFixed(6),
+                    'lon': pair[1].toStringAsFixed(6),
+                  },
+                );
+              }
+            },
+          );
+        },
+      );
+    },
+  );
+  return builder.buildDocument().toXmlString(pretty: true);
+}
+
 class SavedRoutesService {
   const SavedRoutesService();
 
   static const String storageKey = 'runcyra_saved_routes_v1';
   static const int maxSavedRoutes = 50;
   static const int maxGpxBytes = 25 * 1024 * 1024;
+  static const int _isolateEncodePointThreshold = 200;
+
+  static List<SavedRoute>? _cachedRoutes;
+  static List<String>? _cachedRawList;
+
+  @visibleForTesting
+  static void clearCache() {
+    _cachedRoutes = null;
+    _cachedRawList = null;
+  }
+
+  static bool _rawListsEqual(List<String>? a, List<String> b) {
+    if (a == null || a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  static bool _shouldOffloadEncode(List<SavedRoute> routes) {
+    if (routes.length >= 2) return true;
+    var totalPoints = 0;
+    for (final r in routes) {
+      totalPoints += r.points.length;
+      if (totalPoints >= _isolateEncodePointThreshold) return true;
+    }
+    return false;
+  }
+
+  Future<void> _persistRoutes(List<SavedRoute> routes) async {
+    final payloads = routes.map((r) => r.toJson()).toList(growable: false);
+    final encoded = _shouldOffloadEncode(routes)
+        ? await compute(_encodeSavedRoutesIsolate, payloads)
+        : _encodeSavedRoutesIsolate(payloads);
+    await SecureStorageService.instance.putAndPurgeLegacy(storageKey, encoded);
+    _cachedRoutes = List<SavedRoute>.unmodifiable(routes);
+    _cachedRawList = List<String>.unmodifiable(encoded);
+  }
 
   Future<List<SavedRoute>> loadAll() async {
     try {
@@ -144,24 +255,15 @@ class SavedRoutesService {
             storageKey,
           ) ??
           const <String>[];
-      final routes = <SavedRoute>[];
-      for (final raw in rawList) {
-        try {
-          final decoded = jsonDecode(raw);
-          if (decoded is Map) {
-            final parsed = SavedRoute.tryFromJson(
-              Map<String, dynamic>.from(decoded),
-            );
-            if (parsed != null) {
-              routes.add(parsed);
-            }
-          }
-        } catch (_) {
-          // Skip malformed entries safely.
-        }
+      if (_cachedRoutes != null && _rawListsEqual(_cachedRawList, rawList)) {
+        return List<SavedRoute>.from(_cachedRoutes!);
       }
-      routes.sort((a, b) => b.savedAt.compareTo(a.savedAt));
-      return routes;
+      final routes = rawList.length >= 2
+          ? await compute(_decodeSavedRoutesIsolate, rawList)
+          : _decodeSavedRoutesIsolate(rawList);
+      _cachedRoutes = List<SavedRoute>.unmodifiable(routes);
+      _cachedRawList = List<String>.unmodifiable(rawList);
+      return List<SavedRoute>.from(routes);
     } catch (e) {
       debugPrint('[SavedRoutesService] loadAll error: $e');
       return const <SavedRoute>[];
@@ -176,11 +278,7 @@ class SavedRoutesService {
       ...existing.where((item) => item.id != compactRoute.id),
     ];
     final capped = updated.take(maxSavedRoutes).toList(growable: false);
-
-    await SecureStorageService.instance.putAndPurgeLegacy(
-      storageKey,
-      capped.map((r) => jsonEncode(r.toJson())).toList(growable: false),
-    );
+    await _persistRoutes(capped);
     return compactRoute;
   }
 
@@ -189,10 +287,7 @@ class SavedRoutesService {
     final remaining = existing
         .where((item) => item.id != id)
         .toList(growable: false);
-    await SecureStorageService.instance.putAndPurgeLegacy(
-      storageKey,
-      remaining.map((r) => jsonEncode(r.toJson())).toList(growable: false),
-    );
+    await _persistRoutes(remaining);
   }
 
   Future<SavedRoute?> rename(String id, String newName) async {
@@ -221,68 +316,51 @@ class SavedRoutesService {
     }
     if (updatedRoute == null) return null;
 
-    await SecureStorageService.instance.putAndPurgeLegacy(
-      storageKey,
-      nextList.map((r) => jsonEncode(r.toJson())).toList(growable: false),
-    );
+    await _persistRoutes(nextList);
     return updatedRoute;
   }
 
-  static String toGpxXml(SavedRoute route, {bool applyPrivacyMask = true}) {
+  static List<List<double>> _pointsForExport(
+    SavedRoute route,
+    bool applyPrivacyMask,
+  ) {
     final pointsToExport = (applyPrivacyMask && route.points.isNotEmpty)
-        ? PrivacyGeofenceService.instance
-              .maskPolylineForExport(
-                route.points
-                    .map((p) => ll.LatLng(p.latitude, p.longitude))
-                    .toList(),
-              )
-              .map((p) => LatLng(latitude: p.latitude, longitude: p.longitude))
-              .toList()
-        : route.points;
+        ? PrivacyGeofenceService.instance.maskPolylineForExport(
+            route.points
+                .map((p) => ll.LatLng(p.latitude, p.longitude))
+                .toList(growable: false),
+          )
+        : route.points
+              .map((p) => ll.LatLng(p.latitude, p.longitude))
+              .toList(growable: false);
+    return pointsToExport
+        .map((p) => <double>[p.latitude, p.longitude])
+        .toList(growable: false);
+  }
 
-    final builder = XmlBuilder();
-    builder.processing('xml', 'version="1.0" encoding="UTF-8"');
-    builder.element(
-      'gpx',
-      attributes: const <String, String>{
-        'version': '1.1',
-        'creator': 'RUNCYRA',
-        'xmlns': 'http://www.topografix.com/GPX/1/1',
-      },
-      nest: () {
-        builder.element(
-          'metadata',
-          nest: () {
-            builder.element('name', nest: route.name);
-            builder.element(
-              'time',
-              nest: route.savedAt.toUtc().toIso8601String(),
-            );
-          },
-        );
-        builder.element(
-          'trk',
-          nest: () {
-            builder.element('name', nest: route.name);
-            builder.element(
-              'trkseg',
-              nest: () {
-                for (final pt in pointsToExport) {
-                  builder.element(
-                    'trkpt',
-                    attributes: <String, String>{
-                      'lat': pt.latitude.toStringAsFixed(6),
-                      'lon': pt.longitude.toStringAsFixed(6),
-                    },
-                  );
-                }
-              },
-            );
-          },
-        );
-      },
-    );
-    return builder.buildDocument().toXmlString(pretty: true);
+  static Future<String> toGpxXmlAsync(
+    SavedRoute route, {
+    bool applyPrivacyMask = true,
+  }) async {
+    final coords = _pointsForExport(route, applyPrivacyMask);
+    final payload = <String, dynamic>{
+      'name': route.name,
+      'savedAtIso': route.savedAt.toUtc().toIso8601String(),
+      'points': coords,
+    };
+    if (coords.length >= _isolateEncodePointThreshold) {
+      return compute(_buildGpxXmlIsolate, payload);
+    }
+    return _buildGpxXmlIsolate(payload);
+  }
+
+  static String toGpxXml(SavedRoute route, {bool applyPrivacyMask = true}) {
+    final coords = _pointsForExport(route, applyPrivacyMask);
+    return _buildGpxXmlIsolate(<String, dynamic>{
+      'name': route.name,
+      'savedAtIso': route.savedAt.toUtc().toIso8601String(),
+      'points': coords,
+    });
   }
 
   static SavedRoute? parseGpxRoute(

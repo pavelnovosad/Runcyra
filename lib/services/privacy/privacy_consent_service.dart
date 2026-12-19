@@ -84,6 +84,34 @@ class PrivacyConsentService {
     }
   }
 
+  /// Stores multiple consent decisions concurrently to avoid sequential keychain stalls.
+  Future<void> setConsentsBatch(Map<DataCategory, bool> consents) async {
+    if (consents.isEmpty) return;
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    await Future.wait(
+      consents.entries.map((entry) async {
+        try {
+          await Future.wait([
+            _secureStorage.write(
+              key: _consentKey(entry.key),
+              value: entry.value ? 'true' : 'false',
+            ),
+            _secureStorage.write(
+              key: _consentTimestampKey(entry.key),
+              value: nowIso,
+            ),
+          ]);
+        } catch (e) {
+          if (kDebugMode) {
+            debugPrint(
+              '[Privacy] Failed to store consent for ${entry.key.name}: $e',
+            );
+          }
+        }
+      }),
+    );
+  }
+
   Future<Map<DataCategory, bool>> getAllConsents() async {
     final result = <DataCategory, bool>{};
     for (final cat in DataCategory.values) {

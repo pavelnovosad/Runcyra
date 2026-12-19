@@ -81,6 +81,35 @@ class NutritionService {
     _scheduleCoachRefresh('Nutrition log updated');
   }
 
+  /// Appends multiple meal entries in a single encrypted storage write and
+  /// updates recent foods once, avoiding O(N^2) serialization on restore.
+  Future<void> saveMealEntriesBatch(List<FoodEntry> newEntries) async {
+    if (newEntries.isEmpty) return;
+    final entries = await getMealEntries();
+    entries.addAll(newEntries);
+    await _writeList(_mealsKey, entries.map((e) => e.toJson()).toList());
+
+    final existingRecent = await getRecentFoods();
+    final seenIds = <String>{};
+    final updatedRecent = <Food>[];
+    for (final entry in newEntries.reversed) {
+      if (seenIds.add(entry.food.id)) {
+        updatedRecent.add(entry.food);
+      }
+    }
+    for (final item in existingRecent) {
+      if (seenIds.add(item.id)) {
+        updatedRecent.add(item);
+      }
+      if (updatedRecent.length >= 40) break;
+    }
+    await _writeList(
+      _recentItemsKey,
+      updatedRecent.take(40).map((f) => f.toJson()).toList(),
+    );
+    _scheduleCoachRefresh('Nutrition log updated');
+  }
+
   Future<void> updateMealEntry(FoodEntry entry) async {
     final entries = await getMealEntries();
     final index = entries.indexWhere((e) => e.id == entry.id);
@@ -110,6 +139,22 @@ class NutritionService {
       goals[index] = goal;
     } else {
       goals.add(goal);
+    }
+    await _writeList(_goalsKey, goals.map((g) => g.toJson()).toList());
+    _scheduleCoachRefresh('Nutrition goals changed');
+  }
+
+  /// Upserts multiple nutrition goals in a single encrypted storage write.
+  Future<void> saveGoalsBatch(List<NutritionGoal> newGoals) async {
+    if (newGoals.isEmpty) return;
+    final goals = await getGoals();
+    for (final goal in newGoals) {
+      final index = goals.indexWhere((g) => g.metric == goal.metric);
+      if (index != -1) {
+        goals[index] = goal;
+      } else {
+        goals.add(goal);
+      }
     }
     await _writeList(_goalsKey, goals.map((g) => g.toJson()).toList());
     _scheduleCoachRefresh('Nutrition goals changed');

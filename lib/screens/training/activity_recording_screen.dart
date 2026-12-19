@@ -3061,7 +3061,13 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                             item,
                                           );
                                       if (renamed != null) {
-                                        routes = await service.loadAll();
+                                        routes = routes
+                                            .map(
+                                              (r) => r.id == renamed.id
+                                                  ? renamed
+                                                  : r,
+                                            )
+                                            .toList(growable: false);
                                         if (ctx.mounted) {
                                           setSheetState(() {});
                                         }
@@ -3070,7 +3076,9 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                       await _exportSavedRouteGpx(item);
                                     } else if (action == 'delete') {
                                       await service.delete(item.id);
-                                      routes = await service.loadAll();
+                                      routes = routes
+                                          .where((r) => r.id != item.id)
+                                          .toList(growable: false);
                                       if (ctx.mounted) {
                                         setSheetState(() {});
                                       }
@@ -3216,7 +3224,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
   Future<void> _exportSavedRouteGpx(SavedRoute route) async {
     try {
       await PrivacyGeofenceService.instance.init();
-      final gpxXml = SavedRoutesService.toGpxXml(route);
+      final gpxXml = await SavedRoutesService.toGpxXmlAsync(route);
       final safeBase = route.name
           .toLowerCase()
           .replaceAll(RegExp(r'[^a-z0-9]+'), '_')

@@ -156,7 +156,9 @@ test('activityController enforces user_id ownership check (IDOR fix)', () => {
   );
 
   assert.ok(
-    /activity\.user_id !== req\.userId/.test(src),
+    /activity\.user_id !== req\.userId/.test(src) ||
+      (/findByIdForUser\(activityId, req\.userId\)/.test(src) &&
+        /findByStravaActivityIdForUser\(stravaActivityId, req\.userId\)/.test(src)),
     'activityController must check activity ownership'
   );
 });

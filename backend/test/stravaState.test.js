@@ -153,8 +153,8 @@ test('PKCE code_challenge round-trips through state and exchangeCode enforces S2
 
   const origExchange = StravaService.exchangeCodeForTokens;
   const origFindOrCreate = User.findOrCreate;
-  const origFindByUser = StravaConnection.findByUserId;
-  const origFindByAthlete = StravaConnection.findByStravaAthleteId;
+  const origFindByUser = StravaConnection.findMetadataByUserId;
+  const origFindByAthlete = StravaConnection.findMetadataByStravaAthleteId;
   const origDelete = StravaConnection.delete;
   const origCreate = StravaConnection.create;
   const origFullSync = SyncService.fullSync;
@@ -168,8 +168,8 @@ test('PKCE code_challenge round-trips through state and exchangeCode enforces S2
     athleteAvatar: 'https://example.com/a.png',
   });
   User.findOrCreate = async ({ id }) => ({ id });
-  StravaConnection.findByUserId = async () => null;
-  StravaConnection.findByStravaAthleteId = async () => null;
+  StravaConnection.findMetadataByUserId = async () => null;
+  StravaConnection.findMetadataByStravaAthleteId = async () => null;
   StravaConnection.delete = async () => {};
   StravaConnection.create = async (p) => p;
   SyncService.fullSync = async () => {};
@@ -238,8 +238,8 @@ test('PKCE code_challenge round-trips through state and exchangeCode enforces S2
   } finally {
     StravaService.exchangeCodeForTokens = origExchange;
     User.findOrCreate = origFindOrCreate;
-    StravaConnection.findByUserId = origFindByUser;
-    StravaConnection.findByStravaAthleteId = origFindByAthlete;
+    StravaConnection.findMetadataByUserId = origFindByUser;
+    StravaConnection.findMetadataByStravaAthleteId = origFindByAthlete;
     StravaConnection.delete = origDelete;
     StravaConnection.create = origCreate;
     SyncService.fullSync = origFullSync;

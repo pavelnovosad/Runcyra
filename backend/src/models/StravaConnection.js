@@ -12,15 +12,47 @@ class StravaConnection {
   }
 
   static async findByUserId(userId) {
-    const result = await db.query('SELECT * FROM strava_connections WHERE user_id = $1', [userId]);
+    const result = await db.query(
+      `SELECT id, user_id, strava_athlete_id, access_token, refresh_token,
+              token_expires_at, athlete_name, athlete_avatar, created_at, updated_at
+       FROM strava_connections
+       WHERE user_id = $1`,
+      [userId]
+    );
     return StravaConnection._decryptRow(result.rows[0] || null);
   }
 
+  static async findMetadataByUserId(userId) {
+    const result = await db.query(
+      `SELECT id, user_id, strava_athlete_id, token_expires_at,
+              athlete_name, athlete_avatar, created_at, updated_at
+       FROM strava_connections
+       WHERE user_id = $1`,
+      [userId]
+    );
+    return result.rows[0] || null;
+  }
+
   static async findByStravaAthleteId(stravaAthleteId) {
-    const result = await db.query('SELECT * FROM strava_connections WHERE strava_athlete_id = $1', [
-      stravaAthleteId,
-    ]);
+    const result = await db.query(
+      `SELECT id, user_id, strava_athlete_id, access_token, refresh_token,
+              token_expires_at, athlete_name, athlete_avatar, created_at, updated_at
+       FROM strava_connections
+       WHERE strava_athlete_id = $1`,
+      [stravaAthleteId]
+    );
     return StravaConnection._decryptRow(result.rows[0] || null);
+  }
+
+  static async findMetadataByStravaAthleteId(stravaAthleteId) {
+    const result = await db.query(
+      `SELECT id, user_id, strava_athlete_id, token_expires_at,
+              athlete_name, athlete_avatar, created_at, updated_at
+       FROM strava_connections
+       WHERE strava_athlete_id = $1`,
+      [stravaAthleteId]
+    );
+    return result.rows[0] || null;
   }
 
   static async create({
@@ -36,7 +68,8 @@ class StravaConnection {
       `INSERT INTO strava_connections
        (user_id, strava_athlete_id, access_token, refresh_token, token_expires_at, athlete_name, athlete_avatar)
        VALUES ($1, $2, $3, $4, $5, $6, $7)
-       RETURNING *`,
+       RETURNING id, user_id, strava_athlete_id, access_token, refresh_token,
+                 token_expires_at, athlete_name, athlete_avatar, created_at, updated_at`,
       [
         userId,
         stravaAthleteId,
@@ -55,7 +88,8 @@ class StravaConnection {
       `UPDATE strava_connections
        SET access_token = $2, refresh_token = $3, token_expires_at = $4, updated_at = NOW()
        WHERE id = $1
-       RETURNING *`,
+       RETURNING id, user_id, strava_athlete_id, access_token, refresh_token,
+                 token_expires_at, athlete_name, athlete_avatar, created_at, updated_at`,
       [id, encryptToken(accessToken), encryptToken(refreshToken), tokenExpiresAt]
     );
     return StravaConnection._decryptRow(result.rows[0]);
@@ -66,7 +100,8 @@ class StravaConnection {
       `UPDATE strava_connections
        SET access_token = $2, refresh_token = $3, token_expires_at = $4, updated_at = NOW()
        WHERE user_id = $1
-       RETURNING *`,
+       RETURNING id, user_id, strava_athlete_id, access_token, refresh_token,
+                 token_expires_at, athlete_name, athlete_avatar, created_at, updated_at`,
       [userId, encryptToken(accessToken), encryptToken(refreshToken), tokenExpiresAt]
     );
     return StravaConnection._decryptRow(result.rows[0]);

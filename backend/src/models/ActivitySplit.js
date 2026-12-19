@@ -3,8 +3,25 @@ const db = require('../config/database');
 class ActivitySplit {
   static async findByActivityId(activityId) {
     const result = await db.query(
-      'SELECT * FROM activity_splits WHERE activity_id = $1 ORDER BY split_number ASC',
+      `SELECT id, activity_id, split_number, distance, elapsed_time,
+              moving_time, pace_seconds, elevation_difference, average_heartrate
+       FROM activity_splits
+       WHERE activity_id = $1
+       ORDER BY split_number ASC`,
       [activityId]
+    );
+    return result.rows;
+  }
+
+  static async findByStravaActivityIdForUser(stravaActivityId, userId) {
+    const result = await db.query(
+      `SELECT s.id, s.activity_id, s.split_number, s.distance, s.elapsed_time,
+              s.moving_time, s.pace_seconds, s.elevation_difference, s.average_heartrate
+       FROM activity_splits s
+       INNER JOIN activities a ON a.id = s.activity_id
+       WHERE a.strava_activity_id = $1 AND a.user_id = $2
+       ORDER BY s.split_number ASC`,
+      [stravaActivityId, userId]
     );
     return result.rows;
   }
@@ -18,7 +35,7 @@ class ActivitySplit {
    * it is assumed to be produced either a syntax error or an injection point.
    * The row shape is fixed, so a generated placeholder list costs nothing.
    */
-  static async createBatch(activityId, splits) {
+  static async createBatch(activityId, splits, { returning = false } = {}) {
     if (!splits || splits.length === 0) return [];
 
     const activityIds = [];
@@ -49,25 +66,7 @@ class ActivitySplit {
       );
     });
 
-    const sql = `
-      INSERT INTO activity_splits (
-        activity_id, split_number, distance, elapsed_time,
-        moving_time, pace_seconds, elevation_difference, average_heartrate
-      )
-      SELECT * FROM UNNEST(
-        $1::uuid[],
-        $2::int[],
-        $3::numeric[],
-        $4::int[],
-        $5::int[],
-        $6::numeric[],
-        $7::numeric[],
-        $8::numeric[]
-      )
-      RETURNING *;
-    `;
-
-    const result = await db.query(sql, [
+    const params = [
       activityIds,
       splitNumbers,
       distances,
@@ -76,9 +75,50 @@ class ActivitySplit {
       paceSecondsList,
       elevationDiffs,
       avgHeartrates,
-    ]);
+    ];
 
-    return result.rows;
+    if (returning) {
+      const result = await db.query(
+        `INSERT INTO activity_splits (
+           activity_id, split_number, distance, elapsed_time,
+           moving_time, pace_seconds, elevation_difference, average_heartrate
+         )
+         SELECT * FROM UNNEST(
+           $1::uuid[],
+           $2::int[],
+           $3::numeric[],
+           $4::int[],
+           $5::int[],
+           $6::numeric[],
+           $7::numeric[],
+           $8::numeric[]
+         )
+         RETURNING id, activity_id, split_number, distance, elapsed_time,
+                   moving_time, pace_seconds, elevation_difference, average_heartrate`,
+        params
+      );
+      return result.rows;
+    }
+
+    await db.query(
+      `INSERT INTO activity_splits (
+         activity_id, split_number, distance, elapsed_time,
+         moving_time, pace_seconds, elevation_difference, average_heartrate
+       )
+       SELECT * FROM UNNEST(
+         $1::uuid[],
+         $2::int[],
+         $3::numeric[],
+         $4::int[],
+         $5::int[],
+         $6::numeric[],
+         $7::numeric[],
+         $8::numeric[]
+       )`,
+      params
+    );
+
+    return [];
   }
 
   static async deleteByActivityId(activityId) {

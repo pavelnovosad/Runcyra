@@ -63,16 +63,17 @@ const getActivity = async (req, res, next) => {
     const { activityId } = req.params;
 
     const [activity, splits] = await Promise.all([
-      Activity.findById(activityId),
+      Activity.findByIdForUser(activityId, req.userId),
       ActivitySplit.findByActivityId(activityId),
     ]);
     if (!activity) {
+      const exists = await Activity.existsById(activityId);
+      if (exists) {
+        return res
+          .status(403)
+          .json({ error: 'Forbidden: You do not have access to this activity' });
+      }
       return res.status(404).json({ error: 'Activity not found' });
-    }
-
-    // IDOR protection: only the activity owner can view details and splits
-    if (activity.user_id !== req.userId) {
-      return res.status(403).json({ error: 'Forbidden: You do not have access to this activity' });
     }
 
     // Analyze splits
@@ -96,17 +97,20 @@ const getActivityByStravaId = async (req, res, next) => {
   try {
     const { stravaActivityId } = req.params;
 
-    const activity = await Activity.findByStravaActivityId(stravaActivityId);
+    const [activity, splits] = await Promise.all([
+      Activity.findByStravaActivityIdForUser(stravaActivityId, req.userId),
+      ActivitySplit.findByStravaActivityIdForUser(stravaActivityId, req.userId),
+    ]);
     if (!activity) {
+      const exists = await Activity.existsByStravaActivityId(stravaActivityId);
+      if (exists) {
+        return res
+          .status(403)
+          .json({ error: 'Forbidden: You do not have access to this activity' });
+      }
       return res.status(404).json({ error: 'Activity not found' });
     }
 
-    // IDOR protection: only the activity owner can view details and splits
-    if (activity.user_id !== req.userId) {
-      return res.status(403).json({ error: 'Forbidden: You do not have access to this activity' });
-    }
-
-    const splits = await ActivitySplit.findByActivityId(activity.id);
     const analysis = analyzeSplits(splits);
 
     res.json({

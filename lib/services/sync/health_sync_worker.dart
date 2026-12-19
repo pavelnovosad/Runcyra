@@ -25,8 +25,13 @@ void callbackDispatcher() {
 
         // Check permissions dynamically via platform reader or health instance
         final hasPermissions =
-            await PlatformHealthReader.instance.hasPlatformAccess() ||
-            (await health.hasPermissions(types) ?? false);
+            await PlatformHealthReader.instance.hasPlatformAccess().timeout(
+              const Duration(seconds: 20),
+            ) ||
+            (await health
+                    .hasPermissions(types)
+                    .timeout(const Duration(seconds: 20)) ??
+                false);
         if (!hasPermissions) {
           debugPrint(
             "[HealthSyncWorker] No Health permissions granted. Background sync aborted.",
@@ -40,11 +45,13 @@ void callbackDispatcher() {
         debugPrint(
           "[HealthSyncWorker] Fetching health workouts from $yesterday to $now",
         );
-        final healthData = await health.getHealthDataFromTypes(
-          startTime: yesterday,
-          endTime: now,
-          types: types,
-        );
+        final healthData = await health
+            .getHealthDataFromTypes(
+              startTime: yesterday,
+              endTime: now,
+              types: types,
+            )
+            .timeout(const Duration(seconds: 20));
 
         if (healthData.isEmpty) {
           debugPrint(
@@ -54,8 +61,14 @@ void callbackDispatcher() {
         }
 
         final trainingService = TrainingService();
+        // Load existing sessions once before scanning imported workouts.
+        final existingSessions = await trainingService.getAllTrainingSessions();
+        final existingIds = existingSessions.map((s) => s.id).toSet();
+        final existingTimestamps = existingSessions
+            .map((s) => s.dateTime)
+            .toList();
+        final newSessions = <TrainingSession>[];
 
-        int importedCount = 0;
         for (final data in healthData) {
           // Process only running and cycling workouts
           if (data.value is WorkoutHealthValue) {
@@ -66,18 +79,11 @@ void callbackDispatcher() {
 
             final workoutId = 'health_${data.dateFrom.millisecondsSinceEpoch}';
 
-            // Map distance in kilometers (standard WorkoutHealthValue distance is in meters)
-            final double distanceKm = (workout.totalDistance ?? 0.0) / 1000.0;
-
-            // Check if workout already exists in local training history
-            final existingSessions = await trainingService.getSessionsForWeek(
-              data.dateFrom.subtract(const Duration(days: 7)),
-            );
-            final isDuplicate = existingSessions.any(
-              (s) =>
-                  s.id == workoutId ||
-                  (s.dateTime.difference(data.dateFrom).abs().inMinutes < 5),
-            );
+            final isDuplicate =
+                existingIds.contains(workoutId) ||
+                existingTimestamps.any(
+                  (dt) => dt.difference(data.dateFrom).abs().inMinutes < 5,
+                );
 
             if (isDuplicate) {
               debugPrint(
@@ -85,6 +91,9 @@ void callbackDispatcher() {
               );
               continue;
             }
+
+            // Map distance in kilometers (standard WorkoutHealthValue distance is in meters)
+            final double distanceKm = (workout.totalDistance ?? 0.0) / 1000.0;
 
             // Create TrainingSession
             final duration = data.dateTo.difference(data.dateFrom);
@@ -106,12 +115,22 @@ void callbackDispatcher() {
               notes: "Imported via background health sync worker.",
             );
 
-            // Persist locally (will automatically queue for Unity and award XP)
-            await trainingService.saveTrainingSession(session);
-            importedCount++;
+            existingIds.add(workoutId);
+            existingTimestamps.add(data.dateFrom);
+            newSessions.add(session);
           }
         }
 
+        if (newSessions.isNotEmpty) {
+          // Persist all new workouts in one batch (single JSON encode, write, and coach refresh).
+          await trainingService.saveTrainingSessionsBatchWithCoachSync(
+            newSessions,
+            refreshCoach: true,
+            reason: 'Background health sync',
+          );
+        }
+
+        final importedCount = newSessions.length;
         debugPrint(
           "[HealthSyncWorker] Imported $importedCount workouts locally.",
         );

@@ -267,28 +267,35 @@ class LocalBackupRestoreService {
       if (preview.meals.isNotEmpty) {
         final existingMeals = await resolvedNutrition.getMealEntries();
         final existingMealIds = existingMeals.map((m) => m.id).toSet();
+        final mealsToImport = <FoodEntry>[];
         for (final meal in preview.meals) {
           if (existingMealIds.add(meal.id)) {
-            await resolvedNutrition.saveMealEntry(meal);
-            importedMeals++;
+            mealsToImport.add(meal);
           }
         }
+        if (mealsToImport.isNotEmpty) {
+          await resolvedNutrition.saveMealEntriesBatch(mealsToImport);
+          importedMeals = mealsToImport.length;
+        }
       }
-      for (final goal in preview.goals) {
-        await resolvedNutrition.saveGoal(goal);
-        importedGoals++;
+      if (preview.goals.isNotEmpty) {
+        await resolvedNutrition.saveGoalsBatch(preview.goals);
+        importedGoals = preview.goals.length;
       }
     }
 
     var updatedConsents = 0;
     if (preview.consents.isNotEmpty) {
-      final setConsent =
-          onSetConsent ??
-          (DataCategory cat, bool granted) =>
-              PrivacyConsentService.instance.setConsent(cat, granted: granted);
-      for (final entry in preview.consents.entries) {
-        await setConsent(entry.key, entry.value);
-        updatedConsents++;
+      if (onSetConsent == null) {
+        await PrivacyConsentService.instance.setConsentsBatch(preview.consents);
+        updatedConsents = preview.consents.length;
+      } else {
+        await Future.wait(
+          preview.consents.entries.map(
+            (entry) => onSetConsent(entry.key, entry.value),
+          ),
+        );
+        updatedConsents = preview.consents.length;
       }
     }
 

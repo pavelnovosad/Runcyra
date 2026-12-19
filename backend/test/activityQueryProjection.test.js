@@ -55,7 +55,7 @@ async function runTests() {
 
     repository.query = async (name, sql, params) => {
       capturedQueries.push({ name, sql, params });
-      if (name === 'FindActivityById') {
+      if (name === 'FindActivityById' || name === 'FindActivityByIdForUser') {
         return {
           rows: [
             {

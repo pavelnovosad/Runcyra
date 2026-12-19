@@ -119,7 +119,10 @@ async function connectStravaAccount({ code, preferredUserId, preferredEmail }) {
     fallbackEmail,
   });
 
-  const existingConnectionForUser = await StravaConnection.findByUserId(targetUser.id);
+  const [existingConnectionForUser, existingConnectionForAthlete] = await Promise.all([
+    StravaConnection.findMetadataByUserId(targetUser.id),
+    StravaConnection.findMetadataByStravaAthleteId(tokens.athleteId.toString()),
+  ]);
   if (
     existingConnectionForUser &&
     existingConnectionForUser.strava_athlete_id !== tokens.athleteId.toString()
@@ -130,10 +133,6 @@ async function connectStravaAccount({ code, preferredUserId, preferredEmail }) {
     error.code = 'already_connected_different_account';
     throw error;
   }
-
-  const existingConnectionForAthlete = await StravaConnection.findByStravaAthleteId(
-    tokens.athleteId.toString()
-  );
 
   if (existingConnectionForAthlete && existingConnectionForAthlete.user_id !== targetUser.id) {
     await migrateLegacyStravaData({
@@ -376,7 +375,7 @@ const getStatus = async (req, res, next) => {
   try {
     const { userId } = req;
 
-    const connection = await StravaConnection.findByUserId(userId);
+    const connection = await StravaConnection.findMetadataByUserId(userId);
     if (!connection) {
       return res.json({ connected: false });
     }

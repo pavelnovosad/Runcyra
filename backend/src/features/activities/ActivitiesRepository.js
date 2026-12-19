@@ -18,19 +18,93 @@ class ActivitiesRepository extends BaseRepository {
   }
 
   async findById(id) {
-    const result = await this.query('FindActivityById', 'SELECT * FROM activities WHERE id = $1', [
-      id,
-    ]);
+    const result = await this.query(
+      'FindActivityById',
+      `SELECT id, user_id, strava_activity_id, name, activity_type, start_date, timezone,
+              distance, moving_time, elapsed_time, total_elevation_gain,
+              average_speed, max_speed, average_heartrate, max_heartrate,
+              start_latlng, end_latlng, min_elevation, max_elevation, total_elevation_loss,
+              average_power, max_power, best_pace, training_load, created_at, updated_at,
+              route_points, heart_rate_by_second, pace_by_second, speed_by_second,
+              power_by_second, elevation_by_second, distance_by_second
+       FROM activities
+       WHERE id = $1
+       LIMIT 1`,
+      [id]
+    );
     return result.rows[0] || null;
+  }
+
+  async findByIdForUser(id, userId) {
+    const result = await this.query(
+      'FindActivityByIdForUser',
+      `SELECT id, user_id, strava_activity_id, name, activity_type, start_date, timezone,
+              distance, moving_time, elapsed_time, total_elevation_gain,
+              average_speed, max_speed, average_heartrate, max_heartrate,
+              start_latlng, end_latlng, min_elevation, max_elevation, total_elevation_loss,
+              average_power, max_power, best_pace, training_load, created_at, updated_at,
+              route_points, heart_rate_by_second, pace_by_second, speed_by_second,
+              power_by_second, elevation_by_second, distance_by_second
+       FROM activities
+       WHERE id = $1 AND user_id = $2
+       LIMIT 1`,
+      [id, userId]
+    );
+    return result.rows[0] || null;
+  }
+
+  async existsById(id) {
+    const result = await this.query(
+      'ExistsActivityById',
+      'SELECT 1 FROM activities WHERE id = $1 LIMIT 1',
+      [id]
+    );
+    return result.rows.length > 0;
   }
 
   async findByStravaActivityId(stravaActivityId) {
     const result = await this.query(
       'FindActivityByStravaId',
-      'SELECT * FROM activities WHERE strava_activity_id = $1',
+      `SELECT id, user_id, strava_activity_id, name, activity_type, start_date, timezone,
+              distance, moving_time, elapsed_time, total_elevation_gain,
+              average_speed, max_speed, average_heartrate, max_heartrate,
+              start_latlng, end_latlng, min_elevation, max_elevation, total_elevation_loss,
+              average_power, max_power, best_pace, training_load, created_at, updated_at,
+              route_points, heart_rate_by_second, pace_by_second, speed_by_second,
+              power_by_second, elevation_by_second, distance_by_second
+       FROM activities
+       WHERE strava_activity_id = $1
+       LIMIT 1`,
       [stravaActivityId]
     );
     return result.rows[0] || null;
+  }
+
+  async findByStravaActivityIdForUser(stravaActivityId, userId) {
+    const result = await this.query(
+      'FindActivityByStravaIdForUser',
+      `SELECT id, user_id, strava_activity_id, name, activity_type, start_date, timezone,
+              distance, moving_time, elapsed_time, total_elevation_gain,
+              average_speed, max_speed, average_heartrate, max_heartrate,
+              start_latlng, end_latlng, min_elevation, max_elevation, total_elevation_loss,
+              average_power, max_power, best_pace, training_load, created_at, updated_at,
+              route_points, heart_rate_by_second, pace_by_second, speed_by_second,
+              power_by_second, elevation_by_second, distance_by_second
+       FROM activities
+       WHERE strava_activity_id = $1 AND user_id = $2
+       LIMIT 1`,
+      [stravaActivityId, userId]
+    );
+    return result.rows[0] || null;
+  }
+
+  async existsByStravaActivityId(stravaActivityId) {
+    const result = await this.query(
+      'ExistsActivityByStravaId',
+      'SELECT 1 FROM activities WHERE strava_activity_id = $1 LIMIT 1',
+      [stravaActivityId]
+    );
+    return result.rows.length > 0;
   }
 
   /**
