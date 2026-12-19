@@ -360,6 +360,9 @@ class SyncService {
           errorMsg = 'Strava activity not found (404)';
           isRetryable = false;
         }
+      } else if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
+        errorMsg = `Strava API request timed out (${error.code})`;
+        isRetryable = true;
       } else if (error.code === 'ENOTFOUND' || error.code === 'ECONNREFUSED') {
         errorMsg = `Network connection failure (${error.code})`;
       }

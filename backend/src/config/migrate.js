@@ -715,6 +715,20 @@ const MIGRATIONS = [
       await client.query('DROP INDEX IF EXISTS idx_audit_logs_user_created;');
     },
   },
+  {
+    version: '2026-12-19_users_lower_email_index',
+    description:
+      'Add functional LOWER(email) index on users to eliminate sequential scans during OIDC login lookups',
+    up: async (client) => {
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_users_lower_email
+        ON users (LOWER(email));
+      `);
+    },
+    down: async (client) => {
+      await client.query('DROP INDEX IF EXISTS idx_users_lower_email;');
+    },
+  },
 ];
 
 async function ensureMigrationsTable(client) {

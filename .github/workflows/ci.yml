@@ -72,7 +72,7 @@ jobs:
           IOS=false
           SCREENSHOTS=false
           UNITY=false
-          if echo "$CHANGED" | grep -qE '^(backend/|database/|vercel-redirect/|infrastructure/|docker-compose.*\.yml$)'; then
+          if echo "$CHANGED" | grep -qE '^(backend/|database/|vercel-redirect/|infrastructure/|docker-compose.*\.yml$|aws/cloudformation/|scripts/(build_mobile_dart_defines|purge_s3_plan_bundle|flutter_json_to_junit)\.py$|scripts/(setup-hooks|build_release)\.sh$|fastlane/(Fastfile|Appfile)$|dart_define\.example\.json$|\.githooks/pre-commit$|\.github/dependabot\.yml$)'; then
             BACKEND=true
           fi
           if echo "$CHANGED" | grep -qE '^(backend/|database/|docker-compose.*\.yml$)'; then
@@ -83,16 +83,19 @@ jobs:
             ANDROID=true
             IOS=true
           fi
+          if echo "$CHANGED" | grep -qE '^scripts/flutter_json_to_junit\.py$'; then
+            FLUTTER=true
+          fi
           if echo "$CHANGED" | grep -qE '^(lib/|assets/|design-system/|test/(screenshots_test\.dart|support/screenshot_harness\.dart)$)'; then
             SCREENSHOTS=true
           fi
           if echo "$CHANGED" | grep -qE '^android/'; then
             ANDROID=true
           fi
-          if echo "$CHANGED" | grep -qE '^ios/'; then
+          if echo "$CHANGED" | grep -qE '^(ios/|scripts/compute_unity_ios_hash\.py$|scripts/(publish_unity_ios_artifact|restore_unity_ios_artifact)\.sh$)'; then
             IOS=true
           fi
-          if echo "$CHANGED" | grep -qE '^(unity/|global\.json$|scripts/audit_unity_scripts\.py$|scripts/csharp-syntax-checker/|scripts/unity-pure-tests/|scripts/(build_unity_ios|unity_typecheck|csharp_syntax_check|run_pure_tests|run_headless_fixtures|unity_env)\.sh$)'; then
+          if echo "$CHANGED" | grep -qE '^(unity/|global\.json$|scripts/(audit_unity_scripts|compute_unity_ios_hash)\.py$|scripts/csharp-syntax-checker/|scripts/unity-pure-tests/|scripts/(build_unity_ios|unity_typecheck|csharp_syntax_check|run_pure_tests|run_headless_fixtures|unity_env|publish_unity_ios_artifact|restore_unity_ios_artifact)\.sh$)'; then
             UNITY=true
           fi
           {

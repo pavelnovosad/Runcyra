@@ -4,9 +4,8 @@ import re
 import secrets
 import boto3
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
+import urllib3
 import hmac
 import hashlib
 import os
@@ -15,9 +14,78 @@ from decimal import Decimal
 from boto3.dynamodb.conditions import Key, Attr
 from botocore.exceptions import ClientError
 
+try:
+    from botocore.config import Config as BotoConfig
+except ImportError:
+    BotoConfig = None
+
+try:
+    from boto3.dynamodb.types import TypeSerializer as _DynamoTypeSerializer
+except ImportError:
+    _DynamoTypeSerializer = None
+
+_HTTP_POOL = urllib3.PoolManager(num_pools=4, maxsize=10, retries=False)
+_BOTO_CONFIG = (
+    BotoConfig(
+        connect_timeout=2,
+        read_timeout=3,
+        retries={'max_attempts': 2, 'mode': 'standard'},
+    )
+    if BotoConfig is not None
+    else None
+)
+
+
+def _serialize_ddb_item(item):
+    if _DynamoTypeSerializer is not None:
+        serializer = _DynamoTypeSerializer()
+        return {k: serializer.serialize(v) for k, v in item.items()}
+
+    def _to_av(val):
+        if isinstance(val, bool):
+            return {'BOOL': val}
+        if isinstance(val, (int, float, Decimal)):
+            return {'N': str(val)}
+        if val is None:
+            return {'NULL': True}
+        return {'S': str(val)}
+
+    return {k: _to_av(v) for k, v in item.items()}
+
+
+def _http_request_json(method, url, headers=None, body=None, timeout=4.0):
+    timeout_val = max(0.5, float(timeout))
+    resp = _HTTP_POOL.request(
+        method,
+        url,
+        headers=headers,
+        body=body,
+        timeout=urllib3.Timeout(connect=min(2.0, timeout_val), read=timeout_val),
+    )
+    raw = resp.data.decode('utf-8') if resp.data else ''
+    parsed = json.loads(raw) if raw else None
+    return resp.status, parsed
+
+
+def _remaining_strava_timeout(context, max_timeout=4.0, reserve_ms=2500):
+    if context is None or not callable(getattr(context, 'get_remaining_time_in_millis', None)):
+        return float(max_timeout)
+    try:
+        remaining_ms = int(context.get_remaining_time_in_millis())
+    except Exception:
+        return float(max_timeout)
+    available_sec = (remaining_ms - reserve_ms) / 1000.0
+    if available_sec < 0.5:
+        return None
+    return min(float(max_timeout), available_sec)
+
+
 # Initialize DynamoDB client from Terraform-injected environment variables
 AWS_REGION = os.environ.get('AWS_REGION', 'eu-west-1').strip() or 'eu-west-1'
-dynamodb = boto3.resource('dynamodb', region_name=AWS_REGION)
+_dynamodb_kwargs = {'region_name': AWS_REGION}
+if _BOTO_CONFIG is not None:
+    _dynamodb_kwargs['config'] = _BOTO_CONFIG
+dynamodb = boto3.resource('dynamodb', **_dynamodb_kwargs)
 TABLE_NAME = (
     os.environ.get('DYNAMODB_TABLE', 'runcyra_athlete_profiles').strip()
     or 'runcyra_athlete_profiles'
@@ -42,10 +110,10 @@ def _load_runtime_secrets():
     if not secret_arn:
         return _RUNTIME_SECRETS
     try:
-        sm_client = boto3.client(
-            'secretsmanager',
-            region_name=os.environ.get('AWS_REGION', 'eu-west-1'),
-        )
+        _sm_kwargs = {'region_name': os.environ.get('AWS_REGION', 'eu-west-1')}
+        if _BOTO_CONFIG is not None:
+            _sm_kwargs['config'] = _BOTO_CONFIG
+        sm_client = boto3.client('secretsmanager', **_sm_kwargs)
         resp = sm_client.get_secret_value(SecretId=secret_arn)
         raw_secret = resp.get('SecretString') or '{}'
         parsed = json.loads(raw_secret)
@@ -245,17 +313,20 @@ def exchange_strava_code(code):
         "grant_type": "authorization_code"
     }
     data = json.dumps(payload).encode('utf-8')
-    req = urllib.request.Request(
-        strava_url,
-        data=data,
-        headers={"Content-Type": "application/json"},
-        method="POST"
-    )
     try:
-        with urllib.request.urlopen(req, timeout=5) as response:
-            return json.loads(response.read().decode('utf-8'))
-    except Exception as e:
-        print(f"Strava Token Exchange failed: {e}")
+        status_code, parsed = _http_request_json(
+            'POST',
+            strava_url,
+            body=data,
+            headers={"Content-Type": "application/json"},
+            timeout=5.0,
+        )
+        if 200 <= status_code < 300:
+            return parsed
+        print(f"Strava Token Exchange failed: HTTP {status_code}")
+        return None
+    except Exception as exc:
+        print(f"Strava Token Exchange failed: {type(exc).__name__}")
         return None
 
 
@@ -266,7 +337,7 @@ def _get_oauth_callback_origin():
     return origin
 
 
-def _refresh_strava_access_token(refresh_token):
+def _refresh_strava_access_token(refresh_token, timeout=4.0):
     if not refresh_token:
         return None
     client_id = os.environ.get("STRAVA_CLIENT_ID", "").strip()
@@ -279,36 +350,39 @@ def _refresh_strava_access_token(refresh_token):
         "refresh_token": refresh_token,
         "grant_type": "refresh_token",
     }
-    req = urllib.request.Request(
-        "https://www.strava.com/oauth/token",
-        data=json.dumps(payload).encode('utf-8'),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
     try:
-        with urllib.request.urlopen(req, timeout=8) as resp:
-            return json.loads(resp.read().decode('utf-8'))
-    except Exception as e:
-        print(f"Strava Token Refresh failed: {e}")
+        status_code, parsed = _http_request_json(
+            'POST',
+            "https://www.strava.com/oauth/token",
+            body=json.dumps(payload).encode('utf-8'),
+            headers={"Content-Type": "application/json"},
+            timeout=timeout,
+        )
+        if 200 <= status_code < 300:
+            return parsed
+        print(f"Strava Token Refresh failed: HTTP {status_code}")
+        return None
+    except Exception as exc:
+        print(f"Strava Token Refresh failed: {type(exc).__name__}")
         return None
 
 
-def _fetch_strava_activity(access_token, activity_id):
+def _fetch_strava_activity(access_token, activity_id, timeout=4.0):
     if not access_token or not activity_id:
         return 400, None
     url = f"https://www.strava.com/api/v3/activities/{urllib.parse.quote(str(activity_id), safe='')}"
-    req = urllib.request.Request(
-        url,
-        headers={"Authorization": f"Bearer {access_token}"},
-        method="GET",
-    )
     try:
-        with urllib.request.urlopen(req, timeout=8) as resp:
-            return resp.status, json.loads(resp.read().decode('utf-8'))
-    except urllib.error.HTTPError as err:
-        return err.code, None
-    except Exception as e:
-        print(f"Strava Activity Fetch failed: {e}")
+        status_code, parsed = _http_request_json(
+            'GET',
+            url,
+            headers={"Authorization": f"Bearer {access_token}"},
+            timeout=timeout,
+        )
+        if 200 <= status_code < 300:
+            return status_code, parsed
+        return status_code, None
+    except Exception as exc:
+        print(f"Strava Activity Fetch failed: {type(exc).__name__}")
         return 502, None
 
 
@@ -326,8 +400,9 @@ def _get_apple_jwks(force_refresh=False):
     now = time.time()
     if not force_refresh and _APPLE_JWKS_CACHE['keys'] and (now - _APPLE_JWKS_CACHE['fetched_at'] < 3600):
         return _APPLE_JWKS_CACHE['keys']
-    with urllib.request.urlopen(_APPLE_JWKS_URL, timeout=5) as resp:
-        data = json.loads(resp.read().decode('utf-8'))
+    status_code, data = _http_request_json('GET', _APPLE_JWKS_URL, timeout=5.0)
+    if not (200 <= status_code < 300) or not isinstance(data, dict):
+        raise ValueError(f'Failed to fetch Apple JWKS: HTTP {status_code}')
     keys = data.get('keys') or []
     _APPLE_JWKS_CACHE['keys'] = keys
     _APPLE_JWKS_CACHE['fetched_at'] = now
@@ -861,13 +936,14 @@ def lambda_handler(event, context):
                 if not isinstance(id_token, str) or not (0 < len(id_token) <= 4096):
                     return reply(400, {'error': 'Invalid idToken in payload'})
 
-                # Query Google Tokeninfo API to securely verify and decode the token
+                # Query Google Tokeninfo API via pooled HTTP manager
                 google_url = f"https://oauth2.googleapis.com/tokeninfo?{urllib.parse.urlencode({'id_token': id_token})}"
                 try:
-                    with urllib.request.urlopen(google_url, timeout=5) as response:
-                        google_data = json.loads(response.read().decode('utf-8'))
-                except Exception as oauth_err:
-                    print(f"Google Token Verification failed: {oauth_err}")
+                    status_code, google_data = _http_request_json('GET', google_url, timeout=5.0)
+                    if not (200 <= status_code < 300) or not isinstance(google_data, dict):
+                        return reply(401, {'error': 'Invalid Google ID Token'})
+                except Exception:
+                    print("Google Token Verification failed.")
                     return reply(401, {'error': 'Invalid Google ID Token'})
 
                 # Enforce audience and email verification claims (fail closed)
@@ -1221,19 +1297,74 @@ def lambda_handler(event, context):
             if not re.fullmatch(r'[0-9]{1,20}', strava_activity_id) or int(strava_activity_id) <= 0:
                 return reply(400, {'error': 'Invalid strava_activity_id'})
 
-            conn_res = table.get_item(Key={'user_id': f"strava_conn#{user_id}"})
-            conn_item = conn_res.get('Item') or {}
+            dedup_strava_key = f"telemetry_strava#{user_id}#{strava_activity_id}"
+            utc_day = time.strftime('%Y-%m-%d', time.gmtime(now_ts))
+            daily_quota_key = f"telemetry_daily#{user_id}#{utc_day}"
+            conn_key = f"strava_conn#{user_id}"
+
+            # Single BatchGetItem pre-check BEFORE calling Strava so duplicates, disconnected
+            # athletes, and exhausted daily quotas incur 0 outbound Strava HTTP calls.
+            conn_item = {}
+            dedup_item = None
+            quota_item = None
+            if callable(getattr(dynamodb, 'batch_get_item', None)):
+                batch_resp = dynamodb.batch_get_item(
+                    RequestItems={
+                        TABLE_NAME: {
+                            'Keys': [
+                                {'user_id': conn_key},
+                                {'user_id': dedup_strava_key},
+                                {'user_id': daily_quota_key},
+                            ]
+                        }
+                    }
+                )
+                for row in (batch_resp.get('Responses') or {}).get(TABLE_NAME, []):
+                    row_uid = row.get('user_id')
+                    if row_uid == conn_key:
+                        conn_item = row
+                    elif row_uid == dedup_strava_key:
+                        dedup_item = row
+                    elif row_uid == daily_quota_key:
+                        quota_item = row
+            else:
+                conn_item = (table.get_item(Key={'user_id': conn_key}).get('Item') or {})
+                dedup_item = table.get_item(Key={'user_id': dedup_strava_key}).get('Item')
+                quota_item = table.get_item(Key={'user_id': daily_quota_key}).get('Item')
+
+            if dedup_item is not None:
+                return reply(200, {
+                    'status': 'duplicate',
+                    'session_id': session_id,
+                    'strava_activity_id': strava_activity_id,
+                    'isValid': True,
+                    'awarded': False,
+                    'ranked': False,
+                    'message': 'Strava activity already awarded ranked telemetry.',
+                })
+
             enc_access = conn_item.get('access_token')
             enc_refresh = conn_item.get('refresh_token')
             expected_athlete_id = str(conn_item.get('athlete_id') or '').strip()
             if not enc_access or not expected_athlete_id:
                 return reply(403, {'error': 'Strava connection required for ranked leaderboard telemetry.'})
 
+            if quota_item is not None:
+                current_count = Decimal(str(quota_item.get('daily_count') or 0))
+                current_km = Decimal(str(quota_item.get('daily_km') or 0))
+                if current_count >= Decimal('6') or current_km >= Decimal('100'):
+                    return reply(429, {
+                        'error': 'Daily telemetry quota exceeded (max 6 runs / 100 km per UTC day).'
+                    })
+
             access_token = _decrypt_strava_token(enc_access)
             refresh_token = _decrypt_strava_token(enc_refresh) if enc_refresh else ''
             expires_at = int(conn_item.get('token_expires_at') or 0)
             if expires_at <= now_ts and refresh_token:
-                refreshed = _refresh_strava_access_token(refresh_token)
+                refresh_timeout = _remaining_strava_timeout(context, max_timeout=4.0)
+                if refresh_timeout is None:
+                    return reply(504, {'error': 'Upstream Strava verification timed out'})
+                refreshed = _refresh_strava_access_token(refresh_token, refresh_timeout)
                 if not refreshed or 'access_token' not in refreshed:
                     return reply(401, {'error': 'Failed to refresh Strava OAuth token'})
                 access_token = refreshed['access_token']
@@ -1249,9 +1380,17 @@ def lambda_handler(event, context):
                     }
                 )
 
-            status_code, activity = _fetch_strava_activity(access_token, strava_activity_id)
+            fetch_timeout = _remaining_strava_timeout(context, max_timeout=4.0)
+            if fetch_timeout is None:
+                return reply(504, {'error': 'Upstream Strava verification timed out'})
+            status_code, activity = _fetch_strava_activity(
+                access_token, strava_activity_id, fetch_timeout
+            )
             if status_code == 401 and refresh_token:
-                refreshed = _refresh_strava_access_token(refresh_token)
+                retry_refresh_timeout = _remaining_strava_timeout(context, max_timeout=4.0)
+                if retry_refresh_timeout is None:
+                    return reply(504, {'error': 'Upstream Strava verification timed out'})
+                refreshed = _refresh_strava_access_token(refresh_token, retry_refresh_timeout)
                 if refreshed and 'access_token' in refreshed:
                     access_token = refreshed['access_token']
                     refresh_token = refreshed.get('refresh_token') or refresh_token
@@ -1265,7 +1404,12 @@ def lambda_handler(event, context):
                             'updated_at': Decimal(str(now_ts)),
                         }
                     )
-                    status_code, activity = _fetch_strava_activity(access_token, strava_activity_id)
+                    retry_fetch_timeout = _remaining_strava_timeout(context, max_timeout=4.0)
+                    if retry_fetch_timeout is None:
+                        return reply(504, {'error': 'Upstream Strava verification timed out'})
+                    status_code, activity = _fetch_strava_activity(
+                        access_token, strava_activity_id, retry_fetch_timeout
+                    )
 
             if status_code != 200 or not isinstance(activity, dict):
                 return reply(502 if status_code >= 500 else 400, {'error': 'Unable to verify Strava activity'})
@@ -1314,66 +1458,142 @@ def lambda_handler(event, context):
                     'message': 'Anti-Cheat Flag: Unrealistic speed or distance exceeding 100 km detected.',
                 })
 
-            dedup_strava_key = f"telemetry_strava#{user_id}#{strava_activity_id}"
-            try:
-                table.put_item(
-                    Item={
-                        'user_id': dedup_strava_key,
-                        'strava_activity_id': strava_activity_id,
-                        'session_id': session_id,
-                        'owner_user_id': user_id,
-                        'ttl': Decimal(str(now_ts + 90 * 86400)),
-                        'created_at': Decimal(str(now_ts)),
-                    },
-                    ConditionExpression="attribute_not_exists(user_id)",
-                )
-            except Exception as dedup_err:
-                err_code = getattr(dedup_err, 'response', {}).get('Error', {}).get('Code', '')
-                if err_code == 'ConditionalCheckFailedException' or 'ConditionalCheckFailed' in str(dedup_err):
-                    return reply(200, {
-                        'status': 'duplicate',
-                        'session_id': session_id,
-                        'strava_activity_id': strava_activity_id,
-                        'isValid': True,
-                        'awarded': False,
-                        'ranked': False,
-                        'message': 'Strava activity already awarded ranked telemetry.',
-                    })
-                raise
-
-            utc_day = time.strftime('%Y-%m-%d', time.gmtime(now_ts))
-            daily_quota_key = f"telemetry_daily#{user_id}#{utc_day}"
-            try:
-                table.update_item(
-                    Key={'user_id': daily_quota_key},
-                    UpdateExpression="ADD daily_count :one, daily_km :dist SET owner_user_id = :owner, #ttl = :ttl, updated_at = :now",
-                    ConditionExpression=(
-                        "(attribute_not_exists(daily_count) OR daily_count < :max_runs) "
-                        "AND (attribute_not_exists(daily_km) OR daily_km <= :max_km_before)"
-                    ),
-                    ExpressionAttributeNames={'#ttl': 'ttl'},
-                    ExpressionAttributeValues={
-                        ':one': Decimal('1'),
-                        ':dist': distance,
-                        ':max_runs': Decimal('6'),
-                        ':max_km_before': Decimal('100') - distance,
-                        ':owner': user_id,
-                        ':ttl': Decimal(str(now_ts + 7 * 86400)),
-                        ':now': Decimal(str(now_ts)),
-                    },
-                )
-            except Exception as quota_err:
-                err_code = getattr(quota_err, 'response', {}).get('Error', {}).get('Code', '')
-                if err_code == 'ConditionalCheckFailedException' or 'ConditionalCheckFailed' in str(quota_err):
-                    return reply(429, {
-                        'error': 'Daily telemetry quota exceeded (max 6 runs / 100 km per UTC day).'
-                    })
-                raise
-
-            awarded = False
-            try:
-                earned_xp = Decimal(min(int(distance * 50), 5000))
-                earned_fans = Decimal(min(int(distance * 10), 1000))
+            earned_xp = Decimal(min(int(distance * 50), 5000))
+            earned_fans = Decimal(min(int(distance * 10), 1000))
+            meta_client = getattr(getattr(dynamodb, 'meta', None), 'client', None)
+            if callable(getattr(meta_client, 'transact_write_items', None)):
+                try:
+                    meta_client.transact_write_items(
+                        TransactItems=[
+                            {
+                                'Put': {
+                                    'TableName': TABLE_NAME,
+                                    'Item': _serialize_ddb_item({
+                                        'user_id': dedup_strava_key,
+                                        'strava_activity_id': strava_activity_id,
+                                        'session_id': session_id,
+                                        'owner_user_id': user_id,
+                                        'ttl': Decimal(str(now_ts + 90 * 86400)),
+                                        'created_at': Decimal(str(now_ts)),
+                                    }),
+                                    'ConditionExpression': 'attribute_not_exists(user_id)',
+                                }
+                            },
+                            {
+                                'Update': {
+                                    'TableName': TABLE_NAME,
+                                    'Key': _serialize_ddb_item({'user_id': daily_quota_key}),
+                                    'UpdateExpression': (
+                                        'ADD daily_count :one, daily_km :dist '
+                                        'SET owner_user_id = :owner, #ttl = :ttl, updated_at = :now'
+                                    ),
+                                    'ConditionExpression': (
+                                        '(attribute_not_exists(daily_count) OR daily_count < :max_runs) '
+                                        'AND (attribute_not_exists(daily_km) OR daily_km <= :max_km_before)'
+                                    ),
+                                    'ExpressionAttributeNames': {'#ttl': 'ttl'},
+                                    'ExpressionAttributeValues': _serialize_ddb_item({
+                                        ':one': Decimal('1'),
+                                        ':dist': distance,
+                                        ':max_runs': Decimal('6'),
+                                        ':max_km_before': Decimal('100') - distance,
+                                        ':owner': user_id,
+                                        ':ttl': Decimal(str(now_ts + 7 * 86400)),
+                                        ':now': Decimal(str(now_ts)),
+                                    }),
+                                }
+                            },
+                            {
+                                'Update': {
+                                    'TableName': TABLE_NAME,
+                                    'Key': _serialize_ddb_item({'user_id': user_id}),
+                                    'UpdateExpression': (
+                                        'ADD weekly_accumulated_km :dist, xp :xp, fans :fans '
+                                        'SET updated_at = :updated'
+                                    ),
+                                    'ExpressionAttributeValues': _serialize_ddb_item({
+                                        ':dist': distance,
+                                        ':xp': earned_xp,
+                                        ':fans': earned_fans,
+                                        ':updated': Decimal(str(now_ts)),
+                                    }),
+                                }
+                            },
+                        ]
+                    )
+                    awarded = True
+                except Exception as tx_err:
+                    tx_resp = getattr(tx_err, 'response', {}) or {}
+                    tx_code = tx_resp.get('Error', {}).get('Code', '')
+                    reasons = tx_resp.get('CancellationReasons') or []
+                    if tx_code == 'TransactionCanceledException':
+                        if len(reasons) > 0 and reasons[0].get('Code') == 'ConditionalCheckFailed':
+                            return reply(200, {
+                                'status': 'duplicate',
+                                'session_id': session_id,
+                                'strava_activity_id': strava_activity_id,
+                                'isValid': True,
+                                'awarded': False,
+                                'ranked': False,
+                                'message': 'Strava activity already awarded ranked telemetry.',
+                            })
+                        if len(reasons) > 1 and reasons[1].get('Code') == 'ConditionalCheckFailed':
+                            return reply(429, {
+                                'error': 'Daily telemetry quota exceeded (max 6 runs / 100 km per UTC day).'
+                            })
+                    raise
+            else:
+                try:
+                    table.put_item(
+                        Item={
+                            'user_id': dedup_strava_key,
+                            'strava_activity_id': strava_activity_id,
+                            'session_id': session_id,
+                            'owner_user_id': user_id,
+                            'ttl': Decimal(str(now_ts + 90 * 86400)),
+                            'created_at': Decimal(str(now_ts)),
+                        },
+                        ConditionExpression="attribute_not_exists(user_id)",
+                    )
+                except Exception as dedup_err:
+                    err_code = getattr(dedup_err, 'response', {}).get('Error', {}).get('Code', '')
+                    if err_code == 'ConditionalCheckFailedException' or 'ConditionalCheckFailed' in str(dedup_err):
+                        return reply(200, {
+                            'status': 'duplicate',
+                            'session_id': session_id,
+                            'strava_activity_id': strava_activity_id,
+                            'isValid': True,
+                            'awarded': False,
+                            'ranked': False,
+                            'message': 'Strava activity already awarded ranked telemetry.',
+                        })
+                    raise
+                try:
+                    table.update_item(
+                        Key={'user_id': daily_quota_key},
+                        UpdateExpression="ADD daily_count :one, daily_km :dist SET owner_user_id = :owner, #ttl = :ttl, updated_at = :now",
+                        ConditionExpression=(
+                            "(attribute_not_exists(daily_count) OR daily_count < :max_runs) "
+                            "AND (attribute_not_exists(daily_km) OR daily_km <= :max_km_before)"
+                        ),
+                        ExpressionAttributeNames={'#ttl': 'ttl'},
+                        ExpressionAttributeValues={
+                            ':one': Decimal('1'),
+                            ':dist': distance,
+                            ':max_runs': Decimal('6'),
+                            ':max_km_before': Decimal('100') - distance,
+                            ':owner': user_id,
+                            ':ttl': Decimal(str(now_ts + 7 * 86400)),
+                            ':now': Decimal(str(now_ts)),
+                        },
+                    )
+                except Exception as quota_err:
+                    err_code = getattr(quota_err, 'response', {}).get('Error', {}).get('Code', '')
+                    if err_code == 'ConditionalCheckFailedException' or 'ConditionalCheckFailed' in str(quota_err):
+                        return reply(429, {
+                            'error': 'Daily telemetry quota exceeded (max 6 runs / 100 km per UTC day).'
+                        })
+                    raise
                 table.update_item(
                     Key={'user_id': user_id},
                     UpdateExpression="ADD weekly_accumulated_km :dist, xp :xp, fans :fans SET updated_at = :updated",
@@ -1385,8 +1605,6 @@ def lambda_handler(event, context):
                     },
                 )
                 awarded = True
-            except Exception as e:
-                print(f"Failed to increment weekly km: {e}")
 
             return reply(200, {
                 'status': 'verified',

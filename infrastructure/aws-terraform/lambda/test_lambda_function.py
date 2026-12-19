@@ -76,11 +76,89 @@ class _FakeTable:
         return {"Attributes": dict(existing)}
 
 
+def _deserialize_av(av):
+    if "N" in av:
+        return Decimal(av["N"])
+    if "S" in av:
+        return av["S"]
+    if "BOOL" in av:
+        return av["BOOL"]
+    if "NULL" in av:
+        return None
+    return av
+
+
+class _FakeMetaClient:
+    def __init__(self, resource):
+        self._resource = resource
+        self.transact_calls = 0
+
+    def transact_write_items(self, TransactItems=None):
+        self.transact_calls += 1
+        items = TransactItems or []
+        reasons = [{"Code": "None"} for _ in items]
+        staged = []
+        canceled = False
+
+        for idx, op in enumerate(items):
+            if "Put" in op:
+                put = op["Put"]
+                tbl = self._resource.Table(put["TableName"])
+                doc = {k: _deserialize_av(v) for k, v in put["Item"].items()}
+                uid = doc.get("user_id")
+                if put.get("ConditionExpression") == "attribute_not_exists(user_id)" and uid in tbl.sessions:
+                    reasons[idx] = {"Code": "ConditionalCheckFailed"}
+                    canceled = True
+                else:
+                    staged.append(("put", tbl, doc))
+            elif "Update" in op:
+                upd = op["Update"]
+                tbl = self._resource.Table(upd["TableName"])
+                key = {k: _deserialize_av(v) for k, v in upd["Key"].items()}
+                vals = {k: _deserialize_av(v) for k, v in (upd.get("ExpressionAttributeValues") or {}).items()}
+                uid = key.get("user_id")
+                existing = dict(tbl.sessions.get(uid) or {"user_id": uid})
+                cond = upd.get("ConditionExpression") or ""
+                if "daily_count" in cond:
+                    cnt = existing.get("daily_count", Decimal("0"))
+                    km = existing.get("daily_km", Decimal("0"))
+                    if cnt >= vals.get(":max_runs", Decimal("6")) or km > vals.get(":max_km_before", Decimal("100")):
+                        reasons[idx] = {"Code": "ConditionalCheckFailed"}
+                        canceled = True
+                        continue
+                expr = upd.get("UpdateExpression") or ""
+                if "daily_count :one" in expr:
+                    existing["daily_count"] = existing.get("daily_count", Decimal("0")) + vals[":one"]
+                    existing["daily_km"] = existing.get("daily_km", Decimal("0")) + vals[":dist"]
+                if "weekly_accumulated_km :dist" in expr:
+                    existing["weekly_accumulated_km"] = existing.get("weekly_accumulated_km", Decimal("0")) + vals[":dist"]
+                    existing["xp"] = existing.get("xp", Decimal("0")) + vals[":xp"]
+                    existing["fans"] = existing.get("fans", Decimal("0")) + vals[":fans"]
+                staged.append(("update", tbl, uid, existing))
+
+        if canceled:
+            raise _FakeClientError(
+                {"Error": {"Code": "TransactionCanceledException"}, "CancellationReasons": reasons},
+                "TransactWriteItems",
+            )
+
+        for action in staged:
+            if action[0] == "put":
+                _, tbl, doc = action
+                tbl.sessions[doc["user_id"]] = doc
+            else:
+                _, tbl, uid, doc = action
+                tbl.sessions[uid] = doc
+        return {}
+
+
 class _FakeDynamoResource:
     def __init__(self, allowed_tables=None):
         self.tables = {}
         self.allowed_tables = set(allowed_tables) if allowed_tables is not None else None
         self.requested_regions = []
+        self.batch_get_calls = 0
+        self.meta = types.SimpleNamespace(client=_FakeMetaClient(self))
 
     def Table(self, name):
         if self.allowed_tables is not None and name not in self.allowed_tables:
@@ -91,6 +169,20 @@ class _FakeDynamoResource:
         if name not in self.tables:
             self.tables[name] = _FakeTable()
         return self.tables[name]
+
+    def batch_get_item(self, RequestItems=None):
+        self.batch_get_calls += 1
+        responses = {}
+        for tname, spec in (RequestItems or {}).items():
+            tbl = self.Table(tname)
+            found = []
+            for key in spec.get("Keys") or []:
+                uid = key.get("user_id")
+                item = tbl.sessions.get(uid)
+                if item is not None:
+                    found.append(dict(item))
+            responses[tname] = found
+        return {"Responses": responses}
 
 
 def _load_lambda_module(env_overrides=None, allowed_tables=None):
@@ -490,6 +582,102 @@ class LambdaFunctionSecurityTests(unittest.TestCase):
             self.assertEqual(dup_body["status"], "duplicate")
             self.assertFalse(dup_body["awarded"])
             self.assertEqual(self.mod.table.sessions[user_id]["xp"], Decimal("500"))
+        finally:
+            self.mod._fetch_strava_activity = orig_fetch
+
+    def test_batch164_lambda_pooling_precheck_budget_and_transaction(self):
+        import json as _json
+        import time
+
+        src = Path(__file__).resolve().with_name("lambda_function.py").read_text(encoding="utf-8")
+        self.assertIn("urllib3.PoolManager", src)
+        self.assertNotIn("urllib.request.urlopen", src)
+        self.assertIn("batch_get_item", src)
+        self.assertIn("transact_write_items", src)
+
+        user_id = "athlete-b164"
+        now_ts = int(time.time())
+        self.mod.table.sessions[f"strava_conn#{user_id}"] = {
+            "user_id": f"strava_conn#{user_id}",
+            "athlete_id": "445566",
+            "access_token": self.mod._encrypt_strava_token("strava-tok"),
+            "refresh_token": self.mod._encrypt_strava_token("strava-ref"),
+            "token_expires_at": Decimal(str(now_ts + 3600)),
+        }
+        # Pre-seed duplicate dedup record -> must return duplicate with 0 Strava HTTP calls
+        self.mod.table.sessions[f"telemetry_strava#{user_id}#777"] = {
+            "user_id": f"telemetry_strava#{user_id}#777",
+        }
+        utc_day = time.strftime("%Y-%m-%d", time.gmtime(now_ts))
+        self.mod.table.sessions[f"telemetry_daily#{user_id}#{utc_day}"] = {
+            "user_id": f"telemetry_daily#{user_id}#{utc_day}",
+            "daily_count": Decimal("6"),
+            "daily_km": Decimal("50"),
+        }
+
+        fetch_calls = []
+        orig_fetch = self.mod._fetch_strava_activity
+        self.mod._fetch_strava_activity = lambda *_a, **_kw: fetch_calls.append(1) or (200, {})
+        try:
+            res_dup = self.mod.lambda_handler(
+                self._signed_post_event(
+                    user_id, "/telemetry", {"user_id": user_id, "session_id": "d1", "strava_activity_id": "777"}
+                ),
+                None,
+            )
+            self.assertEqual(_json.loads(res_dup["body"])["status"], "duplicate")
+            self.assertEqual(len(fetch_calls), 0, "Duplicate must skip Strava HTTP calls")
+
+            res_quota = self.mod.lambda_handler(
+                self._signed_post_event(
+                    user_id, "/telemetry", {"user_id": user_id, "session_id": "q1", "strava_activity_id": "888"}
+                ),
+                None,
+            )
+            self.assertEqual(res_quota["statusCode"], 429)
+            self.assertEqual(len(fetch_calls), 0, "Exhausted quota must skip Strava HTTP calls")
+
+            # Clear quota and verify remaining-budget exhaustion returns 504 fast
+            self.mod.table.sessions.pop(f"telemetry_daily#{user_id}#{utc_day}", None)
+            low_budget_ctx = types.SimpleNamespace(get_remaining_time_in_millis=lambda: 2000)
+            res_504 = self.mod.lambda_handler(
+                self._signed_post_event(
+                    user_id, "/telemetry", {"user_id": user_id, "session_id": "t1", "strava_activity_id": "999"}
+                ),
+                low_budget_ctx,
+            )
+            self.assertEqual(res_504["statusCode"], 504)
+            self.assertEqual(len(fetch_calls), 0)
+
+            # Verify valid submission commits atomically via transact_write_items
+            tx_before = self.mod._test_resource.meta.client.transact_calls
+            self.mod._fetch_strava_activity = lambda *_a, **_kw: (
+                200,
+                {
+                    "id": 999,
+                    "athlete": {"id": 445566},
+                    "manual": False,
+                    "sport_type": "Run",
+                    "distance": 5000,
+                    "moving_time": 1500,
+                },
+            )
+            ok_ctx = types.SimpleNamespace(get_remaining_time_in_millis=lambda: 12000)
+            res_ok = self.mod.lambda_handler(
+                self._signed_post_event(
+                    user_id, "/telemetry", {"user_id": user_id, "session_id": "ok1", "strava_activity_id": "999"}
+                ),
+                ok_ctx,
+            )
+            self.assertEqual(res_ok["statusCode"], 200)
+            self.assertEqual(
+                self.mod._test_resource.meta.client.transact_calls,
+                tx_before + 1,
+                "Ranked telemetry must commit atomically via 1 transact_write_items call",
+            )
+            self.assertEqual(self.mod.table.sessions[user_id]["xp"], Decimal("250"))
+            self.assertIsNotNone(self.mod._remaining_strava_timeout(ok_ctx, max_timeout=4.0))
+            self.assertEqual(self.mod._remaining_strava_timeout(types.SimpleNamespace(get_remaining_time_in_millis=lambda: 4000), max_timeout=4.0), 1.5)
         finally:
             self.mod._fetch_strava_activity = orig_fetch
 

@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const https = require('https');
 const axios = require('axios');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
@@ -458,28 +459,92 @@ const logout = async (req, res, next) => {
 };
 
 let customOidcVerifierForTesting = null;
-let cachedAppleJwks = null;
-let cachedAppleJwksFetchedAt = 0;
-const APPLE_JWKS_TTL_MS = 6 * 60 * 60 * 1000;
+const OIDC_JWKS_TTL_MS = 6 * 60 * 60 * 1000;
 
-async function fetchAppleJwks(forceRefresh = false) {
-  const now = Date.now();
-  if (!forceRefresh && cachedAppleJwks && now - cachedAppleJwksFetchedAt < APPLE_JWKS_TTL_MS) {
-    return cachedAppleJwks;
+const oidcHttpsAgent = new https.Agent({
+  keepAlive: true,
+  maxSockets: 10,
+  maxFreeSockets: 4,
+});
+const oidcHttpClient = axios.create({
+  httpsAgent: oidcHttpsAgent,
+  timeout: 5000,
+  headers: { Accept: 'application/json' },
+});
+
+function createJwksFetcher({ url, ttlMs = OIDC_JWKS_TTL_MS }) {
+  let cachedKeys = null;
+  let fetchedAt = 0;
+  let inFlight = null;
+  const keyObjects = new Map();
+
+  async function getKeys(forceRefresh = false) {
+    const now = Date.now();
+    if (!forceRefresh && cachedKeys && now - fetchedAt < ttlMs) {
+      return cachedKeys;
+    }
+    if (!inFlight) {
+      inFlight = (async () => {
+        const resp = await oidcHttpClient.get(url, { timeout: 5000 });
+        const keys = Array.isArray(resp.data?.keys) ? resp.data.keys : [];
+        cachedKeys = keys;
+        fetchedAt = Date.now();
+        keyObjects.clear();
+        return keys;
+      })().finally(() => {
+        inFlight = null;
+      });
+    }
+    return inFlight;
   }
-  const resp = await axios.get('https://appleid.apple.com/auth/keys', { timeout: 5000 });
-  const keys = Array.isArray(resp.data?.keys) ? resp.data.keys : [];
-  cachedAppleJwks = keys;
-  cachedAppleJwksFetchedAt = now;
-  return keys;
+
+  async function getPublicKey(kid, label) {
+    if (!kid) {
+      throw new Error(`${label} token missing key id`);
+    }
+    let keys = await getKeys(false);
+    let jwk = keys.find((k) => k.kid === kid);
+    if (!jwk) {
+      keys = await getKeys(true);
+      jwk = keys.find((k) => k.kid === kid);
+    }
+    if (!jwk) {
+      throw new Error(`${label} signing key not found`);
+    }
+    let pubKey = keyObjects.get(kid);
+    if (!pubKey) {
+      pubKey = crypto.createPublicKey({ key: jwk, format: 'jwk' });
+      keyObjects.set(kid, pubKey);
+    }
+    return pubKey;
+  }
+
+  function clearCache() {
+    cachedKeys = null;
+    fetchedAt = 0;
+    inFlight = null;
+    keyObjects.clear();
+  }
+
+  return { getKeys, getPublicKey, clearCache };
 }
 
+const appleJwks = createJwksFetcher({
+  url: 'https://appleid.apple.com/auth/keys',
+  ttlMs: OIDC_JWKS_TTL_MS,
+});
+const googleJwks = createJwksFetcher({
+  url: 'https://www.googleapis.com/oauth2/v3/certs',
+  ttlMs: OIDC_JWKS_TTL_MS,
+});
+
 async function verifyGoogleOidcToken(idToken) {
-  const resp = await axios.get(
-    `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`,
-    { timeout: 5000 }
-  );
-  const claims = resp.data || {};
+  const decodedComplete = jwt.decode(idToken, { complete: true });
+  const header =
+    decodedComplete && typeof decodedComplete === 'object' ? decodedComplete.header : null;
+  if (!header || header.alg !== 'RS256' || !header.kid) {
+    throw new Error('Google token must use RS256 and include kid');
+  }
   const allowedClientIds = String(process.env.GOOGLE_CLIENT_IDS || '')
     .split(',')
     .map((s) => s.trim())
@@ -487,12 +552,13 @@ async function verifyGoogleOidcToken(idToken) {
   if (allowedClientIds.length === 0) {
     throw new Error('GOOGLE_CLIENT_IDS not configured');
   }
-  if (!allowedClientIds.includes(claims.aud)) {
-    throw new Error('Google token audience mismatch');
-  }
-  if (claims.iss !== 'https://accounts.google.com' && claims.iss !== 'accounts.google.com') {
-    throw new Error('Google token issuer mismatch');
-  }
+  const publicKey = await googleJwks.getPublicKey(header.kid, 'Google');
+  const verified = jwt.verify(idToken, publicKey, {
+    algorithms: ['RS256'],
+    issuer: ['https://accounts.google.com', 'accounts.google.com'],
+    audience: allowedClientIds,
+  });
+  const claims = typeof verified === 'object' && verified ? verified : {};
   const sub = String(claims.sub || '').trim();
   if (!sub) {
     throw new Error('Google token missing subject');
@@ -500,25 +566,17 @@ async function verifyGoogleOidcToken(idToken) {
   return {
     sub,
     email: typeof claims.email === 'string' && claims.email.trim() ? claims.email.trim() : null,
-    emailVerified: String(claims.email_verified).toLowerCase() === 'true',
+    emailVerified:
+      claims.email_verified === true || String(claims.email_verified).toLowerCase() === 'true',
   };
 }
 
 async function verifyAppleOidcToken(identityToken) {
   const decodedComplete = jwt.decode(identityToken, { complete: true });
-  const kid =
-    decodedComplete && typeof decodedComplete === 'object' ? decodedComplete.header?.kid : null;
-  if (!kid) {
+  const header =
+    decodedComplete && typeof decodedComplete === 'object' ? decodedComplete.header : null;
+  if (!header || header.alg !== 'RS256' || !header.kid) {
     throw new Error('Apple token missing key id');
-  }
-  let keys = await fetchAppleJwks(false);
-  let jwk = keys.find((k) => k.kid === kid);
-  if (!jwk) {
-    keys = await fetchAppleJwks(true);
-    jwk = keys.find((k) => k.kid === kid);
-  }
-  if (!jwk) {
-    throw new Error('Apple signing key not found');
   }
   const allowedAppleIds = String(process.env.APPLE_CLIENT_IDS || '')
     .split(',')
@@ -527,7 +585,7 @@ async function verifyAppleOidcToken(identityToken) {
   if (allowedAppleIds.length === 0) {
     throw new Error('APPLE_CLIENT_IDS not configured');
   }
-  const publicKey = crypto.createPublicKey({ key: jwk, format: 'jwk' });
+  const publicKey = await appleJwks.getPublicKey(header.kid, 'Apple');
   const verified = jwt.verify(identityToken, publicKey, {
     algorithms: ['RS256'],
     issuer: 'https://appleid.apple.com',
@@ -612,6 +670,13 @@ module.exports = {
   getStatus,
   disconnect,
   logout,
+  _verifyGoogleOidcToken: verifyGoogleOidcToken,
+  _verifyAppleOidcToken: verifyAppleOidcToken,
+  _oidcHttpClient: oidcHttpClient,
+  _clearJwksCachesForTesting: () => {
+    appleJwks.clearCache();
+    googleJwks.clearCache();
+  },
   _setOidcVerifierForTesting: (fn) => {
     customOidcVerifierForTesting = fn;
   },

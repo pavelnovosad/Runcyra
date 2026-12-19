@@ -1048,10 +1048,9 @@ test('rateLimiter.pipelinedAuthAndLimit verifies JWT revocation and increments r
 });
 
 test('StravaService.deauthorize posts to strava.com/oauth/deauthorize, refreshes expired tokens, and propagates errors', async () => {
-  const axios = require('axios');
   const StravaService = require('../src/services/stravaService');
 
-  const origPost = axios.post;
+  const origPost = StravaService.stravaHttpClient.post;
   const origRefresh = StravaService.refreshAccessToken;
   let postedUrl = null;
   let postedBody = null;
@@ -1066,7 +1065,7 @@ test('StravaService.deauthorize posts to strava.com/oauth/deauthorize, refreshes
         expiresAt: new Date(Date.now() + 3600 * 1000),
       };
     };
-    axios.post = async (url, body) => {
+    StravaService.stravaHttpClient.post = async (url, body) => {
       postedUrl = url;
       postedBody = body;
       return { status: 200, data: {} };
@@ -1080,7 +1079,7 @@ test('StravaService.deauthorize posts to strava.com/oauth/deauthorize, refreshes
     assert.equal(postedUrl, 'https://www.strava.com/oauth/deauthorize');
     assert.equal(postedBody.access_token, 'fresh-strava-access-token');
 
-    axios.post = async () => {
+    StravaService.stravaHttpClient.post = async () => {
       throw new Error('Strava network unreachable');
     };
     await assert.rejects(
@@ -1099,7 +1098,7 @@ test('StravaService.deauthorize posts to strava.com/oauth/deauthorize, refreshes
     );
     assert(authSource.includes('tokenExpiresAt: connection.token_expires_at'));
   } finally {
-    axios.post = origPost;
+    StravaService.stravaHttpClient.post = origPost;
     StravaService.refreshAccessToken = origRefresh;
   }
 });
@@ -1984,9 +1983,16 @@ test('CD Lambda packaging (pinned redis), Terraform >=1.10/approval plan-apply s
     assert.deepEqual(newlyApplied, [
       '2026-12-16_security_indexes_and_revocations',
       '2026-12-19_performance_indexes_and_summaries',
+      '2026-12-19_users_lower_email_index',
     ]);
     assert(applied.has('2026-12-16_security_indexes_and_revocations'));
     assert(applied.has('2026-12-19_performance_indexes_and_summaries'));
+    assert(applied.has('2026-12-19_users_lower_email_index'));
+
+    const rolledBackIdx = await rollbackLast(fakePool);
+    assert.equal(rolledBackIdx, '2026-12-19_users_lower_email_index');
+    assert(!applied.has('2026-12-19_users_lower_email_index'));
+    assert(executedSql.some((s) => s.includes('DROP INDEX IF EXISTS idx_users_lower_email')));
 
     const rolledBackLatest = await rollbackLast(fakePool);
     assert.equal(rolledBackLatest, '2026-12-19_performance_indexes_and_summaries');
@@ -4068,6 +4074,149 @@ test('Batch 163b: pipelinedAuthAndLimit coalesces scoped limiters, skips duplica
     }
     redisService.resetRedisCircuit();
   }
+});
+
+test('Batch 164: CI path filters cover omitted scripts/IaC, Strava HTTP pools & coalesces refreshes, Google JWKS is cached, User has no SELECT *, Lambda uses PoolManager/BatchGet/TransactWrite', async () => {
+  const fs = require('fs');
+  const path = require('path');
+  const crypto = require('crypto');
+  const jwt = require('jsonwebtoken');
+  const repoRoot = path.resolve(__dirname, '..', '..');
+
+  // 1. CI path filters (ecbba62f)
+  const ciYml = fs.readFileSync(path.join(repoRoot, '.github/workflows/ci.yml'), 'utf8');
+  for (const needle of [
+    'aws/cloudformation/',
+    'build_mobile_dart_defines',
+    'purge_s3_plan_bundle',
+    'flutter_json_to_junit',
+    'setup-hooks',
+    'build_release',
+    'fastlane/(Fastfile|Appfile)',
+    'dart_define\\.example\\.json',
+    '\\.githooks/pre-commit',
+    '\\.github/dependabot\\.yml',
+    'compute_unity_ios_hash',
+    'publish_unity_ios_artifact',
+    'restore_unity_ios_artifact',
+  ]) {
+    assert.ok(ciYml.includes(needle), `ci.yml missing path filter entry: ${needle}`);
+  }
+
+  // 2. StravaService pooling, timeouts, zero bare axios calls, and refresh coalescing (d4ff873d)
+  const stravaSrc = fs.readFileSync(
+    path.join(__dirname, '../src/services/stravaService.js'),
+    'utf8'
+  );
+  assert.equal(
+    /\baxios\.(get|post|put|delete)\s*\(/.test(stravaSrc),
+    false,
+    'StravaService must not call bare axios.*'
+  );
+  const StravaService = require('../src/services/stravaService');
+  const StravaConnection = require('../src/models/StravaConnection');
+  assert.equal(StravaService.stravaHttpsAgent.keepAlive, true);
+  assert.equal(StravaService.STRAVA_TIMEOUTS.oauth, 6000);
+  assert.equal(StravaService.STRAVA_TIMEOUTS.api, 8000);
+  assert.equal(StravaService.STRAVA_TIMEOUTS.streams, 10000);
+
+  const origExpiring = StravaConnection.isTokenExpiringSoon;
+  const origUpdateTokens = StravaConnection.updateTokens;
+  const origRefresh = StravaService.refreshAccessToken;
+  let refreshCount = 0;
+  try {
+    StravaConnection.isTokenExpiringSoon = async () => true;
+    StravaConnection.updateTokens = async () => ({});
+    StravaService.refreshAccessToken = async () => {
+      refreshCount++;
+      await new Promise((r) => setTimeout(r, 20));
+      return {
+        accessToken: 'fresh-tok',
+        refreshToken: 'fresh-ref',
+        expiresAt: new Date(Date.now() + 3600000),
+      };
+    };
+    const conn = { id: 'conn-b164', refresh_token: 'old-ref', access_token: 'old-tok' };
+    const [t1, t2] = await Promise.all([
+      StravaService.getValidAccessToken(conn),
+      StravaService.getValidAccessToken(conn),
+    ]);
+    assert.equal(t1, 'fresh-tok');
+    assert.equal(t2, 'fresh-tok');
+    assert.equal(refreshCount, 1, 'Concurrent token refreshes for same connection must coalesce');
+  } finally {
+    StravaConnection.isTokenExpiringSoon = origExpiring;
+    StravaConnection.updateTokens = origUpdateTokens;
+    StravaService.refreshAccessToken = origRefresh;
+  }
+
+  // 3. Google RS256 JWKS caching & coalescing + User.js projections + lower-email index (5115e5af)
+  const authSrc = fs.readFileSync(
+    path.join(__dirname, '../src/controllers/authController.js'),
+    'utf8'
+  );
+  assert.equal(
+    authSrc.includes('oauth2.googleapis.com/tokeninfo'),
+    false,
+    'authController must not call Google tokeninfo'
+  );
+  const userSrc = fs.readFileSync(path.join(__dirname, '../src/models/User.js'), 'utf8');
+  assert.equal(/SELECT\s+\*/i.test(userSrc), false, 'User.js must not use SELECT *');
+  assert.equal(/RETURNING\s+\*/i.test(userSrc), false, 'User.js must not use RETURNING *');
+
+  const authController = require('../src/controllers/authController');
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'g-kid-1', alg: 'RS256', use: 'sig' };
+  const origGet = authController._oidcHttpClient.get;
+  const prevGoogleIds = process.env.GOOGLE_CLIENT_IDS;
+  let jwksFetches = 0;
+  try {
+    process.env.GOOGLE_CLIENT_IDS = 'runcyra-test-client.apps.googleusercontent.com';
+    authController._clearJwksCachesForTesting();
+    authController._oidcHttpClient.get = async (url) => {
+      assert.equal(url, 'https://www.googleapis.com/oauth2/v3/certs');
+      jwksFetches++;
+      await new Promise((r) => setTimeout(r, 20));
+      return { data: { keys: [jwk] } };
+    };
+    const googleToken = jwt.sign(
+      {
+        sub: 'g-sub-123',
+        email: 'runner@example.com',
+        email_verified: true,
+        iss: 'https://accounts.google.com',
+        aud: 'runcyra-test-client.apps.googleusercontent.com',
+      },
+      privateKey,
+      { algorithm: 'RS256', keyid: 'g-kid-1', expiresIn: '5m' }
+    );
+    const [c1, c2] = await Promise.all([
+      authController._verifyGoogleOidcToken(googleToken),
+      authController._verifyGoogleOidcToken(googleToken),
+    ]);
+    assert.equal(c1.sub, 'g-sub-123');
+    assert.equal(c2.emailVerified, true);
+    assert.equal(
+      jwksFetches,
+      1,
+      'Concurrent Google JWKS fetches must coalesce into 1 HTTP request'
+    );
+  } finally {
+    authController._oidcHttpClient.get = origGet;
+    authController._clearJwksCachesForTesting();
+    if (prevGoogleIds === undefined) delete process.env.GOOGLE_CLIENT_IDS;
+    else process.env.GOOGLE_CLIENT_IDS = prevGoogleIds;
+  }
+
+  // 4. Lambda pooling, batch_get_item, transact_write_items (1b16c2cb)
+  const lambdaPy = fs.readFileSync(
+    path.join(repoRoot, 'infrastructure/aws-terraform/lambda/lambda_function.py'),
+    'utf8'
+  );
+  assert.ok(lambdaPy.includes('urllib3.PoolManager'));
+  assert.equal(lambdaPy.includes('urllib.request.urlopen'), false);
+  assert.ok(lambdaPy.includes('batch_get_item'));
+  assert.ok(lambdaPy.includes('transact_write_items'));
 });
 
 async function run() {

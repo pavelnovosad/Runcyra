@@ -2,12 +2,18 @@ const db = require('../config/database');
 
 class User {
   static async findById(id) {
-    const result = await db.query('SELECT * FROM users WHERE id = $1', [id]);
+    const result = await db.query(
+      'SELECT id, email, external_auth_id, subscription_tier, created_at, updated_at FROM users WHERE id = $1 LIMIT 1',
+      [id]
+    );
     return result.rows[0] || null;
   }
 
   static async findByEmail(email) {
-    const result = await db.query('SELECT * FROM users WHERE email = $1', [email]);
+    const result = await db.query(
+      'SELECT id, email, external_auth_id, subscription_tier, created_at, updated_at FROM users WHERE email = $1 LIMIT 1',
+      [email]
+    );
     return result.rows[0] || null;
   }
 
@@ -15,8 +21,8 @@ class User {
     const hasExplicitId = Boolean(id);
     const result = await db.query(
       hasExplicitId
-        ? 'INSERT INTO users (id, email) VALUES ($1, $2) RETURNING *'
-        : 'INSERT INTO users (email) VALUES ($1) RETURNING *',
+        ? 'INSERT INTO users (id, email) VALUES ($1, $2) RETURNING id, email, external_auth_id, subscription_tier, created_at, updated_at'
+        : 'INSERT INTO users (email) VALUES ($1) RETURNING id, email, external_auth_id, subscription_tier, created_at, updated_at',
       hasExplicitId ? [id, email] : [email]
     );
     return result.rows[0];
@@ -51,9 +57,10 @@ class User {
    * while returning a canonical UUID for RevenueCat `app_user_id` alignment.
    */
   static async findOrCreateByExternalAuth({ externalAuthId, email = null, emailVerified = false }) {
-    const extRes = await db.query('SELECT * FROM users WHERE external_auth_id = $1 LIMIT 1', [
-      externalAuthId,
-    ]);
+    const extRes = await db.query(
+      'SELECT id, email, external_auth_id, subscription_tier, created_at, updated_at FROM users WHERE external_auth_id = $1 LIMIT 1',
+      [externalAuthId]
+    );
     if (extRes.rows[0]) {
       return extRes.rows[0];
     }
@@ -62,14 +69,14 @@ class User {
       emailVerified && typeof email === 'string' && email.trim() ? email.trim() : null;
     if (verifiedEmail) {
       const emailRes = await db.query(
-        'SELECT * FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1',
+        'SELECT id, email, external_auth_id, subscription_tier, created_at, updated_at FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1',
         [verifiedEmail]
       );
       const existing = emailRes.rows[0];
       if (existing) {
         if (!existing.external_auth_id) {
           const bound = await db.query(
-            'UPDATE users SET external_auth_id = $2, updated_at = NOW() WHERE id = $1 AND external_auth_id IS NULL RETURNING *',
+            'UPDATE users SET external_auth_id = $2, updated_at = NOW() WHERE id = $1 AND external_auth_id IS NULL RETURNING id, email, external_auth_id, subscription_tier, created_at, updated_at',
             [existing.id, externalAuthId]
           );
           if (bound.rows[0]) {
@@ -78,7 +85,7 @@ class User {
         }
         // Existing email belongs to another external_auth_id; isolate rather than hijacking.
         const isolated = await db.query(
-          'INSERT INTO users (email, external_auth_id) VALUES ($1, $2) RETURNING *',
+          'INSERT INTO users (email, external_auth_id) VALUES ($1, $2) RETURNING id, email, external_auth_id, subscription_tier, created_at, updated_at',
           [null, externalAuthId]
         );
         return isolated.rows[0];
@@ -86,7 +93,7 @@ class User {
     }
 
     const inserted = await db.query(
-      'INSERT INTO users (email, external_auth_id) VALUES ($1, $2) RETURNING *',
+      'INSERT INTO users (email, external_auth_id) VALUES ($1, $2) RETURNING id, email, external_auth_id, subscription_tier, created_at, updated_at',
       [verifiedEmail, externalAuthId]
     );
     return inserted.rows[0];
@@ -94,7 +101,7 @@ class User {
 
   static async update(id, { email }) {
     const result = await db.query(
-      'UPDATE users SET email = COALESCE($2, email), updated_at = NOW() WHERE id = $1 RETURNING *',
+      'UPDATE users SET email = COALESCE($2, email), updated_at = NOW() WHERE id = $1 RETURNING id, email, external_auth_id, subscription_tier, created_at, updated_at',
       [id, email]
     );
     return result.rows[0];
