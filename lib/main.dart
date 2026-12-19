@@ -529,8 +529,10 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
   }
 
   void _bootstrapApp() {
-    // Non-blocking locale load: updates ValueListenable when ready without delaying first frame
+    // Non-blocking locale & encrypted storage pre-warm so frame 1 mounts without racing Hive init
     unawaited(AppLocaleController.instance.load().catchError((_) {}));
+    unawaited(OfflineModeService.instance.init().catchError((_) {}));
+    unawaited(SecureStorageService.instance.init().catchError((_) {}));
 
     // Fast-boot preloader optimization: defer heavy tasks until the first frame paints
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -564,20 +566,22 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
       unawaited(
         MetricKitTelemetryService.instance.forwardDiagnosticsToCrashReporting(),
       );
-      if (!OfflineModeService.instance.isOfflineMode) {
-        await _initializeAWSBackends();
-        _listenForAwsAuth();
-        unawaited(AwsSyncService.instance.drainOfflineQueue());
-      }
-      await _handleInitialLink();
-
-      // Validate HMAC key and run device integrity checks (release always enforces full checks)
+      // Validate HMAC key and run auth init, deep-link handling, and device integrity checks concurrently
       AppSecurityService.validateHmacKey(AwsConfig.hmacSecretKey);
-      final isCompromised = await AppSecurityService.instance
-          .isDeviceCompromised(
-            allowOfflineTesting:
-                !kReleaseMode && OfflineModeService.instance.isOfflineMode,
-          );
+      final bootstrapResults = await Future.wait([
+        AppSecurityService.instance.isDeviceCompromised(
+          allowOfflineTesting:
+              !kReleaseMode && OfflineModeService.instance.isOfflineMode,
+        ),
+        if (!OfflineModeService.instance.isOfflineMode)
+          _initializeAWSBackends().then((_) {
+            _listenForAwsAuth();
+            unawaited(AwsSyncService.instance.drainOfflineQueue());
+            return false;
+          }),
+        _handleInitialLink().then((_) => false),
+      ]);
+      final isCompromised = bootstrapResults.first;
       if (isCompromised) {
         debugPrint(
           '🚨 [SECURITY COMPROMISED] Device integrity violation detected! Wiping sensitive tokens and locking app.',
@@ -606,7 +610,7 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
         }
         return;
       }
-      await AppSecurityService.instance.recordActivity();
+      unawaited(AppSecurityService.instance.recordActivity());
 
       // Initialize background Health synchronization worker asynchronously
       unawaited(

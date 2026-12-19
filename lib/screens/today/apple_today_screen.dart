@@ -116,6 +116,21 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
       );
       final weekPlanFuture = _planService.getWeekPlan(now);
       final volumeGoalsFuture = const VolumeGoalService().load();
+      final lifeModeFuture = AdaptivePlanCompanionService.instance
+          .getLifeMode();
+      final biometricsFuture = WhoopBiometricsEngineService.instance
+          .buildLiveSnapshot()
+          .then<WhoopBiometricsSnapshot?>((value) => value)
+          .catchError((Object e, StackTrace st) {
+            unawaited(
+              CrashReportingService.instance.recordError(
+                e,
+                st,
+                reason: 'today_screen_biometrics_failed',
+              ),
+            );
+            return null;
+          });
 
       final results = await Future.wait([
         profileFuture,
@@ -123,6 +138,8 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
         weekSessionsFuture,
         weekPlanFuture,
         volumeGoalsFuture,
+        lifeModeFuture,
+        biometricsFuture,
       ]);
 
       final profile = results[0] as UserProfile;
@@ -130,8 +147,8 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
       final weekSessions = results[2] as List<TrainingSession>;
       final rawWeekPlan = results[3] as WeeklyPlan?;
       final volumeGoals = results[4] as VolumeGoalSettings;
-      final lifeMode = await AdaptivePlanCompanionService.instance
-          .getLifeMode();
+      final lifeMode = results[5] as PlanLifeModeState;
+      final biometrics = results[6] as WhoopBiometricsSnapshot?;
       final weekPlan = rawWeekPlan == null
           ? null
           : AdaptivePlanCompanionService.instance.applyLifeModeToWeekPlan(
@@ -148,20 +165,6 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
         if (match.isNotEmpty) {
           todayWorkout = match.first;
         }
-      }
-
-      WhoopBiometricsSnapshot? biometrics;
-      try {
-        biometrics = await WhoopBiometricsEngineService.instance
-            .buildLiveSnapshot();
-      } catch (e, st) {
-        unawaited(
-          CrashReportingService.instance.recordError(
-            e,
-            st,
-            reason: 'today_screen_biometrics_failed',
-          ),
-        );
       }
 
       final gymFatigue = await GymWorkoutService.instance.computeMuscleFatigue(

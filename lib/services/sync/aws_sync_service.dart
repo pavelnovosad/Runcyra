@@ -376,12 +376,30 @@ class AwsSyncService {
   }
 
   /// Backs up the entire user application preferences payload to AWS DynamoDB.
+  /// Returns `true` on HTTP 200. When [payloadHash] is supplied, uses
+  /// [backupCloudDataWithConfirmation] internally to avoid a redundant
+  /// post-upload full-snapshot GET verification.
   Future<bool> backupCloudData(
     Map<String, dynamic> payload, {
     bool enqueueOnFailure = true,
+    String? payloadHash,
+  }) async {
+    final result = await backupCloudDataWithConfirmation(
+      payload,
+      enqueueOnFailure: enqueueOnFailure,
+      payloadHash: payloadHash,
+    );
+    return result.success;
+  }
+
+  Future<({bool success, bool hashVerified, DateTime? updatedAt})>
+  backupCloudDataWithConfirmation(
+    Map<String, dynamic> payload, {
+    bool enqueueOnFailure = true,
+    String? payloadHash,
   }) async {
     if (!_isEndpointAvailable) {
-      return false;
+      return (success: false, hashVerified: false, updatedAt: null);
     }
     if (OfflineModeService.instance.isOfflineMode) {
       if (enqueueOnFailure && _activeDrainFuture == null) {
@@ -392,16 +410,21 @@ class AwsSyncService {
           priority: MutationPriority.critical,
         );
       }
-      return false;
+      return (success: false, hashVerified: false, updatedAt: null);
     }
     if (AwsConfig.isConfigured && !(await hasDynamicSessionKey())) {
-      return false;
+      return (success: false, hashVerified: false, updatedAt: null);
     }
     try {
       final profile = await UserProfileService().getProfile();
       final userId = await getUserId(profile);
 
-      final bodyPayload = {"user_id": userId, "payload": payload};
+      final bodyPayload = <String, dynamic>{
+        "user_id": userId,
+        "payload": payload,
+        if (payloadHash != null && payloadHash.isNotEmpty)
+          "payload_hash": payloadHash,
+      };
       final hmacKey = await _resolveHmacKey(userId: userId);
       final timestamp = _currentTimestampSeconds();
       final nonce = _generateRequestNonce();
@@ -430,8 +453,28 @@ class AwsSyncService {
           .timeout(const Duration(seconds: 4));
 
       if (response.statusCode == 200) {
+        bool hashVerified = false;
+        DateTime? updatedAt;
+        if (response.body.isNotEmpty) {
+          try {
+            final decoded = jsonDecode(response.body);
+            if (decoded is Map) {
+              updatedAt = _parseBackupUpdatedAt(decoded['updated_at']);
+              final serverHash = decoded['payload_hash']?.toString();
+              if (payloadHash != null &&
+                  payloadHash.isNotEmpty &&
+                  serverHash == payloadHash) {
+                hashVerified = true;
+              }
+            }
+          } catch (_) {}
+        }
         debugPrint("AWS Backup Success: User data backed up successfully.");
-        return true;
+        return (
+          success: true,
+          hashVerified: hashVerified,
+          updatedAt: updatedAt,
+        );
       } else {
         debugPrint(
           "AWS Backup Failed: HTTP ${response.statusCode} - ${response.body}",
@@ -444,7 +487,7 @@ class AwsSyncService {
             priority: MutationPriority.critical,
           );
         }
-        return false;
+        return (success: false, hashVerified: false, updatedAt: null);
       }
     } catch (e, st) {
       debugPrint("AWS Backup Error: $e");
@@ -461,7 +504,59 @@ class AwsSyncService {
           priority: MutationPriority.critical,
         );
       }
-      return false;
+      return (success: false, hashVerified: false, updatedAt: null);
+    }
+  }
+
+  /// Lightweight metadata-only freshness check (`GET /backup?meta_only=1`).
+  /// Avoids downloading the full backup payload when nothing changed in the cloud.
+  Future<({DateTime? updatedAt, String? payloadHash, bool fetchFailed})>
+  fetchCloudBackupMeta() async {
+    if (!_isEndpointAvailable) {
+      return (updatedAt: null, payloadHash: null, fetchFailed: true);
+    }
+    if (AwsConfig.isConfigured && !(await hasDynamicSessionKey())) {
+      return (updatedAt: null, payloadHash: null, fetchFailed: true);
+    }
+    try {
+      final profile = await UserProfileService().getProfile();
+      final userId = await getUserId(profile);
+      final timestamp = _currentTimestampSeconds();
+      final nonce = _generateRequestNonce();
+      final signedQueryPath =
+          "/backup?user_id=$userId&timestamp=$timestamp&nonce=$nonce";
+      final signature = await _generateHMACSignature(
+        "GET:$signedQueryPath",
+        userId: userId,
+      );
+
+      final response = await _client
+          .get(
+            Uri.parse("$_awsEndpoint$signedQueryPath&meta_only=1"),
+            headers: {
+              "X-Signature": signature,
+              "X-Timestamp": timestamp,
+              "X-Nonce": nonce,
+            },
+          )
+          .timeout(const Duration(seconds: 4));
+
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+        final updatedAt = _parseBackupUpdatedAt(
+          decoded['updated_at'] ?? decoded['updatedAt'],
+        );
+        final payloadHash = decoded['payload_hash']?.toString();
+        return (
+          updatedAt: updatedAt,
+          payloadHash: payloadHash,
+          fetchFailed: false,
+        );
+      }
+      return (updatedAt: null, payloadHash: null, fetchFailed: true);
+    } catch (e) {
+      debugPrint("AWS Backup Meta Error: $e");
+      return (updatedAt: null, payloadHash: null, fetchFailed: true);
     }
   }
 

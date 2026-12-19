@@ -347,36 +347,6 @@ class StravaService {
       final detailUri = Uri.parse(
         '${ApiConfig.stravaApiUrl}/activities/$stravaId',
       ).replace(queryParameters: {'include_all_efforts': 'true'});
-      final detailResponse = await _httpClient
-          .get(
-            detailUri,
-            headers: {
-              'Authorization': 'Bearer $token',
-              'Accept': 'application/json',
-            },
-          )
-          .timeout(_stravaTimeout);
-
-      if (detailResponse.headers.isNotEmpty) {
-        _authService.updateRateLimitsFromHeaders(detailResponse.headers);
-      }
-
-      if (detailResponse.statusCode == 429) {
-        _authService.markRateLimited();
-        debugPrint(
-          '[StravaService] Strava rate limit (429) hit on activity $stravaId',
-        );
-        return summary;
-      }
-
-      if (detailResponse.statusCode < 200 || detailResponse.statusCode >= 300) {
-        return summary;
-      }
-
-      final detail = Map<String, dynamic>.from(
-        jsonDecode(detailResponse.body) as Map,
-      );
-
       final streamsUri =
           Uri.parse(
             '${ApiConfig.stravaApiUrl}/activities/$stravaId/streams',
@@ -387,23 +357,48 @@ class StravaService {
               'key_by_type': 'true',
             },
           );
-      final streamsResponse = await _httpClient
-          .get(
-            streamsUri,
-            headers: {
-              'Authorization': 'Bearer $token',
-              'Accept': 'application/json',
-            },
-          )
-          .timeout(_stravaTimeout);
+      final authHeaders = {
+        'Authorization': 'Bearer $token',
+        'Accept': 'application/json',
+      };
 
+      // Fetch activity detail and streams concurrently instead of serially
+      final responses = await Future.wait([
+        _httpClient
+            .get(detailUri, headers: authHeaders)
+            .timeout(_stravaTimeout),
+        _httpClient
+            .get(streamsUri, headers: authHeaders)
+            .timeout(_stravaTimeout),
+      ]);
+      final detailResponse = responses[0];
+      final streamsResponse = responses[1];
+
+      if (detailResponse.headers.isNotEmpty) {
+        _authService.updateRateLimitsFromHeaders(detailResponse.headers);
+      }
       if (streamsResponse.headers.isNotEmpty) {
         _authService.updateRateLimitsFromHeaders(streamsResponse.headers);
       }
 
-      if (streamsResponse.statusCode == 429) {
+      if (detailResponse.statusCode == 429 ||
+          streamsResponse.statusCode == 429) {
         _authService.markRateLimited();
+        if (detailResponse.statusCode == 429) {
+          debugPrint(
+            '[StravaService] Strava rate limit (429) hit on activity $stravaId',
+          );
+          return summary;
+        }
       }
+
+      if (detailResponse.statusCode < 200 || detailResponse.statusCode >= 300) {
+        return summary;
+      }
+
+      final detail = Map<String, dynamic>.from(
+        jsonDecode(detailResponse.body) as Map,
+      );
 
       Map<String, dynamic> streams = {};
       if (streamsResponse.statusCode >= 200 &&

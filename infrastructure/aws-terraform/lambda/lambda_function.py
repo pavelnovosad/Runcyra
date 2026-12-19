@@ -1188,25 +1188,46 @@ def lambda_handler(event, context):
             body = _get_post_body()
             user_id = body.get('user_id')
             backup_payload = body.get('payload')
+            raw_hash = body.get('payload_hash')
+            payload_hash = (
+                raw_hash.strip()
+                if isinstance(raw_hash, str) and 0 < len(raw_hash.strip()) <= 128
+                else None
+            )
 
             if not user_id or backup_payload is None:
                 return reply(400, {'error': 'Missing user_id or payload'})
 
-            # Store the entire client settings map in a single DynamoDB Map field
-            table.update_item(
-                Key={'user_id': user_id},
-                UpdateExpression="SET backup_payload = :payload, updated_at = :updated",
-                ExpressionAttributeValues={
-                    ':payload': backup_payload,
-                    ':updated': Decimal(str(int(time.time())))
-                }
-            )
-            return reply(200, {'status': 'backup_success'})
+            updated_at_ts = int(time.time())
+            if payload_hash:
+                table.update_item(
+                    Key={'user_id': user_id},
+                    UpdateExpression="SET backup_payload = :payload, backup_hash = :hash, updated_at = :updated",
+                    ExpressionAttributeValues={
+                        ':payload': backup_payload,
+                        ':hash': payload_hash,
+                        ':updated': Decimal(str(updated_at_ts)),
+                    },
+                )
+            else:
+                table.update_item(
+                    Key={'user_id': user_id},
+                    UpdateExpression="SET backup_payload = :payload, updated_at = :updated",
+                    ExpressionAttributeValues={
+                        ':payload': backup_payload,
+                        ':updated': Decimal(str(updated_at_ts)),
+                    },
+                )
+            resp_body = {'status': 'backup_success', 'updated_at': updated_at_ts}
+            if payload_hash:
+                resp_body['payload_hash'] = payload_hash
+            return reply(200, resp_body)
 
-        # Route: GET /backup (Restore user profile from DynamoDB)
+        # Route: GET /backup (Restore user profile or metadata-only freshness check)
         elif path == '/backup' and http_method == 'GET':
-            params = event.get('queryStringParameters', {})
+            params = event.get('queryStringParameters', {}) or {}
             user_id = params.get('user_id')
+            meta_only = str(params.get('meta_only') or '').strip().lower() in ('1', 'true')
 
             if not user_id:
                 return reply(400, {'error': 'Missing user_id parameter'})
@@ -1217,9 +1238,23 @@ def lambda_handler(event, context):
             if not verify_hmac_query(event, path):
                 return reply(401, {'error': 'Unauthorized: read signature mismatch.'})
 
+            if meta_only:
+                db_res = table.get_item(
+                    Key={'user_id': user_id},
+                    ProjectionExpression='updated_at, backup_hash',
+                )
+                item = db_res.get('Item', {})
+                updated_at = item.get('updated_at')
+                return reply(200, {
+                    'status': 'meta_success',
+                    'user_id': user_id,
+                    'updated_at': int(updated_at) if updated_at is not None else None,
+                    'payload_hash': item.get('backup_hash'),
+                })
+
             db_res = table.get_item(
                 Key={'user_id': user_id},
-                ProjectionExpression='backup_payload, updated_at',
+                ProjectionExpression='backup_payload, updated_at, backup_hash',
             )
             item = db_res.get('Item', {})
             backup_payload = item.get('backup_payload', {})
@@ -1229,6 +1264,7 @@ def lambda_handler(event, context):
                 'status': 'restore_success',
                 'user_id': user_id,
                 'updated_at': int(updated_at) if updated_at is not None else None,
+                'payload_hash': item.get('backup_hash'),
                 'payload': backup_payload
             })
 

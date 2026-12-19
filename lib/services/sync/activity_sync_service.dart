@@ -397,12 +397,31 @@ class ActivitySyncService {
             .toList();
       }
 
+      const chunkSize = 4;
       final hydratedActivities = <SyncedActivity>[];
-      for (final activity in filteredMaps) {
-        final hydrated = _activityJsonHasDetailedPayload(activity)
-            ? activity
-            : await _stravaService.hydrateActivity(activity);
-        hydratedActivities.add(SyncedActivity.fromJson(hydrated));
+      for (var i = 0; i < filteredMaps.length; i += chunkSize) {
+        final end = (i + chunkSize < filteredMaps.length)
+            ? i + chunkSize
+            : filteredMaps.length;
+        final chunk = filteredMaps.sublist(i, end);
+        final hydratedChunk = await Future.wait(
+          chunk.map((activity) async {
+            if (_activityJsonHasDetailedPayload(activity) ||
+                _authService.isRateLimited) {
+              return activity;
+            }
+            return _stravaService.hydrateActivity(activity);
+          }),
+        );
+        hydratedActivities.addAll(
+          hydratedChunk.map((item) => SyncedActivity.fromJson(item)),
+        );
+        if (_authService.isRateLimited) {
+          hydratedActivities.addAll(
+            filteredMaps.skip(end).map((item) => SyncedActivity.fromJson(item)),
+          );
+          break;
+        }
       }
       return hydratedActivities;
     } catch (e) {
@@ -489,6 +508,12 @@ class ActivitySyncService {
         ),
       );
 
+      final sessionsToUpsert = <TrainingSession>[];
+      final idsToDelete = <String>[];
+      final hydratedByIndex = <int, Map<String, dynamic>>{};
+
+      // Pre-compute which activities need hydration and fetch them in bounded parallel chunks
+      final hydrationIndices = <int>[];
       for (var index = 0; index < activities.length; index++) {
         final activityJson = activities[index];
         final summaryActivity = SyncedActivity.fromJson(activityJson);
@@ -510,35 +535,46 @@ class ActivitySyncService {
                 needsCanonicalUpgrade ||
                 needsSplitRefresh ||
                 legacyMatches.isNotEmpty);
-
-        _setProgress(
-          progress.value.copyWith(
-            processed: index,
-            currentActivityName: summaryActivity.name,
-            etaSeconds: _estimateEtaSeconds(
-              processed: index,
-              total: activities.length,
-            ),
-          ),
-        );
-
         if (shouldHydrate) {
-          if (_authService.isRateLimited) {
-            debugPrint(
-              '[ActivitySyncService] Strava rate limit hit, stopping further activity hydration.',
-            );
-            break;
-          }
-          await Future<void>.delayed(const Duration(milliseconds: 50));
+          hydrationIndices.add(index);
         }
+      }
 
-        final hydratedJson = shouldHydrate
-            ? await _stravaService.hydrateActivity(activityJson)
-            : activityJson;
+      const hydrationChunkSize = 4;
+      for (var i = 0; i < hydrationIndices.length; i += hydrationChunkSize) {
+        if (_authService.isRateLimited) {
+          debugPrint(
+            '[ActivitySyncService] Strava rate limit hit, stopping further activity hydration.',
+          );
+          break;
+        }
+        final end = (i + hydrationChunkSize < hydrationIndices.length)
+            ? i + hydrationChunkSize
+            : hydrationIndices.length;
+        final chunk = hydrationIndices.sublist(i, end);
+        final results = await Future.wait(
+          chunk.map((idx) => _stravaService.hydrateActivity(activities[idx])),
+        );
+        for (var j = 0; j < chunk.length; j++) {
+          hydratedByIndex[chunk[j]] = results[j];
+        }
+      }
+
+      for (var index = 0; index < activities.length; index++) {
+        final activityJson = activities[index];
+        final summaryActivity = SyncedActivity.fromJson(activityJson);
+        final localId = _localIdForActivityJson(activityJson);
+        final summarySession = summaryActivity.toTrainingSession();
+        final existingCanonicalSession = localId.isEmpty
+            ? null
+            : localSessionsById[localId];
+        final legacyMatches = _findLegacyMatches(localSessions, summarySession);
+        final hydratedJson = hydratedByIndex[index] ?? activityJson;
+        final didHydrate = hydratedByIndex.containsKey(index);
         final hydratedHasDetailedPayload = _activityJsonHasDetailedPayload(
           hydratedJson,
         );
-        final activity = shouldHydrate
+        final activity = didHydrate
             ? SyncedActivity.fromJson(hydratedJson)
             : summaryActivity;
         final canonicalSession = activity.toTrainingSession();
@@ -551,10 +587,7 @@ class ActivitySyncService {
                       _sessionHasDetailedData(canonicalSession)) ||
                   (_sessionNeedsSplitRefresh(existingSession) &&
                       hydratedHasDetailedPayload))) {
-            await _trainingService.saveTrainingSessionWithCoachSync(
-              canonicalSession,
-              refreshCoach: false,
-            );
+            sessionsToUpsert.add(canonicalSession);
             localSessionsById[canonicalSession.id] = canonicalSession;
             upgradedCount++;
           } else {
@@ -563,10 +596,7 @@ class ActivitySyncService {
 
           if (legacyMatches.isNotEmpty) {
             for (final legacy in legacyMatches) {
-              await _trainingService.deleteTrainingSessionWithCoachSync(
-                legacy.id,
-                refreshCoach: false,
-              );
+              idsToDelete.add(legacy.id);
               localSessions.removeWhere((session) => session.id == legacy.id);
               localSessionsById.remove(legacy.id);
               _localSessionIds!.remove(legacy.id);
@@ -593,11 +623,8 @@ class ActivitySyncService {
         final legacyMatch = legacyMatches.isEmpty ? null : legacyMatches.first;
 
         if (legacyMatch != null) {
-          await _trainingService.replaceTrainingSessionWithCoachSync(
-            legacyMatch.id,
-            canonicalSession,
-            refreshCoach: false,
-          );
+          idsToDelete.add(legacyMatch.id);
+          sessionsToUpsert.add(canonicalSession);
           replacedCount++;
           localSessions.removeWhere((session) => session.id == legacyMatch.id);
           localSessionsById.remove(legacyMatch.id);
@@ -605,10 +632,7 @@ class ActivitySyncService {
 
           if (legacyMatches.length > 1) {
             for (final duplicate in legacyMatches.skip(1)) {
-              await _trainingService.deleteTrainingSessionWithCoachSync(
-                duplicate.id,
-                refreshCoach: false,
-              );
+              idsToDelete.add(duplicate.id);
               localSessions.removeWhere(
                 (session) => session.id == duplicate.id,
               );
@@ -618,10 +642,7 @@ class ActivitySyncService {
             }
           }
         } else {
-          await _trainingService.saveTrainingSessionWithCoachSync(
-            canonicalSession,
-            refreshCoach: false,
-          );
+          sessionsToUpsert.add(canonicalSession);
           syncedCount++;
         }
 
@@ -645,6 +666,15 @@ class ActivitySyncService {
         );
       }
 
+      if (sessionsToUpsert.isNotEmpty || idsToDelete.isNotEmpty) {
+        await _trainingService.applySyncBatch(
+          upserts: sessionsToUpsert,
+          deleteIds: idsToDelete,
+          refreshCoach: false,
+          reason: 'Strava sync updated training history',
+        );
+      }
+
       final result = ActivitySyncResult(
         importedCount: syncedCount,
         replacedCount: replacedCount,
@@ -660,15 +690,27 @@ class ActivitySyncService {
           localStravaSessionCount == 0 &&
           activities.isNotEmpty) {
         final forceImported = <TrainingSession>[];
-        for (final activityJson in activities) {
-          final hydratedJson = _activityJsonHasDetailedPayload(activityJson)
-              ? activityJson
-              : await _stravaService.hydrateActivity(activityJson);
-          final session = SyncedActivity.fromJson(
-            hydratedJson,
-          ).toTrainingSession();
-          forceImported.add(session);
-          _localSessionIds!.add(session.id);
+        for (var i = 0; i < activities.length; i += hydrationChunkSize) {
+          final end = (i + hydrationChunkSize < activities.length)
+              ? i + hydrationChunkSize
+              : activities.length;
+          final chunk = activities.sublist(i, end);
+          final hydratedChunk = await Future.wait(
+            chunk.map((activityJson) async {
+              if (_activityJsonHasDetailedPayload(activityJson) ||
+                  _authService.isRateLimited) {
+                return activityJson;
+              }
+              return _stravaService.hydrateActivity(activityJson);
+            }),
+          );
+          for (final hydratedJson in hydratedChunk) {
+            final session = SyncedActivity.fromJson(
+              hydratedJson,
+            ).toTrainingSession();
+            forceImported.add(session);
+            _localSessionIds!.add(session.id);
+          }
         }
 
         await _trainingService.saveTrainingSessionsBatchWithCoachSync(

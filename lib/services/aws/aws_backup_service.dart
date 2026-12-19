@@ -452,58 +452,74 @@ class AwsBackupService {
         }
 
         if (!force) {
-          final remoteRecord = await _fetchBackupRecord();
+          // Use lightweight metadata check before downloading the full cloud snapshot
+          final meta = !allowBlindBootstrap
+              ? await AwsSyncService.instance.fetchCloudBackupMeta()
+              : null;
+          final needsFullFetch =
+              allowBlindBootstrap ||
+              meta == null ||
+              meta.fetchFailed ||
+              (meta.updatedAt != null &&
+                  (lastSyncAt == null ||
+                      meta.updatedAt!.isAfter(lastSyncAt))) ||
+              (meta.payloadHash != null && meta.payloadHash != lastSyncedHash);
 
-          // A device that has never synced has nothing to compare against, so
-          // if the read failed it cannot know whether the cloud already holds
-          // a fuller record. Uploading here would replace it with whatever
-          // this install happens to have.
-          if (remoteRecord.fetchFailed && allowBlindBootstrap) {
-            await _markPendingSync(touchLocalChange: false);
-            await prefs.setString(
-              _lastSyncErrorKey,
-              'Could not read the existing cloud backup; upload deferred.',
-            );
-            _scheduleRetry();
-            return BackupWriteResult(
-              success: false,
-              skipped: true,
-              payloadKeys: payload.length,
-              error: 'Cloud backup unreadable — upload deferred to protect it.',
-            );
-          }
+          if (needsFullFetch) {
+            final remoteRecord = await _fetchBackupRecord();
 
-          final remoteUpdatedAt = remoteRecord.updatedAt;
-          final remotePayload = remoteRecord.payload;
-          final cloudChangedAfterLastSync =
-              remoteUpdatedAt != null &&
-              (lastSyncAt == null || remoteUpdatedAt.isAfter(lastSyncAt));
-          final localChangeIsOlderThanCloud =
-              localChangedAt == null ||
-              (remoteUpdatedAt != null &&
-                  localChangedAt.isBefore(remoteUpdatedAt));
+            // A device that has never synced has nothing to compare against, so
+            // if the read failed it cannot know whether the cloud already holds
+            // a fuller record. Uploading here would replace it with whatever
+            // this install happens to have.
+            if (remoteRecord.fetchFailed && allowBlindBootstrap) {
+              await _markPendingSync(touchLocalChange: false);
+              await prefs.setString(
+                _lastSyncErrorKey,
+                'Could not read the existing cloud backup; upload deferred.',
+              );
+              _scheduleRetry();
+              return BackupWriteResult(
+                success: false,
+                skipped: true,
+                payloadKeys: payload.length,
+                error:
+                    'Cloud backup unreadable — upload deferred to protect it.',
+              );
+            }
 
-          if (remotePayload != null &&
-              cloudChangedAfterLastSync &&
-              (!pendingSync || localChangeIsOlderThanCloud)) {
-            await _restoreLocalState(remotePayload);
-            final now = DateTime.now().toIso8601String();
-            await prefs.setString(_backupMarkerKey, now);
-            await prefs.setBool(_pendingSyncKey, false);
-            await prefs.setString(
-              _lastSyncHashKey,
-              await _payloadHash(remotePayload),
-            );
-            await prefs.setString(_lastSyncAtKey, now);
-            await prefs.remove(_localChangedAtKey);
-            await prefs.remove(_lastSyncErrorKey);
-            AppRefreshService.instance.bump();
-            return BackupWriteResult(
-              success: true,
-              skipped: true,
-              payloadKeys: remotePayload.length,
-              error: 'Cloud was newer; restored cloud data before upload.',
-            );
+            final remoteUpdatedAt = remoteRecord.updatedAt;
+            final remotePayload = remoteRecord.payload;
+            final cloudChangedAfterLastSync =
+                remoteUpdatedAt != null &&
+                (lastSyncAt == null || remoteUpdatedAt.isAfter(lastSyncAt));
+            final localChangeIsOlderThanCloud =
+                localChangedAt == null ||
+                (remoteUpdatedAt != null &&
+                    localChangedAt.isBefore(remoteUpdatedAt));
+
+            if (remotePayload != null &&
+                cloudChangedAfterLastSync &&
+                (!pendingSync || localChangeIsOlderThanCloud)) {
+              await _restoreLocalState(remotePayload);
+              final now = DateTime.now().toIso8601String();
+              await prefs.setString(_backupMarkerKey, now);
+              await prefs.setBool(_pendingSyncKey, false);
+              await prefs.setString(
+                _lastSyncHashKey,
+                await _payloadHash(remotePayload),
+              );
+              await prefs.setString(_lastSyncAtKey, now);
+              await prefs.remove(_localChangedAtKey);
+              await prefs.remove(_lastSyncErrorKey);
+              AppRefreshService.instance.bump();
+              return BackupWriteResult(
+                success: true,
+                skipped: true,
+                payloadKeys: remotePayload.length,
+                error: 'Cloud was newer; restored cloud data before upload.',
+              );
+            }
           }
         }
 
@@ -511,9 +527,10 @@ class AwsBackupService {
           userId: userId,
           payload: payload,
           allowBlindBootstrap: allowBlindBootstrap,
+          payloadHash: payloadHash,
         );
 
-        if (!syncResult.blindBootstrap) {
+        if (!syncResult.blindBootstrap && !syncResult.hashVerified) {
           final remotePayload = await _fetchBackupPayload();
           if (remotePayload == null ||
               (await _payloadHash(remotePayload)) != payloadHash) {
@@ -1126,16 +1143,18 @@ class AwsBackupService {
     }
   }
 
-  Future<({bool blindBootstrap})> _syncBackupItems({
+  Future<({bool blindBootstrap, bool hashVerified})> _syncBackupItems({
     required String userId,
     required Map<String, dynamic> payload,
     required bool allowBlindBootstrap,
+    String? payloadHash,
   }) async {
-    final success = await AwsSyncService.instance.backupCloudData(payload);
-    if (!success) {
+    final result = await AwsSyncService.instance
+        .backupCloudDataWithConfirmation(payload, payloadHash: payloadHash);
+    if (!result.success) {
       throw StateError("AWS cloud backup failed.");
     }
-    return (blindBootstrap: false);
+    return (blindBootstrap: false, hashVerified: result.hashVerified);
   }
 
   bool _isMeaningfulKey(String key) {

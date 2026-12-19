@@ -119,6 +119,7 @@ class TrainingService {
 
   Future<List<String>> _loadRawSessionsJson() async {
     final secureStorage = SecureStorageService.instance;
+    await secureStorage.init();
     List<String>? sessionsJson = secureStorage.getStringList(
       _trainingSessionsKey,
     );
@@ -321,9 +322,6 @@ class TrainingService {
       return;
     }
 
-    final repairedJson = repairedSessions
-        .map((session) => jsonEncode(session.toJson()))
-        .toList(growable: false);
     var sessionsChanged = repairedSessions.length != sessions.length;
     if (!sessionsChanged) {
       for (var index = 0; index < sessions.length; index++) {
@@ -338,6 +336,9 @@ class TrainingService {
           expectedCacheVersion != _sessionsCacheVersion) {
         return;
       }
+      final repairedJson = repairedSessions
+          .map((session) => jsonEncode(session.toJson()))
+          .toList(growable: false);
       await _saveRawSessionsJson(repairedJson);
     }
 
@@ -422,6 +423,50 @@ class TrainingService {
       );
     } else {
       await coachService.markCoachDataChanged('New training session saved');
+    }
+    unawaited(WidgetKitSyncService.instance.syncAfterSessionSave());
+  }
+
+  /// Applies multiple session upserts and deletions in a single storage write
+  /// to eliminate O(N²) JSON serialization during bulk Strava imports.
+  Future<void> applySyncBatch({
+    List<TrainingSession> upserts = const [],
+    List<String> deleteIds = const [],
+    bool refreshCoach = false,
+    String reason = 'Strava sync updated training history',
+  }) async {
+    if (upserts.isEmpty && deleteIds.isEmpty) return;
+
+    final existingSessions = _sessionsCache == null
+        ? await _loadSessionsFromStorage()
+        : _sessionsCache!;
+    final deleteSet = deleteIds.toSet();
+    final sessionsById = <String, TrainingSession>{
+      for (final session in existingSessions)
+        if (!deleteSet.contains(session.id)) session.id: session,
+    };
+
+    for (final session in upserts) {
+      final normalizedSession = await _normalizeForPersistence(session);
+      sessionsById[normalizedSession.id] = normalizedSession;
+    }
+
+    final updatedSessions = sessionsById.values.toList(growable: false)
+      ..sort((a, b) => b.dateTime.compareTo(a.dateTime));
+    final sessionsJson = updatedSessions
+        .map((item) => jsonEncode(item.toJson()))
+        .toList(growable: false);
+
+    await _saveRawSessionsJson(sessionsJson);
+    AwsBackupService.instance.scheduleSync();
+    _updateSessionsCache(updatedSessions, synced: false);
+    await _syncEquipmentState(updatedSessions);
+
+    final coachService = TrainingPlanService();
+    if (refreshCoach) {
+      await coachService.autoRefreshCurrentCoachWeek(reason: reason);
+    } else {
+      await coachService.markCoachDataChanged(reason);
     }
     unawaited(WidgetKitSyncService.instance.syncAfterSessionSave());
   }

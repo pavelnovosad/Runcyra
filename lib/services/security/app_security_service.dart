@@ -55,22 +55,22 @@ class AppSecurityService {
       return false;
     }
     try {
-      if (Platform.isIOS && await isJailbroken()) return true;
-      if (Platform.isAndroid && await isRooted()) return true;
-
-      // Emulator detection (enforced in release mode or when explicitly enabled)
+      // Run independent device integrity checks concurrently instead of sequentially
       final shouldCheckEmulator =
           !allowOfflineTesting && (enforceEmulatorInDebug || !kDebugMode);
-      if (shouldCheckEmulator && await isEmulator()) return true;
-
-      // Active debugger detection (enforced in release mode or when explicitly enabled)
       final shouldCheckDebugger =
           !allowOfflineTesting && (enforceDebuggerInDebug || kReleaseMode);
-      if (shouldCheckDebugger && await isDebuggerAttached()) return true;
 
-      // Dynamic instrumentation (Frida, Substrate, Xposed)
-      if (!allowOfflineTesting && await isDynamicInstrumentationDetected()) {
-        return true;
+      final checks = <Future<bool>>[
+        if (Platform.isIOS) isJailbroken(),
+        if (Platform.isAndroid) isRooted(),
+        if (shouldCheckEmulator) isEmulator(),
+        if (shouldCheckDebugger) isDebuggerAttached(),
+        if (!allowOfflineTesting) isDynamicInstrumentationDetected(),
+      ];
+      if (checks.isNotEmpty) {
+        final results = await Future.wait(checks);
+        if (results.any((hit) => hit)) return true;
       }
     } catch (e) {
       if (kDebugMode) {
@@ -109,10 +109,17 @@ class AppSecurityService {
         '/var/checkra1n.dmg',
       ];
 
-      for (final path in suspiciousPaths) {
-        if (await File(path).exists() || await Directory(path).exists()) {
-          return true;
-        }
+      final pathChecks = await Future.wait(
+        suspiciousPaths.map((path) async {
+          try {
+            return await File(path).exists() || await Directory(path).exists();
+          } catch (_) {
+            return false;
+          }
+        }),
+      );
+      if (pathChecks.any((exists) => exists)) {
+        return true;
       }
 
       // 2. Sandbox escape / write test outside designated sandbox directory
@@ -177,10 +184,17 @@ class AppSecurityService {
         '/init.magisk.rc',
       ];
 
-      for (final path in suspiciousPaths) {
-        if (await File(path).exists() || await Directory(path).exists()) {
-          return true;
-        }
+      final pathChecks = await Future.wait(
+        suspiciousPaths.map((path) async {
+          try {
+            return await File(path).exists() || await Directory(path).exists();
+          } catch (_) {
+            return false;
+          }
+        }),
+      );
+      if (pathChecks.any((exists) => exists)) {
+        return true;
       }
 
       // 2. SELinux enforcement status check

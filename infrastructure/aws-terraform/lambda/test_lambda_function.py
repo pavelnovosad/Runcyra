@@ -787,7 +787,36 @@ class LambdaFunctionSecurityTests(unittest.TestCase):
             res_get = self.mod.lambda_handler(ev_backup_get, None)
             self.assertEqual(res_get["statusCode"], 200)
             self.assertEqual(len(get_item_calls), 1)
-            self.assertEqual(get_item_calls[0].get("ProjectionExpression"), "backup_payload, updated_at")
+            self.assertEqual(
+                get_item_calls[0].get("ProjectionExpression"),
+                "backup_payload, updated_at, backup_hash",
+            )
+
+            # 3b. POST /backup with payload_hash echoes hash & updated_at, GET ?meta_only=1 avoids backup_payload
+            ev_backup_hash = self._signed_post_event(
+                user_id,
+                "/backup",
+                {"user_id": user_id, "payload": {"k": 2}, "payload_hash": "abc123hash"},
+            )
+            res_hash = self.mod.lambda_handler(ev_backup_hash, None)
+            self.assertEqual(res_hash["statusCode"], 200)
+            body_hash = orig_json_loads(res_hash["body"])
+            self.assertEqual(body_hash.get("payload_hash"), "abc123hash")
+            self.assertIsNotNone(body_hash.get("updated_at"))
+
+            get_item_calls.clear()
+            ev_meta = self._signed_get_event(user_id, "/backup")
+            ev_meta["queryStringParameters"]["meta_only"] = "1"
+            res_meta = self.mod.lambda_handler(ev_meta, None)
+            self.assertEqual(res_meta["statusCode"], 200)
+            self.assertEqual(len(get_item_calls), 1)
+            self.assertEqual(
+                get_item_calls[0].get("ProjectionExpression"),
+                "updated_at, backup_hash",
+            )
+            body_meta = orig_json_loads(res_meta["body"])
+            self.assertEqual(body_meta.get("status"), "meta_success")
+            self.assertNotIn("payload", body_meta)
 
             # 4. POST /logout invalidates cached session key
             ev_logout = self._signed_post_event(user_id, "/logout", {"user_id": user_id})

@@ -4248,7 +4248,8 @@ test('Batch 165: CI concurrency queues main pushes, Lambda auth/session/JSON opt
   assert.equal(lambdaPy.includes('oauth2.googleapis.com/tokeninfo'), false);
   assert.ok(lambdaPy.includes('def _invalidate_session_cache('));
   assert.ok(lambdaPy.includes('parsed_body_out='));
-  assert.ok(lambdaPy.includes("ProjectionExpression='backup_payload, updated_at'"));
+  assert.ok(lambdaPy.includes("ProjectionExpression='backup_payload, updated_at, backup_hash'"));
+  assert.ok(lambdaPy.includes("ProjectionExpression='updated_at, backup_hash'"));
   assert.equal(lambdaPy.includes('table.scan('), false);
 
   // 3. Express activity, nutrition, and beacon query consolidation (afa7a3dc)
