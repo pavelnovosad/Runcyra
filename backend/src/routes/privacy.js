@@ -12,6 +12,40 @@ const rateLimiter = require('../middleware/rateLimiter');
 const TokenService = require('../services/tokenService');
 const StravaService = require('../services/stravaService');
 const { decryptToken } = require('../utils/tokenCrypto');
+const { invalidateUserSubscriptionCache } = require('../middleware/subscriptionGuard');
+
+const EXPORT_QUERY_CONCURRENCY = 2;
+
+const NON_FK_ERASURE_QUERIES = [
+  { table: 'live_beacons', sql: 'DELETE FROM live_beacons WHERE user_id = $1' },
+  { table: 'social_feed_comments', sql: 'DELETE FROM social_feed_comments WHERE user_id = $1' },
+  { table: 'social_feed_kudos', sql: 'DELETE FROM social_feed_kudos WHERE user_id = $1' },
+  { table: 'social_feed_activities', sql: 'DELETE FROM social_feed_activities WHERE user_id = $1' },
+  { table: 'feature_usage', sql: 'DELETE FROM feature_usage WHERE user_id = $1' },
+  { table: 'audit_logs', sql: 'DELETE FROM audit_logs WHERE user_id = $1' },
+];
+const NON_FK_ERASURE_TABLE_NAMES = NON_FK_ERASURE_QUERIES.map((q) => q.table);
+
+async function runWithBoundedConcurrency(tasks, concurrency) {
+  const results = new Array(tasks.length);
+  let nextIndex = 0;
+
+  async function worker() {
+    while (nextIndex < tasks.length) {
+      const idx = nextIndex++;
+      try {
+        const value = await tasks[idx]();
+        results[idx] = { status: 'fulfilled', value };
+      } catch (reason) {
+        results[idx] = { status: 'rejected', reason };
+      }
+    }
+  }
+
+  const workerCount = Math.min(Math.max(concurrency, 1), tasks.length);
+  await Promise.all(Array.from({ length: workerCount }, () => worker()));
+  return results;
+}
 
 // Strict rate limit: erasure is one-shot; abuse would cause accidental deletions
 router.use(rateLimiter({ scope: 'privacy', max: 5, windowMs: 60 * 60 * 1000 })); // 5/hour
@@ -50,30 +84,6 @@ router.delete('/me', authenticate, async (req, res) => {
     }
   }
 
-  const deletions = [
-    'DELETE FROM live_beacon_cheers WHERE beacon_token IN (SELECT token FROM live_beacons WHERE user_id = $1)',
-    'DELETE FROM live_beacons WHERE user_id = $1',
-    'DELETE FROM social_feed_comments WHERE user_id = $1',
-    'DELETE FROM social_feed_kudos WHERE user_id = $1',
-    'DELETE FROM social_feed_activities WHERE user_id = $1',
-    'DELETE FROM chat_messages WHERE session_id IN (SELECT id FROM chat_sessions WHERE user_id = $1)',
-    'DELETE FROM chat_sessions WHERE user_id = $1',
-    'DELETE FROM activity_splits WHERE activity_id IN (SELECT id FROM activities WHERE user_id = $1)',
-    'DELETE FROM activities WHERE user_id = $1',
-    'DELETE FROM training_plans WHERE user_id = $1',
-    'DELETE FROM nutrition_analysis WHERE user_id = $1',
-    'DELETE FROM nutrition_logs WHERE user_id = $1',
-    'DELETE FROM health_snapshots WHERE user_id = $1',
-    'DELETE FROM user_metrics WHERE user_id = $1',
-    'DELETE FROM sync_jobs WHERE user_id = $1',
-    'DELETE FROM feature_usage WHERE user_id = $1',
-    'DELETE FROM leaderboard WHERE user_id = $1',
-    'DELETE FROM user_achievements WHERE user_id = $1',
-    'DELETE FROM strava_connections WHERE user_id = $1',
-    'DELETE FROM audit_logs WHERE user_id = $1',
-    'DELETE FROM users WHERE id = $1',
-  ];
-
   let client = null;
   let inTx = false;
 
@@ -90,31 +100,44 @@ router.delete('/me', authenticate, async (req, res) => {
     }
 
     const runner = client || db;
-    for (let i = 0; i < deletions.length; i++) {
-      const sp = `sp_gdpr_${i}`;
-      if (inTx) {
-        await runner.query(`SAVEPOINT ${sp}`);
+    // Check which non-FK tables exist in one round trip so erasure never needs SAVEPOINTs.
+    // All 15 FK-referenced tables cascade automatically from DELETE FROM users WHERE id = $1
+    // (and live_beacon_cheers cascades from live_beacons).
+    let queriesToRun = NON_FK_ERASURE_QUERIES;
+    try {
+      const existingRes = await runner.query(
+        'SELECT tablename FROM pg_tables WHERE schemaname = $1 AND tablename = ANY($2::text[])',
+        ['public', NON_FK_ERASURE_TABLE_NAMES]
+      );
+      const existingRows = Array.isArray(existingRes?.rows) ? existingRes.rows : [];
+      if (existingRows.length > 0) {
+        const existingSet = new Set(existingRows.map((row) => row.tablename));
+        queriesToRun = NON_FK_ERASURE_QUERIES.filter((q) => existingSet.has(q.table));
       }
+    } catch (metaErr) {
+      // Fall back to executing the full non-FK delete list when catalog check fails
+    }
+
+    for (let i = 0; i < queriesToRun.length; i++) {
       try {
-        await runner.query(deletions[i], [userId]);
-        if (inTx) {
-          await runner.query(`RELEASE SAVEPOINT ${sp}`);
-        }
+        await runner.query(queriesToRun[i].sql, [userId]);
       } catch (tableErr) {
-        if (inTx) {
-          await runner.query(`ROLLBACK TO SAVEPOINT ${sp}`);
-        }
-        if (tableErr && tableErr.code === '42P01') {
+        if (!inTx && tableErr && tableErr.code === '42P01') {
           continue;
         }
         throw tableErr;
       }
     }
 
+    await runner.query('DELETE FROM users WHERE id = $1', [userId]);
+
     if (inTx) {
       await client.query('COMMIT');
       inTx = false;
     }
+
+    // Invalidate any cached subscription tier / profile entry immediately on erasure
+    invalidateUserSubscriptionCache(userId);
 
     // Revoke all JWTs for this user + blacklist the specific current bearer token
     try {
@@ -164,145 +187,162 @@ router.get('/me', authenticate, async (req, res) => {
       {
         key: 'profile',
         isObject: true,
-        promise: db.query('SELECT id, email, created_at FROM users WHERE id = $1 LIMIT 1', [
-          userId,
-        ]),
+        run: () =>
+          db.query('SELECT id, email, created_at FROM users WHERE id = $1 LIMIT 1', [userId]),
       },
       {
         key: 'activities',
-        promise: db.query(
-          `SELECT id, user_id, strava_activity_id, name, activity_type, start_date, timezone,
-                  distance, moving_time, elapsed_time, total_elevation_gain,
-                  average_speed, max_speed, average_heartrate, max_heartrate,
-                  start_latlng, end_latlng, min_elevation, max_elevation, total_elevation_loss,
-                  average_power, max_power, best_pace, training_load, created_at, updated_at
-           FROM activities WHERE user_id = $1 ORDER BY start_date DESC LIMIT 1000`,
-          [userId]
-        ),
+        run: () =>
+          db.query(
+            `SELECT id, user_id, strava_activity_id, name, activity_type, start_date, timezone,
+                    distance, moving_time, elapsed_time, total_elevation_gain,
+                    average_speed, max_speed, average_heartrate, max_heartrate,
+                    start_latlng, end_latlng, min_elevation, max_elevation, total_elevation_loss,
+                    average_power, max_power, best_pace, training_load, created_at, updated_at
+             FROM activities WHERE user_id = $1 ORDER BY start_date DESC LIMIT 1000`,
+            [userId]
+          ),
       },
       {
         key: 'nutritionLogs',
-        promise: db.query(
-          `SELECT id, date, meal_type, calories, carbs, protein, fat, fiber, sodium, hydration, meal_time, created_at
-           FROM nutrition_logs WHERE user_id = $1 ORDER BY date DESC, created_at DESC LIMIT 500`,
-          [userId]
-        ),
+        run: () =>
+          db.query(
+            `SELECT id, date, meal_type, calories, carbs, protein, fat, fiber, sodium, hydration, meal_time, created_at
+             FROM nutrition_logs WHERE user_id = $1 ORDER BY date DESC, created_at DESC LIMIT 500`,
+            [userId]
+          ),
       },
       {
         key: 'nutritionAnalysis',
-        promise: db.query(
-          `SELECT id, date, calorie_balance, calorie_needs, calorie_deficit, macro_balance,
-                  hydration_status, nutrition_score, under_fueling_risk, feedback,
-                  recommendations, warnings, created_at
-           FROM nutrition_analysis WHERE user_id = $1 ORDER BY date DESC LIMIT 500`,
-          [userId]
-        ),
+        run: () =>
+          db.query(
+            `SELECT id, date, calorie_balance, calorie_needs, calorie_deficit, macro_balance,
+                    hydration_status, nutrition_score, under_fueling_risk, feedback,
+                    recommendations, warnings, created_at
+             FROM nutrition_analysis WHERE user_id = $1 ORDER BY date DESC LIMIT 500`,
+            [userId]
+          ),
       },
       {
         key: 'healthSnapshots',
-        promise: db.query(
-          `SELECT id, snapshot_date, resting_hr, hrv_rmssd, sleep_hours, recovery_score, created_at
-           FROM health_snapshots WHERE user_id = $1 ORDER BY snapshot_date DESC LIMIT 500`,
-          [userId]
-        ),
+        run: () =>
+          db.query(
+            `SELECT id, snapshot_date, resting_hr, hrv_rmssd, sleep_hours, recovery_score, created_at
+             FROM health_snapshots WHERE user_id = $1 ORDER BY snapshot_date DESC LIMIT 500`,
+            [userId]
+          ),
       },
       {
         key: 'userMetrics',
         isObject: true,
-        promise: db.query(
-          `SELECT id, fatigue_score, form_score, vo2max, threshold_pace, discipline,
-                  weekly_distance, acute_load_ratio, created_at, updated_at
-           FROM user_metrics WHERE user_id = $1 LIMIT 1`,
-          [userId]
-        ),
+        run: () =>
+          db.query(
+            `SELECT id, fatigue_score, form_score, vo2max, threshold_pace, discipline,
+                    weekly_distance, acute_load_ratio, created_at, updated_at
+             FROM user_metrics WHERE user_id = $1 LIMIT 1`,
+            [userId]
+          ),
       },
       {
         key: 'trainingPlans',
-        promise: db.query(
-          `SELECT id, target_event, event_date, plan_data, is_active, created_at, updated_at
-           FROM training_plans WHERE user_id = $1 ORDER BY created_at DESC LIMIT 100`,
-          [userId]
-        ),
+        run: () =>
+          db.query(
+            `SELECT id, target_event, event_date, plan_data, is_active, created_at, updated_at
+             FROM training_plans WHERE user_id = $1 ORDER BY created_at DESC LIMIT 100`,
+            [userId]
+          ),
       },
       {
         key: 'chatSessions',
-        promise: db.query(
-          `SELECT id, title, created_at, updated_at
-           FROM chat_sessions WHERE user_id = $1 ORDER BY updated_at DESC LIMIT 100`,
-          [userId]
-        ),
+        run: () =>
+          db.query(
+            `SELECT id, title, created_at, updated_at
+             FROM chat_sessions WHERE user_id = $1 ORDER BY updated_at DESC LIMIT 100`,
+            [userId]
+          ),
       },
       {
         key: 'achievements',
-        promise: db.query(
-          `SELECT id, badge_id, unlocked_at, metadata
-           FROM user_achievements WHERE user_id = $1 ORDER BY unlocked_at DESC LIMIT 200`,
-          [userId]
-        ),
+        run: () =>
+          db.query(
+            `SELECT id, badge_id, unlocked_at, metadata
+             FROM user_achievements WHERE user_id = $1 ORDER BY unlocked_at DESC LIMIT 200`,
+            [userId]
+          ),
       },
       {
         key: 'socialActivities',
-        promise: db.query(
-          `SELECT id, title, activity_type, distance_km, duration_seconds, created_at
-           FROM social_feed_activities WHERE user_id = $1 ORDER BY created_at DESC LIMIT 500`,
-          [userId]
-        ),
+        run: () =>
+          db.query(
+            `SELECT id, title, activity_type, distance_km, duration_seconds, created_at
+             FROM social_feed_activities WHERE user_id = $1 ORDER BY created_at DESC LIMIT 500`,
+            [userId]
+          ),
       },
       {
         key: 'liveBeacons',
-        promise: db.query(
-          `SELECT token, athlete_name, activity_type, distance_km, elapsed_seconds,
-                  is_active, expires_at, updated_at
-           FROM live_beacons WHERE user_id = $1 ORDER BY updated_at DESC LIMIT 100`,
-          [userId]
-        ),
+        run: () =>
+          db.query(
+            `SELECT token, athlete_name, activity_type, distance_km, elapsed_seconds,
+                    is_active, expires_at, updated_at
+             FROM live_beacons WHERE user_id = $1 ORDER BY updated_at DESC LIMIT 100`,
+            [userId]
+          ),
       },
       {
         key: 'chatMessages',
-        promise: db.query(
-          `SELECT cm.id, cm.session_id, cm.sender, cm.message, cm.created_at
-           FROM chat_messages cm
-           INNER JOIN chat_sessions cs ON cs.id = cm.session_id
-           WHERE cs.user_id = $1
-           ORDER BY cm.created_at DESC LIMIT 2000`,
-          [userId]
-        ),
+        run: () =>
+          db.query(
+            `SELECT cm.id, cm.session_id, cm.sender, cm.message, cm.created_at
+             FROM chat_messages cm
+             INNER JOIN chat_sessions cs ON cs.id = cm.session_id
+             WHERE cs.user_id = $1
+             ORDER BY cm.created_at DESC LIMIT 2000`,
+            [userId]
+          ),
       },
       {
         key: 'socialComments',
-        promise: db.query(
-          `SELECT id, activity_id, author_name, body, created_at
-           FROM social_feed_comments WHERE user_id = $1 ORDER BY created_at DESC LIMIT 500`,
-          [userId]
-        ),
+        run: () =>
+          db.query(
+            `SELECT id, activity_id, author_name, body, created_at
+             FROM social_feed_comments WHERE user_id = $1 ORDER BY created_at DESC LIMIT 500`,
+            [userId]
+          ),
       },
       {
         key: 'socialKudos',
-        promise: db.query(
-          `SELECT activity_id, created_at
-           FROM social_feed_kudos WHERE user_id = $1 ORDER BY created_at DESC LIMIT 500`,
-          [userId]
-        ),
+        run: () =>
+          db.query(
+            `SELECT activity_id, created_at
+             FROM social_feed_kudos WHERE user_id = $1 ORDER BY created_at DESC LIMIT 500`,
+            [userId]
+          ),
       },
       {
         key: 'featureUsage',
-        promise: db.query(
-          `SELECT id, feature_name, accessed_at
-           FROM feature_usage WHERE user_id = $1 ORDER BY accessed_at DESC LIMIT 500`,
-          [userId]
-        ),
+        run: () =>
+          db.query(
+            `SELECT id, feature_name, accessed_at
+             FROM feature_usage WHERE user_id = $1 ORDER BY accessed_at DESC LIMIT 500`,
+            [userId]
+          ),
       },
       {
         key: 'auditLogs',
-        promise: db.query(
-          `SELECT id, action, ip_address, details, created_at
-           FROM audit_logs WHERE user_id = $1 ORDER BY created_at DESC LIMIT 500`,
-          [userId]
-        ),
+        run: () =>
+          db.query(
+            `SELECT id, action, ip_address, details, created_at
+             FROM audit_logs WHERE user_id = $1 ORDER BY created_at DESC LIMIT 500`,
+            [userId]
+          ),
       },
     ];
 
-    const settled = await Promise.allSettled(sections.map((s) => s.promise));
+    const settled = await runWithBoundedConcurrency(
+      sections.map((s) => s.run),
+      EXPORT_QUERY_CONCURRENCY
+    );
     const exportPayload = {
       exportedAt: new Date().toISOString(),
     };

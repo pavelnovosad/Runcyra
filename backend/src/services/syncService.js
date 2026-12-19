@@ -4,12 +4,17 @@ const StravaConnection = require('../models/StravaConnection');
 const StravaService = require('./stravaService');
 const { decodePolyline } = require('../utils/polylineDecoder');
 const syncJobsRepo = require('../features/activities/SyncJobsRepository');
+const { processActivityStreams } = require('./stravaStreamProcessor');
+const { refreshUserGamificationSummary } = require('../controllers/gamificationController');
 const { randomUUID } = require('crypto');
+
+const QUEUE_CONCURRENCY = 3;
 
 class SyncService {
   // In-memory queue for webhook events (in production, use Redis)
   static queue = [];
   static isProcessing = false;
+  static activeWorkers = 0;
 
   /**
    * Queue an activity for sync
@@ -141,46 +146,61 @@ class SyncService {
   }
 
   /**
-   * Process queued activities with bounded retries and exponential backoff
+   * Process queued activities with bounded concurrency, retries, and exponential backoff
    */
   static async processQueue() {
-    if (this.isProcessing || this.queue.length === 0) return;
+    if (this.queue.length === 0 || this.activeWorkers >= QUEUE_CONCURRENCY) return;
 
     const MAX_QUEUE_RETRIES = 3;
+    const slotsToStart = Math.min(QUEUE_CONCURRENCY - this.activeWorkers, this.queue.length);
     this.isProcessing = true;
 
-    try {
-      while (this.queue.length > 0) {
-        const item = this.queue.shift();
-        try {
-          await this.syncActivity(item.stravaAthleteId, item.stravaActivityId);
-        } catch (error) {
-          console.error('Failed to sync activity:', error);
-          if (error?.isRetryable === false) {
-            console.warn(
-              `Dropping non-retryable Strava sync job athlete=${item.stravaAthleteId} activity=${item.stravaActivityId}`
-            );
-            continue;
-          }
+    const runWorker = async () => {
+      try {
+        while (this.queue.length > 0) {
+          const item = this.queue.shift();
+          if (!item) break;
+          try {
+            await this.syncActivity(item.stravaAthleteId, item.stravaActivityId);
+          } catch (error) {
+            console.error('Failed to sync activity:', error);
+            if (error?.isRetryable === false) {
+              console.warn(
+                `Dropping non-retryable Strava sync job athlete=${item.stravaAthleteId} activity=${item.stravaActivityId}`
+              );
+              continue;
+            }
 
-          const nextAttempt = (item.attempts || 0) + 1;
-          if (nextAttempt <= MAX_QUEUE_RETRIES) {
-            const delayMs = Math.min(30000, 1000 * Math.pow(2, nextAttempt));
-            const timer = setTimeout(() => {
-              this.queue.push({ ...item, attempts: nextAttempt });
-              this.processQueue();
-            }, delayMs);
-            timer.unref?.();
-          } else {
-            console.warn(
-              `Dropping Strava sync job after ${MAX_QUEUE_RETRIES} retries athlete=${item.stravaAthleteId} activity=${item.stravaActivityId}`
-            );
+            const nextAttempt = (item.attempts || 0) + 1;
+            if (nextAttempt <= MAX_QUEUE_RETRIES) {
+              const delayMs = Math.min(30000, 1000 * Math.pow(2, nextAttempt));
+              const timer = setTimeout(() => {
+                this.queue.push({ ...item, attempts: nextAttempt });
+                this.processQueue();
+              }, delayMs);
+              timer.unref?.();
+            } else {
+              console.warn(
+                `Dropping Strava sync job after ${MAX_QUEUE_RETRIES} retries athlete=${item.stravaAthleteId} activity=${item.stravaActivityId}`
+              );
+            }
           }
         }
+      } finally {
+        this.activeWorkers = Math.max(0, this.activeWorkers - 1);
+        this.isProcessing = this.activeWorkers > 0;
+        if (this.queue.length > 0 && this.activeWorkers < QUEUE_CONCURRENCY) {
+          this.processQueue();
+        }
       }
-    } finally {
-      this.isProcessing = false;
+    };
+
+    const workers = [];
+    for (let i = 0; i < slotsToStart; i++) {
+      this.activeWorkers += 1;
+      workers.push(runWorker());
     }
+    await Promise.all(workers);
   }
 
   /**
@@ -212,9 +232,12 @@ class SyncService {
         return;
       }
 
-      // Check if activity already exists
-      const existing = await Activity.findByStravaActivityId(stravaActivityId.toString());
-      if (existing && this.hasDetailedStreamData(existing)) {
+      // Lightweight sync-state check (never loads 7 JSONB telemetry columns into Node.js memory)
+      const existing = await Activity.findSyncStateByStravaActivityId(stravaActivityId.toString());
+      const alreadyEnriched =
+        existing &&
+        (existing.has_detailed_streams === true || this.hasDetailedStreamData(existing));
+      if (alreadyEnriched) {
         console.log(`Activity ${stravaActivityId} already synced with streams`);
         try {
           await syncJobsRepo.updateJobStatus(stravaAthleteId, stravaActivityId, 'completed');
@@ -238,16 +261,17 @@ class SyncService {
           averagePower: detail.averagePower,
           maxPower: detail.maxPower,
           bestPace: detail.bestPace,
-          heartRateBySecond: detail.heartRateBySecond,
-          paceBySecond: detail.paceBySecond,
-          speedBySecond: detail.speedBySecond,
-          powerBySecond: detail.powerBySecond,
-          elevationBySecond: detail.elevationBySecond,
-          distanceBySecond: detail.distanceBySecond,
-          routePoints: detail.routePoints,
+          heartRateBySecond: detail.heartRateBySecondJson,
+          paceBySecond: detail.paceBySecondJson,
+          speedBySecond: detail.speedBySecondJson,
+          powerBySecond: detail.powerBySecondJson,
+          elevationBySecond: detail.elevationBySecondJson,
+          distanceBySecond: detail.distanceBySecondJson,
+          routePoints: detail.routePointsJson,
         });
 
         await this.syncSplits(existing.id, activityData);
+        refreshUserGamificationSummary(null, connection.user_id).catch(() => {});
         console.log(`Activity ${stravaActivityId} already synced`);
 
         try {
@@ -260,10 +284,10 @@ class SyncService {
       const activityData = await StravaService.getActivity(accessToken, stravaActivityId);
       const detail = await this.buildDetailedActivityData(accessToken, activityData);
 
-      // Decode polyline if available
-      let routePoints = [];
-      if (activityData.map?.summary_polyline) {
-        routePoints = decodePolyline(activityData.map.summary_polyline);
+      // Decode polyline only if detailed stream route points were insufficient
+      let routePointsParam = detail.routePointsJson;
+      if (detail.routePointsCount <= 1 && activityData.map?.summary_polyline) {
+        routePointsParam = JSON.stringify(decodePolyline(activityData.map.summary_polyline));
       }
 
       // Create activity in database (training_load is auto-calculated)
@@ -282,7 +306,7 @@ class SyncService {
         maxSpeed: activityData.max_speed,
         averageHeartrate: activityData.average_heartrate,
         maxHeartrate: activityData.max_heartrate,
-        routePoints: detail.routePoints.length > 1 ? detail.routePoints : routePoints,
+        routePoints: routePointsParam,
         startLatlng: activityData.start_latlng
           ? {
               latitude: activityData.start_latlng[0],
@@ -301,18 +325,19 @@ class SyncService {
         averagePower: detail.averagePower,
         maxPower: detail.maxPower,
         bestPace: detail.bestPace,
-        heartRateBySecond: detail.heartRateBySecond,
-        paceBySecond: detail.paceBySecond,
-        speedBySecond: detail.speedBySecond,
-        powerBySecond: detail.powerBySecond,
-        elevationBySecond: detail.elevationBySecond,
-        distanceBySecond: detail.distanceBySecond,
+        heartRateBySecond: detail.heartRateBySecondJson,
+        paceBySecond: detail.paceBySecondJson,
+        speedBySecond: detail.speedBySecondJson,
+        powerBySecond: detail.powerBySecondJson,
+        elevationBySecond: detail.elevationBySecondJson,
+        distanceBySecond: detail.distanceBySecondJson,
       });
 
       console.log(`Synced activity ${activity.name} (${activity.id})`);
 
       // Fetch and store splits if available
       await this.syncSplits(activity.id, activityData);
+      refreshUserGamificationSummary(null, connection.user_id).catch(() => {});
 
       try {
         await syncJobsRepo.updateJobStatus(stravaAthleteId, stravaActivityId, 'completed');
@@ -428,122 +453,7 @@ class SyncService {
       console.error('Failed to fetch streams:', error);
     }
 
-    const routePoints = [];
-    const heartRateBySecond = [];
-    const paceBySecond = [];
-    const speedBySecond = [];
-    const powerBySecond = [];
-    const elevationBySecond = [];
-    const distanceBySecond = [];
-
-    const timeSeries = streams?.time?.data || [];
-    const distanceSeries = streams?.distance?.data || [];
-    const altitudeSeries = streams?.altitude?.data || [];
-    const heartRateSeries = streams?.heartrate?.data || [];
-    const speedSeries = streams?.velocity_smooth?.data || [];
-    const wattsSeries = streams?.watts?.data || [];
-    const latlngSeries = streams?.latlng?.data || [];
-
-    const totalSeconds = Math.max(
-      activityData.elapsed_time || 0,
-      timeSeries.length > 0 ? timeSeries[timeSeries.length - 1] : 0
-    );
-
-    const sampleBySecond = new Map();
-    for (let i = 0; i < timeSeries.length; i++) {
-      const second = Math.max(0, Math.round(timeSeries[i] || 0));
-      sampleBySecond.set(second, {
-        distanceKm: typeof distanceSeries[i] === 'number' ? distanceSeries[i] / 1000 : null,
-        elevation: typeof altitudeSeries[i] === 'number' ? altitudeSeries[i] : null,
-        heartRate: typeof heartRateSeries[i] === 'number' ? heartRateSeries[i] : null,
-        speedKmh: typeof speedSeries[i] === 'number' ? speedSeries[i] * 3.6 : null,
-        paceSeconds:
-          typeof speedSeries[i] === 'number' && speedSeries[i] > 0 ? 1000 / speedSeries[i] : null,
-        power: typeof wattsSeries[i] === 'number' ? wattsSeries[i] : null,
-      });
-    }
-
-    let lastDistanceKm = 0;
-    let lastElevation = null;
-    let lastHeartRate = null;
-    let lastSpeedKmh = 0;
-    let lastPaceSeconds = 0;
-    let lastPower = 0;
-    let minElevation = null;
-    let maxElevation = null;
-    let totalElevationLoss = 0;
-    let bestPace = null;
-    let maxPower = null;
-    let powerSum = 0;
-    let powerCount = 0;
-
-    for (let second = 0; second <= totalSeconds; second++) {
-      const sample = sampleBySecond.get(second);
-
-      if (sample?.distanceKm != null) {
-        lastDistanceKm = sample.distanceKm;
-      }
-      if (sample?.elevation != null) {
-        if (lastElevation != null && sample.elevation < lastElevation - 2) {
-          totalElevationLoss += lastElevation - sample.elevation;
-        }
-        lastElevation = sample.elevation;
-        minElevation =
-          minElevation == null ? sample.elevation : Math.min(minElevation, sample.elevation);
-        maxElevation =
-          maxElevation == null ? sample.elevation : Math.max(maxElevation, sample.elevation);
-      }
-      if (sample?.heartRate != null) {
-        lastHeartRate = sample.heartRate;
-      }
-      if (sample?.speedKmh != null) {
-        lastSpeedKmh = sample.speedKmh;
-      }
-      if (sample?.paceSeconds != null) {
-        lastPaceSeconds = sample.paceSeconds;
-        if (lastPaceSeconds > 0) {
-          bestPace = bestPace == null ? lastPaceSeconds : Math.min(bestPace, lastPaceSeconds);
-        }
-      }
-      if (sample?.power != null) {
-        lastPower = sample.power;
-        maxPower = maxPower == null ? sample.power : Math.max(maxPower, sample.power);
-        powerSum += sample.power;
-        powerCount += 1;
-      }
-
-      distanceBySecond.push(lastDistanceKm);
-      elevationBySecond.push(lastElevation ?? 0);
-      heartRateBySecond.push(lastHeartRate ?? 0);
-      speedBySecond.push(lastSpeedKmh);
-      paceBySecond.push(lastPaceSeconds);
-      powerBySecond.push(lastPower);
-    }
-
-    for (const point of latlngSeries) {
-      if (Array.isArray(point) && point.length >= 2) {
-        routePoints.push({
-          latitude: point[0],
-          longitude: point[1],
-        });
-      }
-    }
-
-    return {
-      routePoints,
-      minElevation,
-      maxElevation,
-      totalElevationLoss,
-      averagePower: powerCount > 0 ? powerSum / powerCount : null,
-      maxPower,
-      bestPace,
-      heartRateBySecond: heartRateBySecond.some((value) => value > 0) ? heartRateBySecond : null,
-      paceBySecond: paceBySecond.some((value) => value > 0) ? paceBySecond : null,
-      speedBySecond: speedBySecond.some((value) => value > 0) ? speedBySecond : null,
-      powerBySecond: powerBySecond.some((value) => value > 0) ? powerBySecond : null,
-      elevationBySecond: elevationBySecond.some((value) => value !== 0) ? elevationBySecond : null,
-      distanceBySecond: distanceBySecond.some((value) => value > 0) ? distanceBySecond : null,
-    };
+    return processActivityStreams(streams, activityData);
   }
 
   /**

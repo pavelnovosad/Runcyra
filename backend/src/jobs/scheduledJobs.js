@@ -172,6 +172,27 @@ const overtrainingDetectionJob = async (pool) => {
 };
 
 /**
+ * Nightly gamification streak expiry sweep - single O(1) set-based SQL update.
+ */
+const gamificationStreakSweepJob = async (pool) => {
+  try {
+    console.log('[CRON] Running gamification streak expiry sweep...');
+    await pool.query(
+      `UPDATE user_gamification_summary
+       SET current_streak = 0,
+           updated_at = NOW()
+       WHERE current_streak > 0
+         AND (last_activity_date IS NULL OR last_activity_date < CURRENT_DATE - INTERVAL '1 day')`
+    );
+    console.log('[CRON] Gamification streak expiry sweep complete.');
+  } catch (error) {
+    if (error?.code !== '42P01') {
+      console.error('[CRON] Gamification streak expiry sweep failed:', error);
+    }
+  }
+};
+
+/**
  * Initialize cron schedule using node-cron
  */
 const initCronJobs = (pool) => {
@@ -185,6 +206,7 @@ const initCronJobs = (pool) => {
   console.log('[CRON] Scheduler initialized');
   console.log('[CRON] Jobs scheduled:');
   console.log('  - Daily analytics: 00:00');
+  console.log('  - Gamification streak sweep: 00:05');
   console.log('  - Leaderboard sync: Sunday 00:00');
   console.log('  - Overtraining check: Every 6 hours');
   console.log('  - Weekly stability audit: Sunday 01:00');
@@ -193,6 +215,10 @@ const initCronJobs = (pool) => {
     dailyAnalytics: {
       schedule: '0 0 * * *',
       handler: () => dailyAnalyticsJob(pool),
+    },
+    gamificationStreakSweep: {
+      schedule: '5 0 * * *',
+      handler: () => gamificationStreakSweepJob(pool),
     },
     weeklyLeaderboard: {
       schedule: '0 0 * * 0',
@@ -218,6 +244,10 @@ const initCronJobs = (pool) => {
     jobs.dailyAnalytics.task = cron.schedule(
       jobs.dailyAnalytics.schedule,
       jobs.dailyAnalytics.handler
+    );
+    jobs.gamificationStreakSweep.task = cron.schedule(
+      jobs.gamificationStreakSweep.schedule,
+      jobs.gamificationStreakSweep.handler
     );
     jobs.weeklyLeaderboard.task = cron.schedule(
       jobs.weeklyLeaderboard.schedule,
@@ -246,4 +276,5 @@ module.exports = {
   dailyAnalyticsJob,
   weeklyLeaderboardSync,
   overtrainingDetectionJob,
+  gamificationStreakSweepJob,
 };

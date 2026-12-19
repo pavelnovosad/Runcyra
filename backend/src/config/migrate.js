@@ -613,6 +613,108 @@ const MIGRATIONS = [
       await client.query('DROP INDEX IF EXISTS idx_live_beacon_cheers_token_created;');
     },
   },
+  {
+    version: '2026-12-19_performance_indexes_and_summaries',
+    description:
+      'Add missing leading user_id composite indexes and precomputed user_gamification_summary table for O(1) leaderboard reads',
+    up: async (client) => {
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_audit_logs_user_created
+        ON audit_logs(user_id, created_at DESC);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_live_beacons_user_updated
+        ON public.live_beacons(user_id, updated_at DESC);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_social_feed_comments_user_created
+        ON public.social_feed_comments(user_id, created_at DESC);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_social_feed_kudos_user_created
+        ON public.social_feed_kudos(user_id, created_at DESC);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_sync_jobs_user_updated
+        ON sync_jobs(user_id, updated_at DESC);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_chat_sessions_user_updated
+        ON chat_sessions(user_id, updated_at DESC);
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_feature_usage_user_accessed
+        ON feature_usage(user_id, accessed_at DESC);
+      `);
+
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS user_gamification_summary (
+          user_id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+          total_runs INTEGER NOT NULL DEFAULT 0,
+          total_distance_meters DOUBLE PRECISION NOT NULL DEFAULT 0,
+          farthest_run DOUBLE PRECISION NOT NULL DEFAULT 0,
+          current_streak INTEGER NOT NULL DEFAULT 0,
+          longest_streak INTEGER NOT NULL DEFAULT 0,
+          total_xp INTEGER NOT NULL DEFAULT 0,
+          level INTEGER NOT NULL DEFAULT 1,
+          last_activity_date DATE,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+      `);
+
+      await client.query(`
+        CREATE INDEX IF NOT EXISTS idx_user_gamification_summary_rank
+        ON user_gamification_summary(total_xp DESC, total_distance_meters DESC, total_runs DESC);
+      `);
+
+      await client.query(`
+        INSERT INTO user_gamification_summary (
+          user_id,
+          total_runs,
+          total_distance_meters,
+          farthest_run,
+          current_streak,
+          longest_streak,
+          total_xp,
+          level,
+          last_activity_date,
+          updated_at
+        )
+        SELECT
+          user_id,
+          COUNT(*)::int,
+          COALESCE(SUM(distance), 0)::float,
+          COALESCE(MAX(distance), 0)::float,
+          0,
+          0,
+          (COUNT(*)::int * 50),
+          (FLOOR((COUNT(*)::int * 50) / 1000) + 1)::int,
+          MAX(DATE(start_date)),
+          NOW()
+        FROM activities
+        WHERE user_id IS NOT NULL
+        GROUP BY user_id
+        ON CONFLICT (user_id) DO NOTHING;
+      `);
+    },
+    down: async (client) => {
+      await client.query('DROP INDEX IF EXISTS idx_user_gamification_summary_rank;');
+      await client.query('DROP TABLE IF EXISTS user_gamification_summary;');
+      await client.query('DROP INDEX IF EXISTS idx_feature_usage_user_accessed;');
+      await client.query('DROP INDEX IF EXISTS idx_chat_sessions_user_updated;');
+      await client.query('DROP INDEX IF EXISTS idx_sync_jobs_user_updated;');
+      await client.query('DROP INDEX IF EXISTS idx_social_feed_kudos_user_created;');
+      await client.query('DROP INDEX IF EXISTS idx_social_feed_comments_user_created;');
+      await client.query('DROP INDEX IF EXISTS idx_live_beacons_user_updated;');
+      await client.query('DROP INDEX IF EXISTS idx_audit_logs_user_created;');
+    },
+  },
 ];
 
 async function ensureMigrationsTable(client) {

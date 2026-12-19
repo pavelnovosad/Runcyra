@@ -376,6 +376,32 @@ const getPeakWindow = async (req, res) => {
   }
 };
 
+const ATHLETE_STORY_CACHE_TTL_MS = 10 * 60 * 1000;
+const ATHLETE_STORY_CACHE_MAX_ENTRIES = 500;
+const athleteStoryCache = new Map();
+const athleteStoryInFlight = new Map();
+
+function clearAthleteStoryCache() {
+  athleteStoryCache.clear();
+  athleteStoryInFlight.clear();
+}
+
+const USER_AI_PROFILE_SELECT_SQL = `
+  SELECT id, subscription_tier, estimated_vo2max, threshold_pace, max_heart_rate,
+         current_phase, training_age_weeks, sleep_quality, previous_injuries
+  FROM users
+  WHERE id = $1
+  LIMIT 1
+`;
+
+async function getUserProfileForAi(req, pool, userId, fallbackProfile = null) {
+  if (req?.userProfile && typeof req.userProfile === 'object') {
+    return req.userProfile;
+  }
+  const userResult = await pool.query(USER_AI_PROFILE_SELECT_SQL, [userId]);
+  return userResult?.rows?.[0] || fallbackProfile;
+}
+
 /**
  * Get comprehensive daily AI report (all-in-one endpoint)
  * POST /api/ai/daily
@@ -386,46 +412,52 @@ const getDailyAI = async (req, res) => {
     const date = req.query.date || req.body.date || new Date().toISOString().split('T')[0];
     const pool = req.app.get('db');
 
-    // Get recent training data
-    let activitiesResult = { rows: [] };
-    try {
-      activitiesResult = await pool.query(
-        `
-        SELECT id, user_id, strava_activity_id, name, activity_type, start_date, timezone,
-               distance, moving_time, elapsed_time, total_elevation_gain,
-               average_speed, max_speed, average_heartrate, max_heartrate,
-               start_latlng, end_latlng, min_elevation, max_elevation, total_elevation_loss,
-               average_power, max_power, best_pace, training_load, created_at, updated_at
-        FROM activities
-        WHERE user_id = $1 AND start_date >= NOW() - INTERVAL '7 days'
-        ORDER BY start_date DESC
-        LIMIT 200
-      `,
-        [userId]
-      );
-    } catch (e) {
-      console.warn('Daily AI activities query failed, using empty list.');
-    }
-
-    // Get user profile
-    let user = {
+    const defaultUser = {
       max_heart_rate: 190,
       estimated_vo2max: 48,
       sleep_quality: 7.5,
       training_age_weeks: 24,
       previous_injuries: false,
     };
-    try {
-      const userResult = await pool.query('SELECT * FROM users WHERE id = $1', [userId]);
-      if (userResult.rows[0]) {
-        user = userResult.rows[0];
-      }
-    } catch (e) {
+
+    // Execute independent reads in parallel (1 DB stage; 0 extra users queries when req.userProfile is hydrated)
+    const [activitiesSettled, userSettled, nutritionSettled] = await Promise.allSettled([
+      pool.query(
+        `
+        SELECT distance, moving_time, elapsed_time, average_heartrate, training_load
+        FROM activities
+        WHERE user_id = $1 AND start_date >= NOW() - INTERVAL '7 days'
+        ORDER BY start_date DESC
+        LIMIT 200
+      `,
+        [userId]
+      ),
+      getUserProfileForAi(req, pool, userId, defaultUser),
+      pool.query(
+        `
+        SELECT id, date, meal_type, calories, carbs, protein, fat, fiber, sodium, hydration, meal_time, created_at
+        FROM nutrition_logs
+        WHERE user_id = $1 AND date = $2
+        LIMIT 1
+      `,
+        [userId, date]
+      ),
+    ]);
+
+    const activitiesResult =
+      activitiesSettled.status === 'fulfilled' ? activitiesSettled.value : { rows: [] };
+    if (activitiesSettled.status === 'rejected') {
+      console.warn('Daily AI activities query failed, using empty list.');
+    }
+
+    const user =
+      userSettled.status === 'fulfilled' && userSettled.value ? userSettled.value : defaultUser;
+    if (userSettled.status === 'rejected') {
       console.warn('Daily AI user query failed, using fallback user profile.');
     }
 
     // Calculate training load from recent activities (no synthetic load fabrication on empty history)
-    const recentLoads = activitiesResult.rows.map((a) =>
+    const recentLoads = (activitiesResult?.rows || []).map((a) =>
       SportsScienceModels.calculateTRIMP({
         duration: a.moving_time ?? a.elapsed_time ?? a.duration ?? 0,
         distance: a.distance,
@@ -462,25 +494,17 @@ const getDailyAI = async (req, res) => {
 
     const recommendation = AICoachService.getDailyRecommendation(user, currentStatus);
 
-    // Get nutrition data (if available)
+    // Compute nutrition advice from prefetched nutrition log
     let nutritionAdvice = null;
-    try {
-      const nutritionResult = await pool.query(
-        `
-        SELECT * FROM nutrition_logs
-        WHERE user_id = $1 AND date = $2
-        LIMIT 1
-      `,
-        [userId, date]
-      );
-
-      if (nutritionResult.rows.length > 0) {
-        nutritionAdvice = NutritionIntelligenceService.analyzeNutrition(nutritionResult.rows[0], {
+    if (nutritionSettled.status === 'fulfilled') {
+      const nutritionRows = nutritionSettled.value?.rows || [];
+      if (nutritionRows.length > 0) {
+        nutritionAdvice = NutritionIntelligenceService.analyzeNutrition(nutritionRows[0], {
           weeklyLoad: recentLoads.reduce((a, b) => a + b, 0),
           fatigueScore,
         });
       }
-    } catch (e) {
+    } else {
       console.warn('Daily AI nutrition query failed.');
     }
 
@@ -557,50 +581,56 @@ const getWeeklyAI = async (req, res) => {
     const userId = req.userId; // from the verified token, never the request
     const pool = req.app.get('db');
 
-    let activitiesResult = { rows: [] };
-    try {
-      activitiesResult = await pool.query(
-        `
-        SELECT id, user_id, strava_activity_id, name, activity_type, start_date, timezone,
-               distance, moving_time, elapsed_time, total_elevation_gain,
-               average_speed, max_speed, average_heartrate, max_heartrate,
-               start_latlng, end_latlng, min_elevation, max_elevation, total_elevation_loss,
-               average_power, max_power, best_pace, training_load, created_at, updated_at
-        FROM activities
-        WHERE user_id = $1 AND start_date >= NOW() - INTERVAL '7 days'
-        ORDER BY start_date DESC
-        LIMIT 200
-      `,
-        [userId]
-      );
-    } catch (e) {
-      console.warn('Weekly AI activities query failed.');
-    }
-
-    // Get user profile
-    let user = {
+    const defaultUser = {
       max_heart_rate: 190,
       estimated_vo2max: 50,
       sleep_quality: 7.5,
       training_age_weeks: 24,
       previous_injuries: false,
     };
-    try {
-      const userResult = await pool.query('SELECT * FROM users WHERE id = $1', [userId]);
-      if (userResult.rows[0]) {
-        user = userResult.rows[0];
-      }
-    } catch (e) {
+
+    // Push 7-day activity aggregation into PostgreSQL and run all independent reads in parallel
+    const [activityAggSettled, userSettled, nutritionSettled] = await Promise.allSettled([
+      pool.query(
+        `
+        SELECT
+          COUNT(*)::int AS training_days,
+          COALESCE(SUM(training_load), 0)::float AS total_load
+        FROM activities
+        WHERE user_id = $1 AND start_date >= NOW() - INTERVAL '7 days'
+      `,
+        [userId]
+      ),
+      getUserProfileForAi(req, pool, userId, defaultUser),
+      pool.query(
+        `
+        SELECT id, date, meal_type, calories, carbs, protein, fat, fiber, sodium, hydration, meal_time, created_at
+        FROM nutrition_logs
+        WHERE user_id = $1 AND date >= NOW() - INTERVAL '7 days'
+        ORDER BY date DESC
+        LIMIT 14
+      `,
+        [userId]
+      ),
+    ]);
+
+    const aggRow =
+      activityAggSettled.status === 'fulfilled' ? activityAggSettled.value?.rows?.[0] || {} : {};
+    if (activityAggSettled.status === 'rejected') {
+      console.warn('Weekly AI activities query failed.');
+    }
+
+    const user =
+      userSettled.status === 'fulfilled' && userSettled.value ? userSettled.value : defaultUser;
+    if (userSettled.status === 'rejected') {
       console.warn('Weekly AI user query failed.');
     }
 
     // Calculate weekly metrics from real logged activities (zero when none logged)
-    const totalLoad = activitiesResult.rows.reduce(
-      (sum, a) => sum + (parseFloat(a.training_load) || 0),
-      0
-    );
-    const fitnessChange = activitiesResult.rows.length > 0 ? 2.5 : 0;
-    const fatigueChange = totalLoad > 500 ? 15 : activitiesResult.rows.length > 0 ? 5 : 0;
+    const trainingDays = Number(aggRow.training_days) || 0;
+    const totalLoad = Number(aggRow.total_load) || 0;
+    const fitnessChange = trainingDays > 0 ? 2.5 : 0;
+    const fatigueChange = totalLoad > 500 ? 15 : trainingDays > 0 ? 5 : 0;
 
     // Get weekly summary
     const weeklyData = {
@@ -608,9 +638,9 @@ const getWeeklyAI = async (req, res) => {
       loadDistribution: { highIntensity: 0.3, longRun: 0.25 },
       fitnessChange,
       fatigueChange,
-      vo2maxChange: activitiesResult.rows.length > 0 ? 0.5 : 0,
-      trainingDays: activitiesResult.rows.length,
-      restDays: Math.max(0, 7 - activitiesResult.rows.length),
+      vo2maxChange: trainingDays > 0 ? 0.5 : 0,
+      trainingDays,
+      restDays: Math.max(0, 7 - trainingDays),
     };
 
     const summary = AICoachService.generateWeeklySummary(weeklyData);
@@ -642,7 +672,7 @@ const getWeeklyAI = async (req, res) => {
 
     // Upgraded: Maturity & Typology
     const athleteProfile = {
-      loggedWorkoutsCount: activitiesResult.rows.length,
+      loggedWorkoutsCount: trainingDays,
       weeksActive: user.training_age_weeks || 12,
       consistencyScore: 0.85,
     };
@@ -655,19 +685,9 @@ const getWeeklyAI = async (req, res) => {
     });
 
     // Upgraded: detect macro drift over the week
-    let nutritionLogs = [];
-    try {
-      const nutritionResult = await pool.query(
-        `
-        SELECT * FROM nutrition_logs
-        WHERE user_id = $1 AND date >= NOW() - INTERVAL '7 days'
-        ORDER BY date DESC
-        LIMIT 14
-      `,
-        [userId]
-      );
-      nutritionLogs = nutritionResult.rows;
-    } catch (e) {
+    const nutritionLogs =
+      nutritionSettled.status === 'fulfilled' ? nutritionSettled.value?.rows || [] : [];
+    if (nutritionSettled.status === 'rejected') {
       console.warn('Weekly AI nutrition logs query failed.');
     }
 
@@ -797,9 +817,8 @@ const coachMessage = async (req, res) => {
     const userId = req.userId;
     const pool = req.app.get('db');
 
-    // Get athlete profile for context
-    const userResult = await pool.query('SELECT * FROM users WHERE id = $1', [userId]);
-    const user = userResult.rows[0];
+    // Reuse req.userProfile hydrated by subscriptionGuard when available (0 extra DB queries)
+    const user = await getUserProfileForAi(req, pool, userId, null);
 
     const athleteProfile = {
       vo2max: user?.estimated_vo2max || 50,
@@ -1055,52 +1074,76 @@ const getChatMessages = async (req, res) => {
     const { sessionId } = req.params;
     const userId = req.userId;
     const pool = req.app.get('db');
+    const limit = Math.min(Math.max(parseInt(req.query?.limit, 10) || 100, 1), 200);
 
-    // Verify session ownership (fail closed) to prevent IDOR
-    if (sessionId && sessionId !== 'fallback-session-id') {
-      const authorized = await verifyChatSessionOwnership(
-        pool,
-        sessionId,
-        userId,
-        res,
-        'getChatMessages'
-      );
-      if (!authorized) return;
+    if (sessionId === 'fallback-session-id') {
+      return res.json([
+        {
+          sender: 'user',
+          message: 'Ahoj, jak mám správně nastavit tempo pro běhy v zóně 2?',
+          created_at: new Date(Date.now() - 600000).toISOString(),
+        },
+        {
+          sender: 'coach',
+          message:
+            'Ahoj! Pro zónu 2 se drž konverzačního tempa, tedy v rozmezí 5:15 - 5:45 min/km. Měl bys být schopen mluvit v celých větách bez lapání po dechu.',
+          created_at: new Date(Date.now() - 540000).toISOString(),
+        },
+      ]);
     }
 
-    const limit = Math.min(Math.max(parseInt(req.query?.limit, 10) || 100, 1), 200);
-    let messages = [];
+    // Single-round-trip fail-closed ownership check + message history fetch via LEFT JOIN LATERAL
+    let result;
     try {
-      const result = await pool.query(
-        'GetChatMessages',
+      result = await pool.query(
+        'GetChatMessagesWithOwnership',
         `
-        SELECT id, session_id, sender, message, created_at
-        FROM chat_messages
-        WHERE session_id = $1
-        ORDER BY created_at ASC
-        LIMIT $2
+        SELECT
+          cs.user_id AS owner_id,
+          m.id,
+          m.session_id,
+          m.sender,
+          m.message,
+          m.created_at
+        FROM chat_sessions cs
+        LEFT JOIN LATERAL (
+          SELECT id, session_id, sender, message, created_at
+          FROM chat_messages
+          WHERE session_id = cs.id
+          ORDER BY created_at ASC
+          LIMIT $2
+        ) m ON true
+        WHERE cs.id = $1
       `,
         [sessionId, limit]
       );
-      messages = result.rows;
     } catch (e) {
-      console.warn(`Failed to retrieve chat messages for session ${sessionId} from DB:`, e.message);
-      if (sessionId === 'fallback-session-id') {
-        messages = [
-          {
-            sender: 'user',
-            message: 'Ahoj, jak mám správně nastavit tempo pro běhy v zóně 2?',
-            created_at: new Date(Date.now() - 600000).toISOString(),
-          },
-          {
-            sender: 'coach',
-            message:
-              'Ahoj! Pro zónu 2 se drž konverzačního tempa, tedy v rozmezí 5:15 - 5:45 min/km. Měl bys být schopen mluvit v celých větách bez lapání po dechu.',
-            created_at: new Date(Date.now() - 540000).toISOString(),
-          },
-        ];
-      }
+      console.warn(`Session ownership verification check failed in getChatMessages:`, e.message);
+      return res.status(503).json({
+        error: 'Unable to verify chat session ownership',
+        code: 'SERVICE_UNAVAILABLE',
+      });
     }
+
+    const rows = result && Array.isArray(result.rows) ? result.rows : [];
+    if (rows.length === 0) {
+      return res.status(404).json({ error: 'Chat session not found', code: 'NOT_FOUND' });
+    }
+    if (rows[0].owner_id !== userId) {
+      return res
+        .status(403)
+        .json({ error: 'Forbidden: You do not have access to this chat session' });
+    }
+
+    const messages = rows
+      .filter((row) => row.id != null)
+      .map((row) => ({
+        id: row.id,
+        session_id: row.session_id,
+        sender: row.sender,
+        message: row.message,
+        created_at: row.created_at,
+      }));
 
     res.json(messages);
   } catch (error) {
@@ -1200,14 +1243,18 @@ const postCoachChat = async (req, res) => {
       sleepQuality: 7.5,
     };
 
-    // Try to get user profile details in parallel
+    // Reuse req.userProfile when hydrated by subscriptionGuard (only 1 metrics query in the common path)
     try {
-      const [userResult, metricsResult] = await Promise.all([
-        pool.query(
-          'GetUserInfoForChat',
-          'SELECT id, estimated_vo2max, threshold_pace, current_phase, sleep_quality FROM users WHERE id = $1',
-          [userId]
-        ),
+      const [user, metricsResult] = await Promise.all([
+        req.userProfile
+          ? Promise.resolve(req.userProfile)
+          : pool
+              .query(
+                'GetUserInfoForChat',
+                'SELECT id, estimated_vo2max, threshold_pace, current_phase, sleep_quality FROM users WHERE id = $1',
+                [userId]
+              )
+              .then((r) => r?.rows?.[0] || null),
         pool.query(
           'GetUserMetricsForChat',
           'SELECT vo2max, threshold_pace, fatigue_score, form_score FROM user_metrics WHERE user_id = $1 LIMIT 1',
@@ -1215,8 +1262,7 @@ const postCoachChat = async (req, res) => {
         ),
       ]);
 
-      const user = userResult.rows[0];
-      const metrics = metricsResult.rows[0];
+      const metrics = metricsResult?.rows?.[0];
 
       userProfile = {
         vo2max: metrics?.vo2max || user?.estimated_vo2max || 48,
@@ -1267,39 +1313,31 @@ const postCoachChat = async (req, res) => {
       if (!authorized) return;
     }
 
-    // Save user message
-    if (isDbOperational) {
-      try {
-        await pool.query(
-          'SaveUserMessage',
-          `
-          INSERT INTO chat_messages (session_id, sender, message) 
-          VALUES ($1, 'user', $2)
-        `,
-          [finalSessionId, message]
-        );
-      } catch (e) {
-        console.warn('Failed to save user message to DB:', e.message);
-        isDbOperational = false;
-      }
-    }
-
-    // Fetch conversation history context as structured message turns (never interpolated into systemPrompt)
+    // Save user message and fetch recent conversation history in a single writable CTE round trip
     let historyMessages = [];
     if (isDbOperational) {
       try {
         const historyResult = await pool.query(
-          'GetRecentMessagesContext',
+          'SaveUserMessageAndGetContext',
           `
-          SELECT sender, message FROM chat_messages 
-          WHERE session_id = $1 
-          ORDER BY created_at DESC 
+          WITH inserted AS (
+            INSERT INTO chat_messages (session_id, sender, message)
+            VALUES ($1, 'user', $2)
+            RETURNING id, sender, message, created_at
+          )
+          SELECT sender, message, created_at
+          FROM (
+            SELECT sender, message, created_at FROM chat_messages WHERE session_id = $1
+            UNION ALL
+            SELECT sender, message, created_at FROM inserted
+          ) combined
+          ORDER BY created_at DESC
           LIMIT 8
         `,
-          [finalSessionId]
+          [finalSessionId, message]
         );
 
-        const historyRows = [...historyResult.rows].reverse();
+        const historyRows = [...(historyResult?.rows || [])].reverse();
         historyMessages = historyRows
           .map((row) => ({
             role: row.sender === 'user' ? 'user' : 'assistant',
@@ -1314,7 +1352,8 @@ const postCoachChat = async (req, res) => {
           historyMessages.pop();
         }
       } catch (e) {
-        console.warn('Failed to load chat history context:', e.message);
+        console.warn('Failed to save user message or load chat history context:', e.message);
+        isDbOperational = false;
       }
     }
 
@@ -1347,24 +1386,22 @@ Respond directly in 2 to 4 concise, science-backed, actionable sentences.`;
       }
     }
 
-    // Save coach response
+    // Save coach response and bump session updated_at in a single writable CTE round trip
     if (isDbOperational) {
       try {
         await pool.query(
-          'SaveCoachResponse',
+          'SaveCoachResponseAndTouchSession',
           `
-          INSERT INTO chat_messages (session_id, sender, message) 
-          VALUES ($1, 'coach', $2)
+          WITH ins AS (
+            INSERT INTO chat_messages (session_id, sender, message)
+            VALUES ($1, 'coach', $2)
+            RETURNING session_id
+          )
+          UPDATE chat_sessions
+          SET updated_at = NOW()
+          WHERE id = (SELECT session_id FROM ins)
         `,
           [finalSessionId, coachResponse]
-        );
-
-        await pool.query(
-          'UpdateSessionTimestamp',
-          `
-          UPDATE chat_sessions SET updated_at = NOW() WHERE id = $1
-        `,
-          [finalSessionId]
         );
       } catch (e) {
         console.warn('Failed to save coach response or update timestamp in DB:', e.message);
@@ -1391,7 +1428,14 @@ const getAthleteStory = async (req, res) => {
     const userId = req.userId; // from the verified token, never the request
     const pool = req.app.get('db');
 
-    let activities = [];
+    let statsRow = {
+      runs_count: 0,
+      total_distance_meters: 0,
+      total_moving_time_sec: 0,
+      total_load: 0,
+      avg_heartrate: null,
+      recent_loads: [],
+    };
     let userProfile = {
       vo2max: 48,
       thresholdPace: '5:00',
@@ -1400,33 +1444,50 @@ const getAthleteStory = async (req, res) => {
       formScore: 50,
     };
 
-    // 1. Fetch recent activities, athlete profile, and metrics in parallel
+    // 1. Push 7-day activity aggregation into SQL and load profile/metrics in parallel
     try {
-      const [activitiesResult, userResult, metricsResult] = await Promise.all([
+      const [aggResult, user, metricsResult] = await Promise.all([
         pool.query(
-          'GetRecentActivitiesForStory',
+          'GetRecentActivityStatsForStory',
           `
-          SELECT id, user_id, strava_activity_id, name, activity_type, start_date, timezone,
-                 distance, moving_time, elapsed_time, total_elevation_gain,
-                 average_speed, max_speed, average_heartrate, max_heartrate,
-                 start_latlng, end_latlng, min_elevation, max_elevation, total_elevation_loss,
-                 average_power, max_power, best_pace, training_load, created_at, updated_at
+          SELECT
+            COUNT(*)::int AS runs_count,
+            COALESCE(SUM(distance), 0)::float AS total_distance_meters,
+            COALESCE(SUM(moving_time), 0)::int AS total_moving_time_sec,
+            COALESCE(SUM(training_load), 0)::float AS total_load,
+            AVG(average_heartrate)::float AS avg_heartrate,
+            COALESCE(
+              ARRAY_AGG(COALESCE(training_load, 40) ORDER BY start_date ASC),
+              ARRAY[]::float[]
+            ) AS recent_loads
           FROM activities
           WHERE user_id = $1 AND start_date >= NOW() - INTERVAL '7 days'
-          ORDER BY start_date DESC
-          LIMIT 200
         `,
           [userId]
         ),
-        pool.query('GetUserForStory', 'SELECT * FROM users WHERE id = $1', [userId]),
-        pool.query('GetUserMetricsForStory', 'SELECT * FROM user_metrics WHERE user_id = $1', [
-          userId,
-        ]),
+        req.userProfile
+          ? Promise.resolve(req.userProfile)
+          : pool
+              .query(
+                'GetUserForStory',
+                `SELECT id, estimated_vo2max, threshold_pace, sleep_quality
+                 FROM users WHERE id = $1 LIMIT 1`,
+                [userId]
+              )
+              .then((r) => r?.rows?.[0] || null),
+        pool.query(
+          'GetUserMetricsForStory',
+          `SELECT vo2max, threshold_pace, fatigue_score, form_score
+           FROM user_metrics WHERE user_id = $1 LIMIT 1`,
+          [userId]
+        ),
       ]);
-      activities = activitiesResult.rows;
 
-      const user = userResult.rows[0];
-      const metrics = metricsResult.rows[0];
+      if (aggResult?.rows?.[0]) {
+        statsRow = aggResult.rows[0];
+      }
+
+      const metrics = metricsResult?.rows?.[0];
 
       if (user) {
         userProfile = {
@@ -1442,37 +1503,40 @@ const getAthleteStory = async (req, res) => {
     }
 
     // 2. Compute sports-science aggregates
-    const totalDistance =
-      activities.reduce((sum, a) => sum + (parseFloat(a.distance) || 0), 0) / 1000; // in km
-    const totalMovingTimeSec = activities.reduce((sum, a) => sum + (a.moving_time || 0), 0);
-    const totalLoad = activities.reduce((sum, a) => sum + (parseFloat(a.training_load) || 0), 0);
+    const runsCount = Number(statsRow.runs_count) || 0;
+    const totalDistance = (Number(statsRow.total_distance_meters) || 0) / 1000; // in km
+    const totalMovingTimeSec = Number(statsRow.total_moving_time_sec) || 0;
+    const totalLoad = Number(statsRow.total_load) || 0;
     const avgHeartRate =
-      activities.length > 0
-        ? Math.round(
-            activities.reduce((sum, a) => sum + (parseFloat(a.average_heartrate) || 0), 0) /
-              activities.length
-          )
+      runsCount > 0 && statsRow.avg_heartrate != null
+        ? Math.round(Number(statsRow.avg_heartrate))
         : 145;
 
     const hours = Math.floor(totalMovingTimeSec / 3600);
     const minutes = Math.floor((totalMovingTimeSec % 3600) / 60);
     const timeFormatted = hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
 
-    const recentLoads = activities.map((a) => parseFloat(a.training_load) || 40);
-    if (recentLoads.length === 0) {
-      recentLoads.push(45, 50, 60);
-    }
+    const recentLoads =
+      Array.isArray(statsRow.recent_loads) && statsRow.recent_loads.length > 0
+        ? statsRow.recent_loads.map((v) => Number(v) || 40)
+        : [45, 50, 60];
     const acwr =
       recentLoads.slice(-7).reduce((a, b) => a + b, 0) /
       (recentLoads.reduce((a, b) => a + b, 0) / 4 || 1);
 
-    // 3. Generate summary text
-    let storyText = '';
+    // 3. Bounded TTL cache + single-flight coalescing to prevent duplicate Bedrock calls
+    const storyCacheKey = `${userId}:${runsCount}:${totalDistance.toFixed(1)}:${Math.round(totalLoad)}:${avgHeartRate}:${userProfile.fatigueLevel}:${userProfile.sleepQuality}`;
+    const cachedStory = athleteStoryCache.get(storyCacheKey);
+    if (cachedStory && Date.now() < cachedStory.expiresAt) {
+      return res.json(cachedStory.payload);
+    }
 
-    // Attempt Bedrock call
-    const bedrockPrompt = `Vygeneruj zajímavé a motivující shrnutí běžeckého mikrocylu (posledních 7 dní) pro atleta na základě těchto dat. Odpověz v češtině.
+    let inFlight = athleteStoryInFlight.get(storyCacheKey);
+    if (!inFlight) {
+      inFlight = (async () => {
+        const bedrockPrompt = `Vygeneruj zajímavé a motivující shrnutí běžeckého mikrocylu (posledních 7 dní) pro atleta na základě těchto dat. Odpověz v češtině.
 Data z mikrocylu:
-- Počet běhů: ${activities.length}
+- Počet běhů: ${runsCount}
 - Celková vzdálenost: ${totalDistance.toFixed(1)} km
 - Celkový čas: ${timeFormatted}
 - Celkové zatížení: ${totalLoad.toFixed(0)} TSS (Trimming Load)
@@ -1483,38 +1547,60 @@ Data z mikrocylu:
 
 Udělej z toho souvislý odstavec (3-4 věty) psaný v tónu zkušeného sportovního vědce, který chválí konzistenci a dává jedno konkrétní doporučení ohledně regenerace nebo stravy do příštího týdne.`;
 
-    const systemPrompt = 'Jsi špičkový sportovní fyziolog a trenér pro Runcyra. Odpovídej česky.';
-    storyText = validateCoachOutput(
-      await bedrockService.getCompletion(bedrockPrompt, systemPrompt)
-    );
+        const systemPrompt =
+          'Jsi špičkový sportovní fyziolog a trenér pro Runcyra. Odpovídej česky.';
+        let storyText = validateCoachOutput(
+          await bedrockService.getCompletion(bedrockPrompt, systemPrompt)
+        );
 
-    // Fallback if Bedrock is not configured / fails
-    if (!storyText) {
-      let coachAdvice =
-        'V příštím mikrocylu doplňuj dostatek glykogenu před těžkými tréninky a naplánuj jeden plný den regenerace.';
-      if (acwr > 1.5) {
-        coachAdvice =
-          'Tvůj index ACWR překročil 1.5. V dalším bloku doporučuji snížit intenzitu i objem o 25 %, abys předešel přetížení a zranění.';
-      } else if (userProfile.sleepQuality < 6.5) {
-        coachAdvice =
-          'Kvalita spánku byla nízká. Zaměř se na spánkovou hygienu a prodluž dobu odpočinku, aby tělo mohlo absorbovat tréninkovou zátěž.';
-      }
+        // Fallback if Bedrock is not configured / fails
+        if (!storyText) {
+          let coachAdvice =
+            'V příštím mikrocylu doplňuj dostatek glykogenu před těžkými tréninky a naplánuj jeden plný den regenerace.';
+          if (acwr > 1.5) {
+            coachAdvice =
+              'Tvůj index ACWR překročil 1.5. V dalším bloku doporučuji snížit intenzitu i objem o 25 %, abys předešel přetížení a zranění.';
+          } else if (userProfile.sleepQuality < 6.5) {
+            coachAdvice =
+              'Kvalita spánku byla nízká. Zaměř se na spánkovou hygienu a prodluž dobu odpočinku, aby tělo mohlo absorbovat tréninkovou zátěž.';
+          }
 
-      storyText = `Tento mikroyklus přinesl solidní konzistenci. Celkem jsi zaznamenal ${activities.length} jednotek, ujel/uběhl ${totalDistance.toFixed(1)} km s celkovou dobou zátěže ${timeFormatted}. Tréninkový stres dosáhl ${totalLoad.toFixed(0)} TSS při průměrné tepové frekvenci ${avgHeartRate} bpm. Poměr akutního a chronického zatížení (ACWR) je na hodnotě ${acwr.toFixed(2)}, což značí stabilní vývoj kondice bez extrémních výkyvů.\n\nDoporučení kouče: ${coachAdvice}`;
+          storyText = `Tento mikroyklus přinesl solidní konzistenci. Celkem jsi zaznamenal ${runsCount} jednotek, ujel/uběhl ${totalDistance.toFixed(1)} km s celkovou dobou zátěže ${timeFormatted}. Tréninkový stres dosáhl ${totalLoad.toFixed(0)} TSS při průměrné tepové frekvenci ${avgHeartRate} bpm. Poměr akutního a chronického zatížení (ACWR) je na hodnotě ${acwr.toFixed(2)}, což značí stabilní vývoj kondice bez extrémních výkyvů.\n\nDoporučení kouče: ${coachAdvice}`;
+        }
+
+        const payload = {
+          story: storyText,
+          stats: {
+            runsCount,
+            totalDistanceKm: parseFloat(totalDistance.toFixed(1)),
+            totalTimeFormatted: timeFormatted,
+            totalTss: Math.round(totalLoad),
+            acwr: parseFloat(acwr.toFixed(2)),
+            avgHeartRate,
+          },
+          timestamp: new Date().toISOString(),
+        };
+
+        if (athleteStoryCache.has(storyCacheKey)) {
+          athleteStoryCache.delete(storyCacheKey);
+        } else if (athleteStoryCache.size >= ATHLETE_STORY_CACHE_MAX_ENTRIES) {
+          const oldestKey = athleteStoryCache.keys().next().value;
+          if (oldestKey !== undefined) athleteStoryCache.delete(oldestKey);
+        }
+        athleteStoryCache.set(storyCacheKey, {
+          payload,
+          expiresAt: Date.now() + ATHLETE_STORY_CACHE_TTL_MS,
+        });
+
+        return payload;
+      })().finally(() => {
+        athleteStoryInFlight.delete(storyCacheKey);
+      });
+      athleteStoryInFlight.set(storyCacheKey, inFlight);
     }
 
-    res.json({
-      story: storyText,
-      stats: {
-        runsCount: activities.length,
-        totalDistanceKm: parseFloat(totalDistance.toFixed(1)),
-        totalTimeFormatted: timeFormatted,
-        totalTss: Math.round(totalLoad),
-        acwr: parseFloat(acwr.toFixed(2)),
-        avgHeartRate,
-      },
-      timestamp: new Date().toISOString(),
-    });
+    const payload = await inFlight;
+    res.json(payload);
   } catch (error) {
     return safeAiError(res, error);
   }
@@ -1551,4 +1637,5 @@ module.exports = {
   getChatMessages,
   postCoachChat,
   getAthleteStory,
+  clearAthleteStoryCache,
 };

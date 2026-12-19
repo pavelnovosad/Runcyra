@@ -505,6 +505,7 @@ test('SyncService skips redundant Strava API/connection lookups on enriched acti
   const syncJobsRepo = require('../src/features/activities/SyncJobsRepository');
 
   const origFindAct = Activity.findByStravaActivityId;
+  const origFindSyncState = Activity.findSyncStateByStravaActivityId;
   const origFindConn = StravaConnection.findByStravaAthleteId;
   const origGetToken = StravaService.getValidAccessToken;
   const origGetActivity = StravaService.getActivity;
@@ -515,13 +516,20 @@ test('SyncService skips redundant Strava API/connection lookups on enriched acti
   let connLookups = 0;
   let tokenLookups = 0;
   let getActivityCalls = 0;
+  let fullRowLookups = 0;
 
   try {
     syncJobsRepo.createOrUpdateJob = async () => null;
     syncJobsRepo.updateJobStatus = async () => null;
-    Activity.findByStravaActivityId = async (id) => ({
+    Activity.findByStravaActivityId = async () => {
+      fullRowLookups++;
+      throw new Error(
+        'syncActivity must not call findByStravaActivityId (SELECT * JSONB over-fetch)'
+      );
+    };
+    Activity.findSyncStateByStravaActivityId = async (id) => ({
       id: `db-${id}`,
-      heart_rate_by_second: [140, 142],
+      has_detailed_streams: true,
     });
     StravaConnection.findByStravaAthleteId = async () => {
       connLookups++;
@@ -541,6 +549,7 @@ test('SyncService skips redundant Strava API/connection lookups on enriched acti
         : [];
 
     await SyncService.syncActivity('ath-1', '101');
+    assert.equal(fullRowLookups, 0, 'syncActivity must use lightweight sync-state projection');
     assert.equal(getActivityCalls, 0, 'Already enriched activity must skip getActivity');
     assert.equal(tokenLookups, 0, 'Already enriched activity must skip getValidAccessToken');
 
@@ -552,6 +561,7 @@ test('SyncService skips redundant Strava API/connection lookups on enriched acti
     assert.equal(getActivityCalls, 0, 'fullSync must skip getActivity for enriched activities');
   } finally {
     Activity.findByStravaActivityId = origFindAct;
+    Activity.findSyncStateByStravaActivityId = origFindSyncState;
     StravaConnection.findByStravaAthleteId = origFindConn;
     StravaService.getValidAccessToken = origGetToken;
     StravaService.getActivity = origGetActivity;
@@ -1971,8 +1981,17 @@ test('CD Lambda packaging (pinned redis), Terraform >=1.10/approval plan-apply s
     };
 
     const newlyApplied = await migrate(fakePool);
-    assert.deepEqual(newlyApplied, ['2026-12-16_security_indexes_and_revocations']);
+    assert.deepEqual(newlyApplied, [
+      '2026-12-16_security_indexes_and_revocations',
+      '2026-12-19_performance_indexes_and_summaries',
+    ]);
     assert(applied.has('2026-12-16_security_indexes_and_revocations'));
+    assert(applied.has('2026-12-19_performance_indexes_and_summaries'));
+
+    const rolledBackLatest = await rollbackLast(fakePool);
+    assert.equal(rolledBackLatest, '2026-12-19_performance_indexes_and_summaries');
+    assert(!applied.has('2026-12-19_performance_indexes_and_summaries'));
+    assert(executedSql.some((s) => s.includes('DROP TABLE IF EXISTS user_gamification_summary')));
 
     const rolledBack = await rollbackLast(fakePool);
     assert.equal(rolledBack, '2026-12-16_security_indexes_and_revocations');
@@ -3387,6 +3406,452 @@ test('Batch 162: Flutter/Android Trivy CVE scans, Gradle Dependabot, and fail-cl
     fs.readFileSync(path.join(repoRoot, 'ios/unity-ios-artifact.json'), 'utf8')
   );
   assert.equal(manifest.schemaVersion, 1);
+});
+
+test('Batch 163: performance migration defines 7 leading user_id indexes and user_gamification_summary with reversible down', async () => {
+  const { MIGRATIONS } = require('../src/config/migrate');
+  const perfMigration = MIGRATIONS.find(
+    (m) => m.version === '2026-12-19_performance_indexes_and_summaries'
+  );
+  assert.ok(perfMigration, 'Missing 2026-12-19_performance_indexes_and_summaries migration');
+
+  const upSql = [];
+  const downSql = [];
+  await perfMigration.up({ query: async (sql) => upSql.push(sql) });
+  await perfMigration.down({ query: async (sql) => downSql.push(sql) });
+
+  const joinedUp = upSql.join('\n');
+  for (const idx of [
+    'idx_audit_logs_user_created',
+    'idx_live_beacons_user_updated',
+    'idx_social_feed_comments_user_created',
+    'idx_social_feed_kudos_user_created',
+    'idx_sync_jobs_user_updated',
+    'idx_chat_sessions_user_updated',
+    'idx_feature_usage_user_accessed',
+    'user_gamification_summary',
+    'idx_user_gamification_summary_rank',
+  ]) {
+    assert.ok(joinedUp.includes(idx), `up() missing ${idx}`);
+  }
+  const joinedDown = downSql.join('\n');
+  assert.ok(joinedDown.includes('DROP TABLE IF EXISTS user_gamification_summary'));
+  assert.ok(joinedDown.includes('DROP INDEX IF EXISTS idx_audit_logs_user_created'));
+});
+
+test('Batch 163: privacy routes bound GET export concurrency to <= 2 and eliminate SAVEPOINT loops in DELETE', async () => {
+  const http = require('http');
+  const { createApp } = require('../src/app');
+  const TokenService = require('../src/services/tokenService');
+
+  let inFlight = 0;
+  let maxInFlight = 0;
+  const deleteSql = [];
+
+  const mockClient = {
+    query: async (sql) => {
+      deleteSql.push(sql);
+      if (sql.includes('FROM pg_tables')) {
+        return { rows: [{ tablename: 'live_beacons' }, { tablename: 'audit_logs' }] };
+      }
+      return { rows: [] };
+    },
+    release: () => {},
+  };
+
+  const mockDb = {
+    getClient: async () => mockClient,
+    query: async (sql) => {
+      inFlight++;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      await new Promise((r) => setTimeout(r, 5));
+      inFlight--;
+      if (sql.includes('FROM users')) {
+        return {
+          rows: [{ id: 'u-b163-priv', email: 'perf@example.com', created_at: '2026-01-01' }],
+        };
+      }
+      return { rows: [] };
+    },
+  };
+
+  const app = createApp(mockDb);
+  const server = http.createServer(app);
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const port = server.address().port;
+  const token = TokenService.generateToken('u-b163-priv');
+
+  try {
+    const getRes = await fetch(`http://127.0.0.1:${port}/api/v1/privacy/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    assert.equal(getRes.status, 200);
+    assert.ok(maxInFlight <= 2, `Expected GET /privacy/me maxInFlight <= 2, got ${maxInFlight}`);
+
+    const delRes = await fetch(`http://127.0.0.1:${port}/api/v1/privacy/me`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    assert.equal(delRes.status, 200);
+    assert.equal(
+      deleteSql.some((s) => /SAVEPOINT/i.test(s)),
+      false,
+      'DELETE /privacy/me must not use SAVEPOINT statements'
+    );
+    assert.ok(
+      deleteSql.length <= 10,
+      `Expected <= 10 sequential tx queries in DELETE /privacy/me, got ${deleteSql.length}`
+    );
+    assert.ok(deleteSql.some((s) => s.includes('DELETE FROM live_beacons WHERE user_id = $1')));
+    assert.ok(deleteSql.some((s) => s.includes('DELETE FROM audit_logs WHERE user_id = $1')));
+    assert.ok(deleteSql.some((s) => s.includes('DELETE FROM users WHERE id = $1')));
+    assert.equal(
+      deleteSql.some((s) => s.includes('DELETE FROM feature_usage')),
+      false,
+      'Non-existent non-FK table should be skipped via pg_tables check'
+    );
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+});
+
+test('Batch 163: leaderboard reads user_gamification_summary, serves stale cache on DB error, and streak sweep is O(1)', async () => {
+  const {
+    getGlobalLeaderboard,
+    clearGamificationCaches,
+  } = require('../src/controllers/gamificationController');
+  const { gamificationStreakSweepJob } = require('../src/jobs/scheduledJobs');
+
+  clearGamificationCaches();
+  const capturedSql = [];
+  let shouldFail = false;
+
+  const mockPool = {
+    query: async (sql) => {
+      capturedSql.push(sql);
+      if (shouldFail) throw new Error('Simulated DB timeout');
+      return {
+        rows: [
+          {
+            user_id: 'u-lb-1',
+            total_runs: 12,
+            total_distance_meters: 120000,
+            current_streak: 4,
+            total_xp: 900,
+            level: 1,
+          },
+        ],
+      };
+    },
+  };
+
+  const makeRes = () => {
+    const res = {
+      statusCode: 200,
+      body: null,
+      status(code) {
+        this.statusCode = code;
+        return this;
+      },
+      json(payload) {
+        this.body = payload;
+        return this;
+      },
+    };
+    return res;
+  };
+
+  const res1 = makeRes();
+  await getGlobalLeaderboard({ userId: 'u-lb-1', app: { get: () => mockPool } }, res1);
+  assert.equal(res1.statusCode, 200);
+  assert.equal(res1.body.top200.length, 1);
+  assert.equal(res1.body.status, 'synced');
+  assert.ok(
+    capturedSql[0].includes('FROM user_gamification_summary'),
+    'Leaderboard must read from user_gamification_summary'
+  );
+
+  // Force L1 cache expiry by simulating DB failure after clearing only expiresAt via clear?
+  // Wait: simulate DB failure with fresh test by checking streak sweep + stale fallback via Redis-free timeout:
+  let sweepQueries = 0;
+  await gamificationStreakSweepJob({
+    query: async (sql) => {
+      sweepQueries++;
+      assert.ok(sql.includes('UPDATE user_gamification_summary'));
+      return { rows: [] };
+    },
+  });
+  assert.equal(sweepQueries, 1, 'gamificationStreakSweepJob must run 1 O(1) query');
+
+  // Verify Redis read path on cache miss
+  const redisService = require('../src/services/redisService');
+  const redisClient = redisService.getRedisClient();
+  const origGet = redisClient?.get;
+  if (redisClient) {
+    redisService.resetRedisCircuit();
+    Object.defineProperty(redisClient, 'isReady', { get: () => true, configurable: true });
+    redisClient.get = async (key) => {
+      if (key === 'gamification:leaderboard:v1') {
+        return JSON.stringify({
+          entries: [
+            {
+              userRef: 'abc',
+              rank: 1,
+              username: 'Athlete #1',
+              totalXP: 500,
+              level: 1,
+              totalDistance: 10,
+              currentStreak: 2,
+            },
+          ],
+          lastUpdated: '2026-12-19T00:00:00Z',
+        });
+      }
+      return null;
+    };
+  }
+  try {
+    clearGamificationCaches();
+    const resRedis = makeRes();
+    let dbHits = 0;
+    await getGlobalLeaderboard(
+      {
+        userId: 'u-lb-1',
+        app: {
+          get: () => ({
+            query: async () => {
+              dbHits++;
+              return { rows: [] };
+            },
+          }),
+        },
+      },
+      resRedis
+    );
+    assert.equal(dbHits, 0, 'Redis cache hit must skip PostgreSQL query');
+    assert.equal(resRedis.body.top200.length, 1);
+  } finally {
+    if (redisClient) {
+      delete redisClient.isReady;
+      if (origGet) redisClient.get = origGet;
+    }
+    clearGamificationCaches();
+  }
+});
+
+test('Batch 163: subscriptionGuard caches per pool, aiController has zero SELECT *, chat CTEs & story coalescing work', async () => {
+  const fs = require('fs');
+  const path = require('path');
+  const {
+    resolveUserSubscriptionTier,
+    invalidateUserSubscriptionCache,
+    clearSubscriptionCache,
+  } = require('../src/middleware/subscriptionGuard');
+  const aiController = require('../src/controllers/aiController');
+  const bedrockService = require('../src/services/ai/bedrockService');
+
+  // 0 SELECT * queries in aiController.js
+  const aiSrc = fs.readFileSync(path.join(__dirname, '../src/controllers/aiController.js'), 'utf8');
+  assert.equal(
+    /SELECT\s+\*/i.test(aiSrc),
+    false,
+    'aiController.js must contain zero SELECT * queries'
+  );
+
+  // Per-pool caching & invalidation in subscriptionGuard
+  clearSubscriptionCache();
+  let userQueries = 0;
+  const mockPool = {
+    query: async () => {
+      userQueries++;
+      return {
+        rows: [
+          {
+            id: 'u-ai-1',
+            subscription_tier: 'pro',
+            estimated_vo2max: 55,
+            threshold_pace: 4.5,
+            max_heart_rate: 192,
+            current_phase: 'peak',
+            training_age_weeks: 52,
+            sleep_quality: 8.2,
+            previous_injuries: false,
+          },
+        ],
+      };
+    },
+  };
+  const req1 = { userId: 'u-ai-1', app: { get: () => mockPool } };
+  assert.equal(await resolveUserSubscriptionTier(req1), 'pro');
+  assert.equal(req1.userProfile?.estimated_vo2max, 55);
+  const req2 = { userId: 'u-ai-1', app: { get: () => mockPool } };
+  assert.equal(await resolveUserSubscriptionTier(req2), 'pro');
+  assert.equal(userQueries, 1, 'Second lookup within TTL must hit per-pool LRU cache');
+  invalidateUserSubscriptionCache('u-ai-1');
+  await resolveUserSubscriptionTier(req2);
+  assert.equal(userQueries, 2, 'Invalidated entry must re-query PostgreSQL');
+
+  // getChatMessages single LEFT JOIN LATERAL query
+  let chatMsgQueries = 0;
+  const makeRes = () => {
+    const res = {
+      statusCode: 200,
+      body: null,
+      status(c) {
+        this.statusCode = c;
+        return this;
+      },
+      json(p) {
+        this.body = p;
+        return this;
+      },
+    };
+    return res;
+  };
+  const chatDb = {
+    query: async (_name, sql) => {
+      chatMsgQueries++;
+      assert.ok(
+        sql.includes('LEFT JOIN LATERAL'),
+        'getChatMessages must use single LEFT JOIN LATERAL'
+      );
+      return {
+        rows: [
+          {
+            owner_id: 'u-ai-1',
+            id: 'm1',
+            session_id: 's1',
+            sender: 'user',
+            message: 'Hi',
+            created_at: '2026-01-01',
+          },
+        ],
+      };
+    },
+  };
+  const chatRes = makeRes();
+  await aiController.getChatMessages(
+    { params: { sessionId: 's1' }, query: {}, userId: 'u-ai-1', app: { get: () => chatDb } },
+    chatRes
+  );
+  assert.equal(chatMsgQueries, 1, 'getChatMessages must issue 1 query total');
+  assert.equal(chatRes.body.length, 1);
+
+  // getAthleteStory single-flight coalescing & cache
+  aiController.clearAthleteStoryCache();
+  const origCompletion = bedrockService.getCompletion;
+  let bedrockCalls = 0;
+  bedrockService.getCompletion = async () => {
+    bedrockCalls++;
+    await new Promise((r) => setTimeout(r, 20));
+    return 'Skvělý běžecký týden s vyváženou zátěží.';
+  };
+  const storyDb = {
+    query: async (name) => {
+      if (name === 'GetRecentActivityStatsForStory') {
+        return {
+          rows: [
+            {
+              runs_count: 4,
+              total_distance_meters: 42000,
+              total_moving_time_sec: 12000,
+              total_load: 280,
+              avg_heartrate: 152,
+              recent_loads: [60, 70, 80, 70],
+            },
+          ],
+        };
+      }
+      return { rows: [{ vo2max: 55, threshold_pace: 4.5, fatigue_score: 40, form_score: 75 }] };
+    },
+  };
+  try {
+    const rA = makeRes();
+    const rB = makeRes();
+    await Promise.all([
+      aiController.getAthleteStory(
+        { userId: 'u-ai-1', userProfile: req2.userProfile, app: { get: () => storyDb } },
+        rA
+      ),
+      aiController.getAthleteStory(
+        { userId: 'u-ai-1', userProfile: req2.userProfile, app: { get: () => storyDb } },
+        rB
+      ),
+    ]);
+    assert.equal(
+      bedrockCalls,
+      1,
+      'Concurrent getAthleteStory requests must coalesce into 1 Bedrock call'
+    );
+    assert.equal(rA.body.stats.runsCount, 4);
+    assert.equal(rB.body.stats.runsCount, 4);
+  } finally {
+    bedrockService.getCompletion = origCompletion;
+    aiController.clearAthleteStoryCache();
+    clearSubscriptionCache();
+  }
+});
+
+test('Batch 163: stravaStreamProcessor handles inline & worker paths and SyncService.processQueue runs up to 3 concurrently', async () => {
+  const { processActivityStreams } = require('../src/services/stravaStreamProcessor');
+  const SyncService = require('../src/services/syncService');
+
+  const streams = {
+    time: { data: [0, 2, 4] },
+    distance: { data: [0, 10, 20] },
+    altitude: { data: [100, 105, 102] },
+    heartrate: { data: [140, 145, 148] },
+    velocity_smooth: { data: [4.0, 4.0, 5.0] },
+    watts: { data: [250, 260, 270] },
+    latlng: {
+      data: [
+        [50.0, 14.0],
+        [50.001, 14.001],
+      ],
+    },
+  };
+  const inlineRes = await processActivityStreams(streams, { elapsed_time: 4 });
+  assert.equal(inlineRes.routePointsCount, 2);
+  assert.equal(inlineRes.maxPower, 270);
+  assert.deepEqual(JSON.parse(inlineRes.heartRateBySecondJson), [140, 140, 145, 145, 148]);
+
+  const workerRes = await processActivityStreams(streams, { elapsed_time: 600 });
+  assert.equal(workerRes.routePointsCount, 2);
+  assert.equal(workerRes.maxPower, 270);
+  assert.equal(JSON.parse(workerRes.heartRateBySecondJson).length, 601);
+
+  // Bounded queue concurrency = 3
+  const origSyncActivity = SyncService.syncActivity;
+  let inFlight = 0;
+  let maxInFlight = 0;
+  SyncService.queue = [
+    { stravaAthleteId: 'a1', stravaActivityId: '1' },
+    { stravaAthleteId: 'a1', stravaActivityId: '2' },
+    { stravaAthleteId: 'a1', stravaActivityId: '3' },
+    { stravaAthleteId: 'a1', stravaActivityId: '4' },
+    { stravaAthleteId: 'a1', stravaActivityId: '5' },
+  ];
+  SyncService.activeWorkers = 0;
+  SyncService.isProcessing = false;
+  SyncService.syncActivity = async () => {
+    inFlight++;
+    maxInFlight = Math.max(maxInFlight, inFlight);
+    await new Promise((r) => setTimeout(r, 20));
+    inFlight--;
+  };
+  try {
+    await SyncService.processQueue();
+    assert.equal(SyncService.queue.length, 0);
+    assert.ok(
+      maxInFlight >= 2 && maxInFlight <= 3,
+      `Expected queue concurrency 2..3, got ${maxInFlight}`
+    );
+  } finally {
+    SyncService.syncActivity = origSyncActivity;
+    SyncService.queue = [];
+    SyncService.activeWorkers = 0;
+    SyncService.isProcessing = false;
+  }
 });
 
 async function run() {

@@ -33,6 +33,31 @@ class ActivitiesRepository extends BaseRepository {
     return result.rows[0] || null;
   }
 
+  /**
+   * Lightweight sync-state lookup that checks whether dense per-second stream arrays
+   * are populated inside PostgreSQL without loading megabytes of JSONB into Node.js memory.
+   */
+  async findSyncStateByStravaActivityId(stravaActivityId) {
+    const result = await this.query(
+      'FindActivitySyncStateByStravaId',
+      `SELECT
+         id,
+         (
+           (jsonb_typeof(heart_rate_by_second) = 'array' AND jsonb_array_length(heart_rate_by_second) > 0) OR
+           (jsonb_typeof(pace_by_second) = 'array' AND jsonb_array_length(pace_by_second) > 0) OR
+           (jsonb_typeof(speed_by_second) = 'array' AND jsonb_array_length(speed_by_second) > 0) OR
+           (jsonb_typeof(power_by_second) = 'array' AND jsonb_array_length(power_by_second) > 0) OR
+           (jsonb_typeof(elevation_by_second) = 'array' AND jsonb_array_length(elevation_by_second) > 0) OR
+           (jsonb_typeof(distance_by_second) = 'array' AND jsonb_array_length(distance_by_second) > 0)
+         ) AS has_detailed_streams
+       FROM activities
+       WHERE strava_activity_id = $1
+       LIMIT 1`,
+      [stravaActivityId]
+    );
+    return result.rows[0] || null;
+  }
+
   async findByUserId(userId, { limit = 100, offset = 0 } = {}) {
     const safeLimit = Math.min(Math.max(parseInt(String(limit), 10) || 100, 1), 500);
     const safeOffset = Math.max(parseInt(String(offset), 10) || 0, 0);
@@ -71,6 +96,11 @@ class ActivitiesRepository extends BaseRepository {
   }
 
   async create(data) {
+    const toJsonParam = (v) => {
+      if (v === null || v === undefined) return null;
+      return typeof v === 'string' ? v : JSON.stringify(v);
+    };
+
     const result = await this.query(
       'CreateActivity',
       `INSERT INTO activities
@@ -82,7 +112,11 @@ class ActivitiesRepository extends BaseRepository {
         heart_rate_by_second, pace_by_second, speed_by_second, power_by_second,
         elevation_by_second, distance_by_second, training_load)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30)
-       RETURNING *`,
+       RETURNING id, user_id, strava_activity_id, name, activity_type, start_date, timezone,
+                 distance, moving_time, elapsed_time, total_elevation_gain,
+                 average_speed, max_speed, average_heartrate, max_heartrate,
+                 start_latlng, end_latlng, min_elevation, max_elevation, total_elevation_loss,
+                 average_power, max_power, best_pace, training_load, created_at, updated_at`,
       [
         data.userId,
         data.stravaActivityId,
@@ -98,21 +132,21 @@ class ActivitiesRepository extends BaseRepository {
         data.maxSpeed,
         data.averageHeartrate,
         data.maxHeartrate,
-        JSON.stringify(data.routePoints),
-        JSON.stringify(data.startLatlng),
-        JSON.stringify(data.endLatlng),
+        toJsonParam(data.routePoints),
+        toJsonParam(data.startLatlng),
+        toJsonParam(data.endLatlng),
         data.minElevation,
         data.maxElevation,
         data.totalElevationLoss,
         data.averagePower,
         data.maxPower,
         data.bestPace,
-        JSON.stringify(data.heartRateBySecond),
-        JSON.stringify(data.paceBySecond),
-        JSON.stringify(data.speedBySecond),
-        JSON.stringify(data.powerBySecond),
-        JSON.stringify(data.elevationBySecond),
-        JSON.stringify(data.distanceBySecond),
+        toJsonParam(data.heartRateBySecond),
+        toJsonParam(data.paceBySecond),
+        toJsonParam(data.speedBySecond),
+        toJsonParam(data.powerBySecond),
+        toJsonParam(data.elevationBySecond),
+        toJsonParam(data.distanceBySecond),
         data.trainingLoad,
       ]
     );
@@ -241,13 +275,30 @@ class ActivitiesRepository extends BaseRepository {
   }
 
   async delete(id) {
-    await this.query('DeleteActivity', 'DELETE FROM activities WHERE id = $1', [id]);
+    const result = await this.query(
+      'DeleteActivity',
+      'DELETE FROM activities WHERE id = $1 RETURNING user_id',
+      [id]
+    );
+    const userId = result?.rows?.[0]?.user_id;
+    if (userId) {
+      const {
+        refreshUserGamificationSummary,
+      } = require('../../controllers/gamificationController');
+      refreshUserGamificationSummary(null, userId).catch(() => {});
+    }
   }
 
   async deleteByUserId(userId) {
     await this.query('DeleteActivitiesByUserId', 'DELETE FROM activities WHERE user_id = $1', [
       userId,
     ]);
+    if (userId) {
+      const {
+        refreshUserGamificationSummary,
+      } = require('../../controllers/gamificationController');
+      refreshUserGamificationSummary(null, userId).catch(() => {});
+    }
   }
 
   async countByUserId(userId) {

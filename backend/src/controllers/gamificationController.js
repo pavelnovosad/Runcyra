@@ -8,6 +8,7 @@ const CompetitionEngine = require('../services/competition/competitionEngine');
 const MonetizationService = require('../services/monetization/monetizationService');
 const { resolveUserSubscriptionTier } = require('../middleware/subscriptionGuard');
 const { handleDBError } = require('../utils/dbErrorHandler');
+const redisService = require('../services/redisService');
 
 const handleGamificationError = (res, error, context) => {
   console.error(`[Gamification] ${context} failed:`, error?.message || error);
@@ -15,12 +16,225 @@ const handleGamificationError = (res, error, context) => {
 };
 
 const LEADERBOARD_CACHE_TTL_MS = 60 * 1000;
+const LEADERBOARD_REDIS_KEY = 'gamification:leaderboard:v1';
+const LEADERBOARD_REDIS_TTL_SECONDS = 60;
 const PROFILE_CACHE_TTL_MS = 30 * 1000;
+const PROFILE_REDIS_TTL_SECONDS = 30;
 const PROFILE_CACHE_MAX_ENTRIES = 500;
 
 let leaderboardCache = { entries: null, lastUpdated: null, expiresAt: 0 };
+let lastGoodLeaderboard = { entries: null, lastUpdated: null };
 let leaderboardInFlight = null;
 const profileCache = new Map();
+
+function profileRedisKey(userId) {
+  return `gamification:profile:v1:${userId}`;
+}
+
+async function readJsonFromRedis(key) {
+  if (redisService.isRedisCircuitOpen()) return null;
+  const client = redisService.getRedisClient();
+  if (!client || !client.isReady) return null;
+  try {
+    const raw = await redisService.withRedisTimeout(client.get(key), 150);
+    redisService.recordRedisSuccess();
+    return raw ? JSON.parse(raw) : null;
+  } catch (_) {
+    redisService.recordRedisFailure();
+    return null;
+  }
+}
+
+async function writeJsonToRedis(key, value, ttlSeconds) {
+  if (redisService.isRedisCircuitOpen()) return;
+  const client = redisService.getRedisClient();
+  if (!client || !client.isReady) return;
+  try {
+    await redisService.withRedisTimeout(
+      client.set(key, JSON.stringify(value), { EX: ttlSeconds }),
+      150
+    );
+    redisService.recordRedisSuccess();
+  } catch (_) {
+    redisService.recordRedisFailure();
+  }
+}
+
+async function deleteKeyFromRedis(key) {
+  const client = redisService.getRedisClient();
+  if (!client || !client.isReady) return;
+  try {
+    await redisService.withRedisTimeout(client.del(key), 150);
+  } catch (_) {
+    // Best-effort invalidation
+  }
+}
+
+function setProfileMemoryCache(userId, payload) {
+  if (profileCache.has(userId)) {
+    profileCache.delete(userId);
+  } else if (profileCache.size >= PROFILE_CACHE_MAX_ENTRIES) {
+    const oldestKey = profileCache.keys().next().value;
+    if (oldestKey !== undefined) profileCache.delete(oldestKey);
+  }
+  profileCache.set(userId, {
+    payload,
+    expiresAt: Date.now() + PROFILE_CACHE_TTL_MS,
+  });
+}
+
+function computeUserGamificationStats(row) {
+  const totalRuns = Number(row?.total_runs) || 0;
+  const totalDistanceMeters = Number(row?.total_distance_meters) || 0;
+  const totalDistance = Math.round(totalDistanceMeters / 10) / 100; // in km
+  const farthestRun = Number(row?.farthest_run) || 0;
+  const activityDates = Array.isArray(row?.activity_dates) ? row.activity_dates : [];
+
+  const streak = GamificationService.calculateStreaks(activityDates);
+
+  const times = {
+    fiveK: row?.best_5k_seconds != null ? Number(row.best_5k_seconds) : null,
+    marathon: row?.best_marathon_seconds != null ? Number(row.best_marathon_seconds) : null,
+  };
+
+  const distances = {
+    marathon: farthestRun,
+    halfMarathon: farthestRun >= 21097 ? farthestRun : 0,
+  };
+
+  const weeklyVolumeMeters = Number(row?.weekly_volume_meters) || 0;
+  const weeklyVolume = Math.round(weeklyVolumeMeters / 10) / 100; // in km
+
+  const athleteStats = {
+    totalRuns,
+    longestStreak: streak.longestStreak,
+    currentStreak: streak.currentStreak,
+    distances,
+    times,
+    weeklyVolume,
+    unlockedAchievements: [],
+  };
+
+  const achievementCheck = GamificationService.checkAchievements(athleteStats);
+  const baseXP = totalRuns * 50;
+  const totalXP = baseXP + achievementCheck.totalXP;
+
+  const unlockedAchievementIds = achievementCheck.newAchievements.map((a) => a.id);
+  athleteStats.unlockedAchievements = unlockedAchievementIds;
+  athleteStats.totalXP = totalXP;
+
+  const level = GamificationService.calculateLevel(totalXP);
+  const progress = GamificationService.getProgressToNextAchievements({
+    ...athleteStats,
+    farthestRun,
+  });
+
+  const lastActivityDate =
+    activityDates.length > 0 ? activityDates[activityDates.length - 1] : null;
+
+  return {
+    totalRuns,
+    totalDistanceMeters,
+    totalDistance,
+    farthestRun,
+    streak,
+    unlockedAchievementIds,
+    totalXP,
+    level,
+    progress,
+    lastActivityDate,
+  };
+}
+
+/**
+ * Recompute and upsert a single user's precomputed gamification summary row,
+ * then invalidate L1 + Redis profile caches. Best-effort for background callers.
+ */
+async function refreshUserGamificationSummary(pool, userId) {
+  if (!userId) return null;
+  profileCache.delete(userId);
+  await deleteKeyFromRedis(profileRedisKey(userId));
+
+  try {
+    const db = pool || require('../config/database').pool;
+    const statsResult = await db.query(
+      `
+      SELECT
+        COUNT(*)::int AS total_runs,
+        COALESCE(SUM(distance), 0)::float AS total_distance_meters,
+        COALESCE(MAX(distance), 0)::float AS farthest_run,
+        MIN(moving_time) FILTER (WHERE distance >= 5000) AS best_5k_seconds,
+        MIN(moving_time) FILTER (WHERE distance >= 42195) AS best_marathon_seconds,
+        COALESCE(SUM(distance) FILTER (WHERE start_date >= NOW() - INTERVAL '7 days'), 0)::float AS weekly_volume_meters,
+        COALESCE(
+          ARRAY_AGG(DISTINCT DATE(start_date) ORDER BY DATE(start_date) ASC)
+            FILTER (WHERE start_date >= NOW() - INTERVAL '365 days'),
+          ARRAY[]::date[]
+        ) AS activity_dates
+      FROM activities
+      WHERE user_id = $1
+    `,
+      [userId]
+    );
+
+    const row = statsResult?.rows?.[0] || {};
+    const computed = computeUserGamificationStats(row);
+
+    await db.query(
+      `
+      INSERT INTO user_gamification_summary (
+        user_id,
+        total_runs,
+        total_distance_meters,
+        farthest_run,
+        current_streak,
+        longest_streak,
+        total_xp,
+        level,
+        last_activity_date,
+        updated_at
+      )
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW())
+      ON CONFLICT (user_id) DO UPDATE SET
+        total_runs = EXCLUDED.total_runs,
+        total_distance_meters = EXCLUDED.total_distance_meters,
+        farthest_run = EXCLUDED.farthest_run,
+        current_streak = EXCLUDED.current_streak,
+        longest_streak = EXCLUDED.longest_streak,
+        total_xp = EXCLUDED.total_xp,
+        level = EXCLUDED.level,
+        last_activity_date = EXCLUDED.last_activity_date,
+        updated_at = NOW()
+    `,
+      [
+        userId,
+        computed.totalRuns,
+        computed.totalDistanceMeters,
+        computed.farthestRun,
+        computed.streak.currentStreak,
+        computed.streak.longestStreak,
+        computed.totalXP,
+        computed.level.level,
+        computed.lastActivityDate,
+      ]
+    );
+
+    return computed;
+  } catch (err) {
+    if (err?.code === '42P01') {
+      return null;
+    }
+    console.warn('[Gamification] Failed to refresh user summary:', err?.message || err);
+    return null;
+  }
+}
+
+function clearGamificationCaches() {
+  leaderboardCache = { entries: null, lastUpdated: null, expiresAt: 0 };
+  lastGoodLeaderboard = { entries: null, lastUpdated: null };
+  leaderboardInFlight = null;
+  profileCache.clear();
+}
 
 /**
  * Get user profile with gamification
@@ -32,6 +246,12 @@ const getProfile = async (req, res) => {
     const cachedProfile = profileCache.get(userId);
     if (cachedProfile && Date.now() < cachedProfile.expiresAt) {
       return res.json(cachedProfile.payload);
+    }
+
+    const redisProfile = await readJsonFromRedis(profileRedisKey(userId));
+    if (redisProfile) {
+      setProfileMemoryCache(userId, redisProfile);
+      return res.json(redisProfile);
     }
 
     const pool = req.app?.get?.('db') || require('../config/database').pool;
@@ -58,80 +278,26 @@ const getProfile = async (req, res) => {
     );
 
     const row = statsResult.rows[0] || {};
-    const totalRuns = Number(row.total_runs) || 0;
-    const totalDistanceMeters = Number(row.total_distance_meters) || 0;
-    const totalDistance = Math.round(totalDistanceMeters / 10) / 100; // in km
-    const farthestRun = Number(row.farthest_run) || 0;
-    const activityDates = Array.isArray(row.activity_dates) ? row.activity_dates : [];
-
-    // Calculate streaks
-    const streak = GamificationService.calculateStreaks(activityDates);
-
-    const times = {
-      fiveK: row.best_5k_seconds != null ? Number(row.best_5k_seconds) : null,
-      marathon: row.best_marathon_seconds != null ? Number(row.best_marathon_seconds) : null,
-    };
-
-    const distances = {
-      marathon: farthestRun,
-      halfMarathon: farthestRun >= 21097 ? farthestRun : 0,
-    };
-
-    const weeklyVolumeMeters = Number(row.weekly_volume_meters) || 0;
-    const weeklyVolume = Math.round(weeklyVolumeMeters / 10) / 100; // in km
-
-    // Construct stats for achievement check
-    const athleteStats = {
-      totalRuns,
-      longestStreak: streak.longestStreak,
-      currentStreak: streak.currentStreak,
-      distances,
-      times,
-      weeklyVolume,
-      unlockedAchievements: [],
-    };
-
-    // Run checkAchievements to see what they have unlocked
-    const achievementCheck = GamificationService.checkAchievements(athleteStats);
-
-    // Give 50 XP per run + achievement XP
-    const baseXP = totalRuns * 50;
-    const totalXP = baseXP + achievementCheck.totalXP;
-
-    const unlockedAchievementIds = achievementCheck.newAchievements.map((a) => a.id);
-    athleteStats.unlockedAchievements = unlockedAchievementIds;
-    athleteStats.totalXP = totalXP;
-
-    const level = GamificationService.calculateLevel(totalXP);
-    const progress = GamificationService.getProgressToNextAchievements({
-      ...athleteStats,
-      farthestRun,
-    });
+    const computed = computeUserGamificationStats(row);
 
     const payload = {
       userId,
-      level,
-      streak,
-      achievements: unlockedAchievementIds,
-      progressToNext: progress,
+      level: computed.level,
+      streak: computed.streak,
+      achievements: computed.unlockedAchievementIds,
+      progressToNext: computed.progress,
       stats: {
-        totalRuns,
-        currentStreak: streak.currentStreak,
-        longestStreak: streak.longestStreak,
-        totalDistance,
-        totalXP,
-        unlockedAchievements: unlockedAchievementIds,
+        totalRuns: computed.totalRuns,
+        currentStreak: computed.streak.currentStreak,
+        longestStreak: computed.streak.longestStreak,
+        totalDistance: computed.totalDistance,
+        totalXP: computed.totalXP,
+        unlockedAchievements: computed.unlockedAchievementIds,
       },
     };
 
-    if (profileCache.size >= PROFILE_CACHE_MAX_ENTRIES) {
-      const oldestKey = profileCache.keys().next().value;
-      if (oldestKey !== undefined) profileCache.delete(oldestKey);
-    }
-    profileCache.set(userId, {
-      payload,
-      expiresAt: Date.now() + PROFILE_CACHE_TTL_MS,
-    });
+    setProfileMemoryCache(userId, payload);
+    writeJsonToRedis(profileRedisKey(userId), payload, PROFILE_REDIS_TTL_SECONDS).catch(() => {});
 
     res.json(payload);
   } catch (error) {
@@ -182,8 +348,8 @@ const _opaqueLeaderboardRef = (userId) => {
  * GET /api/gamification/leaderboard
  */
 const getGlobalLeaderboard = async (req, res) => {
+  const callerRef = req.userId ? _opaqueLeaderboardRef(req.userId) : null;
   try {
-    const callerRef = req.userId ? _opaqueLeaderboardRef(req.userId) : null;
     if (leaderboardCache.entries && Date.now() < leaderboardCache.expiresAt) {
       const cached = leaderboardCache.entries;
       return res.json({
@@ -200,71 +366,61 @@ const getGlobalLeaderboard = async (req, res) => {
       });
     }
 
+    const redisCached = await readJsonFromRedis(LEADERBOARD_REDIS_KEY);
+    if (redisCached && Array.isArray(redisCached.entries)) {
+      leaderboardCache = {
+        entries: redisCached.entries,
+        lastUpdated: redisCached.lastUpdated,
+        expiresAt: Date.now() + LEADERBOARD_CACHE_TTL_MS,
+      };
+      lastGoodLeaderboard = {
+        entries: redisCached.entries,
+        lastUpdated: redisCached.lastUpdated,
+      };
+      return res.json({
+        hasRemoteData: true,
+        isCached: true,
+        status: 'synced',
+        seasonLabel: 'Season 1',
+        message: 'Leaderboard served from shared Redis cache.',
+        lastUpdated: redisCached.lastUpdated,
+        windowRadius: 100,
+        currentUser: (callerRef && redisCached.entries.find((u) => u.userRef === callerRef)) || {},
+        top200: redisCached.entries.slice(0, 200),
+        aroundUser: redisCached.entries,
+      });
+    }
+
     const pool = req.app?.get?.('db') || require('../config/database').pool;
 
     if (!leaderboardInFlight) {
       leaderboardInFlight = (async () => {
         const result = await pool.query(`
-          WITH top_totals AS (
-            SELECT
-              user_id,
-              COUNT(*)::int AS total_runs,
-              COALESCE(SUM(distance), 0)::float AS total_distance,
-              COALESCE(MAX(distance), 0)::float AS farthest_run
-            FROM activities
-            GROUP BY user_id
-            ORDER BY total_distance DESC, total_runs DESC
-            LIMIT 200
-          ),
-          recent_dates AS (
-            SELECT
-              a.user_id,
-              ARRAY_AGG(DISTINCT DATE(a.start_date) ORDER BY DATE(a.start_date) DESC) AS activity_dates
-            FROM activities a
-            INNER JOIN top_totals t ON t.user_id = a.user_id
-            WHERE a.start_date >= NOW() - INTERVAL '90 days'
-            GROUP BY a.user_id
-          )
           SELECT
-            t.user_id,
-            t.total_runs,
-            t.total_distance,
-            t.farthest_run,
-            COALESCE(r.activity_dates, ARRAY[]::date[]) AS activity_dates
-          FROM top_totals t
-          LEFT JOIN recent_dates r ON r.user_id = t.user_id
-          ORDER BY t.total_distance DESC, t.total_runs DESC
+            user_id,
+            total_runs,
+            total_distance_meters,
+            current_streak,
+            total_xp,
+            level
+          FROM user_gamification_summary
+          ORDER BY total_xp DESC, total_distance_meters DESC, total_runs DESC
+          LIMIT 200
         `);
 
-        const entries = result.rows.map((row) => {
-          const activityDates = Array.isArray(row.activity_dates) ? row.activity_dates : [];
-          const streak = GamificationService.calculateStreaks(activityDates);
-
-          const statsForAchievements = {
-            totalRuns: row.total_runs,
-            longestStreak: streak.longestStreak,
-            currentStreak: streak.currentStreak,
-            distances: { marathon: row.farthest_run },
-            unlockedAchievements: [],
-          };
-
-          const achievementCheck = GamificationService.checkAchievements(statsForAchievements);
-          const totalXP = row.total_runs * 50 + achievementCheck.totalXP;
-
+        const entries = (result?.rows || []).map((row, index) => {
+          const totalXP = Number(row.total_xp) || 0;
+          const totalDistanceMeters = Number(row.total_distance_meters) || 0;
+          const rank = index + 1;
           return {
             userRef: _opaqueLeaderboardRef(row.user_id),
-            username: 'Athlete',
+            rank,
+            username: `Athlete #${rank}`,
             totalXP,
-            level: Math.floor(totalXP / 1000) + 1,
-            totalDistance: Math.round(row.total_distance / 10) / 100, // in km
-            currentStreak: streak.currentStreak,
+            level: Number(row.level) || Math.floor(totalXP / 1000) + 1,
+            totalDistance: Math.round(totalDistanceMeters / 10) / 100, // in km
+            currentStreak: Number(row.current_streak) || 0,
           };
-        });
-
-        entries.sort((a, b) => b.totalXP - a.totalXP);
-        entries.forEach((item, index) => {
-          item.rank = index + 1;
-          item.username = `Athlete #${item.rank}`;
         });
 
         const lastUpdated = new Date().toISOString();
@@ -273,6 +429,12 @@ const getGlobalLeaderboard = async (req, res) => {
           lastUpdated,
           expiresAt: Date.now() + LEADERBOARD_CACHE_TTL_MS,
         };
+        lastGoodLeaderboard = { entries, lastUpdated };
+        await writeJsonToRedis(
+          LEADERBOARD_REDIS_KEY,
+          { entries, lastUpdated },
+          LEADERBOARD_REDIS_TTL_SECONDS
+        );
         return leaderboardCache;
       })().finally(() => {
         leaderboardInFlight = null;
@@ -296,6 +458,21 @@ const getGlobalLeaderboard = async (req, res) => {
       aroundUser: leaderboard,
     });
   } catch (error) {
+    if (lastGoodLeaderboard.entries && lastGoodLeaderboard.entries.length > 0) {
+      const stale = lastGoodLeaderboard.entries;
+      return res.json({
+        hasRemoteData: true,
+        isCached: true,
+        status: 'stale',
+        seasonLabel: 'Season 1',
+        message: 'Leaderboard served from stale cache while database recovers.',
+        lastUpdated: lastGoodLeaderboard.lastUpdated,
+        windowRadius: 100,
+        currentUser: (callerRef && stale.find((u) => u.userRef === callerRef)) || {},
+        top200: stale.slice(0, 200),
+        aroundUser: stale,
+      });
+    }
     const fallback = {
       top200: [],
       aroundUser: [],
@@ -542,4 +719,6 @@ module.exports = {
   getPricing,
   checkUsageLimits,
   getUpgrades,
+  refreshUserGamificationSummary,
+  clearGamificationCaches,
 };

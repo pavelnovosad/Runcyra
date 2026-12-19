@@ -97,5 +97,10 @@ flutter {
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     implementation("com.google.mlkit:text-recognition:16.0.1")
+    constraints {
+        implementation("com.google.guava:guava:33.7.2-android") {
+            because("Fixes CVE-2026-102554 (HIGH DoS via unthrottled memory allocation during deserialization)")
+        }
+    }
     testImplementation("junit:junit:4.13.2")
 }

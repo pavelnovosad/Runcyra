@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const config = require('../config/strava');
 const SyncService = require('../services/syncService');
 const { isLocalDevEnv } = require('../utils/runtimeEnv');
+const { invalidateUserSubscriptionCache } = require('../middleware/subscriptionGuard');
 
 const hasValidVerifyToken = (providedToken) => {
   const expectedToken =
@@ -258,6 +259,8 @@ const handleRevenueCatWebhook = async (req, res) => {
         reason: 'duplicate_or_stale_event',
       });
     }
+
+    invalidateUserSubscriptionCache(appUserId);
 
     return res.status(200).json({
       received: true,
