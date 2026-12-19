@@ -26,17 +26,80 @@ class ChallengeHubService {
   final HabitService _habitService;
   final StreakService _streakService;
   static const String _forgeKey = 'challenge_hub_forge_cards_v1';
+  static const Duration _cacheTtl = Duration(minutes: 5);
+  static ChallengeHubSnapshot? _cachedSnapshot;
+  static DateTime? _cacheTimestamp;
+  static String? _cachedProfileKey;
+  static Future<ChallengeHubSnapshot>? _inFlightBuild;
+  static String? _inFlightProfileKey;
 
-  Future<ChallengeHubSnapshot> build({required UserProfile profile}) async {
-    final habitsSnapshot = await _habitService.getDashboardSnapshot();
-    final trainingSessions = await _trainingService.getAllTrainingSessions();
-    final prefs = await SharedPreferences.getInstance();
+  static void clearCache() {
+    _cachedSnapshot = null;
+    _cacheTimestamp = null;
+    _cachedProfileKey = null;
+    _inFlightBuild = null;
+    _inFlightProfileKey = null;
+  }
+
+  static String _profileKey(UserProfile profile) =>
+      '${profile.name}:${profile.unlockedChallenges.length}:${profile.pinnedChallenges.length}';
+
+  Future<ChallengeHubSnapshot> build({
+    required UserProfile profile,
+    bool forceRefresh = false,
+  }) {
+    final key = _profileKey(profile);
+    if (!forceRefresh) {
+      if (_cachedSnapshot != null &&
+          _cacheTimestamp != null &&
+          _cachedProfileKey == key &&
+          DateTime.now().difference(_cacheTimestamp!) < _cacheTtl) {
+        return Future.value(_cachedSnapshot!);
+      }
+      if (_inFlightBuild != null && _inFlightProfileKey == key) {
+        return _inFlightBuild!;
+      }
+    }
+
+    final future = _computeSnapshot(profile: profile, profileKey: key)
+        .whenComplete(() {
+          if (_inFlightProfileKey == key) {
+            _inFlightBuild = null;
+            _inFlightProfileKey = null;
+          }
+        });
+    _inFlightBuild = future;
+    _inFlightProfileKey = key;
+    return future;
+  }
+
+  Future<ChallengeHubSnapshot> _computeSnapshot({
+    required UserProfile profile,
+    required String profileKey,
+  }) async {
+    final topResults = await Future.wait([
+      _habitService.getDashboardSnapshot(),
+      _trainingService.getAllTrainingSessions(),
+      SharedPreferences.getInstance(),
+      _streakService.getCurrentStreak(),
+      _loadForgeCards(),
+    ]);
+    final habitsSnapshot = topResults[0] as HabitsDashboardSnapshot;
+    final trainingSessions = topResults[1] as List<TrainingSession>;
+    final prefs = topResults[2] as SharedPreferences;
+    final currentStreak = topResults[3] as int;
+    final forgeDefinitions = topResults[4] as List<ChallengeForgeCard>;
     final nutritionService = NutritionService(prefs);
-    final mealEntries = await nutritionService.getMealEntries();
-    final hydrationEntries = await nutritionService.getHydrationEntries();
-    final supplementEntries = await nutritionService.getSupplementEntries();
-    final goals = await nutritionService.getGoals();
-    final currentStreak = await _streakService.getCurrentStreak();
+    final nutResults = await Future.wait([
+      nutritionService.getMealEntries(),
+      nutritionService.getHydrationEntries(),
+      nutritionService.getSupplementEntries(),
+      nutritionService.getGoals(),
+    ]);
+    final mealEntries = nutResults[0] as List<FoodEntry>;
+    final hydrationEntries = nutResults[1] as List<HydrationEntry>;
+    final supplementEntries = nutResults[2] as List<SupplementRoutineEntry>;
+    final goals = nutResults[3] as List<NutritionGoal>;
 
     final nutritionStats = _buildNutritionStats(
       mealEntries: mealEntries,
@@ -49,7 +112,6 @@ class ChallengeHubService {
         .map((id) => AppChallenges.byId[id])
         .whereType<Challenge>()
         .toList();
-    final forgeDefinitions = await _loadForgeCards();
     final unlockedSet = profile.unlockedChallenges.toSet();
     final totalChallenges = AppChallenges.all.length;
     final totalUnlocked = unlockedSet.length;
@@ -191,7 +253,7 @@ class ChallengeHubService {
       currentStreak: currentStreak,
     );
 
-    return ChallengeHubSnapshot(
+    final snapshot = ChallengeHubSnapshot(
       totalUnlocked: totalUnlocked,
       totalChallenges: totalChallenges,
       momentumScore: momentumScore,
@@ -210,6 +272,10 @@ class ChallengeHubService {
       forgeCards: forgeCards,
       squadBattles: squadBattles,
     );
+    _cachedSnapshot = snapshot;
+    _cacheTimestamp = DateTime.now();
+    _cachedProfileKey = profileKey;
+    return snapshot;
   }
 
   Future<void> createForgeCard({
@@ -245,6 +311,7 @@ class ChallengeHubService {
       _forgeKey,
       jsonEncode(cards.map((card) => card.toJson()).toList(growable: false)),
     );
+    clearCache();
   }
 
   Future<List<ChallengeForgeCard>> _loadForgeCards() async {

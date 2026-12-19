@@ -32,12 +32,69 @@ class ForecastCommandService {
   final HabitService _habitService;
   final ChallengeHubService _challengeService;
 
-  Future<ForecastCommandSnapshot> build({required UserProfile profile}) async {
-    final performance = await _performanceService.build(profile: profile);
-    final nutrition = await _nutritionService.build();
-    final sleep = await _sleepService.build();
-    final habits = await _habitService.getDashboardSnapshot();
-    final challenges = await _challengeService.build(profile: profile);
+  static const Duration _cacheTtl = Duration(minutes: 5);
+  static ForecastCommandSnapshot? _cachedSnapshot;
+  static DateTime? _cacheTimestamp;
+  static String? _cachedProfileKey;
+  static Future<ForecastCommandSnapshot>? _inFlightBuild;
+  static String? _inFlightProfileKey;
+
+  static void clearCache() {
+    _cachedSnapshot = null;
+    _cacheTimestamp = null;
+    _cachedProfileKey = null;
+    _inFlightBuild = null;
+    _inFlightProfileKey = null;
+  }
+
+  static String _profileKey(UserProfile profile) =>
+      '${profile.name}:${profile.unlockedChallenges.length}:${profile.pinnedChallenges.length}';
+
+  Future<ForecastCommandSnapshot> build({
+    required UserProfile profile,
+    bool forceRefresh = false,
+  }) {
+    final key = _profileKey(profile);
+    if (!forceRefresh) {
+      if (_cachedSnapshot != null &&
+          _cacheTimestamp != null &&
+          _cachedProfileKey == key &&
+          DateTime.now().difference(_cacheTimestamp!) < _cacheTtl) {
+        return Future.value(_cachedSnapshot!);
+      }
+      if (_inFlightBuild != null && _inFlightProfileKey == key) {
+        return _inFlightBuild!;
+      }
+    }
+
+    final future = _computeSnapshot(profile: profile, profileKey: key)
+        .whenComplete(() {
+          if (_inFlightProfileKey == key) {
+            _inFlightBuild = null;
+            _inFlightProfileKey = null;
+          }
+        });
+    _inFlightBuild = future;
+    _inFlightProfileKey = key;
+    return future;
+  }
+
+  Future<ForecastCommandSnapshot> _computeSnapshot({
+    required UserProfile profile,
+    required String profileKey,
+  }) async {
+    final results = await Future.wait([
+      _performanceService.build(profile: profile),
+      _nutritionService.build(),
+      _sleepService.build(),
+      _habitService.getDashboardSnapshot(),
+      _challengeService.build(profile: profile),
+    ]);
+    final performance = results[0] as PerformanceCenterSnapshot;
+    final nutrition = results[1] as NutritionCommandSnapshot;
+    final sleep = results[2] as SleepCommandSnapshot;
+    final habits = results[3] as HabitsDashboardSnapshot;
+    final challenges = results[4] as ChallengeHubSnapshot;
 
     final forecastScore =
         ((performance.edgeScore * 0.34) +
@@ -62,7 +119,7 @@ class ForecastCommandService {
       challenges: challenges,
     );
 
-    return ForecastCommandSnapshot(
+    final snapshot = ForecastCommandSnapshot(
       forecastScore: forecastScore,
       forecastLabel: forecastScore >= 80
           ? 'Trajectory Strong'
@@ -110,6 +167,10 @@ class ForecastCommandService {
       horizons: horizons,
       shifts: shifts,
     );
+    _cachedSnapshot = snapshot;
+    _cacheTimestamp = DateTime.now();
+    _cachedProfileKey = profileKey;
+    return snapshot;
   }
 
   List<ForecastHorizonCard> _buildHorizons({

@@ -140,6 +140,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
         volumeGoalsFuture,
         lifeModeFuture,
         biometricsFuture,
+        GymWorkoutService.instance.getWorkoutHistory(),
       ]);
 
       final profile = results[0] as UserProfile;

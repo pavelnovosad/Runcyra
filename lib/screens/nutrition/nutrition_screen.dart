@@ -92,6 +92,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
         _focusedMonth.month,
       ),
       _nutritionService.getGoals(),
+      _nutritionService.getProfile(),
+      TrainingPlanService().getWeekPlan(_selectedDate),
+      GymWorkoutService.instance.getWorkoutHistory(),
     ]);
 
     final allMealEntries = results[0] as List<FoodEntry>;
@@ -99,6 +102,8 @@ class _NutritionScreenState extends State<NutritionScreen> {
     final allSupplementEntries = results[2] as List<SupplementRoutineEntry>;
     final trainingSessions = results[3] as List<TrainingSession>;
     final goals = results[4] as List<NutritionGoal>;
+    final loadedNutritionProfile = results[5] as UserNutritionProfile?;
+    final weekPlan = results[6] as WeeklyPlan?;
 
     final selectedDate = calendarDay(_selectedDate);
     final selectedMealEntries = allMealEntries
@@ -148,7 +153,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
     );
 
     final nutritionProfile =
-        await _nutritionService.getProfile() ??
+        loadedNutritionProfile ??
         UserNutritionProfile(
           gender: 'male',
           age: 28,
@@ -157,7 +162,6 @@ class _NutritionScreenState extends State<NutritionScreen> {
           activityLevel: 'active',
           goal: 'maintain',
         );
-    final weekPlan = await TrainingPlanService().getWeekPlan(_selectedDate);
     PlannedWorkout? plannedForDay;
     if (weekPlan != null) {
       for (final w in weekPlan.workouts) {
@@ -167,7 +171,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
         }
       }
     }
-    final fatigue = await GymWorkoutService.instance.computeMuscleFatigue();
+    final fatigue = await GymWorkoutService.instance.computeMuscleFatigue(
+      runningSessions: trainingSessions,
+    );
     final selectedDaySessions =
         trainingSessionsByDate[selectedDate] ?? const [];
     final recService = RecommendationService();

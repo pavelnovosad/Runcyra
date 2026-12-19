@@ -10,12 +10,56 @@ import '../aws/aws_backup_service.dart';
 class ReviewInboxService {
   static const String _templatesKey = 'review_templates_v1';
   static const String _submissionsKey = 'review_submissions_v1';
+  static const Duration _cacheTtl = Duration(minutes: 5);
+  static ReviewInboxSnapshot? _cachedSnapshot;
+  static DateTime? _cacheTimestamp;
+  static int? _cachedCommunityScore;
+  static Future<ReviewInboxSnapshot>? _inFlightBuild;
+  static int? _inFlightCommunityScore;
+
+  static void clearCache() {
+    _cachedSnapshot = null;
+    _cacheTimestamp = null;
+    _cachedCommunityScore = null;
+    _inFlightBuild = null;
+    _inFlightCommunityScore = null;
+  }
 
   Future<ReviewInboxSnapshot> build({
     required CommunityCommandSnapshot communitySnapshot,
+    bool forceRefresh = false,
+  }) {
+    final score = communitySnapshot.commandScore;
+    if (!forceRefresh) {
+      if (_cachedSnapshot != null &&
+          _cacheTimestamp != null &&
+          _cachedCommunityScore == score &&
+          DateTime.now().difference(_cacheTimestamp!) < _cacheTtl) {
+        return Future.value(_cachedSnapshot!);
+      }
+      if (_inFlightBuild != null && _inFlightCommunityScore == score) {
+        return _inFlightBuild!;
+      }
+    }
+
+    final future = _computeSnapshot(communitySnapshot: communitySnapshot)
+        .whenComplete(() {
+          if (_inFlightCommunityScore == score) {
+            _inFlightBuild = null;
+            _inFlightCommunityScore = null;
+          }
+        });
+    _inFlightBuild = future;
+    _inFlightCommunityScore = score;
+    return future;
+  }
+
+  Future<ReviewInboxSnapshot> _computeSnapshot({
+    required CommunityCommandSnapshot communitySnapshot,
   }) async {
-    final templates = await getTemplates();
-    final submissions = await _loadSubmissions();
+    final results = await Future.wait([getTemplates(), _loadSubmissions()]);
+    final templates = results[0] as List<ReviewQuestionnaireTemplate>;
+    final submissions = results[1] as List<ReviewSubmission>;
     final pending =
         submissions.where((item) => !item.reviewed).toList(growable: false)
           ..sort((a, b) => b.priorityScore.compareTo(a.priorityScore));
@@ -99,7 +143,7 @@ class ReviewInboxService {
       ),
     ];
 
-    return ReviewInboxSnapshot(
+    final snapshot = ReviewInboxSnapshot(
       inboxScore: inboxScore,
       inboxLabel: inboxScore >= 80
           ? 'Review System Ready'
@@ -114,6 +158,10 @@ class ReviewInboxService {
       pendingSubmissions: pending.take(6).toList(growable: false),
       recentlyReviewed: reviewed.take(4).toList(growable: false),
     );
+    _cachedSnapshot = snapshot;
+    _cacheTimestamp = DateTime.now();
+    _cachedCommunityScore = communitySnapshot.commandScore;
+    return snapshot;
   }
 
   Future<List<ReviewQuestionnaireTemplate>> getTemplates() async {
@@ -160,6 +208,7 @@ class ReviewInboxService {
         templates.map((item) => item.toJson()).toList(growable: false),
       ),
     );
+    clearCache();
     AwsBackupService.instance.scheduleSync();
   }
 
@@ -195,6 +244,7 @@ class ReviewInboxService {
         submissions.map((item) => item.toJson()).toList(growable: false),
       ),
     );
+    clearCache();
     AwsBackupService.instance.scheduleSync();
   }
 
@@ -210,6 +260,7 @@ class ReviewInboxService {
         submissions.map((item) => item.toJson()).toList(growable: false),
       ),
     );
+    clearCache();
     AwsBackupService.instance.scheduleSync();
   }
 

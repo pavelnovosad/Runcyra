@@ -27,11 +27,67 @@ class WeeklyOsService {
   final DayPlannerCommandService _dayPlannerService;
   final ScenarioCommandService _scenarioService;
 
-  Future<WeeklyOsSnapshot> build({required UserProfile profile}) async {
-    final forecast = await _forecastService.build(profile: profile);
-    final protocols = await _protocolService.build(profile: profile);
-    final planner = await _dayPlannerService.build(profile: profile);
-    final scenarios = await _scenarioService.build(profile: profile);
+  static const Duration _cacheTtl = Duration(minutes: 5);
+  static WeeklyOsSnapshot? _cachedSnapshot;
+  static DateTime? _cacheTimestamp;
+  static String? _cachedProfileKey;
+  static Future<WeeklyOsSnapshot>? _inFlightBuild;
+  static String? _inFlightProfileKey;
+
+  static void clearCache() {
+    _cachedSnapshot = null;
+    _cacheTimestamp = null;
+    _cachedProfileKey = null;
+    _inFlightBuild = null;
+    _inFlightProfileKey = null;
+  }
+
+  static String _profileKey(UserProfile profile) =>
+      '${profile.name}:${profile.unlockedChallenges.length}:${profile.pinnedChallenges.length}';
+
+  Future<WeeklyOsSnapshot> build({
+    required UserProfile profile,
+    bool forceRefresh = false,
+  }) {
+    final key = _profileKey(profile);
+    if (!forceRefresh) {
+      if (_cachedSnapshot != null &&
+          _cacheTimestamp != null &&
+          _cachedProfileKey == key &&
+          DateTime.now().difference(_cacheTimestamp!) < _cacheTtl) {
+        return Future.value(_cachedSnapshot!);
+      }
+      if (_inFlightBuild != null && _inFlightProfileKey == key) {
+        return _inFlightBuild!;
+      }
+    }
+
+    final future = _computeSnapshot(profile: profile, profileKey: key)
+        .whenComplete(() {
+          if (_inFlightProfileKey == key) {
+            _inFlightBuild = null;
+            _inFlightProfileKey = null;
+          }
+        });
+    _inFlightBuild = future;
+    _inFlightProfileKey = key;
+    return future;
+  }
+
+  Future<WeeklyOsSnapshot> _computeSnapshot({
+    required UserProfile profile,
+    required String profileKey,
+  }) async {
+    final results = await Future.wait([
+      _forecastService.build(profile: profile),
+      _protocolService.build(profile: profile),
+      _dayPlannerService.build(profile: profile),
+      _scenarioService.build(profile: profile),
+    ]);
+    final forecast = results[0] as ForecastCommandSnapshot;
+    final protocols = results[1] as ProtocolCommandSnapshot;
+    final planner = results[2] as DayPlannerCommandSnapshot;
+    final scenarios = results[3] as ScenarioCommandSnapshot;
 
     final weekScore =
         ((forecast.forecastScore * 0.30) +
@@ -52,7 +108,7 @@ class WeeklyOsService {
       scenarios: scenarios,
     );
 
-    return WeeklyOsSnapshot(
+    final snapshot = WeeklyOsSnapshot(
       weekScore: weekScore,
       weekLabel: weekScore >= 80
           ? 'Week System Strong'
@@ -100,6 +156,10 @@ class WeeklyOsService {
       rhythm: rhythm,
       pressures: pressures,
     );
+    _cachedSnapshot = snapshot;
+    _cacheTimestamp = DateTime.now();
+    _cachedProfileKey = profileKey;
+    return snapshot;
   }
 
   List<WeeklyRhythmCard> _buildRhythm({

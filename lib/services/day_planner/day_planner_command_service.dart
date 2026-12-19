@@ -32,14 +32,69 @@ class DayPlannerCommandService {
   final NutritionCommandService _nutritionService;
   final SleepCommandService _sleepService;
 
+  static const Duration _cacheTtl = Duration(minutes: 5);
+  static DayPlannerCommandSnapshot? _cachedSnapshot;
+  static DateTime? _cacheTimestamp;
+  static String? _cachedProfileKey;
+  static Future<DayPlannerCommandSnapshot>? _inFlightBuild;
+  static String? _inFlightProfileKey;
+
+  static void clearCache() {
+    _cachedSnapshot = null;
+    _cacheTimestamp = null;
+    _cachedProfileKey = null;
+    _inFlightBuild = null;
+    _inFlightProfileKey = null;
+  }
+
+  static String _profileKey(UserProfile profile) =>
+      '${profile.name}:${profile.unlockedChallenges.length}:${profile.pinnedChallenges.length}';
+
   Future<DayPlannerCommandSnapshot> build({
     required UserProfile profile,
+    bool forceRefresh = false,
+  }) {
+    final key = _profileKey(profile);
+    if (!forceRefresh) {
+      if (_cachedSnapshot != null &&
+          _cacheTimestamp != null &&
+          _cachedProfileKey == key &&
+          DateTime.now().difference(_cacheTimestamp!) < _cacheTtl) {
+        return Future.value(_cachedSnapshot!);
+      }
+      if (_inFlightBuild != null && _inFlightProfileKey == key) {
+        return _inFlightBuild!;
+      }
+    }
+
+    final future = _computeSnapshot(profile: profile, profileKey: key)
+        .whenComplete(() {
+          if (_inFlightProfileKey == key) {
+            _inFlightBuild = null;
+            _inFlightProfileKey = null;
+          }
+        });
+    _inFlightBuild = future;
+    _inFlightProfileKey = key;
+    return future;
+  }
+
+  Future<DayPlannerCommandSnapshot> _computeSnapshot({
+    required UserProfile profile,
+    required String profileKey,
   }) async {
-    final forecast = await _forecastService.build(profile: profile);
-    final protocols = await _protocolService.build(profile: profile);
-    final setup = await _setupService.build(profile: profile);
-    final nutrition = await _nutritionService.build();
-    final sleep = await _sleepService.build();
+    final results = await Future.wait([
+      _forecastService.build(profile: profile),
+      _protocolService.build(profile: profile),
+      _setupService.build(profile: profile),
+      _nutritionService.build(),
+      _sleepService.build(),
+    ]);
+    final forecast = results[0] as ForecastCommandSnapshot;
+    final protocols = results[1] as ProtocolCommandSnapshot;
+    final setup = results[2] as AdaptiveSetupSnapshot;
+    final nutrition = results[3] as NutritionCommandSnapshot;
+    final sleep = results[4] as SleepCommandSnapshot;
 
     final plannerScore =
         ((forecast.forecastScore * 0.28) +
@@ -64,7 +119,7 @@ class DayPlannerCommandService {
       sleep: sleep,
     );
 
-    return DayPlannerCommandSnapshot(
+    final snapshot = DayPlannerCommandSnapshot(
       plannerScore: plannerScore,
       plannerLabel: plannerScore >= 80
           ? 'Day Plan Strong'
@@ -112,6 +167,10 @@ class DayPlannerCommandService {
       timeline: timeline,
       pressures: pressures,
     );
+    _cachedSnapshot = snapshot;
+    _cacheTimestamp = DateTime.now();
+    _cachedProfileKey = profileKey;
+    return snapshot;
   }
 
   List<DayTimelineBlock> _buildTimeline({

@@ -3,8 +3,11 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../models/community_command_models.dart';
+import '../../models/habit_models.dart';
 import '../../models/resource_vault_models.dart';
 import '../../models/user_profile.dart';
+import '../../models/wellness_snapshot.dart';
 import '../community/community_command_service.dart';
 import '../habits/habit_service.dart';
 import '../review/review_inbox_service.dart';
@@ -23,18 +26,73 @@ class ResourceVaultService {
        _reviewService = reviewService ?? ReviewInboxService();
 
   static const String _progressKey = 'resource_vault_progress_v1';
+  static const Duration _cacheTtl = Duration(minutes: 5);
+  static ResourceVaultSnapshot? _cachedSnapshot;
+  static DateTime? _cacheTimestamp;
+  static String? _cachedProfileKey;
+  static Future<ResourceVaultSnapshot>? _inFlightBuild;
+  static String? _inFlightProfileKey;
+
+  static void clearCache() {
+    _cachedSnapshot = null;
+    _cacheTimestamp = null;
+    _cachedProfileKey = null;
+    _inFlightBuild = null;
+    _inFlightProfileKey = null;
+  }
+
+  static String _profileKey(UserProfile profile) =>
+      '${profile.name}:${profile.unlockedChallenges.length}:${profile.pinnedChallenges.length}';
 
   final WellnessService _wellnessService;
   final HabitService _habitService;
   final CommunityCommandService _communityService;
   final ReviewInboxService _reviewService;
 
-  Future<ResourceVaultSnapshot> build({required UserProfile profile}) async {
-    final wellness = await _wellnessService.getSnapshot();
-    final habits = await _habitService.getDashboardSnapshot();
-    final community = await _communityService.build(profile: profile);
+  Future<ResourceVaultSnapshot> build({
+    required UserProfile profile,
+    bool forceRefresh = false,
+  }) {
+    final key = _profileKey(profile);
+    if (!forceRefresh) {
+      if (_cachedSnapshot != null &&
+          _cacheTimestamp != null &&
+          _cachedProfileKey == key &&
+          DateTime.now().difference(_cacheTimestamp!) < _cacheTtl) {
+        return Future.value(_cachedSnapshot!);
+      }
+      if (_inFlightBuild != null && _inFlightProfileKey == key) {
+        return _inFlightBuild!;
+      }
+    }
+
+    final future = _computeSnapshot(profile: profile, profileKey: key)
+        .whenComplete(() {
+          if (_inFlightProfileKey == key) {
+            _inFlightBuild = null;
+            _inFlightProfileKey = null;
+          }
+        });
+    _inFlightBuild = future;
+    _inFlightProfileKey = key;
+    return future;
+  }
+
+  Future<ResourceVaultSnapshot> _computeSnapshot({
+    required UserProfile profile,
+    required String profileKey,
+  }) async {
+    final results = await Future.wait([
+      _wellnessService.getSnapshot(),
+      _habitService.getDashboardSnapshot(),
+      _communityService.build(profile: profile),
+      _loadProgress(),
+    ]);
+    final wellness = results[0] as WellnessSnapshot;
+    final habits = results[1] as HabitsDashboardSnapshot;
+    final community = results[2] as CommunityCommandSnapshot;
+    final progress = results[3] as List<ResourceProgressEntry>;
     final review = await _reviewService.build(communitySnapshot: community);
-    final progress = await _loadProgress();
     final collections = _defaultCollections;
 
     final completedIds = progress.map((item) => item.itemId).toSet();
@@ -163,7 +221,7 @@ class ResourceVaultService {
       ),
     ];
 
-    return ResourceVaultSnapshot(
+    final snapshot = ResourceVaultSnapshot(
       vaultScore: vaultScore,
       vaultLabel: vaultScore >= 80
           ? 'Resource Engine Live'
@@ -178,6 +236,10 @@ class ResourceVaultService {
       collections: collections,
       recentProgress: progress.take(6).toList(growable: false),
     );
+    _cachedSnapshot = snapshot;
+    _cacheTimestamp = DateTime.now();
+    _cachedProfileKey = profileKey;
+    return snapshot;
   }
 
   Future<void> markCompleted(String itemId) async {
@@ -192,6 +254,7 @@ class ResourceVaultService {
       _progressKey,
       jsonEncode(progress.map((item) => item.toJson()).toList(growable: false)),
     );
+    clearCache();
     AwsBackupService.instance.scheduleSync();
   }
 

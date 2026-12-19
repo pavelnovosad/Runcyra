@@ -8251,9 +8251,13 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
   }
 
   Future<void> _loadLiveGymContext() async {
-    final routines = await GymWorkoutService.instance.getRoutines();
+    final results = await Future.wait([
+      GymWorkoutService.instance.getRoutines(),
+      GymWorkoutService.instance.getWorkoutHistory(),
+    ]);
+    final routines = results[0] as List<GymRoutineTemplate>;
+    final history = results[1] as List<ScannedGymWorkout>;
     final fatigue = await GymWorkoutService.instance.computeMuscleFatigue();
-    final history = await GymWorkoutService.instance.getWorkoutHistory();
 
     final prevSetsMap = <String, List<WorkoutSet>>{};
     final prMap = <String, ExercisePersonalRecord>{};

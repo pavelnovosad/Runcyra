@@ -84,20 +84,46 @@ class GymWorkoutService {
   static const String _historyKey = 'runcyra_gym_workouts_v1';
   static const String _routinesKey = 'runcyra_gym_routines_v1';
 
+  static List<ScannedGymWorkout>? _cachedHistory;
+  static String? _cachedHistoryRaw;
+  static List<GymRoutineTemplate>? _cachedRoutines;
+  static String? _cachedRoutinesRaw;
+
+  @visibleForTesting
+  void clearCache() {
+    _cachedHistory = null;
+    _cachedHistoryRaw = null;
+    _cachedRoutines = null;
+    _cachedRoutinesRaw = null;
+  }
+
   Future<SharedPreferences> _prefs() => SharedPreferences.getInstance();
 
   /// Returns all completed strength workouts sorted newest-first.
   Future<List<ScannedGymWorkout>> getWorkoutHistory() async {
     final prefs = await _prefs();
     final raw = prefs.getString(_historyKey);
-    if (raw == null || raw.isEmpty) return [];
+    if (raw == null || raw.isEmpty) {
+      _cachedHistory = const [];
+      _cachedHistoryRaw = raw;
+      return [];
+    }
+    if (_cachedHistory != null && _cachedHistoryRaw == raw) {
+      return List<ScannedGymWorkout>.from(_cachedHistory!);
+    }
     try {
       final decoded = jsonDecode(raw) as List<dynamic>;
-      return decoded
-          .whereType<Map>()
-          .map((m) => ScannedGymWorkout.fromJson(Map<String, dynamic>.from(m)))
-          .toList()
-        ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
+      final parsed =
+          decoded
+              .whereType<Map>()
+              .map(
+                (m) => ScannedGymWorkout.fromJson(Map<String, dynamic>.from(m)),
+              )
+              .toList()
+            ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
+      _cachedHistory = List<ScannedGymWorkout>.unmodifiable(parsed);
+      _cachedHistoryRaw = raw;
+      return List<ScannedGymWorkout>.from(parsed);
     } catch (e) {
       debugPrint('[GymWorkoutService] History parse error: $e');
       return [];
@@ -106,8 +132,12 @@ class GymWorkoutService {
 
   Future<void> _saveHistory(List<ScannedGymWorkout> workouts) async {
     final prefs = await _prefs();
-    final encoded = jsonEncode(workouts.map((w) => w.toJson()).toList());
+    final sorted = List<ScannedGymWorkout>.from(workouts)
+      ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
+    final encoded = jsonEncode(sorted.map((w) => w.toJson()).toList());
     await prefs.setString(_historyKey, encoded);
+    _cachedHistory = List<ScannedGymWorkout>.unmodifiable(sorted);
+    _cachedHistoryRaw = encoded;
     AwsBackupService.instance.scheduleSync();
   }
 
@@ -116,6 +146,9 @@ class GymWorkoutService {
     final prefs = await _prefs();
     final raw = prefs.getString(_routinesKey);
     if (raw != null && raw.isNotEmpty) {
+      if (_cachedRoutines != null && _cachedRoutinesRaw == raw) {
+        return List<GymRoutineTemplate>.from(_cachedRoutines!);
+      }
       try {
         final decoded = jsonDecode(raw) as List<dynamic>;
         final parsed = decoded
@@ -124,7 +157,11 @@ class GymWorkoutService {
               (m) => GymRoutineTemplate.fromJson(Map<String, dynamic>.from(m)),
             )
             .toList();
-        if (parsed.isNotEmpty) return parsed;
+        if (parsed.isNotEmpty) {
+          _cachedRoutines = List<GymRoutineTemplate>.unmodifiable(parsed);
+          _cachedRoutinesRaw = raw;
+          return List<GymRoutineTemplate>.from(parsed);
+        }
       } catch (e) {
         debugPrint('[GymWorkoutService] Routine parse error: $e');
       }
@@ -147,19 +184,20 @@ class GymWorkoutService {
 
   Future<void> _saveRoutines(List<GymRoutineTemplate> routines) async {
     final prefs = await _prefs();
-    await prefs.setString(
-      _routinesKey,
-      jsonEncode(routines.map((r) => r.toJson()).toList()),
-    );
+    final encoded = jsonEncode(routines.map((r) => r.toJson()).toList());
+    await prefs.setString(_routinesKey, encoded);
+    _cachedRoutines = List<GymRoutineTemplate>.unmodifiable(routines);
+    _cachedRoutinesRaw = encoded;
     AwsBackupService.instance.scheduleSync();
   }
 
   /// Returns the sets from the most recent completed session for [exerciseName]
   /// so the live logger can display Hevy-style "Previous Ghost" numbers.
   Future<List<WorkoutSet>> getPreviousSetsForExercise(
-    String exerciseName,
-  ) async {
-    final history = await getWorkoutHistory();
+    String exerciseName, {
+    List<ScannedGymWorkout>? historyOverride,
+  }) async {
+    final history = historyOverride ?? await getWorkoutHistory();
     final target = exerciseName.trim().toLowerCase();
     if (target.isEmpty) return const [];
 
@@ -396,16 +434,20 @@ class GymWorkoutService {
     List<TrainingSession>? runningSessions,
   }) async {
     final reference = now ?? DateTime.now();
-    final history = await getWorkoutHistory();
-    List<TrainingSession> sessions;
+    late final List<ScannedGymWorkout> history;
+    late final List<TrainingSession> sessions;
     if (runningSessions != null) {
+      history = await getWorkoutHistory();
       sessions = runningSessions;
     } else {
-      try {
-        sessions = await TrainingService().getAllTrainingSessions();
-      } catch (_) {
-        sessions = const [];
-      }
+      final results = await Future.wait([
+        getWorkoutHistory(),
+        TrainingService().getAllTrainingSessions().catchError(
+          (_) => const <TrainingSession>[],
+        ),
+      ]);
+      history = results[0] as List<ScannedGymWorkout>;
+      sessions = results[1] as List<TrainingSession>;
     }
 
     final rawFatigue = <MuscleGroup, double>{};

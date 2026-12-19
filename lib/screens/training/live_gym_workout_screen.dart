@@ -105,6 +105,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
     if (!_previousByExercise.containsKey(key)) {
       _previousByExercise[key] = await _gymService.getPreviousSetsForExercise(
         ex.name,
+        historyOverride: _priorHistory,
       );
       final pr = await _gymService.getPersonalRecord(
         ex.name,

@@ -32,12 +32,69 @@ class ScenarioCommandService {
   final SleepCommandService _sleepService;
   final ChallengeHubService _challengeService;
 
-  Future<ScenarioCommandSnapshot> build({required UserProfile profile}) async {
-    final forecast = await _forecastService.build(profile: profile);
-    final protocols = await _protocolService.build(profile: profile);
-    final nutrition = await _nutritionService.build();
-    final sleep = await _sleepService.build();
-    final challenges = await _challengeService.build(profile: profile);
+  static const Duration _cacheTtl = Duration(minutes: 5);
+  static ScenarioCommandSnapshot? _cachedSnapshot;
+  static DateTime? _cacheTimestamp;
+  static String? _cachedProfileKey;
+  static Future<ScenarioCommandSnapshot>? _inFlightBuild;
+  static String? _inFlightProfileKey;
+
+  static void clearCache() {
+    _cachedSnapshot = null;
+    _cacheTimestamp = null;
+    _cachedProfileKey = null;
+    _inFlightBuild = null;
+    _inFlightProfileKey = null;
+  }
+
+  static String _profileKey(UserProfile profile) =>
+      '${profile.name}:${profile.unlockedChallenges.length}:${profile.pinnedChallenges.length}';
+
+  Future<ScenarioCommandSnapshot> build({
+    required UserProfile profile,
+    bool forceRefresh = false,
+  }) {
+    final key = _profileKey(profile);
+    if (!forceRefresh) {
+      if (_cachedSnapshot != null &&
+          _cacheTimestamp != null &&
+          _cachedProfileKey == key &&
+          DateTime.now().difference(_cacheTimestamp!) < _cacheTtl) {
+        return Future.value(_cachedSnapshot!);
+      }
+      if (_inFlightBuild != null && _inFlightProfileKey == key) {
+        return _inFlightBuild!;
+      }
+    }
+
+    final future = _computeSnapshot(profile: profile, profileKey: key)
+        .whenComplete(() {
+          if (_inFlightProfileKey == key) {
+            _inFlightBuild = null;
+            _inFlightProfileKey = null;
+          }
+        });
+    _inFlightBuild = future;
+    _inFlightProfileKey = key;
+    return future;
+  }
+
+  Future<ScenarioCommandSnapshot> _computeSnapshot({
+    required UserProfile profile,
+    required String profileKey,
+  }) async {
+    final results = await Future.wait([
+      _forecastService.build(profile: profile),
+      _protocolService.build(profile: profile),
+      _nutritionService.build(),
+      _sleepService.build(),
+      _challengeService.build(profile: profile),
+    ]);
+    final forecast = results[0] as ForecastCommandSnapshot;
+    final protocols = results[1] as ProtocolCommandSnapshot;
+    final nutrition = results[2] as NutritionCommandSnapshot;
+    final sleep = results[3] as SleepCommandSnapshot;
+    final challenges = results[4] as ChallengeHubSnapshot;
 
     final scenarios = <ScenarioBlueprint>[
       _travelScenario(forecast: forecast, sleep: sleep, nutrition: nutrition),
@@ -65,7 +122,7 @@ class ScenarioCommandService {
               .round()
               .clamp(0, 100);
 
-    return ScenarioCommandSnapshot(
+    final snapshot = ScenarioCommandSnapshot(
       scenarioScore: scenarioScore,
       scenarioLabel: scenarioScore >= 78
           ? 'Scenario Layer Strong'
@@ -112,6 +169,10 @@ class ScenarioCommandService {
       ],
       scenarios: scenarios,
     );
+    _cachedSnapshot = snapshot;
+    _cacheTimestamp = DateTime.now();
+    _cachedProfileKey = profileKey;
+    return snapshot;
   }
 
   ScenarioBlueprint _travelScenario({

@@ -376,7 +376,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
 
       final deckSnapshotFuture = _service
           .build(profile: profile, forceRefresh: forceRefresh)
-          .timeout(const Duration(seconds: 3))
+          .timeout(const Duration(seconds: 5))
           .catchError((e) {
             debugPrint(
               '[CommandDeck] Build timeout/error: $e, using cached/fallback',

@@ -35,6 +35,23 @@ class ProtocolCommandService {
        _resourceVaultService = resourceVaultService ?? ResourceVaultService();
 
   static const String _activeKey = 'protocol_command_active_v1';
+  static const Duration _cacheTtl = Duration(minutes: 5);
+  static ProtocolCommandSnapshot? _cachedSnapshot;
+  static DateTime? _cacheTimestamp;
+  static String? _cachedProfileKey;
+  static Future<ProtocolCommandSnapshot>? _inFlightBuild;
+  static String? _inFlightProfileKey;
+
+  static void clearCache() {
+    _cachedSnapshot = null;
+    _cacheTimestamp = null;
+    _cachedProfileKey = null;
+    _inFlightBuild = null;
+    _inFlightProfileKey = null;
+  }
+
+  static String _profileKey(UserProfile profile) =>
+      '${profile.name}:${profile.unlockedChallenges.length}:${profile.pinnedChallenges.length}';
 
   final PerformanceCenterService _performanceService;
   final SleepCommandService _sleepService;
@@ -43,14 +60,55 @@ class ProtocolCommandService {
   final ChallengeHubService _challengeService;
   final ResourceVaultService _resourceVaultService;
 
-  Future<ProtocolCommandSnapshot> build({required UserProfile profile}) async {
-    final performance = await _performanceService.build(profile: profile);
-    final sleep = await _sleepService.build();
-    final nutrition = await _nutritionService.build();
-    final habits = await _habitService.getDashboardSnapshot();
-    final challenges = await _challengeService.build(profile: profile);
-    final resources = await _resourceVaultService.build(profile: profile);
-    final activeState = await _loadActiveState();
+  Future<ProtocolCommandSnapshot> build({
+    required UserProfile profile,
+    bool forceRefresh = false,
+  }) {
+    final key = _profileKey(profile);
+    if (!forceRefresh) {
+      if (_cachedSnapshot != null &&
+          _cacheTimestamp != null &&
+          _cachedProfileKey == key &&
+          DateTime.now().difference(_cacheTimestamp!) < _cacheTtl) {
+        return Future.value(_cachedSnapshot!);
+      }
+      if (_inFlightBuild != null && _inFlightProfileKey == key) {
+        return _inFlightBuild!;
+      }
+    }
+
+    final future = _computeSnapshot(profile: profile, profileKey: key)
+        .whenComplete(() {
+          if (_inFlightProfileKey == key) {
+            _inFlightBuild = null;
+            _inFlightProfileKey = null;
+          }
+        });
+    _inFlightBuild = future;
+    _inFlightProfileKey = key;
+    return future;
+  }
+
+  Future<ProtocolCommandSnapshot> _computeSnapshot({
+    required UserProfile profile,
+    required String profileKey,
+  }) async {
+    final results = await Future.wait([
+      _performanceService.build(profile: profile),
+      _sleepService.build(),
+      _nutritionService.build(),
+      _habitService.getDashboardSnapshot(),
+      _challengeService.build(profile: profile),
+      _resourceVaultService.build(profile: profile),
+      _loadActiveState(),
+    ]);
+    final performance = results[0] as PerformanceCenterSnapshot;
+    final sleep = results[1] as SleepCommandSnapshot;
+    final nutrition = results[2] as NutritionCommandSnapshot;
+    final habits = results[3] as HabitsDashboardSnapshot;
+    final challenges = results[4] as ChallengeHubSnapshot;
+    final resources = results[5] as ResourceVaultSnapshot;
+    final activeState = results[6] as ActiveProtocolState?;
 
     final protocols = <ProtocolBlueprint>[
       _sleepRescueProtocol(
@@ -138,7 +196,7 @@ class ProtocolCommandService {
       ),
     ];
 
-    return ProtocolCommandSnapshot(
+    final snapshot = ProtocolCommandSnapshot(
       commandScore: commandScore,
       commandLabel: commandScore >= 78
           ? 'Protocol Layer Strong'
@@ -151,6 +209,10 @@ class ProtocolCommandService {
       protocols: protocols,
       activeProtocol: activeProtocol,
     );
+    _cachedSnapshot = snapshot;
+    _cacheTimestamp = DateTime.now();
+    _cachedProfileKey = profileKey;
+    return snapshot;
   }
 
   Future<void> activateProtocol(String protocolId) async {
@@ -161,12 +223,14 @@ class ProtocolCommandService {
       completedStepIds: const <String>[],
     );
     await prefs.setString(_activeKey, jsonEncode(next.toJson()));
+    clearCache();
     AwsBackupService.instance.scheduleSync();
   }
 
   Future<void> clearActiveProtocol() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_activeKey);
+    clearCache();
     AwsBackupService.instance.scheduleSync();
   }
 
@@ -189,6 +253,7 @@ class ProtocolCommandService {
     );
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_activeKey, jsonEncode(next.toJson()));
+    clearCache();
     AwsBackupService.instance.scheduleSync();
   }
 

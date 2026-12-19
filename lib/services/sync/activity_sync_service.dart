@@ -295,16 +295,35 @@ class ActivitySyncService {
         durationDelta.abs() <= 180;
   }
 
-  List<TrainingSession> _findLegacyMatches(
-    List<TrainingSession> localSessions,
-    TrainingSession canonical,
-  ) {
-    return localSessions
-        .where((session) => _isLikelyLegacyMatch(session, canonical))
-        .toList(growable: false);
+  String _legacyBucketKey(TrainingSession session) {
+    return '${session.activityType.index}::${(session.notes ?? '').trim().toLowerCase()}';
   }
 
-  void _setProgress(ActivitySyncProgress next) {
+  List<TrainingSession> _findLegacyMatchesIndexed(
+    Map<String, List<TrainingSession>> legacyIndex,
+    Set<String> deletedIds,
+    TrainingSession canonical,
+  ) {
+    final bucket = legacyIndex[_legacyBucketKey(canonical)];
+    if (bucket == null || bucket.isEmpty) return const <TrainingSession>[];
+    final matches = <TrainingSession>[];
+    for (final session in bucket) {
+      if (deletedIds.contains(session.id)) continue;
+      if (_isLikelyLegacyMatch(session, canonical)) {
+        matches.add(session);
+      }
+    }
+    return matches;
+  }
+
+  int _lastProgressEmitMs = 0;
+
+  void _setProgress(ActivitySyncProgress next, {bool force = true}) {
+    final nowMs = _syncStopwatch.elapsedMilliseconds;
+    if (!force && (nowMs - _lastProgressEmitMs) < 50) {
+      return;
+    }
+    _lastProgressEmitMs = nowMs;
     progress.value = next;
   }
 
@@ -461,14 +480,20 @@ class ActivitySyncService {
         ),
       );
 
-      // Ensure cache is fresh
-      _localSessionIds = null;
-      await _ensureLocalIdsCached();
+      // Single local history load populates both ID cache and O(1) legacy index.
       final localSessions = (await _trainingService.getAllTrainingSessions())
           .toList();
+      _localSessionIds = {for (final session in localSessions) session.id};
       final Map<String, TrainingSession> localSessionsById = {
         for (final session in localSessions) session.id: session,
       };
+      final Map<String, List<TrainingSession>> legacyIndex = {};
+      for (final session in localSessions) {
+        legacyIndex
+            .putIfAbsent(_legacyBucketKey(session), () => <TrainingSession>[])
+            .add(session);
+      }
+      final deletedIds = <String>{};
       final localStravaSessionCount = localSessions
           .where((session) => _isStravaSession(session))
           .length;
@@ -512,17 +537,41 @@ class ActivitySyncService {
       final idsToDelete = <String>[];
       final hydratedByIndex = <int, Map<String, dynamic>>{};
 
-      // Pre-compute which activities need hydration and fetch them in bounded parallel chunks
+      // Parse each activity once and pre-compute hydration targets using O(1) bucket index.
+      final parsedEntries =
+          <
+            ({
+              Map<String, dynamic> activityJson,
+              SyncedActivity summaryActivity,
+              TrainingSession summarySession,
+              String localId,
+              bool hasDetailedPayload,
+            })
+          >[];
       final hydrationIndices = <int>[];
       for (var index = 0; index < activities.length; index++) {
         final activityJson = activities[index];
         final summaryActivity = SyncedActivity.fromJson(activityJson);
         final localId = _localIdForActivityJson(activityJson);
         final summarySession = summaryActivity.toTrainingSession();
+        final hasDetailedPayload = _activityJsonHasDetailedPayload(
+          activityJson,
+        );
+        parsedEntries.add((
+          activityJson: activityJson,
+          summaryActivity: summaryActivity,
+          summarySession: summarySession,
+          localId: localId,
+          hasDetailedPayload: hasDetailedPayload,
+        ));
         final existingCanonicalSession = localId.isEmpty
             ? null
             : localSessionsById[localId];
-        final legacyMatches = _findLegacyMatches(localSessions, summarySession);
+        final legacyMatches = _findLegacyMatchesIndexed(
+          legacyIndex,
+          deletedIds,
+          summarySession,
+        );
         final needsCanonicalUpgrade =
             existingCanonicalSession != null &&
             !_sessionHasDetailedData(existingCanonicalSession);
@@ -530,7 +579,7 @@ class ActivitySyncService {
             existingCanonicalSession != null &&
             _sessionNeedsSplitRefresh(existingCanonicalSession);
         final shouldHydrate =
-            !_activityJsonHasDetailedPayload(activityJson) &&
+            !hasDetailedPayload &&
             (existingCanonicalSession == null ||
                 needsCanonicalUpgrade ||
                 needsSplitRefresh ||
@@ -560,24 +609,29 @@ class ActivitySyncService {
         }
       }
 
-      for (var index = 0; index < activities.length; index++) {
-        final activityJson = activities[index];
-        final summaryActivity = SyncedActivity.fromJson(activityJson);
-        final localId = _localIdForActivityJson(activityJson);
-        final summarySession = summaryActivity.toTrainingSession();
+      for (var index = 0; index < parsedEntries.length; index++) {
+        final entry = parsedEntries[index];
+        final localId = entry.localId;
+        final summarySession = entry.summarySession;
         final existingCanonicalSession = localId.isEmpty
             ? null
             : localSessionsById[localId];
-        final legacyMatches = _findLegacyMatches(localSessions, summarySession);
-        final hydratedJson = hydratedByIndex[index] ?? activityJson;
-        final didHydrate = hydratedByIndex.containsKey(index);
-        final hydratedHasDetailedPayload = _activityJsonHasDetailedPayload(
-          hydratedJson,
+        final legacyMatches = _findLegacyMatchesIndexed(
+          legacyIndex,
+          deletedIds,
+          summarySession,
         );
-        final activity = didHydrate
-            ? SyncedActivity.fromJson(hydratedJson)
-            : summaryActivity;
-        final canonicalSession = activity.toTrainingSession();
+        final didHydrate = hydratedByIndex.containsKey(index);
+        final hydratedJson = didHydrate
+            ? hydratedByIndex[index]!
+            : entry.activityJson;
+        final hydratedHasDetailedPayload = didHydrate
+            ? _activityJsonHasDetailedPayload(hydratedJson)
+            : entry.hasDetailedPayload;
+        final canonicalSession = didHydrate
+            ? SyncedActivity.fromJson(hydratedJson).toTrainingSession()
+            : summarySession;
+        final isLast = index == parsedEntries.length - 1;
 
         // Skip if already exists locally
         if (_localSessionIds!.contains(localId)) {
@@ -597,7 +651,7 @@ class ActivitySyncService {
           if (legacyMatches.isNotEmpty) {
             for (final legacy in legacyMatches) {
               idsToDelete.add(legacy.id);
-              localSessions.removeWhere((session) => session.id == legacy.id);
+              deletedIds.add(legacy.id);
               localSessionsById.remove(legacy.id);
               _localSessionIds!.remove(legacy.id);
               removedDuplicatesCount++;
@@ -616,6 +670,7 @@ class ActivitySyncService {
                 total: activities.length,
               ),
             ),
+            force: isLast,
           );
           continue;
         }
@@ -626,16 +681,14 @@ class ActivitySyncService {
           idsToDelete.add(legacyMatch.id);
           sessionsToUpsert.add(canonicalSession);
           replacedCount++;
-          localSessions.removeWhere((session) => session.id == legacyMatch.id);
+          deletedIds.add(legacyMatch.id);
           localSessionsById.remove(legacyMatch.id);
           _localSessionIds!.remove(legacyMatch.id);
 
           if (legacyMatches.length > 1) {
             for (final duplicate in legacyMatches.skip(1)) {
               idsToDelete.add(duplicate.id);
-              localSessions.removeWhere(
-                (session) => session.id == duplicate.id,
-              );
+              deletedIds.add(duplicate.id);
               localSessionsById.remove(duplicate.id);
               _localSessionIds!.remove(duplicate.id);
               removedDuplicatesCount++;
@@ -646,7 +699,12 @@ class ActivitySyncService {
           syncedCount++;
         }
 
-        localSessions.add(canonicalSession);
+        legacyIndex
+            .putIfAbsent(
+              _legacyBucketKey(canonicalSession),
+              () => <TrainingSession>[],
+            )
+            .add(canonicalSession);
         localSessionsById[canonicalSession.id] = canonicalSession;
         _localSessionIds!.add(localId);
 
@@ -663,6 +721,7 @@ class ActivitySyncService {
               total: activities.length,
             ),
           ),
+          force: isLast,
         );
       }
 

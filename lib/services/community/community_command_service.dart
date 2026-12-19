@@ -22,10 +22,65 @@ class CommunityCommandService {
   final NutritionCommandService _nutritionService;
   final ChallengeHubService _challengeService;
 
-  Future<CommunityCommandSnapshot> build({required UserProfile profile}) async {
-    final habits = await _habitService.getDashboardSnapshot();
-    final nutrition = await _nutritionService.build();
-    final challenges = await _challengeService.build(profile: profile);
+  static const Duration _cacheTtl = Duration(minutes: 5);
+  static CommunityCommandSnapshot? _cachedSnapshot;
+  static DateTime? _cacheTimestamp;
+  static String? _cachedProfileKey;
+  static Future<CommunityCommandSnapshot>? _inFlightBuild;
+  static String? _inFlightProfileKey;
+
+  static void clearCache() {
+    _cachedSnapshot = null;
+    _cacheTimestamp = null;
+    _cachedProfileKey = null;
+    _inFlightBuild = null;
+    _inFlightProfileKey = null;
+  }
+
+  static String _profileKey(UserProfile profile) =>
+      '${profile.name}:${profile.unlockedChallenges.length}:${profile.pinnedChallenges.length}';
+
+  Future<CommunityCommandSnapshot> build({
+    required UserProfile profile,
+    bool forceRefresh = false,
+  }) {
+    final key = _profileKey(profile);
+    if (!forceRefresh) {
+      if (_cachedSnapshot != null &&
+          _cacheTimestamp != null &&
+          _cachedProfileKey == key &&
+          DateTime.now().difference(_cacheTimestamp!) < _cacheTtl) {
+        return Future.value(_cachedSnapshot!);
+      }
+      if (_inFlightBuild != null && _inFlightProfileKey == key) {
+        return _inFlightBuild!;
+      }
+    }
+
+    final future = _computeSnapshot(profile: profile, profileKey: key)
+        .whenComplete(() {
+          if (_inFlightProfileKey == key) {
+            _inFlightBuild = null;
+            _inFlightProfileKey = null;
+          }
+        });
+    _inFlightBuild = future;
+    _inFlightProfileKey = key;
+    return future;
+  }
+
+  Future<CommunityCommandSnapshot> _computeSnapshot({
+    required UserProfile profile,
+    required String profileKey,
+  }) async {
+    final results = await Future.wait([
+      _habitService.getDashboardSnapshot(),
+      _nutritionService.build(),
+      _challengeService.build(profile: profile),
+    ]);
+    final habits = results[0] as HabitsDashboardSnapshot;
+    final nutrition = results[1] as NutritionCommandSnapshot;
+    final challenges = results[2] as ChallengeHubSnapshot;
 
     final habitSignal = (habits.completionRate * 100).round();
     final challengeSignal = challenges.momentumScore;
@@ -102,7 +157,7 @@ class CommunityCommandService {
       challenges: challenges,
     );
 
-    return CommunityCommandSnapshot(
+    final snapshot = CommunityCommandSnapshot(
       commandScore: supportScore,
       commandLabel: supportScore >= 80
           ? 'Community Engine Live'
@@ -119,6 +174,10 @@ class CommunityCommandService {
       feed: feed,
       squads: squads,
     );
+    _cachedSnapshot = snapshot;
+    _cacheTimestamp = DateTime.now();
+    _cachedProfileKey = profileKey;
+    return snapshot;
   }
 
   List<CommunityInboxItem> _buildInbox({

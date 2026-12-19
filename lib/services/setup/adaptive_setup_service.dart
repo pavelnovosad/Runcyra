@@ -32,12 +32,69 @@ class AdaptiveSetupService {
   final ForecastCommandService _forecastService;
   final ScenarioCommandService _scenarioService;
 
-  Future<AdaptiveSetupSnapshot> build({required UserProfile profile}) async {
-    final nutrition = await _nutritionService.build();
-    final sleep = await _sleepService.build();
-    final protocols = await _protocolService.build(profile: profile);
-    final forecast = await _forecastService.build(profile: profile);
-    final scenarios = await _scenarioService.build(profile: profile);
+  static const Duration _cacheTtl = Duration(minutes: 5);
+  static AdaptiveSetupSnapshot? _cachedSnapshot;
+  static DateTime? _cacheTimestamp;
+  static String? _cachedProfileKey;
+  static Future<AdaptiveSetupSnapshot>? _inFlightBuild;
+  static String? _inFlightProfileKey;
+
+  static void clearCache() {
+    _cachedSnapshot = null;
+    _cacheTimestamp = null;
+    _cachedProfileKey = null;
+    _inFlightBuild = null;
+    _inFlightProfileKey = null;
+  }
+
+  static String _profileKey(UserProfile profile) =>
+      '${profile.name}:${profile.unlockedChallenges.length}:${profile.pinnedChallenges.length}';
+
+  Future<AdaptiveSetupSnapshot> build({
+    required UserProfile profile,
+    bool forceRefresh = false,
+  }) {
+    final key = _profileKey(profile);
+    if (!forceRefresh) {
+      if (_cachedSnapshot != null &&
+          _cacheTimestamp != null &&
+          _cachedProfileKey == key &&
+          DateTime.now().difference(_cacheTimestamp!) < _cacheTtl) {
+        return Future.value(_cachedSnapshot!);
+      }
+      if (_inFlightBuild != null && _inFlightProfileKey == key) {
+        return _inFlightBuild!;
+      }
+    }
+
+    final future = _computeSnapshot(profile: profile, profileKey: key)
+        .whenComplete(() {
+          if (_inFlightProfileKey == key) {
+            _inFlightBuild = null;
+            _inFlightProfileKey = null;
+          }
+        });
+    _inFlightBuild = future;
+    _inFlightProfileKey = key;
+    return future;
+  }
+
+  Future<AdaptiveSetupSnapshot> _computeSnapshot({
+    required UserProfile profile,
+    required String profileKey,
+  }) async {
+    final results = await Future.wait([
+      _nutritionService.build(),
+      _sleepService.build(),
+      _protocolService.build(profile: profile),
+      _forecastService.build(profile: profile),
+      _scenarioService.build(profile: profile),
+    ]);
+    final nutrition = results[0] as NutritionCommandSnapshot;
+    final sleep = results[1] as SleepCommandSnapshot;
+    final protocols = results[2] as ProtocolCommandSnapshot;
+    final forecast = results[3] as ForecastCommandSnapshot;
+    final scenarios = results[4] as ScenarioCommandSnapshot;
 
     final setupScore =
         ((nutrition.fuelScore * 0.24) +
@@ -55,7 +112,7 @@ class AdaptiveSetupService {
       _scenarioLane(scenarios),
     ]..sort((a, b) => a.readinessScore.compareTo(b.readinessScore));
 
-    return AdaptiveSetupSnapshot(
+    final snapshot = AdaptiveSetupSnapshot(
       setupScore: setupScore,
       setupLabel: setupScore >= 80
           ? 'Stack Ready'
@@ -104,6 +161,10 @@ class AdaptiveSetupService {
       secondaryLane: lanes[1],
       baseStack: lanes,
     );
+    _cachedSnapshot = snapshot;
+    _cacheTimestamp = DateTime.now();
+    _cachedProfileKey = profileKey;
+    return snapshot;
   }
 
   AdaptiveSetupLane _sleepLane(

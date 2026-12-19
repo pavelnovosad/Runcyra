@@ -15,6 +15,7 @@ import '../models/sleep_command_models.dart';
 import '../models/user_profile.dart';
 import '../models/weekly_os_models.dart';
 import '../services/challenges/challenge_hub_service.dart';
+import '../services/community/community_command_service.dart';
 import '../services/day_planner/day_planner_command_service.dart';
 import '../services/forecast/forecast_command_service.dart';
 import '../services/habits/habit_service.dart';
@@ -22,6 +23,8 @@ import '../services/nutrition/nutrition_command_service.dart';
 import '../services/nutrition/nutrition_service.dart';
 import '../services/performance/performance_center_service.dart';
 import '../services/protocol/protocol_command_service.dart';
+import '../services/resources/resource_vault_service.dart';
+import '../services/review/review_inbox_service.dart';
 import '../services/scenario/scenario_command_service.dart';
 import '../services/setup/adaptive_setup_service.dart';
 import '../services/weekly/weekly_os_service.dart';
@@ -85,6 +88,16 @@ class CommandDeckService {
     SleepCommandService.clearCache();
     DeviceSignalCommandService.clearCache();
     PerformanceCenterService.clearCache();
+    ChallengeHubService.clearCache();
+    CommunityCommandService.clearCache();
+    ReviewInboxService.clearCache();
+    ResourceVaultService.clearCache();
+    ForecastCommandService.clearCache();
+    ProtocolCommandService.clearCache();
+    ScenarioCommandService.clearCache();
+    AdaptiveSetupService.clearCache();
+    DayPlannerCommandService.clearCache();
+    WeeklyOsService.clearCache();
   }
 
   /// Clears in-memory snapshot and shared leaf caches.
@@ -119,76 +132,66 @@ class CommandDeckService {
     return future;
   }
 
+  static const Duration _branchTimeout = Duration(seconds: 5);
+
   Future<CommandDeckSnapshot> _computeSnapshot({
     required UserProfile profile,
   }) async {
     final performanceFuture = _safeValue<PerformanceCenterSnapshot?>(
-      () => _performanceService
-          .build(profile: profile)
-          .timeout(const Duration(milliseconds: 2500)),
+      () => _performanceService.build(profile: profile).timeout(_branchTimeout),
       orElse: () async => null,
     );
     final nutritionFuture = _safeValue<NutritionCommandSnapshot?>(
-      () =>
-          _nutritionService.build().timeout(const Duration(milliseconds: 2500)),
+      () => _nutritionService.build().timeout(_branchTimeout),
       orElse: () async => null,
     );
     final sleepFuture = _safeValue<SleepCommandSnapshot?>(
-      () => _sleepService.build().timeout(const Duration(milliseconds: 2500)),
+      () => _sleepService.build().timeout(_branchTimeout),
       orElse: () async => null,
     );
     final habitsFuture = _safeValue<HabitsDashboardSnapshot?>(
-      () => _habitService.getDashboardSnapshot().timeout(
-        const Duration(milliseconds: 2500),
-      ),
+      () => _habitService.getDashboardSnapshot().timeout(_branchTimeout),
       orElse: () async => null,
     );
     final challengesFuture = _safeValue<ChallengeHubSnapshot?>(
-      () => _challengeService
-          .build(profile: profile)
-          .timeout(const Duration(milliseconds: 2500)),
+      () => _challengeService.build(profile: profile).timeout(_branchTimeout),
       orElse: () async => null,
     );
     final deviceSignalsFuture = _safeValue<DeviceSignalSnapshot?>(
-      () => _deviceSignalService.build().timeout(
-        const Duration(milliseconds: 2500),
-      ),
+      () => _deviceSignalService.build().timeout(_branchTimeout),
       orElse: () async => null,
     );
     final protocolsFuture = _safeValue<ProtocolCommandSnapshot?>(
       () => _protocolCommandService
           .build(profile: profile)
-          .timeout(const Duration(milliseconds: 2500)),
+          .timeout(_branchTimeout),
       orElse: () async => null,
     );
     final forecastFuture = _safeValue<ForecastCommandSnapshot?>(
       () => _forecastCommandService
           .build(profile: profile)
-          .timeout(const Duration(milliseconds: 2500)),
+          .timeout(_branchTimeout),
       orElse: () async => null,
     );
     final scenariosFuture = _safeValue<ScenarioCommandSnapshot?>(
       () => _scenarioCommandService
           .build(profile: profile)
-          .timeout(const Duration(milliseconds: 2500)),
+          .timeout(_branchTimeout),
       orElse: () async => null,
     );
     final setupFuture = _safeValue<AdaptiveSetupSnapshot?>(
-      () => _adaptiveSetupService
-          .build(profile: profile)
-          .timeout(const Duration(milliseconds: 2500)),
+      () =>
+          _adaptiveSetupService.build(profile: profile).timeout(_branchTimeout),
       orElse: () async => null,
     );
     final dayPlannerFuture = _safeValue<DayPlannerCommandSnapshot?>(
       () => _dayPlannerCommandService
           .build(profile: profile)
-          .timeout(const Duration(milliseconds: 2500)),
+          .timeout(_branchTimeout),
       orElse: () async => null,
     );
     final weeklyOsFuture = _safeValue<WeeklyOsSnapshot?>(
-      () => _weeklyOsService
-          .build(profile: profile)
-          .timeout(const Duration(milliseconds: 2500)),
+      () => _weeklyOsService.build(profile: profile).timeout(_branchTimeout),
       orElse: () async => null,
     );
 
