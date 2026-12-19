@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DefineConstants>$(DefineConstants);UNITY_2020_1_OR_NEWER;UNITY_6000_0_OR_NEWER</DefineConstants>
+    <NoWarn>$(NoWarn);CS0169;CS0414;CS0649;CS0618</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="UnityEngineShims.cs" />
+
+    <!-- Pure-C# Runtime & Experimental Simulation Services -->
+    <Compile Include="../../unity/Assets/Scripts/Runtime/ChampionshipRoundService.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Runtime/MeetConditionsService.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Runtime/MiddleDistanceTacticsService.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Runtime/PhotoFinishService.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Runtime/RelayExchangeService.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Runtime/RelayLegOptimizer.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Runtime/VenueRaceBriefingService.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Experimental/Runtime/FinishLeanService.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Experimental/Runtime/OpponentPacingService.cs" />
+    <Compile Include="../../unity/Assets/Scripts/Experimental/Runtime/SeasonFormService.cs" />
+
+    <!-- Corresponding EditMode NUnit Test Suites -->
+    <Compile Include="../../unity/Assets/Editor/ChampionshipRoundTests.cs" />
+    <Compile Include="../../unity/Assets/Editor/FinishLeanTests.cs" />
+    <Compile Include="../../unity/Assets/Editor/MeetConditionsTests.cs" />
+    <Compile Include="../../unity/Assets/Editor/MiddleDistanceTacticsTests.cs" />
+    <Compile Include="../../unity/Assets/Editor/OpponentPacingTests.cs" />
+    <Compile Include="../../unity/Assets/Editor/PhotoFinishTests.cs" />
+    <Compile Include="../../unity/Assets/Editor/RelayExchangeTests.cs" />
+    <Compile Include="../../unity/Assets/Editor/RelayLegOptimizerTests.cs" />
+    <Compile Include="../../unity/Assets/Editor/SeasonFormTests.cs" />
+    <Compile Include="../../unity/Assets/Editor/VenueRaceBriefingServiceTests.cs" />
+  </ItemGroup>
+</Project>

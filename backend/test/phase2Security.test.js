@@ -3280,6 +3280,42 @@ test('Batch 159: JUnit-on-failure, screenshot triggers, Node 22 hook parity, Uni
   assert.match(swiftTests, /RunCyraWatchBridge/);
 });
 
+test('Batch 160: Unity Roslyn semantic type-checking and .NET 8 pure-C# NUnit EditMode suites run in CI and hooks', async () => {
+  const fs = require('fs');
+  const path = require('path');
+  const repoRoot = path.resolve(__dirname, '..', '..');
+
+  const csproj = fs.readFileSync(
+    path.join(repoRoot, 'scripts/unity-pure-tests/UnityPureTests.csproj'),
+    'utf8'
+  );
+  assert.match(csproj, /PackageReference Include="NUnit" Version="3\.14\.0"/);
+  assert.match(csproj, /UnityEngineShims\.cs/);
+  assert.match(csproj, /unity\/Assets\/Editor\/ChampionshipRoundTests\.cs/);
+  assert.match(csproj, /unity\/Assets\/Editor\/PhotoFinishTests\.cs/);
+
+  const shims = fs.readFileSync(
+    path.join(repoRoot, 'scripts/unity-pure-tests/UnityEngineShims.cs'),
+    'utf8'
+  );
+  assert.match(shims, /public static class Mathf/);
+
+  const checker = fs.readFileSync(
+    path.join(repoRoot, 'scripts/csharp-syntax-checker/Program.cs'),
+    'utf8'
+  );
+  assert.match(checker, /CSharpCompilation\.Create/);
+  assert.match(checker, /RunSemanticTypeCheck/);
+
+  const ciYml = fs.readFileSync(path.join(repoRoot, '.github/workflows/ci.yml'), 'utf8');
+  assert.match(ciYml, /scripts\/unity-pure-tests\//);
+  assert.match(ciYml, /dotnet test scripts\/unity-pure-tests\/UnityPureTests\.csproj/);
+  assert.match(ciYml, /build\/unity-test-results\//);
+
+  const preCommit = fs.readFileSync(path.join(repoRoot, '.githooks/pre-commit'), 'utf8');
+  assert.match(preCommit, /dotnet test scripts\/unity-pure-tests\/UnityPureTests\.csproj/);
+});
+
 async function run() {
   let passed = 0;
   for (const [name, fn] of cases) {

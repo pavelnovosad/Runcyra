@@ -206,8 +206,9 @@ if [ ${#CS_FILES[@]} -gt 0 ] || [ ${#ASMDEF_FILES[@]} -gt 0 ]; then
   if [ ${#CS_FILES[@]} -gt 0 ]; then
     if command -v dotnet >/dev/null 2>&1; then
       dotnet run --project scripts/csharp-syntax-checker/CSharpSyntaxChecker.csproj -- "${CS_FILES[@]}"
+      dotnet test scripts/unity-pure-tests/UnityPureTests.csproj --nologo --verbosity quiet
     else
-      warn_or_fail "dotnet" "dotnet not installed locally; CI enforces Roslyn CSharpSyntaxChecker"
+      warn_or_fail "dotnet" "dotnet not installed locally; CI enforces Roslyn CSharpSyntaxChecker and UnityPureTests"
     fi
   fi
 fi

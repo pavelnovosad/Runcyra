@@ -3,7 +3,7 @@
 
 resolve_unity_env() {
   local caller_dir
-  caller_dir="$(cd "$(dirname "${BASH_SOURCE[1]}")" && pwd)"
+  caller_dir="$(cd "$(dirname "${BASH_SOURCE[1]:-${BASH_SOURCE[0]:-$0}}")" && pwd)"
   REPO_ROOT="$(cd "$caller_dir/.." && pwd)"
   UNITY_PROJECT_ROOT="${ROOT:-$REPO_ROOT/unity}"
 

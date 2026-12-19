@@ -92,7 +92,7 @@ jobs:
           if echo "$CHANGED" | grep -qE '^ios/'; then
             IOS=true
           fi
-          if echo "$CHANGED" | grep -qE '^(unity/|scripts/audit_unity_scripts\.py$|scripts/csharp-syntax-checker/|scripts/(build_unity_ios|unity_typecheck|csharp_syntax_check|run_pure_tests|run_headless_fixtures|unity_env)\.sh$)'; then
+          if echo "$CHANGED" | grep -qE '^(unity/|scripts/audit_unity_scripts\.py$|scripts/csharp-syntax-checker/|scripts/unity-pure-tests/|scripts/(build_unity_ios|unity_typecheck|csharp_syntax_check|run_pure_tests|run_headless_fixtures|unity_env)\.sh$)'; then
             UNITY=true
           fi
           {
@@ -735,10 +735,27 @@ jobs:
       - name: Audit Unity Asmdefs & Bridge Reachability
         run: python3 scripts/audit_unity_scripts.py --check
 
-      - name: Run Roslyn C# Syntax & Manifest Check (.NET 8)
+      - name: Run Roslyn C# Syntax, Manifest & Semantic Type Check (.NET 8)
         run: |
           dotnet --info
           dotnet run --project scripts/csharp-syntax-checker/CSharpSyntaxChecker.csproj -- unity/Assets
+
+      - name: Run Unity Pure-C# EditMode NUnit Test Suite (.NET 8)
+        run: |
+          dotnet test scripts/unity-pure-tests/UnityPureTests.csproj \
+            --configuration Release \
+            --verbosity normal \
+            --logger "trx;LogFileName=unity-pure-tests.trx" \
+            --results-directory build/unity-test-results
+
+      - name: Upload Unity Pure-C# Test Results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unity-pure-test-results
+          path: build/unity-test-results/
+          if-no-files-found: warn
+          retention-days: 14
 
   ci-gate:
     name: Required CI Status Gate

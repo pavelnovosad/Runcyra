@@ -9,6 +9,8 @@ runcyra_secure_box.hive
 .buildlog/
 scripts/csharp-syntax-checker/bin/
 scripts/csharp-syntax-checker/obj/
+scripts/unity-pure-tests/bin/
+scripts/unity-pure-tests/obj/
 .agents/
 skills/
 skills-lock.json
