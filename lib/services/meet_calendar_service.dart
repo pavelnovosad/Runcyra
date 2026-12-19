@@ -14,7 +14,7 @@ class MeetCalendarService {
 
   const MeetCalendarService();
 
-  ApiClient get _apiClient => _apiClientInstance ??= ApiClient();
+  ApiClient get _apiClient => _apiClientInstance ??= ApiClient.shared;
 
   @visibleForTesting
   static set mockApiClient(ApiClient? client) => _apiClientInstance = client;

@@ -83,16 +83,20 @@ router.post('/analyze', authenticate, async (req, res) => {
     const userId = req.userId;
     const { date, trainingLoad, trainingIntensity } = req.body;
 
-    // Get daily nutrition summary
-    const foodLogs = await repository.getDailySummary(userId, date);
+    const hasProvidedLoad =
+      trainingLoad !== undefined && trainingLoad !== null && Number.isFinite(Number(trainingLoad));
 
-    // Get activities to compute training load
-    const activities = await activitiesRepository.findByUserIdAndDateRange(userId, date, date);
-    const calculatedLoad = activities.reduce((sum, a) => sum + (a.training_load || 0), 0);
+    const [foodLogs, calculatedLoad] = await Promise.all([
+      repository.getDailySummary(userId, date),
+      hasProvidedLoad
+        ? Promise.resolve(Number(trainingLoad))
+        : activitiesRepository.getTotalTrainingLoadInRange(userId, date, date),
+    ]);
 
+    const effectiveLoad = hasProvidedLoad ? Number(trainingLoad) : calculatedLoad;
     const trainingData = {
-      todaysLoad: trainingLoad || calculatedLoad,
-      weeklyLoad: (trainingLoad || calculatedLoad) * 7,
+      todaysLoad: effectiveLoad,
+      weeklyLoad: effectiveLoad * 7,
       fatigueScore: 50,
       upcomingRaceDays: 0,
     };

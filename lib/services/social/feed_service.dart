@@ -19,7 +19,7 @@ class FeedService {
 
   final ApiClient? _apiClient;
 
-  ApiClient get _client => _apiClient ?? ApiClient();
+  ApiClient get _client => _apiClient ?? ApiClient.shared;
 
   Future<SharedPreferences> _prefs() {
     return SharedPreferences.getInstance();

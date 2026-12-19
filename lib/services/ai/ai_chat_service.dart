@@ -12,7 +12,8 @@ import '../training/training_service.dart';
 class AiChatService {
   final ApiClient _apiClient;
 
-  AiChatService({ApiClient? apiClient}) : _apiClient = apiClient ?? ApiClient();
+  AiChatService({ApiClient? apiClient})
+    : _apiClient = apiClient ?? ApiClient.shared;
 
   /// The signed-in athlete's id, or null when nobody is signed in.
   ///

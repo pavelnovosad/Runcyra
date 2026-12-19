@@ -50,8 +50,11 @@ class StravaAuthService {
   int? _rateLimitUsageDaily;
   DateTime? _rateLimitResetTime;
 
+  static final http.Client _oauthHttpClient = http.Client();
+  static const Duration _oauthTimeout = Duration(seconds: 10);
+
   StravaAuthService._internal({ApiClient? apiClient})
-    : _apiClient = apiClient ?? ApiClient();
+    : _apiClient = apiClient ?? ApiClient.shared;
 
   factory StravaAuthService({ApiClient? apiClient}) {
     if (apiClient != null) {
@@ -841,16 +844,18 @@ class StravaAuthService {
     }
 
     try {
-      final response = await http.post(
-        Uri.parse(ApiConfig.stravaTokenUrl),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'client_id': ApiConfig.stravaClientId,
-          'client_secret': secret,
-          'grant_type': 'refresh_token',
-          'refresh_token': refreshToken,
-        }),
-      );
+      final response = await _oauthHttpClient
+          .post(
+            Uri.parse(ApiConfig.stravaTokenUrl),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'client_id': ApiConfig.stravaClientId,
+              'client_secret': secret,
+              'grant_type': 'refresh_token',
+              'refresh_token': refreshToken,
+            }),
+          )
+          .timeout(_oauthTimeout);
 
       if (response.headers.isNotEmpty) {
         updateRateLimitsFromHeaders(response.headers);

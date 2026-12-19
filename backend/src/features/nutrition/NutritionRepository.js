@@ -26,7 +26,7 @@ class NutritionRepository extends BaseRepository {
         hydration = EXCLUDED.hydration,
         meal_time = EXCLUDED.meal_time,
         updated_at = NOW()
-      RETURNING *
+      RETURNING id, user_id, date, meal_type, calories, carbs, protein, fat, fiber, sodium, hydration, meal_time, created_at, updated_at
     `;
     const result = await this.query('LogNutritionEntry', sql, [
       userId,
@@ -89,7 +89,9 @@ class NutritionRepository extends BaseRepository {
         feedback = EXCLUDED.feedback,
         recommendations = EXCLUDED.recommendations,
         warnings = EXCLUDED.warnings
-      RETURNING *
+      RETURNING id, user_id, date, calorie_balance, calorie_needs, calorie_deficit,
+                macro_balance, hydration_status, nutrition_score, under_fueling_risk,
+                feedback, recommendations, warnings, created_at
     `;
     const result = await this.query('InsertNutritionAnalysis', sql, [
       userId,
@@ -109,13 +111,18 @@ class NutritionRepository extends BaseRepository {
   }
 
   async getNutritionHistory(userId, days) {
+    const safeDays = Math.min(Math.max(parseInt(days, 10) || 14, 1), 365);
     // Parameterized interval multiplier logic avoiding unescaped string interpolation
     const sql = `
-      SELECT * FROM nutrition_analysis
+      SELECT id, user_id, date, calorie_balance, calorie_needs, calorie_deficit,
+             macro_balance, hydration_status, nutrition_score, under_fueling_risk,
+             feedback, recommendations, warnings, created_at
+      FROM nutrition_analysis
       WHERE user_id = $1 AND date >= NOW() - INTERVAL '1 day' * $2
       ORDER BY date DESC
+      LIMIT 365
     `;
-    const result = await this.query('GetNutritionHistory', sql, [userId, parseInt(days, 10)]);
+    const result = await this.query('GetNutritionHistory', sql, [userId, safeDays]);
     return result.rows;
   }
 }

@@ -11,7 +11,7 @@ import hashlib
 import os
 import redis
 from decimal import Decimal
-from boto3.dynamodb.conditions import Key, Attr
+from boto3.dynamodb.conditions import Key
 from botocore.exceptions import ClientError
 
 try:
@@ -388,6 +388,9 @@ def _fetch_strava_activity(access_token, activity_id, timeout=4.0):
 
 _APPLE_JWKS_URL = 'https://appleid.apple.com/auth/keys'
 _APPLE_JWKS_CACHE = {'keys': [], 'fetched_at': 0.0}
+_GOOGLE_JWKS_URL = 'https://www.googleapis.com/oauth2/v3/certs'
+_GOOGLE_JWKS_CACHE = {'keys': [], 'fetched_at': 0.0}
+_SESSION_CACHE_TTL_SECONDS = 300
 _SHA256_DIGEST_INFO = bytes.fromhex('3031300d060960864801650304020105000420')
 
 
@@ -396,21 +399,29 @@ def _b64url_decode(data):
     return base64.urlsafe_b64decode(padded.encode('ascii'))
 
 
-def _get_apple_jwks(force_refresh=False):
+def _get_jwks(url, cache, provider_label, force_refresh=False):
     now = time.time()
-    if not force_refresh and _APPLE_JWKS_CACHE['keys'] and (now - _APPLE_JWKS_CACHE['fetched_at'] < 3600):
-        return _APPLE_JWKS_CACHE['keys']
-    status_code, data = _http_request_json('GET', _APPLE_JWKS_URL, timeout=5.0)
+    if not force_refresh and cache['keys'] and (now - cache['fetched_at'] < 3600):
+        return cache['keys']
+    status_code, data = _http_request_json('GET', url, timeout=5.0)
     if not (200 <= status_code < 300) or not isinstance(data, dict):
-        raise ValueError(f'Failed to fetch Apple JWKS: HTTP {status_code}')
+        raise ValueError(f'Failed to fetch {provider_label} JWKS: HTTP {status_code}')
     keys = data.get('keys') or []
-    _APPLE_JWKS_CACHE['keys'] = keys
-    _APPLE_JWKS_CACHE['fetched_at'] = now
+    cache['keys'] = keys
+    cache['fetched_at'] = now
     return keys
 
 
-def verify_apple_identity_token(identity_token, allowed_client_ids):
-    """Verify Apple Sign-In RS256 identity token against Apple JWKS using pure stdlib RFC 8017."""
+def _get_apple_jwks(force_refresh=False):
+    return _get_jwks(_APPLE_JWKS_URL, _APPLE_JWKS_CACHE, 'Apple', force_refresh=force_refresh)
+
+
+def _get_google_jwks(force_refresh=False):
+    return _get_jwks(_GOOGLE_JWKS_URL, _GOOGLE_JWKS_CACHE, 'Google', force_refresh=force_refresh)
+
+
+def _verify_oidc_rs256_jwt(identity_token, jwks_getter, allowed_issuers, allowed_client_ids, provider_label):
+    """Verify an RS256 OIDC JWT against cached provider JWKS using pure stdlib RFC 8017."""
     parts = identity_token.split('.')
     if len(parts) != 3:
         raise ValueError('Malformed JWT structure')
@@ -420,16 +431,16 @@ def verify_apple_identity_token(identity_token, allowed_client_ids):
     signature = _b64url_decode(parts[2])
 
     if header.get('alg') != 'RS256' or not header.get('kid'):
-        raise ValueError('Unsupported Apple token algorithm or missing kid')
+        raise ValueError(f'Unsupported {provider_label} token algorithm or missing kid')
 
     kid = header['kid']
-    keys = _get_apple_jwks()
+    keys = jwks_getter()
     jwk = next((k for k in keys if k.get('kid') == kid), None)
     if jwk is None:
-        keys = _get_apple_jwks(force_refresh=True)
+        keys = jwks_getter(force_refresh=True)
         jwk = next((k for k in keys if k.get('kid') == kid), None)
     if jwk is None:
-        raise ValueError('Apple signing key not found for kid')
+        raise ValueError(f'{provider_label} signing key not found for kid')
 
     n_bytes = _b64url_decode(jwk['n'])
     e_bytes = _b64url_decode(jwk['e'])
@@ -449,16 +460,41 @@ def verify_apple_identity_token(identity_token, allowed_client_ids):
         raise ValueError('RSA key size too small')
     expected_em = b'\x00\x01' + (b'\xff' * ps_len) + b'\x00' + t
     if not hmac.compare_digest(em, expected_em):
-        raise ValueError('Apple identity token signature verification failed')
+        raise ValueError(f'{provider_label} identity token signature verification failed')
 
-    if claims.get('iss') != 'https://appleid.apple.com':
-        raise ValueError('Invalid Apple issuer')
+    if claims.get('iss') not in allowed_issuers:
+        raise ValueError(f'Invalid {provider_label} issuer')
     if claims.get('aud') not in allowed_client_ids:
-        raise ValueError('Invalid Apple audience')
+        raise ValueError(f'Invalid {provider_label} audience')
     if int(claims.get('exp', 0)) <= int(time.time()):
-        raise ValueError('Apple identity token expired')
+        raise ValueError(f'{provider_label} identity token expired')
     if not claims.get('sub'):
-        raise ValueError('Missing Apple subject claim')
+        raise ValueError(f'Missing {provider_label} subject claim')
+    return claims
+
+
+def verify_apple_identity_token(identity_token, allowed_client_ids):
+    """Verify Apple Sign-In RS256 identity token against Apple JWKS using pure stdlib RFC 8017."""
+    return _verify_oidc_rs256_jwt(
+        identity_token,
+        _get_apple_jwks,
+        {'https://appleid.apple.com'},
+        allowed_client_ids,
+        'Apple',
+    )
+
+
+def verify_google_identity_token(id_token, allowed_client_ids):
+    """Verify Google Sign-In RS256 ID token locally against cached Google JWKS."""
+    claims = _verify_oidc_rs256_jwt(
+        id_token,
+        _get_google_jwks,
+        {'https://accounts.google.com', 'accounts.google.com'},
+        allowed_client_ids,
+        'Google',
+    )
+    if claims.get('email_verified') not in (True, 'true', 'True'):
+        raise ValueError('Google account email is not verified')
     return claims
 
 
@@ -507,7 +543,35 @@ def _consume_request_nonce(nonce, ttl_seconds=600):
         return False
 
 
-def verify_hmac(event, path):
+def _session_cache_key(user_id):
+    return f'runcyra:sess:{user_id}'
+
+
+def _write_session_cache(user_id, session_nonce, expires_at):
+    if redis_client is None or not user_id or not session_nonce:
+        return
+    try:
+        ttl = min(_SESSION_CACHE_TTL_SECONDS, int(expires_at) - int(time.time()))
+        if ttl > 0:
+            redis_client.set(
+                _session_cache_key(user_id),
+                json.dumps({'n': session_nonce, 'e': int(expires_at)}),
+                ex=ttl,
+            )
+    except Exception:
+        pass
+
+
+def _invalidate_session_cache(user_id):
+    if redis_client is None or not user_id:
+        return
+    try:
+        redis_client.delete(_session_cache_key(user_id))
+    except Exception:
+        pass
+
+
+def verify_hmac(event, path, parsed_body_out=None):
     """Verifies that the incoming request payload has a valid HMAC-SHA256 signature."""
     headers = event.get('headers', {}) or {}
     http_method = (
@@ -547,6 +611,7 @@ def verify_hmac(event, path):
         return False
 
     body_str = event.get('body', '')
+    parsed_body = None
 
     # Secure dynamic key derivation logic
     if path == '/login':
@@ -556,10 +621,10 @@ def verify_hmac(event, path):
         if not SESSION_SECRET:
             print("Verification Failed: SESSION_SECRET is not configured.")
             return False
-        # Other POST routes use derived session key based on user_id
+        # Other POST routes use derived session key based on user_id (parse JSON once)
         try:
-            body = json.loads(body_str)
-            user_id = body.get('user_id')
+            parsed_body = json.loads(body_str, parse_float=Decimal)
+            user_id = parsed_body.get('user_id') if isinstance(parsed_body, dict) else None
             if not user_id:
                 print("Verification Failed: Missing user_id in payload for HMAC verification.")
                 return False
@@ -578,13 +643,39 @@ def verify_hmac(event, path):
         print(f"Verification Failed: Signatures mismatch for {http_method} {path}.")
         return False
 
-    return _consume_request_nonce(client_nonce)
+    if not _consume_request_nonce(client_nonce):
+        return False
+
+    if isinstance(parsed_body_out, dict):
+        if parsed_body is not None:
+            parsed_body_out['body'] = parsed_body
+        elif body_str:
+            try:
+                parsed_body_out['body'] = json.loads(body_str, parse_float=Decimal)
+            except Exception:
+                pass
+    return True
 
 
 def _get_active_session_key(user_id):
     """Fails closed unless an unexpired server-side session nonce exists for user_id."""
     if not SESSION_SECRET or not user_id:
         return None
+    if redis_client is not None:
+        try:
+            cached = redis_client.get(_session_cache_key(user_id))
+            if cached:
+                sess = json.loads(cached)
+                cached_nonce = str(sess.get('n') or '').strip()
+                cached_exp = sess.get('e')
+                if cached_nonce and cached_exp is not None and int(cached_exp) > int(time.time()):
+                    return hmac.new(
+                        SESSION_SECRET,
+                        f"{user_id}:{cached_nonce}".encode('utf-8'),
+                        hashlib.sha256,
+                    ).hexdigest().encode('utf-8')
+        except Exception:
+            pass
     try:
         res = table.get_item(
             Key={'user_id': user_id},
@@ -599,6 +690,7 @@ def _get_active_session_key(user_id):
         if int(expires_at) <= int(time.time()):
             print(f"Verification Failed: Session expired or revoked for user {user_id}.")
             return None
+        _write_session_cache(user_id, session_nonce, expires_at)
         return hmac.new(
             SESSION_SECRET,
             f"{user_id}:{session_nonce}".encode('utf-8'),
@@ -751,9 +843,16 @@ def lambda_handler(event, context):
 
     # Enforce strict cryptographical signature checks for all write requests (POST)
     # Only RevenueCat S2S Webhooks authenticate via RevenueCat Bearer token
+    parsed_post_holder = {}
     if http_method == 'POST' and path != '/webhooks/revenuecat':
-        if not verify_hmac(event, path):
+        if not verify_hmac(event, path, parsed_body_out=parsed_post_holder):
             return reply(401, {'error': 'Unauthorized: Request signature mismatch. Anti-cheat trigger.'})
+
+    def _get_post_body():
+        cached = parsed_post_holder.get('body')
+        if isinstance(cached, dict):
+            return cached
+        return json.loads(event.get('body') or '{}', parse_float=Decimal)
 
     try:
         # Route: GET /auth/strava
@@ -793,7 +892,7 @@ def lambda_handler(event, context):
 
         # Route: POST /strava-state (Mint HMAC-signed Strava OAuth state bound to user_id)
         elif path == '/strava-state' and http_method == 'POST':
-            body = json.loads(event.get('body', '{}'))
+            body = _get_post_body()
             user_id = body.get('user_id')
             if not user_id:
                 return reply(400, {'error': 'Missing user_id'})
@@ -861,7 +960,7 @@ def lambda_handler(event, context):
                 
             elif http_method == 'POST':
                 # POST is when the authenticated mobile app claims the one-time token atomically by state
-                body = json.loads(event.get('body', '{}'))
+                body = _get_post_body()
                 state_key = body.get('state')
                 user_id = body.get('user_id')
 
@@ -905,7 +1004,7 @@ def lambda_handler(event, context):
 
         # Route: POST /login (Serverless OAuth2 Google / Apple Token Verification)
         elif path == '/login' and http_method == 'POST':
-            body = json.loads(event.get('body', '{}'))
+            body = _get_post_body()
             provider = str(body.get('provider') or 'google').strip().lower()
 
             if provider == 'apple':
@@ -936,16 +1035,6 @@ def lambda_handler(event, context):
                 if not isinstance(id_token, str) or not (0 < len(id_token) <= 4096):
                     return reply(400, {'error': 'Invalid idToken in payload'})
 
-                # Query Google Tokeninfo API via pooled HTTP manager
-                google_url = f"https://oauth2.googleapis.com/tokeninfo?{urllib.parse.urlencode({'id_token': id_token})}"
-                try:
-                    status_code, google_data = _http_request_json('GET', google_url, timeout=5.0)
-                    if not (200 <= status_code < 300) or not isinstance(google_data, dict):
-                        return reply(401, {'error': 'Invalid Google ID Token'})
-                except Exception:
-                    print("Google Token Verification failed.")
-                    return reply(401, {'error': 'Invalid Google ID Token'})
-
                 # Enforce audience and email verification claims (fail closed)
                 allowed_client_ids = {
                     cid.strip()
@@ -954,10 +1043,12 @@ def lambda_handler(event, context):
                 }
                 if not allowed_client_ids:
                     return reply(503, {'error': 'Google OAuth audience verification is not configured'})
-                if google_data.get('aud') not in allowed_client_ids:
-                    return reply(401, {'error': 'Invalid Google ID Token audience'})
-                if google_data.get('email_verified') not in (True, 'true', 'True'):
-                    return reply(401, {'error': 'Google account email is not verified'})
+
+                try:
+                    google_data = verify_google_identity_token(id_token, allowed_client_ids)
+                except Exception:
+                    print("Google Token Verification failed.")
+                    return reply(401, {'error': 'Invalid Google ID Token'})
 
                 # Extract user data directly from verified token
                 google_uid = google_data.get('sub')
@@ -1026,6 +1117,9 @@ def lambda_handler(event, context):
                     }
                 )
 
+            # Cache rotated session nonce in Redis for fast subsequent HMAC verification
+            _write_session_cache(google_uid, session_nonce, expires_at)
+
             # Derive nonced per-session dynamic HMAC key securely
             h_der = hmac.new(SESSION_SECRET, f"{google_uid}:{session_nonce}".encode('utf-8'), hashlib.sha256)
             session_key = h_der.hexdigest()
@@ -1044,7 +1138,7 @@ def lambda_handler(event, context):
 
         # Route: POST /logout (Server-side session revocation)
         elif path == '/logout' and http_method == 'POST':
-            body = json.loads(event.get('body', '{}'))
+            body = _get_post_body()
             user_id = body.get('user_id')
             if not user_id:
                 return reply(400, {'error': 'Missing user_id'})
@@ -1056,11 +1150,12 @@ def lambda_handler(event, context):
                     ':updated': Decimal(str(int(time.time()))),
                 },
             )
+            _invalidate_session_cache(user_id)
             return reply(200, {'status': 'logout_success'})
 
         # Route: POST /sync
         elif path == '/sync' and http_method == 'POST':
-            body = json.loads(event.get('body', '{}'), parse_float=Decimal)
+            body = _get_post_body()
             user_id = body.get('user_id')
             if not user_id:
                 return reply(400, {'error': 'Missing user_id in payload'})
@@ -1090,7 +1185,7 @@ def lambda_handler(event, context):
 
         # Route: POST /backup (Unified cloud progression backup straight to DynamoDB)
         elif path == '/backup' and http_method == 'POST':
-            body = json.loads(event.get('body', '{}'), parse_float=Decimal)
+            body = _get_post_body()
             user_id = body.get('user_id')
             backup_payload = body.get('payload')
 
@@ -1122,7 +1217,10 @@ def lambda_handler(event, context):
             if not verify_hmac_query(event, path):
                 return reply(401, {'error': 'Unauthorized: read signature mismatch.'})
 
-            db_res = table.get_item(Key={'user_id': user_id})
+            db_res = table.get_item(
+                Key={'user_id': user_id},
+                ProjectionExpression='backup_payload, updated_at',
+            )
             item = db_res.get('Item', {})
             backup_payload = item.get('backup_payload', {})
             updated_at = item.get('updated_at')
@@ -1197,6 +1295,7 @@ def lambda_handler(event, context):
                         for st_pk in strava_states:
                             sbatch.delete_item(Key={'state': st_pk})
 
+                _invalidate_session_cache(user_id)
                 if redis_client:
                     try:
                         redis_client.delete(f'runcyra_user_{user_id}')
@@ -1212,7 +1311,7 @@ def lambda_handler(event, context):
 
         # Route: POST /telemetry
         elif path == '/telemetry' and http_method == 'POST':
-            body = json.loads(event.get('body', '{}'), parse_float=Decimal)
+            body = _get_post_body()
             user_id = body.get('user_id')
             session_id = str(body.get('session_id') or '').strip()
 
@@ -1633,11 +1732,11 @@ def lambda_handler(event, context):
                     except Exception as cache_err:
                         print(f"Redis cache read failed: {cache_err}")
 
-                if cached_leaderboard:
+                if cached_leaderboard is not None:
                     return reply(200, {'leaderboard': cached_leaderboard})
 
                 # HIGH PERFORMANCE UPGRADE: Query GSI LeaderboardIndex instead of Scanning!
-                # season=1 sorted by fans descending, Limit=10 (highly optimized query)
+                # season=1 sorted by fans descending, Limit=10 (fail closed on GSI failure)
                 try:
                     response = table.query(
                         IndexName='LeaderboardIndex',
@@ -1648,18 +1747,8 @@ def lambda_handler(event, context):
                     )
                     items = response.get('Items', [])
                 except Exception as query_err:
-                    print(f"GSI query failed, falling back to Scan: {query_err}")
-                    response = table.scan(
-                        Limit=100,
-                        FilterExpression=Attr('season').eq(1),
-                        ProjectionExpression="user_id, display_name, prestige, fans, career_level",
-                    )
-                    items = response.get('Items', [])
-                    items = sorted(
-                        items, 
-                        key=lambda x: (int(x.get('prestige', 1)), int(x.get('fans', 0))), 
-                        reverse=True
-                    )[:10]
+                    print(f"GSI LeaderboardIndex query failed: {type(query_err).__name__}")
+                    return reply(503, {'error': 'Leaderboard temporarily unavailable'})
 
                 leaderboard = []
                 for index, item in enumerate(items):

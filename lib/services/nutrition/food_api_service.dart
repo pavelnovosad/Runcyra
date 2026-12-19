@@ -42,6 +42,9 @@ double caloriesFromNutriments(Map<dynamic, dynamic> nutriments) {
 class FoodApiService {
   static final RegExp _barcodeRe = RegExp(r'^[0-9]+$');
   static final RegExp _nonAlnumRe = RegExp(r'[^a-z0-9]+');
+  static final RegExp _whitespaceRe = RegExp(r'\s+');
+  static final http.Client _defaultClient = http.Client();
+  static const Duration _requestTimeout = Duration(seconds: 6);
 
   static bool isValidBarcode(String barcode) {
     return _barcodeRe.hasMatch(barcode);
@@ -105,8 +108,14 @@ class FoodApiService {
   };
 
   final SharedPreferences _prefs;
+  final http.Client _client;
+  String? _lastRawSearchCache;
+  Map<String, dynamic>? _decodedSearchCache;
+  String? _lastRawBarcodeCache;
+  Map<String, dynamic>? _decodedBarcodeCache;
 
-  FoodApiService(this._prefs);
+  FoodApiService(this._prefs, {http.Client? client})
+    : _client = client ?? _defaultClient;
 
   static Future<FoodApiService> init() async {
     final prefs = await SharedPreferences.getInstance();
@@ -133,26 +142,37 @@ class FoodApiService {
 
     try {
       final onlineResults = <Food>[];
-      for (final searchTerm in _buildSearchVariants(
+      final variants = _buildSearchVariants(
         normalizedQuery,
         category: category,
-      )) {
-        final response = await http.get(
-          Uri.parse(
-            '$_searchUrl?search_terms=${Uri.encodeQueryComponent(searchTerm)}&search_simple=1&action=process&json=1&page_size=24',
+      );
+      const chunkSize = 3;
+      for (var i = 0; i < variants.length; i += chunkSize) {
+        final end = (i + chunkSize < variants.length)
+            ? i + chunkSize
+            : variants.length;
+        final chunk = variants.sublist(i, end);
+        final responses = await Future.wait(
+          chunk.map(
+            (searchTerm) => _client
+                .get(
+                  Uri.parse(
+                    '$_searchUrl?search_terms=${Uri.encodeQueryComponent(searchTerm)}&search_simple=1&action=process&json=1&page_size=24',
+                  ),
+                )
+                .timeout(_requestTimeout),
           ),
         );
-
-        if (response.statusCode != 200) continue;
-
-        final data = jsonDecode(response.body);
-        final List<dynamic> products = data['products'] ?? [];
-        onlineResults.addAll(
-          products
-              .map((item) => _mapApiToFood(item as Map<String, dynamic>))
-              .whereType<Food>(),
-        );
-
+        for (final response in responses) {
+          if (response.statusCode != 200) continue;
+          final data = jsonDecode(response.body);
+          final List<dynamic> products = data['products'] ?? [];
+          onlineResults.addAll(
+            products
+                .map((item) => _mapApiToFood(item as Map<String, dynamic>))
+                .whereType<Food>(),
+          );
+        }
         if (onlineResults.length >= 24) {
           break;
         }
@@ -279,7 +299,9 @@ class FoodApiService {
     }
 
     try {
-      final response = await http.get(Uri.parse('$_productUrl/$barcode.json'));
+      final response = await _client
+          .get(Uri.parse('$_productUrl/$barcode.json'))
+          .timeout(_requestTimeout);
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         if (data['status'] == 1) {
@@ -392,15 +414,44 @@ class FoodApiService {
     return foods.where((food) => food.category == category).toList();
   }
 
+  Map<String, dynamic> _readDecodedSearchCache() {
+    final cacheData = _prefs.getString(_searchCacheKey);
+    if (cacheData == null) {
+      _lastRawSearchCache = null;
+      _decodedSearchCache = null;
+      return <String, dynamic>{};
+    }
+    if (cacheData == _lastRawSearchCache && _decodedSearchCache != null) {
+      return _decodedSearchCache!;
+    }
+    final decoded = jsonDecode(cacheData) as Map<String, dynamic>;
+    _lastRawSearchCache = cacheData;
+    _decodedSearchCache = decoded;
+    return decoded;
+  }
+
+  Map<String, dynamic> _readDecodedBarcodeCache() {
+    final cacheData = _prefs.getString(_barcodeCacheKey);
+    if (cacheData == null) {
+      _lastRawBarcodeCache = null;
+      _decodedBarcodeCache = null;
+      return <String, dynamic>{};
+    }
+    if (cacheData == _lastRawBarcodeCache && _decodedBarcodeCache != null) {
+      return _decodedBarcodeCache!;
+    }
+    final decoded = jsonDecode(cacheData) as Map<String, dynamic>;
+    _lastRawBarcodeCache = cacheData;
+    _decodedBarcodeCache = decoded;
+    return decoded;
+  }
+
   void _saveSearchToCache(
     String query,
     List<Food> results, {
     NutritionCategory? category,
   }) {
-    final cacheData = _prefs.getString(_searchCacheKey);
-    final Map<String, dynamic> cache = cacheData != null
-        ? jsonDecode(cacheData)
-        : {};
+    final cache = Map<String, dynamic>.from(_readDecodedSearchCache());
     cache[_cacheKey(query, category)] = results
         .map((food) => food.toJson())
         .toList();
@@ -409,15 +460,15 @@ class FoodApiService {
       cache.remove(cache.keys.first);
     }
 
-    _prefs.setString(_searchCacheKey, jsonEncode(cache));
+    final encoded = jsonEncode(cache);
+    _lastRawSearchCache = encoded;
+    _decodedSearchCache = cache;
+    _prefs.setString(_searchCacheKey, encoded);
     AwsBackupService.instance.scheduleSync();
   }
 
   List<Food>? _getSearchFromCache(String query, {NutritionCategory? category}) {
-    final cacheData = _prefs.getString(_searchCacheKey);
-    if (cacheData == null) return null;
-
-    final Map<String, dynamic> cache = jsonDecode(cacheData);
+    final cache = _readDecodedSearchCache();
     final key = _cacheKey(query, category);
     if (!cache.containsKey(key)) return null;
 
@@ -428,33 +479,29 @@ class FoodApiService {
   }
 
   void _saveBarcodeToCache(String barcode, Food food) {
-    final cacheData = _prefs.getString(_barcodeCacheKey);
-    final Map<String, dynamic> cache = cacheData != null
-        ? jsonDecode(cacheData)
-        : {};
+    final cache = Map<String, dynamic>.from(_readDecodedBarcodeCache());
     cache[barcode] = food.toJson();
 
     if (cache.length > 100) {
       cache.remove(cache.keys.first);
     }
 
-    _prefs.setString(_barcodeCacheKey, jsonEncode(cache));
+    final encoded = jsonEncode(cache);
+    _lastRawBarcodeCache = encoded;
+    _decodedBarcodeCache = cache;
+    _prefs.setString(_barcodeCacheKey, encoded);
     AwsBackupService.instance.scheduleSync();
   }
 
   Food? _getBarcodeFromCache(String barcode) {
-    final cacheData = _prefs.getString(_barcodeCacheKey);
-    if (cacheData == null) return null;
-
-    final Map<String, dynamic> cache = jsonDecode(cacheData);
+    final cache = _readDecodedBarcodeCache();
     if (!cache.containsKey(barcode)) return null;
     return Food.fromJson(cache[barcode] as Map<String, dynamic>);
   }
 
   List<Food> _searchCacheFoods() {
-    final cacheData = _prefs.getString(_searchCacheKey);
-    if (cacheData == null) return [];
-    final Map<String, dynamic> cache = jsonDecode(cacheData);
+    final cache = _readDecodedSearchCache();
+    if (cache.isEmpty) return [];
     final foods = <Food>[];
     for (final value in cache.values) {
       final list = value as List<dynamic>;
@@ -498,11 +545,15 @@ class FoodApiService {
   List<Food> _dedupeFoods(List<Food> foods) => _mergeFoods(foods);
 
   List<Food> _rankFoods(List<Food> foods, String query) {
-    final ranked = List<Food>.from(foods);
-    ranked.sort(
-      (a, b) => _scoreFoodMatch(b, query).compareTo(_scoreFoodMatch(a, query)),
-    );
-    return ranked;
+    if (foods.length <= 1) return List<Food>.from(foods);
+    final normalizedQuery = _normalizeSearchText(query);
+    final scored = foods
+        .map(
+          (food) => (food: food, score: _scoreFoodMatch(food, normalizedQuery)),
+        )
+        .toList(growable: false);
+    scored.sort((a, b) => b.score.compareTo(a.score));
+    return scored.map((entry) => entry.food).toList(growable: false);
   }
 
   int _scoreFoodMatch(Food food, String query) {
@@ -654,8 +705,8 @@ class FoodApiService {
     final lower = input.toLowerCase();
     final normalized = lower
         .replaceAll('&', ' and ')
-        .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
-        .replaceAll(RegExp(r'\s+'), ' ')
+        .replaceAll(_nonAlnumRe, ' ')
+        .replaceAll(_whitespaceRe, ' ')
         .trim();
     if (normalized.isEmpty) return '';
     return _tokenize(normalized).map(_canonicalizeToken).join(' ');
@@ -709,31 +760,40 @@ class FoodApiService {
         token.length >= 4;
   }
 
-  int _levenshtein(String a, String b) {
+  @visibleForTesting
+  static int levenshteinDistance(String a, String b) {
     if (a == b) return 0;
-    if (a.isEmpty) return b.length;
-    if (b.isEmpty) return a.length;
+    final aLen = a.length;
+    final bLen = b.length;
+    if (aLen == 0) return bLen;
+    if (bLen == 0) return aLen;
 
-    final previous = List<int>.generate(b.length + 1, (index) => index);
-    for (var i = 0; i < a.length; i++) {
-      var current = i + 1;
-      var diagonal = i;
-      for (var j = 0; j < b.length; j++) {
-        final oldCurrent = previous[j + 1];
-        final substitutionCost = a[i] == b[j] ? 0 : 1;
-        final next = [
-          previous[j + 1] + 1,
-          current + 1,
-          diagonal + substitutionCost,
-        ].reduce((value, element) => value < element ? value : element);
-        previous[j] = current;
-        current = next;
-        diagonal = oldCurrent;
-      }
-      previous[b.length] = current;
+    var previous = Int32List(bLen + 1);
+    var current = Int32List(bLen + 1);
+    for (var j = 0; j <= bLen; j++) {
+      previous[j] = j;
     }
-    return previous[b.length];
+
+    for (var i = 0; i < aLen; i++) {
+      current[0] = i + 1;
+      final aUnit = a.codeUnitAt(i);
+      for (var j = 0; j < bLen; j++) {
+        final cost = aUnit == b.codeUnitAt(j) ? 0 : 1;
+        final del = previous[j + 1] + 1;
+        final ins = current[j] + 1;
+        final sub = previous[j] + cost;
+        var best = del < ins ? del : ins;
+        if (sub < best) best = sub;
+        current[j + 1] = best;
+      }
+      final tmp = previous;
+      previous = current;
+      current = tmp;
+    }
+    return previous[bLen];
   }
+
+  int _levenshtein(String a, String b) => levenshteinDistance(a, b);
 
   String _foodDedupKey(Food food) {
     final normalizedName = _normalizeSearchText(food.name);

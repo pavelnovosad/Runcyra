@@ -128,7 +128,7 @@ class LiveBeaconService {
   final ApiClient? _apiClient;
   final Future<void> Function(String text, {String? subject})? _shareCallback;
   ApiClient? _defaultClient;
-  ApiClient get _client => _apiClient ?? (_defaultClient ??= ApiClient());
+  ApiClient get _client => _apiClient ?? (_defaultClient ??= ApiClient.shared);
 
   final ValueNotifier<LiveBeaconSession?> activeBeacon =
       ValueNotifier<LiveBeaconSession?>(null);

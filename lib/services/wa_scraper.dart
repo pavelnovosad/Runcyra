@@ -10,6 +10,8 @@ import 'package:intl/intl.dart';
 
 class WorldAthleticsScraper {
   static const String baseUrl = 'https://worldathletics.org/records/toplists';
+  static final http.Client _httpClient = http.Client();
+  static const Duration _requestTimeout = Duration(seconds: 10);
 
   /// Maps internal discipline names to World Athletics URL slugs
   static const Map<String, String> disciplineMapping = {
@@ -78,13 +80,15 @@ class WorldAthleticsScraper {
         '$baseUrl/$slug/$envPath/$gender/$ageCategory/$year?regionType=world&page=$page&bestResultsOnly=true';
 
     try {
-      final response = await http.get(
-        Uri.parse(url),
-        headers: {
-          'User-Agent':
-              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        },
-      );
+      final response = await _httpClient
+          .get(
+            Uri.parse(url),
+            headers: {
+              'User-Agent':
+                  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+            },
+          )
+          .timeout(_requestTimeout);
       if (response.statusCode != 200) {
         debugPrint(
           '[WorldAthleticsScraper] WA Fetch Error: ${response.statusCode} for $url',

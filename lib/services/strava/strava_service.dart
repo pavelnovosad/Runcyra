@@ -10,6 +10,9 @@ import '../crash_reporting_service.dart';
 
 /// Service for interacting with synced activities from the backend
 class StravaService {
+  static final http.Client _httpClient = http.Client();
+  static const Duration _stravaTimeout = Duration(seconds: 12);
+
   final StravaAuthService _authService;
 
   StravaService(this._authService);
@@ -344,13 +347,15 @@ class StravaService {
       final detailUri = Uri.parse(
         '${ApiConfig.stravaApiUrl}/activities/$stravaId',
       ).replace(queryParameters: {'include_all_efforts': 'true'});
-      final detailResponse = await http.get(
-        detailUri,
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Accept': 'application/json',
-        },
-      );
+      final detailResponse = await _httpClient
+          .get(
+            detailUri,
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Accept': 'application/json',
+            },
+          )
+          .timeout(_stravaTimeout);
 
       if (detailResponse.headers.isNotEmpty) {
         _authService.updateRateLimitsFromHeaders(detailResponse.headers);
@@ -382,13 +387,15 @@ class StravaService {
               'key_by_type': 'true',
             },
           );
-      final streamsResponse = await http.get(
-        streamsUri,
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Accept': 'application/json',
-        },
-      );
+      final streamsResponse = await _httpClient
+          .get(
+            streamsUri,
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Accept': 'application/json',
+            },
+          )
+          .timeout(_stravaTimeout);
 
       if (streamsResponse.headers.isNotEmpty) {
         _authService.updateRateLimitsFromHeaders(streamsResponse.headers);
@@ -789,13 +796,15 @@ class StravaService {
         '${ApiConfig.stravaApiUrl}/athlete/activities',
       ).replace(queryParameters: query);
 
-      final response = await http.get(
-        uri,
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Accept': 'application/json',
-        },
-      );
+      final response = await _httpClient
+          .get(
+            uri,
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Accept': 'application/json',
+            },
+          )
+          .timeout(_stravaTimeout);
 
       if (response.headers.isNotEmpty) {
         _authService.updateRateLimitsFromHeaders(response.headers);
@@ -1213,13 +1222,15 @@ class StravaService {
       final uri = Uri.parse(
         '${ApiConfig.stravaApiUrl}/athletes/$athleteId/stats',
       );
-      final response = await http.get(
-        uri,
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Accept': 'application/json',
-        },
-      );
+      final response = await _httpClient
+          .get(
+            uri,
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Accept': 'application/json',
+            },
+          )
+          .timeout(_stravaTimeout);
       if (response.headers.isNotEmpty) {
         _authService.updateRateLimitsFromHeaders(response.headers);
       }

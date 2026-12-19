@@ -16,7 +16,7 @@ class AnalyticsDashboardScreen extends StatefulWidget {
 }
 
 class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
-  final ApiClient _apiClient = ApiClient();
+  final ApiClient _apiClient = ApiClient.shared;
   bool _isLoading = true;
   Timer? _refreshTimer;
 

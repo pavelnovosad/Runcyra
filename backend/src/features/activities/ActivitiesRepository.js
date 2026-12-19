@@ -95,6 +95,17 @@ class ActivitiesRepository extends BaseRepository {
     return result.rows;
   }
 
+  async getTotalTrainingLoadInRange(userId, startDate, endDate) {
+    const result = await this.query(
+      'GetTotalTrainingLoadInRange',
+      `SELECT COALESCE(SUM(training_load), 0)::float AS total_load
+       FROM activities
+       WHERE user_id = $1 AND start_date >= $2 AND start_date <= $3`,
+      [userId, startDate, endDate]
+    );
+    return Number(result.rows[0]?.total_load) || 0;
+  }
+
   async create(data) {
     const toJsonParam = (v) => {
       if (v === null || v === undefined) return null;
@@ -236,7 +247,11 @@ class ActivitiesRepository extends BaseRepository {
         distance_by_second = COALESCE($27::jsonb, distance_by_second),
         updated_at = NOW()
       WHERE id = $28
-      RETURNING *
+      RETURNING id, user_id, strava_activity_id, name, activity_type, start_date, timezone,
+                distance, moving_time, elapsed_time, total_elevation_gain,
+                average_speed, max_speed, average_heartrate, max_heartrate,
+                start_latlng, end_latlng, min_elevation, max_elevation, total_elevation_loss,
+                average_power, max_power, best_pace, training_load, created_at, updated_at
     `;
 
     const params = [

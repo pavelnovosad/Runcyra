@@ -39,7 +39,7 @@ class GarminAuthService {
   Map<String, dynamic>? _userInfo;
 
   GarminAuthService._internal({ApiClient? apiClient})
-    : _apiClient = apiClient ?? ApiClient();
+    : _apiClient = apiClient ?? ApiClient.shared;
 
   factory GarminAuthService({ApiClient? apiClient}) {
     if (apiClient != null) {

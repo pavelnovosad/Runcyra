@@ -1209,7 +1209,8 @@ test('DynamoDB telemetry TTL/OwnerUserIndex erasure, filtered leaderboard scan, 
   );
   assert(lambdaSource.includes("'IndexName': 'OwnerUserIndex'"));
   assert(lambdaSource.includes('with table.batch_writer() as batch:'));
-  assert(lambdaSource.includes("FilterExpression=Attr('season').eq(1)"));
+  assert(lambdaSource.includes("IndexName='LeaderboardIndex'"));
+  assert(!lambdaSource.includes('table.scan('));
   assert(lambdaSource.includes('owner_user_id = :owner, #ttl = :ttl'));
 
   const socialSource = fs.readFileSync(path.join(__dirname, '../src/routes/social.js'), 'utf8');
@@ -2079,7 +2080,8 @@ test('Lambda leaderboard enforces HMAC auth, server-only ref key, URL-encoded Go
   assert(refSection.includes('SESSION_SECRET'));
   assert(!refSection.includes('SECRET_KEY'));
 
-  assert(lambdaPy.includes("urllib.parse.urlencode({'id_token': id_token})"));
+  assert(lambdaPy.includes('verify_google_identity_token('));
+  assert(!lambdaPy.includes('oauth2.googleapis.com/tokeninfo'));
   assert(!lambdaPy.includes('str(oauth_err)'));
   assert(!lambdaPy.includes('str(e)'));
 
@@ -4217,6 +4219,72 @@ test('Batch 164: CI path filters cover omitted scripts/IaC, Strava HTTP pools & 
   assert.equal(lambdaPy.includes('urllib.request.urlopen'), false);
   assert.ok(lambdaPy.includes('batch_get_item'));
   assert.ok(lambdaPy.includes('transact_write_items'));
+});
+
+test('Batch 165: CI concurrency queues main pushes, Lambda auth/session/JSON optimizations, and consolidated Express queries (40cc87ef, 4d92b4f6, afa7a3dc)', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const repoRoot = path.join(__dirname, '../..');
+
+  // 1. CI concurrency (40cc87ef)
+  const ciYml = fs.readFileSync(path.join(repoRoot, '.github/workflows/ci.yml'), 'utf8');
+  assert.ok(ciYml.includes("cancel-in-progress: ${{ github.event_name == 'pull_request' }}"));
+  assert.equal(/^\s*cancel-in-progress:\s*true\s*$/m.test(ciYml), false);
+
+  // 2. Lambda RS256 Google JWKS, Redis session cache, single-pass parse, projection, no scan (4d92b4f6)
+  const lambdaPy = fs.readFileSync(
+    path.join(repoRoot, 'infrastructure/aws-terraform/lambda/lambda_function.py'),
+    'utf8'
+  );
+  assert.ok(lambdaPy.includes('def verify_google_identity_token('));
+  assert.ok(lambdaPy.includes('https://www.googleapis.com/oauth2/v3/certs'));
+  assert.equal(lambdaPy.includes('oauth2.googleapis.com/tokeninfo'), false);
+  assert.ok(lambdaPy.includes('def _invalidate_session_cache('));
+  assert.ok(lambdaPy.includes('parsed_body_out='));
+  assert.ok(lambdaPy.includes("ProjectionExpression='backup_payload, updated_at'"));
+  assert.equal(lambdaPy.includes('table.scan('), false);
+
+  // 3. Express activity, nutrition, and beacon query consolidation (afa7a3dc)
+  const activitiesRepo = fs.readFileSync(
+    path.join(repoRoot, 'backend/src/features/activities/ActivitiesRepository.js'),
+    'utf8'
+  );
+  assert.equal(activitiesRepo.includes('RETURNING *'), false);
+  assert.ok(activitiesRepo.includes('async getTotalTrainingLoadInRange('));
+
+  const syncJobsRepo = fs.readFileSync(
+    path.join(repoRoot, 'backend/src/features/activities/SyncJobsRepository.js'),
+    'utf8'
+  );
+  assert.equal(syncJobsRepo.includes('SELECT *'), false);
+  assert.equal(syncJobsRepo.includes('RETURNING *'), false);
+  assert.ok(syncJobsRepo.includes('async findByIdForUser('));
+
+  const activityCtrl = fs.readFileSync(
+    path.join(repoRoot, 'backend/src/controllers/activityController.js'),
+    'utf8'
+  );
+  assert.ok(activityCtrl.includes('Promise.all(['));
+  assert.ok(activityCtrl.includes('syncJobsRepo.findByIdForUser('));
+  assert.equal(activityCtrl.includes('SELECT * FROM sync_jobs'), false);
+
+  const nutritionRepo = fs.readFileSync(
+    path.join(repoRoot, 'backend/src/features/nutrition/NutritionRepository.js'),
+    'utf8'
+  );
+  assert.equal(nutritionRepo.includes('SELECT *'), false);
+  assert.equal(nutritionRepo.includes('RETURNING *'), false);
+  assert.ok(nutritionRepo.includes('LIMIT 365'));
+
+  const nutritionRoute = fs.readFileSync(
+    path.join(repoRoot, 'backend/src/routes/nutrition.js'),
+    'utf8'
+  );
+  assert.ok(nutritionRoute.includes('getTotalTrainingLoadInRange('));
+
+  const socialRoute = fs.readFileSync(path.join(repoRoot, 'backend/src/routes/social.js'), 'utf8');
+  assert.ok(socialRoute.includes('LEFT JOIN LATERAL'));
+  assert.ok(socialRoute.includes('FROM public.live_beacons'));
 });
 
 async function run() {

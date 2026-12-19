@@ -48,7 +48,7 @@ class AiRecoveryCoachService {
         '2. "coach_advice": (2-3 věty v češtině, vysoce odborné, chápavé a povzbuzující, navrhující konkrétní typ aktivity a dýchání/regeneraci)';
 
     try {
-      final response = await ApiClient().post(
+      final response = await ApiClient.shared.post(
         Endpoints.coachChat,
         body: {'message': prompt},
       );

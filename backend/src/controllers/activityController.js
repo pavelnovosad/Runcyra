@@ -62,7 +62,10 @@ const getActivity = async (req, res, next) => {
   try {
     const { activityId } = req.params;
 
-    const activity = await Activity.findById(activityId);
+    const [activity, splits] = await Promise.all([
+      Activity.findById(activityId),
+      ActivitySplit.findByActivityId(activityId),
+    ]);
     if (!activity) {
       return res.status(404).json({ error: 'Activity not found' });
     }
@@ -71,9 +74,6 @@ const getActivity = async (req, res, next) => {
     if (activity.user_id !== req.userId) {
       return res.status(403).json({ error: 'Forbidden: You do not have access to this activity' });
     }
-
-    // Get splits
-    const splits = await ActivitySplit.findByActivityId(activityId);
 
     // Analyze splits
     const analysis = analyzeSplits(splits);
@@ -198,17 +198,12 @@ const getSyncHistory = async (req, res, next) => {
  */
 const getSyncStatus = async (req, res, next) => {
   try {
-    const connection = req.user?.id ? await StravaConnection.findByUserId(req.user.id) : null;
+    const ownerUserId = req.user?.id || req.userId;
+    const job = ownerUserId
+      ? await syncJobsRepo.findByIdForUser(req.params.jobId, ownerUserId)
+      : null;
 
-    const sql = 'SELECT * FROM sync_jobs WHERE id = $1;';
-    const result = await syncJobsRepo.query('GetSyncJobById', sql, [req.params.jobId]);
-    const job = result.rows[0];
-
-    if (
-      !job ||
-      !connection ||
-      String(job.strava_athlete_id) !== String(connection.strava_athlete_id)
-    ) {
+    if (!job) {
       return res.status(404).json({ error: 'Sync job not found' });
     }
 

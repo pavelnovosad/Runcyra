@@ -18,7 +18,7 @@ class SystemHealthScreen extends StatefulWidget {
 }
 
 class _SystemHealthScreenState extends State<SystemHealthScreen> {
-  final ApiClient _apiClient = ApiClient();
+  final ApiClient _apiClient = ApiClient.shared;
   bool _isLoading = true;
   Timer? _refreshTimer;
 

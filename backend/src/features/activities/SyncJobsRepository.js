@@ -23,7 +23,7 @@ class SyncJobsRepository extends BaseRepository {
         status = EXCLUDED.status,
         error_message = EXCLUDED.error_message,
         updated_at = NOW()
-      RETURNING *;
+      RETURNING id, user_id, strava_athlete_id, strava_activity_id, status, retry_count, error_message, created_at, updated_at;
     `;
     const result = await this.query('CreateOrUpdateSyncJob', sql, [
       userId,
@@ -53,7 +53,7 @@ class SyncJobsRepository extends BaseRepository {
         UPDATE sync_jobs
         SET status = $1, error_message = $2, retry_count = retry_count + 1, updated_at = NOW()
         WHERE strava_athlete_id = $3 AND strava_activity_id = $4
-        RETURNING *;
+        RETURNING id, user_id, strava_athlete_id, strava_activity_id, status, retry_count, error_message, created_at, updated_at;
       `;
       params = [status, errorMsg, stravaAthleteId.toString(), stravaActivityId.toString()];
     } else {
@@ -61,7 +61,7 @@ class SyncJobsRepository extends BaseRepository {
         UPDATE sync_jobs
         SET status = $1, error_message = $2, updated_at = NOW()
         WHERE strava_athlete_id = $3 AND strava_activity_id = $4
-        RETURNING *;
+        RETURNING id, user_id, strava_athlete_id, strava_activity_id, status, retry_count, error_message, created_at, updated_at;
       `;
       params = [status, errorMsg, stravaAthleteId.toString(), stravaActivityId.toString()];
     }
@@ -75,7 +75,8 @@ class SyncJobsRepository extends BaseRepository {
    */
   async getJob(stravaAthleteId, stravaActivityId) {
     const sql = `
-      SELECT * FROM sync_jobs
+      SELECT id, user_id, strava_athlete_id, strava_activity_id, status, retry_count, error_message, created_at, updated_at
+      FROM sync_jobs
       WHERE strava_athlete_id = $1 AND strava_activity_id = $2;
     `;
     const result = await this.query('GetSyncJob', sql, [
@@ -86,11 +87,30 @@ class SyncJobsRepository extends BaseRepository {
   }
 
   /**
+   * Fetch a sync job scoped to the authenticated user via JOIN (no token decryption).
+   */
+  async findByIdForUser(jobId, userId) {
+    if (!userId) return null;
+    const sql = `
+      SELECT sj.id, sj.user_id, sj.strava_athlete_id, sj.strava_activity_id,
+             sj.status, sj.retry_count, sj.error_message, sj.created_at, sj.updated_at
+      FROM sync_jobs sj
+      INNER JOIN strava_connections sc
+        ON sc.strava_athlete_id = sj.strava_athlete_id
+      WHERE sj.id = $1 AND sc.user_id = $2
+      LIMIT 1;
+    `;
+    const result = await this.query('GetSyncJobByIdForUser', sql, [jobId, userId]);
+    return result.rows[0] || null;
+  }
+
+  /**
    * Get all sync jobs for a user with paging
    */
   async getJobsByUserId(userId, limit = 50, offset = 0) {
     const sql = `
-      SELECT * FROM sync_jobs
+      SELECT id, user_id, strava_athlete_id, strava_activity_id, status, retry_count, error_message, created_at, updated_at
+      FROM sync_jobs
       WHERE user_id = $1
       ORDER BY updated_at DESC
       LIMIT $2 OFFSET $3;

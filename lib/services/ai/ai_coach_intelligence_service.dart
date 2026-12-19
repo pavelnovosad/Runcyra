@@ -57,7 +57,7 @@ class AiCoachIntelligenceService {
         .replaceAll('{hr_context}', hrContext);
 
     try {
-      final response = await ApiClient().post(
+      final response = await ApiClient.shared.post(
         Endpoints.coachChat,
         body: {'message': formattedPrompt},
       );

@@ -20,6 +20,10 @@ class ApiException implements Exception {
 
 class ApiClient {
   static String? _globalAuthToken;
+  static http.Client? _sharedSecureClient;
+  static ApiClient? _shared;
+
+  static ApiClient get shared => _shared ??= ApiClient._sharedInstance();
 
   static void setGlobalAuthToken(String? token) {
     final normalized = token?.trim();
@@ -31,17 +35,25 @@ class ApiClient {
   static String? get globalAuthToken => _globalAuthToken;
 
   final http.Client _client;
+  final bool _ownsClient;
   String? _authToken;
 
-  ApiClient({http.Client? client}) : _client = client ?? _createSecureClient();
+  ApiClient._sharedInstance()
+    : _client = _getSharedSecureClient(),
+      _ownsClient = false;
 
-  static http.Client _createSecureClient() {
-    if (kIsWeb) return http.Client();
+  ApiClient({http.Client? client})
+    : _client = client ?? _getSharedSecureClient(),
+      _ownsClient = client != null;
+
+  static http.Client _getSharedSecureClient() {
+    if (_sharedSecureClient != null) return _sharedSecureClient!;
+    if (kIsWeb) return _sharedSecureClient = http.Client();
     try {
-      return SpkiPinningService.instance.createClient();
+      return _sharedSecureClient = SpkiPinningService.instance.sharedClient;
     } catch (_) {
       if (kReleaseMode) rethrow;
-      return http.Client();
+      return _sharedSecureClient = http.Client();
     }
   }
 
@@ -259,6 +271,8 @@ class ApiClient {
   }
 
   void dispose() {
-    _client.close();
+    if (_ownsClient) {
+      _client.close();
+    }
   }
 }

@@ -651,6 +651,13 @@ class SpkiPinningService {
     return client;
   }
 
+  http.Client? _sharedClient;
+
+  /// Shared pooled [http.Client] backed by an SPKI-pinned [HttpClient].
+  /// Reuse across long-lived services so TLS sessions and sockets are pooled.
+  /// Callers must NOT call [http.Client.close] on this shared instance.
+  http.Client get sharedClient => _sharedClient ??= createClient();
+
   /// Creates an authenticated [http.Client] wrapping a pinned [HttpClient].
   http.Client createClient({
     bool withTrustedRoots = false,

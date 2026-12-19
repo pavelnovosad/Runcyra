@@ -254,7 +254,7 @@ class AwsAuthService {
           'POST:/login:$requestBody:$timestamp:$nonce',
         );
 
-        final client = SpkiPinningService.instance.createClient();
+        final client = SpkiPinningService.instance.sharedClient;
         final response = await client
             .post(
               Uri.parse("$_awsEndpoint/login"),
@@ -426,7 +426,7 @@ class AwsAuthService {
             'POST:/login:$requestBody:$timestamp:$nonce',
           );
 
-          final client = SpkiPinningService.instance.createClient();
+          final client = SpkiPinningService.instance.sharedClient;
           final response = await client
               .post(
                 Uri.parse('$_awsEndpoint/login'),
@@ -678,125 +678,120 @@ class AwsAuthService {
     _lastDeleteFailureReason = null;
     final currentUid = _userId;
     final List<String> remoteFailures = <String>[];
-    final client = SpkiPinningService.instance.createClient();
-    try {
-      // 1. Delete remote AWS backup data fail-closed when AWS cloud sync is configured
-      if (currentUid != null &&
-          currentUid.isNotEmpty &&
-          AwsConfig.isConfigured &&
-          !AwsConfig.awsEndpoint.contains('REDACTED')) {
-        if (await AwsSyncService.instance.hasDynamicSessionKey()) {
-          try {
-            final res = await AwsSyncService.instance.deleteCloudBackup(
-              currentUid,
-              client: client,
-            );
-            if (res.statusCode < 200 || res.statusCode >= 300) {
-              remoteFailures.add('AWS záloha (HTTP ${res.statusCode})');
-              unawaited(
-                CrashReportingService.instance.recordError(
-                  StateError('AWS backup delete HTTP ${res.statusCode}'),
-                  StackTrace.current,
-                  reason: 'aws_auth_delete_account_aws_http_error',
-                ),
-              );
-            }
-          } catch (e, st) {
-            remoteFailures.add('AWS záloha');
+    final client = SpkiPinningService.instance.sharedClient;
+    // 1. Delete remote AWS backup data fail-closed when AWS cloud sync is configured
+    if (currentUid != null &&
+        currentUid.isNotEmpty &&
+        AwsConfig.isConfigured &&
+        !AwsConfig.awsEndpoint.contains('REDACTED')) {
+      if (await AwsSyncService.instance.hasDynamicSessionKey()) {
+        try {
+          final res = await AwsSyncService.instance.deleteCloudBackup(
+            currentUid,
+            client: client,
+          );
+          if (res.statusCode < 200 || res.statusCode >= 300) {
+            remoteFailures.add('AWS záloha (HTTP ${res.statusCode})');
             unawaited(
               CrashReportingService.instance.recordError(
-                e,
-                st,
-                reason: 'aws_auth_delete_account_aws_failed',
+                StateError('AWS backup delete HTTP ${res.statusCode}'),
+                StackTrace.current,
+                reason: 'aws_auth_delete_account_aws_http_error',
               ),
             );
           }
-        } else {
-          remoteFailures.add(
-            'AWS záloha (chybí ověřená relace – přihlaste se znovu)',
-          );
+        } catch (e, st) {
+          remoteFailures.add('AWS záloha');
           unawaited(
             CrashReportingService.instance.recordError(
-              StateError(
-                'Missing dynamic session key during AWS backup deletion',
-              ),
-              StackTrace.current,
-              reason: 'aws_auth_delete_account_missing_session_key',
+              e,
+              st,
+              reason: 'aws_auth_delete_account_aws_failed',
             ),
           );
         }
-      }
-
-      // 2. Delete backend privacy profile fail-closed (exchange OIDC token even in offline mode)
-      //    (never send RS256 Google/Apple OIDC or opaque Strava tokens to /privacy/me).
-      final backendUrl = ApiConfig.resolvedBaseUrl;
-      String? storedStravaJwt;
-      try {
-        storedStravaJwt = await _secureStorage.read(key: 'strava_access_token');
-      } catch (_) {}
-      String? backendToken =
-          ApiClient().authToken ??
-          SecureStorageService.instance.getString('auth_token') ??
-          SecureStorageService.instance.getString('strava_access_token') ??
-          storedStravaJwt ??
-          _accessToken;
-      if (backendUrl != null &&
-          _isSignedIn &&
-          (backendToken == null ||
-              backendToken.isEmpty ||
-              !_isHs256Jwt(backendToken))) {
-        await ensureBackendUserUuid(allowOfflineOverride: true);
-        backendToken =
-            ApiClient().authToken ??
-            SecureStorageService.instance.getString('auth_token') ??
-            _accessToken;
-      }
-      if (backendUrl != null && _isSignedIn) {
-        if (backendToken == null ||
-            backendToken.isEmpty ||
-            !_isHs256Jwt(backendToken)) {
-          remoteFailures.add(
-            'serverový profil (chybí ověřená backend relace – přihlaste se znovu)',
-          );
-          unawaited(
-            CrashReportingService.instance.recordError(
-              StateError('Missing HS256 JWT during backend GDPR deletion'),
-              StackTrace.current,
-              reason: 'aws_auth_delete_account_missing_backend_jwt',
+      } else {
+        remoteFailures.add(
+          'AWS záloha (chybí ověřená relace – přihlaste se znovu)',
+        );
+        unawaited(
+          CrashReportingService.instance.recordError(
+            StateError(
+              'Missing dynamic session key during AWS backup deletion',
             ),
-          );
-        } else {
-          try {
-            final uri = Uri.parse('$backendUrl/privacy/me');
-            final res = await client
-                .delete(uri, headers: {'Authorization': 'Bearer $backendToken'})
-                .timeout(const Duration(seconds: 6));
-            if (res.statusCode < 200 || res.statusCode >= 300) {
-              remoteFailures.add('serverový profil (HTTP ${res.statusCode})');
-              unawaited(
-                CrashReportingService.instance.recordError(
-                  StateError('Backend privacy delete HTTP ${res.statusCode}'),
-                  StackTrace.current,
-                  reason: 'aws_auth_delete_account_backend_http_error',
-                ),
-              );
-            }
-          } catch (e, st) {
-            remoteFailures.add('serverový profil');
-            unawaited(
-              CrashReportingService.instance.recordError(
-                e,
-                st,
-                reason: 'aws_auth_delete_account_backend_failed',
-              ),
-            );
-          }
-        }
+            StackTrace.current,
+            reason: 'aws_auth_delete_account_missing_session_key',
+          ),
+        );
       }
-    } finally {
-      client.close();
     }
 
+    // 2. Delete backend privacy profile fail-closed (exchange OIDC token even in offline mode)
+    //    (never send RS256 Google/Apple OIDC or opaque Strava tokens to /privacy/me).
+    final backendUrl = ApiConfig.resolvedBaseUrl;
+    String? storedStravaJwt;
+    try {
+      storedStravaJwt = await _secureStorage.read(key: 'strava_access_token');
+    } catch (_) {}
+    String? backendToken =
+        ApiClient.globalAuthToken ??
+        SecureStorageService.instance.getString('auth_token') ??
+        SecureStorageService.instance.getString('strava_access_token') ??
+        storedStravaJwt ??
+        _accessToken;
+    if (backendUrl != null &&
+        _isSignedIn &&
+        (backendToken == null ||
+            backendToken.isEmpty ||
+            !_isHs256Jwt(backendToken))) {
+      await ensureBackendUserUuid(allowOfflineOverride: true);
+      backendToken =
+          ApiClient.globalAuthToken ??
+          SecureStorageService.instance.getString('auth_token') ??
+          _accessToken;
+    }
+    if (backendUrl != null && _isSignedIn) {
+      if (backendToken == null ||
+          backendToken.isEmpty ||
+          !_isHs256Jwt(backendToken)) {
+        remoteFailures.add(
+          'serverový profil (chybí ověřená backend relace – přihlaste se znovu)',
+        );
+        unawaited(
+          CrashReportingService.instance.recordError(
+            StateError('Missing HS256 JWT during backend GDPR deletion'),
+            StackTrace.current,
+            reason: 'aws_auth_delete_account_missing_backend_jwt',
+          ),
+        );
+      } else {
+        try {
+          final uri = Uri.parse('$backendUrl/privacy/me');
+          final res = await client
+              .delete(uri, headers: {'Authorization': 'Bearer $backendToken'})
+              .timeout(const Duration(seconds: 6));
+          if (res.statusCode < 200 || res.statusCode >= 300) {
+            remoteFailures.add('serverový profil (HTTP ${res.statusCode})');
+            unawaited(
+              CrashReportingService.instance.recordError(
+                StateError('Backend privacy delete HTTP ${res.statusCode}'),
+                StackTrace.current,
+                reason: 'aws_auth_delete_account_backend_http_error',
+              ),
+            );
+          }
+        } catch (e, st) {
+          remoteFailures.add('serverový profil');
+          unawaited(
+            CrashReportingService.instance.recordError(
+              e,
+              st,
+              reason: 'aws_auth_delete_account_backend_failed',
+            ),
+          );
+        }
+      }
+    }
     // Fail-visible: abort BEFORE erasing local keys/data if cloud deletion failed.
     if (remoteFailures.isNotEmpty) {
       _lastDeleteFailureReason = remoteFailures.join(', ');
@@ -953,7 +948,7 @@ class AwsAuthService {
       return _resolveCanonicalUuid(_backendUserId, null);
     }
 
-    final client = SpkiPinningService.instance.createClient();
+    final client = SpkiPinningService.instance.sharedClient;
     try {
       final res = await client
           .post(
@@ -993,8 +988,6 @@ class AwsAuthService {
           reason: 'aws_auth_backend_oidc_exchange_failed',
         ),
       );
-    } finally {
-      client.close();
     }
     return _resolveCanonicalUuid(_backendUserId, null);
   }

@@ -22,6 +22,8 @@ class DemElevationResult {
 }
 
 class ElevationDemService {
+  static final http.Client _defaultClient = http.Client();
+
   const ElevationDemService();
 
   Future<DemElevationResult?> fetchCorrectedElevation(
@@ -69,7 +71,8 @@ class ElevationDemService {
         'https://api.open-meteo.com/v1/elevation?latitude=$latitudes&longitude=$longitudes',
       );
 
-      final response = await (client != null ? client.get(url) : http.get(url))
+      final response = await (client ?? _defaultClient)
+          .get(url)
           .timeout(const Duration(seconds: 10));
       if (response.statusCode != 200) {
         return null;

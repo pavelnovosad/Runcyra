@@ -106,6 +106,10 @@ const mockDbPool = {
       return { rows: [{ token: params[0] }] };
     }
     if (sql.includes('INSERT INTO public.live_beacon_cheers')) {
+      const beacon = storedBeacons.get(params[1]);
+      if (!beacon || beacon.is_active !== true) {
+        return { rows: [] };
+      }
       const cheer = {
         id: params[0],
         beacon_token: params[1],
@@ -115,6 +119,24 @@ const mockDbPool = {
       };
       storedBeaconCheers.push(cheer);
       return { rows: [cheer] };
+    }
+    if (sql.includes('LEFT JOIN LATERAL') && sql.includes('public.live_beacon_cheers')) {
+      const token = params[0];
+      const beacon = storedBeacons.get(token);
+      if (!beacon || beacon.is_active !== true) {
+        return { rows: [] };
+      }
+      const since = params[1] ? Date.parse(params[1]) : null;
+      const filtered = storedBeaconCheers.filter((c) => {
+        if (c.beacon_token !== token) return false;
+        if (since !== null && Date.parse(c.created_at) <= since) return false;
+        return true;
+      });
+      const ordered = since !== null ? filtered : filtered.slice().reverse();
+      if (!ordered.length) {
+        return { rows: [{ token: beacon.token, id: null }] };
+      }
+      return { rows: ordered.map((c) => ({ token: beacon.token, ...c })) };
     }
     if (sql.includes('FROM public.live_beacon_cheers')) {
       const token = params[0];

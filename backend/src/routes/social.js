@@ -382,29 +382,17 @@ router.post('/beacon/:token/cheer', beaconCheerLimiter, async (req, res, next) =
       return res.status(400).json({ error: 'Cheer message must be at most 140 characters' });
     }
 
-    const beaconCheck = await db.query(
-      'SELECT token, is_active FROM public.live_beacons WHERE token = $1 AND is_active = true AND expires_at > NOW() LIMIT 1',
-      [token]
-    );
-    if (!beaconCheck.rows.length || beaconCheck.rows[0].is_active === false) {
-      return res.status(404).json({ error: 'Live Beacon not found, stopped, or expired' });
-    }
-
     const id = `cheer_${crypto.randomUUID()}`;
     const insertResult = await db.query(
-      'INSERT INTO public.live_beacon_cheers (id, beacon_token, sender_name, message, created_at) VALUES ($1, $2, $3, $4, NOW()) RETURNING id, beacon_token, sender_name, message, created_at',
+      'INSERT INTO public.live_beacon_cheers (id, beacon_token, sender_name, message, created_at) SELECT $1, token, $3, $4, NOW() FROM public.live_beacons WHERE token = $2 AND is_active = true AND expires_at > NOW() RETURNING id, beacon_token, sender_name, message, created_at',
       [id, token, senderName, message]
     );
 
-    const createdCheer = (insertResult.rows && insertResult.rows[0]) || {
-      id,
-      beacon_token: token,
-      sender_name: senderName,
-      message,
-      created_at: new Date().toISOString(),
-    };
+    if (!insertResult.rows || !insertResult.rows.length) {
+      return res.status(404).json({ error: 'Live Beacon not found, stopped, or expired' });
+    }
 
-    res.status(201).json({ success: true, cheer: createdCheer });
+    res.status(201).json({ success: true, cheer: insertResult.rows[0] });
   } catch (err) {
     next(err);
   }
@@ -422,14 +410,6 @@ router.get('/beacon/:token/cheers', beaconReadLimiter, async (req, res, next) =>
       return res.status(400).json({ error: 'Invalid beacon token' });
     }
 
-    const activeBeaconCheck = await db.query(
-      'SELECT token, is_active FROM public.live_beacons WHERE token = $1 AND is_active = true AND expires_at > NOW() LIMIT 1',
-      [token]
-    );
-    if (!activeBeaconCheck.rows.length || activeBeaconCheck.rows[0].is_active === false) {
-      return res.status(404).json({ error: 'Live Beacon not found, stopped, or expired' });
-    }
-
     let sinceIso = null;
     if (req.query && req.query.since !== undefined && req.query.since !== '') {
       if (typeof req.query.since !== 'string') {
@@ -444,15 +424,29 @@ router.get('/beacon/:token/cheers', beaconReadLimiter, async (req, res, next) =>
 
     const { rows } = sinceIso
       ? await db.query(
-          'SELECT id, beacon_token, sender_name, message, created_at FROM public.live_beacon_cheers WHERE beacon_token = $1 AND created_at > $2 ORDER BY created_at ASC LIMIT 50',
+          'SELECT b.token, c.id, c.beacon_token, c.sender_name, c.message, c.created_at FROM public.live_beacons b LEFT JOIN LATERAL (SELECT id, beacon_token, sender_name, message, created_at FROM public.live_beacon_cheers WHERE beacon_token = b.token AND created_at > $2 ORDER BY created_at ASC LIMIT 50) c ON true WHERE b.token = $1 AND b.is_active = true AND b.expires_at > NOW()',
           [token, sinceIso]
         )
       : await db.query(
-          'SELECT id, beacon_token, sender_name, message, created_at FROM public.live_beacon_cheers WHERE beacon_token = $1 ORDER BY created_at DESC LIMIT 30',
+          'SELECT b.token, c.id, c.beacon_token, c.sender_name, c.message, c.created_at FROM public.live_beacons b LEFT JOIN LATERAL (SELECT id, beacon_token, sender_name, message, created_at FROM public.live_beacon_cheers WHERE beacon_token = b.token ORDER BY created_at DESC LIMIT 30) c ON true WHERE b.token = $1 AND b.is_active = true AND b.expires_at > NOW()',
           [token]
         );
 
-    const cheers = sinceIso ? rows : rows.slice().reverse();
+    if (!rows.length) {
+      return res.status(404).json({ error: 'Live Beacon not found, stopped, or expired' });
+    }
+
+    const matchedCheers = rows
+      .filter((r) => r.id !== null && r.id !== undefined)
+      .map((r) => ({
+        id: r.id,
+        beacon_token: r.beacon_token,
+        sender_name: r.sender_name,
+        message: r.message,
+        created_at: r.created_at,
+      }));
+
+    const cheers = sinceIso ? matchedCheers : matchedCheers.slice().reverse();
     res.json({ cheers });
   } catch (err) {
     next(err);

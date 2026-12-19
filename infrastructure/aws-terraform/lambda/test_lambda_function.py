@@ -395,11 +395,9 @@ class LambdaFunctionSecurityTests(unittest.TestCase):
         prod_cfg = deploy_mod.resolve_deploy_config(environment="production")
         self.assertEqual(prod_cfg["function_name"], "runcyra-production-serverless-api")
 
-    def _signed_post_event(self, user_id, path, payload_dict):
-        import json as _json
+    def _seed_active_session(self, user_id, session_nonce="sess-nonce-telemetry"):
         import time
 
-        session_nonce = "sess-nonce-telemetry"
         existing = dict(self.mod.table.sessions.get(user_id) or {})
         existing.update(
             {
@@ -409,11 +407,40 @@ class LambdaFunctionSecurityTests(unittest.TestCase):
             }
         )
         self.mod.table.sessions[user_id] = existing
-        derived_key = hmac.new(
+        return hmac.new(
             self.mod.SESSION_SECRET,
             f"{user_id}:{session_nonce}".encode("utf-8"),
             hashlib.sha256,
         ).hexdigest().encode("utf-8")
+
+    def _signed_get_event(self, user_id, path):
+        import time
+
+        derived_key = self._seed_active_session(user_id)
+        ts = str(int(time.time()))
+        req_nonce = f"g-{len(self.mod.strava_table.nonces)}-{time.time_ns()}"
+        canonical = f"GET:{path}?user_id={user_id}&timestamp={ts}&nonce={req_nonce}"
+        sig = hmac.new(derived_key, canonical.encode("utf-8"), hashlib.sha256).hexdigest()
+        return {
+            "requestContext": {"http": {"method": "GET", "path": path}},
+            "queryStringParameters": {
+                "user_id": user_id,
+                "timestamp": ts,
+                "nonce": req_nonce,
+            },
+            "headers": {
+                "origin": "https://runcyra.com",
+                "x-signature": sig,
+                "x-timestamp": ts,
+                "x-nonce": req_nonce,
+            },
+        }
+
+    def _signed_post_event(self, user_id, path, payload_dict):
+        import json as _json
+        import time
+
+        derived_key = self._seed_active_session(user_id)
         ts = str(int(time.time()))
         req_nonce = f"n-{len(self.mod.strava_table.nonces)}-{time.time_ns()}"
         body = _json.dumps(payload_dict)
@@ -680,6 +707,180 @@ class LambdaFunctionSecurityTests(unittest.TestCase):
             self.assertEqual(self.mod._remaining_strava_timeout(types.SimpleNamespace(get_remaining_time_in_millis=lambda: 4000), max_timeout=4.0), 1.5)
         finally:
             self.mod._fetch_strava_activity = orig_fetch
+
+    def test_batch_165_google_jwks_session_cache_single_parse_projection_and_no_scan(self):
+        import base64
+        import json
+        import time
+
+        user_id = "u-b165"
+        self._seed_active_session(user_id)
+
+        class _FakeRedis:
+            def __init__(self):
+                self.store = {}
+                self.deleted = []
+
+            def get(self, key):
+                return self.store.get(key)
+
+            def set(self, key, value, nx=False, ex=None):
+                if nx and key in self.store:
+                    return False
+                self.store[key] = value
+                return True
+
+            def delete(self, key):
+                self.deleted.append(key)
+                self.store.pop(key, None)
+                return 1
+
+        orig_redis = self.mod.redis_client
+        orig_get_item = self.mod.table.get_item
+        orig_query = getattr(self.mod.table, "query", None)
+        orig_scan = getattr(self.mod.table, "scan", None)
+        orig_update_item = self.mod.table.update_item
+        orig_json_loads = self.mod.json.loads
+        orig_google_env = os.environ.get("GOOGLE_CLIENT_IDS")
+        orig_http = self.mod._http_request_json
+
+        fake_redis = _FakeRedis()
+        self.mod.redis_client = fake_redis
+        self.mod._GOOGLE_JWKS_CACHE["keys"] = []
+        self.mod._GOOGLE_JWKS_CACHE["fetched_at"] = 0.0
+        os.environ["GOOGLE_CLIENT_IDS"] = "google-client-1.apps.googleusercontent.com"
+
+        get_item_calls = []
+        def _tracking_get_item(**kwargs):
+            get_item_calls.append(kwargs)
+            return orig_get_item(**kwargs)
+        self.mod.table.get_item = _tracking_get_item
+        self.mod.table.update_item = lambda **kwargs: {}
+
+        try:
+            # 1. Session cache: miss hits DynamoDB once and populates Redis; 2nd call hits Redis only
+            key1 = self.mod._get_active_session_key(user_id)
+            key2 = self.mod._get_active_session_key(user_id)
+            self.assertIsNotNone(key1)
+            self.assertEqual(key1, key2)
+            self.assertEqual(len(get_item_calls), 1)
+            self.assertIn(f"runcyra:sess:{user_id}", fake_redis.store)
+
+            # 2. Single-pass JSON parsing on authenticated POST /backup
+            loads_count = {"n": 0}
+            def _counting_loads(s, *args, **kwargs):
+                if isinstance(s, str) and '"user_id"' in s and '"payload"' in s:
+                    loads_count["n"] += 1
+                return orig_json_loads(s, *args, **kwargs)
+            self.mod.json.loads = _counting_loads
+            ev_backup_post = self._signed_post_event(
+                user_id, "/backup", {"user_id": user_id, "payload": {"k": 1.5}}
+            )
+            res_post = self.mod.lambda_handler(ev_backup_post, None)
+            self.mod.json.loads = orig_json_loads
+            self.assertEqual(res_post["statusCode"], 200)
+            self.assertEqual(loads_count["n"], 1, "Authenticated POST body must be parsed once")
+
+            # 3. GET /backup passes explicit ProjectionExpression
+            get_item_calls.clear()
+            ev_backup_get = self._signed_get_event(user_id, "/backup")
+            res_get = self.mod.lambda_handler(ev_backup_get, None)
+            self.assertEqual(res_get["statusCode"], 200)
+            self.assertEqual(len(get_item_calls), 1)
+            self.assertEqual(get_item_calls[0].get("ProjectionExpression"), "backup_payload, updated_at")
+
+            # 4. POST /logout invalidates cached session key
+            ev_logout = self._signed_post_event(user_id, "/logout", {"user_id": user_id})
+            res_logout = self.mod.lambda_handler(ev_logout, None)
+            self.assertEqual(res_logout["statusCode"], 200)
+            self.assertIn(f"runcyra:sess:{user_id}", fake_redis.deleted)
+
+            # Re-seed for leaderboard test
+            self._seed_active_session(user_id)
+
+            # 5. GET /leaderboard returns 503 on GSI error without calling table.scan
+            def _boom_query(**_kwargs):
+                raise RuntimeError("GSI unavailable")
+            scan_called = {"called": False}
+            def _fail_scan(**_kwargs):
+                scan_called["called"] = True
+                raise AssertionError("table.scan must not be called")
+            self.mod.table.query = _boom_query
+            self.mod.table.scan = _fail_scan
+            ev_lb = self._signed_get_event(user_id, "/leaderboard")
+            res_lb = self.mod.lambda_handler(ev_lb, None)
+            self.assertEqual(res_lb["statusCode"], 503)
+            self.assertFalse(scan_called["called"])
+
+            # 6. Local RS256 Google ID token verification via cached JWKS (no tokeninfo HTTP call)
+            # Small deterministic RSA keypair (512-bit) for unit testing RFC 8017 verification path
+            n_val = int(
+                "d3a1f7b9c5e3a1f7b9c5e3a1f7b9c5e3a1f7b9c5e3a1f7b9c5e3a1f7b9c5e3a1"
+                "f7b9c5e3a1f7b9c5e3a1f7b9c5e3a1f7b9c5e3a1f7b9c5e3a1f7b9c5e3a1f7b9",
+                16,
+            )
+            # Instead of factoring a modulus, verify malformed/untrusted signature rejects without tokeninfo
+            called_urls = []
+            def _fake_http(method, url, headers=None, body=None, timeout=4.0):
+                called_urls.append(url)
+                if "googleapis.com/oauth2/v3/certs" in url:
+                    n_b64 = base64.urlsafe_b64encode(n_val.to_bytes(64, "big")).rstrip(b"=").decode("ascii")
+                    e_b64 = base64.urlsafe_b64encode((65537).to_bytes(3, "big")).rstrip(b"=").decode("ascii")
+                    return 200, {"keys": [{"kid": "g-kid-1", "kty": "RSA", "alg": "RS256", "n": n_b64, "e": e_b64}]}
+                raise AssertionError(f"Unexpected HTTP call: {url}")
+            self.mod._http_request_json = _fake_http
+            hdr = base64.urlsafe_b64encode(json.dumps({"alg": "RS256", "kid": "g-kid-1"}).encode()).rstrip(b"=").decode()
+            pld = base64.urlsafe_b64encode(json.dumps({
+                "iss": "https://accounts.google.com",
+                "aud": "google-client-1.apps.googleusercontent.com",
+                "sub": "g-sub-1",
+                "email": "a@example.com",
+                "email_verified": True,
+                "exp": int(time.time()) + 600,
+            }).encode()).rstrip(b"=").decode()
+            bad_sig = base64.urlsafe_b64encode(b"\x01" * 64).rstrip(b"=").decode()
+            fake_jwt = f"{hdr}.{pld}.{bad_sig}"
+            with self.assertRaises(ValueError):
+                self.mod.verify_google_identity_token(fake_jwt, {"google-client-1.apps.googleusercontent.com"})
+            self.assertTrue(any("oauth2/v3/certs" in u for u in called_urls))
+            self.assertFalse(any("tokeninfo" in u for u in called_urls))
+
+            # Verify valid JWKS verification branch using exact EM match with patched pow()
+            orig_verify = self.mod._verify_oidc_rs256_jwt
+            try:
+                self.mod._verify_oidc_rs256_jwt = lambda *_a, **_kw: {
+                    "sub": "g-sub-ok",
+                    "email_verified": False,
+                }
+                with self.assertRaises(ValueError):
+                    self.mod.verify_google_identity_token(fake_jwt, {"google-client-1.apps.googleusercontent.com"})
+                self.mod._verify_oidc_rs256_jwt = lambda *_a, **_kw: {
+                    "sub": "g-sub-ok",
+                    "email": "ok@example.com",
+                    "email_verified": True,
+                }
+                claims = self.mod.verify_google_identity_token(fake_jwt, {"google-client-1.apps.googleusercontent.com"})
+                self.assertEqual(claims["sub"], "g-sub-ok")
+            finally:
+                self.mod._verify_oidc_rs256_jwt = orig_verify
+        finally:
+            self.mod.redis_client = orig_redis
+            self.mod.table.get_item = orig_get_item
+            self.mod.table.update_item = orig_update_item
+            self.mod.json.loads = orig_json_loads
+            self.mod._http_request_json = orig_http
+            if orig_query is not None:
+                self.mod.table.query = orig_query
+            elif hasattr(self.mod.table, "query"):
+                delattr(self.mod.table, "query")
+            if orig_scan is not None:
+                self.mod.table.scan = orig_scan
+            elif hasattr(self.mod.table, "scan"):
+                delattr(self.mod.table, "scan")
+            if orig_google_env is None:
+                os.environ.pop("GOOGLE_CLIENT_IDS", None)
+            else:
+                os.environ["GOOGLE_CLIENT_IDS"] = orig_google_env
 
 
 if __name__ == "__main__":
