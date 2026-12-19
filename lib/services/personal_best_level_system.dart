@@ -1007,8 +1007,11 @@ class PersonalBestLevelSystem {
       'Bike Power 2h': 7200,
     };
 
+    final cleanedPower = _cleanPowerSeries(session);
+    if (cleanedPower == null) return;
+
     for (final target in durations.entries) {
-      final watts = _bestAveragePowerForDuration(session, target.value);
+      final watts = _bestAveragePowerForDuration(cleanedPower, target.value);
       if (watts == null) continue;
       final entry = RecordEntry(
         performance: '${watts.round()} W',
@@ -1072,16 +1075,36 @@ class PersonalBestLevelSystem {
     final distanceSeries = session.distanceBySecond;
     if (distanceSeries != null && distanceSeries.length > 2) {
       double? bestSeconds;
+      var startIndex = 0;
       for (var endIndex = 1; endIndex < distanceSeries.length; endIndex++) {
         final endDistance = distanceSeries[endIndex];
         if (endDistance < targetDistanceKm) continue;
         final startDistance = endDistance - targetDistanceKm;
-        final startTime = _timeAtCumulativeDistanceKm(
-          distanceSeries,
-          startDistance,
-          upperBoundIndex: endIndex,
-        );
-        if (startTime == null) continue;
+        double startTime;
+        if (startDistance <= 0) {
+          startTime = 0;
+        } else {
+          while (startIndex < endIndex &&
+              distanceSeries[startIndex] < startDistance) {
+            startIndex++;
+          }
+          final atIndex = distanceSeries[startIndex];
+          if ((atIndex - startDistance).abs() < 1e-9) {
+            startTime = startIndex.toDouble();
+          } else if (startIndex == 0) {
+            startTime = 0;
+          } else {
+            final previousDistance = distanceSeries[startIndex - 1];
+            final segmentDistance = atIndex - previousDistance;
+            if (segmentDistance <= 0) {
+              startTime = startIndex.toDouble();
+            } else {
+              final fraction =
+                  (startDistance - previousDistance) / segmentDistance;
+              startTime = (startIndex - 1) + fraction.clamp(0.0, 1.0);
+            }
+          }
+        }
         final windowSeconds = endIndex.toDouble() - startTime;
         if (windowSeconds <= 0) continue;
         if (bestSeconds == null || windowSeconds < bestSeconds) {
@@ -1101,11 +1124,10 @@ class PersonalBestLevelSystem {
   }
 
   static double? _bestAveragePowerForDuration(
-    TrainingSession session,
+    List<double> power,
     int durationSeconds,
   ) {
-    final power = _cleanPowerSeries(session);
-    if (power == null || power.length < durationSeconds) return null;
+    if (power.length < durationSeconds) return null;
 
     double rolling = 0;
     for (var i = 0; i < durationSeconds; i++) {
@@ -1119,42 +1141,6 @@ class PersonalBestLevelSystem {
       if (average > best) best = average;
     }
     return best > 0 ? best : null;
-  }
-
-  static double? _timeAtCumulativeDistanceKm(
-    List<double> distanceSeries,
-    double targetDistanceKm, {
-    required int upperBoundIndex,
-  }) {
-    if (targetDistanceKm <= 0) return 0;
-    if (upperBoundIndex <= 0) return null;
-
-    var low = 0;
-    var high = upperBoundIndex;
-    while (low < high) {
-      final mid = low + ((high - low) >> 1);
-      if (distanceSeries[mid] < targetDistanceKm) {
-        low = mid + 1;
-      } else {
-        high = mid;
-      }
-    }
-
-    final index = low;
-    if (index > upperBoundIndex) return null;
-    final atIndex = distanceSeries[index];
-    if ((atIndex - targetDistanceKm).abs() < 1e-9) {
-      return index.toDouble();
-    }
-    if (index == 0) return 0;
-
-    final previousDistance = distanceSeries[index - 1];
-    final segmentDistance = atIndex - previousDistance;
-    if (segmentDistance <= 0) {
-      return index.toDouble();
-    }
-    final fraction = (targetDistanceKm - previousDistance) / segmentDistance;
-    return (index - 1) + fraction.clamp(0.0, 1.0);
   }
 
   static List<double>? _cleanPowerSeries(TrainingSession session) {

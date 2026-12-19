@@ -5,6 +5,7 @@ import '../../models/nutrition_models.dart';
 import '../../models/training_plan.dart';
 import '../../models/user_profile.dart';
 import '../../models/training_session.dart';
+import '../../models/training/exercise_models.dart';
 import '../../services/training/gym_workout_service.dart';
 import '../../services/training/training_plan_service.dart';
 import '../../services/training/training_service.dart';
@@ -55,6 +56,12 @@ class _NutritionScreenState extends State<NutritionScreen> {
   Map<DateTime, List<HydrationEntry>> _hydrationEntriesByDate = {};
   Map<DateTime, List<SupplementRoutineEntry>> _supplementEntriesByDate = {};
   Map<DateTime, List<TrainingSession>> _trainingSessionsByDate = {};
+  List<FoodEntry> _cachedAllMealEntries = [];
+  List<HydrationEntry> _cachedAllHydrationEntries = [];
+  List<TrainingSession> _cachedMonthTrainingSessions = [];
+  UserNutritionProfile? _cachedNutritionProfile;
+  MuscleFatigueSnapshot? _cachedMuscleFatigue;
+  DateTime? _loadedMonth;
   DynamicNutritionDirective? _dynamicDirective;
   EnergyAvailabilityAssessment? _energyAvailability;
 
@@ -104,6 +111,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
     final goals = results[4] as List<NutritionGoal>;
     final loadedNutritionProfile = results[5] as UserNutritionProfile?;
     final weekPlan = results[6] as WeeklyPlan?;
+    final gymHistory = results[7] as List<ScannedGymWorkout>;
 
     final selectedDate = calendarDay(_selectedDate);
     final selectedMealEntries = allMealEntries
@@ -173,6 +181,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
     }
     final fatigue = await GymWorkoutService.instance.computeMuscleFatigue(
       runningSessions: trainingSessions,
+      historyOverride: gymHistory,
     );
     final selectedDaySessions =
         trainingSessionsByDate[selectedDate] ?? const [];
@@ -184,34 +193,13 @@ class _NutritionScreenState extends State<NutritionScreen> {
       lowerBodyFatigue: fatigue.lowerBodyFatigueIndex,
     );
 
-    final sevenDaysAgo = selectedDate.subtract(const Duration(days: 6));
-    final recentMeals = allMealEntries
-        .where((e) => !calendarDay(e.timestamp).isBefore(sevenDaysAgo))
-        .toList();
-    final recentTrainings = trainingSessions
-        .where((s) => !calendarDay(s.dateTime).isBefore(sevenDaysAgo))
-        .toList();
-    EnergyAvailabilityAssessment? eaAssessment;
-    if (recentMeals.isNotEmpty) {
-      final avgIntake =
-          recentMeals.fold<double>(0.0, (s, e) => s + e.calories) / 7.0;
-      final avgExercise =
-          recentTrainings.fold<double>(
-            0.0,
-            (s, t) =>
-                s +
-                CalorieCalculator.estimate(
-                  t,
-                  weightKg: nutritionProfile.weightKg,
-                ),
-          ) /
-          7.0;
-      eaAssessment = recService.evaluateEnergyAvailabilityRisk(
-        avgDailyIntakeKcal: avgIntake,
-        avgDailyExerciseKcal: avgExercise,
-        weightKg: nutritionProfile.weightKg,
-      );
-    }
+    final eaAssessment = _computeEnergyAvailability(
+      recService: recService,
+      selectedDate: selectedDate,
+      allMealEntries: allMealEntries,
+      trainingSessions: trainingSessions,
+      weightKg: nutritionProfile.weightKg,
+    );
 
     if (!mounted) return;
     setState(() {
@@ -222,9 +210,89 @@ class _NutritionScreenState extends State<NutritionScreen> {
       _hydrationEntriesByDate = hydrationEntriesByDate;
       _supplementEntriesByDate = supplementEntriesByDate;
       _trainingSessionsByDate = trainingSessionsByDate;
+      _cachedAllMealEntries = allMealEntries;
+      _cachedAllHydrationEntries = allHydrationEntries;
+      _cachedMonthTrainingSessions = trainingSessions;
+      _cachedNutritionProfile = nutritionProfile;
+      _cachedMuscleFatigue = fatigue;
+      _loadedMonth = DateTime(_focusedMonth.year, _focusedMonth.month);
       _dynamicDirective = dynamicDirective;
       _energyAvailability = eaAssessment;
       _isLoading = false;
+    });
+  }
+
+  EnergyAvailabilityAssessment? _computeEnergyAvailability({
+    required RecommendationService recService,
+    required DateTime selectedDate,
+    required List<FoodEntry> allMealEntries,
+    required List<TrainingSession> trainingSessions,
+    required double weightKg,
+  }) {
+    final sevenDaysAgo = selectedDate.subtract(const Duration(days: 6));
+    final recentMeals = allMealEntries
+        .where((e) => !calendarDay(e.timestamp).isBefore(sevenDaysAgo))
+        .toList();
+    if (recentMeals.isEmpty) return null;
+    final recentTrainings = trainingSessions
+        .where((s) => !calendarDay(s.dateTime).isBefore(sevenDaysAgo))
+        .toList();
+    final avgIntake =
+        recentMeals.fold<double>(0.0, (s, e) => s + e.calories) / 7.0;
+    final avgExercise =
+        recentTrainings.fold<double>(
+          0.0,
+          (s, t) => s + CalorieCalculator.estimate(t, weightKg: weightKg),
+        ) /
+        7.0;
+    return recService.evaluateEnergyAvailabilityRisk(
+      avgDailyIntakeKcal: avgIntake,
+      avgDailyExerciseKcal: avgExercise,
+      weightKg: weightKg,
+    );
+  }
+
+  Future<void> _refreshSelectedDayOnly(DateTime selectedDate) async {
+    final nutritionProfile = _cachedNutritionProfile!;
+    final fatigue = _cachedMuscleFatigue!;
+    final weekPlan = await TrainingPlanService().getWeekPlan(selectedDate);
+    PlannedWorkout? plannedForDay;
+    if (weekPlan != null) {
+      for (final w in weekPlan.workouts) {
+        if (w.day.index == selectedDate.weekday - 1) {
+          plannedForDay = w;
+          break;
+        }
+      }
+    }
+    final selectedMealEntries = _cachedAllMealEntries
+        .where((e) => isSameCalendarDay(e.timestamp, selectedDate))
+        .toList();
+    final selectedHydrationEntries = _cachedAllHydrationEntries
+        .where((e) => isSameCalendarDay(e.timestamp, selectedDate))
+        .toList();
+    final selectedDaySessions =
+        _trainingSessionsByDate[selectedDate] ?? const [];
+    final recService = RecommendationService();
+    final dynamicDirective = recService.calculateDynamicTrainingTargets(
+      nutritionProfile,
+      todayPlanned: plannedForDay,
+      todaySessions: selectedDaySessions,
+      lowerBodyFatigue: fatigue.lowerBodyFatigueIndex,
+    );
+    final eaAssessment = _computeEnergyAvailability(
+      recService: recService,
+      selectedDate: selectedDate,
+      allMealEntries: _cachedAllMealEntries,
+      trainingSessions: _cachedMonthTrainingSessions,
+      weightKg: nutritionProfile.weightKg,
+    );
+    if (!mounted) return;
+    setState(() {
+      _todaysEntries = selectedMealEntries;
+      _hydrationEntries = selectedHydrationEntries;
+      _dynamicDirective = dynamicDirective;
+      _energyAvailability = eaAssessment;
     });
   }
 
@@ -234,10 +302,20 @@ class _NutritionScreenState extends State<NutritionScreen> {
   }
 
   Future<void> _updateSelectedDate(DateTime date) async {
+    final normalized = calendarDay(date);
+    final nextMonth = monthStart(date);
     setState(() {
-      _selectedDate = calendarDay(date);
-      _focusedMonth = monthStart(date);
+      _selectedDate = normalized;
+      _focusedMonth = nextMonth;
     });
+    if (_loadedMonth != null &&
+        _loadedMonth!.year == nextMonth.year &&
+        _loadedMonth!.month == nextMonth.month &&
+        _cachedNutritionProfile != null &&
+        _cachedMuscleFatigue != null) {
+      await _refreshSelectedDayOnly(normalized);
+      return;
+    }
     await _loadData();
   }
 
@@ -1724,11 +1802,12 @@ class _NutritionScreenState extends State<NutritionScreen> {
     DynamicNutritionDirective directive,
   ) async {
     HapticService.success();
-    for (final entry in directive.targets.entries) {
-      await _nutritionService.saveGoal(
-        NutritionGoal(metric: entry.key, targetValue: entry.value),
-      );
-    }
+    final targetsBatch = directive.targets.entries
+        .map(
+          (entry) => NutritionGoal(metric: entry.key, targetValue: entry.value),
+        )
+        .toList(growable: false);
+    await _nutritionService.saveGoalsBatch(targetsBatch);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(

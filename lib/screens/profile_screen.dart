@@ -128,7 +128,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
       await WidgetsBinding.instance.endOfFrame;
       if (!mounted || generation != _profileLoadGeneration) return;
 
-      final sessions = await _trainingService.getAllTrainingSessions();
+      final sessionsFuture = _trainingService.getAllTrainingSessions();
+      final wellnessSnapshotFuture = _wellnessService
+          .getSnapshot()
+          .then<dynamic>((v) => v)
+          .catchError((e) {
+            debugPrint('Error loading wellness snapshot: $e');
+            return null;
+          });
+      final wellnessSourcesFuture = _wellnessService
+          .getSources()
+          .then<dynamic>((v) => v)
+          .catchError((e) {
+            debugPrint('Error loading wellness sources: $e');
+            return null;
+          });
+      final loaded = await Future.wait([
+        sessionsFuture,
+        wellnessSnapshotFuture,
+        wellnessSourcesFuture,
+      ]);
+      final sessions = loaded[0] as List<TrainingSession>;
+      final wellnessSnapshot = loaded[1] as WellnessSnapshot?;
+      final wellnessSources = loaded[2] as List<WellnessSourceInfo>?;
 
       var updatedProfile = profile;
       if (profile.zoneConfig.autoCalibrate) {
@@ -151,22 +173,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
         profile: updatedProfile,
       );
 
+      WellnessFunctionalAgeInsight? functionalAgeInsight;
+      if (wellnessSnapshot != null) {
+        try {
+          functionalAgeInsight = _functionalAgeService.build(
+            profile: updatedProfile,
+            snapshot: wellnessSnapshot,
+            sessions: sessions,
+            referenceDate: DateTime.now(),
+            vo2Service: _vo2Service,
+          );
+        } catch (e) {
+          debugPrint('Error computing functional age insight: $e');
+        }
+      }
+
       if (!mounted || generation != _profileLoadGeneration) return;
       setState(() {
         _profile = updatedProfile;
         _sessions = sessions;
         _equipmentStats = equipmentSnapshot.usageByEquipmentId;
         _equipmentSnapshot = equipmentSnapshot;
+        if (wellnessSnapshot != null) {
+          _wellnessSnapshot = wellnessSnapshot;
+        }
+        if (wellnessSources != null) {
+          _wellnessSources = wellnessSources;
+        }
+        if (functionalAgeInsight != null) {
+          _functionalAgeInsight = functionalAgeInsight;
+        }
         _isActivityDataLoading = false;
       });
-
-      unawaited(
-        _loadWellnessSnapshot(
-          profile: updatedProfile,
-          sessions: sessions,
-          generation: generation,
-        ),
-      );
     } catch (e) {
       debugPrint('Error loading profile activity data: $e');
       if (mounted && generation == _profileLoadGeneration) {
@@ -174,39 +212,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _isActivityDataLoading = false;
         });
       }
-    }
-  }
-
-  Future<void> _loadWellnessSnapshot({
-    required UserProfile profile,
-    required List<TrainingSession> sessions,
-    required int generation,
-  }) async {
-    try {
-      await WidgetsBinding.instance.endOfFrame;
-      if (!mounted || generation != _profileLoadGeneration) return;
-
-      final wellnessSnapshotFuture = _wellnessService.getSnapshot();
-      final wellnessSourcesFuture = _wellnessService.getSources();
-      final wellnessSnapshot = await wellnessSnapshotFuture;
-      final wellnessSources = await wellnessSourcesFuture;
-      final functionalAgeInsight = _functionalAgeService.build(
-        profile: profile,
-        snapshot: wellnessSnapshot,
-        sessions: sessions,
-        referenceDate: DateTime.now(),
-        vo2Service: _vo2Service,
-      );
-
-      if (mounted && generation == _profileLoadGeneration) {
-        setState(() {
-          _wellnessSnapshot = wellnessSnapshot;
-          _wellnessSources = wellnessSources;
-          _functionalAgeInsight = functionalAgeInsight;
-        });
-      }
-    } catch (e) {
-      debugPrint('Error loading wellness snapshot: $e');
     }
   }
 

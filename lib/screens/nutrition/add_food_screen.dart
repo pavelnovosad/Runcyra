@@ -1638,17 +1638,21 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                 onPressed: active.isEmpty
                     ? () {}
                     : () async {
-                        for (final item in active) {
-                          await _nutritionService.saveMealEntry(
+                        final baseMicros =
+                            DateTime.now().microsecondsSinceEpoch;
+                        final batchEntries = [
+                          for (var i = 0; i < active.length; i++)
                             FoodEntry(
-                              id: '${DateTime.now().microsecondsSinceEpoch}_${item.food.id}',
-                              food: item.food,
-                              amount: item.amountGramsOrMl,
+                              id: '${baseMicros + i}_${active[i].food.id}',
+                              food: active[i].food,
+                              amount: active[i].amountGramsOrMl,
                               timestamp: widget.selectedDate,
                               mealType: selectedMeal,
                             ),
-                          );
-                        }
+                        ];
+                        await _nutritionService.saveMealEntriesBatch(
+                          batchEntries,
+                        );
                         await XpService(
                           UserProfileService(),
                           TrainingService(),

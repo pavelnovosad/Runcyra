@@ -48,13 +48,36 @@ class _PersonalBestsProgressionHubState
   bool _isExportingStory = false;
   final Set<String> _expandedDisciplines = <String>{};
 
+  late List<DisciplineProgressSnapshot> _snapshots;
+  late HubSummary _summary;
+
   @override
-  Widget build(BuildContext context) {
-    final snapshots = PersonalBestLevelSystem.buildSnapshotsWithActivities(
+  void initState() {
+    super.initState();
+    _recomputeSnapshots();
+  }
+
+  @override
+  void didUpdateWidget(covariant PersonalBestsProgressionHub oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.profile, widget.profile) ||
+        !identical(oldWidget.sessions, widget.sessions)) {
+      _recomputeSnapshots();
+    }
+  }
+
+  void _recomputeSnapshots() {
+    _snapshots = PersonalBestLevelSystem.buildSnapshotsWithActivities(
       widget.profile,
       widget.sessions,
     );
-    final summary = PersonalBestLevelSystem.buildHubSummary(snapshots);
+    _summary = PersonalBestLevelSystem.buildHubSummary(_snapshots);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final snapshots = _snapshots;
+    final summary = _summary;
 
     if (snapshots.isEmpty) {
       return _buildEmptyState(context);
@@ -91,45 +114,45 @@ class _PersonalBestsProgressionHubState
       child: Column(
         children: [
           _buildSectionHeader(summary, snapshots.length),
-          AnimatedCrossFade(
+          AnimatedSize(
             duration: const Duration(milliseconds: 260),
-            crossFadeState: _isSectionExpanded
-                ? CrossFadeState.showFirst
-                : CrossFadeState.showSecond,
-            firstChild: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildHeroCard(context, snapshots, summary),
-                  const SizedBox(height: 18),
-                  _buildCategoryFilters(context, categories),
-                  if (summary.missions.isNotEmpty) ...[
-                    const SizedBox(height: 14),
-                    _buildMissionRail(summary),
-                  ],
-                  const SizedBox(height: 16),
-                  ...List<Widget>.generate(
-                    visible.length,
-                    (index) => Padding(
-                      padding: EdgeInsets.only(
-                        bottom: index == visible.length - 1 ? 12 : 16,
-                      ),
-                      child: _buildDisciplineCard(
-                        context,
-                        visible[index],
-                        index,
-                      ),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: _isSectionExpanded
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildHeroCard(context, snapshots, summary),
+                        const SizedBox(height: 18),
+                        _buildCategoryFilters(context, categories),
+                        if (summary.missions.isNotEmpty) ...[
+                          const SizedBox(height: 14),
+                          _buildMissionRail(summary),
+                        ],
+                        const SizedBox(height: 16),
+                        ...List<Widget>.generate(
+                          visible.length,
+                          (index) => Padding(
+                            padding: EdgeInsets.only(
+                              bottom: index == visible.length - 1 ? 12 : 16,
+                            ),
+                            child: _buildDisciplineCard(
+                              context,
+                              visible[index],
+                              index,
+                            ),
+                          ),
+                        ),
+                        _buildAddCard(context),
+                      ],
                     ),
+                  )
+                : Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+                    child: _buildCollapsedOverview(summary),
                   ),
-                  _buildAddCard(context),
-                ],
-              ),
-            ),
-            secondChild: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-              child: _buildCollapsedOverview(summary),
-            ),
           ),
         ],
       ),

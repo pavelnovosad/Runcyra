@@ -441,6 +441,9 @@ class ActivitySyncService {
           );
           break;
         }
+        if (end < filteredMaps.length) {
+          await Future<void>.delayed(Duration.zero);
+        }
       }
       return hydratedActivities;
     } catch (e) {
@@ -607,6 +610,9 @@ class ActivitySyncService {
         for (var j = 0; j < chunk.length; j++) {
           hydratedByIndex[chunk[j]] = results[j];
         }
+        if (end < hydrationIndices.length) {
+          await Future<void>.delayed(Duration.zero);
+        }
       }
 
       for (var index = 0; index < parsedEntries.length; index++) {
@@ -769,6 +775,9 @@ class ActivitySyncService {
             ).toTrainingSession();
             forceImported.add(session);
             _localSessionIds!.add(session.id);
+          }
+          if (end < activities.length) {
+            await Future<void>.delayed(Duration.zero);
           }
         }
 

@@ -9,6 +9,8 @@ import '../training/training_plan_service.dart';
 import '../aws/aws_backup_service.dart';
 import '../security/secure_storage_service.dart';
 
+String _encodeNutritionJsonIsolate(Object value) => jsonEncode(value);
+
 class NutritionService {
   static const String _mealsKey = 'nutrition_meals';
   static const String _goalsKey = 'nutrition_goals';
@@ -26,8 +28,25 @@ class NutritionService {
   static Future<NutritionService>? _initFuture;
   static Timer? _coachRefreshTimer;
   static final Map<String, ({String raw, dynamic decoded})> _decodedCache = {};
+  static final Map<String, ({String raw, List<FoodEntry> items})>
+  _foodEntriesCache = {};
+  static final Map<String, ({String raw, List<HydrationEntry> items})>
+  _hydrationCache = {};
+  static final Map<String, ({String raw, List<SupplementRoutineEntry> items})>
+  _supplementsCache = {};
+  static final Map<String, ({String raw, List<NutritionGoal> items})>
+  _goalsCache = {};
+  static final Map<String, ({String raw, List<GlucoseReading> items})>
+  _glucoseCache = {};
 
-  static void clearCache() => _decodedCache.clear();
+  static void clearCache() {
+    _decodedCache.clear();
+    _foodEntriesCache.clear();
+    _hydrationCache.clear();
+    _supplementsCache.clear();
+    _goalsCache.clear();
+    _glucoseCache.clear();
+  }
 
   dynamic _decodeCached(String key, String raw) {
     final cached = _decodedCache[key];
@@ -69,6 +88,11 @@ class NutritionService {
 
   Future<void> _writeValue(String key, String value) async {
     _decodedCache.remove(key);
+    _foodEntriesCache.remove(key);
+    _hydrationCache.remove(key);
+    _supplementsCache.remove(key);
+    _goalsCache.remove(key);
+    _glucoseCache.remove(key);
     await SecureStorageService.instance.put(key, value);
     AwsBackupService.instance.scheduleSync();
   }
@@ -171,10 +195,17 @@ class NutritionService {
       ];
     }
 
+    final cached = _goalsCache[_goalsKey];
+    if (cached != null && cached.raw == data) {
+      return List<NutritionGoal>.of(cached.items);
+    }
+
     final List<dynamic> jsonList = _decodeCached(_goalsKey, data);
-    return jsonList
+    final parsed = jsonList
         .map((item) => NutritionGoal.fromJson(item as Map<String, dynamic>))
-        .toList();
+        .toList(growable: false);
+    _goalsCache[_goalsKey] = (raw: data, items: parsed);
+    return List<NutritionGoal>.of(parsed);
   }
 
   Future<void> saveCustomFood(Food food) async {
@@ -348,31 +379,49 @@ class NutritionService {
   List<FoodEntry> _readFoodEntries(String key) {
     final data = _readValue(key);
     if (data == null) return [];
+    final cached = _foodEntriesCache[key];
+    if (cached != null && cached.raw == data) {
+      return List<FoodEntry>.of(cached.items);
+    }
     final List<dynamic> jsonList = _decodeCached(key, data);
-    return jsonList
+    final parsed = jsonList
         .map((item) => FoodEntry.fromJson(item as Map<String, dynamic>))
-        .toList();
+        .toList(growable: false);
+    _foodEntriesCache[key] = (raw: data, items: parsed);
+    return List<FoodEntry>.of(parsed);
   }
 
   List<HydrationEntry> _readHydrationEntries() {
     final data = _readValue(_hydrationKey);
     if (data == null) return [];
+    final cached = _hydrationCache[_hydrationKey];
+    if (cached != null && cached.raw == data) {
+      return List<HydrationEntry>.of(cached.items);
+    }
     final List<dynamic> jsonList = _decodeCached(_hydrationKey, data);
-    return jsonList
+    final parsed = jsonList
         .map((item) => HydrationEntry.fromJson(item as Map<String, dynamic>))
-        .toList();
+        .toList(growable: false);
+    _hydrationCache[_hydrationKey] = (raw: data, items: parsed);
+    return List<HydrationEntry>.of(parsed);
   }
 
   List<SupplementRoutineEntry> _readSupplementEntries() {
     final data = _readValue(_supplementsKey);
     if (data == null) return [];
+    final cached = _supplementsCache[_supplementsKey];
+    if (cached != null && cached.raw == data) {
+      return List<SupplementRoutineEntry>.of(cached.items);
+    }
     final List<dynamic> jsonList = _decodeCached(_supplementsKey, data);
-    return jsonList
+    final parsed = jsonList
         .map(
           (item) =>
               SupplementRoutineEntry.fromJson(item as Map<String, dynamic>),
         )
-        .toList();
+        .toList(growable: false);
+    _supplementsCache[_supplementsKey] = (raw: data, items: parsed);
+    return List<SupplementRoutineEntry>.of(parsed);
   }
 
   List<Food> _readFoods(String key) {
@@ -404,7 +453,10 @@ class NutritionService {
   }
 
   Future<void> _writeList(String key, List<Map<String, dynamic>> value) async {
-    await _writeValue(key, jsonEncode(value));
+    final encoded = value.length >= 40
+        ? await compute(_encodeNutritionJsonIsolate, value)
+        : jsonEncode(value);
+    await _writeValue(key, encoded);
   }
 
   Future<void> saveGlucoseReading(GlucoseReading reading) async {
@@ -419,10 +471,20 @@ class NutritionService {
     if (data == null) return [];
 
     try {
-      final List<dynamic> jsonList = _decodeCached(_glucoseKey, data);
-      final readings = jsonList
-          .map((item) => GlucoseReading.fromJson(item as Map<String, dynamic>))
-          .toList();
+      final cached = _glucoseCache[_glucoseKey];
+      final List<GlucoseReading> readings;
+      if (cached != null && cached.raw == data) {
+        readings = List<GlucoseReading>.of(cached.items);
+      } else {
+        final List<dynamic> jsonList = _decodeCached(_glucoseKey, data);
+        final parsed = jsonList
+            .map(
+              (item) => GlucoseReading.fromJson(item as Map<String, dynamic>),
+            )
+            .toList(growable: false);
+        _glucoseCache[_glucoseKey] = (raw: data, items: parsed);
+        readings = List<GlucoseReading>.of(parsed);
+      }
       if (date == null) return readings;
       return readings.where((r) => _isSameDay(r.timestamp, date)).toList();
     } catch (_) {

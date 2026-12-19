@@ -18,6 +18,8 @@ class ApiException implements Exception {
   String toString() => 'ApiException: $message (status: $statusCode)';
 }
 
+dynamic _decodeApiJsonIsolate(String body) => jsonDecode(body);
+
 class ApiClient {
   static String? _globalAuthToken;
   static http.Client? _sharedSecureClient;
@@ -105,9 +107,12 @@ class ApiClient {
   }
 
   /// Handle response and check for errors
-  dynamic _handleResponse(http.Response response) {
+  Future<dynamic> _handleResponse(http.Response response) async {
     if (response.statusCode >= 200 && response.statusCode < 300) {
       if (response.body.isEmpty) return null;
+      if (response.body.length >= 8192) {
+        return compute(_decodeApiJsonIsolate, response.body);
+      }
       return jsonDecode(response.body);
     }
 

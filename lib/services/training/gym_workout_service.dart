@@ -432,13 +432,19 @@ class GymWorkoutService {
   Future<MuscleFatigueSnapshot> computeMuscleFatigue({
     DateTime? now,
     List<TrainingSession>? runningSessions,
+    List<ScannedGymWorkout>? historyOverride,
   }) async {
     final reference = now ?? DateTime.now();
     late final List<ScannedGymWorkout> history;
     late final List<TrainingSession> sessions;
     if (runningSessions != null) {
-      history = await getWorkoutHistory();
+      history = historyOverride ?? await getWorkoutHistory();
       sessions = runningSessions;
+    } else if (historyOverride != null) {
+      history = historyOverride;
+      sessions = await TrainingService().getAllTrainingSessions().catchError(
+        (_) => const <TrainingSession>[],
+      );
     } else {
       final results = await Future.wait([
         getWorkoutHistory(),

@@ -26,16 +26,21 @@ class StravaService {
     double gradePercent,
   ) {
     final double i = gradePercent / 100.0;
+    final double i2 = i * i;
+    final double i3 = i2 * i;
+    final double i4 = i2 * i2;
+    final double i5 = i4 * i;
     final double cr =
-        155.4 * math.pow(i, 5) -
-        30.4 * math.pow(i, 4) -
-        43.3 * math.pow(i, 3) +
-        46.3 * math.pow(i, 2) +
-        19.5 * i +
-        3.6;
+        155.4 * i5 - 30.4 * i4 - 43.3 * i3 + 46.3 * i2 + 19.5 * i + 3.6;
     final double costRatio = cr / 3.6;
     return actualSpeedMps * costRatio;
   }
+
+  @visibleForTesting
+  static Map<String, dynamic> buildDetailedArraysForTest(
+    Map<String, dynamic> detail,
+    Map<String, dynamic> streams,
+  ) => _buildDetailedArraysIsolate(detail, streams);
 
   /// Calculates Minetti Grade Adjusted Pace (GAP) in seconds/km.
   static double? calculateMinettiGapPace(
@@ -47,281 +52,6 @@ class StravaService {
     final gapSpeed = calculateMinettiGapSpeed(actualSpeedMps, gradePercent);
     if (gapSpeed <= 0) return null;
     return 1000.0 / gapSpeed;
-  }
-
-  List<Map<String, dynamic>> _decodePolyline(String encoded) {
-    final points = <Map<String, dynamic>>[];
-    var index = 0;
-    var lat = 0;
-    var lng = 0;
-
-    while (index < encoded.length) {
-      var shift = 0;
-      var result = 0;
-      int byte;
-      do {
-        byte = encoded.codeUnitAt(index++) - 63;
-        result |= (byte & 0x1f) << shift;
-        shift += 5;
-      } while (byte >= 0x20);
-      final deltaLat = (result & 1) != 0 ? ~(result >> 1) : (result >> 1);
-      lat += deltaLat;
-
-      shift = 0;
-      result = 0;
-      do {
-        byte = encoded.codeUnitAt(index++) - 63;
-        result |= (byte & 0x1f) << shift;
-        shift += 5;
-      } while (byte >= 0x20);
-      final deltaLng = (result & 1) != 0 ? ~(result >> 1) : (result >> 1);
-      lng += deltaLng;
-
-      points.add({'latitude': lat / 1e5, 'longitude': lng / 1e5});
-    }
-
-    return points;
-  }
-
-  Map<String, dynamic>? _latLngFromList(dynamic value) {
-    if (value is! List || value.length < 2) {
-      return null;
-    }
-
-    final lat = value[0];
-    final lng = value[1];
-    if (lat is! num || lng is! num) {
-      return null;
-    }
-
-    return {'latitude': lat.toDouble(), 'longitude': lng.toDouble()};
-  }
-
-  /// Resolves splits with priority: 1. Strava metric (1km) splits, 2. manual laps
-  List<Map<String, dynamic>>? _resolveSplits({
-    dynamic splitsMetric,
-    dynamic laps,
-  }) {
-    if (splitsMetric is List && splitsMetric.isNotEmpty) {
-      final mapped = splitsMetric
-          .whereType<Map>()
-          .toList(growable: false)
-          .asMap()
-          .entries
-          .map((entry) {
-            final split = Map<String, dynamic>.from(entry.value);
-            final averageSpeed = (split['average_speed'] as num?)?.toDouble();
-            final distance = (split['distance'] as num?)?.toDouble() ?? 1000.0;
-            final elapsedTime = (split['elapsed_time'] as num?)?.toInt() ?? 0;
-            final movingTime = (split['moving_time'] as num?)?.toInt();
-            final paceSeconds = averageSpeed != null && averageSpeed > 0
-                ? 1000 / averageSpeed
-                : (distance > 0 && elapsedTime > 0
-                      ? elapsedTime / (distance / 1000)
-                      : null);
-            return {
-              'splitNumber':
-                  (split['split'] as num?)?.toInt() ?? (entry.key + 1),
-              'distance': distance,
-              'elapsedTime': elapsedTime,
-              'movingTime': movingTime,
-              'paceSeconds': paceSeconds,
-              'elevationDifference': (split['elevation_difference'] as num?)
-                  ?.toDouble(),
-              'averageHeartrate': (split['average_heartrate'] as num?)
-                  ?.toDouble(),
-              'avgSpeed': averageSpeed != null ? averageSpeed * 3.6 : null,
-              'avgPower': (split['average_watts'] as num?)?.round(),
-              'cadence': (split['average_cadence'] as num?)?.toDouble(),
-            };
-          })
-          .where((s) => (s['distance'] as double) > 0)
-          .toList(growable: false);
-
-      if (mapped.isNotEmpty) {
-        return mapped;
-      }
-    }
-
-    return _mapManualSplits(laps);
-  }
-
-  List<Map<String, dynamic>>? _mapManualSplits(dynamic laps) {
-    if (laps is! List) {
-      return null;
-    }
-
-    final mapped = laps
-        .whereType<Map>()
-        .toList(growable: false)
-        .asMap()
-        .entries
-        .map((entry) {
-          final lap = entry.value;
-          final map = Map<String, dynamic>.from(lap);
-          final averageSpeed = (map['average_speed'] as num?)?.toDouble();
-          return {
-            'splitNumber': entry.key + 1,
-            'distance': (map['distance'] as num?)?.toDouble() ?? 0,
-            'elapsedTime': (map['elapsed_time'] as num?)?.toInt() ?? 0,
-            'movingTime': (map['moving_time'] as num?)?.toInt(),
-            'paceSeconds': averageSpeed != null && averageSpeed > 0
-                ? 1000 / averageSpeed
-                : null,
-            'elevationDifference':
-                (map['total_elevation_gain'] as num?)?.toDouble() ??
-                (map['elevation_difference'] as num?)?.toDouble(),
-            'averageHeartrate': (map['average_heartrate'] as num?)?.toDouble(),
-            'avgSpeed': averageSpeed != null ? averageSpeed * 3.6 : null,
-            'avgPower': (map['average_watts'] as num?)?.round(),
-            'cadence': (map['average_cadence'] as num?)?.toDouble(),
-          };
-        })
-        .where((split) => (split['distance'] as double) > 0)
-        .toList(growable: false);
-
-    if (mapped.length <= 1) {
-      return null;
-    }
-
-    return mapped;
-  }
-
-  Map<String, dynamic>? _computeSplitAnalysis(
-    List<Map<String, dynamic>> splits,
-  ) {
-    if (splits.isEmpty) return null;
-
-    Map<String, dynamic>? fastest;
-    Map<String, dynamic>? slowest;
-    double? minPace;
-    double? maxPace;
-    final paces = <double>[];
-
-    for (final s in splits) {
-      final pace = (s['paceSeconds'] as num?)?.toDouble();
-      if (pace != null && pace > 0) {
-        paces.add(pace);
-        if (minPace == null || pace < minPace) {
-          minPace = pace;
-          fastest = {
-            'splitNumber': s['splitNumber'],
-            'pace': pace,
-            'distance': s['distance'],
-          };
-        }
-        if (maxPace == null || pace > maxPace) {
-          maxPace = pace;
-          slowest = {
-            'splitNumber': s['splitNumber'],
-            'pace': pace,
-            'distance': s['distance'],
-          };
-        }
-      }
-    }
-
-    if (paces.isEmpty) return null;
-
-    String splitTrend = 'even_pace';
-    if (paces.length >= 2) {
-      final half = paces.length ~/ 2;
-      final firstHalfPaces = paces.sublist(0, half);
-      final secondHalfPaces = paces.sublist(paces.length - half);
-
-      final avgFirstHalf =
-          firstHalfPaces.reduce((a, b) => a + b) / firstHalfPaces.length;
-      final avgSecondHalf =
-          secondHalfPaces.reduce((a, b) => a + b) / secondHalfPaces.length;
-
-      if (avgSecondHalf < avgFirstHalf * 0.97) {
-        splitTrend = 'negative_split';
-      } else if (avgSecondHalf > avgFirstHalf * 1.03) {
-        splitTrend = 'positive_split';
-      }
-    }
-
-    final meanPace = paces.reduce((a, b) => a + b) / paces.length;
-    final variance =
-        paces.map((p) => math.pow(p - meanPace, 2)).reduce((a, b) => a + b) /
-        paces.length;
-    final stdDev = math.sqrt(variance);
-
-    String paceConsistency = 'Vyrovnané tempo';
-    if (stdDev < 8) {
-      paceConsistency = 'Vysoce konzistentní tempo (±${stdDev.round()} s/km)';
-    } else if (stdDev < 20) {
-      paceConsistency = 'Dobré vyrovnané tempo (±${stdDev.round()} s/km)';
-    } else {
-      paceConsistency =
-          'Dynamické / intervalové tempo (±${stdDev.round()} s/km)';
-    }
-
-    return {
-      'fastestSplit': fastest,
-      'slowestSplit': slowest,
-      'splitTrend': splitTrend,
-      'paceConsistency': paceConsistency,
-    };
-  }
-
-  Map<String, dynamic> _mapDirectActivity(Map<String, dynamic> activity) {
-    final activityId = activity['id']?.toString() ?? '';
-    final polyline = activity['map'] is Map
-        ? (activity['map']['summary_polyline'] as String?)
-        : null;
-    final rawSportType =
-        (activity['sport_type'] ?? activity['type'])?.toString() ?? 'Workout';
-
-    final workoutType = (activity['workout_type'] as num?)?.toInt();
-    final isRace = workoutType == 1;
-    String? trainingTag;
-    if (workoutType == 1) {
-      trainingTag = 'race';
-    } else if (workoutType == 2) {
-      trainingTag = 'long_run';
-    } else if (workoutType == 3) {
-      trainingTag = 'workout';
-    }
-
-    final sufferScore = (activity['suffer_score'] as num?)?.toInt();
-    final avgCadence = (activity['average_cadence'] as num?)?.toDouble();
-    final gearId = activity['gear_id']?.toString();
-    final deviceName = activity['device_name']?.toString();
-
-    return {
-      'id': 'strava_$activityId',
-      'stravaActivityId': activityId,
-      'name': activity['name'] ?? 'Activity',
-      'startDate': activity['start_date_local'] ?? activity['start_date'],
-      'startDateSource': activity['start_date_local'] != null ? 'local' : 'utc',
-      'activityType': rawSportType,
-      'activityTypeLabel': rawSportType,
-      'distance': (activity['distance'] as num?)?.toDouble() ?? 0,
-      'movingTime': activity['moving_time'] ?? 0,
-      'elapsedTime': activity['elapsed_time'] ?? 0,
-      'totalElevationGain':
-          (activity['total_elevation_gain'] as num?)?.toDouble() ?? 0,
-      'averageSpeed': (activity['average_speed'] as num?)?.toDouble(),
-      'maxSpeed': (activity['max_speed'] as num?)?.toDouble(),
-      'averageHeartrate': (activity['average_heartrate'] as num?)?.toDouble(),
-      'maxHeartrate': (activity['max_heartrate'] as num?)?.toDouble(),
-      'averagePower': (activity['average_watts'] as num?)?.toDouble(),
-      'maxPower': (activity['max_watts'] as num?)?.toDouble(),
-      'averageCadence': avgCadence,
-      'sufferScore': sufferScore,
-      'isRace': isRace,
-      'trainingTag': trainingTag,
-      'gearId': gearId,
-      'deviceName': deviceName,
-      'routePoints': polyline != null && polyline.isNotEmpty
-          ? _decodePolyline(polyline)
-          : [],
-      'startLatlng': _latLngFromList(activity['start_latlng']),
-      'endLatlng': _latLngFromList(activity['end_latlng']),
-      'splits': null,
-      'splitAnalysis': null,
-    };
   }
 
   Future<Map<String, dynamic>?> _getDetailedActivityDirect(
@@ -396,316 +126,22 @@ class StravaService {
         return summary;
       }
 
-      final detail = Map<String, dynamic>.from(
-        jsonDecode(detailResponse.body) as Map,
-      );
-
-      Map<String, dynamic> streams = {};
-      if (streamsResponse.statusCode >= 200 &&
-          streamsResponse.statusCode < 300) {
-        streams = Map<String, dynamic>.from(
-          jsonDecode(streamsResponse.body) as Map,
-        );
-      }
-
-      final detailData = _buildDetailedArrays(detail, streams);
-      final resolvedSplits = _resolveSplits(
-        splitsMetric: detail['splits_metric'],
-        laps: detail['laps'],
-      );
-      final splitAnalysis = resolvedSplits != null
-          ? _computeSplitAnalysis(resolvedSplits)
-          : summary['splitAnalysis'];
-
-      final workoutType =
-          (detail['workout_type'] as num?)?.toInt() ??
-          (summary['workout_type'] as num?)?.toInt();
-      final isRace = workoutType == 1 || summary['isRace'] == true;
-      String? trainingTag;
-      if (workoutType == 1) {
-        trainingTag = 'race';
-      } else if (workoutType == 2) {
-        trainingTag = 'long_run';
-      } else if (workoutType == 3) {
-        trainingTag = 'workout';
-      } else {
-        trainingTag = summary['trainingTag'] as String?;
-      }
-
-      final sufferScore =
-          (detail['suffer_score'] as num?)?.toInt() ??
-          (summary['sufferScore'] as int?);
-      final avgCadence =
-          (detail['average_cadence'] as num?)?.toDouble() ??
-          detailData['averageCadence'] ??
-          (summary['averageCadence'] as double?);
-      final gearId =
-          detail['gear_id']?.toString() ??
-          detail['gear']?['id']?.toString() ??
-          summary['gearId']?.toString();
-      final deviceName =
-          detail['device_name']?.toString() ??
-          summary['deviceName']?.toString();
-
-      return {
-        ...summary,
-        'name': detail['name'] ?? summary['name'],
-        'activityType':
-            detail['sport_type'] ?? detail['type'] ?? summary['activityType'],
-        'activityTypeLabel':
-            detail['sport_type'] ??
-            detail['type'] ??
-            summary['activityTypeLabel'],
-        'distance':
-            (detail['distance'] as num?)?.toDouble() ?? summary['distance'],
-        'movingTime': detail['moving_time'] ?? summary['movingTime'],
-        'elapsedTime': detail['elapsed_time'] ?? summary['elapsedTime'],
-        'totalElevationGain':
-            (detail['total_elevation_gain'] as num?)?.toDouble() ??
-            summary['totalElevationGain'],
-        'averageSpeed':
-            (detail['average_speed'] as num?)?.toDouble() ??
-            summary['averageSpeed'],
-        'maxSpeed':
-            (detail['max_speed'] as num?)?.toDouble() ?? summary['maxSpeed'],
-        'averageHeartrate':
-            (detail['average_heartrate'] as num?)?.toDouble() ??
-            summary['averageHeartrate'],
-        'maxHeartrate':
-            (detail['max_heartrate'] as num?)?.toDouble() ??
-            summary['maxHeartrate'],
-        'averagePower':
-            (detail['average_watts'] as num?)?.toDouble() ??
-            detailData['averagePower'],
-        'maxPower': detailData['maxPower'],
-        'bestPace': detailData['bestPace'],
-        'minElevation': detailData['minElevation'],
-        'maxElevation': detailData['maxElevation'],
-        'totalElevationLoss': detailData['totalElevationLoss'],
-        'routePoints': detailData['routePoints'],
-        'startLatlng':
-            _latLngFromList(detail['start_latlng']) ?? summary['startLatlng'],
-        'endLatlng':
-            _latLngFromList(detail['end_latlng']) ?? summary['endLatlng'],
-        'heartRateBySecond': detailData['heartRateBySecond'],
-        'paceBySecond': detailData['paceBySecond'],
-        'speedBySecond': detailData['speedBySecond'],
-        'powerBySecond': detailData['powerBySecond'],
-        'elevationBySecond': detailData['elevationBySecond'],
-        'distanceBySecond': detailData['distanceBySecond'],
-        'averageCadence': avgCadence,
-        'averageGapPace': detailData['averageGapPace'],
-        'isRace': isRace,
-        'trainingTag': trainingTag,
-        'sufferScore': sufferScore,
-        'gearId': gearId,
-        'deviceName': deviceName,
-        'splits': resolvedSplits,
-        'splitAnalysis': splitAnalysis,
-      };
+      final parsed = await compute(_parseDetailedActivityDirectIsolate, {
+        'detailBody': detailResponse.body,
+        'streamsBody':
+            (streamsResponse.statusCode >= 200 &&
+                streamsResponse.statusCode < 300)
+            ? streamsResponse.body
+            : null,
+        'summary': summary,
+      });
+      return parsed;
     } catch (e) {
       debugPrint(
         '[StravaService] Failed to get detailed activity directly: $e',
       );
       return summary;
     }
-  }
-
-  Map<String, dynamic> _buildDetailedArrays(
-    Map<String, dynamic> detail,
-    Map<String, dynamic> streams,
-  ) {
-    final routePoints = <Map<String, dynamic>>[];
-    final heartRateBySecond = <double>[];
-    final paceBySecond = <double>[];
-    final speedBySecond = <double>[];
-    final powerBySecond = <double>[];
-    final elevationBySecond = <double>[];
-    final distanceBySecond = <double>[];
-
-    final timeSeries =
-        ((streams['time'] as Map?)?['data'] as List?) ?? const [];
-    final distanceSeries =
-        ((streams['distance'] as Map?)?['data'] as List?) ?? const [];
-    final altitudeSeries =
-        ((streams['altitude'] as Map?)?['data'] as List?) ?? const [];
-    final heartrateSeries =
-        ((streams['heartrate'] as Map?)?['data'] as List?) ?? const [];
-    final speedSeries =
-        ((streams['velocity_smooth'] as Map?)?['data'] as List?) ?? const [];
-    final wattsSeries =
-        ((streams['watts'] as Map?)?['data'] as List?) ?? const [];
-    final latlngSeries =
-        ((streams['latlng'] as Map?)?['data'] as List?) ?? const [];
-    final cadenceSeries =
-        ((streams['cadence'] as Map?)?['data'] as List?) ?? const [];
-    final gradeSeries =
-        ((streams['grade_smooth'] as Map?)?['data'] as List?) ?? const [];
-
-    for (final point in latlngSeries) {
-      if (point is List && point.length >= 2) {
-        final lat = point[0];
-        final lng = point[1];
-        if (lat is num && lng is num) {
-          routePoints.add({
-            'latitude': lat.toDouble(),
-            'longitude': lng.toDouble(),
-          });
-        }
-      }
-    }
-
-    final totalSeconds = [
-      detail['elapsed_time'] is num
-          ? (detail['elapsed_time'] as num).toInt()
-          : 0,
-      timeSeries.isNotEmpty && timeSeries.last is num
-          ? (timeSeries.last as num).round()
-          : 0,
-    ].reduce((a, b) => a > b ? a : b);
-
-    final sampleBySecond = <int, Map<String, double?>>{};
-    for (var i = 0; i < timeSeries.length; i++) {
-      final time = timeSeries[i];
-      if (time is! num) continue;
-      final second = time.round();
-      final distanceKm = i < distanceSeries.length && distanceSeries[i] is num
-          ? (distanceSeries[i] as num).toDouble() / 1000
-          : null;
-      final elevation = i < altitudeSeries.length && altitudeSeries[i] is num
-          ? (altitudeSeries[i] as num).toDouble()
-          : null;
-      final heartRate = i < heartrateSeries.length && heartrateSeries[i] is num
-          ? (heartrateSeries[i] as num).toDouble()
-          : null;
-      final speedMs = i < speedSeries.length && speedSeries[i] is num
-          ? (speedSeries[i] as num).toDouble()
-          : null;
-      final power = i < wattsSeries.length && wattsSeries[i] is num
-          ? (wattsSeries[i] as num).toDouble()
-          : null;
-      final cadence = i < cadenceSeries.length && cadenceSeries[i] is num
-          ? (cadenceSeries[i] as num).toDouble()
-          : null;
-      final grade = i < gradeSeries.length && gradeSeries[i] is num
-          ? (gradeSeries[i] as num).toDouble()
-          : null;
-
-      sampleBySecond[second] = {
-        'distanceKm': distanceKm,
-        'elevation': elevation,
-        'heartRate': heartRate,
-        'speedKmh': speedMs != null ? speedMs * 3.6 : null,
-        'paceSeconds': speedMs != null && speedMs > 0 ? 1000 / speedMs : null,
-        'power': power,
-        'cadence': cadence,
-        'grade': grade,
-      };
-    }
-
-    double lastDistanceKm = 0;
-    double? lastElevation;
-    double lastHeartRate = 0;
-    double lastSpeedKmh = 0;
-    double lastPaceSeconds = 0;
-    double lastPower = 0;
-    double? minElevation;
-    double? maxElevation;
-    double totalElevationLoss = 0;
-    double? bestPace;
-    double? maxPower;
-    double powerSum = 0;
-    int powerCount = 0;
-    double cadenceSum = 0;
-    int cadenceCount = 0;
-    double gapPaceSum = 0;
-    int gapPaceCount = 0;
-
-    for (var second = 0; second <= totalSeconds; second++) {
-      final sample = sampleBySecond[second];
-      final distanceKm = sample?['distanceKm'];
-      final elevation = sample?['elevation'];
-      final heartRate = sample?['heartRate'];
-      final speedKmh = sample?['speedKmh'];
-      final paceSeconds = sample?['paceSeconds'];
-      final power = sample?['power'];
-      final cadence = sample?['cadence'];
-      final grade = sample?['grade'];
-
-      if (distanceKm != null) lastDistanceKm = distanceKm;
-      if (elevation != null) {
-        if (lastElevation != null && elevation < lastElevation - 2) {
-          totalElevationLoss += lastElevation - elevation;
-        }
-        lastElevation = elevation;
-        minElevation = minElevation == null
-            ? elevation
-            : (elevation < minElevation ? elevation : minElevation);
-        maxElevation = maxElevation == null
-            ? elevation
-            : (elevation > maxElevation ? elevation : maxElevation);
-      }
-      if (heartRate != null) lastHeartRate = heartRate;
-      if (speedKmh != null) lastSpeedKmh = speedKmh;
-      if (paceSeconds != null) {
-        lastPaceSeconds = paceSeconds;
-        if (paceSeconds > 0) {
-          bestPace = bestPace == null || paceSeconds < bestPace
-              ? paceSeconds
-              : bestPace;
-
-          // Minetti GAP calculation
-          if (grade != null) {
-            final gapPace = calculateMinettiGapPace(paceSeconds, grade);
-            if (gapPace != null && gapPace > 0) {
-              gapPaceSum += gapPace;
-              gapPaceCount++;
-            }
-          }
-        }
-      }
-      if (power != null) {
-        lastPower = power;
-        maxPower = maxPower == null || power > maxPower ? power : maxPower;
-        powerSum += power;
-        powerCount++;
-      }
-      if (cadence != null && cadence > 0) {
-        cadenceSum += cadence;
-        cadenceCount++;
-      }
-
-      distanceBySecond.add(lastDistanceKm);
-      elevationBySecond.add(lastElevation ?? 0);
-      heartRateBySecond.add(lastHeartRate);
-      speedBySecond.add(lastSpeedKmh);
-      paceBySecond.add(lastPaceSeconds);
-      powerBySecond.add(lastPower);
-    }
-
-    return {
-      'routePoints': routePoints,
-      'minElevation': minElevation,
-      'maxElevation': maxElevation,
-      'totalElevationLoss': totalElevationLoss > 0 ? totalElevationLoss : null,
-      'averagePower': powerCount > 0 ? powerSum / powerCount : null,
-      'maxPower': maxPower,
-      'bestPace': bestPace,
-      'averageCadence': cadenceCount > 0 ? cadenceSum / cadenceCount : null,
-      'averageGapPace': gapPaceCount > 0 ? gapPaceSum / gapPaceCount : null,
-      'heartRateBySecond': heartRateBySecond.any((v) => v > 0)
-          ? heartRateBySecond
-          : null,
-      'paceBySecond': paceBySecond.any((v) => v > 0) ? paceBySecond : null,
-      'speedBySecond': speedBySecond.any((v) => v > 0) ? speedBySecond : null,
-      'powerBySecond': powerBySecond.any((v) => v > 0) ? powerBySecond : null,
-      'elevationBySecond': elevationBySecond.any((v) => v != 0)
-          ? elevationBySecond
-          : null,
-      'distanceBySecond': distanceBySecond.any((v) => v > 0)
-          ? distanceBySecond
-          : null,
-    };
   }
 
   bool _hasDetailedStreamPayload(Map<String, dynamic> activity) {
@@ -817,15 +253,13 @@ class StravaService {
         throw Exception('Strava direct fetch failed: ${response.statusCode}');
       }
 
-      final body = jsonDecode(response.body);
-      if (body is! List || body.isEmpty) {
+      final mapped = await compute(
+        _parseDirectActivityPageIsolate,
+        response.body,
+      );
+      if (mapped.isEmpty) {
         break;
       }
-
-      final mapped = body
-          .whereType<Map>()
-          .map((item) => _mapDirectActivity(Map<String, dynamic>.from(item)))
-          .toList();
       results.addAll(mapped);
 
       remaining -= mapped.length;
@@ -950,7 +384,7 @@ class StravaService {
         'startLatlng': {'latitude': 50.0878, 'longitude': 14.4205},
         'endLatlng': {'latitude': 50.0878, 'longitude': 14.4205},
         'splits': splits101,
-        'splitAnalysis': _computeSplitAnalysis(splits101),
+        'splitAnalysis': _computeSplitAnalysisIsolate(splits101),
       },
       {
         'id': 'strava_mock_102',
@@ -1230,7 +664,7 @@ class StravaService {
         _authService.updateRateLimitsFromHeaders(response.headers);
       }
       if (response.statusCode >= 200 && response.statusCode < 300) {
-        return jsonDecode(response.body) as Map<String, dynamic>?;
+        return await compute(_decodeJsonMapIsolate, response.body);
       }
       if (response.statusCode == 429) {
         _authService.markRateLimited();
@@ -1240,4 +674,609 @@ class StravaService {
     }
     return null;
   }
+}
+
+Map<String, dynamic>? _decodeJsonMapIsolate(String body) {
+  return jsonDecode(body) as Map<String, dynamic>?;
+}
+
+List<Map<String, dynamic>> _parseDirectActivityPageIsolate(String body) {
+  final decoded = jsonDecode(body);
+  if (decoded is! List || decoded.isEmpty) {
+    return const <Map<String, dynamic>>[];
+  }
+  return decoded
+      .whereType<Map>()
+      .map((item) => _mapDirectActivityIsolate(Map<String, dynamic>.from(item)))
+      .toList(growable: false);
+}
+
+List<Map<String, dynamic>> _decodePolylineIsolate(String encoded) {
+  final points = <Map<String, dynamic>>[];
+  var index = 0;
+  var lat = 0;
+  var lng = 0;
+
+  while (index < encoded.length) {
+    var shift = 0;
+    var result = 0;
+    int byte;
+    do {
+      byte = encoded.codeUnitAt(index++) - 63;
+      result |= (byte & 0x1f) << shift;
+      shift += 5;
+    } while (byte >= 0x20);
+    final deltaLat = (result & 1) != 0 ? ~(result >> 1) : (result >> 1);
+    lat += deltaLat;
+
+    shift = 0;
+    result = 0;
+    do {
+      byte = encoded.codeUnitAt(index++) - 63;
+      result |= (byte & 0x1f) << shift;
+      shift += 5;
+    } while (byte >= 0x20);
+    final deltaLng = (result & 1) != 0 ? ~(result >> 1) : (result >> 1);
+    lng += deltaLng;
+
+    points.add({'latitude': lat / 1e5, 'longitude': lng / 1e5});
+  }
+
+  return points;
+}
+
+Map<String, dynamic>? _latLngFromListIsolate(dynamic value) {
+  if (value is! List || value.length < 2) {
+    return null;
+  }
+
+  final lat = value[0];
+  final lng = value[1];
+  if (lat is! num || lng is! num) {
+    return null;
+  }
+
+  return {'latitude': lat.toDouble(), 'longitude': lng.toDouble()};
+}
+
+Map<String, dynamic> _mapDirectActivityIsolate(Map<String, dynamic> activity) {
+  final activityId = activity['id']?.toString() ?? '';
+  final polyline = activity['map'] is Map
+      ? (activity['map']['summary_polyline'] as String?)
+      : null;
+  final rawSportType =
+      (activity['sport_type'] ?? activity['type'])?.toString() ?? 'Workout';
+
+  final workoutType = (activity['workout_type'] as num?)?.toInt();
+  final isRace = workoutType == 1;
+  String? trainingTag;
+  if (workoutType == 1) {
+    trainingTag = 'race';
+  } else if (workoutType == 2) {
+    trainingTag = 'long_run';
+  } else if (workoutType == 3) {
+    trainingTag = 'workout';
+  }
+
+  final sufferScore = (activity['suffer_score'] as num?)?.toInt();
+  final avgCadence = (activity['average_cadence'] as num?)?.toDouble();
+  final gearId = activity['gear_id']?.toString();
+  final deviceName = activity['device_name']?.toString();
+
+  return {
+    'id': 'strava_$activityId',
+    'stravaActivityId': activityId,
+    'name': activity['name'] ?? 'Activity',
+    'startDate': activity['start_date_local'] ?? activity['start_date'],
+    'startDateSource': activity['start_date_local'] != null ? 'local' : 'utc',
+    'activityType': rawSportType,
+    'activityTypeLabel': rawSportType,
+    'distance': (activity['distance'] as num?)?.toDouble() ?? 0,
+    'movingTime': activity['moving_time'] ?? 0,
+    'elapsedTime': activity['elapsed_time'] ?? 0,
+    'totalElevationGain':
+        (activity['total_elevation_gain'] as num?)?.toDouble() ?? 0,
+    'averageSpeed': (activity['average_speed'] as num?)?.toDouble(),
+    'maxSpeed': (activity['max_speed'] as num?)?.toDouble(),
+    'averageHeartrate': (activity['average_heartrate'] as num?)?.toDouble(),
+    'maxHeartrate': (activity['max_heartrate'] as num?)?.toDouble(),
+    'averagePower': (activity['average_watts'] as num?)?.toDouble(),
+    'maxPower': (activity['max_watts'] as num?)?.toDouble(),
+    'averageCadence': avgCadence,
+    'sufferScore': sufferScore,
+    'isRace': isRace,
+    'trainingTag': trainingTag,
+    'gearId': gearId,
+    'deviceName': deviceName,
+    'routePoints': polyline != null && polyline.isNotEmpty
+        ? _decodePolylineIsolate(polyline)
+        : <Map<String, dynamic>>[],
+    'startLatlng': _latLngFromListIsolate(activity['start_latlng']),
+    'endLatlng': _latLngFromListIsolate(activity['end_latlng']),
+    'splits': null,
+    'splitAnalysis': null,
+  };
+}
+
+List<Map<String, dynamic>>? _mapManualSplitsIsolate(dynamic laps) {
+  if (laps is! List) {
+    return null;
+  }
+
+  final mapped = laps
+      .whereType<Map>()
+      .toList(growable: false)
+      .asMap()
+      .entries
+      .map((entry) {
+        final lap = entry.value;
+        final map = Map<String, dynamic>.from(lap);
+        final averageSpeed = (map['average_speed'] as num?)?.toDouble();
+        return {
+          'splitNumber': entry.key + 1,
+          'distance': (map['distance'] as num?)?.toDouble() ?? 0,
+          'elapsedTime': (map['elapsed_time'] as num?)?.toInt() ?? 0,
+          'movingTime': (map['moving_time'] as num?)?.toInt(),
+          'paceSeconds': averageSpeed != null && averageSpeed > 0
+              ? 1000 / averageSpeed
+              : null,
+          'elevationDifference':
+              (map['total_elevation_gain'] as num?)?.toDouble() ??
+              (map['elevation_difference'] as num?)?.toDouble(),
+          'averageHeartrate': (map['average_heartrate'] as num?)?.toDouble(),
+          'avgSpeed': averageSpeed != null ? averageSpeed * 3.6 : null,
+          'avgPower': (map['average_watts'] as num?)?.round(),
+          'cadence': (map['average_cadence'] as num?)?.toDouble(),
+        };
+      })
+      .where((split) => (split['distance'] as double) > 0)
+      .toList(growable: false);
+
+  if (mapped.length <= 1) {
+    return null;
+  }
+
+  return mapped;
+}
+
+List<Map<String, dynamic>>? _resolveSplitsIsolate({
+  dynamic splitsMetric,
+  dynamic laps,
+}) {
+  if (splitsMetric is List && splitsMetric.isNotEmpty) {
+    final mapped = splitsMetric
+        .whereType<Map>()
+        .toList(growable: false)
+        .asMap()
+        .entries
+        .map((entry) {
+          final split = Map<String, dynamic>.from(entry.value);
+          final averageSpeed = (split['average_speed'] as num?)?.toDouble();
+          final distance = (split['distance'] as num?)?.toDouble() ?? 1000.0;
+          final elapsedTime = (split['elapsed_time'] as num?)?.toInt() ?? 0;
+          final movingTime = (split['moving_time'] as num?)?.toInt();
+          final paceSeconds = averageSpeed != null && averageSpeed > 0
+              ? 1000 / averageSpeed
+              : (distance > 0 && elapsedTime > 0
+                    ? elapsedTime / (distance / 1000)
+                    : null);
+          return {
+            'splitNumber': (split['split'] as num?)?.toInt() ?? (entry.key + 1),
+            'distance': distance,
+            'elapsedTime': elapsedTime,
+            'movingTime': movingTime,
+            'paceSeconds': paceSeconds,
+            'elevationDifference': (split['elevation_difference'] as num?)
+                ?.toDouble(),
+            'averageHeartrate': (split['average_heartrate'] as num?)
+                ?.toDouble(),
+            'avgSpeed': averageSpeed != null ? averageSpeed * 3.6 : null,
+            'avgPower': (split['average_watts'] as num?)?.round(),
+            'cadence': (split['average_cadence'] as num?)?.toDouble(),
+          };
+        })
+        .where((s) => (s['distance'] as double) > 0)
+        .toList(growable: false);
+
+    if (mapped.isNotEmpty) {
+      return mapped;
+    }
+  }
+
+  return _mapManualSplitsIsolate(laps);
+}
+
+Map<String, dynamic>? _computeSplitAnalysisIsolate(
+  List<Map<String, dynamic>> splits,
+) {
+  if (splits.isEmpty) return null;
+
+  Map<String, dynamic>? fastest;
+  Map<String, dynamic>? slowest;
+  double? minPace;
+  double? maxPace;
+  final paces = <double>[];
+
+  for (final s in splits) {
+    final pace = (s['paceSeconds'] as num?)?.toDouble();
+    if (pace != null && pace > 0) {
+      paces.add(pace);
+      if (minPace == null || pace < minPace) {
+        minPace = pace;
+        fastest = {
+          'splitNumber': s['splitNumber'],
+          'pace': pace,
+          'distance': s['distance'],
+        };
+      }
+      if (maxPace == null || pace > maxPace) {
+        maxPace = pace;
+        slowest = {
+          'splitNumber': s['splitNumber'],
+          'pace': pace,
+          'distance': s['distance'],
+        };
+      }
+    }
+  }
+
+  if (paces.isEmpty) return null;
+
+  String splitTrend = 'even_pace';
+  if (paces.length >= 2) {
+    final half = paces.length ~/ 2;
+    double firstSum = 0;
+    for (var i = 0; i < half; i++) {
+      firstSum += paces[i];
+    }
+    double secondSum = 0;
+    for (var i = paces.length - half; i < paces.length; i++) {
+      secondSum += paces[i];
+    }
+    final avgFirstHalf = firstSum / half;
+    final avgSecondHalf = secondSum / half;
+
+    if (avgSecondHalf < avgFirstHalf * 0.97) {
+      splitTrend = 'negative_split';
+    } else if (avgSecondHalf > avgFirstHalf * 1.03) {
+      splitTrend = 'positive_split';
+    }
+  }
+
+  double paceSum = 0;
+  for (final p in paces) {
+    paceSum += p;
+  }
+  final meanPace = paceSum / paces.length;
+  double sqDiffSum = 0;
+  for (final p in paces) {
+    final diff = p - meanPace;
+    sqDiffSum += diff * diff;
+  }
+  final stdDev = math.sqrt(sqDiffSum / paces.length);
+
+  String paceConsistency = 'Vyrovnané tempo';
+  if (stdDev < 8) {
+    paceConsistency = 'Vysoce konzistentní tempo (±${stdDev.round()} s/km)';
+  } else if (stdDev < 20) {
+    paceConsistency = 'Dobré vyrovnané tempo (±${stdDev.round()} s/km)';
+  } else {
+    paceConsistency = 'Dynamické / intervalové tempo (±${stdDev.round()} s/km)';
+  }
+
+  return {
+    'fastestSplit': fastest,
+    'slowestSplit': slowest,
+    'splitTrend': splitTrend,
+    'paceConsistency': paceConsistency,
+  };
+}
+
+Map<String, dynamic> _buildDetailedArraysIsolate(
+  Map<String, dynamic> detail,
+  Map<String, dynamic> streams,
+) {
+  final routePoints = <Map<String, dynamic>>[];
+
+  final timeSeries = ((streams['time'] as Map?)?['data'] as List?) ?? const [];
+  final distanceSeries =
+      ((streams['distance'] as Map?)?['data'] as List?) ?? const [];
+  final altitudeSeries =
+      ((streams['altitude'] as Map?)?['data'] as List?) ?? const [];
+  final heartrateSeries =
+      ((streams['heartrate'] as Map?)?['data'] as List?) ?? const [];
+  final speedSeries =
+      ((streams['velocity_smooth'] as Map?)?['data'] as List?) ?? const [];
+  final wattsSeries =
+      ((streams['watts'] as Map?)?['data'] as List?) ?? const [];
+  final latlngSeries =
+      ((streams['latlng'] as Map?)?['data'] as List?) ?? const [];
+  final cadenceSeries =
+      ((streams['cadence'] as Map?)?['data'] as List?) ?? const [];
+  final gradeSeries =
+      ((streams['grade_smooth'] as Map?)?['data'] as List?) ?? const [];
+
+  for (final point in latlngSeries) {
+    if (point is List && point.length >= 2) {
+      final lat = point[0];
+      final lng = point[1];
+      if (lat is num && lng is num) {
+        routePoints.add({
+          'latitude': lat.toDouble(),
+          'longitude': lng.toDouble(),
+        });
+      }
+    }
+  }
+
+  final elapsedSeconds = detail['elapsed_time'] is num
+      ? (detail['elapsed_time'] as num).toInt()
+      : 0;
+  final lastTimeSecond = timeSeries.isNotEmpty && timeSeries.last is num
+      ? (timeSeries.last as num).round()
+      : 0;
+  final totalSeconds = math.max(
+    0,
+    elapsedSeconds > lastTimeSecond ? elapsedSeconds : lastTimeSecond,
+  );
+  final length = totalSeconds + 1;
+
+  // Map each integer second directly to its raw stream sample index without
+  // allocating a per-second 8-key Map<String, double?>.
+  final indexBySecond = Int32List(length)..fillRange(0, length, -1);
+  for (var i = 0; i < timeSeries.length; i++) {
+    final time = timeSeries[i];
+    if (time is! num) continue;
+    final second = time.round();
+    if (second >= 0 && second <= totalSeconds) {
+      indexBySecond[second] = i;
+    }
+  }
+
+  final distanceBySecond = List<double>.filled(length, 0.0);
+  final elevationBySecond = List<double>.filled(length, 0.0);
+  final heartRateBySecond = List<double>.filled(length, 0.0);
+  final speedBySecond = List<double>.filled(length, 0.0);
+  final paceBySecond = List<double>.filled(length, 0.0);
+  final powerBySecond = List<double>.filled(length, 0.0);
+
+  double lastDistanceKm = 0;
+  double? lastElevation;
+  double lastHeartRate = 0;
+  double lastSpeedKmh = 0;
+  double lastPaceSeconds = 0;
+  double lastPower = 0;
+  double? minElevation;
+  double? maxElevation;
+  double totalElevationLoss = 0;
+  double? bestPace;
+  double? maxPower;
+  double powerSum = 0;
+  int powerCount = 0;
+  double cadenceSum = 0;
+  int cadenceCount = 0;
+  double gapPaceSum = 0;
+  int gapPaceCount = 0;
+  bool hasDistance = false;
+  bool hasElevation = false;
+  bool hasHeartRate = false;
+  bool hasSpeed = false;
+  bool hasPace = false;
+  bool hasPower = false;
+
+  for (var second = 0; second <= totalSeconds; second++) {
+    final idx = indexBySecond[second];
+    if (idx != -1) {
+      if (idx < distanceSeries.length) {
+        final v = distanceSeries[idx];
+        if (v is num) lastDistanceKm = v.toDouble() / 1000.0;
+      }
+      if (idx < altitudeSeries.length) {
+        final v = altitudeSeries[idx];
+        if (v is num) {
+          final elevation = v.toDouble();
+          if (lastElevation != null && elevation < lastElevation - 2) {
+            totalElevationLoss += lastElevation - elevation;
+          }
+          lastElevation = elevation;
+          minElevation = minElevation == null || elevation < minElevation
+              ? elevation
+              : minElevation;
+          maxElevation = maxElevation == null || elevation > maxElevation
+              ? elevation
+              : maxElevation;
+        }
+      }
+      if (idx < heartrateSeries.length) {
+        final v = heartrateSeries[idx];
+        if (v is num) lastHeartRate = v.toDouble();
+      }
+      if (idx < speedSeries.length) {
+        final v = speedSeries[idx];
+        if (v is num) {
+          final speedMs = v.toDouble();
+          lastSpeedKmh = speedMs * 3.6;
+          if (speedMs > 0) {
+            final paceSeconds = 1000.0 / speedMs;
+            lastPaceSeconds = paceSeconds;
+            bestPace = bestPace == null || paceSeconds < bestPace
+                ? paceSeconds
+                : bestPace;
+            if (idx < gradeSeries.length) {
+              final g = gradeSeries[idx];
+              if (g is num) {
+                final gapPace = StravaService.calculateMinettiGapPace(
+                  paceSeconds,
+                  g.toDouble(),
+                );
+                if (gapPace != null && gapPace > 0) {
+                  gapPaceSum += gapPace;
+                  gapPaceCount++;
+                }
+              }
+            }
+          }
+        }
+      }
+      if (idx < wattsSeries.length) {
+        final v = wattsSeries[idx];
+        if (v is num) {
+          final power = v.toDouble();
+          lastPower = power;
+          maxPower = maxPower == null || power > maxPower ? power : maxPower;
+          powerSum += power;
+          powerCount++;
+        }
+      }
+      if (idx < cadenceSeries.length) {
+        final v = cadenceSeries[idx];
+        if (v is num) {
+          final cadence = v.toDouble();
+          if (cadence > 0) {
+            cadenceSum += cadence;
+            cadenceCount++;
+          }
+        }
+      }
+    }
+
+    final elevValue = lastElevation ?? 0.0;
+    distanceBySecond[second] = lastDistanceKm;
+    elevationBySecond[second] = elevValue;
+    heartRateBySecond[second] = lastHeartRate;
+    speedBySecond[second] = lastSpeedKmh;
+    paceBySecond[second] = lastPaceSeconds;
+    powerBySecond[second] = lastPower;
+
+    if (!hasDistance && lastDistanceKm > 0) hasDistance = true;
+    if (!hasElevation && elevValue != 0.0) hasElevation = true;
+    if (!hasHeartRate && lastHeartRate > 0) hasHeartRate = true;
+    if (!hasSpeed && lastSpeedKmh > 0) hasSpeed = true;
+    if (!hasPace && lastPaceSeconds > 0) hasPace = true;
+    if (!hasPower && lastPower > 0) hasPower = true;
+  }
+
+  return {
+    'routePoints': routePoints,
+    'minElevation': minElevation,
+    'maxElevation': maxElevation,
+    'totalElevationLoss': totalElevationLoss > 0 ? totalElevationLoss : null,
+    'averagePower': powerCount > 0 ? powerSum / powerCount : null,
+    'maxPower': maxPower,
+    'bestPace': bestPace,
+    'averageCadence': cadenceCount > 0 ? cadenceSum / cadenceCount : null,
+    'averageGapPace': gapPaceCount > 0 ? gapPaceSum / gapPaceCount : null,
+    'heartRateBySecond': hasHeartRate ? heartRateBySecond : null,
+    'paceBySecond': hasPace ? paceBySecond : null,
+    'speedBySecond': hasSpeed ? speedBySecond : null,
+    'powerBySecond': hasPower ? powerBySecond : null,
+    'elevationBySecond': hasElevation ? elevationBySecond : null,
+    'distanceBySecond': hasDistance ? distanceBySecond : null,
+  };
+}
+
+Map<String, dynamic> _parseDetailedActivityDirectIsolate(
+  Map<String, dynamic> args,
+) {
+  final detailBody = args['detailBody'] as String;
+  final streamsBody = args['streamsBody'] as String?;
+  final summary = Map<String, dynamic>.from(args['summary'] as Map);
+
+  final detail = Map<String, dynamic>.from(jsonDecode(detailBody) as Map);
+  final streams = streamsBody != null
+      ? Map<String, dynamic>.from(jsonDecode(streamsBody) as Map)
+      : const <String, dynamic>{};
+
+  final detailData = _buildDetailedArraysIsolate(detail, streams);
+  final resolvedSplits = _resolveSplitsIsolate(
+    splitsMetric: detail['splits_metric'],
+    laps: detail['laps'],
+  );
+  final splitAnalysis = resolvedSplits != null
+      ? _computeSplitAnalysisIsolate(resolvedSplits)
+      : summary['splitAnalysis'];
+
+  final workoutType =
+      (detail['workout_type'] as num?)?.toInt() ??
+      (summary['workout_type'] as num?)?.toInt();
+  final isRace = workoutType == 1 || summary['isRace'] == true;
+  String? trainingTag;
+  if (workoutType == 1) {
+    trainingTag = 'race';
+  } else if (workoutType == 2) {
+    trainingTag = 'long_run';
+  } else if (workoutType == 3) {
+    trainingTag = 'workout';
+  } else {
+    trainingTag = summary['trainingTag'] as String?;
+  }
+
+  final sufferScore =
+      (detail['suffer_score'] as num?)?.toInt() ??
+      (summary['sufferScore'] as int?);
+  final avgCadence =
+      (detail['average_cadence'] as num?)?.toDouble() ??
+      detailData['averageCadence'] ??
+      (summary['averageCadence'] as double?);
+  final gearId =
+      detail['gear_id']?.toString() ??
+      detail['gear']?['id']?.toString() ??
+      summary['gearId']?.toString();
+  final deviceName =
+      detail['device_name']?.toString() ?? summary['deviceName']?.toString();
+
+  return {
+    ...summary,
+    'name': detail['name'] ?? summary['name'],
+    'activityType':
+        detail['sport_type'] ?? detail['type'] ?? summary['activityType'],
+    'activityTypeLabel':
+        detail['sport_type'] ?? detail['type'] ?? summary['activityTypeLabel'],
+    'distance': (detail['distance'] as num?)?.toDouble() ?? summary['distance'],
+    'movingTime': detail['moving_time'] ?? summary['movingTime'],
+    'elapsedTime': detail['elapsed_time'] ?? summary['elapsedTime'],
+    'totalElevationGain':
+        (detail['total_elevation_gain'] as num?)?.toDouble() ??
+        summary['totalElevationGain'],
+    'averageSpeed':
+        (detail['average_speed'] as num?)?.toDouble() ??
+        summary['averageSpeed'],
+    'maxSpeed':
+        (detail['max_speed'] as num?)?.toDouble() ?? summary['maxSpeed'],
+    'averageHeartrate':
+        (detail['average_heartrate'] as num?)?.toDouble() ??
+        summary['averageHeartrate'],
+    'maxHeartrate':
+        (detail['max_heartrate'] as num?)?.toDouble() ??
+        summary['maxHeartrate'],
+    'averagePower':
+        (detail['average_watts'] as num?)?.toDouble() ??
+        detailData['averagePower'],
+    'maxPower': detailData['maxPower'],
+    'bestPace': detailData['bestPace'],
+    'minElevation': detailData['minElevation'],
+    'maxElevation': detailData['maxElevation'],
+    'totalElevationLoss': detailData['totalElevationLoss'],
+    'routePoints': detailData['routePoints'],
+    'startLatlng':
+        _latLngFromListIsolate(detail['start_latlng']) ??
+        summary['startLatlng'],
+    'endLatlng':
+        _latLngFromListIsolate(detail['end_latlng']) ?? summary['endLatlng'],
+    'heartRateBySecond': detailData['heartRateBySecond'],
+    'paceBySecond': detailData['paceBySecond'],
+    'speedBySecond': detailData['speedBySecond'],
+    'powerBySecond': detailData['powerBySecond'],
+    'elevationBySecond': detailData['elevationBySecond'],
+    'distanceBySecond': detailData['distanceBySecond'],
+    'averageCadence': avgCadence,
+    'averageGapPace': detailData['averageGapPace'],
+    'isRace': isRace,
+    'trainingTag': trainingTag,
+    'sufferScore': sufferScore,
+    'gearId': gearId,
+    'deviceName': deviceName,
+    'splits': resolvedSplits,
+    'splitAnalysis': splitAnalysis,
+  };
 }

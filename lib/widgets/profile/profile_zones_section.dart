@@ -36,6 +36,99 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
   final Vo2MaxEstimationService _vo2Service = Vo2MaxEstimationService();
   final _selectedVo2Range = ValueNotifier<Vo2TrendRange>(Vo2TrendRange.quarter);
 
+  bool _hasComputedZones = false;
+  List<ZoneDistribution> _hrDistributions = const [];
+  double _hrTrackedHours = 0;
+  List<ZoneDistribution> _paceDistributions = const [];
+  int _runningSessionCount = 0;
+  double _runningDistanceKm = 0;
+  String _bestPaceLabelValue = '--';
+  List<ZoneDistribution> _runPowerDistributions = const [];
+  int _runPowerSessionCount = 0;
+  String _runAvgPowerLabel = '--';
+  String _runMaxPowerLabel = '--';
+  List<ZoneDistribution> _bikePowerDistributions = const [];
+  int _bikePowerSessionCount = 0;
+  String _bikeAvgPowerLabel = '--';
+  String _bikeMaxPowerLabel = '--';
+  final Map<Vo2TrendRange, Vo2TrendSummary> _vo2Cache = {};
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.isActivityDataLoading) {
+      _recomputeZoneCaches();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant ProfileZonesSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.isActivityDataLoading &&
+        (!_hasComputedZones ||
+            oldWidget.isActivityDataLoading ||
+            !identical(oldWidget.profile, widget.profile) ||
+            !identical(oldWidget.sessions, widget.sessions))) {
+      _recomputeZoneCaches();
+    }
+  }
+
+  void _recomputeZoneCaches() {
+    final zoneConfig = widget.profile.zoneConfig;
+    _hrDistributions = _aggregateHeartRateDistributions(zoneConfig);
+    _hrTrackedHours = _trackedHours(
+      widget.sessions
+          .where((session) => session.averageHeartRate != null)
+          .toList(growable: false),
+    );
+
+    _paceDistributions = _aggregateRunningPaceDistributions(zoneConfig);
+    final runningSessions = widget.sessions
+        .where((session) => session.activityType.isRunningLike)
+        .toList(growable: false);
+    _runningSessionCount = runningSessions.length;
+    _runningDistanceKm = runningSessions.fold<double>(
+      0,
+      (sum, item) => sum + item.distance,
+    );
+    _bestPaceLabelValue = _bestPaceLabel(runningSessions);
+
+    _runPowerDistributions = _aggregatePowerDistributions(
+      zoneConfig,
+      isCycling: false,
+    );
+    final runPowerSessions = widget.sessions
+        .where(
+          (session) =>
+              session.activityType.isRunningLike &&
+              (session.powerBySecond?.isNotEmpty == true ||
+                  session.avgPower != null),
+        )
+        .toList(growable: false);
+    _runPowerSessionCount = runPowerSessions.length;
+    _runAvgPowerLabel = _averagePowerLabel(runPowerSessions);
+    _runMaxPowerLabel = _maxPowerLabel(runPowerSessions);
+
+    _bikePowerDistributions = _aggregatePowerDistributions(
+      zoneConfig,
+      isCycling: true,
+    );
+    final bikePowerSessions = widget.sessions
+        .where(
+          (session) =>
+              session.activityType.isCyclingLike &&
+              (session.powerBySecond?.isNotEmpty == true ||
+                  session.avgPower != null),
+        )
+        .toList(growable: false);
+    _bikePowerSessionCount = bikePowerSessions.length;
+    _bikeAvgPowerLabel = _averagePowerLabel(bikePowerSessions);
+    _bikeMaxPowerLabel = _maxPowerLabel(bikePowerSessions);
+
+    _vo2Cache.clear();
+    _hasComputedZones = true;
+  }
+
   @override
   void dispose() {
     _selectedVo2Range.dispose();
@@ -44,12 +137,6 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
 
   Widget _buildHRZonesCard() {
     final zoneConfig = widget.profile.zoneConfig;
-    final hrDistributions = _aggregateHeartRateDistributions(zoneConfig);
-    final trackedHours = _trackedHours(
-      widget.sessions
-          .where((session) => session.averageHeartRate != null)
-          .toList(),
-    );
 
     return _buildZoneCardShell(
       title: 'Heart Rate Zones',
@@ -64,7 +151,7 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
           ZoneVisualizer(
             type: 'hr',
             embedded: true,
-            zoneDistributions: hrDistributions,
+            zoneDistributions: _hrDistributions,
             userZoneConfig: zoneConfig,
             headerMetrics: [
               ZoneHeaderMetric(
@@ -77,7 +164,7 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
               ),
               ZoneHeaderMetric(
                 label: 'TRACKED',
-                value: '${trackedHours.toStringAsFixed(1)} h',
+                value: '${_hrTrackedHours.toStringAsFixed(1)} h',
               ),
             ],
           ),
@@ -93,10 +180,6 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
 
   Widget _buildPaceZonesCard() {
     final zoneConfig = widget.profile.zoneConfig;
-    final paceDistributions = _aggregateRunningPaceDistributions(zoneConfig);
-    final runningSessions = widget.sessions
-        .where((session) => session.activityType.isRunningLike)
-        .toList();
 
     return _buildZoneCardShell(
       title: 'Pace Zones',
@@ -108,19 +191,15 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
       child: ZoneVisualizer(
         type: 'pace',
         embedded: true,
-        zoneDistributions: paceDistributions,
+        zoneDistributions: _paceDistributions,
         userZoneConfig: zoneConfig,
         headerMetrics: [
-          ZoneHeaderMetric(label: 'RUNS', value: '${runningSessions.length}'),
+          ZoneHeaderMetric(label: 'RUNS', value: '$_runningSessionCount'),
           ZoneHeaderMetric(
             label: 'DISTANCE',
-            value:
-                '${runningSessions.fold<double>(0, (sum, item) => sum + item.distance).toStringAsFixed(0)} km',
+            value: '${_runningDistanceKm.toStringAsFixed(0)} km',
           ),
-          ZoneHeaderMetric(
-            label: 'BEST PACE',
-            value: _bestPaceLabel(runningSessions),
-          ),
+          ZoneHeaderMetric(label: 'BEST PACE', value: _bestPaceLabelValue),
         ],
       ),
     );
@@ -128,20 +207,14 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
 
   Widget _buildPowerZonesCard({required bool isCycling}) {
     final zoneConfig = widget.profile.zoneConfig;
-    final powerDistributions = _aggregatePowerDistributions(
-      zoneConfig,
-      isCycling: isCycling,
-    );
-    final powerSessions = widget.sessions
-        .where(
-          (session) =>
-              (isCycling
-                  ? session.activityType.isCyclingLike
-                  : session.activityType.isRunningLike) &&
-              (session.powerBySecond?.isNotEmpty == true ||
-                  session.avgPower != null),
-        )
-        .toList();
+    final powerDistributions = isCycling
+        ? _bikePowerDistributions
+        : _runPowerDistributions;
+    final sessionCount = isCycling
+        ? _bikePowerSessionCount
+        : _runPowerSessionCount;
+    final avgPowerLabel = isCycling ? _bikeAvgPowerLabel : _runAvgPowerLabel;
+    final maxPowerLabel = isCycling ? _bikeMaxPowerLabel : _runMaxPowerLabel;
 
     return _buildZoneCardShell(
       title: '${isCycling ? 'Cycling' : 'Running'} Power Zones',
@@ -157,15 +230,9 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
         userZoneConfig: zoneConfig,
         isCyclingPower: isCycling,
         headerMetrics: [
-          ZoneHeaderMetric(label: 'SESSIONS', value: '${powerSessions.length}'),
-          ZoneHeaderMetric(
-            label: 'AVG POWER',
-            value: _averagePowerLabel(powerSessions),
-          ),
-          ZoneHeaderMetric(
-            label: 'MAX POWER',
-            value: _maxPowerLabel(powerSessions),
-          ),
+          ZoneHeaderMetric(label: 'SESSIONS', value: '$sessionCount'),
+          ZoneHeaderMetric(label: 'AVG POWER', value: avgPowerLabel),
+          ZoneHeaderMetric(label: 'MAX POWER', value: maxPowerLabel),
         ],
       ),
     );
@@ -175,11 +242,14 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
     return ValueListenableBuilder<Vo2TrendRange>(
       valueListenable: _selectedVo2Range,
       builder: (context, selectedRange, _) {
-        final summary = _vo2Service.buildSummary(
-          activities: widget.sessions,
-          referenceDate: DateTime.now(),
-          range: selectedRange,
-          profile: widget.profile,
+        final summary = _vo2Cache.putIfAbsent(
+          selectedRange,
+          () => _vo2Service.buildSummary(
+            activities: widget.sessions,
+            referenceDate: DateTime.now(),
+            range: selectedRange,
+            profile: widget.profile,
+          ),
         );
 
         return Container(

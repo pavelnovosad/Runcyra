@@ -87,11 +87,12 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
     );
     await _nutritionService.saveProfile(profile);
 
-    for (var entry in _calculatedTargets!.entries) {
-      await _nutritionService.saveGoal(
-        NutritionGoal(metric: entry.key, targetValue: entry.value),
-      );
-    }
+    final goalsBatch = _calculatedTargets!.entries
+        .map(
+          (entry) => NutritionGoal(metric: entry.key, targetValue: entry.value),
+        )
+        .toList(growable: false);
+    await _nutritionService.saveGoalsBatch(goalsBatch);
 
     if (mounted) {
       ScaffoldMessenger.of(
