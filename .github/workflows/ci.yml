@@ -92,7 +92,7 @@ jobs:
           if echo "$CHANGED" | grep -qE '^ios/'; then
             IOS=true
           fi
-          if echo "$CHANGED" | grep -qE '^(unity/|scripts/audit_unity_scripts\.py$|scripts/csharp-syntax-checker/|scripts/unity-pure-tests/|scripts/(build_unity_ios|unity_typecheck|csharp_syntax_check|run_pure_tests|run_headless_fixtures|unity_env)\.sh$)'; then
+          if echo "$CHANGED" | grep -qE '^(unity/|global\.json$|scripts/audit_unity_scripts\.py$|scripts/csharp-syntax-checker/|scripts/unity-pure-tests/|scripts/(build_unity_ios|unity_typecheck|csharp_syntax_check|run_pure_tests|run_headless_fixtures|unity_env)\.sh$)'; then
             UNITY=true
           fi
           {
@@ -268,6 +268,26 @@ jobs:
         with:
           scan-type: 'fs'
           scan-ref: 'ios/Podfile.lock'
+          format: 'table'
+          severity: 'CRITICAL,HIGH'
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Trivy C# Syntax Checker NuGet Lockfile Scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: 'fs'
+          scan-ref: 'scripts/csharp-syntax-checker/packages.lock.json'
+          format: 'table'
+          severity: 'CRITICAL,HIGH'
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Trivy Unity Pure Tests NuGet Lockfile Scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: 'fs'
+          scan-ref: 'scripts/unity-pure-tests/packages.lock.json'
           format: 'table'
           severity: 'CRITICAL,HIGH'
           ignore-unfixed: true
@@ -732,17 +752,42 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Setup .NET 10.0 LTS
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: |
+            scripts/csharp-syntax-checker/packages.lock.json
+            scripts/unity-pure-tests/packages.lock.json
+
       - name: Audit Unity Asmdefs & Bridge Reachability
         run: python3 scripts/audit_unity_scripts.py --check
 
-      - name: Run Roslyn C# Syntax, Manifest & Semantic Type Check (.NET 8)
+      - name: Restore & Audit NuGet Packages (Locked Mode)
+        run: |
+          set -euo pipefail
+          dotnet restore scripts/csharp-syntax-checker/CSharpSyntaxChecker.csproj --locked-mode
+          dotnet restore scripts/unity-pure-tests/UnityPureTests.csproj --locked-mode
+          VULN_OUT=$(
+            dotnet list scripts/csharp-syntax-checker/CSharpSyntaxChecker.csproj package --vulnerable --include-transitive
+            dotnet list scripts/unity-pure-tests/UnityPureTests.csproj package --vulnerable --include-transitive
+          )
+          echo "$VULN_OUT"
+          if echo "$VULN_OUT" | grep -qiE "has the following vulnerable packages|Critical|High|Moderate"; then
+            echo "ERROR: Vulnerable NuGet package detected!" >&2
+            exit 1
+          fi
+
+      - name: Run Roslyn C# Syntax, Manifest & Semantic Type Check (.NET 10 LTS)
         run: |
           dotnet --info
-          dotnet run --project scripts/csharp-syntax-checker/CSharpSyntaxChecker.csproj -- unity/Assets
+          dotnet run --no-restore --project scripts/csharp-syntax-checker/CSharpSyntaxChecker.csproj -- unity/Assets
 
-      - name: Run Unity Pure-C# EditMode NUnit Test Suite (.NET 8)
+      - name: Run Unity Pure-C# EditMode NUnit Test Suite (.NET 10 LTS)
         run: |
           dotnet test scripts/unity-pure-tests/UnityPureTests.csproj \
+            --no-restore \
             --configuration Release \
             --verbosity normal \
             --logger "trx;LogFileName=unity-pure-tests.trx" \

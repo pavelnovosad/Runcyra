@@ -3316,6 +3316,46 @@ test('Batch 160: Unity Roslyn semantic type-checking and .NET 8 pure-C# NUnit Ed
   assert.match(preCommit, /dotnet test scripts\/unity-pure-tests\/UnityPureTests\.csproj/);
 });
 
+test('Batch 161: Unity C# CI toolchain pins .NET 10.0 LTS, locked NuGet restores, Trivy/Dependabot NuGet coverage, and dotnet hook parity', async () => {
+  const fs = require('fs');
+  const path = require('path');
+  const repoRoot = path.resolve(__dirname, '..', '..');
+
+  const globalJson = JSON.parse(fs.readFileSync(path.join(repoRoot, 'global.json'), 'utf8'));
+  assert.match(globalJson.sdk.version, /^10\.0\./);
+
+  for (const rel of [
+    'scripts/csharp-syntax-checker/CSharpSyntaxChecker.csproj',
+    'scripts/unity-pure-tests/UnityPureTests.csproj',
+  ]) {
+    const csproj = fs.readFileSync(path.join(repoRoot, rel), 'utf8');
+    assert.match(csproj, /<TargetFramework>net10\.0<\/TargetFramework>/);
+    assert.match(csproj, /<RestorePackagesWithLockFile>true<\/RestorePackagesWithLockFile>/);
+  }
+
+  for (const lockRel of [
+    'scripts/csharp-syntax-checker/packages.lock.json',
+    'scripts/unity-pure-tests/packages.lock.json',
+  ]) {
+    const lockJson = JSON.parse(fs.readFileSync(path.join(repoRoot, lockRel), 'utf8'));
+    assert.ok(lockJson.version >= 1);
+  }
+
+  const ciYml = fs.readFileSync(path.join(repoRoot, '.github/workflows/ci.yml'), 'utf8');
+  assert.match(ciYml, /actions\/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73/);
+  assert.match(ciYml, /--locked-mode/);
+  assert.match(ciYml, /scripts\/csharp-syntax-checker\/packages\.lock\.json/);
+  assert.match(ciYml, /scripts\/unity-pure-tests\/packages\.lock\.json/);
+
+  const dependabot = fs.readFileSync(path.join(repoRoot, '.github/dependabot.yml'), 'utf8');
+  assert.match(dependabot, /package-ecosystem:\s*"nuget"/);
+  assert.match(dependabot, /directory:\s*"\/scripts\/csharp-syntax-checker"/);
+  assert.match(dependabot, /directory:\s*"\/scripts\/unity-pure-tests"/);
+
+  const setupHooks = fs.readFileSync(path.join(repoRoot, 'scripts/setup-hooks.sh'), 'utf8');
+  assert.match(setupHooks, /check_tool\s+"dotnet"\s+"10\.0\."/);
+});
+
 async function run() {
   let passed = 0;
   for (const [name, fn] of cases) {

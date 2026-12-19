@@ -36,3 +36,11 @@ updates:
     directory: "/ios"
     schedule:
       interval: "weekly"
+  - package-ecosystem: "nuget"
+    directory: "/scripts/csharp-syntax-checker"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "nuget"
+    directory: "/scripts/unity-pure-tests"
+    schedule:
+      interval: "weekly"

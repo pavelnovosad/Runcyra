@@ -34,6 +34,7 @@ read_tool_version() {
     terraform) terraform version ;;
     gitleaks) gitleaks version ;;
     shellcheck) shellcheck --version ;;
+    dotnet) dotnet --version ;;
     *) return 0 ;;
   esac
 }
@@ -71,6 +72,7 @@ check_tool "ruff" "0.9.10"
 check_tool "terraform" "1.11.4"
 check_tool "gitleaks" "8.24.2"
 check_tool "shellcheck" ""
+check_tool "dotnet" "10.0."
 
 if [ "$STRICT_PARITY" = "1" ] && [ "$MISSING_OR_DRIFT" -ne 0 ]; then
   echo "[setup-hooks] ERROR: Missing tools or CI version drift detected (--strict)." >&2
