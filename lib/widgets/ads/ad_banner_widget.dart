@@ -5,7 +5,6 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../../localization/app_strings.dart';
 import '../../services/monetization/monetization_service.dart';
 import '../../services/monetization/release_config_guard.dart';
-import '../../theme/app_theme.dart';
 import '../cyra/cyra_focusable_tap.dart';
 
 /// Reusable banner ad widget that displays AdMob ads for Free athletes
@@ -153,7 +152,7 @@ class _AdBannerWidgetState extends State<AdBannerWidget> {
             style: const TextStyle(
               fontSize: 9,
               letterSpacing: 0.8,
-              color: Colors.white38,
+              color: Color(0xFF52525B),
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -167,7 +166,7 @@ class _AdBannerWidgetState extends State<AdBannerWidget> {
               style: const TextStyle(
                 fontSize: 9,
                 fontWeight: FontWeight.bold,
-                color: AppTheme.magentaAccent,
+                color: Color(0xFFAD1457),
                 letterSpacing: 0.8,
               ),
             ),

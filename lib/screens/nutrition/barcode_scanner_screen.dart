@@ -249,33 +249,32 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
         return StatefulBuilder(
           builder: (context, setSheetState) {
             final viewInsets = MediaQuery.viewInsetsOf(context).bottom;
+            const sheetEmerald = Color(0xFF047857);
+            const sheetError = Color(0xFFB91C1C);
+            const sheetBorder = Color(0xFF6E6E73);
             InputDecoration fieldDecoration(String label) => InputDecoration(
               labelText: label,
               isDense: true,
               filled: true,
-              fillColor: Colors.white.withValues(alpha: 0.06),
+              fillColor: const Color(0xFFF2F2F7),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(
-                  color: Colors.white.withValues(alpha: 0.16),
-                ),
+                borderSide: const BorderSide(color: sheetBorder),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(
-                  color: Colors.white.withValues(alpha: 0.16),
-                ),
+                borderSide: const BorderSide(color: sheetBorder),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: _accent),
+                borderSide: const BorderSide(color: sheetEmerald, width: 1.5),
               ),
             );
 
             return SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(16, 8, 16, 24 + viewInsets),
               child: CyraCard(
-                glow: _accent,
+                glow: sheetEmerald,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -285,7 +284,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
                       height: 4,
                       margin: const EdgeInsets.only(bottom: 16),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.18),
+                        color: const Color(0xFF8E8E93),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -308,10 +307,10 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
                         vertical: 10,
                       ),
                       decoration: BoxDecoration(
-                        color: _accent.withValues(alpha: 0.10),
+                        color: sheetEmerald.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: _accent.withValues(alpha: 0.25),
+                          color: sheetEmerald.withValues(alpha: 0.45),
                         ),
                       ),
                       child: Row(
@@ -319,12 +318,12 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
                           const Icon(
                             Icons.qr_code_2_rounded,
                             size: 18,
-                            color: _accent,
+                            color: sheetEmerald,
                           ),
                           const SizedBox(width: 10),
                           Text(
                             code,
-                            style: AppType.metricSmall(color: _accent),
+                            style: AppType.metricSmall(color: sheetEmerald),
                           ),
                         ],
                       ),
@@ -392,7 +391,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
                       Text(
                         errorText!,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Colors.redAccent,
+                          color: sheetError,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -404,7 +403,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
                           child: CyraButton(
                             label: 'Retry'.tr(),
                             variant: CyraButtonVariant.ghost,
-                            accent: _accent,
+                            accent: sheetEmerald,
                             expand: true,
                             onPressed: () => Navigator.pop(sheetContext),
                           ),

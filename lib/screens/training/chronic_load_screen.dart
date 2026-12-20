@@ -224,7 +224,7 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
         Text(
           'BANISTER IMPULSE-RESPONSE MODEL'.tr(),
           style: const TextStyle(
-            color: _neonCyan,
+            color: Color(0xFF0055B3),
             fontSize: 11,
             fontWeight: FontWeight.w800,
             letterSpacing: 1.5,
@@ -234,7 +234,11 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
         Text(
           'The ratio between long-term fitness (CTL), short-term fatigue (ATL) and form (TSB). Calculated from your logged workouts, not from an idealized model.'
               .tr(),
-          style: const TextStyle(color: _textMuted, fontSize: 12, height: 1.45),
+          style: const TextStyle(
+            color: Color(0xFF475569),
+            fontSize: 12,
+            height: 1.45,
+          ),
         ),
       ],
     );

@@ -453,7 +453,7 @@ class _EquipmentShopScreenState extends State<EquipmentShopScreen>
           title: Text(
             'ARSENAL'.tr(),
             style: const TextStyle(
-              color: ShopTokens.cyan,
+              color: AppTheme.shellText,
               fontWeight: FontWeight.w900,
               fontSize: 16,
               letterSpacing: 2,
@@ -468,7 +468,7 @@ class _EquipmentShopScreenState extends State<EquipmentShopScreen>
               },
               icon: const Icon(
                 Icons.checkroom,
-                color: ShopTokens.cyan,
+                color: AppTheme.shellText,
                 size: 20,
               ),
             ),

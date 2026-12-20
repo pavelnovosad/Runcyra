@@ -10,6 +10,7 @@ import '../../services/game_mode/unity_bridge.dart';
 import '../../services/game_mode_service.dart';
 import '../../theme/app_motion.dart';
 import '../../widgets/effects/ambient_loops.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/lab/dna_helix_deck.dart';
 import '../../widgets/lab/gene_card.dart';
@@ -291,7 +292,7 @@ class _BiochemicalLabScreenState extends State<BiochemicalLabScreen>
       title: const Text(
         'GENETICKÝ BIO-DOME',
         style: TextStyle(
-          color: _cyan,
+          color: AppTheme.shellText,
           fontWeight: FontWeight.w900,
           fontSize: 15,
           letterSpacing: 1.4,
