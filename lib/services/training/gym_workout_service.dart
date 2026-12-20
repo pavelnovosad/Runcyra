@@ -13,6 +13,43 @@ import '../aws/aws_backup_service.dart';
 import 'exercise_catalog.dart';
 import 'training_service.dart';
 
+const int _gymIsolateThresholdChars = 4096;
+
+List<ScannedGymWorkout> _decodeGymHistoryIsolate(String raw) {
+  final decoded = jsonDecode(raw) as List<dynamic>;
+  return decoded
+      .whereType<Map>()
+      .map((m) => ScannedGymWorkout.fromJson(Map<String, dynamic>.from(m)))
+      .toList()
+    ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
+}
+
+String _encodeGymHistoryIsolate(List<Map<String, dynamic>> rawMaps) =>
+    jsonEncode(rawMaps);
+
+List<GymRoutineTemplate> _decodeGymRoutinesIsolate(String raw) {
+  final decoded = jsonDecode(raw) as List<dynamic>;
+  return decoded
+      .whereType<Map>()
+      .map((m) => GymRoutineTemplate.fromJson(Map<String, dynamic>.from(m)))
+      .toList();
+}
+
+String _encodeGymRoutinesIsolate(List<Map<String, dynamic>> rawMaps) =>
+    jsonEncode(rawMaps);
+
+/// Pre-indexed previous sets and best e1RM per lowercased exercise name / Czech name.
+@immutable
+class GymExerciseHistoryIndex {
+  final Map<String, List<WorkoutSet>> previousSetsByKey;
+  final Map<String, double> best1RMByKey;
+
+  const GymExerciseHistoryIndex({
+    required this.previousSetsByKey,
+    required this.best1RMByKey,
+  });
+}
+
 /// Barbell plate breakdown result for one side of the barbell.
 @immutable
 class BarbellPlateBreakdown {
@@ -88,40 +125,87 @@ class GymWorkoutService {
   static String? _cachedHistoryRaw;
   static List<GymRoutineTemplate>? _cachedRoutines;
   static String? _cachedRoutinesRaw;
+  static int _cacheEpoch = 0;
 
   void clearCache() {
+    _cacheEpoch++;
     _cachedHistory = null;
     _cachedHistoryRaw = null;
     _cachedRoutines = null;
     _cachedRoutinesRaw = null;
   }
 
+  /// Indexes previous sets and best e1RM for every exercise in a single O(H) pass.
+  /// Assumes [history] is sorted newest-first (as returned by [getWorkoutHistory]).
+  GymExerciseHistoryIndex buildExerciseHistoryIndex(
+    List<ScannedGymWorkout> history,
+  ) {
+    final previousSetsByKey = <String, List<WorkoutSet>>{};
+    final best1RMByKey = <String, double>{};
+
+    for (final workout in history) {
+      for (final ex in workout.exercises) {
+        final nameKey = ex.name.trim().toLowerCase();
+        final czechKey = (ex.czechName ?? '').trim().toLowerCase();
+
+        if (nameKey.isNotEmpty) {
+          previousSetsByKey.putIfAbsent(nameKey, () => ex.sets);
+        }
+        if (czechKey.isNotEmpty) {
+          previousSetsByKey.putIfAbsent(czechKey, () => ex.sets);
+        }
+
+        double sessionBest1RM = 0.0;
+        for (final s in ex.sets) {
+          if (!s.isCompleted || s.isWarmup) continue;
+          if (s.estimated1RM > sessionBest1RM) {
+            sessionBest1RM = s.estimated1RM;
+          }
+        }
+        if (sessionBest1RM > 0) {
+          if (nameKey.isNotEmpty &&
+              sessionBest1RM > (best1RMByKey[nameKey] ?? 0.0)) {
+            best1RMByKey[nameKey] = sessionBest1RM;
+          }
+          if (czechKey.isNotEmpty &&
+              sessionBest1RM > (best1RMByKey[czechKey] ?? 0.0)) {
+            best1RMByKey[czechKey] = sessionBest1RM;
+          }
+        }
+      }
+    }
+
+    return GymExerciseHistoryIndex(
+      previousSetsByKey: previousSetsByKey,
+      best1RMByKey: best1RMByKey,
+    );
+  }
+
   Future<SharedPreferences> _prefs() => SharedPreferences.getInstance();
 
   /// Returns all completed strength workouts sorted newest-first.
   Future<List<ScannedGymWorkout>> getWorkoutHistory() async {
+    final epoch = _cacheEpoch;
     final prefs = await _prefs();
     final raw = prefs.getString(_historyKey);
     if (raw == null || raw.isEmpty) {
-      _cachedHistory = const [];
-      _cachedHistoryRaw = raw;
+      if (epoch == _cacheEpoch) {
+        _cachedHistory = const [];
+        _cachedHistoryRaw = raw;
+      }
       return [];
     }
     if (_cachedHistory != null && _cachedHistoryRaw == raw) {
       return List<ScannedGymWorkout>.from(_cachedHistory!);
     }
     try {
-      final decoded = jsonDecode(raw) as List<dynamic>;
-      final parsed =
-          decoded
-              .whereType<Map>()
-              .map(
-                (m) => ScannedGymWorkout.fromJson(Map<String, dynamic>.from(m)),
-              )
-              .toList()
-            ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
-      _cachedHistory = List<ScannedGymWorkout>.unmodifiable(parsed);
-      _cachedHistoryRaw = raw;
+      final parsed = raw.length >= _gymIsolateThresholdChars
+          ? await compute(_decodeGymHistoryIsolate, raw)
+          : _decodeGymHistoryIsolate(raw);
+      if (epoch == _cacheEpoch) {
+        _cachedHistory = List<ScannedGymWorkout>.unmodifiable(parsed);
+        _cachedHistoryRaw = raw;
+      }
       return List<ScannedGymWorkout>.from(parsed);
     } catch (e) {
       debugPrint('[GymWorkoutService] History parse error: $e');
@@ -130,18 +214,25 @@ class GymWorkoutService {
   }
 
   Future<void> _saveHistory(List<ScannedGymWorkout> workouts) async {
+    final epoch = _cacheEpoch;
     final prefs = await _prefs();
     final sorted = List<ScannedGymWorkout>.from(workouts)
       ..sort((a, b) => b.timestamp.compareTo(a.timestamp));
-    final encoded = jsonEncode(sorted.map((w) => w.toJson()).toList());
+    final rawMaps = sorted.map((w) => w.toJson()).toList(growable: false);
+    final encoded = sorted.length >= 20
+        ? await compute(_encodeGymHistoryIsolate, rawMaps)
+        : _encodeGymHistoryIsolate(rawMaps);
     await prefs.setString(_historyKey, encoded);
-    _cachedHistory = List<ScannedGymWorkout>.unmodifiable(sorted);
-    _cachedHistoryRaw = encoded;
+    if (epoch == _cacheEpoch) {
+      _cachedHistory = List<ScannedGymWorkout>.unmodifiable(sorted);
+      _cachedHistoryRaw = encoded;
+    }
     AwsBackupService.instance.scheduleSync();
   }
 
   /// Returns saved gym routine templates or curated runner/hybrid defaults.
   Future<List<GymRoutineTemplate>> getRoutines() async {
+    final epoch = _cacheEpoch;
     final prefs = await _prefs();
     final raw = prefs.getString(_routinesKey);
     if (raw != null && raw.isNotEmpty) {
@@ -149,16 +240,14 @@ class GymWorkoutService {
         return List<GymRoutineTemplate>.from(_cachedRoutines!);
       }
       try {
-        final decoded = jsonDecode(raw) as List<dynamic>;
-        final parsed = decoded
-            .whereType<Map>()
-            .map(
-              (m) => GymRoutineTemplate.fromJson(Map<String, dynamic>.from(m)),
-            )
-            .toList();
+        final parsed = raw.length >= _gymIsolateThresholdChars
+            ? await compute(_decodeGymRoutinesIsolate, raw)
+            : _decodeGymRoutinesIsolate(raw);
         if (parsed.isNotEmpty) {
-          _cachedRoutines = List<GymRoutineTemplate>.unmodifiable(parsed);
-          _cachedRoutinesRaw = raw;
+          if (epoch == _cacheEpoch) {
+            _cachedRoutines = List<GymRoutineTemplate>.unmodifiable(parsed);
+            _cachedRoutinesRaw = raw;
+          }
           return List<GymRoutineTemplate>.from(parsed);
         }
       } catch (e) {
@@ -182,11 +271,17 @@ class GymWorkoutService {
   }
 
   Future<void> _saveRoutines(List<GymRoutineTemplate> routines) async {
+    final epoch = _cacheEpoch;
     final prefs = await _prefs();
-    final encoded = jsonEncode(routines.map((r) => r.toJson()).toList());
+    final rawMaps = routines.map((r) => r.toJson()).toList(growable: false);
+    final encoded = routines.length >= 20
+        ? await compute(_encodeGymRoutinesIsolate, rawMaps)
+        : _encodeGymRoutinesIsolate(rawMaps);
     await prefs.setString(_routinesKey, encoded);
-    _cachedRoutines = List<GymRoutineTemplate>.unmodifiable(routines);
-    _cachedRoutinesRaw = encoded;
+    if (epoch == _cacheEpoch) {
+      _cachedRoutines = List<GymRoutineTemplate>.unmodifiable(routines);
+      _cachedRoutinesRaw = encoded;
+    }
     AwsBackupService.instance.scheduleSync();
   }
 

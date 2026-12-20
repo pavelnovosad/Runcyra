@@ -85,13 +85,14 @@ class TeamRosterScreen extends StatefulWidget {
 
 class _TeamRosterScreenState extends State<TeamRosterScreen>
     with TickerProviderStateMixin {
-  // EKG pulsing pulse
-  double _pulseCycle = 0.0;
-  Timer? _ekgTimer;
+  // EKG pulsing controller (pauses automatically when obscured)
+  final ValueNotifier<double> _pulseCycleNotifier = ValueNotifier<double>(0.0);
+  AnimationController? _ekgController;
 
   // Active Kudos particles
   final List<KudosParticle> _particles = <KudosParticle>[];
-  Timer? _particleTimer;
+  final ValueNotifier<int> _particleTickNotifier = ValueNotifier<int>(0);
+  AnimationController? _particleController;
 
   late final List<RosterMember> _members;
 
@@ -108,43 +109,59 @@ class _TeamRosterScreenState extends State<TeamRosterScreen>
     _members = List<RosterMember>.from(widget.initialMembers);
     _messages = List<ChatMessage>.from(widget.initialMessages);
 
-    // Timer for EKG wave and EKG pulse animation (only ticks when a member is live)
-    _ekgTimer = Timer.periodic(const Duration(milliseconds: 40), (timer) {
-      if (!mounted || !_members.any((m) => m.isRunningLive)) return;
-      setState(() {
-        _pulseCycle += 0.05;
-        if (_pulseCycle >= math.pi * 2) {
-          _pulseCycle = 0.0;
-        }
-      });
-    });
+    // Ticker-backed EKG pulse (zero root rebuilds, pauses when obscured)
+    if (_members.any((m) => m.isRunningLive)) {
+      _ekgController =
+          AnimationController(
+              vsync: this,
+              duration: const Duration(milliseconds: 5000),
+            )
+            ..addListener(() {
+              _pulseCycleNotifier.value =
+                  (_ekgController?.value ?? 0.0) * math.pi * 2;
+            })
+            ..repeat();
+    }
 
-    // Timer for particles updates (only ticks when particles are active)
-    _particleTimer = Timer.periodic(const Duration(milliseconds: 16), (timer) {
-      if (!mounted || _particles.isEmpty) return;
-      setState(() {
-        for (final p in _particles) {
-          p.x += p.vx;
-          p.y += p.vy;
-          p.vy += 0.12; // gravity
-          p.alpha -= 0.024;
-          if (p.alpha < 0.0) p.alpha = 0.0;
-        }
-        _particles.removeWhere((p) => p.alpha <= 0.0);
-      });
-    });
+    // Ticker-backed particle loop (only runs while particles exist)
+    _particleController =
+        AnimationController(vsync: this, duration: const Duration(seconds: 1))
+          ..addListener(() {
+            if (_particles.isEmpty) {
+              _particleController?.stop();
+              return;
+            }
+            for (final p in _particles) {
+              p.x += p.vx;
+              p.y += p.vy;
+              p.vy += 0.12; // gravity
+              p.alpha -= 0.024;
+              if (p.alpha < 0.0) p.alpha = 0.0;
+            }
+            _particles.removeWhere((p) => p.alpha <= 0.0);
+            _particleTickNotifier.value++;
+            if (_particles.isEmpty) {
+              _particleController?.stop();
+            }
+          });
   }
 
   @override
   void dispose() {
-    _ekgTimer?.cancel();
-    _particleTimer?.cancel();
+    _ekgController?.dispose();
+    _particleController?.dispose();
+    _pulseCycleNotifier.dispose();
+    _particleTickNotifier.dispose();
     _messageController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
 
   void _spawnKudosExplosion(Offset globalPosition, RosterMember member) {
+    if (_particleController != null && !_particleController!.isAnimating) {
+      _particleController!.repeat();
+    }
+    _particleTickNotifier.value++;
     setState(() {
       member.kudosReceived++;
       _messages.add(
@@ -273,14 +290,21 @@ class _TeamRosterScreenState extends State<TeamRosterScreen>
               ),
             ),
             // Kudos particles rendering overlay
-            if (_particles.isNotEmpty)
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: CustomPaint(
-                    painter: _KudosParticlePainter(particles: _particles),
-                  ),
+            Positioned.fill(
+              child: IgnorePointer(
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _particleTickNotifier,
+                  builder: (context, _, _) {
+                    if (_particles.isEmpty) return const SizedBox.shrink();
+                    return RepaintBoundary(
+                      child: CustomPaint(
+                        painter: _KudosParticlePainter(particles: _particles),
+                      ),
+                    );
+                  },
                 ),
               ),
+            ),
           ],
         ),
       ),
@@ -555,13 +579,15 @@ class _TeamRosterScreenState extends State<TeamRosterScreen>
       );
     }
 
-    final scalePulse = 1.0 + (math.sin(_pulseCycle) * 0.15);
-
     return Stack(
       alignment: Alignment.center,
       children: [
-        Transform.scale(
-          scale: scalePulse,
+        ValueListenableBuilder<double>(
+          valueListenable: _pulseCycleNotifier,
+          builder: (context, pulseCycle, child) => Transform.scale(
+            scale: 1.0 + (math.sin(pulseCycle) * 0.15),
+            child: child,
+          ),
           child: Container(
             width: 58,
             height: 58,
@@ -626,7 +652,13 @@ class _TeamRosterScreenState extends State<TeamRosterScreen>
           SizedBox(
             width: 60,
             height: 18,
-            child: CustomPaint(painter: _EKGWavePainter(cycle: _pulseCycle)),
+            child: RepaintBoundary(
+              child: ValueListenableBuilder<double>(
+                valueListenable: _pulseCycleNotifier,
+                builder: (context, pulseCycle, _) =>
+                    CustomPaint(painter: _EKGWavePainter(cycle: pulseCycle)),
+              ),
+            ),
           ),
           const SizedBox(height: 6),
         ],

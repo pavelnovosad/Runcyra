@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -13,7 +12,8 @@ class InteractivePacingScreen extends StatefulWidget {
       _InteractivePacingScreenState();
 }
 
-class _InteractivePacingScreenState extends State<InteractivePacingScreen> {
+class _InteractivePacingScreenState extends State<InteractivePacingScreen>
+    with SingleTickerProviderStateMixin {
   // Inputs
   double _slopePct = 4.0; // Slope percentage -15% to +15%
   double _basePaceSec = 300.0; // Flat pace: 5:00 / km (300 seconds)
@@ -22,9 +22,8 @@ class _InteractivePacingScreenState extends State<InteractivePacingScreen> {
   double _gapPaceSec = 278.0; // Grade Adjusted Pace (seconds)
   double _relativeEffortMultiplier = 1.15;
 
-  // Wave motion timer
-  double _wavePhase = 0.0;
-  Timer? _animTimer;
+  // Wave motion controller (pauses automatically when obscured)
+  late final AnimationController _waveController;
 
   // Aesthetics
   static const Color _darkBg = Color(0xFF05070B);
@@ -38,21 +37,17 @@ class _InteractivePacingScreenState extends State<InteractivePacingScreen> {
   @override
   void initState() {
     super.initState();
-    _animTimer = Timer.periodic(const Duration(milliseconds: 60), (timer) {
-      setState(() {
-        _wavePhase += 0.05;
-        if (_wavePhase >= math.pi * 2) {
-          _wavePhase = 0.0;
-        }
-      });
-    });
+    _waveController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 7500),
+    )..repeat();
 
     _recalculateGAP();
   }
 
   @override
   void dispose() {
-    _animTimer?.cancel();
+    _waveController.dispose();
     super.dispose();
   }
 
@@ -191,12 +186,17 @@ class _InteractivePacingScreenState extends State<InteractivePacingScreen> {
                     SizedBox(
                       height: 180,
                       width: double.infinity,
-                      child: CustomPaint(
-                        painter: _Slope3DPainter(
-                          slopePct: _slopePct,
-                          animPhase: _wavePhase,
-                          colorCyan: _neonCyan,
-                          colorPurple: _neonPurple,
+                      child: RepaintBoundary(
+                        child: AnimatedBuilder(
+                          animation: _waveController,
+                          builder: (context, _) => CustomPaint(
+                            painter: _Slope3DPainter(
+                              slopePct: _slopePct,
+                              animPhase: _waveController.value * math.pi * 2,
+                              colorCyan: _neonCyan,
+                              colorPurple: _neonPurple,
+                            ),
+                          ),
                         ),
                       ),
                     ),

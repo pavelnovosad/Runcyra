@@ -81,6 +81,14 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
   double? _weeklyGoalKm;
   int _todayIntensityMode = 0;
   double? _todayTargetKm;
+  final ValueNotifier<double?> _todayTargetKmDraftNotifier =
+      ValueNotifier<double?>(null);
+
+  @override
+  void dispose() {
+    _todayTargetKmDraftNotifier.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -2142,13 +2150,19 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                   ),
                 ),
               ),
-              Text(
-                '${targetKm.toStringAsFixed(1)} km',
-                style: TextStyle(
-                  color: activeAccent,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                ),
+              ValueListenableBuilder<double?>(
+                valueListenable: _todayTargetKmDraftNotifier,
+                builder: (context, draftKm, _) {
+                  final displayKm = (draftKm ?? targetKm).clamp(3.0, 25.0);
+                  return Text(
+                    '${displayKm.toStringAsFixed(1)} km',
+                    style: TextStyle(
+                      color: activeAccent,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  );
+                },
               ),
             ],
           ),
@@ -2216,32 +2230,34 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
               thumbColor: activeAccent,
               overlayColor: activeAccent.withValues(alpha: 0.14),
             ),
-            child: Semantics(
-              label: 'Today\'s target workout distance'.tr(context),
-              value: '${targetKm.toStringAsFixed(1)} km',
-              child: Slider(
-                value: targetKm,
-                min: 3.0,
-                max: 25.0,
-                divisions: 44,
-                onChanged: (v) {
-                  unawaited(
-                    _updateTodayIntensityAndDistance(
-                      distanceKm: v,
-                      persist: false,
-                    ),
-                  );
-                },
-                onChangeEnd: (v) {
-                  HapticService.selection();
-                  unawaited(
-                    _updateTodayIntensityAndDistance(
-                      distanceKm: v,
-                      persist: true,
-                    ),
-                  );
-                },
-              ),
+            child: ValueListenableBuilder<double?>(
+              valueListenable: _todayTargetKmDraftNotifier,
+              builder: (context, draftKm, _) {
+                final displayKm = (draftKm ?? targetKm).clamp(3.0, 25.0);
+                return Semantics(
+                  label: 'Today\'s target workout distance'.tr(context),
+                  value: '${displayKm.toStringAsFixed(1)} km',
+                  child: Slider(
+                    value: displayKm,
+                    min: 3.0,
+                    max: 25.0,
+                    divisions: 44,
+                    onChanged: (v) {
+                      _todayTargetKmDraftNotifier.value = v;
+                    },
+                    onChangeEnd: (v) {
+                      _todayTargetKmDraftNotifier.value = null;
+                      HapticService.selection();
+                      unawaited(
+                        _updateTodayIntensityAndDistance(
+                          distanceKm: v,
+                          persist: true,
+                        ),
+                      );
+                    },
+                  ),
+                );
+              },
             ),
           ),
         ],
@@ -2993,6 +3009,15 @@ class _WeeklyVolumeCard extends StatefulWidget {
 
 class _WeeklyVolumeCardState extends State<_WeeklyVolumeCard> {
   late int _selectedDayIndex;
+  double? _draftTargetKm;
+
+  @override
+  void didUpdateWidget(covariant _WeeklyVolumeCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.targetKm != widget.targetKm) {
+      _draftTargetKm = null;
+    }
+  }
 
   @override
   void initState() {
@@ -3308,7 +3333,8 @@ class _WeeklyVolumeCardState extends State<_WeeklyVolumeCard> {
               const SizedBox(height: 12),
               Builder(
                 builder: (context) {
-                  final clampedTarget = widget.targetKm.clamp(10.0, 140.0);
+                  final clampedTarget = (_draftTargetKm ?? widget.targetKm)
+                      .clamp(10.0, 140.0);
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -3343,8 +3369,13 @@ class _WeeklyVolumeCardState extends State<_WeeklyVolumeCard> {
                           max: 140.0,
                           divisions: 26,
                           activeColor: const Color(0xFFFF5E3A),
-                          onChanged: widget.onTargetKmChanged,
-                          onChangeEnd: widget.onTargetKmChangeEnd,
+                          onChanged: (v) {
+                            setState(() => _draftTargetKm = v);
+                          },
+                          onChangeEnd: (v) {
+                            widget.onTargetKmChanged?.call(v);
+                            widget.onTargetKmChangeEnd?.call(v);
+                          },
                         ),
                       ),
                     ],

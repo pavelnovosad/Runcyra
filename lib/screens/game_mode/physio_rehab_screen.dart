@@ -85,6 +85,13 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
   double _breathCycle = 0.0; // 0.0 to 1.0 (expanding/shrinking)
   bool _isInhaling = true;
   String _breathGuidance = 'INHALE';
+  final ValueNotifier<({double cycle, String guidance, bool isInhaling})>
+  _breathNotifier =
+      ValueNotifier<({double cycle, String guidance, bool isInhaling})>((
+        cycle: 0.0,
+        guidance: 'INHALE',
+        isInhaling: true,
+      ));
   Timer? _breathTimer;
   int _rehabProgress = 0; // 0 to 100% completed massage
 
@@ -101,52 +108,60 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
   @override
   void dispose() {
     _breathTimer?.cancel();
+    _breathNotifier.dispose();
     super.dispose();
   }
 
   void _startPhysioRehab() {
+    _breathCycle = 0.0;
+    _isInhaling = true;
+    _breathGuidance = 'INHALE';
+    _breathNotifier.value = (cycle: 0.0, guidance: 'INHALE', isInhaling: true);
     setState(() {
       _isRehabActive = true;
       _rehabProgress = 0;
-      _breathCycle = 0.0;
-      _isInhaling = true;
-      _breathGuidance = 'INHALE';
     });
 
     HapticService.heavy();
 
-    // Breathing loop timer (updates cycle value)
+    // Breathing loop timer (updates ValueNotifier only — zero root rebuilds)
     _breathTimer?.cancel();
     _breathTimer = Timer.periodic(const Duration(milliseconds: 50), (timer) {
-      if (!mounted) return;
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
 
-      setState(() {
-        if (_isInhaling) {
-          _breathCycle += 0.02;
-          if (_breathCycle >= 1.0) {
-            _breathCycle = 1.0;
-            _isInhaling = false;
-            _breathGuidance = 'HOLD DURING EXHALE';
-            HapticService.selection();
-          } else if (_breathCycle >= 0.8) {
-            _breathGuidance = 'PREPARE TO EXHALE';
-          } else {
-            _breathGuidance = 'SLOW INHALE...';
-          }
+      if (_isInhaling) {
+        _breathCycle += 0.02;
+        if (_breathCycle >= 1.0) {
+          _breathCycle = 1.0;
+          _isInhaling = false;
+          _breathGuidance = 'HOLD DURING EXHALE';
+          HapticService.selection();
+        } else if (_breathCycle >= 0.8) {
+          _breathGuidance = 'PREPARE TO EXHALE';
         } else {
-          _breathCycle -= 0.02;
-          if (_breathCycle <= 0.0) {
-            _breathCycle = 0.0;
-            _isInhaling = true;
-            _breathGuidance = 'INHALE';
-            HapticService.selection();
-          } else if (_breathCycle <= 0.25) {
-            _breathGuidance = 'MAINTAIN TENSION';
-          } else {
-            _breathGuidance = 'EXHALE & RELEASE!';
-          }
+          _breathGuidance = 'SLOW INHALE...';
         }
-      });
+      } else {
+        _breathCycle -= 0.02;
+        if (_breathCycle <= 0.0) {
+          _breathCycle = 0.0;
+          _isInhaling = true;
+          _breathGuidance = 'INHALE';
+          HapticService.selection();
+        } else if (_breathCycle <= 0.25) {
+          _breathGuidance = 'MAINTAIN TENSION';
+        } else {
+          _breathGuidance = 'EXHALE & RELEASE!';
+        }
+      }
+      _breathNotifier.value = (
+        cycle: _breathCycle,
+        guidance: _breathGuidance,
+        isInhaling: _isInhaling,
+      );
     });
   }
 
@@ -641,82 +656,99 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
   }
 
   Widget _buildBreathingGameInterface() {
-    final scaleValue = 0.5 + (_breathCycle * 0.5); // circular growth
-    final isTargetWindow =
-        !_isInhaling && _breathCycle >= 0.3 && _breathCycle <= 0.72;
-
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(
-            _breathGuidance.tr(),
-            style: TextStyle(
-              color: isTargetWindow
-                  ? const Color(0xFF15803D)
-                  : AppTheme.shellText,
-              fontSize: 16,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 1.0,
-            ),
-          ),
-          const SizedBox(height: 24),
-          // Interactive Breathing Halo
-          CyraFocusableTap(
-            onTap: _performMassageStroke,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                // Expanding glowing halo
-                Transform.scale(
-                  scale: scaleValue,
-                  child: Container(
-                    width: 140,
-                    height: 140,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
+          ValueListenableBuilder<
+            ({double cycle, String guidance, bool isInhaling})
+          >(
+            valueListenable: _breathNotifier,
+            builder: (context, breath, _) {
+              final scaleValue = 0.5 + (breath.cycle * 0.5);
+              final isTargetWindow =
+                  !breath.isInhaling &&
+                  breath.cycle >= 0.3 &&
+                  breath.cycle <= 0.72;
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    breath.guidance.tr(),
+                    style: TextStyle(
                       color: isTargetWindow
-                          ? const Color(0xFF10B981).withValues(alpha: 0.16)
-                          : const Color(0xFFEF4444).withValues(alpha: 0.12),
-                      border: Border.all(
-                        color: isTargetWindow
-                            ? const Color(0xFF10B981)
-                            : const Color(0xFFEF4444),
-                        width: 2.0,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: isTargetWindow
-                              ? const Color(0xFF10B981)
-                              : const Color(0xFFEF4444),
-                          blurRadius: 20,
+                          ? const Color(0xFF15803D)
+                          : AppTheme.shellText,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.0,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  // Interactive Breathing Halo
+                  CyraFocusableTap(
+                    onTap: _performMassageStroke,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        // Expanding glowing halo
+                        Transform.scale(
+                          scale: scaleValue,
+                          child: Container(
+                            width: 140,
+                            height: 140,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: isTargetWindow
+                                  ? const Color(
+                                      0xFF10B981,
+                                    ).withValues(alpha: 0.16)
+                                  : const Color(
+                                      0xFFEF4444,
+                                    ).withValues(alpha: 0.12),
+                              border: Border.all(
+                                color: isTargetWindow
+                                    ? const Color(0xFF10B981)
+                                    : const Color(0xFFEF4444),
+                                width: 2.0,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: isTargetWindow
+                                      ? const Color(0xFF10B981)
+                                      : const Color(0xFFEF4444),
+                                  blurRadius: 20,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        // Center Touch target
+                        Container(
+                          width: 90,
+                          height: 90,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppTheme.blueAccent,
+                            border: Border.all(
+                              color: AppTheme.blueAccent.withValues(alpha: 0.3),
+                              width: 1.5,
+                            ),
+                          ),
+                          child: const Center(
+                            child: Icon(
+                              Icons.touch_app_rounded,
+                              color: Colors.white,
+                              size: 28,
+                            ),
+                          ),
                         ),
                       ],
                     ),
                   ),
-                ),
-                // Center Touch target
-                Container(
-                  width: 90,
-                  height: 90,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppTheme.blueAccent,
-                    border: Border.all(
-                      color: AppTheme.blueAccent.withValues(alpha: 0.3),
-                      width: 1.5,
-                    ),
-                  ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.touch_app_rounded,
-                      color: Colors.white,
-                      size: 28,
-                    ),
-                  ),
-                ),
-              ],
-            ),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 24),
           Text(

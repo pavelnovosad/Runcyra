@@ -61,6 +61,7 @@ import '../setup/adaptive_setup_service.dart';
 import '../setup/athlete_identity_service.dart';
 import '../social/feed_service.dart';
 import '../strava/strava_auth_service.dart';
+import '../training/garmin_race_time_predictor_service.dart';
 import '../training/gym_workout_service.dart';
 import '../training/training_plan_service.dart';
 import '../training/training_service.dart';
@@ -1081,6 +1082,7 @@ class AwsBackupService {
     CommandDeckService.clearCache();
     TrainingService.clearCache();
     TrainingPlanService.clearCache();
+    GarminRaceTimePredictorService.clearCache();
     NutritionService.clearCache();
     NutritionService.cancelPendingCoachRefresh();
     FoodApiService.clearCache();

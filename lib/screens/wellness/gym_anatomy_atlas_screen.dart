@@ -117,11 +117,16 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
   final TransformationController _transformationController =
       TransformationController();
   final ScrollController _chipScrollController = ScrollController();
-  double _spatialTiltX = 0.0;
-  double _spatialTiltY = 0.0;
-  double _dragRotationY = 0.0;
+  final ValueNotifier<({double dragY, double tiltX, double tiltY})>
+  _muscleTransformNotifier =
+      ValueNotifier<({double dragY, double tiltX, double tiltY})>((
+        dragY: 0.0,
+        tiltX: 0.0,
+        tiltY: 0.0,
+      ));
+  final ValueNotifier<double> _zoomScaleNotifier = ValueNotifier<double>(1.0);
+  final ValueNotifier<int> _cameraRevisionNotifier = ValueNotifier<int>(0);
   bool _showHudHotspots = true;
-  double _currentZoomScale = 1.0;
   int? _selectedSubMuscleIndex;
 
   // Workout Targeting, Tonnage & Instagram Share State
@@ -747,7 +752,10 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
 
     if (!_supportsEmbeddedModels) {
       return AnimatedBuilder(
-        animation: _animationController,
+        animation: Listenable.merge([
+          _animationController,
+          _cameraRevisionNotifier,
+        ]),
         builder: (context, child) {
           return CustomPaint(
             painter: _AnatomicalBodyPainter(
@@ -2224,10 +2232,8 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
     });
     _transformationController.addListener(() {
       final scale = _transformationController.value.getMaxScaleOnAxis();
-      if ((scale - _currentZoomScale).abs() > 0.04) {
-        setState(() {
-          _currentZoomScale = scale;
-        });
+      if ((scale - _zoomScaleNotifier.value).abs() > 0.04) {
+        _zoomScaleNotifier.value = scale;
       }
     });
   }
@@ -2237,6 +2243,9 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
     _searchController.dispose();
     _exerciseSearchController.dispose();
     _transformationController.dispose();
+    _muscleTransformNotifier.dispose();
+    _zoomScaleNotifier.dispose();
+    _cameraRevisionNotifier.dispose();
     _chipScrollController.dispose();
     _animationController.dispose();
     super.dispose();
@@ -2954,14 +2963,23 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onHorizontalDragUpdate: (details) {
-                        setState(() {
-                          _dragRotationY += details.primaryDelta! * 0.015;
-                        });
+                        final cur = _muscleTransformNotifier.value;
+                        _muscleTransformNotifier.value = (
+                          dragY: cur.dragY + details.primaryDelta! * 0.015,
+                          tiltX: cur.tiltX,
+                          tiltY: cur.tiltY,
+                        );
                       },
                       onHorizontalDragEnd: (details) {
-                        if (_dragRotationY.abs() > 0.35 ||
+                        final cur = _muscleTransformNotifier.value;
+                        if (cur.dragY.abs() > 0.35 ||
                             details.primaryVelocity!.abs() > 300) {
                           // Complete flip
+                          _muscleTransformNotifier.value = (
+                            dragY: 0.0,
+                            tiltX: cur.tiltX,
+                            tiltY: cur.tiltY,
+                          );
                           setState(() {
                             final nextSide =
                                 _muscleViewSide == MuscleViewSide.anterior
@@ -2979,35 +2997,40 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                                     _selectedMuscleKey == 'core')) {
                               _selectedMuscleKey = 'glutes';
                             }
-                            _dragRotationY = 0.0;
                           });
                           _scrollToSelectedChip(_selectedMuscleKey);
                           HapticFeedback.mediumImpact();
                         } else {
-                          // Spring back to 0
-                          setState(() {
-                            _dragRotationY = 0.0;
-                          });
+                          // Spring back to 0 without rebuilding the screen
+                          _muscleTransformNotifier.value = (
+                            dragY: 0.0,
+                            tiltX: cur.tiltX,
+                            tiltY: cur.tiltY,
+                          );
                         }
                       },
                       onPanUpdate: (details) {
-                        setState(() {
-                          _spatialTiltX =
+                        final cur = _muscleTransformNotifier.value;
+                        _muscleTransformNotifier.value = (
+                          dragY: cur.dragY,
+                          tiltX:
                               ((details.localPosition.dy / canvasHeight) -
                                   0.5) *
-                              -0.20;
-                          _spatialTiltY =
+                              -0.20,
+                          tiltY:
                               ((details.localPosition.dx /
                                       constraints.maxWidth) -
                                   0.5) *
-                              0.25;
-                        });
+                              0.25,
+                        );
                       },
                       onPanEnd: (details) {
-                        setState(() {
-                          _spatialTiltX = 0.0;
-                          _spatialTiltY = 0.0;
-                        });
+                        final cur = _muscleTransformNotifier.value;
+                        _muscleTransformNotifier.value = (
+                          dragY: cur.dragY,
+                          tiltX: 0.0,
+                          tiltY: 0.0,
+                        );
                       },
                       onTapUp: (details) {
                         final detected =
@@ -3021,12 +3044,18 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                           HapticFeedback.selectionClick();
                         }
                       },
-                      child: Transform(
-                        alignment: Alignment.center,
-                        transform: Matrix4.identity()
-                          ..setEntry(3, 2, 0.0012)
-                          ..rotateY(_dragRotationY + _spatialTiltY)
-                          ..rotateX(_spatialTiltX),
+                      child: ValueListenableBuilder<({double dragY, double tiltX, double tiltY})>(
+                        valueListenable: _muscleTransformNotifier,
+                        builder: (context, t, child) {
+                          return Transform(
+                            alignment: Alignment.center,
+                            transform: Matrix4.identity()
+                              ..setEntry(3, 2, 0.0012)
+                              ..rotateY(t.dragY + t.tiltY)
+                              ..rotateX(t.tiltX),
+                            child: child,
+                          );
+                        },
                         child: Stack(
                           alignment: Alignment.center,
                           children: [
@@ -3141,54 +3170,60 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                                       ),
                                     );
 
-                                    return AnimatedBuilder(
-                                      animation: _animationController,
-                                      builder: (context, _) {
-                                        final painter =
-                                            RealisticMuscleModelPainter(
-                                              viewSide: _muscleViewSide,
-                                              selectedMuscleKey:
-                                                  _selectedMuscleKey,
-                                              muscleFatigue: _muscleFatigue,
-                                              isHighlightOnly: true,
-                                              isMale: _isMale,
-                                              visualStyle: _atlasVisualStyle,
-                                              workoutLoadLevels:
-                                                  _buildLiveFatigueLoadLevels(),
-                                              activeExerciseInfluence:
-                                                  _cumulativeWorkoutInfluence
-                                                      .isNotEmpty
-                                                  ? _cumulativeWorkoutInfluence
-                                                  : null,
-                                              isPlannedMode: _isWorkoutPlanned,
-                                              animationValue:
-                                                  (_animationController.value *
-                                                      8) %
-                                                  1.0,
-                                            );
+                                    final liveFatigueLevels =
+                                        _buildLiveFatigueLoadLevels();
+                                    return RepaintBoundary(
+                                      child: AnimatedBuilder(
+                                        animation: _animationController,
+                                        builder: (context, _) {
+                                          final painter =
+                                              RealisticMuscleModelPainter(
+                                                viewSide: _muscleViewSide,
+                                                selectedMuscleKey:
+                                                    _selectedMuscleKey,
+                                                muscleFatigue: _muscleFatigue,
+                                                isHighlightOnly: true,
+                                                isMale: _isMale,
+                                                visualStyle: _atlasVisualStyle,
+                                                workoutLoadLevels:
+                                                    liveFatigueLevels,
+                                                activeExerciseInfluence:
+                                                    _cumulativeWorkoutInfluence
+                                                        .isNotEmpty
+                                                    ? _cumulativeWorkoutInfluence
+                                                    : null,
+                                                isPlannedMode:
+                                                    _isWorkoutPlanned,
+                                                animationValue:
+                                                    (_animationController
+                                                            .value *
+                                                        8) %
+                                                    1.0,
+                                              );
 
-                                        return Stack(
-                                          alignment: Alignment.center,
-                                          children: [
-                                            Positioned.fill(child: basePlate),
-                                            if (!_isWorkoutPlanned)
+                                          return Stack(
+                                            alignment: Alignment.center,
+                                            children: [
+                                              Positioned.fill(child: basePlate),
+                                              if (!_isWorkoutPlanned)
+                                                Positioned.fill(
+                                                  child: ClipPath(
+                                                    clipper:
+                                                        ActiveMuscleRevealClipper(
+                                                          painter: painter,
+                                                        ),
+                                                    child: vividRevealPlate,
+                                                  ),
+                                                ),
                                               Positioned.fill(
-                                                child: ClipPath(
-                                                  clipper:
-                                                      ActiveMuscleRevealClipper(
-                                                        painter: painter,
-                                                      ),
-                                                  child: vividRevealPlate,
+                                                child: CustomPaint(
+                                                  painter: painter,
                                                 ),
                                               ),
-                                            Positioned.fill(
-                                              child: CustomPaint(
-                                                painter: painter,
-                                              ),
-                                            ),
-                                          ],
-                                        );
-                                      },
+                                            ],
+                                          );
+                                        },
+                                      ),
                                     );
                                   },
                                 ),
@@ -3296,52 +3331,59 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                                       ],
                                     ),
                                   ),
-                                  if (_currentZoomScale > 1.05) ...[
-                                    const SizedBox(width: 6),
-                                    CyraFocusableTap(
-                                      onTap: () {
-                                        _transformationController.value =
-                                            Matrix4.identity();
-                                        HapticFeedback.lightImpact();
-                                      },
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 7,
-                                          vertical: 4,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: Colors.white,
-                                          borderRadius: BorderRadius.circular(
-                                            8,
-                                          ),
-                                          border: Border.all(
-                                            color: Colors.black.withValues(
-                                              alpha: 0.08,
+                                  ValueListenableBuilder<double>(
+                                    valueListenable: _zoomScaleNotifier,
+                                    builder: (context, zoomScale, _) {
+                                      if (zoomScale <= 1.05) {
+                                        return const SizedBox.shrink();
+                                      }
+                                      return Padding(
+                                        padding: const EdgeInsets.only(left: 6),
+                                        child: CyraFocusableTap(
+                                          onTap: () {
+                                            _transformationController.value =
+                                                Matrix4.identity();
+                                            HapticFeedback.lightImpact();
+                                          },
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 7,
+                                              vertical: 4,
                                             ),
-                                          ),
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            const Icon(
-                                              Icons.restart_alt_rounded,
-                                              size: 11,
-                                              color: AppTheme.blueAccent,
-                                            ),
-                                            const SizedBox(width: 3),
-                                            Text(
-                                              'Reset (${_currentZoomScale.toStringAsFixed(1)}×)',
-                                              style: const TextStyle(
-                                                color: AppTheme.shellText,
-                                                fontSize: 9.5,
-                                                fontWeight: FontWeight.w600,
+                                            decoration: BoxDecoration(
+                                              color: Colors.white,
+                                              borderRadius:
+                                                  BorderRadius.circular(8),
+                                              border: Border.all(
+                                                color: Colors.black.withValues(
+                                                  alpha: 0.08,
+                                                ),
                                               ),
                                             ),
-                                          ],
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                const Icon(
+                                                  Icons.restart_alt_rounded,
+                                                  size: 11,
+                                                  color: AppTheme.blueAccent,
+                                                ),
+                                                const SizedBox(width: 3),
+                                                Text(
+                                                  'Reset (${zoomScale.toStringAsFixed(1)}×)',
+                                                  style: const TextStyle(
+                                                    color: AppTheme.shellText,
+                                                    fontSize: 9.5,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
                                         ),
-                                      ),
-                                    ),
-                                  ],
+                                      );
+                                    },
+                                  ),
                                 ],
                               ),
                             ),
@@ -5686,31 +5728,30 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
             onScaleUpdate: _supportsEmbeddedModels
                 ? null
                 : (details) {
-                    setState(() {
-                      if (details.pointerCount == 1) {
-                        // Dragging rotates the model in 3D (Yaw and Pitch)
-                        _rotationAngle += details.focalPointDelta.dx * 0.012;
-                        _rotationAngleX += details.focalPointDelta.dy * 0.012;
+                    if (details.pointerCount == 1) {
+                      // Dragging rotates the model in 3D (Yaw and Pitch)
+                      _rotationAngle += details.focalPointDelta.dx * 0.012;
+                      _rotationAngleX += details.focalPointDelta.dy * 0.012;
 
-                        // Keep Pitch bounded to avoid flipping upside down
-                        _rotationAngleX = _rotationAngleX.clamp(
-                          -math.pi / 2.5,
-                          math.pi / 2.5,
-                        );
+                      // Keep Pitch bounded to avoid flipping upside down
+                      _rotationAngleX = _rotationAngleX.clamp(
+                        -math.pi / 2.5,
+                        math.pi / 2.5,
+                      );
 
-                        // Keep Yaw bounded within 2*pi
-                        if (_rotationAngle >= math.pi * 2) {
-                          _rotationAngle -= math.pi * 2;
-                        }
-                        if (_rotationAngle < 0) _rotationAngle += math.pi * 2;
-                      } else if (details.pointerCount == 2) {
-                        // Pinching scales (zooms) the model
-                        _cameraScale = (_baseScale * details.scale).clamp(
-                          0.5,
-                          2.2,
-                        );
+                      // Keep Yaw bounded within 2*pi
+                      if (_rotationAngle >= math.pi * 2) {
+                        _rotationAngle -= math.pi * 2;
                       }
-                    });
+                      if (_rotationAngle < 0) _rotationAngle += math.pi * 2;
+                    } else if (details.pointerCount == 2) {
+                      // Pinching scales (zooms) the model
+                      _cameraScale = (_baseScale * details.scale).clamp(
+                        0.5,
+                        2.2,
+                      );
+                    }
+                    _cameraRevisionNotifier.value++;
                   },
             onScaleEnd: _supportsEmbeddedModels
                 ? null
@@ -5807,7 +5848,10 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                     top: 12,
                     left: 12,
                     child: AnimatedBuilder(
-                      animation: _animationController,
+                      animation: Listenable.merge([
+                        _animationController,
+                        _cameraRevisionNotifier,
+                      ]),
                       builder: (context, child) {
                         return Container(
                           padding: const EdgeInsets.symmetric(
@@ -6776,26 +6820,31 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                             overlayRadius: 10,
                           ),
                         ),
-                        child: Slider(
-                          value: _cameraScale,
-                          min: 0.5,
-                          max: 2.2,
-                          onChanged: (val) {
-                            setState(() {
+                        child: ValueListenableBuilder<int>(
+                          valueListenable: _cameraRevisionNotifier,
+                          builder: (context, _, _) => Slider(
+                            value: _cameraScale,
+                            min: 0.5,
+                            max: 2.2,
+                            onChanged: (val) {
                               _cameraScale = val;
-                            });
-                          },
+                              _cameraRevisionNotifier.value++;
+                            },
+                          ),
                         ),
                       ),
                     ),
                     const SizedBox(width: 6),
-                    Text(
-                      'ZOOM: ${(_cameraScale * 100).toStringAsFixed(0)}%',
-                      style: const TextStyle(
-                        color: _neonCyan,
-                        fontSize: 8,
-                        fontWeight: FontWeight.bold,
-                        fontFamily: 'monospace',
+                    ValueListenableBuilder<int>(
+                      valueListenable: _cameraRevisionNotifier,
+                      builder: (context, _, _) => Text(
+                        'ZOOM: ${(_cameraScale * 100).toStringAsFixed(0)}%',
+                        style: const TextStyle(
+                          color: _neonCyan,
+                          fontSize: 8,
+                          fontWeight: FontWeight.bold,
+                          fontFamily: 'monospace',
+                        ),
                       ),
                     ),
                   ],

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -13,6 +12,313 @@ import '../../localization/app_strings.dart';
 import '../../widgets/zone_visualizer.dart';
 import '../../widgets/profile_vo2_trend_chart.dart';
 import '../../screens/training/zone_calibration_screen.dart';
+
+String _formatZonePace(double secondsPerKm) {
+  final mins = (secondsPerKm / 60).floor();
+  final secs = (secondsPerKm % 60).round();
+  return '$mins:${secs.toString().padLeft(2, '0')}';
+}
+
+String _formatZonePaceRange(double minPace, double maxPace) {
+  return '${_formatZonePace(minPace)} - ${_formatZonePace(maxPace)} /km';
+}
+
+class _ZoneCacheBundle {
+  final List<ZoneDistribution> hrDistributions;
+  final double hrTrackedHours;
+  final List<ZoneDistribution> paceDistributions;
+  final int runningSessionCount;
+  final double runningDistanceKm;
+  final String bestPaceLabel;
+  final List<ZoneDistribution> runPowerDistributions;
+  final int runPowerSessionCount;
+  final String runAvgPowerLabel;
+  final String runMaxPowerLabel;
+  final List<ZoneDistribution> bikePowerDistributions;
+  final int bikePowerSessionCount;
+  final String bikeAvgPowerLabel;
+  final String bikeMaxPowerLabel;
+
+  const _ZoneCacheBundle({
+    required this.hrDistributions,
+    required this.hrTrackedHours,
+    required this.paceDistributions,
+    required this.runningSessionCount,
+    required this.runningDistanceKm,
+    required this.bestPaceLabel,
+    required this.runPowerDistributions,
+    required this.runPowerSessionCount,
+    required this.runAvgPowerLabel,
+    required this.runMaxPowerLabel,
+    required this.bikePowerDistributions,
+    required this.bikePowerSessionCount,
+    required this.bikeAvgPowerLabel,
+    required this.bikeMaxPowerLabel,
+  });
+}
+
+_ZoneCacheBundle _computeZoneCacheBundleIsolate(
+  ({List<TrainingSession> sessions, UserZoneConfig zoneConfig}) args,
+) {
+  final zoneService = ZoneCalculationService();
+  final zoneConfig = args.zoneConfig;
+  final sessions = args.sessions;
+
+  Map<int, Duration> emptyTotals() => <int, Duration>{
+    1: Duration.zero,
+    2: Duration.zero,
+    3: Duration.zero,
+    4: Duration.zero,
+    5: Duration.zero,
+  };
+
+  // Single-pass aggregation across HR, running pace, running power, and cycling power streams.
+  final hrTotals = emptyTotals();
+  int hrTotalSeconds = 0;
+  int hrTrackedSeconds = 0;
+
+  final paceTotals = emptyTotals();
+  int paceTotalSeconds = 0;
+  int runningSessionCount = 0;
+  double runningDistanceKm = 0.0;
+  double? bestPace;
+
+  final runPowerZones = zoneConfig.runningPowerZones;
+  final runPowerTotals = {for (final z in runPowerZones) z.zone: Duration.zero};
+  int runPowerTotalSeconds = 0;
+  int runPowerSessionCount = 0;
+  int runPowerSum = 0;
+  int runPowerAvgCount = 0;
+  int? runMaxPower;
+
+  final bikePowerZones = zoneConfig.cyclingPowerZones;
+  final bikePowerTotals = {
+    for (final z in bikePowerZones) z.zone: Duration.zero,
+  };
+  int bikePowerTotalSeconds = 0;
+  int bikePowerSessionCount = 0;
+  int bikePowerSum = 0;
+  int bikePowerAvgCount = 0;
+  int? bikeMaxPower;
+
+  for (final session in sessions) {
+    final movingSeconds = session.movingTime.inSeconds;
+    if (session.averageHeartRate != null) {
+      hrTrackedSeconds += movingSeconds;
+    }
+
+    // 1. Heart rate zones
+    final hrStream = session.heartRateBySecond;
+    if (hrStream != null && hrStream.isNotEmpty) {
+      for (final hr in hrStream) {
+        final zone = zoneService.getZoneForHR(hr.round(), zoneConfig);
+        hrTotals[zone] = hrTotals[zone]! + const Duration(seconds: 1);
+        hrTotalSeconds++;
+      }
+    } else if (session.averageHeartRate != null && movingSeconds > 0) {
+      final zone = zoneService.getZoneForHR(
+        session.averageHeartRate!.round(),
+        zoneConfig,
+      );
+      hrTotals[zone] = hrTotals[zone]! + session.movingTime;
+      hrTotalSeconds += movingSeconds;
+    }
+
+    // 2. Running pace + running power zones
+    if (session.activityType.isRunningLike) {
+      runningSessionCount++;
+      runningDistanceKm += session.distance;
+      final bp = session.bestPace;
+      if (bp != null && (bestPace == null || bp < bestPace)) {
+        bestPace = bp;
+      }
+
+      final paceStream = session.paceBySecond;
+      if (paceStream != null && paceStream.isNotEmpty) {
+        for (final pace in paceStream) {
+          if (pace <= 0 || pace >= 3600) continue;
+          final zone = zoneService.getZoneForPace(pace, zoneConfig);
+          paceTotals[zone] = paceTotals[zone]! + const Duration(seconds: 1);
+          paceTotalSeconds++;
+        }
+      } else if (session.averagePace != null && movingSeconds > 0) {
+        final zone = zoneService.getZoneForPace(
+          session.averagePace!,
+          zoneConfig,
+        );
+        paceTotals[zone] = paceTotals[zone]! + session.movingTime;
+        paceTotalSeconds += movingSeconds;
+      }
+
+      final powerStream = session.powerBySecond;
+      final hasRunPower =
+          (powerStream != null && powerStream.isNotEmpty) ||
+          session.avgPower != null;
+      if (hasRunPower) {
+        runPowerSessionCount++;
+        final ap = session.avgPower;
+        if (ap != null) {
+          runPowerSum += ap;
+          runPowerAvgCount++;
+        }
+        final mp = session.maxPower ?? ap;
+        if (mp != null && (runMaxPower == null || mp > runMaxPower)) {
+          runMaxPower = mp;
+        }
+      }
+      if (powerStream != null && powerStream.isNotEmpty) {
+        for (final power in powerStream) {
+          if (power < 0) continue;
+          final zone = zoneService.getZoneForPower(
+            power,
+            zoneConfig,
+            isCycling: false,
+          );
+          runPowerTotals[zone] =
+              (runPowerTotals[zone] ?? Duration.zero) +
+              const Duration(seconds: 1);
+          runPowerTotalSeconds++;
+        }
+      } else if (session.avgPower != null && movingSeconds > 0) {
+        final zone = zoneService.getZoneForPower(
+          session.avgPower!.toDouble(),
+          zoneConfig,
+          isCycling: false,
+        );
+        runPowerTotals[zone] =
+            (runPowerTotals[zone] ?? Duration.zero) + session.movingTime;
+        runPowerTotalSeconds += movingSeconds;
+      }
+    }
+
+    // 3. Cycling power zones
+    if (session.activityType.isCyclingLike) {
+      final powerStream = session.powerBySecond;
+      final hasBikePower =
+          (powerStream != null && powerStream.isNotEmpty) ||
+          session.avgPower != null;
+      if (hasBikePower) {
+        bikePowerSessionCount++;
+        final ap = session.avgPower;
+        if (ap != null) {
+          bikePowerSum += ap;
+          bikePowerAvgCount++;
+        }
+        final mp = session.maxPower ?? ap;
+        if (mp != null && (bikeMaxPower == null || mp > bikeMaxPower)) {
+          bikeMaxPower = mp;
+        }
+      }
+      if (powerStream != null && powerStream.isNotEmpty) {
+        for (final power in powerStream) {
+          if (power < 0) continue;
+          final zone = zoneService.getZoneForPower(
+            power,
+            zoneConfig,
+            isCycling: true,
+          );
+          bikePowerTotals[zone] =
+              (bikePowerTotals[zone] ?? Duration.zero) +
+              const Duration(seconds: 1);
+          bikePowerTotalSeconds++;
+        }
+      } else if (session.avgPower != null && movingSeconds > 0) {
+        final zone = zoneService.getZoneForPower(
+          session.avgPower!.toDouble(),
+          zoneConfig,
+          isCycling: true,
+        );
+        bikePowerTotals[zone] =
+            (bikePowerTotals[zone] ?? Duration.zero) + session.movingTime;
+        bikePowerTotalSeconds += movingSeconds;
+      }
+    }
+  }
+
+  List<ZoneDistribution> buildPowerDistributions(
+    Map<int, Duration> totals,
+    int totalSeconds,
+    List<PowerZone> zones,
+  ) {
+    if (totalSeconds == 0) return const <ZoneDistribution>[];
+    return zones
+        .map((zone) {
+          final duration = totals[zone.zone] ?? Duration.zero;
+          if (duration.inSeconds == 0) return null;
+          return ZoneDistribution(
+            zone: zone.zone,
+            name: zone.name,
+            duration: duration,
+            percentage: duration.inSeconds / totalSeconds * 100,
+            color: zone.color,
+            rangeLabel: '${zone.minWatts}-${zone.maxWatts} W',
+          );
+        })
+        .whereType<ZoneDistribution>()
+        .toList();
+  }
+
+  return _ZoneCacheBundle(
+    hrDistributions: hrTotalSeconds == 0
+        ? const <ZoneDistribution>[]
+        : zoneConfig.hrZones
+              .map((zone) {
+                final duration = hrTotals[zone.zone] ?? Duration.zero;
+                if (duration.inSeconds == 0) return null;
+                return ZoneDistribution(
+                  zone: zone.zone,
+                  name: zone.name,
+                  duration: duration,
+                  percentage: duration.inSeconds / hrTotalSeconds * 100,
+                  color: zone.color,
+                  rangeLabel: '${zone.minBpm}-${zone.maxBpm} bpm',
+                );
+              })
+              .whereType<ZoneDistribution>()
+              .toList(),
+    hrTrackedHours: hrTrackedSeconds / 3600,
+    paceDistributions: paceTotalSeconds == 0
+        ? const <ZoneDistribution>[]
+        : zoneConfig.paceZones
+              .map((zone) {
+                final duration = paceTotals[zone.zone] ?? Duration.zero;
+                if (duration.inSeconds == 0) return null;
+                return ZoneDistribution(
+                  zone: zone.zone,
+                  name: zone.name,
+                  duration: duration,
+                  percentage: duration.inSeconds / paceTotalSeconds * 100,
+                  color: zone.color,
+                  rangeLabel: _formatZonePaceRange(zone.minPace, zone.maxPace),
+                );
+              })
+              .whereType<ZoneDistribution>()
+              .toList(),
+    runningSessionCount: runningSessionCount,
+    runningDistanceKm: runningDistanceKm,
+    bestPaceLabel: bestPace == null ? '--' : _formatZonePace(bestPace),
+    runPowerDistributions: buildPowerDistributions(
+      runPowerTotals,
+      runPowerTotalSeconds,
+      runPowerZones,
+    ),
+    runPowerSessionCount: runPowerSessionCount,
+    runAvgPowerLabel: runPowerAvgCount == 0
+        ? '--'
+        : '${(runPowerSum / runPowerAvgCount).round()} W',
+    runMaxPowerLabel: runMaxPower == null ? '--' : '$runMaxPower W',
+    bikePowerDistributions: buildPowerDistributions(
+      bikePowerTotals,
+      bikePowerTotalSeconds,
+      bikePowerZones,
+    ),
+    bikePowerSessionCount: bikePowerSessionCount,
+    bikeAvgPowerLabel: bikePowerAvgCount == 0
+        ? '--'
+        : '${(bikePowerSum / bikePowerAvgCount).round()} W',
+    bikeMaxPowerLabel: bikeMaxPower == null ? '--' : '$bikeMaxPower W',
+  );
+}
 
 Vo2TrendSummary _buildProfileVo2SummaryIsolate(
   ({
@@ -51,7 +357,6 @@ class ProfileZonesSection extends StatefulWidget {
 
 class _ProfileZonesSectionState extends State<ProfileZonesSection> {
   final UserProfileService _profileService = UserProfileService();
-  final ZoneCalculationService _zoneService = ZoneCalculationService();
   final Vo2MaxEstimationService _vo2Service = Vo2MaxEstimationService();
   final _selectedVo2Range = ValueNotifier<Vo2TrendRange>(Vo2TrendRange.quarter);
 
@@ -73,6 +378,7 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
   final Map<Vo2TrendRange, Vo2TrendSummary> _vo2Cache = {};
   String? _lastVo2Signature;
   int _vo2EvalToken = 0;
+  int _zoneEvalToken = 0;
 
   String _computeSessionsSignature(
     List<TrainingSession> sessions,
@@ -145,59 +451,29 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
     }
   }
 
+  void _applyZoneBundle(_ZoneCacheBundle bundle) {
+    _hrDistributions = bundle.hrDistributions;
+    _hrTrackedHours = bundle.hrTrackedHours;
+    _paceDistributions = bundle.paceDistributions;
+    _runningSessionCount = bundle.runningSessionCount;
+    _runningDistanceKm = bundle.runningDistanceKm;
+    _bestPaceLabelValue = bundle.bestPaceLabel;
+    _runPowerDistributions = bundle.runPowerDistributions;
+    _runPowerSessionCount = bundle.runPowerSessionCount;
+    _runAvgPowerLabel = bundle.runAvgPowerLabel;
+    _runMaxPowerLabel = bundle.runMaxPowerLabel;
+    _bikePowerDistributions = bundle.bikePowerDistributions;
+    _bikePowerSessionCount = bundle.bikePowerSessionCount;
+    _bikeAvgPowerLabel = bundle.bikeAvgPowerLabel;
+    _bikeMaxPowerLabel = bundle.bikeMaxPowerLabel;
+  }
+
   void _recomputeZoneCaches() {
     final zoneConfig = widget.profile.zoneConfig;
-    _hrDistributions = _aggregateHeartRateDistributions(zoneConfig);
-    _hrTrackedHours = _trackedHours(
-      widget.sessions
-          .where((session) => session.averageHeartRate != null)
-          .toList(growable: false),
-    );
+    final sessions = widget.sessions;
+    final token = ++_zoneEvalToken;
 
-    _paceDistributions = _aggregateRunningPaceDistributions(zoneConfig);
-    final runningSessions = widget.sessions
-        .where((session) => session.activityType.isRunningLike)
-        .toList(growable: false);
-    _runningSessionCount = runningSessions.length;
-    _runningDistanceKm = runningSessions.fold<double>(
-      0,
-      (sum, item) => sum + item.distance,
-    );
-    _bestPaceLabelValue = _bestPaceLabel(runningSessions);
-
-    _runPowerDistributions = _aggregatePowerDistributions(
-      zoneConfig,
-      isCycling: false,
-    );
-    final runPowerSessions = widget.sessions
-        .where(
-          (session) =>
-              session.activityType.isRunningLike &&
-              (session.powerBySecond?.isNotEmpty == true ||
-                  session.avgPower != null),
-        )
-        .toList(growable: false);
-    _runPowerSessionCount = runPowerSessions.length;
-    _runAvgPowerLabel = _averagePowerLabel(runPowerSessions);
-    _runMaxPowerLabel = _maxPowerLabel(runPowerSessions);
-
-    _bikePowerDistributions = _aggregatePowerDistributions(
-      zoneConfig,
-      isCycling: true,
-    );
-    final bikePowerSessions = widget.sessions
-        .where(
-          (session) =>
-              session.activityType.isCyclingLike &&
-              (session.powerBySecond?.isNotEmpty == true ||
-                  session.avgPower != null),
-        )
-        .toList(growable: false);
-    _bikePowerSessionCount = bikePowerSessions.length;
-    _bikeAvgPowerLabel = _averagePowerLabel(bikePowerSessions);
-    _bikeMaxPowerLabel = _maxPowerLabel(bikePowerSessions);
-
-    final nextSig = _computeSessionsSignature(widget.sessions, widget.profile);
+    final nextSig = _computeSessionsSignature(sessions, widget.profile);
     if (nextSig != _lastVo2Signature) {
       _lastVo2Signature = nextSig;
       _vo2Cache.clear();
@@ -205,6 +481,36 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
     }
     _hasComputedZones = true;
     _ensureVo2SummaryLoaded(_selectedVo2Range.value);
+
+    // Count samples quickly; offload stream aggregation to a background isolate when non-trivial.
+    int sampleEstimate = 0;
+    for (final s in sessions) {
+      sampleEstimate +=
+          (s.heartRateBySecond?.length ?? 0) +
+          (s.paceBySecond?.length ?? 0) +
+          (s.powerBySecond?.length ?? 0);
+      if (sampleEstimate >= 500) break;
+    }
+
+    if (sampleEstimate < 500 && sessions.length < 15) {
+      _applyZoneBundle(
+        _computeZoneCacheBundleIsolate((
+          sessions: sessions,
+          zoneConfig: zoneConfig,
+        )),
+      );
+      return;
+    }
+
+    unawaited(
+      compute(_computeZoneCacheBundleIsolate, (
+        sessions: sessions,
+        zoneConfig: zoneConfig,
+      )).then((bundle) {
+        if (!mounted || token != _zoneEvalToken) return;
+        setState(() => _applyZoneBundle(bundle));
+      }),
+    );
   }
 
   @override
@@ -850,239 +1156,7 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
     );
   }
 
-  List<ZoneDistribution> _aggregateHeartRateDistributions(
-    UserZoneConfig zoneConfig,
-  ) {
-    final totals = _emptyZoneTotals();
-    var totalSeconds = 0;
-
-    for (final session in widget.sessions) {
-      final stream = session.heartRateBySecond;
-      if (stream != null && stream.isNotEmpty) {
-        for (final hr in stream) {
-          final zone = _zoneService.getZoneForHR(hr.round(), zoneConfig);
-          totals[zone] = totals[zone]! + const Duration(seconds: 1);
-          totalSeconds++;
-        }
-        continue;
-      }
-
-      if (session.averageHeartRate != null &&
-          session.movingTime.inSeconds > 0) {
-        final zone = _zoneService.getZoneForHR(
-          session.averageHeartRate!.round(),
-          zoneConfig,
-        );
-        totals[zone] = totals[zone]! + session.movingTime;
-        totalSeconds += session.movingTime.inSeconds;
-      }
-    }
-
-    return _buildHrZoneDistributions(totals, totalSeconds, zoneConfig.hrZones);
-  }
-
-  List<ZoneDistribution> _aggregateRunningPaceDistributions(
-    UserZoneConfig zoneConfig,
-  ) {
-    final totals = _emptyZoneTotals();
-    var totalSeconds = 0;
-
-    for (final session in widget.sessions.where(
-      (session) => session.activityType.isRunningLike,
-    )) {
-      final stream = session.paceBySecond;
-      if (stream != null && stream.isNotEmpty) {
-        for (final pace in stream.where((value) => value > 0 && value < 3600)) {
-          final zone = _zoneService.getZoneForPace(pace, zoneConfig);
-          totals[zone] = totals[zone]! + const Duration(seconds: 1);
-          totalSeconds++;
-        }
-        continue;
-      }
-
-      if (session.averagePace != null && session.movingTime.inSeconds > 0) {
-        final zone = _zoneService.getZoneForPace(
-          session.averagePace!,
-          zoneConfig,
-        );
-        totals[zone] = totals[zone]! + session.movingTime;
-        totalSeconds += session.movingTime.inSeconds;
-      }
-    }
-
-    return _buildPaceZoneDistributions(
-      totals,
-      totalSeconds,
-      zoneConfig.paceZones,
-    );
-  }
-
-  List<ZoneDistribution> _aggregatePowerDistributions(
-    UserZoneConfig zoneConfig, {
-    required bool isCycling,
-  }) {
-    final zones = isCycling
-        ? zoneConfig.cyclingPowerZones
-        : zoneConfig.runningPowerZones;
-    final totals = {for (final zone in zones) zone.zone: Duration.zero};
-    var totalSeconds = 0;
-
-    for (final session in widget.sessions.where((session) {
-      return isCycling
-          ? session.activityType.isCyclingLike
-          : session.activityType.isRunningLike;
-    })) {
-      final stream = session.powerBySecond;
-      if (stream != null && stream.isNotEmpty) {
-        for (final power in stream.where((value) => value >= 0)) {
-          final zone = _zoneService.getZoneForPower(
-            power,
-            zoneConfig,
-            isCycling: isCycling,
-          );
-          totals[zone] =
-              (totals[zone] ?? Duration.zero) + const Duration(seconds: 1);
-          totalSeconds++;
-        }
-        continue;
-      }
-
-      if (session.avgPower != null && session.movingTime.inSeconds > 0) {
-        final zone = _zoneService.getZoneForPower(
-          session.avgPower!.toDouble(),
-          zoneConfig,
-          isCycling: isCycling,
-        );
-        totals[zone] = (totals[zone] ?? Duration.zero) + session.movingTime;
-        totalSeconds += session.movingTime.inSeconds;
-      }
-    }
-
-    return _buildPowerZoneDistributions(totals, totalSeconds, zones);
-  }
-
-  Map<int, Duration> _emptyZoneTotals() => <int, Duration>{
-    1: Duration.zero,
-    2: Duration.zero,
-    3: Duration.zero,
-    4: Duration.zero,
-    5: Duration.zero,
-  };
-
-  List<ZoneDistribution> _buildHrZoneDistributions(
-    Map<int, Duration> totals,
-    int totalSeconds,
-    List<HRZone> zones,
-  ) {
-    if (totalSeconds == 0) return const <ZoneDistribution>[];
-    return zones
-        .map((zone) {
-          final duration = totals[zone.zone] ?? Duration.zero;
-          if (duration.inSeconds == 0) return null;
-          return ZoneDistribution(
-            zone: zone.zone,
-            name: zone.name,
-            duration: duration,
-            percentage: duration.inSeconds / totalSeconds * 100,
-            color: zone.color,
-            rangeLabel: '${zone.minBpm}-${zone.maxBpm} bpm',
-          );
-        })
-        .whereType<ZoneDistribution>()
-        .toList();
-  }
-
-  List<ZoneDistribution> _buildPaceZoneDistributions(
-    Map<int, Duration> totals,
-    int totalSeconds,
-    List<PaceZone> zones,
-  ) {
-    if (totalSeconds == 0) return const <ZoneDistribution>[];
-    return zones
-        .map((zone) {
-          final duration = totals[zone.zone] ?? Duration.zero;
-          if (duration.inSeconds == 0) return null;
-          return ZoneDistribution(
-            zone: zone.zone,
-            name: zone.name,
-            duration: duration,
-            percentage: duration.inSeconds / totalSeconds * 100,
-            color: zone.color,
-            rangeLabel: _formatPaceRange(zone.minPace, zone.maxPace),
-          );
-        })
-        .whereType<ZoneDistribution>()
-        .toList();
-  }
-
-  List<ZoneDistribution> _buildPowerZoneDistributions(
-    Map<int, Duration> totals,
-    int totalSeconds,
-    List<PowerZone> zones,
-  ) {
-    if (totalSeconds == 0) return const <ZoneDistribution>[];
-    return zones
-        .map((zone) {
-          final duration = totals[zone.zone] ?? Duration.zero;
-          if (duration.inSeconds == 0) return null;
-          return ZoneDistribution(
-            zone: zone.zone,
-            name: zone.name,
-            duration: duration,
-            percentage: duration.inSeconds / totalSeconds * 100,
-            color: zone.color,
-            rangeLabel: '${zone.minWatts}-${zone.maxWatts} W',
-          );
-        })
-        .whereType<ZoneDistribution>()
-        .toList();
-  }
-
-  double _trackedHours(List<TrainingSession> sessions) {
-    final seconds = sessions.fold<int>(
-      0,
-      (sum, session) => sum + session.movingTime.inSeconds,
-    );
-    return seconds / 3600;
-  }
-
-  String _bestPaceLabel(List<TrainingSession> sessions) {
-    final bestPaces = sessions
-        .map((session) => session.bestPace)
-        .whereType<double>()
-        .toList();
-    if (bestPaces.isEmpty) return '--';
-    return _formatPace(bestPaces.reduce(math.min));
-  }
-
-  String _averagePowerLabel(List<TrainingSession> sessions) {
-    final powers = sessions
-        .map((session) => session.avgPower)
-        .whereType<int>()
-        .toList();
-    if (powers.isEmpty) return '--';
-    final avg = powers.reduce((a, b) => a + b) / powers.length;
-    return '${avg.round()} W';
-  }
-
-  String _maxPowerLabel(List<TrainingSession> sessions) {
-    final powers = sessions
-        .map((session) => session.maxPower ?? session.avgPower)
-        .whereType<int>()
-        .toList();
-    if (powers.isEmpty) return '--';
-    return '${powers.reduce(math.max)} W';
-  }
-
-  String _formatPaceRange(double minPace, double maxPace) {
-    return '${_formatPace(minPace)} - ${_formatPace(maxPace)} /km';
-  }
-
-  String _formatPace(double secondsPerKm) {
-    final mins = (secondsPerKm / 60).floor();
-    final secs = (secondsPerKm % 60).round();
-    return '$mins:${secs.toString().padLeft(2, '0')}';
-  }
+  String _formatPace(double secondsPerKm) => _formatZonePace(secondsPerKm);
 
   String _formatVo2Delta(double? delta) {
     if (delta == null) return '--';

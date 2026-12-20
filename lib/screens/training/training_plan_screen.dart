@@ -149,7 +149,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
   int _appliedPaceDeltaSecPerKm = 0;
   int? _dismissedPaceDeltaSecPerKm;
   _CoachWorkspaceInputs? _secondaryCoachInputs;
-  bool _secondaryModelsComputed = false;
+  final Set<int> _computedCoachStackGroups = <int>{};
   bool _isLoading = true;
   int _workspaceLoadGeneration = 0;
   int _coachWorkoutDeckBucketIndex = 1;
@@ -218,7 +218,12 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
       focusDate: focusDate,
       fallbackWeek: anchorCoachWeek,
     );
-    final dailyCheckIn = await _planService.getCoachCheckIn(focusDate);
+    final dailyCheckInFuture = _planService.getCoachCheckIn(focusDate);
+    final appliedPaceDeltaFuture = AdaptivePlanCompanionService.instance
+        .getAppliedPaceDeltaSecPerKm();
+    final dismissedPaceDeltaFuture = AdaptivePlanCompanionService.instance
+        .getDismissedPaceDeltaSecPerKm();
+    final dailyCheckIn = await dailyCheckInFuture;
     final coachTodayRecommendation = _planService.buildCoachTodayRecommendation(
       profile: coachPlan.profile,
       snapshot: snapshot,
@@ -245,10 +250,8 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
 
     final paceInsight = AdaptivePlanCompanionService.instance
         .evaluatePaceInsights(recentSessions);
-    final appliedPaceDelta = await AdaptivePlanCompanionService.instance
-        .getAppliedPaceDeltaSecPerKm();
-    final dismissedPaceDelta = await AdaptivePlanCompanionService.instance
-        .getDismissedPaceDeltaSecPerKm();
+    final appliedPaceDelta = await appliedPaceDeltaFuture;
+    final dismissedPaceDelta = await dismissedPaceDeltaFuture;
     var adaptedSyncedWeek = syncedWeek != null
         ? AdaptivePlanCompanionService.instance.applyLifeModeToWeekPlan(
             syncedWeek,
@@ -275,7 +278,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
       _coachTodayRecommendation = coachTodayRecommendation;
       _weekExecutionSummary = weekExecutionSummary;
       _secondaryCoachInputs = secondaryInputs;
-      _secondaryModelsComputed = false;
+      _computedCoachStackGroups.clear();
       _isLoading = false;
     });
     if (_currentTab == 2) {
@@ -286,20 +289,26 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
   bool _secondaryComputeScheduled = false;
 
   void _scheduleSecondaryCoachModelsComputation() {
-    if (_secondaryModelsComputed || _secondaryComputeScheduled) return;
+    final targetGroup = _selectedCoachStackIndex;
+    if (_computedCoachStackGroups.contains(targetGroup) ||
+        _secondaryComputeScheduled) {
+      return;
+    }
     _secondaryComputeScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _secondaryComputeScheduled = false;
-      if (!mounted || _currentTab != 2 || _secondaryModelsComputed) return;
-      setState(_ensureSecondaryCoachModelsComputed);
+      if (!mounted || _currentTab != 2) return;
+      final groupNow = _selectedCoachStackIndex;
+      if (_computedCoachStackGroups.contains(groupNow)) return;
+      setState(() => _ensureCoachStackGroupComputed(groupNow));
     });
   }
 
-  void _ensureSecondaryCoachModelsComputed() {
-    if (_secondaryModelsComputed) return;
+  void _ensureCoachStackGroupComputed(int groupIndex) {
+    if (_computedCoachStackGroups.contains(groupIndex)) return;
     final inputs = _secondaryCoachInputs;
     if (inputs == null) return;
-    _secondaryModelsComputed = true;
+    _computedCoachStackGroups.add(groupIndex);
 
     final profile = inputs.profile;
     final snapshot = inputs.snapshot;
@@ -309,508 +318,544 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
     final coachTodayRecommendation = inputs.recommendation;
     final weekExecutionSummary = inputs.weekSummary;
 
-    final coachDebrief = _planService.buildCoachDebrief(
-      plan: rollingPlan,
-      coachWeek: rollingWeek,
-      snapshot: snapshot,
-    );
-    final raceStrategy = _planService.buildRaceStrategy(
-      profile: profile,
-      snapshot: snapshot,
-      phase: rollingWeek.phase,
-    );
-    final seasonRoadmap = _planService.buildSeasonRoadmap(
-      profile: profile,
-      phase: rollingWeek.phase,
-    );
-    final nutritionIntervention = _planService.buildNutritionIntervention(
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-    );
-    final recoveryProtocol = _planService.buildRecoveryProtocol(
-      recommendation: coachTodayRecommendation,
-      snapshot: snapshot,
-      checkIn: dailyCheckIn,
-    );
-    final transparencySnapshot = _planService.buildTransparencySnapshot(
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      checkIn: dailyCheckIn,
-    );
-    final fallbackOptions = _planService.buildFallbackOptions(
-      recommendation: coachTodayRecommendation,
-      coachWeek: rollingWeek,
-    );
-    final riskAlerts = _planService.buildRiskAlerts(
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-      checkIn: dailyCheckIn,
-    );
-    final priorityStack = _planService.buildPriorityStack(
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-      checkIn: dailyCheckIn,
-    );
-    final progressSnapshot = _planService.buildProgressSnapshot(
-      profile: profile,
-      snapshot: snapshot,
-      coachWeek: rollingWeek,
-      weekSummary: weekExecutionSummary,
-    );
-    final executionRobustness = _planService.buildExecutionRobustness(
-      profile: profile,
-      snapshot: snapshot,
-      coachWeek: rollingWeek,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-    );
-    final habitPlan = _planService.buildHabitPlan(
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-    );
-    final microLessons = _planService.buildMicroLessons(
-      profile: profile,
-      snapshot: snapshot,
-      coachWeek: rollingWeek,
-      recommendation: coachTodayRecommendation,
-    );
-    final successMarkers = _planService.buildSuccessMarkers(
-      snapshot: snapshot,
-      coachWeek: rollingWeek,
-      weekSummary: weekExecutionSummary,
-    );
-    final decisionWindows = _planService.buildDecisionWindows(
-      profile: profile,
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      coachWeek: rollingWeek,
-    );
-    final tomorrowPreview = _planService.buildTomorrowPreview(
-      profile: profile,
-      coachWeek: rollingWeek,
-      recommendation: coachTodayRecommendation,
-      snapshot: snapshot,
-    );
-    final scenarioRules = _planService.buildScenarioRules(
-      recommendation: coachTodayRecommendation,
-      snapshot: snapshot,
-      weekSummary: weekExecutionSummary,
-    );
-    final trendSnapshot = _planService.buildTrendSnapshot(
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-    );
-    final dataAudit = _planService.buildDataAudit(
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-      checkIn: dailyCheckIn,
-    );
-    final loggingPriorities = _planService.buildLoggingPriorities(
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      audit: dataAudit,
-      weekSummary: weekExecutionSummary,
-      checkIn: dailyCheckIn,
-    );
-    final replanWatch = _planService.buildReplanWatch(
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      coachWeek: rollingWeek,
-      weekSummary: weekExecutionSummary,
-      checkIn: dailyCheckIn,
-    );
-    final adaptationOpportunities = _planService.buildAdaptationOpportunities(
-      profile: profile,
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-    );
-    final planStability = _planService.buildPlanStability(
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-      replanWatch: replanWatch,
-    );
-    final weeklyStrategyMemo = _planService.buildWeeklyStrategyMemo(
-      profile: profile,
-      snapshot: snapshot,
-      coachWeek: rollingWeek,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-    );
-    final phaseGuardrails = _planService.buildPhaseGuardrails(
-      profile: profile,
-      snapshot: snapshot,
-      coachWeek: rollingWeek,
-      recommendation: coachTodayRecommendation,
-    );
-    final raceReadinessSnapshot = _planService.buildRaceReadinessSnapshot(
-      profile: profile,
-      snapshot: snapshot,
-      coachWeek: rollingWeek,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-    );
-    final freshnessBudget = _planService.buildFreshnessBudget(
-      snapshot: snapshot,
-      coachWeek: rollingWeek,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-    );
-    final keySessionMap = _planService.buildKeySessionMap(
-      coachWeek: rollingWeek,
-    );
-    final loadDistributionSnapshot = _planService.buildLoadDistributionSnapshot(
-      snapshot: snapshot,
-      coachWeek: rollingWeek,
-      recommendation: coachTodayRecommendation,
-    );
-    final confidencePulse = _planService.buildConfidencePulse(
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-      checkIn: dailyCheckIn,
-    );
-    final recoveryLadder = _planService.buildRecoveryLadder(
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      coachWeek: rollingWeek,
-      weekSummary: weekExecutionSummary,
-    );
-    final supportPressureSnapshot = _planService.buildSupportPressureSnapshot(
-      snapshot: snapshot,
-      weekSummary: weekExecutionSummary,
-      checkIn: dailyCheckIn,
-    );
-    final frictionMap = _planService.buildFrictionMap(
-      profile: profile,
-      snapshot: snapshot,
-      coachWeek: rollingWeek,
-      weekSummary: weekExecutionSummary,
-    );
-    final consistencyRescueSnapshot = _planService
-        .buildConsistencyRescueSnapshot(
+    switch (groupIndex) {
+      case 0:
+        final trendSnapshot = _planService.buildTrendSnapshot(
           snapshot: snapshot,
           recommendation: coachTodayRecommendation,
           weekSummary: weekExecutionSummary,
         );
-    final autopilotCues = _planService.buildAutopilotCues(
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      coachWeek: rollingWeek,
-    );
-    final blockMomentumSnapshot = _planService.buildBlockMomentumSnapshot(
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-      checkIn: dailyCheckIn,
-    );
-    final benchmarkGaps = _planService.buildBenchmarkGaps(
-      snapshot: snapshot,
-      weekSummary: weekExecutionSummary,
-      checkIn: dailyCheckIn,
-    );
-    final nextBestActions = _planService.buildNextBestActions(
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-      momentum: blockMomentumSnapshot,
-      checkIn: dailyCheckIn,
-    );
-    final decisionDebtSnapshot = _planService.buildDecisionDebtSnapshot(
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-      checkIn: dailyCheckIn,
-    );
-    final sessionCostMap = _planService.buildSessionCostMap(
-      coachWeek: rollingWeek,
-      recommendation: coachTodayRecommendation,
-    );
-    final taperShield = _planService.buildTaperShield(
-      coachWeek: rollingWeek,
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-    );
-    final complianceForecast = _planService.buildComplianceForecast(
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-      checkIn: dailyCheckIn,
-    );
-    final signalBlindSpots = _planService.buildSignalBlindSpots(
-      snapshot: snapshot,
-      weekSummary: weekExecutionSummary,
-      checkIn: dailyCheckIn,
-    );
-    final operatingMode = _planService.buildOperatingMode(
-      coachWeek: rollingWeek,
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-    );
-    final adaptationScorecard = _planService.buildAdaptationScorecard(
-      coachWeek: rollingWeek,
-      snapshot: snapshot,
-      weekSummary: weekExecutionSummary,
-    );
-    final microCycleVerdict = _planService.buildMicroCycleVerdict(
-      coachWeek: rollingWeek,
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-    );
-    final stressBalanceSnapshot = _planService.buildStressBalanceSnapshot(
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-    );
-    final focusLadder = _planService.buildFocusLadder(
-      coachWeek: rollingWeek,
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-    );
-    final readinessWindows = _planService.buildReadinessWindows(
-      coachWeek: rollingWeek,
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-    );
-    final blockNarrative = _planService.buildBlockNarrative(
-      profile: profile,
-      coachWeek: rollingWeek,
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-    );
-    final stimulusCoverage = _planService.buildStimulusCoverage(
-      coachWeek: rollingWeek,
-      snapshot: snapshot,
-      weekSummary: weekExecutionSummary,
-    );
-    final durabilityWatch = _planService.buildDurabilityWatch(
-      coachWeek: rollingWeek,
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-      checkIn: dailyCheckIn,
-    );
-    final contradictionCheck = _planService.buildContradictionCheck(
-      coachWeek: rollingWeek,
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-      operatingMode: operatingMode,
-    );
-    final recoveryConfidence = _planService.buildRecoveryConfidence(
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-      checkIn: dailyCheckIn,
-    );
-    final executionSimplicity = _planService.buildExecutionSimplicity(
-      coachWeek: rollingWeek,
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-    );
-    final eventProximityPressure = _planService.buildEventProximityPressure(
-      profile: profile,
-      coachWeek: rollingWeek,
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-    );
-    final phaseExitCriteria = _planService.buildPhaseExitCriteria(
-      coachWeek: rollingWeek,
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-    );
-    final loadHonestyCheck = _planService.buildLoadHonestyCheck(
-      coachWeek: rollingWeek,
-      snapshot: snapshot,
-      weekSummary: weekExecutionSummary,
-    );
-    final trustSummary = _planService.buildTrustSummary(
-      snapshot: snapshot,
-      transparency: transparencySnapshot,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-      checkIn: dailyCheckIn,
-    );
-    final failureModeRadar = _planService.buildFailureModeRadar(
-      coachWeek: rollingWeek,
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-      checkIn: dailyCheckIn,
-    );
-    final raceExecutionConfidence = _planService.buildRaceExecutionConfidence(
-      profile: profile,
-      coachWeek: rollingWeek,
-      snapshot: snapshot,
-      weekSummary: weekExecutionSummary,
-      checkIn: dailyCheckIn,
-    );
-    final decisionDigest = _planService.buildDecisionDigest(
-      coachWeek: rollingWeek,
-      recommendation: coachTodayRecommendation,
-      operatingMode: operatingMode,
-      topPriority: priorityStack.firstOrNull,
-      weekSummary: weekExecutionSummary,
-    );
-    final resourceAllocation = _planService.buildResourceAllocation(
-      coachWeek: rollingWeek,
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-    );
-    final weekVolatility = _planService.buildWeekVolatility(
-      coachWeek: rollingWeek,
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-      checkIn: dailyCheckIn,
-    );
-    final trainingIdentity = _planService.buildTrainingIdentity(
-      profile: profile,
-      coachWeek: rollingWeek,
-      snapshot: snapshot,
-      weekSummary: weekExecutionSummary,
-    );
-    final minimumEffectiveWeek = _planService.buildMinimumEffectiveWeek(
-      coachWeek: rollingWeek,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-    );
-    final readinessDecayRisk = _planService.buildReadinessDecayRisk(
-      coachWeek: rollingWeek,
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-      checkIn: dailyCheckIn,
-    );
-    final strategicPatience = _planService.buildStrategicPatience(
-      coachWeek: rollingWeek,
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-    );
-    final replanConfidence = _planService.buildReplanConfidence(
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-      replanWatch: replanWatch,
-      checkIn: dailyCheckIn,
-    );
-    final phaseFit = _planService.buildPhaseFit(
-      coachWeek: rollingWeek,
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-    );
-    final supportBottleneck = _planService.buildSupportBottleneck(
-      snapshot: snapshot,
-      weekSummary: weekExecutionSummary,
-      checkIn: dailyCheckIn,
-    );
-    final costOfAggression = _planService.buildCostOfAggression(
-      coachWeek: rollingWeek,
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-      weekSummary: weekExecutionSummary,
-    );
-    final consistencyEconomics = _planService.buildConsistencyEconomics(
-      snapshot: snapshot,
-      weekSummary: weekExecutionSummary,
-      recommendation: coachTodayRecommendation,
-    );
-    final goalPressureAlignment = _planService.buildGoalPressureAlignment(
-      profile: profile,
-      coachWeek: rollingWeek,
-      snapshot: snapshot,
-      recommendation: coachTodayRecommendation,
-    );
-
-    _coachDebrief = coachDebrief;
-    _raceStrategy = raceStrategy;
-    _seasonRoadmap = seasonRoadmap;
-    _nutritionIntervention = nutritionIntervention;
-    _recoveryProtocol = recoveryProtocol;
-    _transparencySnapshot = transparencySnapshot;
-    _fallbackOptions = fallbackOptions;
-    _riskAlerts = riskAlerts;
-    _priorityStack = priorityStack;
-    _progressSnapshot = progressSnapshot;
-    _executionRobustness = executionRobustness;
-    _habitPlan = habitPlan;
-    _microLessons = microLessons;
-    _successMarkers = successMarkers;
-    _decisionWindows = decisionWindows;
-    _tomorrowPreview = tomorrowPreview;
-    _scenarioRules = scenarioRules;
-    _trendSnapshot = trendSnapshot;
-    _dataAudit = dataAudit;
-    _loggingPriorities = loggingPriorities;
-    _replanWatch = replanWatch;
-    _adaptationOpportunities = adaptationOpportunities;
-    _planStability = planStability;
-    _weeklyStrategyMemo = weeklyStrategyMemo;
-    _phaseGuardrails = phaseGuardrails;
-    _raceReadinessSnapshot = raceReadinessSnapshot;
-    _freshnessBudget = freshnessBudget;
-    _keySessionMap = keySessionMap;
-    _loadDistributionSnapshot = loadDistributionSnapshot;
-    _confidencePulse = confidencePulse;
-    _recoveryLadder = recoveryLadder;
-    _supportPressureSnapshot = supportPressureSnapshot;
-    _frictionMap = frictionMap;
-    _consistencyRescueSnapshot = consistencyRescueSnapshot;
-    _autopilotCues = autopilotCues;
-    _blockMomentumSnapshot = blockMomentumSnapshot;
-    _benchmarkGaps = benchmarkGaps;
-    _nextBestActions = nextBestActions;
-    _decisionDebtSnapshot = decisionDebtSnapshot;
-    _sessionCostMap = sessionCostMap;
-    _taperShield = taperShield;
-    _complianceForecast = complianceForecast;
-    _signalBlindSpots = signalBlindSpots;
-    _operatingMode = operatingMode;
-    _adaptationScorecard = adaptationScorecard;
-    _microCycleVerdict = microCycleVerdict;
-    _stressBalanceSnapshot = stressBalanceSnapshot;
-    _focusLadder = focusLadder;
-    _readinessWindows = readinessWindows;
-    _blockNarrative = blockNarrative;
-    _stimulusCoverage = stimulusCoverage;
-    _durabilityWatch = durabilityWatch;
-    _contradictionCheck = contradictionCheck;
-    _recoveryConfidence = recoveryConfidence;
-    _executionSimplicity = executionSimplicity;
-    _eventProximityPressure = eventProximityPressure;
-    _phaseExitCriteria = phaseExitCriteria;
-    _loadHonestyCheck = loadHonestyCheck;
-    _trustSummary = trustSummary;
-    _failureModeRadar = failureModeRadar;
-    _raceExecutionConfidence = raceExecutionConfidence;
-    _decisionDigest = decisionDigest;
-    _resourceAllocation = resourceAllocation;
-    _weekVolatility = weekVolatility;
-    _trainingIdentity = trainingIdentity;
-    _minimumEffectiveWeek = minimumEffectiveWeek;
-    _readinessDecayRisk = readinessDecayRisk;
-    _strategicPatience = strategicPatience;
-    _replanConfidence = replanConfidence;
-    _phaseFit = phaseFit;
-    _supportBottleneck = supportBottleneck;
-    _costOfAggression = costOfAggression;
-    _consistencyEconomics = consistencyEconomics;
-    _goalPressureAlignment = goalPressureAlignment;
+        final dataAudit = _planService.buildDataAudit(
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+          checkIn: dailyCheckIn,
+        );
+        final loggingPriorities = _planService.buildLoggingPriorities(
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          audit: dataAudit,
+          weekSummary: weekExecutionSummary,
+          checkIn: dailyCheckIn,
+        );
+        _trendSnapshot = trendSnapshot;
+        _dataAudit = dataAudit;
+        _loggingPriorities = loggingPriorities;
+        break;
+      case 1:
+        final replanWatch = _planService.buildReplanWatch(
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          coachWeek: rollingWeek,
+          weekSummary: weekExecutionSummary,
+          checkIn: dailyCheckIn,
+        );
+        final planStability = _planService.buildPlanStability(
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+          replanWatch: replanWatch,
+        );
+        final weeklyStrategyMemo = _planService.buildWeeklyStrategyMemo(
+          profile: profile,
+          snapshot: snapshot,
+          coachWeek: rollingWeek,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+        );
+        final phaseGuardrails = _planService.buildPhaseGuardrails(
+          profile: profile,
+          snapshot: snapshot,
+          coachWeek: rollingWeek,
+          recommendation: coachTodayRecommendation,
+        );
+        final blockMomentumSnapshot = _planService.buildBlockMomentumSnapshot(
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+          checkIn: dailyCheckIn,
+        );
+        final microCycleVerdict = _planService.buildMicroCycleVerdict(
+          coachWeek: rollingWeek,
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+        );
+        final blockNarrative = _planService.buildBlockNarrative(
+          profile: profile,
+          coachWeek: rollingWeek,
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+        );
+        final phaseExitCriteria = _planService.buildPhaseExitCriteria(
+          coachWeek: rollingWeek,
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+        );
+        final weekVolatility = _planService.buildWeekVolatility(
+          coachWeek: rollingWeek,
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+          checkIn: dailyCheckIn,
+        );
+        final replanConfidence = _planService.buildReplanConfidence(
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+          replanWatch: replanWatch,
+          checkIn: dailyCheckIn,
+        );
+        final phaseFit = _planService.buildPhaseFit(
+          coachWeek: rollingWeek,
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+        );
+        _replanWatch = replanWatch;
+        _planStability = planStability;
+        _weeklyStrategyMemo = weeklyStrategyMemo;
+        _phaseGuardrails = phaseGuardrails;
+        _blockMomentumSnapshot = blockMomentumSnapshot;
+        _microCycleVerdict = microCycleVerdict;
+        _blockNarrative = blockNarrative;
+        _phaseExitCriteria = phaseExitCriteria;
+        _weekVolatility = weekVolatility;
+        _replanConfidence = replanConfidence;
+        _phaseFit = phaseFit;
+        break;
+      case 2:
+        final recoveryProtocol = _planService.buildRecoveryProtocol(
+          recommendation: coachTodayRecommendation,
+          snapshot: snapshot,
+          checkIn: dailyCheckIn,
+        );
+        final raceReadinessSnapshot = _planService.buildRaceReadinessSnapshot(
+          profile: profile,
+          snapshot: snapshot,
+          coachWeek: rollingWeek,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+        );
+        final freshnessBudget = _planService.buildFreshnessBudget(
+          snapshot: snapshot,
+          coachWeek: rollingWeek,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+        );
+        final confidencePulse = _planService.buildConfidencePulse(
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+          checkIn: dailyCheckIn,
+        );
+        final recoveryLadder = _planService.buildRecoveryLadder(
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          coachWeek: rollingWeek,
+          weekSummary: weekExecutionSummary,
+        );
+        final stressBalanceSnapshot = _planService.buildStressBalanceSnapshot(
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+        );
+        final readinessWindows = _planService.buildReadinessWindows(
+          coachWeek: rollingWeek,
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+        );
+        final durabilityWatch = _planService.buildDurabilityWatch(
+          coachWeek: rollingWeek,
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+          checkIn: dailyCheckIn,
+        );
+        final recoveryConfidence = _planService.buildRecoveryConfidence(
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+          checkIn: dailyCheckIn,
+        );
+        final loadHonestyCheck = _planService.buildLoadHonestyCheck(
+          coachWeek: rollingWeek,
+          snapshot: snapshot,
+          weekSummary: weekExecutionSummary,
+        );
+        final readinessDecayRisk = _planService.buildReadinessDecayRisk(
+          coachWeek: rollingWeek,
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+          checkIn: dailyCheckIn,
+        );
+        _recoveryProtocol = recoveryProtocol;
+        _raceReadinessSnapshot = raceReadinessSnapshot;
+        _freshnessBudget = freshnessBudget;
+        _confidencePulse = confidencePulse;
+        _recoveryLadder = recoveryLadder;
+        _stressBalanceSnapshot = stressBalanceSnapshot;
+        _readinessWindows = readinessWindows;
+        _durabilityWatch = durabilityWatch;
+        _recoveryConfidence = recoveryConfidence;
+        _loadHonestyCheck = loadHonestyCheck;
+        _readinessDecayRisk = readinessDecayRisk;
+        break;
+      case 3:
+        final blockMomentumSnapshot =
+            _blockMomentumSnapshot ??
+            _planService.buildBlockMomentumSnapshot(
+              snapshot: snapshot,
+              recommendation: coachTodayRecommendation,
+              weekSummary: weekExecutionSummary,
+              checkIn: dailyCheckIn,
+            );
+        _blockMomentumSnapshot = blockMomentumSnapshot;
+        final transparencySnapshot =
+            _transparencySnapshot ??
+            _planService.buildTransparencySnapshot(
+              snapshot: snapshot,
+              recommendation: coachTodayRecommendation,
+              checkIn: dailyCheckIn,
+            );
+        _transparencySnapshot = transparencySnapshot;
+        final riskAlerts = _planService.buildRiskAlerts(
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+          checkIn: dailyCheckIn,
+        );
+        final priorityStack = _planService.buildPriorityStack(
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+          checkIn: dailyCheckIn,
+        );
+        final adaptationOpportunities = _planService
+            .buildAdaptationOpportunities(
+              profile: profile,
+              snapshot: snapshot,
+              recommendation: coachTodayRecommendation,
+              weekSummary: weekExecutionSummary,
+            );
+        final keySessionMap = _planService.buildKeySessionMap(
+          coachWeek: rollingWeek,
+        );
+        final loadDistributionSnapshot = _planService
+            .buildLoadDistributionSnapshot(
+              snapshot: snapshot,
+              coachWeek: rollingWeek,
+              recommendation: coachTodayRecommendation,
+            );
+        final supportPressureSnapshot = _planService
+            .buildSupportPressureSnapshot(
+              snapshot: snapshot,
+              weekSummary: weekExecutionSummary,
+              checkIn: dailyCheckIn,
+            );
+        final nextBestActions = _planService.buildNextBestActions(
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+          momentum: blockMomentumSnapshot,
+          checkIn: dailyCheckIn,
+        );
+        final decisionDebtSnapshot = _planService.buildDecisionDebtSnapshot(
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+          checkIn: dailyCheckIn,
+        );
+        final sessionCostMap = _planService.buildSessionCostMap(
+          coachWeek: rollingWeek,
+          recommendation: coachTodayRecommendation,
+        );
+        final complianceForecast = _planService.buildComplianceForecast(
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+          checkIn: dailyCheckIn,
+        );
+        final operatingMode = _planService.buildOperatingMode(
+          coachWeek: rollingWeek,
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+        );
+        final contradictionCheck = _planService.buildContradictionCheck(
+          coachWeek: rollingWeek,
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+          operatingMode: operatingMode,
+        );
+        final trustSummary = _planService.buildTrustSummary(
+          snapshot: snapshot,
+          transparency: transparencySnapshot,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+          checkIn: dailyCheckIn,
+        );
+        final failureModeRadar = _planService.buildFailureModeRadar(
+          coachWeek: rollingWeek,
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+          checkIn: dailyCheckIn,
+        );
+        final decisionDigest = _planService.buildDecisionDigest(
+          coachWeek: rollingWeek,
+          recommendation: coachTodayRecommendation,
+          operatingMode: operatingMode,
+          topPriority: priorityStack.firstOrNull,
+          weekSummary: weekExecutionSummary,
+        );
+        final resourceAllocation = _planService.buildResourceAllocation(
+          coachWeek: rollingWeek,
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+        );
+        final minimumEffectiveWeek = _planService.buildMinimumEffectiveWeek(
+          coachWeek: rollingWeek,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+        );
+        final strategicPatience = _planService.buildStrategicPatience(
+          coachWeek: rollingWeek,
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+        );
+        final supportBottleneck = _planService.buildSupportBottleneck(
+          snapshot: snapshot,
+          weekSummary: weekExecutionSummary,
+          checkIn: dailyCheckIn,
+        );
+        final costOfAggression = _planService.buildCostOfAggression(
+          coachWeek: rollingWeek,
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+        );
+        final consistencyEconomics = _planService.buildConsistencyEconomics(
+          snapshot: snapshot,
+          weekSummary: weekExecutionSummary,
+          recommendation: coachTodayRecommendation,
+        );
+        _riskAlerts = riskAlerts;
+        _priorityStack = priorityStack;
+        _adaptationOpportunities = adaptationOpportunities;
+        _keySessionMap = keySessionMap;
+        _loadDistributionSnapshot = loadDistributionSnapshot;
+        _supportPressureSnapshot = supportPressureSnapshot;
+        _nextBestActions = nextBestActions;
+        _decisionDebtSnapshot = decisionDebtSnapshot;
+        _sessionCostMap = sessionCostMap;
+        _complianceForecast = complianceForecast;
+        _operatingMode = operatingMode;
+        _contradictionCheck = contradictionCheck;
+        _trustSummary = trustSummary;
+        _failureModeRadar = failureModeRadar;
+        _decisionDigest = decisionDigest;
+        _resourceAllocation = resourceAllocation;
+        _minimumEffectiveWeek = minimumEffectiveWeek;
+        _strategicPatience = strategicPatience;
+        _supportBottleneck = supportBottleneck;
+        _costOfAggression = costOfAggression;
+        _consistencyEconomics = consistencyEconomics;
+        break;
+      case 4:
+        final nutritionIntervention = _planService.buildNutritionIntervention(
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+        );
+        final transparencySnapshot = _planService.buildTransparencySnapshot(
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          checkIn: dailyCheckIn,
+        );
+        final fallbackOptions = _planService.buildFallbackOptions(
+          recommendation: coachTodayRecommendation,
+          coachWeek: rollingWeek,
+        );
+        final progressSnapshot = _planService.buildProgressSnapshot(
+          profile: profile,
+          snapshot: snapshot,
+          coachWeek: rollingWeek,
+          weekSummary: weekExecutionSummary,
+        );
+        final executionRobustness = _planService.buildExecutionRobustness(
+          profile: profile,
+          snapshot: snapshot,
+          coachWeek: rollingWeek,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+        );
+        final habitPlan = _planService.buildHabitPlan(
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+        );
+        final successMarkers = _planService.buildSuccessMarkers(
+          snapshot: snapshot,
+          coachWeek: rollingWeek,
+          weekSummary: weekExecutionSummary,
+        );
+        final decisionWindows = _planService.buildDecisionWindows(
+          profile: profile,
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          coachWeek: rollingWeek,
+        );
+        final tomorrowPreview = _planService.buildTomorrowPreview(
+          profile: profile,
+          coachWeek: rollingWeek,
+          recommendation: coachTodayRecommendation,
+          snapshot: snapshot,
+        );
+        final scenarioRules = _planService.buildScenarioRules(
+          recommendation: coachTodayRecommendation,
+          snapshot: snapshot,
+          weekSummary: weekExecutionSummary,
+        );
+        final frictionMap = _planService.buildFrictionMap(
+          profile: profile,
+          snapshot: snapshot,
+          coachWeek: rollingWeek,
+          weekSummary: weekExecutionSummary,
+        );
+        final consistencyRescueSnapshot = _planService
+            .buildConsistencyRescueSnapshot(
+              snapshot: snapshot,
+              recommendation: coachTodayRecommendation,
+              weekSummary: weekExecutionSummary,
+            );
+        final autopilotCues = _planService.buildAutopilotCues(
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          coachWeek: rollingWeek,
+        );
+        final benchmarkGaps = _planService.buildBenchmarkGaps(
+          snapshot: snapshot,
+          weekSummary: weekExecutionSummary,
+          checkIn: dailyCheckIn,
+        );
+        final taperShield = _planService.buildTaperShield(
+          coachWeek: rollingWeek,
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+        );
+        final signalBlindSpots = _planService.buildSignalBlindSpots(
+          snapshot: snapshot,
+          weekSummary: weekExecutionSummary,
+          checkIn: dailyCheckIn,
+        );
+        final adaptationScorecard = _planService.buildAdaptationScorecard(
+          coachWeek: rollingWeek,
+          snapshot: snapshot,
+          weekSummary: weekExecutionSummary,
+        );
+        final focusLadder = _planService.buildFocusLadder(
+          coachWeek: rollingWeek,
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+        );
+        final stimulusCoverage = _planService.buildStimulusCoverage(
+          coachWeek: rollingWeek,
+          snapshot: snapshot,
+          weekSummary: weekExecutionSummary,
+        );
+        final executionSimplicity = _planService.buildExecutionSimplicity(
+          coachWeek: rollingWeek,
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+          weekSummary: weekExecutionSummary,
+        );
+        final eventProximityPressure = _planService.buildEventProximityPressure(
+          profile: profile,
+          coachWeek: rollingWeek,
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+        );
+        final trainingIdentity = _planService.buildTrainingIdentity(
+          profile: profile,
+          coachWeek: rollingWeek,
+          snapshot: snapshot,
+          weekSummary: weekExecutionSummary,
+        );
+        final goalPressureAlignment = _planService.buildGoalPressureAlignment(
+          profile: profile,
+          coachWeek: rollingWeek,
+          snapshot: snapshot,
+          recommendation: coachTodayRecommendation,
+        );
+        _nutritionIntervention = nutritionIntervention;
+        _transparencySnapshot = transparencySnapshot;
+        _fallbackOptions = fallbackOptions;
+        _progressSnapshot = progressSnapshot;
+        _executionRobustness = executionRobustness;
+        _habitPlan = habitPlan;
+        _successMarkers = successMarkers;
+        _decisionWindows = decisionWindows;
+        _tomorrowPreview = tomorrowPreview;
+        _scenarioRules = scenarioRules;
+        _frictionMap = frictionMap;
+        _consistencyRescueSnapshot = consistencyRescueSnapshot;
+        _autopilotCues = autopilotCues;
+        _benchmarkGaps = benchmarkGaps;
+        _taperShield = taperShield;
+        _signalBlindSpots = signalBlindSpots;
+        _adaptationScorecard = adaptationScorecard;
+        _focusLadder = focusLadder;
+        _stimulusCoverage = stimulusCoverage;
+        _executionSimplicity = executionSimplicity;
+        _eventProximityPressure = eventProximityPressure;
+        _trainingIdentity = trainingIdentity;
+        _goalPressureAlignment = goalPressureAlignment;
+        break;
+      case 5:
+        final coachDebrief = _planService.buildCoachDebrief(
+          plan: rollingPlan,
+          coachWeek: rollingWeek,
+          snapshot: snapshot,
+        );
+        final raceStrategy = _planService.buildRaceStrategy(
+          profile: profile,
+          snapshot: snapshot,
+          phase: rollingWeek.phase,
+        );
+        final seasonRoadmap = _planService.buildSeasonRoadmap(
+          profile: profile,
+          phase: rollingWeek.phase,
+        );
+        final microLessons = _planService.buildMicroLessons(
+          profile: profile,
+          snapshot: snapshot,
+          coachWeek: rollingWeek,
+          recommendation: coachTodayRecommendation,
+        );
+        final raceExecutionConfidence = _planService
+            .buildRaceExecutionConfidence(
+              profile: profile,
+              coachWeek: rollingWeek,
+              snapshot: snapshot,
+              weekSummary: weekExecutionSummary,
+              checkIn: dailyCheckIn,
+            );
+        _coachDebrief = coachDebrief;
+        _raceStrategy = raceStrategy;
+        _seasonRoadmap = seasonRoadmap;
+        _microLessons = microLessons;
+        _raceExecutionConfidence = raceExecutionConfidence;
+        break;
+      default:
+        break;
+    }
   }
 
   Future<List<TrainingSession>> _recentSessions() async {
@@ -927,7 +972,10 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                 setState(() {
                   _currentTab = index;
                 });
-                if (index == 2 && !_secondaryModelsComputed) {
+                if (index == 2 &&
+                    !_computedCoachStackGroups.contains(
+                      _selectedCoachStackIndex,
+                    )) {
                   _scheduleSecondaryCoachModelsComputation();
                 }
               },
@@ -1101,7 +1149,13 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
               child: InkWell(
                 onTap: () {
                   HapticService.selection();
-                  setState(() => _selectedCoachStackIndex = index);
+                  setState(() {
+                    _selectedCoachStackIndex = index;
+                    if (_currentTab == 2 &&
+                        !_computedCoachStackGroups.contains(index)) {
+                      _ensureCoachStackGroupComputed(index);
+                    }
+                  });
                 },
                 borderRadius: BorderRadius.circular(20),
                 child: Ink(

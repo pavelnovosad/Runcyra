@@ -8,7 +8,7 @@ import '../cyra/cyra_focusable_tap.dart';
 
 /// Compact Apple HIG card showing combined 72-hour running + strength
 /// lower-body muscle fatigue and daily post-run fueling adjustments.
-class UnifiedMuscleReadinessCard extends StatelessWidget {
+class UnifiedMuscleReadinessCard extends StatefulWidget {
   final MuscleFatigueSnapshot? fatigue;
   final DailyFuelingAdjustment? fueling;
   final VoidCallback onTap;
@@ -21,11 +21,51 @@ class UnifiedMuscleReadinessCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final lowerPct = ((fatigue?.lowerBodyFatigueIndex ?? 0.0) * 100).round();
-    final entries = (fatigue?.fatigueByMuscle.entries.toList() ?? [])
+  State<UnifiedMuscleReadinessCard> createState() =>
+      _UnifiedMuscleReadinessCardState();
+}
+
+class _UnifiedMuscleReadinessCardState
+    extends State<UnifiedMuscleReadinessCard> {
+  int _lowerPct = 0;
+  List<MapEntry<MuscleGroup, double>> _topMuscles = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _recomputeFatigue();
+  }
+
+  @override
+  void didUpdateWidget(covariant UnifiedMuscleReadinessCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.fatigue, widget.fatigue)) {
+      _recomputeFatigue();
+    }
+  }
+
+  void _recomputeFatigue() {
+    final fatigue = widget.fatigue;
+    _lowerPct = ((fatigue?.lowerBodyFatigueIndex ?? 0.0) * 100).round();
+    if (fatigue == null || fatigue.fatigueByMuscle.isEmpty) {
+      _topMuscles = const [];
+      return;
+    }
+    final entries = fatigue.fatigueByMuscle.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
-    final topMuscles = entries.where((e) => e.value >= 0.05).take(3).toList();
+    _topMuscles = entries
+        .where((e) => e.value >= 0.05)
+        .take(3)
+        .toList(growable: false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lowerPct = _lowerPct;
+    final topMuscles = _topMuscles;
+    final fueling = widget.fueling;
+    final fatigue = widget.fatigue;
+    final onTap = widget.onTap;
 
     final Color statusColor;
     if (lowerPct >= 70) {
@@ -163,7 +203,7 @@ class UnifiedMuscleReadinessCard extends StatelessWidget {
               if (fatigue != null) ...[
                 const SizedBox(height: 8),
                 Text(
-                  fatigue!.advisoryCzech,
+                  fatigue.advisoryCzech,
                   style: const TextStyle(
                     color: AppTheme.shellMuted,
                     fontSize: 12,
@@ -172,7 +212,7 @@ class UnifiedMuscleReadinessCard extends StatelessWidget {
                 ),
               ],
             ],
-            if (fueling != null && fueling!.hasTrainingLoad) ...[
+            if (fueling != null && fueling.hasTrainingLoad) ...[
               const SizedBox(height: 10),
               Container(
                 padding: const EdgeInsets.symmetric(
@@ -193,7 +233,7 @@ class UnifiedMuscleReadinessCard extends StatelessWidget {
                     const SizedBox(width: 7),
                     Expanded(
                       child: Text(
-                        '+${fueling!.extraCarbsGrams.toInt()} g sacharidů • +${fueling!.extraFluidMl.toInt()} ml tekutin pro dnešní regeneraci',
+                        '+${fueling.extraCarbsGrams.toInt()} g sacharidů • +${fueling.extraFluidMl.toInt()} ml tekutin pro dnešní regeneraci',
                         style: const TextStyle(
                           color: Color(0xFF1C1C1E),
                           fontSize: 11.5,

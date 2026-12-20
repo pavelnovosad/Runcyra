@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:math' as math;
 import '../../models/training_session.dart';
 import '../../models/user_profile.dart';
@@ -132,6 +133,76 @@ class GarminRaceTimePredictorService {
   static final GarminRaceTimePredictorService instance =
       GarminRaceTimePredictorService._();
 
+  static const int _maxCacheEntries = 16;
+  static final LinkedHashMap<String, GarminRacePredictorSummary> _cache =
+      LinkedHashMap<String, GarminRacePredictorSummary>();
+
+  static void clearCache() {
+    _cache.clear();
+  }
+
+  static String _buildCacheKey({
+    required List<TrainingSession> allSessions,
+    required UserProfile? profile,
+    required DateTime now,
+  }) {
+    final dayKey = '${now.year}-${now.month}-${now.day}';
+    int hash = 17;
+    int latestMs = 0;
+    for (final s in allSessions) {
+      final ms = s.dateTime.millisecondsSinceEpoch;
+      if (ms > latestMs) latestMs = ms;
+      hash =
+          0x1fffffff &
+          (hash * 31 +
+              Object.hash(
+                s.id,
+                s.distance,
+                s.duration.inSeconds,
+                s.averageHeartRate,
+              ));
+    }
+    final hrKey = profile == null
+        ? 'null'
+        : '${profile.zoneConfig.maxHeartRate}:${profile.zoneConfig.restingHeartRate}';
+    return '$dayKey|${allSessions.length}:$latestMs:$hash|$hrKey';
+  }
+
+  static double? _estimateSessionVo2(
+    TrainingSession s,
+    double hrMax,
+    double hrRest,
+  ) {
+    final durationMinutes = s.duration.inSeconds / 60.0;
+    if (durationMinutes <= 0) return null;
+    final speedMPerMin = (s.distance * 1000.0) / durationMinutes;
+    final oxygenCost =
+        -4.60 +
+        (0.182258 * speedMPerMin) +
+        (0.000104 * speedMPerMin * speedMPerMin);
+    final double estimatedVo2;
+    if (s.averageHeartRate != null && s.averageHeartRate! > 100) {
+      final hrRatio = ((s.averageHeartRate! - hrRest) / (hrMax - hrRest)).clamp(
+        0.55,
+        1.0,
+      );
+      estimatedVo2 = oxygenCost / hrRatio;
+    } else {
+      estimatedVo2 = oxygenCost / 0.85;
+    }
+    return (estimatedVo2 >= 30.0 && estimatedVo2 <= 85.0) ? estimatedVo2 : null;
+  }
+
+  static double _percentile75(List<double> estimates) {
+    if (estimates.isEmpty) return 47.5;
+    estimates.sort();
+    final topIndex = (estimates.length * 0.75).floor().clamp(
+      0,
+      estimates.length - 1,
+    );
+    return estimates[topIndex];
+  }
+
   /// Predicts race times for 5K, 10K, Half Marathon, and Full Marathon.
   GarminRacePredictorSummary predict({
     required List<TrainingSession> allSessions,
@@ -139,52 +210,76 @@ class GarminRaceTimePredictorService {
     DateTime? referenceDate,
   }) {
     final now = referenceDate ?? DateTime.now();
+    final cacheKey = _buildCacheKey(
+      allSessions: allSessions,
+      profile: profile,
+      now: now,
+    );
+    final cached = _cache.remove(cacheKey);
+    if (cached != null) {
+      _cache[cacheKey] = cached;
+      return cached;
+    }
 
-    // 1. Calculate past 4 weeks average weekly volume
+    // Single-pass scan over allSessions for 4-week volume, current VO2max, and 30d-ago VO2max.
     final fourWeeksAgo = now.subtract(const Duration(days: 28));
-    final recentSessions = allSessions.where((s) {
-      return s.dateTime.isAfter(fourWeeksAgo) &&
-          !s.dateTime.isAfter(now) &&
-          (s.activityType == ActivityType.running ||
-              s.activityType == ActivityType.trailRunning);
-    }).toList();
+    final oneMonthAgo = now.subtract(const Duration(days: 30));
+    final currentWindowStart = now.subtract(const Duration(days: 60));
+    final pastWindowStart = oneMonthAgo.subtract(const Duration(days: 60));
+    final hrMax = profile?.zoneConfig.maxHeartRate.toDouble() ?? 190.0;
+    final hrRest = profile?.zoneConfig.restingHeartRate.toDouble() ?? 55.0;
 
     double totalRecentKm = 0.0;
-    for (final s in recentSessions) {
-      totalRecentKm += s.distance;
+    int recentCount = 0;
+    final currentEstimates = <double>[];
+    final pastEstimates = <double>[];
+
+    for (final s in allSessions) {
+      if (s.activityType != ActivityType.running &&
+          s.activityType != ActivityType.trailRunning) {
+        continue;
+      }
+      final dt = s.dateTime;
+      if (dt.isAfter(now)) continue;
+
+      if (dt.isAfter(fourWeeksAgo)) {
+        totalRecentKm += s.distance;
+        recentCount++;
+      }
+
+      if (s.distance >= 2.0 && s.duration.inMinutes >= 10) {
+        final inCurrent = !dt.isBefore(currentWindowStart);
+        final inPast =
+            !dt.isBefore(pastWindowStart) && !dt.isAfter(oneMonthAgo);
+        if (inCurrent || inPast) {
+          final est = _estimateSessionVo2(s, hrMax, hrRest);
+          if (est != null) {
+            if (inCurrent) currentEstimates.add(est);
+            if (inPast) pastEstimates.add(est);
+          }
+        }
+      }
     }
+
     final avgWeeklyMileageKm = totalRecentKm / 4.0;
+    final effectiveVo2max = _percentile75(currentEstimates);
+    final pastVo2max = _percentile75(pastEstimates);
 
-    // 2. Derive Effective VO2max
-    final effectiveVo2max = _deriveEffectiveVo2max(
-      allSessions: allSessions,
-      profile: profile,
-      referenceDate: now,
-    );
-
-    // 3. Derive Previous Month VO2max for trend calculation
-    final oneMonthAgo = now.subtract(const Duration(days: 30));
-    final pastVo2max = _deriveEffectiveVo2max(
-      allSessions: allSessions,
-      profile: profile,
-      referenceDate: oneMonthAgo,
-    );
-
-    // 4. Calculate predictions for all 4 distances
+    // Calculate predictions for all 4 distances
     final predictions = <RacePredictionResult>[];
     for (final dist in RaceDistance.values) {
       final currentPred = _calculatePredictionForDistance(
         distance: dist,
         vo2max: effectiveVo2max,
         weeklyMileageKm: avgWeeklyMileageKm,
-        sessionCount: recentSessions.length,
+        sessionCount: recentCount,
       );
 
       final pastPred = _calculatePredictionForDistance(
         distance: dist,
         vo2max: pastVo2max,
         weeklyMileageKm: avgWeeklyMileageKm * 0.95,
-        sessionCount: recentSessions.length,
+        sessionCount: recentCount,
       );
 
       final deltaSec =
@@ -203,12 +298,17 @@ class GarminRaceTimePredictorService {
       );
     }
 
-    return GarminRacePredictorSummary(
+    final summary = GarminRacePredictorSummary(
       effectiveVo2max: effectiveVo2max,
       recentWeeklyMileageKm: avgWeeklyMileageKm,
       predictions: predictions,
       calculatedAt: now,
     );
+    _cache[cacheKey] = summary;
+    while (_cache.length > _maxCacheEntries) {
+      _cache.remove(_cache.keys.first);
+    }
+    return summary;
   }
 
   /// Calculates predicted time for a specific distance using Daniels/Riegel.
@@ -289,67 +389,5 @@ class GarminRaceTimePredictorService {
       confidencePercent: confidence,
       statusTag: statusTag,
     );
-  }
-
-  /// Derives runner's current consensus VO2max from activities and profile.
-  double _deriveEffectiveVo2max({
-    required List<TrainingSession> allSessions,
-    UserProfile? profile,
-    required DateTime referenceDate,
-  }) {
-    // Scan completed running sessions within 60 days of reference date
-    final windowStart = referenceDate.subtract(const Duration(days: 60));
-    final validSessions = allSessions.where((s) {
-      return !s.dateTime.isBefore(windowStart) &&
-          !s.dateTime.isAfter(referenceDate) &&
-          s.distance >= 2.0 &&
-          s.duration.inMinutes >= 10 &&
-          (s.activityType == ActivityType.running ||
-              s.activityType == ActivityType.trailRunning);
-    }).toList();
-
-    if (validSessions.isEmpty) {
-      return 47.5; // Solid recreational runner baseline
-    }
-
-    // Calculate VO2max estimate from session pace and heart rate
-    final estimates = <double>[];
-    for (final s in validSessions) {
-      final speedMPerMin =
-          (s.distance * 1000.0) / (s.duration.inSeconds / 60.0);
-      // Daniels running oxygen cost: VO2 = -4.60 + 0.182258 * v + 0.000104 * v^2
-      final oxygenCost =
-          -4.60 +
-          (0.182258 * speedMPerMin) +
-          (0.000104 * speedMPerMin * speedMPerMin);
-
-      // If average HR is present, scale to HRmax
-      if (s.averageHeartRate != null && s.averageHeartRate! > 100) {
-        final hrMax = profile?.zoneConfig.maxHeartRate.toDouble() ?? 190.0;
-        final hrRest = profile?.zoneConfig.restingHeartRate.toDouble() ?? 55.0;
-        final hrRatio = ((s.averageHeartRate! - hrRest) / (hrMax - hrRest))
-            .clamp(0.55, 1.0);
-        final estimatedVo2 = oxygenCost / hrRatio;
-        if (estimatedVo2 >= 30.0 && estimatedVo2 <= 85.0) {
-          estimates.add(estimatedVo2);
-        }
-      } else {
-        // Assume tempo effort ~85% VO2max
-        final estimatedVo2 = oxygenCost / 0.85;
-        if (estimatedVo2 >= 30.0 && estimatedVo2 <= 85.0) {
-          estimates.add(estimatedVo2);
-        }
-      }
-    }
-
-    if (estimates.isEmpty) return 47.5;
-
-    // Take top 75th percentile of estimates to reflect true aerobic potential
-    estimates.sort();
-    final topIndex = (estimates.length * 0.75).floor().clamp(
-      0,
-      estimates.length - 1,
-    );
-    return estimates[topIndex];
   }
 }

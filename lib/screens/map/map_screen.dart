@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
@@ -96,7 +97,10 @@ class _MapScreenState extends State<MapScreen> {
   List<GpsRoute>? _cachedFilteredRoutes;
   PersonalHeatmapStats? _cachedStats;
   bool? _cachedShowRoutes;
+  int? _cachedRouteZoomBucket;
+  LatLngBounds? _cachedRouteBounds;
   List<Polyline> _cachedRoutePolylines = const <Polyline>[];
+  int _statsComputeToken = 0;
   bool? _cachedShowHeatmap;
   int? _cachedHeatmapZoomBucket;
   LatLngBounds? _cachedHeatmapBounds;
@@ -204,31 +208,80 @@ class _MapScreenState extends State<MapScreen> {
       _cachedRoutesLength = _routes.length;
       _cachedActivityFilter = _activityFilter;
       _cachedFilteredRoutes = _filteredRoutes;
-      _cachedStats = PersonalHeatmapService.instance.calculateStats(
-        _cachedFilteredRoutes!,
-      );
+      final filteredForStats = _cachedFilteredRoutes!;
+      int totalPts = 0;
+      for (final r in filteredForStats) {
+        totalPts += r.points.length;
+      }
+      if (totalPts >= 500) {
+        _cachedStats ??= PersonalHeatmapStats.empty;
+        final token = ++_statsComputeToken;
+        unawaited(
+          compute(
+            PersonalHeatmapService.calculateStatsIsolate,
+            filteredForStats,
+          ).then((stats) {
+            if (!mounted || token != _statsComputeToken) return;
+            setState(() {
+              _cachedStats = stats;
+            });
+          }),
+        );
+      } else {
+        _statsComputeToken++;
+        _cachedStats = PersonalHeatmapService.instance.calculateStats(
+          filteredForStats,
+        );
+      }
     }
 
     final filtered = _cachedFilteredRoutes!;
-    if (routesChanged || _showRoutes != _cachedShowRoutes) {
+    final zoomBucket = _currentZoom.round();
+    final visibleForRoutes = _showRoutes ? _safeVisibleBounds() : null;
+    final bool routeBoundsEscaped =
+        _showRoutes &&
+        visibleForRoutes != null &&
+        (_cachedRouteBounds == null ||
+            !_boundsContains(_cachedRouteBounds!, visibleForRoutes));
+    if (routesChanged ||
+        _showRoutes != _cachedShowRoutes ||
+        (_showRoutes && zoomBucket != _cachedRouteZoomBucket) ||
+        routeBoundsEscaped) {
       _cachedShowRoutes = _showRoutes;
-      _cachedRoutePolylines = _showRoutes
-          ? filtered
-                .where((r) => r.points.length >= 2)
-                .map(
-                  (r) => Polyline(
-                    points: r.points,
-                    color: AppTheme.trackOrange,
-                    strokeWidth: 3.2,
-                    strokeCap: StrokeCap.round,
-                    strokeJoin: StrokeJoin.round,
-                  ),
-                )
-                .toList(growable: false)
-          : const <Polyline>[];
+      _cachedRouteZoomBucket = zoomBucket;
+      if (_showRoutes) {
+        final padded = _safePaddedViewportBounds();
+        _cachedRouteBounds = padded;
+        final culled = <Polyline>[];
+        for (final r in filtered) {
+          if (r.points.length < 2) continue;
+          if (padded != null) {
+            final b = PersonalHeatmapService.instance.boundsForRoute(r);
+            if (b == null ||
+                !PersonalHeatmapService.boundsIntersect(b, padded)) {
+              continue;
+            }
+          }
+          culled.add(
+            Polyline(
+              points: PersonalHeatmapService.simplifyForZoom(
+                r.points,
+                _currentZoom,
+              ),
+              color: AppTheme.trackOrange,
+              strokeWidth: 3.2,
+              strokeCap: StrokeCap.round,
+              strokeJoin: StrokeJoin.round,
+            ),
+          );
+        }
+        _cachedRoutePolylines = culled;
+      } else {
+        _cachedRouteBounds = null;
+        _cachedRoutePolylines = const <Polyline>[];
+      }
     }
 
-    final zoomBucket = _currentZoom.round();
     final visibleNow = _showHeatmap ? _safeVisibleBounds() : null;
     final bool heatmapBoundsEscaped =
         _showHeatmap &&
@@ -535,6 +588,11 @@ class _MapScreenState extends State<MapScreen> {
   Future<void> _loadRoutes() async {
     try {
       final routes = await _mapService.getAllRoutes();
+      if (!mounted) return;
+      setState(() {
+        _routes = routes;
+        _isLoadingRoutes = false;
+      });
       final anchor = _currentPosition != null
           ? ll.LatLng(_currentPosition!.latitude, _currentPosition!.longitude)
           : null;
@@ -545,9 +603,7 @@ class _MapScreenState extends State<MapScreen> {
       );
       if (!mounted) return;
       setState(() {
-        _routes = routes;
         _territorySnapshot = snapshot;
-        _isLoadingRoutes = false;
       });
     } catch (_) {
       if (!mounted) return;
@@ -1241,9 +1297,12 @@ class _MapScreenState extends State<MapScreen> {
                     _territoryZoomTier(zoom) != _cachedTerritoryZoomTier;
                 final bool heatmapZoomChanged =
                     _showHeatmap && zoom.round() != _cachedHeatmapZoomBucket;
+                final bool routeZoomChanged =
+                    _showRoutes && zoom.round() != _cachedRouteZoomBucket;
 
                 bool boundsEscaped = false;
-                if (_mapReady && (_showTerritories || _showHeatmap)) {
+                if (_mapReady &&
+                    (_showTerritories || _showHeatmap || _showRoutes)) {
                   final visible = _safeVisibleBounds();
                   if (visible != null) {
                     if (_showTerritories &&
@@ -1258,6 +1317,10 @@ class _MapScreenState extends State<MapScreen> {
                         (_cachedHeatmapBounds == null ||
                             !_boundsContains(_cachedHeatmapBounds!, visible))) {
                       boundsEscaped = true;
+                    } else if (_showRoutes &&
+                        (_cachedRouteBounds == null ||
+                            !_boundsContains(_cachedRouteBounds!, visible))) {
+                      boundsEscaped = true;
                     }
                   }
                 }
@@ -1266,6 +1329,7 @@ class _MapScreenState extends State<MapScreen> {
                     compassFlipped ||
                     territoryTierChanged ||
                     heatmapZoomChanged ||
+                    routeZoomChanged ||
                     boundsEscaped) {
                   setState(() {
                     if (followChanged) _followLocation = false;

@@ -130,7 +130,16 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
   double? _selectedGhostPace;
   LiveSegment? _activeSegment;
   GhostPacerTarget? _activeGhostTarget;
-  LiveSegmentDuelState? _activeSegmentDuel;
+  final ValueNotifier<LiveSegmentDuelState?> _activeSegmentDuelNotifier =
+      ValueNotifier<LiveSegmentDuelState?>(null);
+  late final ValueNotifier<({bool isRecording, bool isPaused})>
+  _recordingStateNotifier;
+  double? _lastCameraLat;
+  double? _lastCameraLng;
+  double? _lastTelemetryLat;
+  double? _lastTelemetryLng;
+  double? _lastTelemetryDistanceMeters;
+  int? _lastTelemetryElapsedSec;
   List<LiveSegment> _allSegments = [];
   DateTime? _segmentStartTime;
   double _segmentUserDistanceMeters = 0.0;
@@ -384,6 +393,11 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
         );
       }
     };
+    _recordingStateNotifier =
+        ValueNotifier<({bool isRecording, bool isPaused})>((
+          isRecording: _recordingService.isRecording,
+          isPaused: _recordingService.isPaused,
+        ));
     _recordingService.addListener(_onRecordingServiceUpdate);
     _cheerSub = LiveBroadcastService.instance.onCheerReceived.listen((cheer) {
       if (!mounted) return;
@@ -746,6 +760,8 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
       LiveBeaconService.instance.stopBeacon();
     }
     _recordingService.removeListener(_onRecordingServiceUpdate);
+    _activeSegmentDuelNotifier.dispose();
+    _recordingStateNotifier.dispose();
     _intervalController.dispose();
     _mapController.dispose();
     super.dispose();
@@ -816,41 +832,79 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     });
   }
 
+  void _resetTelemetryDedup() {
+    _lastCameraLat = null;
+    _lastCameraLng = null;
+    _lastTelemetryLat = null;
+    _lastTelemetryLng = null;
+    _lastTelemetryDistanceMeters = null;
+    _lastTelemetryElapsedSec = null;
+  }
+
   void _onRecordingServiceUpdate() {
-    if (_followUser && _recordingService.route.isNotEmpty && mounted) {
+    final nextState = (
+      isRecording: _recordingService.isRecording,
+      isPaused: _recordingService.isPaused,
+    );
+    if (_recordingStateNotifier.value != nextState) {
+      _recordingStateNotifier.value = nextState;
+    }
+
+    final route = _recordingService.route;
+    final lastPos = route.isNotEmpty ? route.last : null;
+    final coordChanged =
+        lastPos != null &&
+        (_lastCameraLat != lastPos.latitude ||
+            _lastCameraLng != lastPos.longitude);
+    if (_followUser && coordChanged && mounted) {
+      _lastCameraLat = lastPos.latitude;
+      _lastCameraLng = lastPos.longitude;
       _mapController.move(
-        ll.LatLng(
-          _recordingService.route.last.latitude,
-          _recordingService.route.last.longitude,
-        ),
+        ll.LatLng(lastPos.latitude, lastPos.longitude),
         _mapController.camera.zoom,
       );
     }
-    if (_recordingService.isRecording && !_recordingService.isPaused) {
-      _handleSegmentTelemetryUpdate();
-      if (_recordingService.route.isNotEmpty) {
-        final lastPos = _recordingService.route.last;
-        final guidedTracker = _guidedRouteTracker;
-        if (guidedTracker != null) {
-          final progress = guidedTracker.updatePosition(
-            lastPos.latitude,
-            lastPos.longitude,
-          );
-          _guidedRouteProgress = progress;
-          if (progress.shouldAlertOffRoute) {
-            HapticFeedback.heavyImpact();
-            _showCoachCue(
-              'Off route ({meters} m). Return to line.'.trWith({
-                'meters': '${progress.distanceToRouteMeters.round()}',
-              }),
+    if (nextState.isRecording && !nextState.isPaused && lastPos != null) {
+      final totalDistMeters = _recordingService.distanceKm * 1000.0;
+      final elapsedSec = _recordingService.elapsed.inSeconds;
+      final telemetryChanged =
+          _lastTelemetryLat != lastPos.latitude ||
+          _lastTelemetryLng != lastPos.longitude ||
+          _lastTelemetryDistanceMeters != totalDistMeters ||
+          _lastTelemetryElapsedSec != elapsedSec;
+      if (telemetryChanged) {
+        final posChanged =
+            _lastTelemetryLat != lastPos.latitude ||
+            _lastTelemetryLng != lastPos.longitude;
+        _lastTelemetryLat = lastPos.latitude;
+        _lastTelemetryLng = lastPos.longitude;
+        _lastTelemetryDistanceMeters = totalDistMeters;
+        _lastTelemetryElapsedSec = elapsedSec;
+
+        if (posChanged) {
+          _handleSegmentTelemetryUpdate();
+          final guidedTracker = _guidedRouteTracker;
+          if (guidedTracker != null) {
+            final progress = guidedTracker.updatePosition(
+              lastPos.latitude,
+              lastPos.longitude,
             );
-            if (_isVoiceCoachEnabled) {
-              unawaited(
-                AiPaceAudioCoachService.instance.speakWithDucking(
-                  'Warning, you are off the planned route!'.tr(),
-                  eventType: AudioCoachEventType.customCue,
-                ),
+            _guidedRouteProgress = progress;
+            if (progress.shouldAlertOffRoute) {
+              HapticFeedback.heavyImpact();
+              _showCoachCue(
+                'Off route ({meters} m). Return to line.'.trWith({
+                  'meters': '${progress.distanceToRouteMeters.round()}',
+                }),
               );
+              if (_isVoiceCoachEnabled) {
+                unawaited(
+                  AiPaceAudioCoachService.instance.speakWithDucking(
+                    'Warning, you are off the planned route!'.tr(),
+                    eventType: AudioCoachEventType.customCue,
+                  ),
+                );
+              }
             }
           }
         }
@@ -868,8 +922,8 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
               ? _recordingService.currentCadence
               : null,
           currentStepName: _selectedType.displayName,
-          totalDistanceMeters: _recordingService.distanceKm * 1000.0,
-          elapsedSeconds: _recordingService.elapsed.inSeconds,
+          totalDistanceMeters: totalDistMeters,
+          elapsedSeconds: elapsedSec,
         );
         LiveBeaconService.instance.updatePosition(
           lat: lastPos.latitude,
@@ -1051,9 +1105,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
         userLocation: userPoint,
       );
 
-      setState(() {
-        _activeSegmentDuel = duel;
-      });
+      _activeSegmentDuelNotifier.value = duel;
 
       if (duel.isFinished) {
         _handleSegmentFinished(duel);
@@ -1079,9 +1131,9 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
       ),
     );
     if (mounted) {
+      _activeSegmentDuelNotifier.value = null;
       setState(() {
         _activeSegment = null;
-        _activeSegmentDuel = null;
         _segmentStartTime = null;
         _segmentUserDistanceMeters = 0.0;
       });
@@ -1089,6 +1141,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
   }
 
   Future<void> _startRecording() async {
+    _resetTelemetryDedup();
     _recordingService.setAutoPauseEnabled(_autoPauseEnabled);
     final success = await _recordingService.start(_selectedType);
     if (success) {
@@ -1184,6 +1237,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     });
 
     final recorded = await _recordingService.finish();
+    _resetTelemetryDedup();
     _recordingService.setActiveIntervalLabel(null);
     _intervalController.reset();
     if (recorded == null) {
@@ -1825,12 +1879,11 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: _recordingService,
-      builder: (context, _) {
-        final isRecording = _recordingService.isRecording;
-        final isPaused = _recordingService.isPaused;
-        final pace = _formatPace(_recordingService.averagePaceSecondsPerKm);
+    return ValueListenableBuilder<({bool isRecording, bool isPaused})>(
+      valueListenable: _recordingStateNotifier,
+      builder: (context, recState, _) {
+        final isRecording = recState.isRecording;
+        final isPaused = recState.isPaused;
         final isCycling = _selectedType.isCyclingLike;
 
         return Stack(
@@ -2285,119 +2338,153 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
 
                             // Live Map (if enabled)
                             if (_showMap) ...[
-                              _buildAppleMapView(),
+                              ListenableBuilder(
+                                listenable: _recordingService,
+                                builder: (context, _) => _buildAppleMapView(),
+                              ),
                               const SizedBox(height: 16),
                             ],
 
-                            // Cockpit Hero Distance & Pace Card
-                            _buildCockpitHeroCard(
-                              isRecording,
-                              isPaused,
-                              pace,
-                              isCycling,
-                            ),
-                            if (_intervalController.hasPreset) ...[
-                              const SizedBox(height: 12),
-                              _buildLiveIntervalCard(isRecording),
-                            ],
-                            const SizedBox(height: 12),
-
-                            // Primary 2x2 Metrics Grid
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _MetricCard(
-                                    label: 'TIME'.tr(context),
-                                    value: _formatDuration(
-                                      _recordingService.elapsed,
+                            // Scoped live telemetry block (rebuilds without root Scaffold/AppBar/Dock)
+                            ListenableBuilder(
+                              listenable: _recordingService,
+                              builder: (context, _) {
+                                final pace = _formatPace(
+                                  _recordingService.averagePaceSecondsPerKm,
+                                );
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    // Cockpit Hero Distance & Pace Card
+                                    _buildCockpitHeroCard(
+                                      isRecording,
+                                      isPaused,
+                                      pace,
+                                      isCycling,
                                     ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: _MetricCard(
-                                    label: (isCycling ? 'SPEED' : 'AVG PACE')
-                                        .tr(context),
-                                    value: isCycling
-                                        ? '${(_recordingService.averageSpeedKmh ?? 0).toStringAsFixed(1)} km/h'
-                                        : pace,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _MetricCard(
-                                    label: 'ELEVATION'.tr(context),
-                                    value:
-                                        '+${_recordingService.elevationGain.toStringAsFixed(0)} m',
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: _MetricCard(
-                                    label:
-                                        (isCycling ? 'CADENCE' : 'RUN CADENCE')
-                                            .tr(context),
-                                    value:
-                                        '${_recordingService.currentCadence} ${isCycling ? 'rpm' : 'spm'}',
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
+                                    if (_intervalController.hasPreset) ...[
+                                      const SizedBox(height: 12),
+                                      _buildLiveIntervalCard(isRecording),
+                                    ],
+                                    const SizedBox(height: 12),
 
-                            // Heart Rate & 5-Zone Indicator
-                            _buildHeartRateSection(),
-                            const SizedBox(height: 12),
+                                    // Primary 2x2 Metrics Grid
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: _MetricCard(
+                                            label: 'TIME'.tr(context),
+                                            value: _formatDuration(
+                                              _recordingService.elapsed,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: _MetricCard(
+                                            label:
+                                                (isCycling
+                                                        ? 'SPEED'
+                                                        : 'AVG PACE')
+                                                    .tr(context),
+                                            value: isCycling
+                                                ? '${(_recordingService.averageSpeedKmh ?? 0).toStringAsFixed(1)} km/h'
+                                                : pace,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: _MetricCard(
+                                            label: 'ELEVATION'.tr(context),
+                                            value:
+                                                '+${_recordingService.elevationGain.toStringAsFixed(0)} m',
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: _MetricCard(
+                                            label:
+                                                (isCycling
+                                                        ? 'CADENCE'
+                                                        : 'RUN CADENCE')
+                                                    .tr(context),
+                                            value:
+                                                '${_recordingService.currentCadence} ${isCycling ? 'rpm' : 'spm'}',
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 12),
 
-                            // Pacing Target (Virtual Pacer)
-                            _buildPacingTargetCard(),
+                                    // Heart Rate & 5-Zone Indicator
+                                    _buildHeartRateSection(),
+                                    const SizedBox(height: 12),
+
+                                    // Pacing Target (Virtual Pacer)
+                                    _buildPacingTargetCard(),
+                                  ],
+                                );
+                              },
+                            ),
                             const SizedBox(height: 12),
                             _buildCadenceMetronomeCard(),
 
                             // Kilometer Splits (Laps)
                             if (isRecording) ...[
-                              if (_activeSegmentDuel != null) ...[
-                                const SizedBox(height: 12),
-                                Container(
-                                  padding: const EdgeInsets.all(16),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(
-                                      color: const Color(
-                                        0xFFFF5E3A,
-                                      ).withValues(alpha: 0.35),
-                                      width: 0.8,
-                                    ),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      const Icon(
-                                        Icons.timer_outlined,
-                                        color: Color(0xFFFF5E3A),
-                                        size: 20,
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: Text(
-                                          'Segment: ${_activeSegmentDuel!.segment.name}',
-                                          style: const TextStyle(
-                                            color: Color(0xFF1C1C1E),
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w600,
-                                          ),
+                              ValueListenableBuilder<LiveSegmentDuelState?>(
+                                valueListenable: _activeSegmentDuelNotifier,
+                                builder: (context, duel, _) {
+                                  if (duel == null) {
+                                    return const SizedBox.shrink();
+                                  }
+                                  return Padding(
+                                    padding: const EdgeInsets.only(top: 12),
+                                    child: Container(
+                                      padding: const EdgeInsets.all(16),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(16),
+                                        border: Border.all(
+                                          color: const Color(
+                                            0xFFFF5E3A,
+                                          ).withValues(alpha: 0.35),
+                                          width: 0.8,
                                         ),
                                       ),
-                                    ],
-                                  ),
-                                ),
-                              ],
+                                      child: Row(
+                                        children: [
+                                          const Icon(
+                                            Icons.timer_outlined,
+                                            color: Color(0xFFFF5E3A),
+                                            size: 20,
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            child: Text(
+                                              'Segment: ${duel.segment.name}',
+                                              style: const TextStyle(
+                                                color: Color(0xFF1C1C1E),
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
                               const SizedBox(height: 12),
-                              _buildKilometerSplitsCard(),
+                              ListenableBuilder(
+                                listenable: _recordingService,
+                                builder: (context, _) =>
+                                    _buildKilometerSplitsCard(),
+                              ),
                             ],
 
                             const SizedBox(height: 24),
@@ -2438,15 +2525,18 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
               ),
             ),
             if (_isScreenLocked && isRecording)
-              _ScreenLockOverlay(
-                distanceKm: _recordingService.distanceKm,
-                elapsed: _recordingService.elapsed,
-                pace: pace,
-                isAutoPaused: _recordingService.isAutoPaused,
-                onUnlock: () {
-                  HapticFeedback.heavyImpact();
-                  setState(() => _isScreenLocked = false);
-                },
+              ListenableBuilder(
+                listenable: _recordingService,
+                builder: (context, _) => _ScreenLockOverlay(
+                  distanceKm: _recordingService.distanceKm,
+                  elapsed: _recordingService.elapsed,
+                  pace: _formatPace(_recordingService.averagePaceSecondsPerKm),
+                  isAutoPaused: _recordingService.isAutoPaused,
+                  onUnlock: () {
+                    HapticFeedback.heavyImpact();
+                    setState(() => _isScreenLocked = false);
+                  },
+                ),
               ),
           ],
         );
@@ -3997,7 +4087,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                 initialCenter: _getInitialCenter(),
                 initialZoom: 16.0,
                 onPositionChanged: (position, hasGesture) {
-                  if (hasGesture) {
+                  if (hasGesture && _followUser) {
                     setState(() => _followUser = false);
                   }
                 },

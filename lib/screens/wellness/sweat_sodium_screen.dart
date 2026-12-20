@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -14,7 +13,8 @@ class SweatSodiumScreen extends StatefulWidget {
   State<SweatSodiumScreen> createState() => _SweatSodiumScreenState();
 }
 
-class _SweatSodiumScreenState extends State<SweatSodiumScreen> {
+class _SweatSodiumScreenState extends State<SweatSodiumScreen>
+    with SingleTickerProviderStateMixin {
   // Inputs
   double _airTemperatureC = 26.0; // °C (10 to 40)
   double _runningPaceMinKm = 5.0; // min/km (3.5 to 7.0)
@@ -44,9 +44,8 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen> {
   // Haptic interval calculations (Point 4)
   int _hapticDrinkInterval = 18; // mins
 
-  // Wave phase for fluid simulation
-  double _wavePhase = 0.0;
-  Timer? _waveTimer;
+  // Wave animation controller for fluid simulation (pauses when obscured)
+  late final AnimationController _waveController;
 
   // Clan share state
   bool _statusShared = false;
@@ -62,21 +61,17 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen> {
   @override
   void initState() {
     super.initState();
-    _waveTimer = Timer.periodic(const Duration(milliseconds: 50), (timer) {
-      setState(() {
-        _wavePhase += 0.06;
-        if (_wavePhase >= math.pi * 2) {
-          _wavePhase = 0.0;
-        }
-      });
-    });
+    _waveController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 5200),
+    )..repeat();
 
     _recalculateHydrationMetrics();
   }
 
   @override
   void dispose() {
-    _waveTimer?.cancel();
+    _waveController.dispose();
     super.dispose();
   }
 
@@ -398,13 +393,18 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen> {
                     SizedBox(
                       height: 160,
                       width: double.infinity,
-                      child: CustomPaint(
-                        painter: _ElectrolyteWavePainter(
-                          wavePhase: _wavePhase,
-                          osmolality: _targetOsmolalityMiosm,
-                          colorCyan: _neonCyan,
-                          colorPurple: _neonPurple,
-                          colorPink: _neonPink,
+                      child: RepaintBoundary(
+                        child: AnimatedBuilder(
+                          animation: _waveController,
+                          builder: (context, _) => CustomPaint(
+                            painter: _ElectrolyteWavePainter(
+                              wavePhase: _waveController.value * math.pi * 2,
+                              osmolality: _targetOsmolalityMiosm,
+                              colorCyan: _neonCyan,
+                              colorPurple: _neonPurple,
+                              colorPink: _neonPink,
+                            ),
+                          ),
                         ),
                       ),
                     ),

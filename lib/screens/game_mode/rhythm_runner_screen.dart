@@ -114,6 +114,11 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
   double _chaseDistance = 100.0; // meters from chaser
   double _chaseSpeed = 4.5;
   double _playerSpeed = 5.0;
+  final ValueNotifier<({double distance, double speed})> _chaseHudNotifier =
+      ValueNotifier<({double distance, double speed})>((
+        distance: 100.0,
+        speed: 5.0,
+      ));
   Timer? _chaseProgressTimer;
 
   // Active explosion type for loops/high-combos
@@ -141,6 +146,7 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
     _audioTimer?.cancel();
     _metronomePulseTimer?.cancel();
     _chaseProgressTimer?.cancel();
+    _chaseHudNotifier.dispose();
     _gameController.dispose();
     super.dispose();
   }
@@ -234,6 +240,7 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
       _chaseDistance = 80.0 + _random.nextDouble() * 40.0;
       _playerSpeed = 4.8;
       _chaseSpeed = 5.2;
+      _chaseHudNotifier.value = (distance: _chaseDistance, speed: _playerSpeed);
     });
 
     await HapticService.heavy();
@@ -265,61 +272,77 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
       );
     }
 
+    _chaseProgressTimer?.cancel();
     _chaseProgressTimer = Timer.periodic(const Duration(milliseconds: 200), (
       timer,
     ) {
-      if (!mounted) return;
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
 
-      setState(() {
-        // Player speed is determined by accuracy & combo
-        final speedMultiplier = 1.0 + (_combo * 0.01).clamp(0.0, 0.5);
-        final baseSpeed = 4.5 + (_secondsRemaining % 2 == 0 ? 0.3 : 0.0);
-        _playerSpeed = baseSpeed * speedMultiplier;
+      // Player speed is determined by accuracy & combo
+      final speedMultiplier = 1.0 + (_combo * 0.01).clamp(0.0, 0.5);
+      final baseSpeed = 4.5 + (_secondsRemaining % 2 == 0 ? 0.3 : 0.0);
+      _playerSpeed = baseSpeed * speedMultiplier;
 
-        // Chaser speed slowly increments
-        _chaseSpeed += 0.015;
+      // Chaser speed slowly increments
+      _chaseSpeed += 0.015;
 
-        // Update distance
-        _chaseDistance += (_playerSpeed - _chaseSpeed) * 0.2;
+      // Update distance
+      _chaseDistance += (_playerSpeed - _chaseSpeed) * 0.2;
 
-        if (_chaseDistance <= 0.0) {
-          // Player caught! Ends chase with penalty
-          _chaseDistance = 0.0;
+      if (_chaseDistance <= 0.0) {
+        // Player caught! Ends chase with penalty
+        _chaseDistance = 0.0;
+        _chaseProgressTimer?.cancel();
+        _chaseHudNotifier.value = (
+          distance: _chaseDistance,
+          speed: _playerSpeed,
+        );
+        setState(() {
           _isChaseActive = false;
           _combo = 0;
-          _chaseProgressTimer?.cancel();
-          HapticService.heavy();
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              backgroundColor: const Color(0xFF7F1D1D),
-              content: Text('You were captured! Combo multiplier lost.'.tr()),
-            ),
-          );
-        } else if (_chaseDistance >= 150.0) {
-          // Escape successful!
+        });
+        HapticService.heavy();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: const Color(0xFF7F1D1D),
+            content: Text('You were captured! Combo multiplier lost.'.tr()),
+          ),
+        );
+      } else if (_chaseDistance >= 150.0) {
+        // Escape successful!
+        _chaseProgressTimer?.cancel();
+        _chaseHudNotifier.value = (
+          distance: _chaseDistance,
+          speed: _playerSpeed,
+        );
+        setState(() {
           _isChaseActive = false;
-          _chaseProgressTimer?.cancel();
           _score += 1500;
-          setState(() {
-            _activeCelebration = CelebrationType.personalRecord;
-          });
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              backgroundColor: const Color(0xFF065F46),
-              content: Text('Escape successful! Bonus +1500 points!'.tr()),
-            ),
-          );
-        }
-      });
+          _activeCelebration = CelebrationType.personalRecord;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: const Color(0xFF065F46),
+            content: Text('Escape successful! Bonus +1500 points!'.tr()),
+          ),
+        );
+      } else {
+        _chaseHudNotifier.value = (
+          distance: _chaseDistance,
+          speed: _playerSpeed,
+        );
+      }
     });
   }
 
   void _tapSprintBurst() {
     if (!_isChaseActive) return;
-    setState(() {
-      _chaseDistance += 4.5; // manually escape a little on tap
-      HapticService.medium();
-    });
+    _chaseDistance += 4.5; // manually escape a little on tap
+    _chaseHudNotifier.value = (distance: _chaseDistance, speed: _playerSpeed);
+    HapticService.medium();
   }
 
   void _updateBeats() {
@@ -884,91 +907,96 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
   }
 
   Widget _buildChaseSurvivalProgress() {
-    final distancePct = (_chaseDistance / 150.0).clamp(0.0, 1.0);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return ValueListenableBuilder<({double distance, double speed})>(
+      valueListenable: _chaseHudNotifier,
+      builder: (context, chase, _) {
+        final distancePct = (chase.distance / 150.0).clamp(0.0, 1.0);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'CYBER-WOLVES IN RANGE!'.tr(),
-              style: const TextStyle(
-                color: Color(0xFFEF4444),
-                fontSize: 10,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 0.8,
-              ),
-            ),
-            Text(
-              '{distance}m from you'.trWith({
-                'distance': _chaseDistance.toStringAsFixed(1),
-              }),
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 11,
-                fontWeight: FontWeight.bold,
-                fontFeatures: [ui.FontFeature.tabularFigures()],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(999),
-          child: LinearProgressIndicator(
-            value: distancePct,
-            minHeight: 6,
-            backgroundColor: Colors.white.withValues(alpha: 0.10),
-            valueColor: AlwaysStoppedAnimation<Color>(
-              _chaseDistance < 30.0
-                  ? const Color(0xFFEF4444)
-                  : const Color(0xFFFBBF24),
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Your speed: {speed} m/s'.trWith({
-                'speed': _playerSpeed.toStringAsFixed(1),
-              }),
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 10,
-                fontFeatures: [ui.FontFeature.tabularFigures()],
-              ),
-            ),
-            InkWell(
-              onTap: _tapSprintBurst,
-              borderRadius: BorderRadius.circular(10),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEF4444).withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: const Color(0xFFEF4444).withValues(alpha: 0.3),
-                  ),
-                ),
-                child: Text(
-                  'SPRINT! Quick Tap'.tr(),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'CYBER-WOLVES IN RANGE!'.tr(),
                   style: const TextStyle(
                     color: Color(0xFFEF4444),
-                    fontSize: 9,
+                    fontSize: 10,
                     fontWeight: FontWeight.w900,
+                    letterSpacing: 0.8,
                   ),
+                ),
+                Text(
+                  '{distance}m from you'.trWith({
+                    'distance': chase.distance.toStringAsFixed(1),
+                  }),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    fontFeatures: [ui.FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(999),
+              child: LinearProgressIndicator(
+                value: distancePct,
+                minHeight: 6,
+                backgroundColor: Colors.white.withValues(alpha: 0.10),
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  chase.distance < 30.0
+                      ? const Color(0xFFEF4444)
+                      : const Color(0xFFFBBF24),
                 ),
               ),
             ),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Your speed: {speed} m/s'.trWith({
+                    'speed': chase.speed.toStringAsFixed(1),
+                  }),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 10,
+                    fontFeatures: [ui.FontFeature.tabularFigures()],
+                  ),
+                ),
+                InkWell(
+                  onTap: _tapSprintBurst,
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEF4444).withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: const Color(0xFFEF4444).withValues(alpha: 0.3),
+                      ),
+                    ),
+                    child: Text(
+                      'SPRINT! Quick Tap'.tr(),
+                      style: const TextStyle(
+                        color: Color(0xFFEF4444),
+                        fontSize: 9,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ],
-        ),
-      ],
+        );
+      },
     );
   }
 

@@ -46,11 +46,22 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
   String _selectedLiveActivityTemplate = 'circadian_countdown';
   bool _isSyncingLiveActivity = false;
   double _syncProgress = 0.0;
+  final ValueNotifier<double> _syncProgressNotifier = ValueNotifier<double>(
+    0.0,
+  );
+  Timer? _liveActivitySyncTimer;
 
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _liveActivitySyncTimer?.cancel();
+    _syncProgressNotifier.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -672,11 +683,15 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
                         ],
                       ),
                       const SizedBox(height: 8),
-                      LinearProgressIndicator(
-                        value: _syncProgress,
-                        color: neonCyan,
-                        backgroundColor: AppTheme.shellBorder,
-                        minHeight: 4,
+                      ValueListenableBuilder<double>(
+                        valueListenable: _syncProgressNotifier,
+                        builder: (context, progress, _) =>
+                            LinearProgressIndicator(
+                              value: progress,
+                              color: neonCyan,
+                              backgroundColor: AppTheme.shellBorder,
+                              minHeight: 4,
+                            ),
                       ),
                     ],
                   ),
@@ -724,22 +739,26 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
     if (_isSyncingLiveActivity) return;
     HapticService.selection();
 
+    _liveActivitySyncTimer?.cancel();
+    _syncProgress = 0.0;
+    _syncProgressNotifier.value = 0.0;
     setState(() {
       _isSyncingLiveActivity = true;
-      _syncProgress = 0.0;
     });
 
-    Timer.periodic(const Duration(milliseconds: 150), (timer) {
+    _liveActivitySyncTimer = Timer.periodic(const Duration(milliseconds: 150), (
+      timer,
+    ) {
       if (!mounted) {
         timer.cancel();
         return;
       }
-      setState(() {
-        _syncProgress += 0.1;
-        if (_syncProgress >= 1.0) {
-          _syncProgress = 1.0;
+      _syncProgress = (_syncProgress + 0.1).clamp(0.0, 1.0);
+      _syncProgressNotifier.value = _syncProgress;
+      if (_syncProgress >= 1.0) {
+        timer.cancel();
+        setState(() {
           _isSyncingLiveActivity = false;
-          timer.cancel();
 
           HapticService.success();
           // Trigger the standard export payload bridge logic
@@ -757,8 +776,8 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
               ),
             ),
           );
-        }
-      });
+        });
+      }
     });
   }
 

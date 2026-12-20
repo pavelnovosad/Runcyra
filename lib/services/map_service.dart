@@ -12,13 +12,44 @@ import 'crash_reporting_service.dart';
 List<String> _encodeGpsRoutesIsolate(List<Map<String, dynamic>> rawMaps) =>
     rawMaps.map((m) => jsonEncode(m)).toList(growable: false);
 
+List<GpsRoute> _decodeGpsRoutesIsolate(List<String> routesJson) {
+  final routes = <GpsRoute>[];
+  for (final jsonStr in routesJson) {
+    try {
+      routes.add(GpsRoute.fromJson(jsonDecode(jsonStr)));
+    } catch (_) {}
+  }
+  return routes;
+}
+
+List<MapArea> _decodeMapAreasIsolate(List<String> areasJson) {
+  final areas = <MapArea>[];
+  for (final jsonStr in areasJson) {
+    try {
+      areas.add(MapArea.fromJson(jsonDecode(jsonStr)));
+    } catch (_) {}
+  }
+  return areas;
+}
+
+int _totalChars(List<String> items) {
+  int total = 0;
+  for (final s in items) {
+    total += s.length;
+  }
+  return total;
+}
+
 class MapService {
   static const String _mapAreasKey = 'map_areas';
   static const String _gpsRoutesKey = 'gps_routes';
+  static const int _isolateDecodeThresholdChars = 4096;
   static List<GpsRoute>? _routesCache;
   static List<MapArea>? _areasCache;
+  static int _cacheEpoch = 0;
 
   static void clearCache() {
+    _cacheEpoch++;
     _routesCache = null;
     _areasCache = null;
   }
@@ -33,24 +64,18 @@ class MapService {
     }
 
     try {
+      final epoch = _cacheEpoch;
       final routesJson =
           await SecureStorageService.instance.getStringListMigrated(
             _gpsRoutesKey,
           ) ??
           [];
-      final routes = <GpsRoute>[];
-      for (final jsonStr in routesJson) {
-        try {
-          routes.add(GpsRoute.fromJson(jsonDecode(jsonStr)));
-        } catch (e, st) {
-          CrashReportingService.instance.recordError(
-            e,
-            st,
-            reason: 'MapService failed to parse GpsRoute JSON',
-          );
-        }
+      final routes = _totalChars(routesJson) >= _isolateDecodeThresholdChars
+          ? await compute(_decodeGpsRoutesIsolate, routesJson)
+          : _decodeGpsRoutesIsolate(routesJson);
+      if (epoch == _cacheEpoch) {
+        _routesCache = routes;
       }
-      _routesCache = routes;
       return List<GpsRoute>.from(routes, growable: false);
     } catch (e, st) {
       CrashReportingService.instance.recordError(
@@ -70,24 +95,18 @@ class MapService {
     }
 
     try {
+      final epoch = _cacheEpoch;
       final areasJson =
           await SecureStorageService.instance.getStringListMigrated(
             _mapAreasKey,
           ) ??
           [];
-      final areas = <MapArea>[];
-      for (final jsonStr in areasJson) {
-        try {
-          areas.add(MapArea.fromJson(jsonDecode(jsonStr)));
-        } catch (e, st) {
-          CrashReportingService.instance.recordError(
-            e,
-            st,
-            reason: 'MapService failed to parse MapArea JSON',
-          );
-        }
+      final areas = _totalChars(areasJson) >= _isolateDecodeThresholdChars
+          ? await compute(_decodeMapAreasIsolate, areasJson)
+          : _decodeMapAreasIsolate(areasJson);
+      if (epoch == _cacheEpoch) {
+        _areasCache = areas;
       }
-      _areasCache = areas;
       return List<MapArea>.from(areas, growable: false);
     } catch (e, st) {
       CrashReportingService.instance.recordError(

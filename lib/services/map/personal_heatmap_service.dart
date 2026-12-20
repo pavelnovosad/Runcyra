@@ -103,7 +103,7 @@ class PersonalHeatmapService {
     _routeBoundsCache.clear();
   }
 
-  LatLngBounds? _boundsForRoute(GpsRoute route) {
+  LatLngBounds? boundsForRoute(GpsRoute route) {
     final pts = route.points;
     if (pts.isEmpty) return null;
     final cached = _routeBoundsCache[route.id];
@@ -129,14 +129,14 @@ class PersonalHeatmapService {
     return bounds;
   }
 
-  static bool _boundsIntersect(LatLngBounds a, LatLngBounds b) {
+  static bool boundsIntersect(LatLngBounds a, LatLngBounds b) {
     return !(a.east < b.west ||
         a.west > b.east ||
         a.north < b.south ||
         a.south > b.north);
   }
 
-  static List<ll.LatLng> _simplifyForZoom(
+  static List<ll.LatLng> simplifyForZoom(
     List<ll.LatLng> points,
     double currentZoom,
   ) {
@@ -180,6 +180,11 @@ class PersonalHeatmapService {
     }
     result.add(points.last);
     return result;
+  }
+
+  /// Isolate-safe entry point for computing aggregate route statistics off the UI isolate.
+  static PersonalHeatmapStats calculateStatsIsolate(List<GpsRoute> routes) {
+    return instance.calculateStats(routes);
   }
 
   /// Calculates aggregate metadata for all mapped routes.
@@ -236,12 +241,12 @@ class PersonalHeatmapService {
     for (final route in routes) {
       if (route.points.length < 2) continue;
       if (viewportBounds != null) {
-        final bounds = _boundsForRoute(route);
-        if (bounds == null || !_boundsIntersect(bounds, viewportBounds)) {
+        final bounds = boundsForRoute(route);
+        if (bounds == null || !boundsIntersect(bounds, viewportBounds)) {
           continue;
         }
       }
-      visiblePoints.add(_simplifyForZoom(route.points, currentZoom));
+      visiblePoints.add(simplifyForZoom(route.points, currentZoom));
     }
 
     if (visiblePoints.isEmpty) return const [];

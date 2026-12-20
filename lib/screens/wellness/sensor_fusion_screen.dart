@@ -13,7 +13,8 @@ class SensorFusionScreen extends StatefulWidget {
   State<SensorFusionScreen> createState() => _SensorFusionScreenState();
 }
 
-class _SensorFusionScreenState extends State<SensorFusionScreen> {
+class _SensorFusionScreenState extends State<SensorFusionScreen>
+    with SingleTickerProviderStateMixin {
   // Configured Priorities
   String _heartRatePriority = 'POLAR'; // POLAR, GARMIN
   String _powerPriority = 'STRYD'; // STRYD, GARMIN_CALC
@@ -24,9 +25,8 @@ class _SensorFusionScreenState extends State<SensorFusionScreen> {
   bool _simulateAnomaly = false;
   String _anomalyLog = 'VŠECHNY KANÁLY STABILNÍ - BEZ ANOMÁLIÍ';
 
-  // Animation phase for data constellation streams
-  double _streamPhase = 0.0;
-  Timer? _streamTimer;
+  // Animation controller for data constellation streams (pauses when obscured)
+  late final AnimationController _streamController;
 
   // Sensory Hub state variables
   bool _sweatConnected = false;
@@ -34,7 +34,9 @@ class _SensorFusionScreenState extends State<SensorFusionScreen> {
   bool _moxyConnected = false;
   bool _isScanning = false;
   String? _scanningDeviceType; // 'SWEAT' | 'CGM' | 'MOXY'
-  double _scanProgress = 0.0;
+  final ValueNotifier<double> _scanProgressNotifier = ValueNotifier<double>(
+    0.0,
+  );
   Timer? _scanTimer;
 
   // Live Telemetry stream variables
@@ -67,15 +69,10 @@ class _SensorFusionScreenState extends State<SensorFusionScreen> {
   @override
   void initState() {
     super.initState();
-    _streamTimer = Timer.periodic(const Duration(milliseconds: 40), (timer) {
-      if (!mounted) return;
-      setState(() {
-        _streamPhase += 0.04;
-        if (_streamPhase >= math.pi * 2) {
-          _streamPhase = 0.0;
-        }
-      });
-    });
+    _streamController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 6200),
+    )..repeat();
 
     _liveDataTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) return;
@@ -110,31 +107,33 @@ class _SensorFusionScreenState extends State<SensorFusionScreen> {
 
   @override
   void dispose() {
-    _streamTimer?.cancel();
+    _streamController.dispose();
     _scanTimer?.cancel();
+    _scanProgressNotifier.dispose();
     _liveDataTimer?.cancel();
     super.dispose();
   }
 
   void _startBleScan(String deviceType) {
     if (_isScanning) return;
+    _scanProgressNotifier.value = 0.0;
     setState(() {
       _isScanning = true;
       _scanningDeviceType = deviceType;
-      _scanProgress = 0.0;
     });
 
+    _scanTimer?.cancel();
     _scanTimer = Timer.periodic(const Duration(milliseconds: 150), (timer) {
       if (!mounted) {
         timer.cancel();
         return;
       }
-      setState(() {
-        _scanProgress += 0.05;
-        if (_scanProgress >= 1.0) {
-          _scanProgress = 1.0;
+      final next = _scanProgressNotifier.value + 0.05;
+      if (next >= 1.0) {
+        _scanProgressNotifier.value = 1.0;
+        timer.cancel();
+        setState(() {
           _isScanning = false;
-          timer.cancel();
 
           if (_scanningDeviceType == 'SWEAT') {
             _sweatConnected = true;
@@ -157,8 +156,8 @@ class _SensorFusionScreenState extends State<SensorFusionScreen> {
               backgroundColor: _neonGold,
             ),
           );
-        }
-      });
+        });
+      }
     });
   }
 
@@ -321,16 +320,22 @@ class _SensorFusionScreenState extends State<SensorFusionScreen> {
                     SizedBox(
                       height: 200,
                       width: double.infinity,
-                      child: CustomPaint(
-                        painter: _SensorConstellationPainter(
-                          streamPhase: _streamPhase,
-                          heartRateSource: _heartRatePriority,
-                          powerSource: _powerPriority,
-                          gpsSource: _gpsPriority,
-                          colorCyan: _neonCyan,
-                          colorPurple: _neonPurple,
-                          colorGold: _neonGold,
-                          colorPink: _neonPink,
+                      child: RepaintBoundary(
+                        child: AnimatedBuilder(
+                          animation: _streamController,
+                          builder: (context, _) => CustomPaint(
+                            painter: _SensorConstellationPainter(
+                              streamPhase:
+                                  _streamController.value * math.pi * 2,
+                              heartRateSource: _heartRatePriority,
+                              powerSource: _powerPriority,
+                              gpsSource: _gpsPriority,
+                              colorCyan: _neonCyan,
+                              colorPurple: _neonPurple,
+                              colorGold: _neonGold,
+                              colorPink: _neonPink,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -550,11 +555,15 @@ class _SensorFusionScreenState extends State<SensorFusionScreen> {
                               ],
                             ),
                             const SizedBox(height: 10),
-                            LinearProgressIndicator(
-                              value: _scanProgress,
-                              color: _neonCyan,
-                              backgroundColor: Colors.white10,
-                              minHeight: 4,
+                            ValueListenableBuilder<double>(
+                              valueListenable: _scanProgressNotifier,
+                              builder: (context, progress, _) =>
+                                  LinearProgressIndicator(
+                                    value: progress,
+                                    color: _neonCyan,
+                                    backgroundColor: Colors.white10,
+                                    minHeight: 4,
+                                  ),
                             ),
                           ],
                         ),

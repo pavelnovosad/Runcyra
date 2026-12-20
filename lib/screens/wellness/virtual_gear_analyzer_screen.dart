@@ -20,7 +20,8 @@ class VirtualGearAnalyzerScreen extends StatefulWidget {
       _VirtualGearAnalyzerScreenState();
 }
 
-class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen> {
+class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
+    with SingleTickerProviderStateMixin {
   // Aero Inputs
   double _headwindSpeed = 15.0; // km/h (0 to 50)
   double _shoeWeightGrams = 250.0; // grams (150 to 350)
@@ -31,9 +32,8 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen> {
   double _energySavedWatts = 8.5;
   double _runningEconomyImprovement = 1.8; // % VO2 improvement
 
-  // Wind streamline animation timer
-  double _windPhase = 0.0;
-  Timer? _windTimer;
+  // Wind streamline animation controller (pauses automatically when obscured)
+  late final AnimationController _windController;
 
   // Locker Data Inputs
   UserProfile? _profile;
@@ -70,15 +70,10 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen> {
   @override
   void initState() {
     super.initState();
-    _windTimer = Timer.periodic(const Duration(milliseconds: 50), (timer) {
-      setState(() {
-        // Streamlines speed is proportional to headwind speed
-        _windPhase += 0.03 + (_headwindSpeed * 0.004);
-        if (_windPhase >= math.pi * 2) {
-          _windPhase = 0.0;
-        }
-      });
-    });
+    _windController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 3500),
+    )..repeat();
 
     _recalculateAeroEconomy();
     _loadLockerData();
@@ -86,7 +81,7 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen> {
 
   @override
   void dispose() {
-    _windTimer?.cancel();
+    _windController.dispose();
     super.dispose();
   }
 
@@ -278,13 +273,27 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen> {
                   SizedBox(
                     height: 180,
                     width: double.infinity,
-                    child: CustomPaint(
-                      painter: _AeroStreamlinesPainter(
-                        windPhase: _windPhase,
-                        headwind: _headwindSpeed,
-                        clothing: _clothingProfile,
-                        colorCyan: _neonCyan,
-                        colorPink: _neonPink,
+                    child: RepaintBoundary(
+                      child: AnimatedBuilder(
+                        animation: _windController,
+                        builder: (context, _) {
+                          final speedScale = 1.0 + (_headwindSpeed * 0.08);
+                          final phase =
+                              (_windController.value *
+                                  math.pi *
+                                  2 *
+                                  speedScale) %
+                              (math.pi * 2);
+                          return CustomPaint(
+                            painter: _AeroStreamlinesPainter(
+                              windPhase: phase,
+                              headwind: _headwindSpeed,
+                              clothing: _clothingProfile,
+                              colorCyan: _neonCyan,
+                              colorPink: _neonPink,
+                            ),
+                          );
+                        },
                       ),
                     ),
                   ),

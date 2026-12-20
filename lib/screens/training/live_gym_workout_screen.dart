@@ -40,15 +40,19 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
   late List<ExerciseItem> _exercises;
   final Map<String, List<WorkoutSet>> _previousByExercise = {};
   final Map<String, double> _priorBest1RMByExercise = {};
-  List<ScannedGymWorkout> _priorHistory = const [];
+  GymExerciseHistoryIndex? _historyIndex;
 
   Timer? _elapsedTimer;
-  Duration _elapsed = Duration.zero;
+  final ValueNotifier<Duration> _elapsedNotifier = ValueNotifier<Duration>(
+    Duration.zero,
+  );
 
   Timer? _restTimer;
-  int _restSecondsRemaining = 0;
+  final ValueNotifier<int> _restSecondsNotifier = ValueNotifier<int>(0);
   int _defaultRestSeconds = 90;
   bool _isSaving = false;
+  double _cachedCompletedVolumeKg = 0.0;
+  int _cachedCompletedSetsCount = 0;
 
   @override
   void initState() {
@@ -72,11 +76,10 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
       _exercises = [];
     }
 
+    _recomputeTotals();
     _elapsedTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
-      setState(() {
-        _elapsed += const Duration(seconds: 1);
-      });
+      _elapsedNotifier.value += const Duration(seconds: 1);
     });
 
     _loadHistoryContext();
@@ -86,6 +89,8 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
   void dispose() {
     _elapsedTimer?.cancel();
     _restTimer?.cancel();
+    _elapsedNotifier.dispose();
+    _restSecondsNotifier.dispose();
     _titleController.dispose();
     super.dispose();
   }
@@ -93,7 +98,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
   Future<void> _loadHistoryContext() async {
     final history = await _gymService.getWorkoutHistory();
     if (!mounted) return;
-    _priorHistory = history;
+    _historyIndex = _gymService.buildExerciseHistoryIndex(history);
     for (final ex in _exercises) {
       await _hydratePreviousForExercise(ex);
     }
@@ -101,26 +106,35 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
   }
 
   Future<void> _hydratePreviousForExercise(ExerciseItem ex) async {
-    final key = ex.name.toLowerCase();
-    if (!_previousByExercise.containsKey(key)) {
-      _previousByExercise[key] = await _gymService.getPreviousSetsForExercise(
-        ex.name,
-        historyOverride: _priorHistory,
-      );
-      final pr = await _gymService.getPersonalRecord(
-        ex.name,
-        historyOverride: _priorHistory,
-      );
-      _priorBest1RMByExercise[key] = pr?.bestEstimated1RM ?? 0.0;
+    final key = ex.name.trim().toLowerCase();
+    if (_previousByExercise.containsKey(key)) return;
+    final index = _historyIndex;
+    if (index != null) {
+      final czechKey = (ex.czechName ?? '').trim().toLowerCase();
+      _previousByExercise[key] =
+          index.previousSetsByKey[key] ??
+          (czechKey.isNotEmpty ? index.previousSetsByKey[czechKey] : null) ??
+          const [];
+      final nameBest = index.best1RMByKey[key] ?? 0.0;
+      final czechBest = czechKey.isNotEmpty
+          ? (index.best1RMByKey[czechKey] ?? 0.0)
+          : 0.0;
+      _priorBest1RMByExercise[key] = nameBest >= czechBest
+          ? nameBest
+          : czechBest;
+      return;
     }
+    _previousByExercise[key] = await _gymService.getPreviousSetsForExercise(
+      ex.name,
+    );
+    final pr = await _gymService.getPersonalRecord(ex.name);
+    _priorBest1RMByExercise[key] = pr?.bestEstimated1RM ?? 0.0;
   }
 
   void _startRestTimer([int? seconds, String exerciseName = 'Posilovna']) {
     _restTimer?.cancel();
     final durationSec = seconds ?? _defaultRestSeconds;
-    setState(() {
-      _restSecondsRemaining = durationSec;
-    });
+    _restSecondsNotifier.value = durationSec;
     unawaited(
       WatchConnectivityService.instance.syncGymRestTimer(
         exerciseName: exerciseName,
@@ -133,9 +147,10 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
         timer.cancel();
         return;
       }
-      if (_restSecondsRemaining <= 1) {
+      final current = _restSecondsNotifier.value;
+      if (current <= 1) {
         timer.cancel();
-        setState(() => _restSecondsRemaining = 0);
+        _restSecondsNotifier.value = 0;
         HapticService.heavy();
         unawaited(
           WatchConnectivityService.instance.syncGymRestTimer(
@@ -151,50 +166,47 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
           ),
         );
       } else {
-        setState(() => _restSecondsRemaining -= 1);
+        _restSecondsNotifier.value = current - 1;
       }
     });
   }
 
   void _adjustRestTimer(int deltaSeconds) {
     HapticService.selection();
-    setState(() {
-      _restSecondsRemaining = (_restSecondsRemaining + deltaSeconds).clamp(
-        0,
-        600,
+    final next = (_restSecondsNotifier.value + deltaSeconds).clamp(0, 600);
+    _restSecondsNotifier.value = next;
+    if (next == 0) {
+      _restTimer?.cancel();
+      unawaited(
+        WatchConnectivityService.instance.syncGymRestTimer(
+          exerciseName: 'Posilovna',
+          secondsRemaining: 0,
+          isActive: false,
+        ),
       );
-      if (_restSecondsRemaining == 0) {
-        _restTimer?.cancel();
-        unawaited(
-          WatchConnectivityService.instance.syncGymRestTimer(
-            exerciseName: 'Posilovna',
-            secondsRemaining: 0,
-            isActive: false,
-          ),
-        );
-      }
-    });
+    }
   }
 
-  double get _completedVolumeKg {
-    double total = 0.0;
+  void _recomputeTotals() {
+    double volume = 0.0;
+    int setsCount = 0;
     for (final ex in _exercises) {
       for (final s in ex.sets) {
-        if (s.isCompleted && !s.isWarmup) {
-          total += s.volumeKg;
+        if (s.isCompleted) {
+          setsCount++;
+          if (!s.isWarmup) {
+            volume += s.volumeKg;
+          }
         }
       }
     }
-    return total;
+    _cachedCompletedVolumeKg = volume;
+    _cachedCompletedSetsCount = setsCount;
   }
 
-  int get _completedSetsCount {
-    int total = 0;
-    for (final ex in _exercises) {
-      total += ex.sets.where((s) => s.isCompleted).length;
-    }
-    return total;
-  }
+  double get _completedVolumeKg => _cachedCompletedVolumeKg;
+
+  int get _completedSetsCount => _cachedCompletedSetsCount;
 
   String _formatDuration(Duration d) {
     final h = d.inHours;
@@ -214,6 +226,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
 
     setState(() {
       _exercises[exIdx] = ex.copyWith(sets: updatedSets);
+      _recomputeTotals();
     });
 
     if (nextCompleted) {
@@ -255,6 +268,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
     updated[setIdx] = next;
     setState(() {
       _exercises[exIdx] = ex.copyWith(sets: updated);
+      _recomputeTotals();
     });
   }
 
@@ -274,6 +288,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
     );
     setState(() {
       _exercises[exIdx] = ex.copyWith(sets: [...ex.sets, newSet]);
+      _recomputeTotals();
     });
   }
 
@@ -294,6 +309,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
     );
     setState(() {
       _exercises[exIdx] = ex.copyWith(sets: updated);
+      _recomputeTotals();
     });
   }
 
@@ -520,6 +536,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                               if (!mounted) return;
                               setState(() {
                                 _exercises.add(item);
+                                _recomputeTotals();
                               });
                               if (ctx.mounted) Navigator.of(ctx).pop();
                             },
@@ -564,7 +581,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
 
     final result = await _gymService.finishAndSaveWorkout(
       workout,
-      duration: _elapsed,
+      duration: _elapsedNotifier.value,
       routineId: widget.routine?.id,
       currentUserId: widget.currentUserId,
       currentUserName: widget.currentUserName,
@@ -588,7 +605,7 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
           children: [
             Text(
               'Tonáž: ${result.workout.totalVolumeKg.round()} kg • '
-              '${result.workout.totalSetsCount} sérií • ${_formatDuration(_elapsed)}',
+              '${result.workout.totalSetsCount} sérií • ${_formatDuration(_elapsedNotifier.value)}',
               style: const TextStyle(
                 color: Color(0xFF38BDF8),
                 fontWeight: FontWeight.w600,
@@ -711,7 +728,11 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _KpiTile(label: 'ČAS', value: _formatDuration(_elapsed)),
+                ValueListenableBuilder<Duration>(
+                  valueListenable: _elapsedNotifier,
+                  builder: (_, elapsed, _) =>
+                      _KpiTile(label: 'ČAS', value: _formatDuration(elapsed)),
+                ),
                 _KpiTile(
                   label: 'TONÁŽ',
                   value: '${_completedVolumeKg.round()} kg',
@@ -767,48 +788,56 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
           ),
 
           // Sticky Active Rest Timer
-          if (_restSecondsRemaining > 0)
-            Container(
-              margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              decoration: BoxDecoration(
-                color: const Color(0xFF0A84FF).withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: const Color(0xFF0A84FF).withValues(alpha: 0.45),
+          ValueListenableBuilder<int>(
+            valueListenable: _restSecondsNotifier,
+            builder: (_, restSeconds, _) {
+              if (restSeconds <= 0) return const SizedBox.shrink();
+              return Container(
+                margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
                 ),
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.timer_rounded,
-                    color: Color(0xFF38BDF8),
-                    size: 18,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0A84FF).withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: const Color(0xFF0A84FF).withValues(alpha: 0.45),
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Odpočinek: ${_formatDuration(Duration(seconds: _restSecondsRemaining))}',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.timer_rounded,
+                      color: Color(0xFF38BDF8),
+                      size: 18,
                     ),
-                  ),
-                  const Spacer(),
-                  TextButton(
-                    onPressed: () => _adjustRestTimer(-15),
-                    child: const Text('-15s'),
-                  ),
-                  TextButton(
-                    onPressed: () => _adjustRestTimer(15),
-                    child: const Text('+15s'),
-                  ),
-                  TextButton(
-                    onPressed: () => _adjustRestTimer(-_restSecondsRemaining),
-                    child: const Text('Přeskočit'),
-                  ),
-                ],
-              ),
-            ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Odpočinek: ${_formatDuration(Duration(seconds: restSeconds))}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: () => _adjustRestTimer(-15),
+                      child: const Text('-15s'),
+                    ),
+                    TextButton(
+                      onPressed: () => _adjustRestTimer(15),
+                      child: const Text('+15s'),
+                    ),
+                    TextButton(
+                      onPressed: () => _adjustRestTimer(-restSeconds),
+                      child: const Text('Přeskočit'),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
 
           // Exercise list
           Expanded(
@@ -1083,7 +1112,10 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                   size: 20,
                 ),
                 onPressed: () {
-                  setState(() => _exercises.removeAt(exIdx));
+                  setState(() {
+                    _exercises.removeAt(exIdx);
+                    _recomputeTotals();
+                  });
                 },
               ),
             ],

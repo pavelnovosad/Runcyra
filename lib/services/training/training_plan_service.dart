@@ -22,6 +22,10 @@ class TrainingPlanService {
   static List<String>? _cachedRawPlans;
   static List<WeeklyPlan>? _cachedDecodedPlans;
   static Map<String, String>? _cachedEncodedById;
+  static String? _cachedRawCoachProfile;
+  static CoachAthleteProfile? _cachedCoachProfile;
+  static String? _cachedRawCoachCheckIns;
+  static Map<String, dynamic>? _cachedCoachCheckInsMap;
   static int _cacheEpoch = 0;
 
   static void clearCache() {
@@ -29,6 +33,10 @@ class TrainingPlanService {
     _cachedRawPlans = null;
     _cachedDecodedPlans = null;
     _cachedEncodedById = null;
+    _cachedRawCoachProfile = null;
+    _cachedCoachProfile = null;
+    _cachedRawCoachCheckIns = null;
+    _cachedCoachCheckInsMap = null;
   }
 
   static bool _stringListsEqual(List<String>? a, List<String> b) {
@@ -321,20 +329,35 @@ class TrainingPlanService {
   }
 
   Future<CoachAthleteProfile> getCoachProfile() async {
+    final epoch = _cacheEpoch;
     final raw = await _readValue(_coachProfileKey);
     if (raw == null) return _defaultCoachProfile();
+    if (_cachedCoachProfile != null && _cachedRawCoachProfile == raw) {
+      return _cachedCoachProfile!;
+    }
 
     try {
-      return CoachAthleteProfile.fromJson(
+      final parsed = CoachAthleteProfile.fromJson(
         jsonDecode(raw) as Map<String, dynamic>,
       );
+      if (epoch == _cacheEpoch) {
+        _cachedRawCoachProfile = raw;
+        _cachedCoachProfile = parsed;
+      }
+      return parsed;
     } catch (_) {
       return _defaultCoachProfile();
     }
   }
 
   Future<void> saveCoachProfile(CoachAthleteProfile profile) async {
-    await _writeValue(_coachProfileKey, jsonEncode(profile.toJson()));
+    final epoch = _cacheEpoch;
+    final encoded = jsonEncode(profile.toJson());
+    await _writeValue(_coachProfileKey, encoded);
+    if (epoch == _cacheEpoch) {
+      _cachedRawCoachProfile = encoded;
+      _cachedCoachProfile = profile;
+    }
   }
 
   Future<void> markCoachDataChanged(String reason) async {
@@ -343,11 +366,21 @@ class TrainingPlanService {
   }
 
   Future<CoachDailyCheckIn?> getCoachCheckIn(DateTime date) async {
+    final epoch = _cacheEpoch;
     final raw = await _readValue(_coachCheckInsKey);
     if (raw == null) return null;
 
     try {
-      final decoded = jsonDecode(raw) as Map<String, dynamic>;
+      final Map<String, dynamic> decoded;
+      if (_cachedCoachCheckInsMap != null && _cachedRawCoachCheckIns == raw) {
+        decoded = _cachedCoachCheckInsMap!;
+      } else {
+        decoded = jsonDecode(raw) as Map<String, dynamic>;
+        if (epoch == _cacheEpoch) {
+          _cachedRawCoachCheckIns = raw;
+          _cachedCoachCheckInsMap = decoded;
+        }
+      }
       final record = decoded[_ymd(date)];
       if (record is! Map<String, dynamic>) return null;
       return CoachDailyCheckIn.fromJson(record);
@@ -357,17 +390,26 @@ class TrainingPlanService {
   }
 
   Future<void> saveCoachCheckIn(CoachDailyCheckIn checkIn) async {
+    final epoch = _cacheEpoch;
     Map<String, dynamic> decoded = <String, dynamic>{};
     final raw = await _readValue(_coachCheckInsKey);
     if (raw != null) {
       try {
-        decoded = jsonDecode(raw) as Map<String, dynamic>;
+        decoded =
+            (_cachedCoachCheckInsMap != null && _cachedRawCoachCheckIns == raw)
+            ? Map<String, dynamic>.from(_cachedCoachCheckInsMap!)
+            : jsonDecode(raw) as Map<String, dynamic>;
       } catch (_) {
         decoded = <String, dynamic>{};
       }
     }
     decoded[_ymd(checkIn.date)] = checkIn.toJson();
-    await _writeValue(_coachCheckInsKey, jsonEncode(decoded));
+    final encoded = jsonEncode(decoded);
+    await _writeValue(_coachCheckInsKey, encoded);
+    if (epoch == _cacheEpoch) {
+      _cachedRawCoachCheckIns = encoded;
+      _cachedCoachCheckInsMap = decoded;
+    }
   }
 
   Future<CoachConnectedSnapshot> buildConnectedSnapshot(

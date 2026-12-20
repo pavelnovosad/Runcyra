@@ -46,6 +46,9 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
       0; // 0: Not started, 1: Pairing, 2: Zeroing, 3: Completed
   bool _isZeroing = false;
   double _zeroingProgress = 0.0;
+  final ValueNotifier<double> _zeroingProgressNotifier = ValueNotifier<double>(
+    0.0,
+  );
   Timer? _zeroingTimer;
 
   // Simulation controls
@@ -72,7 +75,8 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
   }
 
   void _startLiveSimulation() {
-    _simulationTimer = Timer.periodic(const Duration(milliseconds: 100), (
+    _simulationTimer?.cancel();
+    _simulationTimer = Timer.periodic(const Duration(milliseconds: 250), (
       timer,
     ) {
       if (!mounted) return;
@@ -149,27 +153,32 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
   void dispose() {
     _simulationTimer?.cancel();
     _zeroingTimer?.cancel();
+    _zeroingProgressNotifier.dispose();
     super.dispose();
   }
 
   // Calibration zeroing simulator (Feature 419)
   void _startZeroingCalibration() {
+    _zeroingProgress = 0.0;
+    _zeroingProgressNotifier.value = 0.0;
     setState(() {
       _isZeroing = true;
-      _zeroingProgress = 0.0;
     });
     _zeroingTimer?.cancel();
     _zeroingTimer = Timer.periodic(const Duration(milliseconds: 100), (timer) {
-      if (!mounted) return;
-      setState(() {
-        _zeroingProgress += 0.05;
-        if (_zeroingProgress >= 1.0) {
-          _zeroingProgress = 1.0;
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      _zeroingProgress = (_zeroingProgress + 0.05).clamp(0.0, 1.0);
+      _zeroingProgressNotifier.value = _zeroingProgress;
+      if (_zeroingProgress >= 1.0) {
+        timer.cancel();
+        setState(() {
           _isZeroing = false;
           _calibrationStep = 3;
-          _zeroingTimer?.cancel();
-        }
-      });
+        });
+      }
     });
   }
 
@@ -757,23 +766,30 @@ class _ShoeInsoleTelemetryScreenState extends State<ShoeInsoleTelemetryScreen>
             ),
             const SizedBox(height: 12),
             if (_isZeroing) ...[
-              LinearProgressIndicator(
-                value: _zeroingProgress,
-                color: _neonCyan,
-                backgroundColor: Colors.white10,
-                borderRadius: BorderRadius.circular(4),
-              ),
-              const SizedBox(height: 6),
-              Center(
-                child: Text(
-                  'Calibrating... {percent}%'.trWith({
-                    'percent': (_zeroingProgress * 100).toStringAsFixed(0),
-                  }),
-                  style: const TextStyle(
-                    color: _neonCyan,
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                  ),
+              ValueListenableBuilder<double>(
+                valueListenable: _zeroingProgressNotifier,
+                builder: (context, progress, _) => Column(
+                  children: [
+                    LinearProgressIndicator(
+                      value: progress,
+                      color: _neonCyan,
+                      backgroundColor: Colors.white10,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    const SizedBox(height: 6),
+                    Center(
+                      child: Text(
+                        'Calibrating... {percent}%'.trWith({
+                          'percent': (progress * 100).toStringAsFixed(0),
+                        }),
+                        style: const TextStyle(
+                          color: _neonCyan,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ] else ...[

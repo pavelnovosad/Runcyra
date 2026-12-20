@@ -26,6 +26,13 @@ class _Vo2MaxEstimatorScreenState extends State<Vo2MaxEstimatorScreen>
   double _testProgress = 0.0;
   int _currentHeartRate = 120;
   double _currentVentilation = 35.0; // L/min
+  final ValueNotifier<({double progress, int hr, double ventilation})>
+  _rampNotifier =
+      ValueNotifier<({double progress, int hr, double ventilation})>((
+        progress: 0.0,
+        hr: 120,
+        ventilation: 35.0,
+      ));
   Timer? _simulationTimer;
   late AnimationController _waveController;
 
@@ -49,46 +56,58 @@ class _Vo2MaxEstimatorScreenState extends State<Vo2MaxEstimatorScreen>
   @override
   void dispose() {
     _simulationTimer?.cancel();
+    _rampNotifier.dispose();
     _waveController.dispose();
     super.dispose();
   }
 
   void _startRampTest() {
     if (_isTesting) return;
+    _testProgress = 0.0;
+    _currentHeartRate = 110;
+    _currentVentilation = 28.0;
+    _rampNotifier.value = (progress: 0.0, hr: 110, ventilation: 28.0);
     setState(() {
       _isTesting = true;
-      _testProgress = 0.0;
-      _currentHeartRate = 110;
-      _currentVentilation = 28.0;
     });
 
+    _simulationTimer?.cancel();
     _simulationTimer = Timer.periodic(const Duration(milliseconds: 150), (
       timer,
     ) {
-      setState(() {
-        _testProgress += 0.02;
-        _currentHeartRate = (110 + (_testProgress * 85)).toInt();
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      _testProgress = (_testProgress + 0.02).clamp(0.0, 1.0);
+      _currentHeartRate = (110 + (_testProgress * 85)).toInt();
 
-        // Non-linear ventilation increase (exponential beyond anaerobic threshold)
-        if (_currentHeartRate < 162) {
-          _currentVentilation = 28.0 + (_testProgress * 45);
-        } else {
-          // Hyperventilation kick
-          _currentVentilation =
-              28.0 +
-              (_testProgress * 45) +
-              (math.pow((_currentHeartRate - 162) / 3, 2));
-        }
+      // Non-linear ventilation increase (exponential beyond anaerobic threshold)
+      if (_currentHeartRate < 162) {
+        _currentVentilation = 28.0 + (_testProgress * 45);
+      } else {
+        // Hyperventilation kick
+        _currentVentilation =
+            28.0 +
+            (_testProgress * 45) +
+            (math.pow((_currentHeartRate - 162) / 3, 2));
+      }
+      _rampNotifier.value = (
+        progress: _testProgress,
+        hr: _currentHeartRate,
+        ventilation: _currentVentilation,
+      );
 
-        if (_testProgress >= 1.0) {
+      if (_testProgress >= 1.0) {
+        timer.cancel();
+        setState(() {
           _isTesting = false;
-          _simulationTimer?.cancel();
           // Boost VO2 max slightly after simulation
           _vo2Max = (_vo2Max + 0.6).clamp(30.0, 85.0);
           _aerobicThresholdHr = 140;
           _anaerobicThresholdHr = 171;
-        }
-      });
+        });
+      }
     });
   }
 
@@ -205,13 +224,17 @@ class _Vo2MaxEstimatorScreenState extends State<Vo2MaxEstimatorScreen>
                           height: 180,
                           width: double.infinity,
                           child: AnimatedBuilder(
-                            animation: _waveController,
+                            animation: Listenable.merge([
+                              _waveController,
+                              _rampNotifier,
+                            ]),
                             builder: (context, child) {
                               return CustomPaint(
                                 painter: _LungVentilationPainter(
                                   waveProgress: _waveController.value,
                                   isTesting: _isTesting,
-                                  intensity: _currentVentilation / 100.0,
+                                  intensity:
+                                      _rampNotifier.value.ventilation / 100.0,
                                   colorCyan: _neonCyan,
                                   colorPurple: _neonPurple,
                                 ),
@@ -237,15 +260,20 @@ class _Vo2MaxEstimatorScreenState extends State<Vo2MaxEstimatorScreen>
                               ),
                             ),
                             const SizedBox(height: 4),
-                            Text(
-                              _isTesting
-                                  ? 'LIVE TF: $_currentHeartRate BPM'
-                                  : 'KLIDNÝ STAV',
-                              style: TextStyle(
-                                color: _isTesting ? _neonPink : _neonCyan,
-                                fontSize: 9,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.5,
+                            ValueListenableBuilder<
+                              ({double progress, int hr, double ventilation})
+                            >(
+                              valueListenable: _rampNotifier,
+                              builder: (context, ramp, _) => Text(
+                                _isTesting
+                                    ? 'LIVE TF: ${ramp.hr} BPM'
+                                    : 'KLIDNÝ STAV',
+                                style: TextStyle(
+                                  color: _isTesting ? _neonPink : _neonCyan,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.5,
+                                ),
                               ),
                             ),
                           ],
@@ -281,67 +309,78 @@ class _Vo2MaxEstimatorScreenState extends State<Vo2MaxEstimatorScreen>
                       ),
                     ),
                     const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                    ValueListenableBuilder<
+                      ({double progress, int hr, double ventilation})
+                    >(
+                      valueListenable: _rampNotifier,
+                      builder: (context, ramp, _) => Column(
+                        children: [
+                          Row(
                             children: [
-                              const Text(
-                                'Aktuální ventilace plic',
-                                style: TextStyle(
-                                  color: _textMuted,
-                                  fontSize: 9,
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'Aktuální ventilace plic',
+                                      style: TextStyle(
+                                        color: _textMuted,
+                                        fontSize: 9,
+                                      ),
+                                    ),
+                                    Text(
+                                      '${ramp.ventilation.toStringAsFixed(1)} L/min',
+                                      style: const TextStyle(
+                                        color: _textWhite,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                        fontFeatures: [
+                                          ui.FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                              Text(
-                                '${_currentVentilation.toStringAsFixed(1)} L/min',
-                                style: const TextStyle(
-                                  color: _textWhite,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  fontFeatures: [
-                                    ui.FontFeature.tabularFigures(),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'Tepová zóna (simulace)',
+                                      style: TextStyle(
+                                        color: _textMuted,
+                                        fontSize: 9,
+                                      ),
+                                    ),
+                                    Text(
+                                      '${ramp.hr} BPM',
+                                      style: TextStyle(
+                                        color: _isTesting
+                                            ? _neonPink
+                                            : _neonCyan,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                        fontFeatures: const [
+                                          ui.FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),
                             ],
                           ),
-                        ),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Tepová zóna (simulace)',
-                                style: TextStyle(
-                                  color: _textMuted,
-                                  fontSize: 9,
-                                ),
-                              ),
-                              Text(
-                                '$_currentHeartRate BPM',
-                                style: TextStyle(
-                                  color: _isTesting ? _neonPink : _neonCyan,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  fontFeatures: const [
-                                    ui.FontFeature.tabularFigures(),
-                                  ],
-                                ),
-                              ),
-                            ],
+                          const SizedBox(height: 16),
+                          LinearProgressIndicator(
+                            value: ramp.progress,
+                            backgroundColor: const Color(0xFFE5E5EA),
+                            color: _neonPink,
+                            minHeight: 6,
+                            borderRadius: BorderRadius.circular(3),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    LinearProgressIndicator(
-                      value: _testProgress,
-                      backgroundColor: const Color(0xFFE5E5EA),
-                      color: _neonPink,
-                      minHeight: 6,
-                      borderRadius: BorderRadius.circular(3),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton.icon(

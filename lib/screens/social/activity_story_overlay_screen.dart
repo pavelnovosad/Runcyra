@@ -34,6 +34,10 @@ class _ActivityStoryOverlayScreenState extends State<ActivityStoryOverlayScreen>
 
   bool _isExporting = false;
   double _exportProgress = 0.0;
+  final ValueNotifier<double> _exportProgressNotifier = ValueNotifier<double>(
+    0.0,
+  );
+  Timer? _exportTimer;
   bool _exportCelebration = false;
 
   bool _showReferralWatermark = true;
@@ -54,24 +58,34 @@ class _ActivityStoryOverlayScreenState extends State<ActivityStoryOverlayScreen>
     'VDOT: 54.8. RYCHLOST JE MŮJ NÁVYK.',
   ];
 
+  @override
+  void dispose() {
+    _exportTimer?.cancel();
+    _exportProgressNotifier.dispose();
+    super.dispose();
+  }
+
   void _triggerExport() {
     HapticService.selection();
+    _exportTimer?.cancel();
+    _exportProgress = 0.0;
+    _exportProgressNotifier.value = 0.0;
     setState(() {
       _isExporting = true;
-      _exportProgress = 0.0;
       _exportCelebration = false;
     });
 
-    Timer.periodic(const Duration(milliseconds: 60), (timer) async {
+    _exportTimer = Timer.periodic(const Duration(milliseconds: 60), (
+      timer,
+    ) async {
       if (!mounted) {
         timer.cancel();
         return;
       }
 
       if (_exportProgress < 1.0) {
-        setState(() {
-          _exportProgress += 0.05;
-        });
+        _exportProgress = (_exportProgress + 0.05).clamp(0.0, 1.0);
+        _exportProgressNotifier.value = _exportProgress;
       } else {
         timer.cancel();
 
@@ -214,39 +228,42 @@ class _ActivityStoryOverlayScreenState extends State<ActivityStoryOverlayScreen>
                                           alpha: 0.75,
                                         ),
                                         child: Center(
-                                          child: Column(
-                                            mainAxisAlignment:
-                                                MainAxisAlignment.center,
-                                            children: [
-                                              SizedBox(
-                                                width: 48,
-                                                height: 48,
-                                                child:
-                                                    CircularProgressIndicator(
-                                                      value: _exportProgress,
-                                                      color: _accentColor,
-                                                      strokeWidth: 4.0,
-                                                    ),
-                                              ),
-                                              const SizedBox(height: 16),
-                                              Text(
-                                                'RENDERING OVERLAY: {percent}%'
-                                                    .trWith({
-                                                      'percent':
-                                                          (_exportProgress *
-                                                                  100)
-                                                              .toStringAsFixed(
-                                                                0,
-                                                              ),
-                                                    }),
-                                                style: TextStyle(
-                                                  color: _accentColor,
-                                                  fontSize: 10,
-                                                  fontWeight: FontWeight.bold,
-                                                  letterSpacing: 1.0,
+                                          child: ValueListenableBuilder<double>(
+                                            valueListenable:
+                                                _exportProgressNotifier,
+                                            builder: (context, progress, _) => Column(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              children: [
+                                                SizedBox(
+                                                  width: 48,
+                                                  height: 48,
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                        value: progress,
+                                                        color: _accentColor,
+                                                        strokeWidth: 4.0,
+                                                      ),
                                                 ),
-                                              ),
-                                            ],
+                                                const SizedBox(height: 16),
+                                                Text(
+                                                  'RENDERING OVERLAY: {percent}%'
+                                                      .trWith({
+                                                        'percent':
+                                                            (progress * 100)
+                                                                .toStringAsFixed(
+                                                                  0,
+                                                                ),
+                                                      }),
+                                                  style: TextStyle(
+                                                    color: _accentColor,
+                                                    fontSize: 10,
+                                                    fontWeight: FontWeight.bold,
+                                                    letterSpacing: 1.0,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
                                           ),
                                         ),
                                       ),
