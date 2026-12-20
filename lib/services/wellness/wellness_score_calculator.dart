@@ -415,6 +415,13 @@ class WellnessScoreCalculator {
     );
   }
 
+  static const Set<HealthDataType> _stagedSleepTypes = <HealthDataType>{
+    HealthDataType.SLEEP_ASLEEP,
+    HealthDataType.SLEEP_LIGHT,
+    HealthDataType.SLEEP_DEEP,
+    HealthDataType.SLEEP_REM,
+  };
+
   List<WellnessDailySummary> buildDailySummaries(
     List<HealthDataPoint> points,
     DateTime now,
@@ -423,64 +430,122 @@ class WellnessScoreCalculator {
       final day = now.subtract(Duration(days: 29 - index));
       return DateTime(day.year, day.month, day.day);
     });
+    final windowStart = days.first;
+    final windowEnd = days.last.add(const Duration(days: 1));
 
-    final sleepSessions = _extractSleepSessions(points);
-    final daySessions = <DateTime, _SleepSession>{};
-    for (final session in sleepSessions) {
-      final key = DateTime(
-        session.end.year,
-        session.end.month,
-        session.end.day,
-      );
-      final existing = daySessions[key];
-      if (existing == null ||
-          session.duration.inMinutes > existing.duration.inMinutes) {
-        daySessions[key] = session;
+    final daySessions = List<_SleepSession?>.filled(30, null);
+    final hrvSum = List<double>.filled(30, 0);
+    final hrvCount = List<int>.filled(30, 0);
+    final rhrSum = List<double>.filled(30, 0);
+    final rhrCount = List<int>.filled(30, 0);
+    final respSum = List<double>.filled(30, 0);
+    final respCount = List<int>.filled(30, 0);
+    final stepsSum = List<double>.filled(30, 0);
+    final exerciseTimeSum = List<double>.filled(30, 0);
+    final workoutMinutesSum = List<double>.filled(30, 0);
+    final fallbackSleepMinutesSum = List<double>.filled(30, 0);
+
+    int dayIndexFor(DateTime dt) =>
+        DateTime(dt.year, dt.month, dt.day).difference(windowStart).inDays;
+
+    void forEachOverlappingDay(
+      HealthDataPoint point,
+      void Function(int dayIndex) onDay,
+    ) {
+      if (!point.dateFrom.isBefore(windowEnd)) return;
+      final isInstant = point.dateFrom.isAtSameMomentAs(point.dateTo);
+      final rawEnd = dayIndexFor(point.dateTo);
+      final startIdx = math.max(0, dayIndexFor(point.dateFrom));
+      final endIdx = math.min(29, isInstant ? 29 : rawEnd);
+      if (startIdx > 29 || (!isInstant && rawEnd < 0)) return;
+      for (var i = startIdx; i <= endIdx; i++) {
+        final day = days[i];
+        final nextDay = i < 29 ? days[i + 1] : windowEnd;
+        if (_overlapsDay(point, day, nextDay)) {
+          onDay(i);
+        }
       }
     }
 
-    final stepPoints = _numericPointsByType(points, HealthDataType.STEPS);
-    final hrvPoints = _numericPointsByTypes(points, <HealthDataType>[
-      HealthDataType.HEART_RATE_VARIABILITY_SDNN,
-      HealthDataType.HEART_RATE_VARIABILITY_RMSSD,
-    ]);
-    final restingHrPoints = _numericPointsByType(
-      points,
-      HealthDataType.RESTING_HEART_RATE,
-    );
-    final respiratoryPoints = _numericPointsByType(
-      points,
-      HealthDataType.RESPIRATORY_RATE,
-    );
-    final exerciseTimePoints = _numericPointsByType(
-      points,
-      HealthDataType.EXERCISE_TIME,
-    );
-    final workoutPoints = points
-        .where((point) => point.type == HealthDataType.WORKOUT)
-        .toList();
+    for (final point in points) {
+      final type = point.type;
+      if (type == HealthDataType.SLEEP_SESSION) {
+        final session = _SleepSession(start: point.dateFrom, end: point.dateTo);
+        final idx = dayIndexFor(session.end);
+        if (idx >= 0 && idx < 30) {
+          final existing = daySessions[idx];
+          if (existing == null ||
+              session.duration.inMinutes > existing.duration.inMinutes) {
+            daySessions[idx] = session;
+          }
+        }
+        continue;
+      }
+
+      if (_stagedSleepTypes.contains(type)) {
+        final minutes = point.dateTo.difference(point.dateFrom).inMinutes;
+        forEachOverlappingDay(point, (i) {
+          fallbackSleepMinutesSum[i] += minutes;
+        });
+        continue;
+      }
+
+      if (type == HealthDataType.WORKOUT) {
+        final minutes = point.dateTo.difference(point.dateFrom).inMinutes;
+        forEachOverlappingDay(point, (i) {
+          workoutMinutesSum[i] += minutes;
+        });
+        continue;
+      }
+
+      final valueObj = point.value;
+      if (valueObj is! NumericHealthValue) continue;
+      final numValue = valueObj.numericValue.toDouble();
+
+      switch (type) {
+        case HealthDataType.STEPS:
+          forEachOverlappingDay(point, (i) {
+            stepsSum[i] += numValue;
+          });
+        case HealthDataType.HEART_RATE_VARIABILITY_SDNN:
+        case HealthDataType.HEART_RATE_VARIABILITY_RMSSD:
+          forEachOverlappingDay(point, (i) {
+            hrvSum[i] += numValue;
+            hrvCount[i]++;
+          });
+        case HealthDataType.RESTING_HEART_RATE:
+          forEachOverlappingDay(point, (i) {
+            rhrSum[i] += numValue;
+            rhrCount[i]++;
+          });
+        case HealthDataType.RESPIRATORY_RATE:
+          forEachOverlappingDay(point, (i) {
+            respSum[i] += numValue;
+            respCount[i]++;
+          });
+        case HealthDataType.EXERCISE_TIME:
+          forEachOverlappingDay(point, (i) {
+            exerciseTimeSum[i] += numValue;
+          });
+        default:
+          break;
+      }
+    }
 
     final summaries = <WellnessDailySummary>[];
-
-    for (final day in days) {
-      final nextDay = day.add(const Duration(days: 1));
-      final session = daySessions[day];
-      final hrv = _averageForDay(hrvPoints, day, nextDay);
-      final restingHr = _averageForDay(restingHrPoints, day, nextDay);
-      final respiratory = _averageForDay(respiratoryPoints, day, nextDay);
-      final steps = _sumForDay(stepPoints, day, nextDay).round();
-      final exerciseTimeMinutes = _sumForDay(exerciseTimePoints, day, nextDay);
-      final workoutMinutes = _sumWorkoutMinutesForDay(
-        workoutPoints,
-        day,
-        nextDay,
-      );
+    for (var i = 0; i < 30; i++) {
+      final day = days[i];
+      final session = daySessions[i];
+      final hrv = hrvCount[i] > 0 ? hrvSum[i] / hrvCount[i] : null;
+      final restingHr = rhrCount[i] > 0 ? rhrSum[i] / rhrCount[i] : null;
+      final respiratory = respCount[i] > 0 ? respSum[i] / respCount[i] : null;
+      final steps = stepsSum[i].round();
+      final exerciseTimeMinutes = exerciseTimeSum[i];
       final exerciseMinutes = exerciseTimeMinutes > 0
           ? exerciseTimeMinutes
-          : workoutMinutes;
+          : workoutMinutesSum[i];
       final sleepMinutes =
-          session?.duration.inMinutes.toDouble() ??
-          _fallbackSleepMinutesForDay(points, day, nextDay);
+          session?.duration.inMinutes.toDouble() ?? fallbackSleepMinutesSum[i];
 
       summaries.add(
         WellnessDailySummary(
@@ -540,96 +605,6 @@ class WellnessScoreCalculator {
     }
 
     return summaries;
-  }
-
-  List<_SleepSession> _extractSleepSessions(List<HealthDataPoint> points) {
-    return points
-        .where((point) => point.type == HealthDataType.SLEEP_SESSION)
-        .map((point) => _SleepSession(start: point.dateFrom, end: point.dateTo))
-        .toList()
-      ..sort((a, b) => a.end.compareTo(b.end));
-  }
-
-  double _fallbackSleepMinutesForDay(
-    List<HealthDataPoint> points,
-    DateTime day,
-    DateTime nextDay,
-  ) {
-    final stagedSleep = points
-        .where(
-          (point) => <HealthDataType>{
-            HealthDataType.SLEEP_ASLEEP,
-            HealthDataType.SLEEP_LIGHT,
-            HealthDataType.SLEEP_DEEP,
-            HealthDataType.SLEEP_REM,
-          }.contains(point.type),
-        )
-        .where((point) => _overlapsDay(point, day, nextDay));
-
-    return stagedSleep.fold<double>(
-      0,
-      (sum, point) => sum + point.dateTo.difference(point.dateFrom).inMinutes,
-    );
-  }
-
-  List<HealthDataPoint> _numericPointsByType(
-    List<HealthDataPoint> points,
-    HealthDataType type,
-  ) {
-    return points
-        .where((point) => point.type == type)
-        .where((point) => point.value is NumericHealthValue)
-        .toList();
-  }
-
-  List<HealthDataPoint> _numericPointsByTypes(
-    List<HealthDataPoint> points,
-    List<HealthDataType> types,
-  ) {
-    return points
-        .where((point) => types.contains(point.type))
-        .where((point) => point.value is NumericHealthValue)
-        .toList();
-  }
-
-  double _sumForDay(
-    List<HealthDataPoint> points,
-    DateTime day,
-    DateTime nextDay,
-  ) {
-    return points
-        .where((point) => _overlapsDay(point, day, nextDay))
-        .map((point) => (point.value as NumericHealthValue).numericValue)
-        .fold<double>(0, (sum, value) => sum + value.toDouble());
-  }
-
-  double? _averageForDay(
-    List<HealthDataPoint> points,
-    DateTime day,
-    DateTime nextDay,
-  ) {
-    final values = points
-        .where((point) => _overlapsDay(point, day, nextDay))
-        .map(
-          (point) =>
-              (point.value as NumericHealthValue).numericValue.toDouble(),
-        )
-        .toList();
-    return _averageNullable(values);
-  }
-
-  double _sumWorkoutMinutesForDay(
-    List<HealthDataPoint> points,
-    DateTime day,
-    DateTime nextDay,
-  ) {
-    return points
-        .where((point) => _overlapsDay(point, day, nextDay))
-        .fold<double>(
-          0,
-          (sum, point) =>
-              sum + point.dateTo.difference(point.dateFrom).inMinutes,
-        );
   }
 
   bool _overlapsDay(HealthDataPoint point, DateTime day, DateTime nextDay) {

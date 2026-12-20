@@ -2,6 +2,7 @@ import '../crash_reporting_service.dart';
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:health/health.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -19,6 +20,23 @@ class WellnessConnectResult {
 
   final bool success;
   final String message;
+}
+
+WellnessSnapshot _buildWellnessSnapshotIsolate(
+  ({
+    List<HealthDataPoint> points,
+    List<String> detectedSources,
+    DateTime now,
+    UserProfile profile,
+  })
+  args,
+) {
+  return WellnessScoreCalculator.instance.buildSnapshotFromData(
+    points: args.points,
+    detectedSources: args.detectedSources,
+    now: args.now,
+    profile: args.profile,
+  );
 }
 
 class WellnessService {
@@ -187,6 +205,14 @@ class WellnessService {
       }
       await _storeDetectedSources(detectedSources);
 
+      if (points.length >= 200 && !(points.isEmpty && hasGarminDirect)) {
+        return compute(_buildWellnessSnapshotIsolate, (
+          points: points,
+          detectedSources: detectedSources,
+          now: now,
+          profile: profile,
+        ));
+      }
       return _calculator.buildSnapshotFromData(
         points: points,
         detectedSources: detectedSources,

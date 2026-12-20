@@ -81,9 +81,12 @@ class WidgetKitSyncService {
         .toList(growable: false);
     final weeklyDistanceKm = roundedVolumes.fold<double>(0.0, (a, b) => a + b);
 
-    final sorted = List<TrainingSession>.from(sessions)
-      ..sort((a, b) => b.dateTime.compareTo(a.dateTime));
-    final latest = sorted.isNotEmpty ? sorted.first : null;
+    TrainingSession? latest;
+    for (final session in sessions) {
+      if (latest == null || session.dateTime.isAfter(latest.dateTime)) {
+        latest = session;
+      }
+    }
 
     final String primaryMetric = sessions.isEmpty
         ? '— km'
@@ -154,6 +157,7 @@ class WidgetKitSyncService {
     UserProfile? profile,
     List<TrainingSession>? sessions,
     int? recoveryScore,
+    double? weeklyGoalKm,
     NativeSurfaceExportService? exporter,
     DateTime? now,
     bool force = false,
@@ -172,6 +176,7 @@ class WidgetKitSyncService {
       profile: profile,
       sessions: sessions,
       recoveryScore: recoveryScore,
+      weeklyGoalKm: weeklyGoalKm,
       exporter: exporter,
       now: timestamp,
     );
@@ -189,12 +194,14 @@ class WidgetKitSyncService {
     UserProfile? profile,
     List<TrainingSession>? sessions,
     int? recoveryScore,
+    double? weeklyGoalKm,
     NativeSurfaceExportService? exporter,
   }) async {
     await syncFromLiveData(
       profile: profile,
       sessions: sessions,
       recoveryScore: recoveryScore,
+      weeklyGoalKm: weeklyGoalKm,
       exporter: exporter,
       force: true,
     );
@@ -204,6 +211,7 @@ class WidgetKitSyncService {
     UserProfile? profile,
     List<TrainingSession>? sessions,
     int? recoveryScore,
+    double? weeklyGoalKm,
     NativeSurfaceExportService? exporter,
     required DateTime now,
   }) async {
@@ -212,12 +220,13 @@ class WidgetKitSyncService {
           profile ?? await UserProfileService().getProfile();
       final resolvedSessions =
           sessions ?? await TrainingService().getAllTrainingSessions();
-      final goals = await const VolumeGoalService().load();
+      final resolvedWeeklyGoalKm =
+          weeklyGoalKm ?? (await const VolumeGoalService().load()).weeklyGoalKm;
       final snapshot = buildSnapshot(
         profile: resolvedProfile,
         sessions: resolvedSessions,
         recoveryScore: recoveryScore,
-        weeklyGoalKm: goals.weeklyGoalKm,
+        weeklyGoalKm: resolvedWeeklyGoalKm,
         now: now,
       );
       await (exporter ?? NativeSurfaceExportService()).export(

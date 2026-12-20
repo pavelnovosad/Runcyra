@@ -22,10 +22,16 @@ import 'habit_impact_analytics_sheet.dart';
 /// 6. Sickness warning badge (if nocturnal respiratory rate > 1.2 rpm above baseline)
 /// 7. Quick launcher for Habit Impact Journal
 class CyraPulseDashboardCard extends StatefulWidget {
-  const CyraPulseDashboardCard({super.key, this.initialSnapshot, this.onTap});
+  const CyraPulseDashboardCard({
+    super.key,
+    this.initialSnapshot,
+    this.onTap,
+    this.skipInitialFetch = false,
+  });
 
   final WhoopBiometricsSnapshot? initialSnapshot;
   final VoidCallback? onTap;
+  final bool skipInitialFetch;
 
   @override
   State<CyraPulseDashboardCard> createState() => _CyraPulseDashboardCardState();
@@ -47,8 +53,27 @@ class _CyraPulseDashboardCardState extends State<CyraPulseDashboardCard> {
     super.initState();
     if (widget.initialSnapshot != null) {
       _snapshot = widget.initialSnapshot;
-    } else {
+    } else if (!widget.skipInitialFetch) {
       _loadSnapshot();
+    } else {
+      _snapshot = _engine.calculateSnapshot(
+        todayHrv: 0.0,
+        pastHrvs: const [],
+        todayRhr: 0.0,
+        pastRhrs: const [],
+        actualSleepMinutes: 0,
+        hasSufficientData: false,
+      );
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant CyraPulseDashboardCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialSnapshot != null &&
+        !identical(oldWidget.initialSnapshot, widget.initialSnapshot)) {
+      _snapshot = widget.initialSnapshot;
+      _isLoading = false;
     }
   }
 

@@ -14,7 +14,9 @@ import '../../widgets/social/gym_workout_story_share_modal.dart';
 import '../../widgets/training/workout_ingestion_picker_sheet.dart';
 import '../../services/training/workout_ingestion_service.dart';
 import '../../models/training/exercise_models.dart';
+import '../../models/training_session.dart';
 import '../../services/training/gym_workout_service.dart';
+import '../../services/training/training_service.dart';
 import '../training/live_gym_workout_screen.dart';
 import 'gym_anatomy/realistic_muscle_model_painter.dart';
 
@@ -82,6 +84,27 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
 
   // Animation controller for fluid 60fps rendering of particles and oscillators
   late AnimationController _animationController;
+  Map<String, double>? _cachedFatigueLoadLevels;
+  MuscleFatigueSnapshot? _fatigueLoadLevelsSource;
+  Map<String, double>? _fatigueLoadLevelsBaseSource;
+
+  bool get _needsContinuousAnimation =>
+      _cinematicOrbit ||
+      _gaitAutoPlay ||
+      (_exerciseAutoPlay && _activeExerciseAnimationKey != null) ||
+      _velocityAngle.abs() > 0.0001 ||
+      _velocityAngleX.abs() > 0.0001;
+
+  void _syncAnimationLoop() {
+    if (!mounted) return;
+    if (_needsContinuousAnimation) {
+      if (!_animationController.isAnimating) {
+        _animationController.repeat();
+      }
+    } else if (_animationController.isAnimating) {
+      _animationController.stop();
+    }
+  }
 
   // Selected Muscle Group & Sub-muscle focus
   String _selectedMuscleKey = 'quadriceps';
@@ -2149,11 +2172,12 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
     super.initState();
     _initUserGender();
     _loadLiveGymContext();
-    // Continuous 60fps controller for particles, gems, and oscillations
+    // Continuous controller started only while orbit, playback, or inertia is active.
     _animationController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 12),
-    )..repeat();
+    );
+    _syncAnimationLoop();
 
     _animationController.addListener(() {
       if (mounted) {
@@ -2195,6 +2219,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
             if (_rotationAngle < 0) _rotationAngle += math.pi * 2;
           }
         }
+        _syncAnimationLoop();
       }
     });
     _transformationController.addListener(() {
@@ -5697,6 +5722,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                       _velocityAngleX =
                           details.velocity.pixelsPerSecond.dy * 0.000035;
                     });
+                    _syncAnimationLoop();
                   },
             child: Container(
               height: 280,
@@ -6937,6 +6963,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                         setState(() {
                           _cinematicOrbit = !_cinematicOrbit;
                         });
+                        _syncAnimationLoop();
                       },
                       child: Container(
                         padding: const EdgeInsets.symmetric(
@@ -8156,9 +8183,19 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
   AtlasVisualStyle _atlasVisualStyle = AtlasVisualStyle.photorealisticFibers;
 
   Map<String, double> _buildLiveFatigueLoadLevels() {
+    if (_cachedFatigueLoadLevels != null &&
+        identical(_fatigueLoadLevelsSource, _liveGymFatigue) &&
+        identical(_fatigueLoadLevelsBaseSource, _muscleFatigue)) {
+      return _cachedFatigueLoadLevels!;
+    }
     final merged = Map<String, double>.from(_muscleFatigue);
     final live = _liveGymFatigue;
-    if (live == null) return merged;
+    if (live == null) {
+      _fatigueLoadLevelsSource = live;
+      _fatigueLoadLevelsBaseSource = _muscleFatigue;
+      _cachedFatigueLoadLevels = merged;
+      return merged;
+    }
 
     void mergeKey(String key, double val01) {
       final pct = (val01 * 100.0).clamp(0.0, 100.0);
@@ -8198,6 +8235,9 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
           mergeKey('neck', val);
       }
     });
+    _fatigueLoadLevelsSource = live;
+    _fatigueLoadLevelsBaseSource = _muscleFatigue;
+    _cachedFatigueLoadLevels = merged;
     return merged;
   }
 
@@ -8251,13 +8291,19 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
   }
 
   Future<void> _loadLiveGymContext() async {
-    final results = await Future.wait([
-      GymWorkoutService.instance.getRoutines(),
-      GymWorkoutService.instance.getWorkoutHistory(),
-    ]);
-    final routines = results[0] as List<GymRoutineTemplate>;
-    final history = results[1] as List<ScannedGymWorkout>;
-    final fatigue = await GymWorkoutService.instance.computeMuscleFatigue();
+    final routinesFuture = GymWorkoutService.instance.getRoutines();
+    final historyFuture = GymWorkoutService.instance.getWorkoutHistory();
+    final sessionsFuture = TrainingService()
+        .getAllTrainingSessions()
+        .catchError((_) => const <TrainingSession>[]);
+    await Future.wait([routinesFuture, historyFuture, sessionsFuture]);
+    final routines = await routinesFuture;
+    final history = await historyFuture;
+    final sessions = await sessionsFuture;
+    final fatigue = await GymWorkoutService.instance.computeMuscleFatigue(
+      runningSessions: sessions,
+      historyOverride: history,
+    );
 
     final prevSetsMap = <String, List<WorkoutSet>>{};
     final prMap = <String, ExercisePersonalRecord>{};

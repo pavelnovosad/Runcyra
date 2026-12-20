@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui' show PictureRecorder;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 enum MuscleViewSide {
@@ -1796,19 +1797,26 @@ class RealisticMuscleModelPainter extends CustomPainter {
     );
   }
 
-  @override
-  bool shouldRepaint(covariant RealisticMuscleModelPainter oldDelegate) {
+  bool shouldReclipReveal(RealisticMuscleModelPainter oldDelegate) {
     return oldDelegate.viewSide != viewSide ||
         oldDelegate.selectedMuscleKey != selectedMuscleKey ||
-        oldDelegate.muscleFatigue != muscleFatigue ||
-        oldDelegate.animationValue != animationValue ||
-        oldDelegate.isHighlightOnly != isHighlightOnly ||
+        !mapEquals(oldDelegate.muscleFatigue, muscleFatigue) ||
         oldDelegate.isMale != isMale ||
-        oldDelegate.activeExerciseInfluence != activeExerciseInfluence ||
-        oldDelegate.workoutLoadLevels != workoutLoadLevels ||
+        !mapEquals(
+          oldDelegate.activeExerciseInfluence,
+          activeExerciseInfluence,
+        ) ||
+        !mapEquals(oldDelegate.workoutLoadLevels, workoutLoadLevels) ||
         oldDelegate.isPlannedMode != isPlannedMode ||
-        oldDelegate.showMuscleDots != showMuscleDots ||
         oldDelegate.visualStyle != visualStyle;
+  }
+
+  @override
+  bool shouldRepaint(covariant RealisticMuscleModelPainter oldDelegate) {
+    return oldDelegate.animationValue != animationValue ||
+        oldDelegate.isHighlightOnly != isHighlightOnly ||
+        oldDelegate.showMuscleDots != showMuscleDots ||
+        shouldReclipReveal(oldDelegate);
   }
 
   /// Returns the union path of all currently active/used/selected/fatigued muscles
@@ -1913,6 +1921,6 @@ class ActiveMuscleRevealClipper extends CustomClipper<Path> {
 
   @override
   bool shouldReclip(covariant ActiveMuscleRevealClipper oldClipper) {
-    return painter.shouldRepaint(oldClipper.painter);
+    return painter.shouldReclipReveal(oldClipper.painter);
   }
 }

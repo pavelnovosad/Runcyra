@@ -109,11 +109,19 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
     final startOfWeek = _getStartOfWeek(now);
 
     try {
+      final endOfWeek = startOfWeek.add(const Duration(days: 7));
+      final weekStartLocal = DateTime(
+        startOfWeek.year,
+        startOfWeek.month,
+        startOfWeek.day,
+      );
+      final weekEndLocal = DateTime(
+        endOfWeek.year,
+        endOfWeek.month,
+        endOfWeek.day,
+      );
       final profileFuture = _profileService.getProfile();
       final allSessionsFuture = _trainingService.getAllTrainingSessions();
-      final weekSessionsFuture = _trainingService.getSessionsForWeek(
-        startOfWeek,
-      );
       final weekPlanFuture = _planService.getWeekPlan(now);
       final volumeGoalsFuture = const VolumeGoalService().load();
       final lifeModeFuture = AdaptivePlanCompanionService.instance
@@ -135,7 +143,6 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
       final results = await Future.wait([
         profileFuture,
         allSessionsFuture,
-        weekSessionsFuture,
         weekPlanFuture,
         volumeGoalsFuture,
         lifeModeFuture,
@@ -145,11 +152,18 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
 
       final profile = results[0] as UserProfile;
       final allSessions = results[1] as List<TrainingSession>;
-      final weekSessions = results[2] as List<TrainingSession>;
-      final rawWeekPlan = results[3] as WeeklyPlan?;
-      final volumeGoals = results[4] as VolumeGoalSettings;
-      final lifeMode = results[5] as PlanLifeModeState;
-      final biometrics = results[6] as WhoopBiometricsSnapshot?;
+      final weekSessions = allSessions
+          .where(
+            (s) =>
+                !s.dateTime.isBefore(weekStartLocal) &&
+                s.dateTime.isBefore(weekEndLocal),
+          )
+          .toList(growable: false);
+      final rawWeekPlan = results[2] as WeeklyPlan?;
+      final volumeGoals = results[3] as VolumeGoalSettings;
+      final lifeMode = results[4] as PlanLifeModeState;
+      final biometrics = results[5] as WhoopBiometricsSnapshot?;
+      final gymHistory = results[6] as List<ScannedGymWorkout>;
       final weekPlan = rawWeekPlan == null
           ? null
           : AdaptivePlanCompanionService.instance.applyLifeModeToWeekPlan(
@@ -170,6 +184,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
 
       final gymFatigue = await GymWorkoutService.instance.computeMuscleFatigue(
         runningSessions: allSessions,
+        historyOverride: gymHistory,
       );
       final todaySessions = weekSessions.where((s) {
         return s.dateTime.year == now.year &&
@@ -209,6 +224,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
             profile: profile,
             sessions: allSessions,
             recoveryScore: validRecoveryScore,
+            weeklyGoalKm: volumeGoals.weeklyGoalKm,
           ),
         );
       }
@@ -1917,6 +1933,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                           const SizedBox(height: 16),
                           CyraPulseDashboardCard(
                             initialSnapshot: _biometricsSnapshot,
+                            skipInitialFetch: true,
                           ),
                           const SizedBox(height: 14),
                           if (_closedLoopDirective != null &&

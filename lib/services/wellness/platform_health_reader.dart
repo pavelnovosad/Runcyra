@@ -168,11 +168,17 @@ class PlatformHealthReader {
     );
     final points = <HealthDataPoint>[for (final batch in batches) ...batch];
 
-    final unique = <String, HealthDataPoint>{};
+    final unique = <_HealthPointKey, HealthDataPoint>{};
     for (final point in points) {
-      final key =
-          '${point.type.name}|${point.uuid}|${point.dateFrom.millisecondsSinceEpoch}|${point.dateTo.millisecondsSinceEpoch}|${point.sourceId}|${point.value.toString()}';
-      unique[key] = point;
+      unique[_HealthPointKey(
+            type: point.type,
+            uuid: point.uuid,
+            fromMs: point.dateFrom.millisecondsSinceEpoch,
+            toMs: point.dateTo.millisecondsSinceEpoch,
+            sourceId: point.sourceId,
+            value: point.value,
+          )] =
+          point;
     }
     return unique.values.toList();
   }
@@ -449,4 +455,37 @@ class PlatformHealthReader {
       return false;
     }
   }
+}
+
+class _HealthPointKey {
+  const _HealthPointKey({
+    required this.type,
+    required this.uuid,
+    required this.fromMs,
+    required this.toMs,
+    required this.sourceId,
+    required this.value,
+  });
+
+  final HealthDataType type;
+  final String uuid;
+  final int fromMs;
+  final int toMs;
+  final String sourceId;
+  final Object? value;
+
+  @override
+  bool operator ==(Object other) {
+    return identical(this, other) ||
+        (other is _HealthPointKey &&
+            other.type == type &&
+            other.uuid == uuid &&
+            other.fromMs == fromMs &&
+            other.toMs == toMs &&
+            other.sourceId == sourceId &&
+            other.value == value);
+  }
+
+  @override
+  int get hashCode => Object.hash(type, uuid, fromMs, toMs, sourceId, value);
 }
