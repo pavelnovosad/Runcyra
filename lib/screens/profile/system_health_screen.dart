@@ -17,9 +17,12 @@ class SystemHealthScreen extends StatefulWidget {
   State<SystemHealthScreen> createState() => _SystemHealthScreenState();
 }
 
-class _SystemHealthScreenState extends State<SystemHealthScreen> {
+class _SystemHealthScreenState extends State<SystemHealthScreen>
+    with WidgetsBindingObserver {
   final ApiClient _apiClient = ApiClient.shared;
   bool _isLoading = true;
+  bool _isPollingInFlight = false;
+  bool _isAppResumed = true;
   Timer? _refreshTimer;
 
   // MetricKit native iOS outbox summary
@@ -60,17 +63,31 @@ class _SystemHealthScreenState extends State<SystemHealthScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _fetchTelemetryData();
-    // Auto-refresh stats every 4 seconds for real-time dashboard feeling
+    // Auto-refresh stats every 4 seconds only while active, visible, and idle
     _refreshTimer = Timer.periodic(const Duration(seconds: 4), (_) {
-      if (mounted) {
-        _fetchTelemetryData(silent: true);
-      }
+      if (!mounted || !_isAppResumed) return;
+      final route = ModalRoute.of(context);
+      if (route != null && !route.isCurrent) return;
+      _fetchTelemetryData(silent: true);
     });
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _isAppResumed = state == AppLifecycleState.resumed;
+    if (_isAppResumed && mounted) {
+      final route = ModalRoute.of(context);
+      if (route == null || route.isCurrent) {
+        _fetchTelemetryData(silent: true);
+      }
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _refreshTimer?.cancel();
     _apiClient.dispose();
     super.dispose();
@@ -96,6 +113,8 @@ class _SystemHealthScreenState extends State<SystemHealthScreen> {
   }
 
   Future<void> _fetchTelemetryData({bool silent = false}) async {
+    if (_isPollingInFlight) return;
+    _isPollingInFlight = true;
     if (!silent) {
       setState(() {
         _isLoading = true;
@@ -103,77 +122,79 @@ class _SystemHealthScreenState extends State<SystemHealthScreen> {
     }
 
     try {
-      final metricKitSummary = await MetricKitTelemetryService.instance
-          .getSummary();
-      if (mounted) {
-        setState(() {
+      // Run all 5 independent telemetry reads concurrently and commit ONE setState.
+      final metricKitFuture = MetricKitTelemetryService.instance
+          .getSummary()
+          .then<MetricKitSummary?>(
+            (v) => v,
+            onError: (Object e, StackTrace st) {
+              unawaited(
+                CrashReportingService.instance.recordError(
+                  e,
+                  st,
+                  reason: 'system_health_screen_error',
+                ),
+              );
+              return null;
+            },
+          );
+      final healthFuture = _apiClient
+          .get('/health', requiresAuth: false)
+          .then<dynamic>((v) => v, onError: (Object _) => null);
+      final statsFuture = _apiClient
+          .get('/api/v1/dev/control/stats', requiresAuth: false)
+          .then<dynamic>((v) => v, onError: (Object _) => null);
+      final syncFuture = _apiClient
+          .get('/api/v1/dev/control/inspect-sync', requiresAuth: false)
+          .then<dynamic>((v) => v, onError: (Object _) => null);
+      final historyFuture = _apiClient
+          .get('/api/v1/dev/control/request-history', requiresAuth: false)
+          .then<dynamic>((v) => v, onError: (Object _) => null);
+
+      final metricKitSummary = await metricKitFuture;
+      final healthRes = await healthFuture;
+      final statsRes = await statsFuture;
+      final syncRes = await syncFuture;
+      final historyRes = await historyFuture;
+
+      if (!mounted) return;
+      setState(() {
+        if (metricKitSummary != null) {
           _metricKitSummary = metricKitSummary;
-        });
-      }
-    } catch (e, st) {
-      unawaited(
-        CrashReportingService.instance.recordError(
-          e,
-          st,
-          reason: 'system_health_screen_error',
-        ),
-      );
-    }
-
-    try {
-      // 1. Health check status
-      final healthRes = await _apiClient.get('/health', requiresAuth: false);
-      if (healthRes != null) {
-        _dbConnected = healthRes['services']?['database'] == 'connected';
-        _systemVersion = healthRes['version'] ?? '2.0.0';
-        _timestamp = healthRes['timestamp'] ?? '';
-      }
-
-      // 2. Fetch Developer Statistics
-      final statsRes = await _apiClient.get(
-        '/api/v1/dev/control/stats',
-        requiresAuth: false,
-      );
-      if (statsRes != null) {
-        _isDegradedSimulation = statsRes['degraded'] ?? false;
-        final counts = statsRes['tableCounts'];
-        if (counts != null) {
-          _tableCounts = {
-            'users': counts['users'] ?? 0,
-            'activities': counts['activities'] ?? 0,
-            'syncJobs': counts['syncJobs'] ?? 0,
-            'featureUsage': counts['featureUsage'] ?? 0,
-            'nutritionLogs': counts['nutritionLogs'] ?? 0,
-            'leaderboard': counts['leaderboard'] ?? 0,
-          };
         }
-      }
-
-      // 3. Fetch Sync Queue Status
-      final syncRes = await _apiClient.get(
-        '/api/v1/dev/control/inspect-sync',
-        requiresAuth: false,
-      );
-      if (syncRes != null) {
-        _syncQueueLength = syncRes['syncQueueLength'] ?? 0;
-        _activeJobs = syncRes['activeJobs'] is int ? syncRes['activeJobs'] : 0;
-        _syncStatus = syncRes['status'] ?? 'idle';
-      }
-
-      // 4. Fetch Request History Buffer
-      final historyRes = await _apiClient.get(
-        '/api/v1/dev/control/request-history',
-        requiresAuth: false,
-      );
-      if (historyRes != null && historyRes is List) {
-        _requestHistory = List.from(historyRes.reversed); // latest first
-      }
-
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
+        if (healthRes != null) {
+          _dbConnected = healthRes['services']?['database'] == 'connected';
+          _systemVersion = healthRes['version'] ?? '2.0.0';
+          _timestamp = healthRes['timestamp'] ?? '';
+        } else {
+          _dbConnected = false;
+        }
+        if (statsRes != null) {
+          _isDegradedSimulation = statsRes['degraded'] ?? false;
+          final counts = statsRes['tableCounts'];
+          if (counts != null) {
+            _tableCounts = {
+              'users': counts['users'] ?? 0,
+              'activities': counts['activities'] ?? 0,
+              'syncJobs': counts['syncJobs'] ?? 0,
+              'featureUsage': counts['featureUsage'] ?? 0,
+              'nutritionLogs': counts['nutritionLogs'] ?? 0,
+              'leaderboard': counts['leaderboard'] ?? 0,
+            };
+          }
+        }
+        if (syncRes != null) {
+          _syncQueueLength = syncRes['syncQueueLength'] ?? 0;
+          _activeJobs = syncRes['activeJobs'] is int
+              ? syncRes['activeJobs']
+              : 0;
+          _syncStatus = syncRes['status'] ?? 'idle';
+        }
+        if (historyRes != null && historyRes is List) {
+          _requestHistory = List.from(historyRes.reversed); // latest first
+        }
+        _isLoading = false;
+      });
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -181,6 +202,8 @@ class _SystemHealthScreenState extends State<SystemHealthScreen> {
           _isLoading = false;
         });
       }
+    } finally {
+      _isPollingInFlight = false;
     }
   }
 

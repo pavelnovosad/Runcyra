@@ -15,9 +15,12 @@ class AnalyticsDashboardScreen extends StatefulWidget {
       _AnalyticsDashboardScreenState();
 }
 
-class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
+class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
+    with WidgetsBindingObserver {
   final ApiClient _apiClient = ApiClient.shared;
   bool _isLoading = true;
+  bool _isPollingInFlight = false;
+  bool _isAppResumed = true;
   Timer? _refreshTimer;
 
   // Telemetry Metrics
@@ -57,23 +60,39 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _fetchAnalyticsData();
-    // Auto-refresh metrics every 5 seconds
+    // Auto-refresh metrics every 5 seconds only while active, visible, and idle
     _refreshTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (mounted) {
-        _fetchAnalyticsData(silent: true);
-      }
+      if (!mounted || !_isAppResumed) return;
+      final route = ModalRoute.of(context);
+      if (route != null && !route.isCurrent) return;
+      _fetchAnalyticsData(silent: true);
     });
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _isAppResumed = state == AppLifecycleState.resumed;
+    if (_isAppResumed && mounted) {
+      final route = ModalRoute.of(context);
+      if (route == null || route.isCurrent) {
+        _fetchAnalyticsData(silent: true);
+      }
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _refreshTimer?.cancel();
     _apiClient.dispose();
     super.dispose();
   }
 
   Future<void> _fetchAnalyticsData({bool silent = false}) async {
+    if (_isPollingInFlight) return;
+    _isPollingInFlight = true;
     if (!silent) {
       setState(() {
         _isLoading = true;
@@ -112,6 +131,8 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen> {
           _isLoading = false;
         });
       }
+    } finally {
+      _isPollingInFlight = false;
     }
   }
 

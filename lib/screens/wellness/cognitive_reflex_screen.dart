@@ -232,12 +232,14 @@ class _CognitiveReflexScreenState extends State<CognitiveReflexScreen>
                           child: AnimatedBuilder(
                             animation: _pulseController,
                             builder: (context, child) {
-                              return CustomPaint(
-                                painter: _ReflexGridPainter(
-                                  activeTileIndex: _activeTileIndex,
-                                  pulseValue: _pulseController.value,
-                                  colorCyan: _neonCyan,
-                                  colorPink: _neonPink,
+                              return RepaintBoundary(
+                                child: CustomPaint(
+                                  painter: _ReflexGridPainter(
+                                    activeTileIndex: _activeTileIndex,
+                                    pulseValue: _pulseController.value,
+                                    colorCyan: _neonCyan,
+                                    colorPink: _neonPink,
+                                  ),
                                 ),
                               );
                             },
@@ -533,5 +535,10 @@ class _ReflexGridPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _ReflexGridPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _ReflexGridPainter oldDelegate) {
+    return oldDelegate.activeTileIndex != activeTileIndex ||
+        (activeTileIndex >= 0 && oldDelegate.pulseValue != pulseValue) ||
+        oldDelegate.colorCyan != colorCyan ||
+        oldDelegate.colorPink != colorPink;
+  }
 }

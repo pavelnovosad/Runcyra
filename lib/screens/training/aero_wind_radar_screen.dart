@@ -156,6 +156,28 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
     return const Duration(minutes: 21);
   }
 
+  AeroCourseAnalysis? _cachedAnalysis;
+  String? _cachedAnalysisKey;
+
+  AeroCourseAnalysis _getOrComputeAnalysis(WindWeatherConditions conditions) {
+    final key =
+        '${_selectedPreset.id}|${conditions.windSpeedMps}|${conditions.windDirectionDegrees}|${conditions.temperatureCelsius}|$_athleteCdA|$_athleteWeightKg';
+    if (_cachedAnalysis != null && _cachedAnalysisKey == key) {
+      return _cachedAnalysis!;
+    }
+    final targetTime = _getDefaultTargetDuration(_selectedPreset.distanceKm);
+    final computed = AeroCourseAnalysis.evaluate(
+      preset: _selectedPreset,
+      conditions: conditions,
+      targetTime: targetTime,
+      athleteCdA: _athleteCdA,
+      athleteWeightKg: _athleteWeightKg,
+    );
+    _cachedAnalysis = computed;
+    _cachedAnalysisKey = key;
+    return computed;
+  }
+
   @override
   Widget build(BuildContext context) {
     final effectiveWindSpeed = _isGustActive
@@ -171,15 +193,7 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
       relativeHumidityPercent: 62.0,
     );
 
-    final targetTime = _getDefaultTargetDuration(_selectedPreset.distanceKm);
-
-    final analysis = AeroCourseAnalysis.evaluate(
-      preset: _selectedPreset,
-      conditions: conditions,
-      targetTime: targetTime,
-      athleteCdA: _athleteCdA,
-      athleteWeightKg: _athleteWeightKg,
-    );
+    final analysis = _getOrComputeAnalysis(conditions);
 
     final selectedSegment =
         _selectedKm != null && _selectedKm! <= analysis.segments.length
@@ -583,14 +597,16 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
               child: AnimatedBuilder(
                 animation: _sweepController,
                 builder: (context, _) {
-                  return CustomPaint(
-                    painter: WindVectorCompassPainter(
-                      conditions: conditions,
-                      courseHeadingDegrees:
-                          selectedSegment.courseHeadingDegrees,
-                      activeSegment: selectedSegment,
-                      sweepAngle: _sweepController.value * 2 * 3.1415926535,
-                      isGusting: _isGustActive,
+                  return RepaintBoundary(
+                    child: CustomPaint(
+                      painter: WindVectorCompassPainter(
+                        conditions: conditions,
+                        courseHeadingDegrees:
+                            selectedSegment.courseHeadingDegrees,
+                        activeSegment: selectedSegment,
+                        sweepAngle: _sweepController.value * 2 * 3.1415926535,
+                        isGusting: _isGustActive,
+                      ),
                     ),
                   );
                 },

@@ -87,10 +87,7 @@ class _ParticleExplosionOverlayState extends State<ParticleExplosionOverlay>
 
     _controller = AnimationController(vsync: this, duration: duration);
 
-    _controller.addListener(() {
-      _updateParticles();
-      setState(() {});
-    });
+    _controller.addListener(_updateParticles);
 
     _controller.addStatusListener((status) {
       if (status == AnimationStatus.completed) {
@@ -291,7 +288,7 @@ class _ParticleExplosionOverlayState extends State<ParticleExplosionOverlay>
           size: Size.infinite,
           painter: ParticleExplosionPainter(
             particles: _particles,
-            progress: _controller.value,
+            progressListenable: _controller,
             customOrigin: widget.customOrigin,
           ),
         ),
@@ -303,12 +300,14 @@ class _ParticleExplosionOverlayState extends State<ParticleExplosionOverlay>
 class ParticleExplosionPainter extends CustomPainter {
   ParticleExplosionPainter({
     required this.particles,
-    required this.progress,
+    this.progress = 0.0,
+    this.progressListenable,
     this.customOrigin,
-  });
+  }) : super(repaint: progressListenable);
 
   final List<ExplosionParticle> particles;
   final double progress;
+  final Animation<double>? progressListenable;
   final Offset? customOrigin;
 
   static final Paint _paintObj = Paint()..style = PaintingStyle.fill;

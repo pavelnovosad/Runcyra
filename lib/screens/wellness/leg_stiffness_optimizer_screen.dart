@@ -553,13 +553,15 @@ class _LegStiffnessOptimizerScreenState
             child: AnimatedBuilder(
               animation: _strideController,
               builder: (context, child) {
-                return CustomPaint(
-                  painter: _LegSpringPainter(
-                    animationVal: _strideController.value,
-                    dutyFactor: dutyFactor,
-                    deltaY: _deltaY,
-                    particles: _particles,
-                    accentColor: _selectedFootwear.accentColor,
+                return RepaintBoundary(
+                  child: CustomPaint(
+                    painter: _LegSpringPainter(
+                      animationVal: _strideController.value,
+                      dutyFactor: dutyFactor,
+                      deltaY: _deltaY,
+                      particles: _particles,
+                      accentColor: _selectedFootwear.accentColor,
+                    ),
                   ),
                 );
               },
@@ -606,9 +608,11 @@ class _LegStiffnessOptimizerScreenState
             child: AnimatedBuilder(
               animation: _strideController,
               builder: (context, child) {
-                return CustomPaint(
-                  painter: _MuscleEmgPainter(
-                    animationVal: _strideController.value,
+                return RepaintBoundary(
+                  child: CustomPaint(
+                    painter: _MuscleEmgPainter(
+                      animationVal: _strideController.value,
+                    ),
                   ),
                 );
               },
@@ -1440,7 +1444,13 @@ class _LegSpringPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _LegSpringPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _LegSpringPainter oldDelegate) {
+    return oldDelegate.animationVal != animationVal ||
+        oldDelegate.dutyFactor != dutyFactor ||
+        oldDelegate.deltaY != deltaY ||
+        oldDelegate.accentColor != accentColor ||
+        oldDelegate.particles.length != particles.length;
+  }
 }
 
 /// CustomPainter rendering 4 EMG muscle firing channels at 60 FPS
@@ -1597,5 +1607,6 @@ class _MuscleEmgPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _MuscleEmgPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _MuscleEmgPainter oldDelegate) =>
+      oldDelegate.animationVal != animationVal;
 }

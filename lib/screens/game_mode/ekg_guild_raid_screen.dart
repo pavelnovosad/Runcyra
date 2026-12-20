@@ -78,7 +78,12 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
 
   void _startRaidSimulation() {
     _raidTimer = Timer.periodic(const Duration(milliseconds: 1500), (timer) {
-      if (!mounted) return;
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      final route = ModalRoute.of(context);
+      if (route != null && !route.isCurrent) return;
       setState(() {
         // Boss takes periodic damage from guild members
         for (var member in _guildMembers) {
@@ -613,11 +618,13 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
               child: AnimatedBuilder(
                 animation: _ekgWaveController,
                 builder: (context, child) {
-                  return CustomPaint(
-                    painter: _EkgPulsePainter(
-                      animationVal: _ekgWaveController.value,
-                      color: zoneColor,
-                      isCrit: isCritZone,
+                  return RepaintBoundary(
+                    child: CustomPaint(
+                      painter: _EkgPulsePainter(
+                        animationVal: _ekgWaveController.value,
+                        color: zoneColor,
+                        isCrit: isCritZone,
+                      ),
                     ),
                   );
                 },
@@ -711,5 +718,9 @@ class _EkgPulsePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _EkgPulsePainter oldDelegate) => true;
+  bool shouldRepaint(covariant _EkgPulsePainter oldDelegate) {
+    return oldDelegate.animationVal != animationVal ||
+        oldDelegate.color != color ||
+        oldDelegate.isCrit != isCrit;
+  }
 }

@@ -275,14 +275,16 @@ class _HrvTrendAnalysisScreenState extends State<HrvTrendAnalysisScreen>
                       child: AnimatedBuilder(
                         animation: _waterfallController,
                         builder: (context, child) {
-                          return CustomPaint(
-                            painter: _HrvWaterfallSpectrogramPainter(
-                              waterfallPhase:
-                                  _waterfallController.value * 2.0 * math.pi,
-                              recovery: _recoveryLevel,
-                              colorCyan: _neonCyan,
-                              colorPurple: _neonPurple,
-                              colorPink: _neonPink,
+                          return RepaintBoundary(
+                            child: CustomPaint(
+                              painter: _HrvWaterfallSpectrogramPainter(
+                                waterfallPhase:
+                                    _waterfallController.value * 2.0 * math.pi,
+                                recovery: _recoveryLevel,
+                                colorCyan: _neonCyan,
+                                colorPurple: _neonPurple,
+                                colorPink: _neonPink,
+                              ),
                             ),
                           );
                         },

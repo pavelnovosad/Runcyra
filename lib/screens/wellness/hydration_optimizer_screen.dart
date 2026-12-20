@@ -258,15 +258,18 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                           child: AnimatedBuilder(
                             animation: _fluidController,
                             builder: (context, child) {
-                              return CustomPaint(
-                                painter: _LiquidWavePainter(
-                                  waveProgress: _fluidController.value,
-                                  simTime:
-                                      _fluidController.value * 2.0 * math.pi,
-                                  fillLevel: 0.7 - (_workoutIntensity * 0.025),
-                                  sodiumDensity: _sodiumLoss / 1200.0,
-                                  colorCyan: _neonCyan,
-                                  colorPink: _neonPink,
+                              return RepaintBoundary(
+                                child: CustomPaint(
+                                  painter: _LiquidWavePainter(
+                                    waveProgress: _fluidController.value,
+                                    simTime:
+                                        _fluidController.value * 2.0 * math.pi,
+                                    fillLevel:
+                                        0.7 - (_workoutIntensity * 0.025),
+                                    sodiumDensity: _sodiumLoss / 1200.0,
+                                    colorCyan: _neonCyan,
+                                    colorPink: _neonPink,
+                                  ),
                                 ),
                               );
                             },
@@ -1214,5 +1217,12 @@ class _LiquidWavePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _LiquidWavePainter oldDelegate) => true;
+  bool shouldRepaint(covariant _LiquidWavePainter oldDelegate) {
+    return oldDelegate.waveProgress != waveProgress ||
+        oldDelegate.simTime != simTime ||
+        oldDelegate.fillLevel != fillLevel ||
+        oldDelegate.sodiumDensity != sodiumDensity ||
+        oldDelegate.colorCyan != colorCyan ||
+        oldDelegate.colorPink != colorPink;
+  }
 }

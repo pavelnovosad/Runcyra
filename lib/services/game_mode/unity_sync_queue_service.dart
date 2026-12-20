@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/pending_sync_transaction.dart';
 
@@ -7,11 +8,13 @@ class UnitySyncQueueService {
   static final UnitySyncQueueService instance = UnitySyncQueueService._();
 
   static const String _syncQueueKey = 'unity_pending_sync_queue';
+  List<String>? _cachedRawList;
   List<PendingSyncTransaction>? _cachedTransactions;
   int _cacheEpoch = 0;
 
   void clearCache() {
     _cacheEpoch++;
+    _cachedRawList = null;
     _cachedTransactions = null;
   }
 
@@ -19,15 +22,14 @@ class UnitySyncQueueService {
     return SharedPreferences.getInstance();
   }
 
-  /// Retrieve all transactions in the queue (in-memory cached).
+  /// Retrieve all transactions in the queue (raw-list-validated cache).
   Future<List<PendingSyncTransaction>> getTransactions() async {
-    final cached = _cachedTransactions;
-    if (cached != null) {
-      return List<PendingSyncTransaction>.from(cached);
-    }
     final epoch = _cacheEpoch;
     final prefs = await _prefs();
-    final rawList = prefs.getStringList(_syncQueueKey) ?? [];
+    final rawList = prefs.getStringList(_syncQueueKey) ?? const <String>[];
+    if (_cachedTransactions != null && listEquals(_cachedRawList, rawList)) {
+      return List<PendingSyncTransaction>.from(_cachedTransactions!);
+    }
 
     final transactions = <PendingSyncTransaction>[];
     for (final raw in rawList) {
@@ -40,6 +42,7 @@ class UnitySyncQueueService {
       }
     }
     if (epoch == _cacheEpoch) {
+      _cachedRawList = List<String>.unmodifiable(rawList);
       _cachedTransactions = List<PendingSyncTransaction>.unmodifiable(
         transactions,
       );
@@ -99,6 +102,7 @@ class UnitySyncQueueService {
     final rawList = list.map((t) => jsonEncode(t.toJson())).toList();
     await prefs.setStringList(_syncQueueKey, rawList);
     if (epoch == _cacheEpoch) {
+      _cachedRawList = List<String>.unmodifiable(rawList);
       _cachedTransactions = List<PendingSyncTransaction>.unmodifiable(list);
     }
   }

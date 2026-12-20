@@ -86,7 +86,10 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
     int logIndex = 0;
     _terminalTimer?.cancel();
     _terminalTimer = Timer.periodic(const Duration(milliseconds: 600), (timer) {
-      if (!mounted) return;
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
 
       setState(() {
         if (logIndex < logsPool.length) {
@@ -290,12 +293,14 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
               child: AnimatedBuilder(
                 animation: _radarAnimationController,
                 builder: (context, child) {
-                  return CustomPaint(
-                    painter: _RadarPainter(
-                      progress: _radarAnimationController.value,
-                      glowColor: _neonRed,
+                  return RepaintBoundary(
+                    child: CustomPaint(
+                      painter: _RadarPainter(
+                        progress: _radarAnimationController.value,
+                        glowColor: _neonRed,
+                      ),
+                      child: Container(),
                     ),
-                    child: Container(),
                   );
                 },
               ),
@@ -728,5 +733,6 @@ class _RadarPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _RadarPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _RadarPainter oldDelegate) =>
+      oldDelegate.progress != progress || oldDelegate.glowColor != glowColor;
 }

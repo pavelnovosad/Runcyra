@@ -55,7 +55,10 @@ class _GpsRouteRecordingCardState extends State<GpsRouteRecordingCard>
     });
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) return;
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
       setState(() {
         _secondsElapsed++;
         // Simulate incremental GPS distance gain (~ 3.2 m/s average speed)
@@ -315,8 +318,10 @@ class _GpsRouteRecordingCardState extends State<GpsRouteRecordingCard>
               height: 52,
               width: double.infinity,
               padding: const EdgeInsets.only(top: 6),
-              child: CustomPaint(
-                painter: _ElevationGraphPainter(data: _elevationProfile),
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: _ElevationGraphPainter(data: _elevationProfile),
+                ),
               ),
             ),
           ],
@@ -574,5 +579,8 @@ class _ElevationGraphPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _ElevationGraphPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _ElevationGraphPainter oldDelegate) {
+    return oldDelegate.data.length != data.length ||
+        (data.isNotEmpty && oldDelegate.data.last != data.last);
+  }
 }

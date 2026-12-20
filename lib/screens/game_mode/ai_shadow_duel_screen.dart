@@ -77,6 +77,10 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
       });
 
       _gameTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+        if (!mounted) {
+          timer.cancel();
+          return;
+        }
         setState(() {
           _elapsedSeconds++;
 
@@ -230,14 +234,16 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
                           child: AnimatedBuilder(
                             animation: _hudController,
                             builder: (context, child) {
-                              return CustomPaint(
-                                painter: _ShadowHudPainter(
-                                  hudProgress: _hudController.value,
-                                  distanceOffset: _distanceOffset,
-                                  userSpeed: _userSpeed,
-                                  shadowSpeed: _shadowSpeed,
-                                  colorCyan: _neonCyan,
-                                  colorPink: _neonPink,
+                              return RepaintBoundary(
+                                child: CustomPaint(
+                                  painter: _ShadowHudPainter(
+                                    hudProgress: _hudController.value,
+                                    distanceOffset: _distanceOffset,
+                                    userSpeed: _userSpeed,
+                                    shadowSpeed: _shadowSpeed,
+                                    colorCyan: _neonCyan,
+                                    colorPink: _neonPink,
+                                  ),
                                 ),
                               );
                             },
@@ -666,5 +672,12 @@ class _ShadowHudPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _ShadowHudPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _ShadowHudPainter oldDelegate) {
+    return oldDelegate.hudProgress != hudProgress ||
+        oldDelegate.distanceOffset != distanceOffset ||
+        oldDelegate.userSpeed != userSpeed ||
+        oldDelegate.shadowSpeed != shadowSpeed ||
+        oldDelegate.colorCyan != colorCyan ||
+        oldDelegate.colorPink != colorPink;
+  }
 }
