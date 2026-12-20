@@ -68,7 +68,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
   bool _isLocating = true;
 
   // Transport modes & sub-types
-  RouteTransportMode _selectedTransportMode = RouteTransportMode.bike;
+  RouteTransportMode _selectedTransportMode = RouteTransportMode.foot;
   BikeSubtype _selectedBikeSubtype = BikeSubtype.road;
   String _selectedDepartureTime = 'Odjezd nyní';
 
@@ -2550,15 +2550,16 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                         ),
                       ),
                     ),
-                    TextButton(
-                      onPressed: () => unawaited(_recalculateRoute()),
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        minimumSize: const Size(0, 28),
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    if (MapConfig.hasMapyApiKey)
+                      TextButton(
+                        onPressed: () => unawaited(_recalculateRoute()),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          minimumSize: const Size(0, 28),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        child: Text('Retry'.tr(context)),
                       ),
-                      child: Text('Retry'.tr(context)),
-                    ),
                   ],
                 ),
               ),
