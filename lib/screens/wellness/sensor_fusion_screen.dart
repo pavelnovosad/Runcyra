@@ -57,6 +57,7 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
     5.7,
   ];
   Timer? _liveDataTimer;
+  final ValueNotifier<int> _telemetryTickNotifier = ValueNotifier<int>(0);
 
   // Aesthetics
   static const Color _neonCyan = Color(0xFF5AC8FA);
@@ -75,33 +76,30 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
     )..repeat();
 
     _liveDataTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) return;
-      setState(() {
-        final rand = math.Random();
-        if (_cgmConnected) {
-          _liveGlucose = (_liveGlucose + (rand.nextDouble() * 0.2 - 0.1)).clamp(
-            4.2,
-            8.5,
-          );
-          _glucoseHistory.removeAt(0);
-          _glucoseHistory.add(_liveGlucose);
-        }
-        if (_sweatConnected) {
-          _liveSweatRate = (_liveSweatRate + (rand.nextDouble() * 0.08 - 0.04))
-              .clamp(0.4, 2.2);
-          _liveSodiumLoss =
-              (_liveSodiumLoss + (rand.nextDouble() * 20.0 - 10.0)).clamp(
-                600.0,
-                1500.0,
-              );
-        }
-        if (_moxyConnected) {
-          _liveSmO2 = (_liveSmO2 + (rand.nextDouble() * 2.0 - 1.0)).clamp(
-            40.0,
-            85.0,
-          );
-        }
-      });
+      if (!mounted || (ModalRoute.of(context)?.isCurrent == false)) return;
+      if (!_cgmConnected && !_sweatConnected && !_moxyConnected) return;
+      final rand = math.Random();
+      if (_cgmConnected) {
+        _liveGlucose = (_liveGlucose + (rand.nextDouble() * 0.2 - 0.1)).clamp(
+          4.2,
+          8.5,
+        );
+        _glucoseHistory.removeAt(0);
+        _glucoseHistory.add(_liveGlucose);
+      }
+      if (_sweatConnected) {
+        _liveSweatRate = (_liveSweatRate + (rand.nextDouble() * 0.08 - 0.04))
+            .clamp(0.4, 2.2);
+        _liveSodiumLoss = (_liveSodiumLoss + (rand.nextDouble() * 20.0 - 10.0))
+            .clamp(600.0, 1500.0);
+      }
+      if (_moxyConnected) {
+        _liveSmO2 = (_liveSmO2 + (rand.nextDouble() * 2.0 - 1.0)).clamp(
+          40.0,
+          85.0,
+        );
+      }
+      _telemetryTickNotifier.value++;
     });
   }
 
@@ -111,6 +109,7 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
     _scanTimer?.cancel();
     _scanProgressNotifier.dispose();
     _liveDataTimer?.cancel();
+    _telemetryTickNotifier.dispose();
     super.dispose();
   }
 
@@ -647,60 +646,66 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
                         ],
                       ),
                       const SizedBox(height: 16),
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 12,
-                        children: [
-                          if (_sweatConnected) ...[
-                            _buildLiveTelemetryBox(
-                              title: 'Potní ztráta (simulace)',
-                              value:
-                                  '${_liveSweatRate.toStringAsFixed(2)} l/hod',
-                              color: _neonCyan,
-                              desc:
-                                  'Koncentrace Na+: ${_liveSodiumLoss.toStringAsFixed(0)} mg/l',
-                              indicator: LinearProgressIndicator(
-                                value: (_liveSweatRate / 2.5).clamp(0.0, 1.0),
+                      ValueListenableBuilder<int>(
+                        valueListenable: _telemetryTickNotifier,
+                        builder: (context, tick, _) => Wrap(
+                          spacing: 12,
+                          runSpacing: 12,
+                          children: [
+                            if (_sweatConnected) ...[
+                              _buildLiveTelemetryBox(
+                                title: 'Potní ztráta (simulace)',
+                                value:
+                                    '${_liveSweatRate.toStringAsFixed(2)} l/hod',
                                 color: _neonCyan,
-                                backgroundColor: Colors.white10,
-                                minHeight: 4,
+                                desc:
+                                    'Koncentrace Na+: ${_liveSodiumLoss.toStringAsFixed(0)} mg/l',
+                                indicator: LinearProgressIndicator(
+                                  value: (_liveSweatRate / 2.5).clamp(0.0, 1.0),
+                                  color: _neonCyan,
+                                  backgroundColor: Colors.white10,
+                                  minHeight: 4,
+                                ),
                               ),
-                            ),
-                          ],
-                          if (_cgmConnected) ...[
-                            _buildLiveTelemetryBox(
-                              title: 'Glykémie (simulace)',
-                              value:
-                                  '${_liveGlucose.toStringAsFixed(1)} mmol/l',
-                              color: _neonPurple,
-                              desc: 'Ukázkový průběh, ne tvoje glykémie',
-                              indicator: SizedBox(
-                                height: 20,
-                                width: double.infinity,
-                                child: CustomPaint(
-                                  painter: _GlucoseSparklinePainter(
-                                    _glucoseHistory,
-                                    _neonPurple,
+                            ],
+                            if (_cgmConnected) ...[
+                              _buildLiveTelemetryBox(
+                                title: 'Glykémie (simulace)',
+                                value:
+                                    '${_liveGlucose.toStringAsFixed(1)} mmol/l',
+                                color: _neonPurple,
+                                desc: 'Ukázkový průběh, ne tvoje glykémie',
+                                indicator: SizedBox(
+                                  height: 20,
+                                  width: double.infinity,
+                                  child: RepaintBoundary(
+                                    child: CustomPaint(
+                                      painter: _GlucoseSparklinePainter(
+                                        _glucoseHistory,
+                                        _neonPurple,
+                                        tick,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ],
-                          if (_moxyConnected) ...[
-                            _buildLiveTelemetryBox(
-                              title: 'Svalový kyslík SmO2 (simulace)',
-                              value: '${_liveSmO2.toStringAsFixed(1)} %',
-                              color: _neonGold,
-                              desc: 'Svalový kyslíkový tok stabilní',
-                              indicator: LinearProgressIndicator(
-                                value: (_liveSmO2 / 100.0).clamp(0.0, 1.0),
+                            ],
+                            if (_moxyConnected) ...[
+                              _buildLiveTelemetryBox(
+                                title: 'Svalový kyslík SmO2 (simulace)',
+                                value: '${_liveSmO2.toStringAsFixed(1)} %',
                                 color: _neonGold,
-                                backgroundColor: Colors.white10,
-                                minHeight: 4,
+                                desc: 'Svalový kyslíkový tok stabilní',
+                                indicator: LinearProgressIndicator(
+                                  value: (_liveSmO2 / 100.0).clamp(0.0, 1.0),
+                                  color: _neonGold,
+                                  backgroundColor: Colors.white10,
+                                  minHeight: 4,
+                                ),
                               ),
-                            ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ],
                   ),
@@ -965,8 +970,9 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
 class _GlucoseSparklinePainter extends CustomPainter {
   final List<double> data;
   final Color color;
+  final int revision;
 
-  _GlucoseSparklinePainter(this.data, this.color);
+  _GlucoseSparklinePainter(this.data, this.color, this.revision);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -996,7 +1002,11 @@ class _GlucoseSparklinePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _GlucoseSparklinePainter oldDelegate) => true;
+  bool shouldRepaint(covariant _GlucoseSparklinePainter oldDelegate) {
+    return oldDelegate.revision != revision ||
+        oldDelegate.color != color ||
+        oldDelegate.data.length != data.length;
+  }
 }
 
 class _SensorConstellationPainter extends CustomPainter {
@@ -1147,5 +1157,14 @@ class _SensorConstellationPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _SensorConstellationPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _SensorConstellationPainter oldDelegate) {
+    return oldDelegate.streamPhase != streamPhase ||
+        oldDelegate.heartRateSource != heartRateSource ||
+        oldDelegate.powerSource != powerSource ||
+        oldDelegate.gpsSource != gpsSource ||
+        oldDelegate.colorCyan != colorCyan ||
+        oldDelegate.colorPurple != colorPurple ||
+        oldDelegate.colorGold != colorGold ||
+        oldDelegate.colorPink != colorPink;
+  }
 }

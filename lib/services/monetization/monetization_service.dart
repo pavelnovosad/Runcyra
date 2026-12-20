@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../../models/user_profile.dart';
@@ -31,13 +32,16 @@ class MonetizationService {
   bool get isAdFree => currentTier.isPaid;
 
   bool _initialized = false;
+  Future<void>? _inFlightInit;
+  Future<void>? _mobileAdsInitFuture;
 
-  /// Initializes all monetization sub-systems in one place.
-  Future<void> initialize() async {
-    if (_initialized) return;
-
-    try {
-      // 1. Request ATT before initializing Mobile Ads SDK on iOS
+  Future<void> _initializeMobileAdsOnce() {
+    if (kIsWeb ||
+        (defaultTargetPlatform != TargetPlatform.android &&
+            defaultTargetPlatform != TargetPlatform.iOS)) {
+      return Future.value();
+    }
+    return _mobileAdsInitFuture ??= () async {
       try {
         await TrackingTransparencyService.instance
             .requestAuthorizationIfNeeded();
@@ -45,21 +49,40 @@ class MonetizationService {
       } catch (e) {
         debugPrint('[MonetizationService] MobileAds init ignored: $e');
       }
+    }();
+  }
 
-      // 2. Initialize RevenueCat Payments & Wealth
-      await _wealthService.initialize();
-      await _paymentService.initialize();
+  /// Initializes all monetization sub-systems in one place.
+  ///
+  /// Resolves wealth, payments, and subscription tier in parallel BEFORE
+  /// awaiting ATT / AdMob SDK initialization so paying subscribers never see
+  /// locked gates on startup and `MobileAds.instance.initialize()` runs once.
+  Future<void> initialize() {
+    if (_initialized) return Future.value();
+    return _inFlightInit ??= _doInitialize();
+  }
 
-      // 3. Resolve active subscription tier & credit recurring sponsor dividend if due
+  Future<void> _doInitialize() async {
+    try {
+      // 1. Initialize Wealth & RevenueCat Payments in parallel (never blocked by ATT/AdMob)
+      await Future.wait([
+        _wealthService.initialize(),
+        _paymentService.initialize(),
+      ]);
+
+      // 2. Resolve active subscription tier immediately & credit recurring sponsor dividend
       final tier = await _paymentService.checkSubscriptionTier();
       subscriptionTierNotifier.value = tier;
       unawaited(_wealthService.claimSponsorDividendIfEligible(tier));
 
-      // 4. Preload ads for free athletes
-      if (!isAdFree) {
-        unawaited(_rewardedAdService.loadAd());
-        unawaited(_interstitialAdService.loadAd());
-      }
+      // 3. Kick off single deduplicated ATT + AdMob initialization without blocking tier UI
+      unawaited(() async {
+        await _initializeMobileAdsOnce();
+        if (!isAdFree) {
+          unawaited(_rewardedAdService.loadAd());
+          unawaited(_interstitialAdService.loadAd());
+        }
+      }());
 
       _initialized = true;
       debugPrint(
@@ -67,6 +90,8 @@ class MonetizationService {
       );
     } catch (e) {
       debugPrint('[MonetizationService] Initialization error: $e');
+    } finally {
+      _inFlightInit = null;
     }
   }
 

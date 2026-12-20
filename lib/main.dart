@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'localization/app_locale_controller.dart';
 import 'localization/app_strings.dart';
@@ -39,7 +38,6 @@ import 'services/network/connectivity_service.dart';
 import 'services/notifications/local_notification_service.dart';
 import 'services/privacy/privacy_geofence_service.dart';
 import 'services/privacy/privacy_consent_service.dart';
-import 'services/privacy/tracking_transparency_service.dart';
 import 'services/training/training_service.dart';
 import 'widgets/common/error_boundary.dart';
 import 'widgets/cyra/cyra_focusable_tap.dart';
@@ -549,7 +547,6 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
     unawaited(HapticService.init());
     unawaited(GraphicsQualityService.instance.init());
     unawaited(MonetizationService.instance.initialize());
-    unawaited(_initializeMobileAds());
     RuntimeAntiCheatService.instance.initialize();
     try {
       // Initialize offline state and secure storage in parallel, then wire security pinning and cloud backends
@@ -648,28 +645,6 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
     // Always initialize our AWS-native Auth and Backup engines!
     await AwsAuthService.instance.init();
     AwsBackupService.instance.init();
-  }
-
-  Future<void> _initializeMobileAds() async {
-    if (kIsWeb ||
-        (defaultTargetPlatform != TargetPlatform.android &&
-            defaultTargetPlatform != TargetPlatform.iOS)) {
-      return;
-    }
-
-    try {
-      await TrackingTransparencyService.instance.requestAuthorizationIfNeeded();
-      await MobileAds.instance.initialize();
-    } catch (e, st) {
-      // AdMob should never block app startup if initialization fails.
-      unawaited(
-        CrashReportingService.instance.recordError(
-          e,
-          st,
-          reason: 'main_mobile_ads_init_failed',
-        ),
-      );
-    }
   }
 
   Future<void> _handleInitialLink() async {

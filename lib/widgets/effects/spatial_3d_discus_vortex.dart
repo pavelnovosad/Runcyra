@@ -225,25 +225,29 @@ class _Spatial3DDiscusThrowVortexState extends State<Spatial3DDiscusThrowVortex>
                     });
                   }
                 : null,
-            child: AnimatedBuilder(
-              animation: _animController,
-              builder: (context, _) {
-                final phase = _animController.value;
-                return CustomPaint(
-                  size: Size(widget.width, widget.height),
-                  painter: _DiscusVortex3DPainter(
-                    phase: phase,
-                    distanceMeters: _customDistance,
-                    releaseSpeed: _currentPreset.releaseSpeedMs,
-                    releaseAngle: _currentPreset.releaseAngleDeg,
-                    spinRpm: _currentPreset.spinRpm,
-                    hipShoulderSep: _currentPreset.hipShoulderSepDeg,
-                    pitch: _pitch,
-                    yaw: _yaw,
-                    zoom: _zoom,
-                  ),
-                );
-              },
+            child: RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: _animController,
+                builder: (context, _) {
+                  final phase = _animController.value;
+                  return CustomPaint(
+                    isComplex: true,
+                    willChange: true,
+                    size: Size(widget.width, widget.height),
+                    painter: _DiscusVortex3DPainter(
+                      phase: phase,
+                      distanceMeters: _customDistance,
+                      releaseSpeed: _currentPreset.releaseSpeedMs,
+                      releaseAngle: _currentPreset.releaseAngleDeg,
+                      spinRpm: _currentPreset.spinRpm,
+                      hipShoulderSep: _currentPreset.hipShoulderSepDeg,
+                      pitch: _pitch,
+                      yaw: _yaw,
+                      zoom: _zoom,
+                    ),
+                  );
+                },
+              ),
             ),
           ),
 

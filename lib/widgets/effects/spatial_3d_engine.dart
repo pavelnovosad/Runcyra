@@ -134,6 +134,7 @@ class Spatial3DEngineViewState extends State<Spatial3DEngineView>
   late Mesh3D _currentMesh;
   List<Vector3D> _particles = [];
   List<double> _particleSpeeds = [];
+  final ValueNotifier<int> _frameNotifier = ValueNotifier<int>(0);
 
   @override
   void initState() {
@@ -160,65 +161,62 @@ class Spatial3DEngineViewState extends State<Spatial3DEngineView>
   @override
   void dispose() {
     _ticker.dispose();
+    _frameNotifier.dispose();
     super.dispose();
   }
 
   void resetCamera() {
-    setState(() {
-      _rotX = widget.initialRotationX;
-      _rotY = widget.initialRotationY;
-      _rotZ = 0.0;
-      _zoomScale = 1.0;
-      _velocity = Offset.zero;
-    });
+    _rotX = widget.initialRotationX;
+    _rotY = widget.initialRotationY;
+    _rotZ = 0.0;
+    _zoomScale = 1.0;
+    _velocity = Offset.zero;
+    _frameNotifier.value++;
     HapticService.light();
   }
 
   void setTopView() {
-    setState(() {
-      _rotX = 1.57; // 90 degrees
-      _rotY = 0.0;
-      _rotZ = 0.0;
-      _velocity = Offset.zero;
-    });
+    _rotX = 1.57; // 90 degrees
+    _rotY = 0.0;
+    _rotZ = 0.0;
+    _velocity = Offset.zero;
+    _frameNotifier.value++;
     HapticService.light();
   }
 
   void setIsometricView() {
-    setState(() {
-      _rotX = 0.61; // ~35 degrees
-      _rotY = -0.78; // -45 degrees
-      _rotZ = 0.0;
-      _velocity = Offset.zero;
-    });
+    _rotX = 0.61; // ~35 degrees
+    _rotY = -0.78; // -45 degrees
+    _rotZ = 0.0;
+    _velocity = Offset.zero;
+    _frameNotifier.value++;
     HapticService.light();
   }
 
   void _onTick() {
     if (!mounted) return;
-    setState(() {
-      _timePhase += 0.035;
+    _timePhase += 0.035;
 
-      if (!_isDragging) {
-        if (widget.autoRotate) {
-          _rotY += widget.autoRotateSpeed;
-        }
-
-        // Apply drag inertia with dampening
-        if (_velocity != Offset.zero) {
-          _rotY += _velocity.dx * 0.02;
-          _rotX += _velocity.dy * 0.02;
-          _velocity = Offset(_velocity.dx * 0.945, _velocity.dy * 0.945);
-          if (_velocity.distance < 0.001) {
-            _velocity = Offset.zero;
-          }
-        }
+    if (!_isDragging) {
+      if (widget.autoRotate) {
+        _rotY += widget.autoRotateSpeed;
       }
 
-      // Keep angles bounded
-      _rotY = _rotY % (math.pi * 2);
-      _rotX = _rotX.clamp(-math.pi / 2.1, math.pi / 2.1);
-    });
+      // Apply drag inertia with dampening
+      if (_velocity != Offset.zero) {
+        _rotY += _velocity.dx * 0.02;
+        _rotX += _velocity.dy * 0.02;
+        _velocity = Offset(_velocity.dx * 0.945, _velocity.dy * 0.945);
+        if (_velocity.distance < 0.001) {
+          _velocity = Offset.zero;
+        }
+      }
+    }
+
+    // Keep angles bounded
+    _rotY = _rotY % (math.pi * 2);
+    _rotX = _rotX.clamp(-math.pi / 2.1, math.pi / 2.1);
+    _frameNotifier.value++;
   }
 
   void _buildCurrentModel() {
@@ -700,17 +698,16 @@ class Spatial3DEngineViewState extends State<Spatial3DEngineView>
       },
       onScaleUpdate: (details) {
         if (!widget.interactive) return;
-        setState(() {
-          if (details.pointerCount > 1) {
-            // Pinch-to-zoom
-            _zoomScale = (_baseZoomScale * details.scale).clamp(0.4, 3.2);
-          } else {
-            // Drag-to-rotate
-            _rotY += details.focalPointDelta.dx * 0.012;
-            _rotX -= details.focalPointDelta.dy * 0.012;
-            _velocity = details.focalPointDelta;
-          }
-        });
+        if (details.pointerCount > 1) {
+          // Pinch-to-zoom
+          _zoomScale = (_baseZoomScale * details.scale).clamp(0.4, 3.2);
+        } else {
+          // Drag-to-rotate
+          _rotY += details.focalPointDelta.dx * 0.012;
+          _rotX -= details.focalPointDelta.dy * 0.012;
+          _velocity = details.focalPointDelta;
+        }
+        _frameNotifier.value++;
       },
       onScaleEnd: (details) {
         if (!widget.interactive) return;
@@ -745,25 +742,28 @@ class Spatial3DEngineViewState extends State<Spatial3DEngineView>
             // 3D Canvas Rendering
             Positioned.fill(
               child: RepaintBoundary(
-                child: CustomPaint(
-                  isComplex: true,
-                  willChange: true,
-                  painter: _Spatial3DPainter(
-                    mesh: _currentMesh,
-                    modelType: widget.modelType,
-                    particles: _particles,
-                    particleSpeeds: _particleSpeeds,
-                    rotX: _rotX,
-                    rotY: _rotY,
-                    rotZ: _rotZ,
-                    zoomScale: _zoomScale,
-                    cameraDistance: widget.cameraDistance,
-                    focalLength: widget.focalLength,
-                    primaryColor: widget.primaryColor,
-                    accentColor: widget.accentColor,
-                    showNodes: widget.showNodes,
-                    showGrid: widget.showGrid,
-                    timePhase: _timePhase,
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _frameNotifier,
+                  builder: (context, _, _) => CustomPaint(
+                    isComplex: true,
+                    willChange: true,
+                    painter: _Spatial3DPainter(
+                      mesh: _currentMesh,
+                      modelType: widget.modelType,
+                      particles: _particles,
+                      particleSpeeds: _particleSpeeds,
+                      rotX: _rotX,
+                      rotY: _rotY,
+                      rotZ: _rotZ,
+                      zoomScale: _zoomScale,
+                      cameraDistance: widget.cameraDistance,
+                      focalLength: widget.focalLength,
+                      primaryColor: widget.primaryColor,
+                      accentColor: widget.accentColor,
+                      showNodes: widget.showNodes,
+                      showGrid: widget.showGrid,
+                      timePhase: _timePhase,
+                    ),
                   ),
                 ),
               ),
@@ -1019,6 +1019,16 @@ class _Spatial3DPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _Spatial3DPainter oldDelegate) {
-    return true; // Continuously animated by ticker
+    return oldDelegate.timePhase != timePhase ||
+        oldDelegate.rotX != rotX ||
+        oldDelegate.rotY != rotY ||
+        oldDelegate.rotZ != rotZ ||
+        oldDelegate.zoomScale != zoomScale ||
+        oldDelegate.modelType != modelType ||
+        oldDelegate.showNodes != showNodes ||
+        oldDelegate.showGrid != showGrid ||
+        !identical(oldDelegate.mesh, mesh) ||
+        oldDelegate.primaryColor != primaryColor ||
+        oldDelegate.accentColor != accentColor;
   }
 }

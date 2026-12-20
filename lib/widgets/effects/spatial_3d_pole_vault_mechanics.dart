@@ -235,24 +235,28 @@ class _Spatial3DPoleVaultMechanicsState
                     });
                   }
                 : null,
-            child: AnimatedBuilder(
-              animation: _animController,
-              builder: (context, _) {
-                final phase = _animController.value;
-                return CustomPaint(
-                  size: Size(widget.width, widget.height),
-                  painter: _PoleVault3DPainter(
-                    phase: phase,
-                    barHeight: _customBarHeight,
-                    gripHeight: _customGripHeight,
-                    approachSpeed: _currentPreset.approachSpeedMs,
-                    poleRatingLbs: _currentPreset.poleRatingLbs,
-                    pitch: _pitch,
-                    yaw: _yaw,
-                    zoom: _zoom,
-                  ),
-                );
-              },
+            child: RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: _animController,
+                builder: (context, _) {
+                  final phase = _animController.value;
+                  return CustomPaint(
+                    isComplex: true,
+                    willChange: true,
+                    size: Size(widget.width, widget.height),
+                    painter: _PoleVault3DPainter(
+                      phase: phase,
+                      barHeight: _customBarHeight,
+                      gripHeight: _customGripHeight,
+                      approachSpeed: _currentPreset.approachSpeedMs,
+                      poleRatingLbs: _currentPreset.poleRatingLbs,
+                      pitch: _pitch,
+                      yaw: _yaw,
+                      zoom: _zoom,
+                    ),
+                  );
+                },
+              ),
             ),
           ),
 

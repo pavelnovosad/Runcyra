@@ -119,6 +119,8 @@ class _Spatial3DHurdleKinematicsState extends State<Spatial3DHurdleKinematics>
   double _velYaw = 0.0;
   double _velPitch = 0.0;
 
+  final ValueNotifier<int> _frameNotifier = ValueNotifier<int>(0);
+
   @override
   void initState() {
     super.initState();
@@ -139,26 +141,30 @@ class _Spatial3DHurdleKinematicsState extends State<Spatial3DHurdleKinematics>
   }
 
   void _onTick() {
+    var dirty = false;
     if (_isPlaying) {
-      setState(() {
-        _phase = _animController.value;
-      });
+      _phase = _animController.value;
+      dirty = true;
     }
 
     // Apply kinetic glide damping
     if (_velYaw.abs() > 0.0001 || _velPitch.abs() > 0.0001) {
-      setState(() {
-        _yaw += _velYaw;
-        _pitch = (_pitch + _velPitch).clamp(-0.15, 0.85);
-        _velYaw *= 0.945;
-        _velPitch *= 0.945;
-      });
+      _yaw += _velYaw;
+      _pitch = (_pitch + _velPitch).clamp(-0.15, 0.85);
+      _velYaw *= 0.945;
+      _velPitch *= 0.945;
+      dirty = true;
+    }
+
+    if (dirty) {
+      _frameNotifier.value++;
     }
   }
 
   @override
   void dispose() {
     _animController.dispose();
+    _frameNotifier.dispose();
     super.dispose();
   }
 
@@ -176,13 +182,16 @@ class _Spatial3DHurdleKinematicsState extends State<Spatial3DHurdleKinematics>
   }
 
   void _onScrub(double value) {
+    final wasPlaying = _isPlaying;
     if (_isPlaying) {
       _animController.stop();
       _isPlaying = false;
     }
-    setState(() {
-      _phase = value;
-    });
+    _phase = value;
+    _frameNotifier.value++;
+    if (wasPlaying) {
+      setState(() {});
+    }
   }
 
   void _setDiscipline(HurdleDiscipline d) {
@@ -197,23 +206,21 @@ class _Spatial3DHurdleKinematicsState extends State<Spatial3DHurdleKinematics>
 
   void _setCameraPreset(HurdleCameraPreset p) {
     HapticService.selection();
-    setState(() {
-      _pitch = p.pitch;
-      _yaw = p.yaw;
-      _zoom = p.zoom;
-      _velYaw = 0.0;
-      _velPitch = 0.0;
-    });
+    _pitch = p.pitch;
+    _yaw = p.yaw;
+    _zoom = p.zoom;
+    _velYaw = 0.0;
+    _velPitch = 0.0;
+    _frameNotifier.value++;
   }
 
   void _onPanUpdate(DragUpdateDetails details) {
     if (!widget.isInteractive) return;
-    setState(() {
-      _velYaw = details.delta.dx * 0.008;
-      _velPitch = details.delta.dy * 0.008;
-      _yaw += _velYaw;
-      _pitch = (_pitch + _velPitch).clamp(-0.15, 0.85);
-    });
+    _velYaw = details.delta.dx * 0.008;
+    _velPitch = details.delta.dy * 0.008;
+    _yaw += _velYaw;
+    _pitch = (_pitch + _velPitch).clamp(-0.15, 0.85);
+    _frameNotifier.value++;
   }
 
   @override
@@ -251,19 +258,22 @@ class _Spatial3DHurdleKinematicsState extends State<Spatial3DHurdleKinematics>
               child: GestureDetector(
                 onPanUpdate: _onPanUpdate,
                 child: RepaintBoundary(
-                  child: CustomPaint(
-                    isComplex: true,
-                    willChange: true,
-                    painter: _HurdleKinematics3DPainter(
-                      phase: _phase,
-                      hurdleHeight: _hurdleHeight,
-                      takeoffDistance: _takeoffDistance,
-                      landingDistance: _landingDistance,
-                      pitch: _pitch,
-                      yaw: _yaw,
-                      zoom: _zoom,
-                      primaryColor: const Color(0xFF00D1FA),
-                      accentColor: const Color(0xFFFF8A00),
+                  child: ValueListenableBuilder<int>(
+                    valueListenable: _frameNotifier,
+                    builder: (context, _, _) => CustomPaint(
+                      isComplex: true,
+                      willChange: true,
+                      painter: _HurdleKinematics3DPainter(
+                        phase: _phase,
+                        hurdleHeight: _hurdleHeight,
+                        takeoffDistance: _takeoffDistance,
+                        landingDistance: _landingDistance,
+                        pitch: _pitch,
+                        yaw: _yaw,
+                        zoom: _zoom,
+                        primaryColor: const Color(0xFF00D1FA),
+                        accentColor: const Color(0xFFFF8A00),
+                      ),
                     ),
                   ),
                 ),
@@ -479,31 +489,43 @@ class _Spatial3DHurdleKinematicsState extends State<Spatial3DHurdleKinematics>
                         ),
                         const SizedBox(width: 8.0),
                         Expanded(
-                          child: SliderTheme(
-                            data: SliderTheme.of(context).copyWith(
-                              activeTrackColor: const Color(0xFF00D1FA),
-                              inactiveTrackColor: const Color(0xFF334155),
-                              thumbColor: Colors.white,
-                              trackHeight: 3.5,
-                              thumbShape: const RoundSliderThumbShape(
-                                enabledThumbRadius: 6.0,
-                              ),
-                              overlayShape: const RoundSliderOverlayShape(
-                                overlayRadius: 12.0,
-                              ),
+                          child: ValueListenableBuilder<int>(
+                            valueListenable: _frameNotifier,
+                            builder: (context, _, _) => Row(
+                              children: [
+                                Expanded(
+                                  child: SliderTheme(
+                                    data: SliderTheme.of(context).copyWith(
+                                      activeTrackColor: const Color(0xFF00D1FA),
+                                      inactiveTrackColor: const Color(
+                                        0xFF334155,
+                                      ),
+                                      thumbColor: Colors.white,
+                                      trackHeight: 3.5,
+                                      thumbShape: const RoundSliderThumbShape(
+                                        enabledThumbRadius: 6.0,
+                                      ),
+                                      overlayShape:
+                                          const RoundSliderOverlayShape(
+                                            overlayRadius: 12.0,
+                                          ),
+                                    ),
+                                    child: Slider(
+                                      value: _phase.clamp(0.0, 1.0),
+                                      onChanged: _onScrub,
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  '${(_phase * 100).toInt()}%',
+                                  style: const TextStyle(
+                                    color: Color(0xFF00D1FA),
+                                    fontSize: 11.0,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
                             ),
-                            child: Slider(
-                              value: _phase.clamp(0.0, 1.0),
-                              onChanged: _onScrub,
-                            ),
-                          ),
-                        ),
-                        Text(
-                          '${(_phase * 100).toInt()}%',
-                          style: const TextStyle(
-                            color: Color(0xFF00D1FA),
-                            fontSize: 11.0,
-                            fontWeight: FontWeight.bold,
                           ),
                         ),
                       ],

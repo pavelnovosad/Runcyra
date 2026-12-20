@@ -124,6 +124,11 @@ class FoodApiService {
   static String? _lastRawBarcodeCache;
   static Map<String, dynamic>? _decodedBarcodeCache;
   static bool _barcodeCacheDirty = false;
+  static final Map<String, String> _lastRawFoodsByKey = <String, String>{};
+  static final Map<String, List<Food>> _decodedFoodsByKey =
+      <String, List<Food>>{};
+  static Map<String, dynamic>? _cachedSearchFoodsSource;
+  static List<Food> _cachedSearchFoods = const [];
   static int _cacheEpoch = 0;
 
   FoodApiService(this._prefs, {http.Client? client})
@@ -144,6 +149,10 @@ class FoodApiService {
     _lastRawBarcodeCache = null;
     _decodedBarcodeCache = null;
     _barcodeCacheDirty = false;
+    _lastRawFoodsByKey.clear();
+    _decodedFoodsByKey.clear();
+    _cachedSearchFoodsSource = null;
+    _cachedSearchFoods = const [];
   }
 
   Future<List<Food>> searchFoods(
@@ -367,10 +376,22 @@ class FoodApiService {
     final filtered = _filterByCategory(merged, category);
     if (query.isEmpty) return filtered;
 
-    return _rankFoods(
-      filtered.where((food) => _scoreFoodMatch(food, query) > 0).toList(),
-      query,
-    );
+    final normalizedQuery = _normalizeSearchText(query);
+    if (normalizedQuery.isEmpty) return filtered;
+
+    final scored = <({Food food, int score})>[];
+    for (final food in filtered) {
+      final score = _scoreFoodMatch(
+        food,
+        normalizedQuery,
+        alreadyNormalized: true,
+      );
+      if (score > 0) {
+        scored.add((food: food, score: score));
+      }
+    }
+    scored.sort((a, b) => b.score.compareTo(a.score));
+    return scored.map((entry) => entry.food).toList(growable: false);
   }
 
   Food? _mapApiToFood(Map<String, dynamic> product) {
@@ -572,7 +593,14 @@ class FoodApiService {
 
   List<Food> _searchCacheFoods() {
     final cache = _readDecodedSearchCache();
-    if (cache.isEmpty) return [];
+    if (cache.isEmpty) {
+      _cachedSearchFoodsSource = cache;
+      _cachedSearchFoods = const [];
+      return const [];
+    }
+    if (identical(_cachedSearchFoodsSource, cache)) {
+      return _cachedSearchFoods;
+    }
     final foods = <Food>[];
     for (final value in cache.values) {
       final list = value as List<dynamic>;
@@ -580,16 +608,28 @@ class FoodApiService {
         list.map((item) => Food.fromJson(item as Map<String, dynamic>)),
       );
     }
+    _cachedSearchFoodsSource = cache;
+    _cachedSearchFoods = foods;
     return foods;
   }
 
   List<Food> _readFoods(String key) {
     final data = _prefs.getString(key);
-    if (data == null) return [];
+    if (data == null) {
+      _lastRawFoodsByKey.remove(key);
+      _decodedFoodsByKey.remove(key);
+      return const [];
+    }
+    if (_lastRawFoodsByKey[key] == data) {
+      return _decodedFoodsByKey[key] ?? const [];
+    }
     final List<dynamic> jsonList = jsonDecode(data);
-    return jsonList
+    final decoded = jsonList
         .map((item) => Food.fromJson(item as Map<String, dynamic>))
-        .toList();
+        .toList(growable: false);
+    _lastRawFoodsByKey[key] = data;
+    _decodedFoodsByKey[key] = decoded;
+    return decoded;
   }
 
   List<Food> _mergeFoods(
@@ -620,15 +660,28 @@ class FoodApiService {
     final normalizedQuery = _normalizeSearchText(query);
     final scored = foods
         .map(
-          (food) => (food: food, score: _scoreFoodMatch(food, normalizedQuery)),
+          (food) => (
+            food: food,
+            score: _scoreFoodMatch(
+              food,
+              normalizedQuery,
+              alreadyNormalized: true,
+            ),
+          ),
         )
         .toList(growable: false);
     scored.sort((a, b) => b.score.compareTo(a.score));
     return scored.map((entry) => entry.food).toList(growable: false);
   }
 
-  int _scoreFoodMatch(Food food, String query) {
-    final normalizedQuery = _normalizeSearchText(query);
+  int _scoreFoodMatch(
+    Food food,
+    String query, {
+    bool alreadyNormalized = false,
+  }) {
+    final normalizedQuery = alreadyNormalized
+        ? query
+        : _normalizeSearchText(query);
     if (normalizedQuery.isEmpty) return 0;
 
     final haystack = _normalizeSearchText(

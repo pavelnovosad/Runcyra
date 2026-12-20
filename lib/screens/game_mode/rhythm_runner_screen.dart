@@ -119,6 +119,11 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
         distance: 100.0,
         speed: 5.0,
       ));
+  final ValueNotifier<int> _secondsNotifier = ValueNotifier<int>(0);
+  final ValueNotifier<bool> _metronomePulseNotifier = ValueNotifier<bool>(
+    false,
+  );
+  final ValueNotifier<int> _beatsRevisionNotifier = ValueNotifier<int>(0);
   Timer? _chaseProgressTimer;
 
   // Active explosion type for loops/high-combos
@@ -129,6 +134,7 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
   void initState() {
     super.initState();
     _secondsRemaining = _selectedStory.durationMinutes * 60;
+    _secondsNotifier.value = _secondsRemaining;
 
     _gameController =
         AnimationController(
@@ -147,6 +153,9 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
     _metronomePulseTimer?.cancel();
     _chaseProgressTimer?.cancel();
     _chaseHudNotifier.dispose();
+    _secondsNotifier.dispose();
+    _metronomePulseNotifier.dispose();
+    _beatsRevisionNotifier.dispose();
     _gameController.dispose();
     super.dispose();
   }
@@ -165,9 +174,8 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
       }
       if (ModalRoute.of(context)?.isCurrent == false) return;
       if (_secondsRemaining > 0) {
-        setState(() {
-          _secondsRemaining--;
-        });
+        _secondsRemaining--;
+        _secondsNotifier.value = _secondsRemaining;
 
         // Randomly trigger interval chase (1% chance every 10 seconds)
         if (_secondsRemaining % 20 == 0 &&
@@ -190,9 +198,8 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
         return;
       }
       if (ModalRoute.of(context)?.isCurrent == false) return;
-      setState(() {
-        _isMetronomePulse = !_isMetronomePulse;
-      });
+      _isMetronomePulse = !_isMetronomePulse;
+      _metronomePulseNotifier.value = _isMetronomePulse;
       if (_isMetronomePulse) {
         HapticService.light();
       }
@@ -356,52 +363,46 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
   }
 
   void _updateBeats() {
-    if (!_isPlaying) return;
+    if (!_isPlaying || !mounted) return;
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return;
 
-    final double speedFactor = 0.016; // Speed beats scroll down
+    const double speedFactor = 0.016; // Speed beats scroll down
+    final double delta = _isChaseActive ? speedFactor * 1.45 : speedFactor;
 
-    setState(() {
-      for (final beat in _beats) {
-        beat.isHit ? null : beat.isMissed = (beat.yPosition >= 0.95);
+    for (var i = 0; i < _beats.length; i++) {
+      final beat = _beats[i];
+      if (!beat.isHit) {
+        beat.isMissed = beat.yPosition >= 0.95;
       }
+    }
 
-      // Remove offscreen missed beats
-      _beats.removeWhere((beat) => beat.yPosition > 1.05);
+    // Remove offscreen missed beats
+    _beats.removeWhere((beat) => beat.yPosition > 1.05);
 
-      // Generate new beats deterministically
-      if (_beats.isEmpty ||
-          (_beats.last.yPosition > 0.35 && _random.nextDouble() < 0.12)) {
-        final lane = _random.nextInt(3);
-        final isObstacle = _random.nextDouble() < 0.15; // hold-release jumps
-        _beats.add(
-          RhythmBeat(yPosition: 0.0, lane: lane, isObstacle: isObstacle),
-        );
-      }
+    // Generate new beats deterministically
+    if (_beats.isEmpty ||
+        (_beats.last.yPosition > 0.35 && _random.nextDouble() < 0.12)) {
+      final lane = _random.nextInt(3);
+      final isObstacle = _random.nextDouble() < 0.15; // hold-release jumps
+      _beats.add(
+        RhythmBeat(yPosition: 0.0, lane: lane, isObstacle: isObstacle),
+      );
+    }
 
-      // Manually increment the yPosition of all beats
-      for (final beat in _beats) {
-        double delta = speedFactor;
-        if (_isChaseActive) delta *= 1.45;
-        // mutate position safely
-        _mutateBeatPosition(beat, beat.yPosition + delta);
-      }
-    });
-  }
-
-  void _mutateBeatPosition(RhythmBeat beat, double newY) {
-    // Modify yPosition reflectively
-    // Using simple loop mutation
-    final idx = _beats.indexOf(beat);
-    if (idx != -1) {
-      _beats[idx] =
+    // Update yPosition in O(N) without indexOf scans
+    for (var i = 0; i < _beats.length; i++) {
+      final beat = _beats[i];
+      _beats[i] =
           RhythmBeat(
-              yPosition: newY,
+              yPosition: beat.yPosition + delta,
               lane: beat.lane,
               isObstacle: beat.isObstacle,
             )
             ..isHit = beat.isHit
             ..isMissed = beat.isMissed;
     }
+    _beatsRevisionNotifier.value++;
   }
 
   void _triggerHit(int lane) {
@@ -598,15 +599,18 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
             size: 16,
           ),
           const SizedBox(width: 8),
-          Text(
-            _formatDuration(_secondsRemaining),
-            style: TextStyle(
-              color: _isChaseActive
-                  ? const Color(0xFFDC2626)
-                  : AppTheme.shellText,
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              fontFeatures: const [ui.FontFeature.tabularFigures()],
+          ValueListenableBuilder<int>(
+            valueListenable: _secondsNotifier,
+            builder: (context, secs, _) => Text(
+              _formatDuration(secs),
+              style: TextStyle(
+                color: _isChaseActive
+                    ? const Color(0xFFDC2626)
+                    : AppTheme.shellText,
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                fontFeatures: const [ui.FontFeature.tabularFigures()],
+              ),
             ),
           ),
         ],
@@ -666,6 +670,7 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
                             setState(() {
                               _selectedStory = story;
                               _secondsRemaining = story.durationMinutes * 60;
+                              _secondsNotifier.value = _secondsRemaining;
                             });
                           },
                     borderRadius: BorderRadius.circular(16),
@@ -1053,10 +1058,20 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
                 ),
               ),
             ),
-            // Render scrolling Beats
-            if (_isPlaying) ...[
-              ..._beats.map((beat) => _buildBeatWidget(beat)),
-            ],
+            // Render scrolling Beats inside an isolated RepaintBoundary layer
+            if (_isPlaying)
+              Positioned.fill(
+                child: RepaintBoundary(
+                  child: ValueListenableBuilder<int>(
+                    valueListenable: _beatsRevisionNotifier,
+                    builder: (context, _, _) => Stack(
+                      children: [
+                        for (final beat in _beats) _buildBeatWidget(beat),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             // Judgment Label Overlay
             if (_lastJudgment.isNotEmpty)
               Positioned(
@@ -1150,18 +1165,24 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
       fit: StackFit.expand,
       children: [
         // Active visual metronome pulse
-        if (_isPlaying && _isMetronomePulse && lane != 1)
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  const Color(0xFF38BDF8).withValues(alpha: 0.05),
-                  Colors.transparent,
-                ],
-                begin: Alignment.bottomCenter,
-                end: Alignment.topCenter,
-              ),
-            ),
+        if (_isPlaying && lane != 1)
+          ValueListenableBuilder<bool>(
+            valueListenable: _metronomePulseNotifier,
+            builder: (context, pulse, _) {
+              if (!pulse) return const SizedBox.shrink();
+              return DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      const Color(0xFF38BDF8).withValues(alpha: 0.05),
+                      Colors.transparent,
+                    ],
+                    begin: Alignment.bottomCenter,
+                    end: Alignment.topCenter,
+                  ),
+                ),
+              );
+            },
           ),
         // Interactive hit button below timing target
         Align(
@@ -1207,10 +1228,10 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
   }
 
   Widget _buildBeatWidget(RhythmBeat beat) {
-    return AnimatedPositioned(
-      duration: const Duration(milliseconds: 16),
-      left: MediaQuery.of(context).size.width * 0.4 * (beat.lane / 3) + 12,
-      top: MediaQuery.of(context).size.height * 0.62 * beat.yPosition,
+    final screenSize = MediaQuery.sizeOf(context);
+    return Positioned(
+      left: screenSize.width * 0.4 * (beat.lane / 3) + 12,
+      top: screenSize.height * 0.62 * beat.yPosition,
       width: 48,
       height: 48,
       child: Opacity(

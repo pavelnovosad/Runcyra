@@ -105,6 +105,8 @@ class _Spatial3DRelayExchangeState extends State<Spatial3DRelayExchange>
   double _velYaw = 0.0;
   double _velPitch = 0.0;
 
+  final ValueNotifier<int> _frameNotifier = ValueNotifier<int>(0);
+
   @override
   void initState() {
     super.initState();
@@ -124,26 +126,30 @@ class _Spatial3DRelayExchangeState extends State<Spatial3DRelayExchange>
   }
 
   void _onTick() {
+    var dirty = false;
     if (_isPlaying) {
-      setState(() {
-        _phase = _animController.value;
-      });
+      _phase = _animController.value;
+      dirty = true;
     }
 
     // Apply kinetic glide damping
     if (_velYaw.abs() > 0.0001 || _velPitch.abs() > 0.0001) {
-      setState(() {
-        _yaw += _velYaw;
-        _pitch = (_pitch + _velPitch).clamp(-0.15, 0.85);
-        _velYaw *= 0.945;
-        _velPitch *= 0.945;
-      });
+      _yaw += _velYaw;
+      _pitch = (_pitch + _velPitch).clamp(-0.15, 0.85);
+      _velYaw *= 0.945;
+      _velPitch *= 0.945;
+      dirty = true;
+    }
+
+    if (dirty) {
+      _frameNotifier.value++;
     }
   }
 
   @override
   void dispose() {
     _animController.dispose();
+    _frameNotifier.dispose();
     super.dispose();
   }
 
@@ -161,13 +167,16 @@ class _Spatial3DRelayExchangeState extends State<Spatial3DRelayExchange>
   }
 
   void _onScrub(double value) {
+    final wasPlaying = _isPlaying;
     if (_isPlaying) {
       _animController.stop();
       _isPlaying = false;
     }
-    setState(() {
-      _phase = value;
-    });
+    _phase = value;
+    _frameNotifier.value++;
+    if (wasPlaying) {
+      setState(() {});
+    }
   }
 
   void _setEvent(RelayEvent event) {
@@ -187,23 +196,21 @@ class _Spatial3DRelayExchangeState extends State<Spatial3DRelayExchange>
 
   void _setCameraPreset(RelayCameraPreset preset) {
     HapticService.selection();
-    setState(() {
-      _pitch = preset.pitch;
-      _yaw = preset.yaw;
-      _zoom = preset.zoom;
-      _velYaw = 0.0;
-      _velPitch = 0.0;
-    });
+    _pitch = preset.pitch;
+    _yaw = preset.yaw;
+    _zoom = preset.zoom;
+    _velYaw = 0.0;
+    _velPitch = 0.0;
+    _frameNotifier.value++;
   }
 
   void _onPanUpdate(DragUpdateDetails details) {
     if (!widget.isInteractive) return;
-    setState(() {
-      _velYaw = details.delta.dx * 0.008;
-      _velPitch = details.delta.dy * 0.008;
-      _yaw += _velYaw;
-      _pitch = (_pitch + _velPitch).clamp(-0.15, 0.85);
-    });
+    _velYaw = details.delta.dx * 0.008;
+    _velPitch = details.delta.dy * 0.008;
+    _yaw += _velYaw;
+    _pitch = (_pitch + _velPitch).clamp(-0.15, 0.85);
+    _frameNotifier.value++;
   }
 
   @override
@@ -252,25 +259,28 @@ class _Spatial3DRelayExchangeState extends State<Spatial3DRelayExchange>
               child: GestureDetector(
                 onPanUpdate: _onPanUpdate,
                 child: RepaintBoundary(
-                  child: CustomPaint(
-                    isComplex: true,
-                    willChange: true,
-                    painter: _RelayExchange3DPainter(
-                      phase: _phase,
-                      passLocationMeters: passLocationInZone,
-                      pitch: _pitch,
-                      yaw: _yaw,
-                      zoom: _zoom,
-                      technique: _technique,
-                      primaryColor: const Color(
-                        0xFFFFD700,
-                      ), // Olympic Gold Baton
-                      incomingColor: const Color(
-                        0xFF00D1FA,
-                      ), // Cyan incoming runner
-                      outgoingColor: const Color(
-                        0xFFFF3366,
-                      ), // Magenta outgoing runner
+                  child: ValueListenableBuilder<int>(
+                    valueListenable: _frameNotifier,
+                    builder: (context, _, _) => CustomPaint(
+                      isComplex: true,
+                      willChange: true,
+                      painter: _RelayExchange3DPainter(
+                        phase: _phase,
+                        passLocationMeters: passLocationInZone,
+                        pitch: _pitch,
+                        yaw: _yaw,
+                        zoom: _zoom,
+                        technique: _technique,
+                        primaryColor: const Color(
+                          0xFFFFD700,
+                        ), // Olympic Gold Baton
+                        incomingColor: const Color(
+                          0xFF00D1FA,
+                        ), // Cyan incoming runner
+                        outgoingColor: const Color(
+                          0xFFFF3366,
+                        ), // Magenta outgoing runner
+                      ),
                     ),
                   ),
                 ),
@@ -498,31 +508,43 @@ class _Spatial3DRelayExchangeState extends State<Spatial3DRelayExchange>
                         ),
                         const SizedBox(width: 8.0),
                         Expanded(
-                          child: SliderTheme(
-                            data: SliderTheme.of(context).copyWith(
-                              activeTrackColor: const Color(0xFFFFD700),
-                              inactiveTrackColor: const Color(0xFF334155),
-                              thumbColor: Colors.white,
-                              trackHeight: 3.5,
-                              thumbShape: const RoundSliderThumbShape(
-                                enabledThumbRadius: 6.0,
-                              ),
-                              overlayShape: const RoundSliderOverlayShape(
-                                overlayRadius: 12.0,
-                              ),
+                          child: ValueListenableBuilder<int>(
+                            valueListenable: _frameNotifier,
+                            builder: (context, _, _) => Row(
+                              children: [
+                                Expanded(
+                                  child: SliderTheme(
+                                    data: SliderTheme.of(context).copyWith(
+                                      activeTrackColor: const Color(0xFFFFD700),
+                                      inactiveTrackColor: const Color(
+                                        0xFF334155,
+                                      ),
+                                      thumbColor: Colors.white,
+                                      trackHeight: 3.5,
+                                      thumbShape: const RoundSliderThumbShape(
+                                        enabledThumbRadius: 6.0,
+                                      ),
+                                      overlayShape:
+                                          const RoundSliderOverlayShape(
+                                            overlayRadius: 12.0,
+                                          ),
+                                    ),
+                                    child: Slider(
+                                      value: _phase.clamp(0.0, 1.0),
+                                      onChanged: _onScrub,
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  '${(_phase * 100).toInt()}%',
+                                  style: const TextStyle(
+                                    color: Color(0xFFFFD700),
+                                    fontSize: 11.0,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
                             ),
-                            child: Slider(
-                              value: _phase.clamp(0.0, 1.0),
-                              onChanged: _onScrub,
-                            ),
-                          ),
-                        ),
-                        Text(
-                          '${(_phase * 100).toInt()}%',
-                          style: const TextStyle(
-                            color: Color(0xFFFFD700),
-                            fontSize: 11.0,
-                            fontWeight: FontWeight.bold,
                           ),
                         ),
                       ],

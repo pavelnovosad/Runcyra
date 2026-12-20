@@ -4266,7 +4266,9 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
                       ),
                       const Spacer(),
                       Text(
-                        DateFormat('d MMM').format(week.startDate),
+                        _TrainingPlanScreenState._dfDayMonth.format(
+                          week.startDate,
+                        ),
                         style: const TextStyle(
                           color: Color(0xFF42626C),
                           fontWeight: FontWeight.w700,
@@ -4773,7 +4775,7 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Log the signal for ${DateFormat('EEE, d MMM').format(focusDate)} so the coach can decide how aggressive today should be.',
+                    'Log the signal for ${_TrainingPlanScreenState._dfWeekdayDayMonth.format(focusDate)} so the coach can decide how aggressive today should be.',
                     style: const TextStyle(
                       color: Color(0xFF42626C),
                       height: 1.4,
@@ -5429,7 +5431,7 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
                         ),
                         const SizedBox(height: 5),
                         Text(
-                          '${currentWeek.phase.displayName} phase • ${DateFormat('d MMM').format(currentWeek.startDate)}'
+                          '${currentWeek.phase.displayName} phase • ${_TrainingPlanScreenState._dfDayMonth.format(currentWeek.startDate)}'
                               .tr(),
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.68),
@@ -5523,14 +5525,18 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
-                              DateFormat('dd').format(day.date),
+                              _TrainingPlanScreenState._dfDayTwoDigit.format(
+                                day.date,
+                              ),
                               style: const TextStyle(
                                 fontWeight: FontWeight.w800,
                                 color: Colors.white,
                               ),
                             ),
                             Text(
-                              DateFormat('EEE').format(day.date),
+                              _TrainingPlanScreenState._dfWeekday.format(
+                                day.date,
+                              ),
                               style: const TextStyle(
                                 fontSize: 10,
                                 color: Colors.white,
@@ -6743,6 +6749,7 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
   Widget _metricSliderCard({
     required String title,
     required String valueLabel,
+    String Function(double)? valueFormatter,
     required String helper,
     required double value,
     required double min,
@@ -6752,118 +6759,18 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
     ValueChanged<double>? onChangeEnd,
     bool compact = false,
   }) {
-    return Theme(
-      data: ThemeData.light(),
-      child: Container(
-        width: double.infinity,
-        padding: EdgeInsets.all(compact ? 14 : 16),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              Colors.white.withValues(alpha: 0.96),
-              accent.withValues(alpha: 0.08),
-              const Color(0xFFE9FBFF).withValues(alpha: 0.82),
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(21),
-          border: Border.all(color: accent.withValues(alpha: 0.22)),
-          boxShadow: [
-            BoxShadow(
-              color: accent.withValues(alpha: 0.10),
-              blurRadius: 18,
-              offset: const Offset(0, 9),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF07111E),
-                    ),
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    valueLabel,
-                    style: TextStyle(
-                      color: accent,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 12,
-                      fontFeatures: const [ui.FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              helper,
-              style: const TextStyle(
-                color: Color(0xFF46606A),
-                fontSize: 12.5,
-                height: 1.35,
-              ),
-            ),
-            const SizedBox(height: 8),
-            SliderTheme(
-              data: SliderTheme.of(context).copyWith(
-                activeTrackColor: accent,
-                thumbColor: accent,
-                inactiveTrackColor: accent.withValues(alpha: 0.16),
-                overlayColor: accent.withValues(alpha: 0.12),
-                trackHeight: 4,
-              ),
-              child: Slider(
-                value: value.clamp(min, max),
-                min: min,
-                max: max,
-                onChanged: (val) {
-                  HapticService.selection();
-                  onChanged(val);
-                },
-                onChangeEnd: onChangeEnd,
-              ),
-            ),
-            Row(
-              children: [
-                Text(
-                  min.toStringAsFixed(min % 1 == 0 ? 0 : 1),
-                  style: const TextStyle(
-                    color: Color(0xFF6B7F8A),
-                    fontSize: 11.5,
-                  ),
-                ),
-                const Spacer(),
-                Text(
-                  max.toStringAsFixed(max % 1 == 0 ? 0 : 1),
-                  style: const TextStyle(
-                    color: Color(0xFF6B7F8A),
-                    fontSize: 11.5,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
+    return _ScopedMetricSliderCard(
+      title: title,
+      valueLabel: valueLabel,
+      valueFormatter: valueFormatter,
+      helper: helper,
+      value: value,
+      min: min,
+      max: max,
+      accent: accent,
+      onChanged: onChanged,
+      onChangeEnd: onChangeEnd,
+      compact: compact,
     );
   }
 
@@ -8072,5 +7979,178 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
       case CoachPhase.transition:
         return const Color(0xFF8D99AE);
     }
+  }
+}
+
+class _ScopedMetricSliderCard extends StatefulWidget {
+  const _ScopedMetricSliderCard({
+    required this.title,
+    required this.valueLabel,
+    this.valueFormatter,
+    required this.helper,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.accent,
+    required this.onChanged,
+    this.onChangeEnd,
+    this.compact = false,
+  });
+
+  final String title;
+  final String valueLabel;
+  final String Function(double)? valueFormatter;
+  final String helper;
+  final double value;
+  final double min;
+  final double max;
+  final Color accent;
+  final ValueChanged<double> onChanged;
+  final ValueChanged<double>? onChangeEnd;
+  final bool compact;
+
+  @override
+  State<_ScopedMetricSliderCard> createState() =>
+      _ScopedMetricSliderCardState();
+}
+
+class _ScopedMetricSliderCardState extends State<_ScopedMetricSliderCard> {
+  double? _dragValue;
+
+  @override
+  void didUpdateWidget(covariant _ScopedMetricSliderCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.value != widget.value) {
+      _dragValue = null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final currentValue = (_dragValue ?? widget.value).clamp(
+      widget.min,
+      widget.max,
+    );
+    final label = _dragValue != null && widget.valueFormatter != null
+        ? widget.valueFormatter!(currentValue)
+        : widget.valueLabel;
+
+    return Theme(
+      data: ThemeData.light(),
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.all(widget.compact ? 14 : 16),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              Colors.white.withValues(alpha: 0.96),
+              widget.accent.withValues(alpha: 0.08),
+              const Color(0xFFE9FBFF).withValues(alpha: 0.82),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(21),
+          border: Border.all(color: widget.accent.withValues(alpha: 0.22)),
+          boxShadow: [
+            BoxShadow(
+              color: widget.accent.withValues(alpha: 0.10),
+              blurRadius: 18,
+              offset: const Offset(0, 9),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    widget.title,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF07111E),
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: widget.accent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      color: widget.accent,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 12,
+                      fontFeatures: const [ui.FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              widget.helper,
+              style: const TextStyle(
+                color: Color(0xFF46606A),
+                fontSize: 12.5,
+                height: 1.35,
+              ),
+            ),
+            const SizedBox(height: 8),
+            SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                activeTrackColor: widget.accent,
+                thumbColor: widget.accent,
+                inactiveTrackColor: widget.accent.withValues(alpha: 0.16),
+                overlayColor: widget.accent.withValues(alpha: 0.12),
+                trackHeight: 4,
+              ),
+              child: Slider(
+                value: currentValue,
+                min: widget.min,
+                max: widget.max,
+                onChanged: (val) {
+                  HapticService.selection();
+                  setState(() => _dragValue = val);
+                  widget.onChanged(val);
+                },
+                onChangeEnd: (val) {
+                  setState(() => _dragValue = null);
+                  widget.onChangeEnd?.call(val);
+                },
+              ),
+            ),
+            Row(
+              children: [
+                Text(
+                  widget.min.toStringAsFixed(widget.min % 1 == 0 ? 0 : 1),
+                  style: const TextStyle(
+                    color: Color(0xFF6B7F8A),
+                    fontSize: 11.5,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  widget.max.toStringAsFixed(widget.max % 1 == 0 ? 0 : 1),
+                  style: const TextStyle(
+                    color: Color(0xFF6B7F8A),
+                    fontSize: 11.5,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

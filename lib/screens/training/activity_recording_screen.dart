@@ -1237,6 +1237,10 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
       _activeMetronomeSpm = null;
     });
 
+    final privacyInitFuture = PrivacyGeofenceService.instance.init();
+    final zoneConfigFuture = _resolveZoneConfig();
+    final profileFuture = UserProfileService().getProfile();
+
     final recorded = await _recordingService.finish();
     _resetTelemetryDedup();
     _recordingService.setActiveIntervalLabel(null);
@@ -1251,15 +1255,16 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     // The recorder itself only has GPS. If the athlete's watch or band wrote
     // heart rate to the platform health store during the same window, pull it
     // in so zones, training load and VO2max have something real to work with.
+    final zoneConfig = await zoneConfigFuture;
     final rawSession = await _heartRateBackfill.backfill(
       recorded,
-      zoneConfig: await _resolveZoneConfig(),
+      zoneConfig: zoneConfig,
     );
 
     // Module 1.3: Apply privacy geofencing: mask initial & final 100m of polyline coordinates
     // for export while keeping total distance and time exact!
     if (rawSession.route != null) {
-      await PrivacyGeofenceService.instance.init();
+      await privacyInitFuture;
     }
     final safeRoute = rawSession.route != null
         ? PrivacyGeofenceService.instance
@@ -1283,17 +1288,43 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
         Navigator.of(context).pop(session);
       }
     } else {
-      await _trainingService.saveTrainingSession(session);
-      try {
-        await MapService().upsertRouteFromSession(session);
-        if (session.route != null && session.route!.length >= 4) {
-          final capturePoints = session.route!
-              .map((p) => ll.LatLng(p.latitude, p.longitude))
-              .toList(growable: false);
-          final league = TerritoryLeague.fromActivityType(
-            session.activityType.storageKey,
+      await Future.wait([
+        _trainingService.saveTrainingSession(session),
+        MapService().upsertRouteFromSession(session).catchError((
+          Object e,
+          StackTrace st,
+        ) {
+          unawaited(
+            CrashReportingService.instance.recordError(
+              e,
+              st,
+              reason: 'activity_recording_route_upsert_error',
+            ),
           );
-          final captureRes = await TerritoryCaptureService.instance
+          if (mounted) {
+            ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+              SnackBar(
+                content: Text(
+                  'Session saved locally, but route sync failed.'.tr(context),
+                ),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          }
+        }),
+      ]);
+
+      // Run territory capture & geocoding off the navigation critical path so
+      // network latency (up to 2.5s) never stalls post-run detail display.
+      if (session.route != null && session.route!.length >= 4) {
+        final capturePoints = session.route!
+            .map((p) => ll.LatLng(p.latitude, p.longitude))
+            .toList(growable: false);
+        final league = TerritoryLeague.fromActivityType(
+          session.activityType.storageKey,
+        );
+        unawaited(
+          TerritoryCaptureService.instance
               .processRunCapture(
                 routeId: session.id,
                 points: capturePoints,
@@ -1304,63 +1335,68 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                     ? session.averagePace!.toDouble()
                     : null,
                 recordedAt: session.dateTime,
-              );
-          if (mounted && captureRes.rejectedByAntiCheat) {
-            ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-              SnackBar(
-                content: Text(
-                  captureRes.antiCheatReason ??
-                      'Capture rejected by anti-cheat.'.tr(context),
-                ),
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
-          } else if (captureRes.hasChanges && mounted) {
-            final featuredTerritory =
-                captureRes.capturedTerritory ?? captureRes.fortifiedTerritory;
-            if (featuredTerritory != null) {
-              await TerritoryShareCardModal.show(
-                context: context,
-                territory: featuredTerritory,
-                stolenAreaM2: captureRes.stolenAreaM2,
-                affectedRivals: captureRes.affectedRivals,
-                celebrationTitle: captureRes.stolenAreaM2 > 0
-                    ? 'TERRITORY STOLEN FROM RIVAL!'.tr(context)
-                    : (captureRes.wasMergedIntoEmpire
-                          ? 'EMPIRE EXPANDED!'.tr(context)
-                          : 'NEW TERRITORY CAPTURED!'.tr(context)),
-              );
-            } else {
-              ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                SnackBar(
-                  content: Text(captureRes.summaryText),
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
-            }
-          }
-        }
-      } catch (e, st) {
-        unawaited(
-          CrashReportingService.instance.recordError(
-            e,
-            st,
-            reason: 'activity_recording_screen_error',
-          ),
+              )
+              .then((captureRes) async {
+                if (!mounted) return;
+                if (captureRes.rejectedByAntiCheat) {
+                  ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        captureRes.antiCheatReason ??
+                            'Capture rejected by anti-cheat.'.tr(context),
+                      ),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                } else if (captureRes.hasChanges) {
+                  final featuredTerritory =
+                      captureRes.capturedTerritory ??
+                      captureRes.fortifiedTerritory;
+                  if (featuredTerritory != null) {
+                    await TerritoryShareCardModal.show(
+                      context: context,
+                      territory: featuredTerritory,
+                      stolenAreaM2: captureRes.stolenAreaM2,
+                      affectedRivals: captureRes.affectedRivals,
+                      celebrationTitle: captureRes.stolenAreaM2 > 0
+                          ? 'TERRITORY STOLEN FROM RIVAL!'.tr(context)
+                          : (captureRes.wasMergedIntoEmpire
+                                ? 'EMPIRE EXPANDED!'.tr(context)
+                                : 'NEW TERRITORY CAPTURED!'.tr(context)),
+                    );
+                  } else {
+                    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                      SnackBar(
+                        content: Text(captureRes.summaryText),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  }
+                }
+              })
+              .catchError((Object e, StackTrace st) {
+                unawaited(
+                  CrashReportingService.instance.recordError(
+                    e,
+                    st,
+                    reason: 'activity_recording_territory_capture_error',
+                  ),
+                );
+              }),
         );
-        if (mounted) {
-          ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-            SnackBar(
-              content: Text(
-                'Session saved locally, but route sync failed.'.tr(context),
-              ),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        }
       }
+
       unawaited(PlatformHealthReader.instance.writeWorkoutSession(session));
-      await _notifyShoeWearStatusIfApplicable(session);
+      UserProfile? preloadedProfile;
+      try {
+        preloadedProfile = await profileFuture;
+      } catch (e) {
+        debugPrint('[ActivityRecordingScreen] Preload profile failed: $e');
+      }
+      await _notifyShoeWearStatusIfApplicable(
+        session,
+        preloadedProfile: preloadedProfile,
+      );
       if (mounted) {
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(
@@ -1372,12 +1408,13 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
   }
 
   Future<void> _notifyShoeWearStatusIfApplicable(
-    TrainingSession session,
-  ) async {
+    TrainingSession session, {
+    UserProfile? preloadedProfile,
+  }) async {
     if (!mounted || session.distance <= 0) return;
     try {
       final profileService = UserProfileService();
-      final profile = await profileService.getProfile();
+      final profile = preloadedProfile ?? await profileService.getProfile();
       EquipmentItem? assigned;
       if (session.equipmentId != null) {
         for (final item in profile.equipment) {

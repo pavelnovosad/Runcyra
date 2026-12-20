@@ -910,10 +910,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
     if (profile == null || coachPlan == null) return;
 
     final focusDate = _coachTodayRecommendation?.focusDate ?? DateTime.now();
-    final rollingDays = _planService.buildRollingCoachDays(
-      coachPlan: coachPlan,
-      focusDate: focusDate,
-    );
+    final rollingDays = _getRollingCoachDays(coachPlan, focusDate);
     final impactedWeekStarts =
         rollingDays.map((day) => _mondayOf(day.date)).toSet().toList()..sort();
 
@@ -1017,12 +1014,76 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
     );
   }
 
+  static final DateFormat _dfDayMonthTime = DateFormat('d MMM, HH:mm');
+  static final DateFormat _dfDayMonthYear = DateFormat('d MMM yyyy');
+  static final DateFormat _dfWeekdayDayMonthYear = DateFormat(
+    'EEE, d MMM yyyy',
+  );
+  static final DateFormat _dfDayMonth = DateFormat('d MMM');
+  static final DateFormat _dfWeekdayDayMonth = DateFormat('EEE, d MMM');
+  static final DateFormat _dfWeekday = DateFormat('EEE');
+  static final DateFormat _dfDayTwoDigit = DateFormat('dd');
+  static final Map<String, DateFormat> _dfLocalizedShortDate =
+      <String, DateFormat>{};
+
+  CoachPlanBlueprint? _cachedRollingPlan;
+  int _cachedRollingDateKey = -1;
+  List<CoachDayPlan> _cachedRollingDays = const [];
+  CoachPlanBlueprint? _cachedWeekPlan;
+  int _cachedWeekDateKey = -1;
+  CoachWeek? _cachedWeekForDate;
+
+  List<CoachDayPlan> _getRollingCoachDays(
+    CoachPlanBlueprint coachPlan,
+    DateTime focusDate,
+  ) {
+    final dateKey =
+        focusDate.year * 10000 + focusDate.month * 100 + focusDate.day;
+    if (identical(_cachedRollingPlan, coachPlan) &&
+        _cachedRollingDateKey == dateKey) {
+      return _cachedRollingDays;
+    }
+    final computed = _planService.buildRollingCoachDays(
+      coachPlan: coachPlan,
+      focusDate: focusDate,
+    );
+    _cachedRollingPlan = coachPlan;
+    _cachedRollingDateKey = dateKey;
+    _cachedRollingDays = computed;
+    return computed;
+  }
+
+  CoachWeek? _getCoachWeekForDate(
+    CoachPlanBlueprint coachPlan,
+    DateTime focusDate,
+  ) {
+    final dateKey =
+        focusDate.year * 10000 + focusDate.month * 100 + focusDate.day;
+    if (identical(_cachedWeekPlan, coachPlan) &&
+        _cachedWeekDateKey == dateKey) {
+      return _cachedWeekForDate;
+    }
+    final computed = _planService.coachWeekForDate(coachPlan, focusDate);
+    _cachedWeekPlan = coachPlan;
+    _cachedWeekDateKey = dateKey;
+    _cachedWeekForDate = computed;
+    return computed;
+  }
+
   String _formatShortDate(DateTime date) {
     final code = AppLocaleController.instance.currentCode;
     try {
-      return DateFormat('d. MMM', code).format(date);
+      final fmt = _dfLocalizedShortDate.putIfAbsent(
+        code,
+        () => DateFormat('d. MMM', code),
+      );
+      return fmt.format(date);
     } catch (_) {
-      return DateFormat('d. MMM').format(date);
+      final fmt = _dfLocalizedShortDate.putIfAbsent(
+        '_default',
+        () => DateFormat('d. MMM'),
+      );
+      return fmt.format(date);
     }
   }
 
@@ -1042,12 +1103,8 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
     final focusDate = _coachTodayRecommendation?.focusDate ?? DateTime.now();
     final connectedSnapshot = _connectedSnapshot;
     final currentWeek =
-        _planService.coachWeekForDate(coachPlan, focusDate) ??
-        coachPlan.weeks.first;
-    final rollingDays = _planService.buildRollingCoachDays(
-      coachPlan: coachPlan,
-      focusDate: focusDate,
-    );
+        _getCoachWeekForDate(coachPlan, focusDate) ?? coachPlan.weeks.first;
+    final rollingDays = _getRollingCoachDays(coachPlan, focusDate);
     final horizonRange = rollingDays.isEmpty
         ? ''
         : '${_formatShortDate(rollingDays.first.date)} – ${_formatShortDate(rollingDays.last.date)}';
@@ -1694,10 +1751,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
   ) {
     final now = DateTime.now();
     final selectedDate = _selectedTimelineDate ?? focusDate;
-    final visibleDays = _planService.buildRollingCoachDays(
-      coachPlan: coachPlan,
-      focusDate: focusDate,
-    );
+    final visibleDays = _getRollingCoachDays(coachPlan, focusDate);
 
     final selectedDay =
         visibleDays.firstWhereOrNull((d) => _sameDay(d.date, selectedDate)) ??
@@ -2419,7 +2473,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
           if (snapshot.lastDataChangeAt != null) ...[
             const SizedBox(height: 12),
             Text(
-              'Last auto-replan trigger: ${DateFormat('d MMM, HH:mm').format(snapshot.lastDataChangeAt!)}',
+              'Last auto-replan trigger: ${_dfDayMonthTime.format(snapshot.lastDataChangeAt!)}',
               style: const TextStyle(
                 color: Color(0xFF6E675A),
                 fontSize: 12.5,
@@ -2440,7 +2494,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
     final primaryTarget = _primaryTargetEvent(profile);
     final raceLabel = primaryTarget == null
         ? 'Bez závodu'
-        : DateFormat('d MMM yyyy').format(primaryTarget.date);
+        : _dfDayMonthYear.format(primaryTarget.date);
 
     return _surface(
       color: Colors.white,
@@ -2733,16 +2787,15 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                   title: 'Weekly run volume',
                   valueLabel:
                       '${profile.currentWeeklyRunKm.toStringAsFixed(0)} km',
+                  valueFormatter: (v) => '${v.toStringAsFixed(0)} km',
                   helper: 'Dej 0, pokud teď běh nechceš vůbec plánovat.',
                   value: profile.currentWeeklyRunKm,
                   min: 0,
                   max: 120,
                   accent: const Color(0xFF00A7C2),
-                  onChanged: (value) => setState(() {
-                    _profile = profile.copyWith(currentWeeklyRunKm: value);
-                  }),
+                  onChanged: (_) {},
                   onChangeEnd: (value) => _updateProfile(
-                    _profile!.copyWith(currentWeeklyRunKm: value),
+                    (_profile ?? profile).copyWith(currentWeeklyRunKm: value),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -2750,16 +2803,17 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                   title: 'Weekly bike volume',
                   valueLabel:
                       '${profile.currentWeeklyRideHours.toStringAsFixed(1)} h',
+                  valueFormatter: (v) => '${v.toStringAsFixed(1)} h',
                   helper: 'Dej 0, pokud plán nechceš stavět na kole.',
                   value: profile.currentWeeklyRideHours,
                   min: 0,
                   max: 14,
                   accent: const Color(0xFF4D6C8C),
-                  onChanged: (value) => setState(() {
-                    _profile = profile.copyWith(currentWeeklyRideHours: value);
-                  }),
+                  onChanged: (_) {},
                   onChangeEnd: (value) => _updateProfile(
-                    _profile!.copyWith(currentWeeklyRideHours: value),
+                    (_profile ?? profile).copyWith(
+                      currentWeeklyRideHours: value,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -2770,16 +2824,15 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                         title: 'Longest run',
                         valueLabel:
                             '${profile.longestRunKm.toStringAsFixed(0)} km',
+                        valueFormatter: (v) => '${v.toStringAsFixed(0)} km',
                         helper: 'Co teď bezpečně uneseš.',
                         value: profile.longestRunKm,
                         min: 0,
                         max: 40,
                         accent: const Color(0xFF386641),
-                        onChanged: (value) => setState(() {
-                          _profile = profile.copyWith(longestRunKm: value);
-                        }),
+                        onChanged: (_) {},
                         onChangeEnd: (value) => _updateProfile(
-                          _profile!.copyWith(longestRunKm: value),
+                          (_profile ?? profile).copyWith(longestRunKm: value),
                         ),
                         compact: true,
                       ),
@@ -2790,16 +2843,17 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                         title: 'Longest ride',
                         valueLabel:
                             '${profile.longestRideHours.toStringAsFixed(1)} h',
+                        valueFormatter: (v) => '${v.toStringAsFixed(1)} h',
                         helper: 'Aktuální bezpečná dlouhá jízda.',
                         value: profile.longestRideHours,
                         min: 0,
                         max: 7,
                         accent: const Color(0xFF457B9D),
-                        onChanged: (value) => setState(() {
-                          _profile = profile.copyWith(longestRideHours: value);
-                        }),
+                        onChanged: (_) {},
                         onChangeEnd: (value) => _updateProfile(
-                          _profile!.copyWith(longestRideHours: value),
+                          (_profile ?? profile).copyWith(
+                            longestRideHours: value,
+                          ),
                         ),
                         compact: true,
                       ),
@@ -3005,7 +3059,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                                 Text(
                                   primaryTarget == null
                                       ? 'Zatím není nastavený den závodu.'
-                                      : 'Priority race: ${DateFormat('EEE, d MMM yyyy').format(primaryTarget.date)}',
+                                      : 'Priority race: ${_dfWeekdayDayMonthYear.format(primaryTarget.date)}',
                                   style: const TextStyle(
                                     color: Color(0xFF42626C),
                                     height: 1.35,
@@ -3050,7 +3104,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                                             ),
                                           ),
                                           child: Text(
-                                            '${DateFormat('d MMM').format(event.date)} · ${event.disciplineLabel ?? event.name} • ${event.tier.name.toUpperCase()}',
+                                            '${_dfDayMonth.format(event.date)} · ${event.disciplineLabel ?? event.name} • ${event.tier.name.toUpperCase()}',
                                             style: TextStyle(
                                               color: event.isPriority
                                                   ? Colors.white
@@ -3526,10 +3580,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
     CoachPlanBlueprint coachPlan,
     DateTime focusDate,
   ) {
-    final rollingDays = _planService.buildRollingCoachDays(
-      coachPlan: coachPlan,
-      focusDate: focusDate,
-    );
+    final rollingDays = _getRollingCoachDays(coachPlan, focusDate);
     final items = <_CoachWorkoutDeckItem>[];
     for (var dayIndex = 0; dayIndex < rollingDays.length; dayIndex++) {
       final day = rollingDays[dayIndex];
@@ -3780,7 +3831,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  '${DateFormat('EEE, d MMM').format(activeItem.day.date)} • ${activeItem.slot.partOfDay.displayName} • ${activeItem.slot.workout.sport}'
+                  '${_dfWeekdayDayMonth.format(activeItem.day.date)} • ${activeItem.slot.partOfDay.displayName} • ${activeItem.slot.workout.sport}'
                       .tr(),
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.62),
@@ -3956,7 +4007,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                 children: [
                   _coachDeckFooterPill(
                     icon: Icons.calendar_today_rounded,
-                    label: DateFormat('EEE').format(item.day.date),
+                    label: _dfWeekday.format(item.day.date),
                   ),
                   _coachDeckFooterPill(
                     icon: Icons.route_rounded,
@@ -4183,9 +4234,9 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
     if (recommendation == null) {
       return const SizedBox.shrink();
     }
-    final rollingDays = _planService.buildRollingCoachDays(
-      coachPlan: coachPlan,
-      focusDate: recommendation.focusDate,
+    final rollingDays = _getRollingCoachDays(
+      coachPlan,
+      recommendation.focusDate,
     );
     final focusDay = rollingDays.firstWhere(
       (day) => _sameDay(day.date, recommendation.focusDate),
@@ -4196,9 +4247,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
         .take(3)
         .toList();
     final accent = _recommendationColor(recommendation.action);
-    final focusLabel = DateFormat(
-      'EEE, d MMM',
-    ).format(recommendation.focusDate);
+    final focusLabel = _dfWeekdayDayMonth.format(recommendation.focusDate);
 
     return _surface(
       color: const Color(0xFFFFFBF3),
@@ -4466,10 +4515,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
     DateTime focusDate,
   ) {
     final recommendation = _coachTodayRecommendation;
-    final visibleDays = _planService.buildRollingCoachDays(
-      coachPlan: coachPlan,
-      focusDate: focusDate,
-    );
+    final visibleDays = _getRollingCoachDays(coachPlan, focusDate);
 
     return _surface(
       color: const Color(0xFFFFFBF3),
@@ -4541,7 +4587,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
         ? 'Today'
         : _sameDay(day.date, DateTime.now().add(const Duration(days: 1)))
         ? 'Tomorrow'
-        : DateFormat('EEE').format(day.date);
+        : _dfWeekday.format(day.date);
     final likelyPath = isFocusDay && recommendation != null
         ? recommendation.summary
         : _weekOutlookPath(day);
@@ -4627,7 +4673,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                   runSpacing: 8,
                   children: [
                     _headerPill(
-                      '$label • ${DateFormat('d MMM').format(day.date)}',
+                      '$label • ${_dfDayMonth.format(day.date)}',
                       bg: accent.withValues(alpha: 0.14),
                       fg: accent,
                     ),
@@ -5074,7 +5120,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
               borderRadius: BorderRadius.circular(999),
             ),
             child: Text(
-              DateFormat('EEE').format(day.date),
+              _dfWeekday.format(day.date),
               style: TextStyle(
                 color: _strainColor(day.strain),
                 fontWeight: FontWeight.w800,

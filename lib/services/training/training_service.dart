@@ -190,11 +190,22 @@ class TrainingService {
     }
 
     sessions.sort((a, b) => b.dateTime.compareTo(a.dateTime));
-    final sessionsJson = await _encodeSessionsForStorage(sessions);
+    final defaults = await _loadDefaultEquipmentByFamily();
+    final repairedSessions = await _repairEquipmentAssignments(
+      sessions,
+      runningDefault: defaults.running,
+      cyclingDefault: defaults.cycling,
+      defaultsPreloaded: true,
+    );
+    final sessionsJson = await _encodeSessionsForStorage(repairedSessions);
     await _saveRawSessionsJson(sessionsJson);
     AwsBackupService.instance.scheduleSync();
-    _updateSessionsCache(sessions, synced: false);
-    await _syncEquipmentState(sessions);
+    _updateSessionsCache(repairedSessions, synced: false);
+    await _syncEquipmentState(
+      repairedSessions,
+      alreadyRepaired: true,
+      preloadedDefaults: defaults,
+    );
 
     // Queue transaction for Unity Game mode sync
     try {
@@ -234,21 +245,36 @@ class TrainingService {
     }
   }
 
+  Future<({EquipmentItem? running, EquipmentItem? cycling})>
+  _loadDefaultEquipmentByFamily() async {
+    final profileService = UserProfileService();
+    final results = await Future.wait<EquipmentItem?>([
+      profileService.getDefaultEquipmentForActivityAsync(ActivityType.running),
+      profileService.getDefaultEquipmentForActivityAsync(ActivityType.cycling),
+    ]);
+    return (running: results[0], cycling: results[1]);
+  }
+
   /// Everything that must be true of a session before it is written to disk.
   ///
   /// Splits are derived here so that recorded and manually enriched sessions
   /// get the same lap table as imported ones — the splits table, the
   /// fastest/slowest kilometre and the VO2max estimator all read from it.
   Future<TrainingSession> _normalizeForPersistence(
-    TrainingSession session,
-  ) async {
-    final withEquipment = await _attachDefaultEquipmentIfNeeded(session);
+    TrainingSession session, {
+    ({EquipmentItem? running, EquipmentItem? cycling})? preloadedDefaults,
+  }) async {
+    final withEquipment = await _attachDefaultEquipmentIfNeeded(
+      session,
+      preloadedDefaults: preloadedDefaults,
+    );
     return _splitDerivation.enrich(withEquipment);
   }
 
   Future<TrainingSession> _attachDefaultEquipmentIfNeeded(
-    TrainingSession session,
-  ) async {
+    TrainingSession session, {
+    ({EquipmentItem? running, EquipmentItem? cycling})? preloadedDefaults,
+  }) async {
     if (session.equipmentId != null || session.distance <= 0) {
       return session;
     }
@@ -258,9 +284,16 @@ class TrainingService {
       return session;
     }
 
-    final profileService = UserProfileService();
-    final defaultEquipment = await profileService
-        .getDefaultEquipmentForActivityAsync(session.activityType);
+    final EquipmentItem? defaultEquipment;
+    if (preloadedDefaults != null) {
+      defaultEquipment = session.activityType.isRunningLike
+          ? preloadedDefaults.running
+          : preloadedDefaults.cycling;
+    } else {
+      final profileService = UserProfileService();
+      defaultEquipment = await profileService
+          .getDefaultEquipmentForActivityAsync(session.activityType);
+    }
     if (defaultEquipment == null) {
       return session;
     }
@@ -289,17 +322,25 @@ class TrainingService {
   }
 
   Future<List<TrainingSession>> _repairEquipmentAssignments(
-    List<TrainingSession> sessions,
-  ) async {
+    List<TrainingSession> sessions, {
+    EquipmentItem? runningDefault,
+    EquipmentItem? cyclingDefault,
+    bool defaultsPreloaded = false,
+  }) async {
     if (sessions.isEmpty) {
       return sessions;
     }
 
-    final profileService = UserProfileService();
-    final runningDefault = await profileService
-        .getDefaultEquipmentForActivityAsync(ActivityType.running);
-    final cyclingDefault = await profileService
-        .getDefaultEquipmentForActivityAsync(ActivityType.cycling);
+    final EquipmentItem? resolvedRunning;
+    final EquipmentItem? resolvedCycling;
+    if (defaultsPreloaded || runningDefault != null || cyclingDefault != null) {
+      resolvedRunning = runningDefault;
+      resolvedCycling = cyclingDefault;
+    } else {
+      final loaded = await _loadDefaultEquipmentByFamily();
+      resolvedRunning = loaded.running;
+      resolvedCycling = loaded.cycling;
+    }
 
     return sessions
         .map((session) {
@@ -308,15 +349,15 @@ class TrainingService {
           }
 
           if (session.activityType.isRunningLike &&
-              runningDefault != null &&
-              _isSessionWithinEquipmentWindow(session, runningDefault)) {
-            return session.copyWith(equipmentId: runningDefault.id);
+              resolvedRunning != null &&
+              _isSessionWithinEquipmentWindow(session, resolvedRunning)) {
+            return session.copyWith(equipmentId: resolvedRunning.id);
           }
 
           if (session.activityType.isCyclingLike &&
-              cyclingDefault != null &&
-              _isSessionWithinEquipmentWindow(session, cyclingDefault)) {
-            return session.copyWith(equipmentId: cyclingDefault.id);
+              resolvedCycling != null &&
+              _isSessionWithinEquipmentWindow(session, resolvedCycling)) {
+            return session.copyWith(equipmentId: resolvedCycling.id);
           }
 
           return session;
@@ -327,30 +368,41 @@ class TrainingService {
   Future<void> _syncEquipmentState(
     List<TrainingSession> sessions, {
     int? expectedCacheVersion,
+    bool alreadyRepaired = false,
+    ({EquipmentItem? running, EquipmentItem? cycling})? preloadedDefaults,
   }) async {
     final profileService = UserProfileService();
-    final repairedSessions = await _repairEquipmentAssignments(sessions);
+    final repairedSessions = alreadyRepaired
+        ? sessions
+        : await _repairEquipmentAssignments(
+            sessions,
+            runningDefault: preloadedDefaults?.running,
+            cyclingDefault: preloadedDefaults?.cycling,
+            defaultsPreloaded: preloadedDefaults != null,
+          );
     if (expectedCacheVersion != null &&
         expectedCacheVersion != _sessionsCacheVersion) {
       return;
     }
 
-    var sessionsChanged = repairedSessions.length != sessions.length;
-    if (!sessionsChanged) {
-      for (var index = 0; index < sessions.length; index++) {
-        if (!identical(repairedSessions[index], sessions[index])) {
-          sessionsChanged = true;
-          break;
+    if (!alreadyRepaired) {
+      var sessionsChanged = repairedSessions.length != sessions.length;
+      if (!sessionsChanged) {
+        for (var index = 0; index < sessions.length; index++) {
+          if (!identical(repairedSessions[index], sessions[index])) {
+            sessionsChanged = true;
+            break;
+          }
         }
       }
-    }
-    if (sessionsChanged) {
-      if (expectedCacheVersion != null &&
-          expectedCacheVersion != _sessionsCacheVersion) {
-        return;
+      if (sessionsChanged) {
+        if (expectedCacheVersion != null &&
+            expectedCacheVersion != _sessionsCacheVersion) {
+          return;
+        }
+        final repairedJson = await _encodeSessionsForStorage(repairedSessions);
+        await _saveRawSessionsJson(repairedJson);
       }
-      final repairedJson = await _encodeSessionsForStorage(repairedSessions);
-      await _saveRawSessionsJson(repairedJson);
     }
 
     final profile = await profileService.getProfile();
@@ -457,19 +509,36 @@ class TrainingService {
         if (!deleteSet.contains(session.id)) session.id: session,
     };
 
-    for (final session in upserts) {
-      final normalizedSession = await _normalizeForPersistence(session);
+    final defaults = await _loadDefaultEquipmentByFamily();
+    for (var i = 0; i < upserts.length; i++) {
+      if (i > 0 && i % 20 == 0) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      final normalizedSession = await _normalizeForPersistence(
+        upserts[i],
+        preloadedDefaults: defaults,
+      );
       sessionsById[normalizedSession.id] = normalizedSession;
     }
 
     final updatedSessions = sessionsById.values.toList(growable: false)
       ..sort((a, b) => b.dateTime.compareTo(a.dateTime));
-    final sessionsJson = await _encodeSessionsForStorage(updatedSessions);
+    final repairedSessions = await _repairEquipmentAssignments(
+      updatedSessions,
+      runningDefault: defaults.running,
+      cyclingDefault: defaults.cycling,
+      defaultsPreloaded: true,
+    );
+    final sessionsJson = await _encodeSessionsForStorage(repairedSessions);
 
     await _saveRawSessionsJson(sessionsJson);
     AwsBackupService.instance.scheduleSync();
-    _updateSessionsCache(updatedSessions, synced: false);
-    await _syncEquipmentState(updatedSessions);
+    _updateSessionsCache(repairedSessions, synced: false);
+    await _syncEquipmentState(
+      repairedSessions,
+      alreadyRepaired: true,
+      preloadedDefaults: defaults,
+    );
 
     final coachService = TrainingPlanService();
     if (refreshCoach) {
@@ -497,8 +566,15 @@ class TrainingService {
     };
     final newSessions = <TrainingSession>[];
 
-    for (final session in sessions) {
-      final normalizedSession = await _normalizeForPersistence(session);
+    final defaults = await _loadDefaultEquipmentByFamily();
+    for (var i = 0; i < sessions.length; i++) {
+      if (i > 0 && i % 20 == 0) {
+        await Future<void>.delayed(Duration.zero);
+      }
+      final normalizedSession = await _normalizeForPersistence(
+        sessions[i],
+        preloadedDefaults: defaults,
+      );
       final existing = sessionsById[normalizedSession.id];
       if (existing == null) {
         newSessions.add(normalizedSession);
@@ -508,12 +584,22 @@ class TrainingService {
 
     final updatedSessions = sessionsById.values.toList(growable: false)
       ..sort((a, b) => b.dateTime.compareTo(a.dateTime));
-    final sessionsJson = await _encodeSessionsForStorage(updatedSessions);
+    final repairedSessions = await _repairEquipmentAssignments(
+      updatedSessions,
+      runningDefault: defaults.running,
+      cyclingDefault: defaults.cycling,
+      defaultsPreloaded: true,
+    );
+    final sessionsJson = await _encodeSessionsForStorage(repairedSessions);
 
     await _saveRawSessionsJson(sessionsJson);
     AwsBackupService.instance.scheduleSync();
-    _updateSessionsCache(updatedSessions, synced: false);
-    await _syncEquipmentState(updatedSessions);
+    _updateSessionsCache(repairedSessions, synced: false);
+    await _syncEquipmentState(
+      repairedSessions,
+      alreadyRepaired: true,
+      preloadedDefaults: defaults,
+    );
 
     if (newSessions.isNotEmpty) {
       final profileService = UserProfileService();
