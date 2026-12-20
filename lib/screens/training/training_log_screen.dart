@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../../localization/app_locale_controller.dart';
 import 'package:collection/collection.dart';
 import '../../services/activity/activity_storytelling_service.dart';
 import '../../services/habits/habit_service.dart';
@@ -316,24 +317,47 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     'Prosinec',
   ];
 
+  String _formatMonthPattern(String pattern, DateTime date) {
+    final code = AppLocaleController.instance.currentCode;
+    try {
+      return DateFormat(pattern, code).format(date);
+    } catch (_) {
+      return DateFormat(pattern).format(date);
+    }
+  }
+
   String _getPeriodTitle() {
+    final code = AppLocaleController.instance.currentCode;
+    final isCzech = code == 'cs';
     switch (_viewMode) {
       case 'day':
-        final m = _czechMonthsGen[_selectedDate.month - 1];
-        return '${_selectedDate.day}. $m ${_selectedDate.year}';
+        if (isCzech) {
+          final m = _czechMonthsGen[_selectedDate.month - 1];
+          return '${_selectedDate.day}. $m ${_selectedDate.year}';
+        }
+        return _formatMonthPattern('d MMMM yyyy', _selectedDate);
       case 'week':
         final start = _selectedDate.subtract(
           Duration(days: _selectedDate.weekday - 1),
         );
         final end = start.add(const Duration(days: 6));
-        final mStart = _czechMonthsGen[start.month - 1];
-        final mEnd = _czechMonthsGen[end.month - 1];
-        if (start.month == end.month) {
-          return '${start.day}. – ${end.day}. $mEnd';
+        if (isCzech) {
+          final mStart = _czechMonthsGen[start.month - 1];
+          final mEnd = _czechMonthsGen[end.month - 1];
+          if (start.month == end.month) {
+            return '${start.day}. – ${end.day}. $mEnd';
+          }
+          return '${start.day}. $mStart – ${end.day}. $mEnd';
         }
-        return '${start.day}. $mStart – ${end.day}. $mEnd';
+        if (start.month == end.month) {
+          return '${start.day}–${end.day} ${_formatMonthPattern('MMMM', end)}';
+        }
+        return '${_formatMonthPattern('d MMM', start)} – ${_formatMonthPattern('d MMM', end)}';
       case 'month':
-        return '${_czechMonthsNom[_selectedDate.month - 1]} ${_selectedDate.year}';
+        if (isCzech) {
+          return '${_czechMonthsNom[_selectedDate.month - 1]} ${_selectedDate.year}';
+        }
+        return _formatMonthPattern('MMMM yyyy', _selectedDate);
       default:
         return '';
     }

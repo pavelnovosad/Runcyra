@@ -772,14 +772,23 @@ const analyzeNutrition = async (req, res) => {
 /**
  * Build contextual follow-up coach suggestions from the athlete's query.
  */
-function getCoachSuggestions(message = '') {
+function getCoachSuggestions(message = '', locale = 'en') {
   const lower = String(message).toLowerCase();
+  const isCzech = String(locale || 'en')
+    .toLowerCase()
+    .startsWith('cs');
   if (lower.includes('pain') || lower.includes('injury') || lower.includes('bolest')) {
-    return [
-      'Jak poznám přetížení od běžné únavy?',
-      'Kdy zařadit klidový den?',
-      'Doporučení pro lehkou mobilitu',
-    ];
+    return isCzech
+      ? [
+          'Jak poznám přetížení od běžné únavy?',
+          'Kdy zařadit klidový den?',
+          'Doporučení pro lehkou mobilitu',
+        ]
+      : [
+          'How do I tell overload from normal fatigue?',
+          'When should I take a rest day?',
+          'Light mobility recommendations',
+        ];
   }
   if (
     lower.includes('pace') ||
@@ -787,17 +796,29 @@ function getCoachSuggestions(message = '') {
     lower.includes('race') ||
     lower.includes('závod')
   ) {
-    return [
-      'Jak nastavit prahové tempo?',
-      'Jak rozvrhnout negativní split?',
-      'Jaký trénink dát 4 dny před závodem?',
-    ];
+    return isCzech
+      ? [
+          'Jak nastavit prahové tempo?',
+          'Jak rozvrhnout negativní split?',
+          'Jaký trénink dát 4 dny před závodem?',
+        ]
+      : [
+          'How do I set my threshold pace?',
+          'How should I pace a negative split?',
+          'What workout should I run 4 days before a race?',
+        ];
   }
-  return [
-    'Jak dnes optimalizovat regeneraci?',
-    'Jaké tempo držet v zóně 2?',
-    'Doporučení pro hydrataci a sacharidy',
-  ];
+  return isCzech
+    ? [
+        'Jak dnes optimalizovat regeneraci?',
+        'Jaké tempo držet v zóně 2?',
+        'Doporučení pro hydrataci a sacharidy',
+      ]
+    : [
+        'How can I optimize recovery today?',
+        'What pace should I hold in Zone 2?',
+        'Hydration and carbohydrate guidance',
+      ];
 }
 
 const PERSONA_PROMPT_DIRECTIVES = {
@@ -838,7 +859,7 @@ const coachMessage = async (req, res) => {
     res.json({
       response,
       timestamp: new Date().toISOString(),
-      suggestions: getCoachSuggestions(message),
+      suggestions: getCoachSuggestions(message, req.body?.locale),
     });
   } catch (error) {
     return safeAiError(res, error);
@@ -1505,7 +1526,9 @@ const getAthleteStory = async (req, res) => {
       console.warn('Failed to load DB context for athlete story, using fallbacks:', e.message);
     }
 
-    // 2. Compute sports-science aggregates
+    // 2. Compute sports-science aggregates (never inject synthetic HR/load on empty history)
+    const locale = String(req.body?.locale || 'en').toLowerCase();
+    const isCzech = locale.startsWith('cs');
     const runsCount = Number(statsRow.runs_count) || 0;
     const totalDistance = (Number(statsRow.total_distance_meters) || 0) / 1000; // in km
     const totalMovingTimeSec = Number(statsRow.total_moving_time_sec) || 0;
@@ -1513,7 +1536,7 @@ const getAthleteStory = async (req, res) => {
     const avgHeartRate =
       runsCount > 0 && statsRow.avg_heartrate != null
         ? Math.round(Number(statsRow.avg_heartrate))
-        : 145;
+        : 0;
 
     const hours = Math.floor(totalMovingTimeSec / 3600);
     const minutes = Math.floor((totalMovingTimeSec % 3600) / 60);
@@ -1521,14 +1544,16 @@ const getAthleteStory = async (req, res) => {
 
     const recentLoads =
       Array.isArray(statsRow.recent_loads) && statsRow.recent_loads.length > 0
-        ? statsRow.recent_loads.map((v) => Number(v) || 40)
-        : [45, 50, 60];
+        ? statsRow.recent_loads.map((v) => Number(v) || 0)
+        : [];
+    const totalRecentLoad = recentLoads.reduce((a, b) => a + b, 0);
     const acwr =
-      recentLoads.slice(-7).reduce((a, b) => a + b, 0) /
-      (recentLoads.reduce((a, b) => a + b, 0) / 4 || 1);
+      recentLoads.length > 0 && totalRecentLoad > 0
+        ? recentLoads.slice(-7).reduce((a, b) => a + b, 0) / (totalRecentLoad / 4)
+        : 0;
 
     // 3. Bounded TTL cache + single-flight coalescing to prevent duplicate Bedrock calls
-    const storyCacheKey = `${userId}:${runsCount}:${totalDistance.toFixed(1)}:${Math.round(totalLoad)}:${avgHeartRate}:${userProfile.fatigueLevel}:${userProfile.sleepQuality}`;
+    const storyCacheKey = `${userId}:${isCzech ? 'cs' : 'en'}:${runsCount}:${totalDistance.toFixed(1)}:${Math.round(totalLoad)}:${avgHeartRate}:${userProfile.fatigueLevel}:${userProfile.sleepQuality}`;
     const cachedStory = athleteStoryCache.get(storyCacheKey);
     if (cachedStory && Date.now() < cachedStory.expiresAt) {
       return res.json(cachedStory.payload);
@@ -1537,38 +1562,70 @@ const getAthleteStory = async (req, res) => {
     let inFlight = athleteStoryInFlight.get(storyCacheKey);
     if (!inFlight) {
       inFlight = (async () => {
-        const bedrockPrompt = `Vygeneruj zajímavé a motivující shrnutí běžeckého mikrocylu (posledních 7 dní) pro atleta na základě těchto dat. Odpověz v češtině.
+        const bedrockPrompt = isCzech
+          ? `Vygeneruj zajímavé a motivující shrnutí běžeckého mikrocylu (posledních 7 dní) pro atleta na základě těchto dat. Odpověz v češtině.
 Data z mikrocylu:
 - Počet běhů: ${runsCount}
 - Celková vzdálenost: ${totalDistance.toFixed(1)} km
 - Celkový čas: ${timeFormatted}
 - Celkové zatížení: ${totalLoad.toFixed(0)} TSS (Trimming Load)
-- Průměrná tepovka: ${avgHeartRate} bpm
+- Průměrná tepovka: ${avgHeartRate > 0 ? `${avgHeartRate} bpm` : 'N/A'}
 - Index zatížení ACWR: ${acwr.toFixed(2)}
 - Úroveň únavy: ${userProfile.fatigueLevel}/100
 - Kvalita spánku: ${userProfile.sleepQuality}/10
 
-Udělej z toho souvislý odstavec (3-4 věty) psaný v tónu zkušeného sportovního vědce, který chválí konzistenci a dává jedno konkrétní doporučení ohledně regenerace nebo stravy do příštího týdne.`;
+Udělej z toho souvislý odstavec (3-4 věty) psaný v tónu zkušeného sportovního vědce, který chválí konzistenci a dává jedno konkrétní doporučení ohledně regenerace nebo stravy do příštího týdne.`
+          : `Generate a concise, motivating 7-day running microcycle summary for the athlete based strictly on this real data. Respond in English.
+Microcycle data:
+- Runs: ${runsCount}
+- Total distance: ${totalDistance.toFixed(1)} km
+- Total time: ${timeFormatted}
+- Total load: ${totalLoad.toFixed(0)} TSS
+- Average heart rate: ${avgHeartRate > 0 ? `${avgHeartRate} bpm` : 'N/A'}
+- ACWR load ratio: ${acwr.toFixed(2)}
+- Fatigue level: ${userProfile.fatigueLevel}/100
+- Sleep quality: ${userProfile.sleepQuality}/10
 
-        const systemPrompt =
-          'Jsi špičkový sportovní fyziolog a trenér pro Runcyra. Odpovídej česky.';
+Write 3-4 sentences in the tone of an experienced sports scientist with one concrete recovery or nutrition recommendation for next week. If runs is 0, do not invent completed runs.`;
+
+        const systemPrompt = isCzech
+          ? 'Jsi špičkový sportovní fyziolog a trenér pro Runcyra. Odpovídej česky.'
+          : 'You are an elite sports physiologist and running coach for Runcyra. Respond in English.';
         let storyText = validateCoachOutput(
           await bedrockService.getCompletion(bedrockPrompt, systemPrompt)
         );
 
         // Fallback if Bedrock is not configured / fails
         if (!storyText) {
-          let coachAdvice =
-            'V příštím mikrocylu doplňuj dostatek glykogenu před těžkými tréninky a naplánuj jeden plný den regenerace.';
-          if (acwr > 1.5) {
-            coachAdvice =
-              'Tvůj index ACWR překročil 1.5. V dalším bloku doporučuji snížit intenzitu i objem o 25 %, abys předešel přetížení a zranění.';
-          } else if (userProfile.sleepQuality < 6.5) {
-            coachAdvice =
-              'Kvalita spánku byla nízká. Zaměř se na spánkovou hygienu a prodluž dobu odpočinku, aby tělo mohlo absorbovat tréninkovou zátěž.';
+          if (runsCount === 0) {
+            storyText = isCzech
+              ? 'Za posledních 7 dní zatím nejsou zaznamenány žádné běhy. Přidej nebo synchronizuj první aktivitu, aby bylo možné vypočítat tepovou frekvenci, TSS a poměr ACWR.'
+              : 'No runs have been recorded in the last 7 days yet. Log or sync your first activity to unlock heart rate, TSS, and ACWR insights.';
+          } else if (isCzech) {
+            let coachAdvice =
+              'V příštím mikrocylu doplňuj dostatek glykogenu před těžkými tréninky a naplánuj jeden plný den regenerace.';
+            if (acwr > 1.5) {
+              coachAdvice =
+                'Tvůj index ACWR překročil 1.5. V dalším bloku doporučuji snížit intenzitu i objem o 25 %, abys předešel přetížení a zranění.';
+            } else if (userProfile.sleepQuality < 6.5) {
+              coachAdvice =
+                'Kvalita spánku byla nízká. Zaměř se na spánkovou hygienu a prodluž dobu odpočinku, aby tělo mohlo absorbovat tréninkovou zátěž.';
+            }
+            const hrText = avgHeartRate > 0 ? `${avgHeartRate} bpm` : 'N/A';
+            storyText = `Tento mikroyklus přinesl solidní konzistenci. Celkem jsi zaznamenal ${runsCount} jednotek, uběhl ${totalDistance.toFixed(1)} km s celkovou dobou zátěže ${timeFormatted}. Tréninkový stres dosáhl ${totalLoad.toFixed(0)} TSS při průměrné tepové frekvenci ${hrText}. Poměr akutního a chronického zatížení (ACWR) je na hodnotě ${acwr.toFixed(2)}.\n\nDoporučení kouče: ${coachAdvice}`;
+          } else {
+            let coachAdvice =
+              'Refuel glycogen before key sessions next week and schedule one full recovery day.';
+            if (acwr > 1.5) {
+              coachAdvice =
+                'Your ACWR exceeded 1.5. Consider lowering intensity and volume by 25% in the next block to reduce injury risk.';
+            } else if (userProfile.sleepQuality < 6.5) {
+              coachAdvice =
+                'Sleep quality was low. Prioritize sleep hygiene and extra rest so your body can absorb the training load.';
+            }
+            const hrText = avgHeartRate > 0 ? `${avgHeartRate} bpm` : 'N/A';
+            storyText = `This microcycle delivered steady consistency: ${runsCount} runs totaling ${totalDistance.toFixed(1)} km in ${timeFormatted}. Training stress reached ${totalLoad.toFixed(0)} TSS with an average heart rate of ${hrText}. Your acute-to-chronic workload ratio (ACWR) sits at ${acwr.toFixed(2)}.\n\nCoach recommendation: ${coachAdvice}`;
           }
-
-          storyText = `Tento mikroyklus přinesl solidní konzistenci. Celkem jsi zaznamenal ${runsCount} jednotek, ujel/uběhl ${totalDistance.toFixed(1)} km s celkovou dobou zátěže ${timeFormatted}. Tréninkový stres dosáhl ${totalLoad.toFixed(0)} TSS při průměrné tepové frekvenci ${avgHeartRate} bpm. Poměr akutního a chronického zatížení (ACWR) je na hodnotě ${acwr.toFixed(2)}, což značí stabilní vývoj kondice bez extrémních výkyvů.\n\nDoporučení kouče: ${coachAdvice}`;
         }
 
         const payload = {

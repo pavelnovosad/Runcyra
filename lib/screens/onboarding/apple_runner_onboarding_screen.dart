@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../localization/app_strings.dart';
 import '../../services/crash_reporting_service.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
@@ -37,7 +38,7 @@ class _AppleRunnerOnboardingScreenState
   int _currentPage = 0;
 
   // Calibration state
-  int _runnerLevelIndex = 1; // 0 = Začátečník, 1 = Amatér, 2 = Výkonnostní
+  int _runnerLevelIndex = 1; // 0 = Beginner, 1 = Regular, 2 = Competitive
   QuickPlanGoal _selectedGoal = QuickPlanGoal.tenK;
   double _weeklyKmTarget = 35.0;
   final int _restingHeartRate = 54;
@@ -45,10 +46,10 @@ class _AppleRunnerOnboardingScreenState
   bool _isPairingHealth = false;
   bool _isFinishing = false;
 
-  final List<String> _runnerLevels = [
-    'Začátečník (0–15 km/týden)',
-    'Pravidelný běžec (15–45 km/týden)',
-    'Výkonnostní závodník (45+ km/týden)',
+  static const List<String> _runnerLevels = <String>[
+    'Beginner (0–15 km/week)',
+    'Regular runner (15–45 km/week)',
+    'Competitive racer (45+ km/week)',
   ];
 
   Future<void> _pairAppleHealth() async {
@@ -84,9 +85,10 @@ class _AppleRunnerOnboardingScreenState
         HapticService.success();
       } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Připojení k Apple Health nebo GPS se nezdařilo. Můžeš ho povolit kdykoli v Nastavení.',
+              'Could not connect to Apple Health or GPS. You can enable it anytime in Settings.'
+                  .tr(context),
             ),
           ),
         );
@@ -98,9 +100,10 @@ class _AppleRunnerOnboardingScreenState
           _isPairingHealth = false;
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Připojení k Apple Health nebo GPS se nezdařilo. Můžeš ho povolit kdykoli v Nastavení.',
+              'Could not connect to Apple Health or GPS. You can enable it anytime in Settings.'
+                  .tr(context),
             ),
           ),
         );
@@ -223,7 +226,7 @@ class _AppleRunnerOnboardingScreenState
                           if (_currentPage > 0)
                             IconButton(
                               onPressed: _prevPage,
-                              tooltip: 'Zpět',
+                              tooltip: 'Back'.tr(context),
                               constraints: const BoxConstraints(
                                 minWidth: 44,
                                 minHeight: 44,
@@ -274,9 +277,9 @@ class _AppleRunnerOnboardingScreenState
                           ? null
                           : () =>
                                 _completeOnboarding(generateStarterPlan: false),
-                      child: const Text(
-                        'Přeskočit',
-                        style: TextStyle(
+                      child: Text(
+                        'Skip'.tr(context),
+                        style: const TextStyle(
                           color: _appleBlue,
                           fontSize: 14.5,
                           fontWeight: FontWeight.w600,
@@ -329,10 +332,10 @@ class _AppleRunnerOnboardingScreenState
                       children: [
                         Text(
                           _isFinishing
-                              ? 'Připravuji plán...'
+                              ? 'Preparing plan...'.tr(context)
                               : (_currentPage == 3
-                                    ? 'Vstoupit do aplikace'
-                                    : 'Pokračovat'),
+                                    ? 'Enter app'.tr(context)
+                                    : 'Continue'.tr(context)),
                           style: const TextStyle(
                             fontSize: 15.5,
                             fontWeight: FontWeight.w700,
@@ -372,9 +375,9 @@ class _AppleRunnerOnboardingScreenState
             ),
           ),
           const SizedBox(height: 12),
-          const Text(
-            'Běžecká telemetrie',
-            style: TextStyle(
+          Text(
+            'Running telemetry'.tr(context),
+            style: const TextStyle(
               color: AppTheme.shellText,
               fontSize: 34,
               fontWeight: FontWeight.w700,
@@ -382,9 +385,9 @@ class _AppleRunnerOnboardingScreenState
               height: 1.08,
             ),
           ),
-          const Text(
-            'nové generace',
-            style: TextStyle(
+          Text(
+            'of the next generation'.tr(context),
+            style: const TextStyle(
               color: AppTheme.shellMuted,
               fontSize: 32,
               fontWeight: FontWeight.w500,
@@ -393,9 +396,10 @@ class _AppleRunnerOnboardingScreenState
             ),
           ),
           const SizedBox(height: 12),
-          const Text(
-            'Spojení predikcí Garminu, biometrie Whoop a klidné přesnosti na každém kilometru.',
-            style: TextStyle(
+          Text(
+            'Combining Garmin predictions, Whoop biometrics, and calm precision on every kilometer.'
+                .tr(context),
+            style: const TextStyle(
               color: AppTheme.shellMuted,
               fontSize: 14.5,
               height: 1.45,
@@ -421,15 +425,17 @@ class _AppleRunnerOnboardingScreenState
                   iconBg: _appleBlue,
                   title: 'Grade Adjusted Pace (GAP)',
                   desc:
-                      'Fyziologický přepočet tempa v reálném čase podle Minettiho modelu stoupání.',
+                      'Real-time physiologically adjusted pace based on the Minetti gradient model.'
+                          .tr(context),
                 ),
                 const Divider(color: _hairline, height: 1, indent: 60),
                 _buildAppleFeatureRow(
                   icon: Icons.bolt_rounded,
                   iconBg: const Color(0xFF34C759),
-                  title: 'Whoop Day Strain & Regenerace',
+                  title: 'Whoop Day Strain & Recovery'.tr(context),
                   desc:
-                      'Autonomní zátěžový terč (0–21) počítaný z variability srdeční frekvence (HRV).',
+                      'Autonomous strain target (0–21) computed from heart rate variability (HRV).'
+                          .tr(context),
                 ),
                 const Divider(color: _hairline, height: 1, indent: 60),
                 _buildAppleFeatureRow(
@@ -437,7 +443,8 @@ class _AppleRunnerOnboardingScreenState
                   iconBg: _trackOrange,
                   title: 'Garmin Race Time Predictor',
                   desc:
-                      'Predikce časů na 5K, 10K, půlmaraton a maraton kalibrované tvým tréninkem.',
+                      '5K, 10K, half marathon, and marathon race time predictions calibrated to your training.'
+                          .tr(context),
                 ),
               ],
             ),
@@ -456,9 +463,9 @@ class _AppleRunnerOnboardingScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: 16),
-          const Text(
-            'SOUKROMÍ & DATA',
-            style: TextStyle(
+          Text(
+            'PRIVACY & DATA'.tr(context),
+            style: const TextStyle(
               color: _appleBlue,
               fontSize: 11,
               fontWeight: FontWeight.w700,
@@ -466,9 +473,9 @@ class _AppleRunnerOnboardingScreenState
             ),
           ),
           const SizedBox(height: 10),
-          const Text(
-            'Tvoje data patří jen tobě',
-            style: TextStyle(
+          Text(
+            'Your data belongs only to you'.tr(context),
+            style: const TextStyle(
               color: AppTheme.shellText,
               fontSize: 30,
               fontWeight: FontWeight.w700,
@@ -477,9 +484,10 @@ class _AppleRunnerOnboardingScreenState
             ),
           ),
           const SizedBox(height: 10),
-          const Text(
-            'Všechny trasy, srdeční tep i spánková telemetrie zůstávají výhradně v šifrovaném úložišti na tvém zařízení.',
-            style: TextStyle(
+          Text(
+            'All routes, heart rate, and sleep telemetry stay exclusively in encrypted storage on your device.'
+                .tr(context),
+            style: const TextStyle(
               color: AppTheme.shellMuted,
               fontSize: 14.5,
               height: 1.45,
@@ -502,18 +510,20 @@ class _AppleRunnerOnboardingScreenState
             child: Column(
               children: [
                 _buildPrivacyCheckItem(
-                  'Šifrované lokální úložiště AES-256',
-                  'Trasy a data nejsou odesílána reklamním zprostředkovatelům.',
+                  'Encrypted local AES-256 storage'.tr(context),
+                  'Routes and data are never sent to ad brokers.'.tr(context),
                 ),
                 const Divider(color: _hairline, height: 24),
                 _buildPrivacyCheckItem(
-                  'Automatický import z Apple Health',
-                  'Klidový tep, spánkový dluh a ranní HRV pro výpočet regenerace.',
+                  'Automatic Apple Health import'.tr(context),
+                  'Resting heart rate, sleep debt, and morning HRV for recovery calculations.'
+                      .tr(context),
                 ),
                 const Divider(color: _hairline, height: 24),
                 _buildPrivacyCheckItem(
-                  'GPS záznam na pozadí',
-                  'Přesné sledování tempa a kilometrových splitů i při zamčené obrazovce.',
+                  'Background GPS recording'.tr(context),
+                  'Accurate pace and kilometer split tracking even while the screen is locked.'
+                      .tr(context),
                 ),
               ],
             ),
@@ -546,10 +556,10 @@ class _AppleRunnerOnboardingScreenState
               ),
               label: Text(
                 _healthPaired
-                    ? 'Apple Health propojeno'
+                    ? 'Apple Health connected'.tr(context)
                     : (_isPairingHealth
-                          ? 'Propojuji...'
-                          : 'Povolit Apple Health & GPS'),
+                          ? 'Connecting...'.tr(context)
+                          : 'Enable Apple Health & GPS'.tr(context)),
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
@@ -568,9 +578,9 @@ class _AppleRunnerOnboardingScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: 16),
-          const Text(
-            'FYZIOLOGICKÁ KALIBRACE',
-            style: TextStyle(
+          Text(
+            'PHYSIOLOGICAL CALIBRATION'.tr(context),
+            style: const TextStyle(
               color: _appleBlue,
               fontSize: 11,
               fontWeight: FontWeight.w700,
@@ -578,9 +588,9 @@ class _AppleRunnerOnboardingScreenState
             ),
           ),
           const SizedBox(height: 10),
-          const Text(
-            'Přizpůsobení profilu',
-            style: TextStyle(
+          Text(
+            'Profile calibration'.tr(context),
+            style: const TextStyle(
               color: AppTheme.shellText,
               fontSize: 30,
               fontWeight: FontWeight.w700,
@@ -589,18 +599,19 @@ class _AppleRunnerOnboardingScreenState
             ),
           ),
           const SizedBox(height: 10),
-          const Text(
-            'Algoritmy přizpůsobí odhad závodních časů a zóny zátěže tvým možnostem.',
-            style: TextStyle(
+          Text(
+            'Algorithms tailor race time estimates and strain zones to your current fitness.'
+                .tr(context),
+            style: const TextStyle(
               color: AppTheme.shellMuted,
               fontSize: 14,
               height: 1.45,
             ),
           ),
           const SizedBox(height: 24),
-          const Text(
-            'BĚŽECKÁ ZKUŠENOST',
-            style: TextStyle(
+          Text(
+            'RUNNING EXPERIENCE'.tr(context),
+            style: const TextStyle(
               color: AppTheme.shellMuted,
               fontSize: 11,
               fontWeight: FontWeight.w700,
@@ -650,7 +661,7 @@ class _AppleRunnerOnboardingScreenState
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          _runnerLevels[idx],
+                          _runnerLevels[idx].tr(context),
                           style: TextStyle(
                             color: AppTheme.shellText,
                             fontSize: 14,
@@ -667,9 +678,9 @@ class _AppleRunnerOnboardingScreenState
             );
           }),
           const SizedBox(height: 20),
-          const Text(
-            'HLAVNÍ CÍL / ZÁVOD',
-            style: TextStyle(
+          Text(
+            'MAIN GOAL / RACE'.tr(context),
+            style: const TextStyle(
               color: AppTheme.shellMuted,
               fontSize: 11,
               fontWeight: FontWeight.w700,
@@ -683,8 +694,8 @@ class _AppleRunnerOnboardingScreenState
             children: QuickPlanGoal.values.map((goal) {
               final selected = goal == _selectedGoal;
               final label = goal == QuickPlanGoal.fitnessSpeed
-                  ? 'Kondice & rychlost'
-                  : goal.title;
+                  ? 'Fitness & speed'.tr(context)
+                  : goal.title.tr(context);
               return CyraFocusableTap(
                 onTap: () {
                   HapticService.selection();
@@ -724,9 +735,9 @@ class _AppleRunnerOnboardingScreenState
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              const Text(
-                'TÝDENNÍ CÍLOVÝ OBJEM',
-                style: TextStyle(
+              Text(
+                'WEEKLY TARGET VOLUME'.tr(context),
+                style: const TextStyle(
                   color: AppTheme.shellMuted,
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
@@ -735,7 +746,7 @@ class _AppleRunnerOnboardingScreenState
               ),
               DimmedFractionMetric(
                 integerPart: '${_weeklyKmTarget.round()}',
-                fractionOrUnitPart: ' km / týden',
+                fractionOrUnitPart: ' km / week'.tr(context),
                 primaryColor: _appleBlue,
                 dimmedColor: AppTheme.shellMuted,
                 fontSize: 18,
@@ -774,9 +785,9 @@ class _AppleRunnerOnboardingScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: 12),
-          const Text(
-            'STATUS: PŘIPRAVENO',
-            style: TextStyle(
+          Text(
+            'STATUS: READY'.tr(context),
+            style: const TextStyle(
               color: Color(0xFF34C759),
               fontSize: 11,
               fontWeight: FontWeight.w700,
@@ -784,9 +795,9 @@ class _AppleRunnerOnboardingScreenState
             ),
           ),
           const SizedBox(height: 10),
-          const Text(
-            'Vše je připraveno',
-            style: TextStyle(
+          Text(
+            'Everything is ready'.tr(context),
+            style: const TextStyle(
               color: AppTheme.shellText,
               fontSize: 32,
               fontWeight: FontWeight.w700,
@@ -795,9 +806,10 @@ class _AppleRunnerOnboardingScreenState
             ),
           ),
           const SizedBox(height: 10),
-          const Text(
-            'Obuj boty, připrav sluchátka a vyběhni. Tvůj 8týdenní startovní plán, mapa a predikce jsou nachystané na první kilometr.',
-            style: TextStyle(
+          Text(
+            'Lace up, grab your headphones, and run. Your 8-week starter plan, map, and predictions are ready for the first kilometer.'
+                .tr(context),
+            style: const TextStyle(
               color: AppTheme.shellMuted,
               fontSize: 14.5,
               height: 1.45,
@@ -823,9 +835,9 @@ class _AppleRunnerOnboardingScreenState
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'TÝDENNÍ CÍL',
-                        style: TextStyle(
+                      Text(
+                        'WEEKLY GOAL'.tr(context),
+                        style: const TextStyle(
                           color: AppTheme.shellMuted,
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
@@ -834,7 +846,9 @@ class _AppleRunnerOnboardingScreenState
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '${_weeklyKmTarget.round()} km / týden',
+                        '{km} km / week'.trWith(<String, Object?>{
+                          'km': _weeklyKmTarget.round(),
+                        }, context),
                         style: const TextStyle(
                           color: AppTheme.shellText,
                           fontSize: 17,
@@ -852,9 +866,9 @@ class _AppleRunnerOnboardingScreenState
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'STARTOVNÍ PLÁN',
-                          style: TextStyle(
+                        Text(
+                          'STARTER PLAN'.tr(context),
+                          style: const TextStyle(
                             color: AppTheme.shellMuted,
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
@@ -863,7 +877,9 @@ class _AppleRunnerOnboardingScreenState
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '8 týdnů • ${_selectedGoal.title}',
+                          '8 weeks • {goal}'.trWith(<String, Object?>{
+                            'goal': _selectedGoal.title.tr(context),
+                          }, context),
                           style: const TextStyle(
                             color: _appleBlue,
                             fontSize: 15.5,
@@ -898,8 +914,8 @@ class _AppleRunnerOnboardingScreenState
                     children: [
                       Text(
                         _healthPaired
-                            ? 'Apple Health & WidgetKit aktivní'
-                            : 'WidgetKit & Live Activities aktivní',
+                            ? 'Apple Health & WidgetKit active'.tr(context)
+                            : 'WidgetKit & Live Activities active'.tr(context),
                         style: const TextStyle(
                           color: AppTheme.shellText,
                           fontSize: 13.5,
@@ -907,9 +923,10 @@ class _AppleRunnerOnboardingScreenState
                         ),
                       ),
                       const SizedBox(height: 2),
-                      const Text(
-                        'Přidej si widget RunCyra na zamčenou i domovskou obrazovku.',
-                        style: TextStyle(
+                      Text(
+                        'Add the RunCyra widget to your Lock Screen and Home Screen.'
+                            .tr(context),
+                        style: const TextStyle(
                           color: AppTheme.shellMuted,
                           fontSize: 11.5,
                         ),
@@ -941,9 +958,10 @@ class _AppleRunnerOnboardingScreenState
                   ),
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  'Odemkni plnou AI analýzu tempa, satelitní mapy a 9:16 samolepky bez reklam.',
-                  style: TextStyle(
+                Text(
+                  'Unlock full AI pace analysis, satellite maps, and ad-free 9:16 stickers.'
+                      .tr(context),
+                  style: const TextStyle(
                     color: AppTheme.shellText,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -967,9 +985,9 @@ class _AppleRunnerOnboardingScreenState
                     ),
                     onPressed: _openProTrialSheet,
                     icon: const Icon(Icons.workspace_premium_rounded, size: 18),
-                    label: const Text(
-                      'Zobrazit plány Runcyra Pro',
-                      style: TextStyle(
+                    label: Text(
+                      'View Runcyra Pro plans'.tr(context),
+                      style: const TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w700,
                       ),

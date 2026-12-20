@@ -82,6 +82,97 @@ class AppStrings {
   static const Map<String, Map<String, String>>
   _translations = <String, Map<String, String>>{
     'cs': <String, String>{
+      'Failed to load chats': 'Chyba při načítání chatů',
+      'Failed to load messages': 'Chyba při načítání zpráv',
+      'Latest': 'Novější',
+      'ACWR Analysis': 'Analýza ACWR',
+      'Acute to chronic workload ratio': 'Poměr akutní a chronické zátěže',
+      "Today's Workout": 'Dnešní trénink',
+      'Adjust based on current fatigue': 'Úprava podle aktuální únavy',
+      'How should I adjust today’s run based on fatigue?':
+          'Jak upravit dnešní běh podle únavy?',
+      'Sleep & HRV': 'Spánek & HRV',
+      'Morning readiness for training': 'Ranní připravenost na zátěž',
+      'What do my HRV and sleep quality say?':
+          'Co říká moje HRV a kvalita spánku?',
+      'Race Pace': 'Závodní tempo',
+      'Pacing and effort distribution': 'Pacing a rozložení sil',
+      'Suggest an optimal pace for my next race':
+          'Navrhni optimální tempo na příští závod',
+      'AI TRAINING COACH': 'AI TRÉNINKOVÝ KOUČ',
+      'Training Consultant': 'Tréninkový konzultant',
+      'Physiology, training zones, and recovery in one place.':
+          'Fyziologie, tréninkové zóny a regenerace na jednom místě.',
+      'Give me a tough challenge for today!':
+          'Dej mi pořádnou výzvu na dnešní den!',
+      'What are my weak spots and what should I focus on?':
+          'Jaké jsou moje slabé stránky a na co se zaměřit?',
+      'What is my ACWR ratio and what does it mean?':
+          'Jaký je můj poměr ACWR a co to znamená?',
+      'Copied': 'Zkopírováno',
+      'Copy': 'Kopírovat',
+      'Beginner (0–15 km/week)': 'Začátečník (0–15 km/týden)',
+      'Regular runner (15–45 km/week)': 'Pravidelný běžec (15–45 km/týden)',
+      'Competitive racer (45+ km/week)': 'Výkonnostní závodník (45+ km/týden)',
+      'Could not connect to Apple Health or GPS. You can enable it anytime in Settings.':
+          'Připojení k Apple Health nebo GPS se nezdařilo. Můžeš ho povolit kdykoli v Nastavení.',
+      'Skip': 'Přeskočit',
+      'Preparing plan...': 'Připravuji plán...',
+      'Enter app': 'Vstoupit do aplikace',
+      'Continue': 'Pokračovat',
+      'Running telemetry': 'Běžecká telemetrie',
+      'of the next generation': 'nové generace',
+      'Combining Garmin predictions, Whoop biometrics, and calm precision on every kilometer.':
+          'Spojení predikcí Garminu, biometrie Whoop a klidné přesnosti na každém kilometru.',
+      'Real-time physiologically adjusted pace based on the Minetti gradient model.':
+          'Fyziologický přepočet tempa v reálném čase podle Minettiho modelu stoupání.',
+      'Whoop Day Strain & Recovery': 'Whoop Day Strain & Regenerace',
+      'Autonomous strain target (0–21) computed from heart rate variability (HRV).':
+          'Autonomní zátěžový terč (0–21) počítaný z variability srdeční frekvence (HRV).',
+      '5K, 10K, half marathon, and marathon race time predictions calibrated to your training.':
+          'Predikce časů na 5K, 10K, půlmaraton a maraton kalibrované tvým tréninkem.',
+      'PRIVACY & DATA': 'SOUKROMÍ & DATA',
+      'Your data belongs only to you': 'Tvoje data patří jen tobě',
+      'All routes, heart rate, and sleep telemetry stay exclusively in encrypted storage on your device.':
+          'Všechny trasy, srdeční tep i spánková telemetrie zůstávají výhradně v šifrovaném úložišti na tvém zařízení.',
+      'Encrypted local AES-256 storage': 'Šifrované lokální úložiště AES-256',
+      'Routes and data are never sent to ad brokers.':
+          'Trasy a data nejsou odesílána reklamním zprostředkovatelům.',
+      'Automatic Apple Health import': 'Automatický import z Apple Health',
+      'Resting heart rate, sleep debt, and morning HRV for recovery calculations.':
+          'Klidový tep, spánkový dluh a ranní HRV pro výpočet regenerace.',
+      'Background GPS recording': 'GPS záznam na pozadí',
+      'Accurate pace and kilometer split tracking even while the screen is locked.':
+          'Přesné sledování tempa a kilometrových splitů i při zamčené obrazovce.',
+      'Apple Health connected': 'Apple Health propojeno',
+      'Connecting...': 'Propojuji...',
+      'Enable Apple Health & GPS': 'Povolit Apple Health & GPS',
+      'PHYSIOLOGICAL CALIBRATION': 'FYZIOLOGICKÁ KALIBRACE',
+      'Profile calibration': 'Přizpůsobení profilu',
+      'Algorithms tailor race time estimates and strain zones to your current fitness.':
+          'Algoritmy přizpůsobí odhad závodních časů a zóny zátěže tvým možnostem.',
+      'RUNNING EXPERIENCE': 'BĚŽECKÁ ZKUŠENOST',
+      'MAIN GOAL / RACE': 'HLAVNÍ CÍL / ZÁVOD',
+      'Fitness & speed': 'Kondice & rychlost',
+      'WEEKLY TARGET VOLUME': 'TÝDENNÍ CÍLOVÝ OBJEM',
+      ' km / week': ' km / týden',
+      'STATUS: READY': 'STATUS: PŘIPRAVENO',
+      'Everything is ready': 'Vše je připraveno',
+      'Lace up, grab your headphones, and run. Your 8-week starter plan, map, and predictions are ready for the first kilometer.':
+          'Obuj boty, připrav sluchátka a vyběhni. Tvůj 8týdenní startovní plán, mapa a predikce jsou nachystané na první kilometr.',
+      'WEEKLY GOAL': 'TÝDENNÍ CÍL',
+      '{km} km / week': '{km} km / týden',
+      'STARTER PLAN': 'STARTOVNÍ PLÁN',
+      '8 weeks • {goal}': '8 týdnů • {goal}',
+      'Apple Health & WidgetKit active': 'Apple Health & WidgetKit aktivní',
+      'WidgetKit & Live Activities active':
+          'WidgetKit & Live Activities aktivní',
+      'Add the RunCyra widget to your Lock Screen and Home Screen.':
+          'Přidej si widget RunCyra na zamčenou i domovskou obrazovku.',
+      'Unlock full AI pace analysis, satellite maps, and ad-free 9:16 stickers.':
+          'Odemkni plnou AI analýzu tempa, satelitní mapy a 9:16 samolepky bez reklam.',
+      'View Runcyra Pro plans': 'Zobrazit plány Runcyra Pro',
+      'No target race': 'Bez cílového závodu',
       'World Athletics': 'Světová atletika',
       'Athletics': 'Atletika',
       'Main': 'Hlavní',

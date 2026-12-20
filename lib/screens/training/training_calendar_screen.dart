@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../../localization/app_locale_controller.dart';
 import '../../models/nutrition_models.dart';
 import '../../services/training/training_service.dart';
 import '../../services/nutrition/nutrition_service.dart';
@@ -659,8 +660,17 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
     );
   }
 
+  String _formatLocaleDate(String pattern, DateTime date) {
+    final code = AppLocaleController.instance.currentCode;
+    try {
+      return DateFormat(pattern, code).format(date);
+    } catch (_) {
+      return DateFormat(pattern).format(date);
+    }
+  }
+
   Widget _buildMonthNavigationHeader() {
-    final rawMonth = DateFormat('LLLL yyyy', 'cs').format(_focusedMonth);
+    final rawMonth = _formatLocaleDate('LLLL yyyy', _focusedMonth);
     final monthLabel = rawMonth.isEmpty
         ? rawMonth
         : '${rawMonth[0].toUpperCase()}${rawMonth.substring(1)}';

@@ -72,23 +72,25 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
 
       // Verify Sergeant suggestions are shown
-      expect(find.text('Dej mi těžkou výzvu!'), findsOneWidget);
-      expect(find.text('Jak překonám únavu?'), findsOneWidget);
+      expect(find.text('Give me a tough challenge!'), findsOneWidget);
+      expect(find.text('How do I push through fatigue?'), findsOneWidget);
 
       // Tap on Zen chip
       await tester.tap(find.byKey(const Key('persona_chip_Zen')));
       await tester.pump(const Duration(milliseconds: 200));
 
-      // Verify Zen suggestions are shown
-      expect(find.text('Jak dnes správně dýchat?'), findsOneWidget);
-      expect(find.text('Co dělat při bolesti lýtka?'), findsOneWidget);
+      // Verify Zen suggestions are shown (scroll horizontal list for 3rd chip)
+      expect(find.text('How should I breathe today?'), findsOneWidget);
+      await tester.drag(find.byType(ListView).first, const Offset(-300, 0));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('What to do for calf tightness?'), findsOneWidget);
 
       // Tap on Cheerleader chip
       await tester.tap(find.byKey(const Key('persona_chip_Cheerleader')));
       await tester.pump(const Duration(milliseconds: 200));
 
       // Verify Cheerleader suggestions are shown
-      expect(find.text('Potřebuji povzbudit!'), findsOneWidget);
+      expect(find.text('I need encouragement!'), findsOneWidget);
     });
 
     testWidgets('simulates voice recording and automatically sends message', (
@@ -134,7 +136,7 @@ void main() {
       expect(find.text('Zuhören...'), findsNothing);
 
       // Verify transcript is sent in user bubble
-      expect(find.text('Dej mi pořádnou výzvu na dnešní den!'), findsOneWidget);
+      expect(find.text('Give me a tough challenge for today!'), findsOneWidget);
 
       // Advance for simulated reply
       await tester.pump(const Duration(seconds: 2));

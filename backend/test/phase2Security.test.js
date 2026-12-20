@@ -3827,6 +3827,37 @@ test('Batch 163: subscriptionGuard caches per pool, aiController has zero SELECT
     );
     assert.equal(rA.body.stats.runsCount, 4);
     assert.equal(rB.body.stats.runsCount, 4);
+
+    // Empty history must return 0s instead of synthetic 145 bpm / ACWR 4.00
+    const emptyDb = {
+      query: async (name) => {
+        if (name === 'GetRecentActivityStatsForStory') {
+          return {
+            rows: [
+              {
+                runs_count: 0,
+                total_distance_meters: 0,
+                total_moving_time_sec: 0,
+                total_load: 0,
+                avg_heartrate: null,
+                recent_loads: [],
+              },
+            ],
+          };
+        }
+        return { rows: [] };
+      },
+    };
+    bedrockService.getCompletion = async () => null;
+    const rEmpty = makeRes();
+    await aiController.getAthleteStory(
+      { userId: 'u-ai-empty', body: { locale: 'en' }, app: { get: () => emptyDb } },
+      rEmpty
+    );
+    assert.equal(rEmpty.body.stats.runsCount, 0);
+    assert.equal(rEmpty.body.stats.avgHeartRate, 0);
+    assert.equal(rEmpty.body.stats.acwr, 0);
+    assert.match(rEmpty.body.story, /No runs have been recorded/i);
   } finally {
     bedrockService.getCompletion = origCompletion;
     aiController.clearAthleteStoryCache();

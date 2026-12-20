@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../../localization/app_locale_controller.dart';
 
 import '../../models/training_plan.dart';
 import '../../models/training_session.dart';
@@ -1012,6 +1013,15 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
     );
   }
 
+  String _formatShortDate(DateTime date) {
+    final code = AppLocaleController.instance.currentCode;
+    try {
+      return DateFormat('d. MMM', code).format(date);
+    } catch (_) {
+      return DateFormat('d. MMM').format(date);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isLoading || _profile == null || _coachPlan == null) {
@@ -1036,7 +1046,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
     );
     final horizonRange = rollingDays.isEmpty
         ? ''
-        : '${DateFormat('d. MMM', 'cs').format(rollingDays.first.date)} – ${DateFormat('d. MMM', 'cs').format(rollingDays.last.date)}';
+        : '${_formatShortDate(rollingDays.first.date)} – ${_formatShortDate(rollingDays.last.date)}';
 
     return Scaffold(
       backgroundColor: const Color(0xFFF2F2F7),
@@ -1917,8 +1927,8 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
         .length;
     final primaryTarget = _primaryTargetEvent(profile);
     final targetLabel = primaryTarget == null
-        ? 'Bez cílového závodu'
-        : '${primaryTarget.name} · ${DateFormat('d. MMM', 'cs').format(primaryTarget.date)}';
+        ? 'No target race'.tr()
+        : '${primaryTarget.name} · ${_formatShortDate(primaryTarget.date)}';
     final runKmTarget = coachPlan.weeks.isNotEmpty
         ? coachPlan.weeks.first.runningKmTarget.toStringAsFixed(0)
         : '0';

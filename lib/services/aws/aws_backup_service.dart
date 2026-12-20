@@ -375,8 +375,8 @@ class AwsBackupService {
     bool touchLocalChange = true,
   }) {
     if (disableSyncForTesting) return;
-    if (OfflineModeService.instance.isOfflineMode) return;
     unawaited(_markPendingSync(touchLocalChange: touchLocalChange));
+    if (OfflineModeService.instance.isOfflineMode) return;
 
     _debounceTimer?.cancel();
     _debounceTimer = Timer(delay, () {

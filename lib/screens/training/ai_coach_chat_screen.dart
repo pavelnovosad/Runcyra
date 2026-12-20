@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../localization/app_locale_controller.dart';
 import '../../localization/app_strings.dart';
 import '../../models/chat_models.dart';
 import '../../services/ai/ai_chat_service.dart';
@@ -52,9 +53,9 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
       'gradient': const [Color(0xFF38BDF8), Color(0xFF0284C7)],
       'desc': 'Technical focus on physiological zones and ACWR.',
       'suggestions': [
-        'Jaký je můj poměr ACWR?',
-        'Vysvětli trénink v zóně 2',
-        'Jaké jsou moje slabé stránky?',
+        'What is my ACWR ratio?',
+        'Explain Zone 2 training',
+        'What are my weak spots?',
       ],
     },
     'Sergeant': {
@@ -63,9 +64,9 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
       'gradient': const [Color(0xFFFF453A), Color(0xFFBF5AF2)],
       'desc': 'Demanding, disciplined, push limits, strict splits.',
       'suggestions': [
-        'Dej mi těžkou výzvu!',
-        'Jak překonám únavu?',
-        'Proč běžet block starts?',
+        'Give me a tough challenge!',
+        'How do I push through fatigue?',
+        'Why run block starts?',
       ],
     },
     'Zen': {
@@ -74,9 +75,9 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
       'gradient': const [Color(0xFF30D158), Color(0xFF059669)],
       'desc': 'Calm focus on recovery, breathing, and alignment.',
       'suggestions': [
-        'Jak dnes správně dýchat?',
-        'Jak zklidnit mysl před závodem?',
-        'Co dělat při bolesti lýtka?',
+        'How should I breathe today?',
+        'How to calm my mind before a race?',
+        'What to do for calf tightness?',
       ],
     },
     'Cheerleader': {
@@ -85,9 +86,9 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
       'gradient': const [Color(0xFFFFD60A), Color(0xFFFF9F0A)],
       'desc': 'Super positive, high energy, celebrating every success.',
       'suggestions': [
-        'Potřebuji povzbudit!',
-        'Jak oslavit dnešní trénink?',
-        'Doporučení pro hydrataci',
+        'I need encouragement!',
+        "How to celebrate today's workout?",
+        'Hydration recommendations',
       ],
     },
   };
@@ -283,8 +284,9 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
         _loadMessages(_currentSession!.id);
       }
     } catch (e) {
+      if (!mounted) return;
       setState(() => _isLoadingSessions = false);
-      _showError('Chyba při načítání chatů: $e');
+      _showError('${'Failed to load chats'.tr(context)}: $e');
     }
   }
 
@@ -298,8 +300,9 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
       });
       _scrollToBottom();
     } catch (e) {
+      if (!mounted) return;
       setState(() => _isLoadingMessages = false);
-      _showError('Chyba při načítání zpráv: $e');
+      _showError('${'Failed to load messages'.tr(context)}: $e');
     }
   }
 
@@ -729,18 +732,18 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                                 ),
                               ],
                             ),
-                            child: const Row(
+                            child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(
+                                const Icon(
                                   Icons.arrow_downward_rounded,
                                   size: 14,
                                   color: _textPrimary,
                                 ),
-                                SizedBox(width: 6),
+                                const SizedBox(width: 6),
                                 Text(
-                                  'Novější',
-                                  style: TextStyle(
+                                  'Latest'.tr(context),
+                                  style: const TextStyle(
                                     color: _textPrimary,
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
@@ -779,27 +782,27 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
     final prompts = [
       (
         index: '01',
-        title: 'Analýza ACWR',
-        subtitle: 'Poměr akutní a chronické zátěže',
-        query: 'Jaký je můj poměr ACWR?',
+        title: 'ACWR Analysis'.tr(context),
+        subtitle: 'Acute to chronic workload ratio'.tr(context),
+        query: 'What is my ACWR ratio?'.tr(context),
       ),
       (
         index: '02',
-        title: 'Dnešní trénink',
-        subtitle: 'Úprava podle aktuální únavy',
-        query: 'Jak upravit dnešní běh podle únavy?',
+        title: "Today's Workout".tr(context),
+        subtitle: 'Adjust based on current fatigue'.tr(context),
+        query: 'How should I adjust today’s run based on fatigue?'.tr(context),
       ),
       (
         index: '03',
-        title: 'Spánek & HRV',
-        subtitle: 'Ranní připravenost na zátěž',
-        query: 'Co říká moje HRV a kvalita spánku?',
+        title: 'Sleep & HRV'.tr(context),
+        subtitle: 'Morning readiness for training'.tr(context),
+        query: 'What do my HRV and sleep quality say?'.tr(context),
       ),
       (
         index: '04',
-        title: 'Závodní tempo',
-        subtitle: 'Pacing a rozložení sil',
-        query: 'Navrhni optimální tempo na příští závod',
+        title: 'Race Pace'.tr(context),
+        subtitle: 'Pacing and effort distribution'.tr(context),
+        query: 'Suggest an optimal pace for my next race'.tr(context),
       ),
     ];
 
@@ -815,9 +818,9 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Text(
-                  'AI TRÉNINKOVÝ KOUČ',
-                  style: TextStyle(
+                Text(
+                  'AI TRAINING COACH'.tr(context),
+                  style: const TextStyle(
                     color: AppTheme.trackOrange,
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
@@ -825,9 +828,9 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                const Text(
-                  'Tréninkový konzultant',
-                  style: TextStyle(
+                Text(
+                  'Training Consultant'.tr(context),
+                  style: const TextStyle(
                     color: _textPrimary,
                     fontSize: 28,
                     fontWeight: FontWeight.w700,
@@ -836,9 +839,11 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
-                  'Fyziologie, tréninkové zóny a regenerace na jednom místě.',
-                  style: TextStyle(
+                Text(
+                  'Physiology, training zones, and recovery in one place.'.tr(
+                    context,
+                  ),
+                  style: const TextStyle(
                     color: AppTheme.shellMuted,
                     fontSize: 13.5,
                     fontWeight: FontWeight.w400,
@@ -919,7 +924,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 6.0),
         itemCount: _suggestions.length,
         itemBuilder: (context, index) {
-          final text = _suggestions[index];
+          final text = _suggestions[index].tr(context);
           return Padding(
             padding: const EdgeInsets.only(right: 8.0),
             child: InkWell(
@@ -983,18 +988,29 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
     }
   }
 
+  String _voiceLocaleForCode(String code) {
+    return switch (code) {
+      'cs' => 'cs_CZ',
+      'de' => 'de_DE',
+      'es' => 'es_ES',
+      _ => 'en_US',
+    };
+  }
+
   void _startVoiceRecording() async {
     // Initialize voice service if needed
     await _voiceService.initialize();
 
     // Determine locale based on current app language
-    const localeId = 'cs_CZ';
+    final localeId = _voiceLocaleForCode(
+      AppLocaleController.instance.currentCode,
+    );
 
     final String simulatedTranscript = _activePersona == 'Sergeant'
-        ? 'Dej mi pořádnou výzvu na dnešní den!'
+        ? 'Give me a tough challenge for today!'.tr()
         : (_activePersona == 'Zen'
-              ? 'Jaké jsou moje slabé stránky a na co se zaměřit?'
-              : 'Jaký je můj poměr ACWR a co to znamená?');
+              ? 'What are my weak spots and what should I focus on?'.tr()
+              : 'What is my ACWR ratio and what does it mean?'.tr());
 
     // Show the recording modal with live partial results
     if (!mounted) return;
@@ -1145,12 +1161,12 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                                   opacity: 0,
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
-                                    children: const [
-                                      Icon(Icons.check_rounded, size: 12),
-                                      SizedBox(width: 4),
+                                    children: [
+                                      const Icon(Icons.check_rounded, size: 12),
+                                      const SizedBox(width: 4),
                                       Text(
-                                        'Zkopírováno',
-                                        style: TextStyle(fontSize: 11),
+                                        'Copied'.tr(context),
+                                        style: const TextStyle(fontSize: 11),
                                       ),
                                     ],
                                   ),
@@ -1170,8 +1186,8 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                                     const SizedBox(width: 4),
                                     Text(
                                       _copiedMessageId == msg.id
-                                          ? 'Zkopírováno'
-                                          : 'Kopírovat',
+                                          ? 'Copied'.tr(context)
+                                          : 'Copy'.tr(context),
                                       style: TextStyle(
                                         color: _copiedMessageId == msg.id
                                             ? const Color(0xFF059669)

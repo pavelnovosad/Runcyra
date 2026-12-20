@@ -124,7 +124,7 @@ const validateAiMessage = (req, res, next) => {
  */
 const safeAiError = (res, err, context = 'AI request') => {
   console.error(`[AI] ${context} failed:`, err?.message || err);
-  res.status(500).json({ error: 'Žádost se nezdařila. Zkuste to znovu.' });
+  res.status(500).json({ error: 'Request failed. Please try again.' });
 };
 
 /**

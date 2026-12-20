@@ -343,7 +343,10 @@ class AiChatService {
     try {
       final response = await _apiClient.post(
         Endpoints.athleteStory,
-        body: {'userId': userId},
+        body: {
+          'userId': userId,
+          'locale': AppLocaleController.instance.currentCode,
+        },
       );
 
       if (response != null && response is Map<String, dynamic>) {
@@ -403,7 +406,7 @@ class AiChatService {
     } catch (e) {
       debugPrint('[AiChatService] Selhalo čtení relací z mezipaměti: $e');
     }
-    return const <ChatSession>[];
+    return <ChatSession>[];
   }
 
   Future<void> _cacheMessages(
