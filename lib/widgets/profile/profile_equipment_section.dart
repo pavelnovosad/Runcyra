@@ -57,23 +57,41 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
   // Expanded items for deep telemetry details
   final Set<String> _expandedEquipmentIds = {};
 
+  // Memoized filtered/sorted equipment lists (recomputed only when inputs change)
+  List<EquipmentItem>? _cachedSourceEquipment;
+  Map<String, EquipmentUsageSummary>? _cachedEquipmentStats;
+  String? _cachedFilter;
+  String? _cachedSort;
+  String? _cachedQuery;
+  List<EquipmentItem> _cachedActiveEquipment = const [];
+  List<EquipmentItem> _cachedRetiredEquipment = const [];
+  List<EquipmentItem> _cachedDisplayedList = const [];
+
   @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
+  void _ensureFilteredListsCached() {
     final allEquipment = widget.profile.equipment;
-    final activeEquipment = allEquipment.where((e) => !e.isRetired).toList();
-    final retiredEquipment = allEquipment.where((e) => e.isRetired).toList();
-
-    if (allEquipment.isEmpty) {
-      return _buildEmptyLockerCard();
+    final stats = widget.equipmentStats;
+    final query = _searchQuery.trim().toLowerCase();
+    if (identical(_cachedSourceEquipment, allEquipment) &&
+        identical(_cachedEquipmentStats, stats) &&
+        _cachedFilter == _selectedFilter &&
+        _cachedSort == _selectedSort &&
+        _cachedQuery == query) {
+      return;
     }
 
-    // Filter list according to tab
+    final activeEquipment = allEquipment
+        .where((e) => !e.isRetired)
+        .toList(growable: false);
+    final retiredEquipment = allEquipment
+        .where((e) => e.isRetired)
+        .toList(growable: false);
+
     List<EquipmentItem> displayedList;
     switch (_selectedFilter) {
       case 'shoes':
@@ -92,27 +110,24 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
             .toList();
         break;
       case 'retired':
-        displayedList = List.from(retiredEquipment);
+        displayedList = List<EquipmentItem>.from(retiredEquipment);
         break;
       case 'all':
       default:
-        displayedList = List.from(activeEquipment);
+        displayedList = List<EquipmentItem>.from(activeEquipment);
         break;
     }
 
-    // Apply text search
-    if (_searchQuery.trim().isNotEmpty) {
-      final q = _searchQuery.trim().toLowerCase();
+    if (query.isNotEmpty) {
       displayedList = displayedList.where((item) {
-        final nameMatch = item.name.toLowerCase().contains(q);
+        final nameMatch = item.name.toLowerCase().contains(query);
         final brandMatch =
-            item.brand?.displayName.toLowerCase().contains(q) ?? false;
-        final notesMatch = item.notes?.toLowerCase().contains(q) ?? false;
+            item.brand?.displayName.toLowerCase().contains(query) ?? false;
+        final notesMatch = item.notes?.toLowerCase().contains(query) ?? false;
         return nameMatch || brandMatch || notesMatch;
       }).toList();
     }
 
-    // Apply sorting
     displayedList.sort((a, b) {
       final statsA = _getUsageSummary(a);
       final statsB = _getUsageSummary(b);
@@ -135,6 +150,28 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
           return statsB.displayDistanceKm.compareTo(statsA.displayDistanceKm);
       }
     });
+
+    _cachedSourceEquipment = allEquipment;
+    _cachedEquipmentStats = stats;
+    _cachedFilter = _selectedFilter;
+    _cachedSort = _selectedSort;
+    _cachedQuery = query;
+    _cachedActiveEquipment = activeEquipment;
+    _cachedRetiredEquipment = retiredEquipment;
+    _cachedDisplayedList = List<EquipmentItem>.unmodifiable(displayedList);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final allEquipment = widget.profile.equipment;
+    if (allEquipment.isEmpty) {
+      return _buildEmptyLockerCard();
+    }
+
+    _ensureFilteredListsCached();
+    final activeEquipment = _cachedActiveEquipment;
+    final retiredEquipment = _cachedRetiredEquipment;
+    final displayedList = _cachedDisplayedList;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

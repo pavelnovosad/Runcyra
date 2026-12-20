@@ -2,6 +2,7 @@ import '../../services/crash_reporting_service.dart';
 import 'dart:async';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../localization/app_strings.dart';
@@ -55,6 +56,23 @@ class LabModule {
   });
 }
 
+Vo2TrendSummary _buildLabsVo2SummaryIsolate(
+  ({
+    List<TrainingSession> activities,
+    DateTime referenceDate,
+    Vo2TrendRange range,
+    UserProfile? profile,
+  })
+  args,
+) {
+  return Vo2MaxEstimationService().buildSummary(
+    activities: args.activities,
+    referenceDate: args.referenceDate,
+    range: args.range,
+    profile: args.profile,
+  );
+}
+
 class ScientificLabsScreen extends StatefulWidget {
   final bool showBackButton;
   const ScientificLabsScreen({super.key, this.showBackButton = true});
@@ -89,53 +107,64 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
   }
 
   Future<void> _loadLiveMetrics() async {
-    UserProfile? profile;
-    List<TrainingSession> sessions = const <TrainingSession>[];
-    WhoopBiometricsSnapshot? biometrics;
-    try {
-      profile = await UserProfileService().getProfile();
-    } catch (e, st) {
-      unawaited(
-        CrashReportingService.instance.recordError(
-          e,
-          st,
-          reason: 'scientific_labs_screen_error',
-        ),
-      );
-    }
-    try {
-      sessions = await TrainingService().getAllTrainingSessions();
-    } catch (e, st) {
-      unawaited(
-        CrashReportingService.instance.recordError(
-          e,
-          st,
-          reason: 'scientific_labs_screen_error',
-        ),
-      );
-    }
-    try {
-      biometrics = await WhoopBiometricsEngineService.instance
-          .buildLiveSnapshot();
-    } catch (e, st) {
-      unawaited(
-        CrashReportingService.instance.recordError(
-          e,
-          st,
-          reason: 'scientific_labs_screen_error',
-        ),
-      );
-    }
+    final profileFuture = UserProfileService().getProfile().then<UserProfile?>(
+      (v) => v,
+      onError: (Object e, StackTrace st) {
+        unawaited(
+          CrashReportingService.instance.recordError(
+            e,
+            st,
+            reason: 'scientific_labs_screen_error',
+          ),
+        );
+        return null;
+      },
+    );
+    final sessionsFuture = TrainingService().getAllTrainingSessions().then(
+      (v) => v,
+      onError: (Object e, StackTrace st) {
+        unawaited(
+          CrashReportingService.instance.recordError(
+            e,
+            st,
+            reason: 'scientific_labs_screen_error',
+          ),
+        );
+        return const <TrainingSession>[];
+      },
+    );
+    final biometricsFuture = WhoopBiometricsEngineService.instance
+        .buildLiveSnapshot()
+        .then<WhoopBiometricsSnapshot?>(
+          (v) => v,
+          onError: (Object e, StackTrace st) {
+            unawaited(
+              CrashReportingService.instance.recordError(
+                e,
+                st,
+                reason: 'scientific_labs_screen_error',
+              ),
+            );
+            return null;
+          },
+        );
+
+    final profile = await profileFuture;
+    final sessions = await sessionsFuture;
+    final biometrics = await biometricsFuture;
 
     Vo2TrendSummary? vo2;
     if (sessions.isNotEmpty) {
       try {
-        vo2 = Vo2MaxEstimationService().buildSummary(
+        final args = (
           activities: sessions,
           referenceDate: DateTime.now(),
           range: Vo2TrendRange.quarter,
           profile: profile,
         );
+        vo2 = sessions.length >= 10
+            ? await compute(_buildLabsVo2SummaryIsolate, args)
+            : _buildLabsVo2SummaryIsolate(args);
       } catch (e, st) {
         unawaited(
           CrashReportingService.instance.recordError(

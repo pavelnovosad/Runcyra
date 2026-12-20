@@ -118,8 +118,10 @@ class _EquipmentShopScreenState extends State<EquipmentShopScreen>
 
   /// Poslední pult a řazení přežijí zavření obchodu.
   Future<void> _restoreViewPreferences() async {
-    final section = await ShopPreferences.loadSection();
-    final sortName = await ShopPreferences.loadSort();
+    final sectionFuture = ShopPreferences.loadSection();
+    final sortFuture = ShopPreferences.loadSort();
+    final section = await sectionFuture;
+    final sortName = await sortFuture;
     if (!mounted || _userChoseView) return;
     setState(() {
       if (section >= 0 && section < kShopSections.length) {

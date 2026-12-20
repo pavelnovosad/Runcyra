@@ -62,58 +62,65 @@ class UnitySyncManager {
 
   Future<Map<String, dynamic>> buildSyncPayload(GameModeAthlete athlete) async {
     final today = DateTime.now();
+    final startOfWeek = today.subtract(const Duration(days: 7));
 
-    // Fetch live geolocated weather for 3D stadium synchronization
+    // Start all independent I/O concurrently instead of awaiting weather before local reads.
+    final weatherFuture = WeatherService.instance
+        .getCurrentWeather()
+        .then<dynamic>((w) => w, onError: (Object _) => null);
+    final prefsFuture = SharedPreferences.getInstance();
+    final todaySessionsFuture = _trainingService.getSessionsForDate(today);
+    final weekSessionsFuture = _trainingService.getSessionsForWeek(startOfWeek);
+    final pendingTxFuture = UnitySyncQueueService.instance.getTransactions();
+
+    final weather = await weatherFuture;
+    final prefs = await prefsFuture;
+    final todaySessions = await todaySessionsFuture;
+    final thisWeekSessions = await weekSessionsFuture;
+    final pendingTransactions = await pendingTxFuture;
+
     String mappedWeather = "clear";
     double windMps = 0.0;
-    try {
-      final weather = await WeatherService.instance.getCurrentWeather();
-      if (weather.temperature > 28) {
-        mappedWeather = "hot";
-      } else if (weather.temperature < 5) {
-        mappedWeather = "cold";
-      } else if ((weather.weatherCode >= 51 && weather.weatherCode <= 55) ||
-          (weather.weatherCode >= 61 && weather.weatherCode <= 65) ||
-          (weather.weatherCode >= 80 && weather.weatherCode <= 82) ||
-          (weather.weatherCode >= 95 && weather.weatherCode <= 99)) {
-        mappedWeather = "rain";
+    if (weather != null) {
+      try {
+        if (weather.temperature > 28) {
+          mappedWeather = "hot";
+        } else if (weather.temperature < 5) {
+          mappedWeather = "cold";
+        } else if ((weather.weatherCode >= 51 && weather.weatherCode <= 55) ||
+            (weather.weatherCode >= 61 && weather.weatherCode <= 65) ||
+            (weather.weatherCode >= 80 && weather.weatherCode <= 82) ||
+            (weather.weatherCode >= 95 && weather.weatherCode <= 99)) {
+          mappedWeather = "rain";
+        }
+        windMps = double.parse((weather.windSpeed / 3.6).toStringAsFixed(1));
+      } catch (_) {
+        // Fallback
       }
-      windMps = double.parse((weather.windSpeed / 3.6).toStringAsFixed(1));
-    } catch (_) {
-      // Fallback
     }
 
-    final prefs = await SharedPreferences.getInstance();
     final activeSkills =
         prefs.getStringList('unlocked_active_skills') ?? <String>[];
     final unlockedTalents =
         prefs.getStringList('unlocked_talent_node_ids') ?? <String>[];
 
-    // Fetch today's real workouts from local database
-    final todaySessions = await _trainingService.getSessionsForDate(today);
-
     double totalCalories = 0;
     double totalDistance = 0;
+    final todaySessionIds = <String>{};
 
     for (final session in todaySessions) {
+      todaySessionIds.add(session.id);
       totalCalories += CalorieCalculator.estimate(session);
       totalDistance += session.distance;
     }
 
-    // Read pending transaction queue to flush unprocessed runs (anti-loss fail-safe)
-    final pendingTransactions = await UnitySyncQueueService.instance
-        .getTransactions();
+    // Read pending transaction queue to flush unprocessed runs (O(1) Set dedup)
     final unprocessed = pendingTransactions
         .where((t) => !t.isProcessed)
         .toList();
 
-    // Add unprocessed calories and distance to ensure user never loses data
     for (final transaction in unprocessed) {
-      // If the transaction's timestamp is today, we don't double count if we already read it
-      final isAlreadyCounted = todaySessions.any(
-        (s) => s.id == transaction.workoutId,
-      );
-      if (!isAlreadyCounted) {
+      if (!todaySessionIds.contains(transaction.workoutId)) {
         totalCalories += transaction.calories;
         totalDistance += transaction.distance;
       }
@@ -129,23 +136,15 @@ class UnitySyncManager {
         .floor()
         .clamp(0, athlete.isPro ? 100 : 50);
 
-    // Fetch workouts for the last 7 days (weekly sponsors progression)
-    final startOfWeek = today.subtract(const Duration(days: 7));
-    final thisWeekSessions = await _trainingService.getSessionsForWeek(
-      startOfWeek,
-    );
-
     double weeklyKmTotal = 0;
+    final weekSessionIds = <String>{};
     for (final session in thisWeekSessions) {
+      weekSessionIds.add(session.id);
       weeklyKmTotal += session.distance;
     }
 
-    // Append raw unprocessed distance to weekly sponsor challenges
     for (final transaction in unprocessed) {
-      final isAlreadyCounted = thisWeekSessions.any(
-        (s) => s.id == transaction.workoutId,
-      );
-      if (!isAlreadyCounted) {
+      if (!weekSessionIds.contains(transaction.workoutId)) {
         weeklyKmTotal += transaction.distance;
       }
     }
@@ -199,11 +198,12 @@ class UnitySyncManager {
     final jsonStr = json.encode(payload);
     payload["signature"] = _generateHMACSignature(jsonStr);
 
-    // Automatically mark pending transactions as processed upon successful payload building
-    for (final transaction in unprocessed) {
-      await UnitySyncQueueService.instance.markAsProcessed(transaction.id);
+    // Flush all processed transactions in a single write instead of U+1 rewrites.
+    if (unprocessed.isNotEmpty) {
+      await UnitySyncQueueService.instance.removeProcessedIds(
+        unprocessed.map((t) => t.id).toSet(),
+      );
     }
-    await UnitySyncQueueService.instance.clearProcessedTransactions();
 
     return payload;
   }

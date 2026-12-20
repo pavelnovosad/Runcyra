@@ -216,12 +216,19 @@ class WidgetKitSyncService {
     required DateTime now,
   }) async {
     try {
-      final resolvedProfile =
-          profile ?? await UserProfileService().getProfile();
-      final resolvedSessions =
-          sessions ?? await TrainingService().getAllTrainingSessions();
-      final resolvedWeeklyGoalKm =
-          weeklyGoalKm ?? (await const VolumeGoalService().load()).weeklyGoalKm;
+      final profileFuture = profile != null
+          ? Future<UserProfile>.value(profile)
+          : UserProfileService().getProfile();
+      final sessionsFuture = sessions != null
+          ? Future<List<TrainingSession>>.value(sessions)
+          : TrainingService().getAllTrainingSessions();
+      final goalFuture = weeklyGoalKm != null
+          ? Future<double>.value(weeklyGoalKm)
+          : const VolumeGoalService().load().then((g) => g.weeklyGoalKm);
+
+      final resolvedProfile = await profileFuture;
+      final resolvedSessions = await sessionsFuture;
+      final resolvedWeeklyGoalKm = await goalFuture;
       final snapshot = buildSnapshot(
         profile: resolvedProfile,
         sessions: resolvedSessions,

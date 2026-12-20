@@ -873,11 +873,14 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
     }
   }
 
+  bool _bootstrapInFlight = false;
+
   void _sendBootstrap() async {
     final controller = _unityController;
-    if (controller == null) {
+    if (controller == null || _bootstrapInFlight) {
       return;
     }
+    _bootstrapInFlight = true;
 
     try {
       final payload = await UnitySyncManager.instance.buildSyncPayload(
@@ -935,6 +938,8 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
       debugPrint(
         '[UnityWorldScreen] Failed to build and send secure bootstrap: $e',
       );
+    } finally {
+      _bootstrapInFlight = false;
     }
   }
 }

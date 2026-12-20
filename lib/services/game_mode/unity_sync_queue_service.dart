@@ -7,13 +7,25 @@ class UnitySyncQueueService {
   static final UnitySyncQueueService instance = UnitySyncQueueService._();
 
   static const String _syncQueueKey = 'unity_pending_sync_queue';
+  List<PendingSyncTransaction>? _cachedTransactions;
+  int _cacheEpoch = 0;
+
+  void clearCache() {
+    _cacheEpoch++;
+    _cachedTransactions = null;
+  }
 
   Future<SharedPreferences> _prefs() {
     return SharedPreferences.getInstance();
   }
 
-  /// Retrieve all transactions in the queue
+  /// Retrieve all transactions in the queue (in-memory cached).
   Future<List<PendingSyncTransaction>> getTransactions() async {
+    final cached = _cachedTransactions;
+    if (cached != null) {
+      return List<PendingSyncTransaction>.from(cached);
+    }
+    final epoch = _cacheEpoch;
     final prefs = await _prefs();
     final rawList = prefs.getStringList(_syncQueueKey) ?? [];
 
@@ -27,7 +39,12 @@ class UnitySyncQueueService {
         // Skip malformed entries
       }
     }
-    return transactions;
+    if (epoch == _cacheEpoch) {
+      _cachedTransactions = List<PendingSyncTransaction>.unmodifiable(
+        transactions,
+      );
+    }
+    return List<PendingSyncTransaction>.from(transactions);
   }
 
   /// Add a new transaction to the queue
@@ -55,16 +72,34 @@ class UnitySyncQueueService {
     }
   }
 
+  /// Batch-remove all transactions whose ids are in [processedIds] (single write).
+  Future<void> removeProcessedIds(Set<String> processedIds) async {
+    if (processedIds.isEmpty) return;
+    final transactions = await getTransactions();
+    final remaining = transactions
+        .where((t) => !t.isProcessed && !processedIds.contains(t.id))
+        .toList();
+    if (remaining.length != transactions.length) {
+      await _saveTransactions(remaining);
+    }
+  }
+
   /// Clear all transactions that have been successfully processed
   Future<void> clearProcessedTransactions() async {
     final transactions = await getTransactions();
     final remaining = transactions.where((t) => !t.isProcessed).toList();
-    await _saveTransactions(remaining);
+    if (remaining.length != transactions.length) {
+      await _saveTransactions(remaining);
+    }
   }
 
   Future<void> _saveTransactions(List<PendingSyncTransaction> list) async {
+    final epoch = _cacheEpoch;
     final prefs = await _prefs();
     final rawList = list.map((t) => jsonEncode(t.toJson())).toList();
     await prefs.setStringList(_syncQueueKey, rawList);
+    if (epoch == _cacheEpoch) {
+      _cachedTransactions = List<PendingSyncTransaction>.unmodifiable(list);
+    }
   }
 }

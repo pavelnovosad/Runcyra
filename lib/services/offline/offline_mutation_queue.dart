@@ -402,12 +402,27 @@ class OfflineMutationQueue {
     return _initFuture ??= _doInit();
   }
 
+  static const int _isolateThresholdChars = 4096;
+
+  static List<dynamic> _decodeJsonListIsolate(String raw) =>
+      json.decode(raw) as List<dynamic>;
+
+  static String _encodeJsonListIsolate(List<Map<String, dynamic>> rawMaps) =>
+      json.encode(rawMaps);
+
   Future<void> _doInit() async {
     try {
       final storage = SecureStorageService.instance;
-      final rawQueue = await storage.getStringMigrated(kQueuePrefKey);
+      // Read queue and conflict log concurrently instead of sequentially.
+      final queueFuture = storage.getStringMigrated(kQueuePrefKey);
+      final conflictsFuture = storage.getStringMigrated(kConflictsPrefKey);
+      final rawQueue = await queueFuture;
+      final rawConflicts = await conflictsFuture;
+
       if (rawQueue != null && rawQueue.isNotEmpty) {
-        final List<dynamic> decoded = json.decode(rawQueue) as List<dynamic>;
+        final List<dynamic> decoded = rawQueue.length >= _isolateThresholdChars
+            ? await compute(_decodeJsonListIsolate, rawQueue)
+            : _decodeJsonListIsolate(rawQueue);
         _queue.clear();
         final Set<String> seenIds = <String>{};
         for (final item in decoded) {
@@ -428,10 +443,11 @@ class OfflineMutationQueue {
         }
       }
 
-      final rawConflicts = await storage.getStringMigrated(kConflictsPrefKey);
       if (rawConflicts != null && rawConflicts.isNotEmpty) {
         final List<dynamic> decodedConflicts =
-            json.decode(rawConflicts) as List<dynamic>;
+            rawConflicts.length >= _isolateThresholdChars
+            ? await compute(_decodeJsonListIsolate, rawConflicts)
+            : _decodeJsonListIsolate(rawConflicts);
         _conflictLog.clear();
         for (final item in decodedConflicts) {
           try {
@@ -757,10 +773,13 @@ class OfflineMutationQueue {
 
   Future<void> _persistQueue() async {
     try {
-      final jsonList = _queue.map((m) => m.toJson()).toList();
+      final jsonList = _queue.map((m) => m.toJson()).toList(growable: false);
+      final encoded = jsonList.length >= 20
+          ? await compute(_encodeJsonListIsolate, jsonList)
+          : json.encode(jsonList);
       await SecureStorageService.instance.putAndPurgeLegacy(
         kQueuePrefKey,
-        json.encode(jsonList),
+        encoded,
       );
     } catch (e) {
       debugPrint('[OfflineMutationQueue] Failed to persist queue: $e');
@@ -769,10 +788,15 @@ class OfflineMutationQueue {
 
   Future<void> _persistConflicts() async {
     try {
-      final jsonList = _conflictLog.map((c) => c.toJson()).toList();
+      final jsonList = _conflictLog
+          .map((c) => c.toJson())
+          .toList(growable: false);
+      final encoded = jsonList.length >= 20
+          ? await compute(_encodeJsonListIsolate, jsonList)
+          : json.encode(jsonList);
       await SecureStorageService.instance.putAndPurgeLegacy(
         kConflictsPrefKey,
-        json.encode(jsonList),
+        encoded,
       );
     } catch (e) {
       debugPrint('[OfflineMutationQueue] Failed to persist conflicts: $e');

@@ -152,10 +152,15 @@ class ShopController extends ChangeNotifier {
 
   // ── Preference ─────────────────────────────────────────────────────────────
   Future<void> _restorePreferences() async {
-    final wishlist = await ShopPreferences.loadWishlist();
-    final focusName = await ShopPreferences.loadFocus();
-    final presets = await ShopPreferences.loadPresets();
-    final savedEquipped = await ShopPreferences.loadEquippedIds();
+    final wishlistFuture = ShopPreferences.loadWishlist();
+    final focusFuture = ShopPreferences.loadFocus();
+    final presetsFuture = ShopPreferences.loadPresets();
+    final equippedFuture = ShopPreferences.loadEquippedIds();
+
+    final wishlist = await wishlistFuture;
+    final focusName = await focusFuture;
+    final presets = await presetsFuture;
+    final savedEquipped = await equippedFuture;
     if (_userTouched) return;
 
     _wishlist = wishlist;

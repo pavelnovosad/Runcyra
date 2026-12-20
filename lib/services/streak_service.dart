@@ -16,30 +16,65 @@ class StreakService {
   static const String _longestStreakKey = 'training_longest_streak';
   static const String _shieldStateKey = 'training_streak_shield_state_v2';
 
-  /// Fetches current streak count.
-  Future<int> getCurrentStreak() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getInt(_currentStreakKey) ?? 0;
+  static int? _cachedCurrentStreak;
+  static int? _cachedLongestStreak;
+  static String? _cachedShieldRaw;
+  static StreakShieldState? _cachedShieldState;
+  static int _cacheEpoch = 0;
+
+  static void clearCache() {
+    _cacheEpoch++;
+    _cachedCurrentStreak = null;
+    _cachedLongestStreak = null;
+    _cachedShieldRaw = null;
+    _cachedShieldState = null;
   }
 
-  /// Fetches longest streak count.
-  Future<int> getLongestStreak() async {
+  /// Fetches current streak count (cached in memory).
+  Future<int> getCurrentStreak() async {
+    final cached = _cachedCurrentStreak;
+    if (cached != null) return cached;
+    final epoch = _cacheEpoch;
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getInt(_longestStreakKey) ?? 0;
+    final value = prefs.getInt(_currentStreakKey) ?? 0;
+    if (epoch == _cacheEpoch) {
+      _cachedCurrentStreak = value;
+    }
+    return value;
+  }
+
+  /// Fetches longest streak count (cached in memory).
+  Future<int> getLongestStreak() async {
+    final cached = _cachedLongestStreak;
+    if (cached != null) return cached;
+    final epoch = _cacheEpoch;
+    final prefs = await SharedPreferences.getInstance();
+    final value = prefs.getInt(_longestStreakKey) ?? 0;
+    if (epoch == _cacheEpoch) {
+      _cachedLongestStreak = value;
+    }
+    return value;
   }
 
   /// Retrieves the current Rest Day Shield state, automatically checking
   /// for the Monday free grant.
   Future<StreakShieldState> getShieldState() async {
+    final epoch = _cacheEpoch;
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_shieldStateKey);
     StreakShieldState state;
 
-    if (raw != null) {
+    if (raw != null && _cachedShieldState != null && _cachedShieldRaw == raw) {
+      state = _cachedShieldState!;
+    } else if (raw != null) {
       try {
         state = StreakShieldState.fromJson(
           jsonDecode(raw) as Map<String, dynamic>,
         );
+        if (epoch == _cacheEpoch) {
+          _cachedShieldRaw = raw;
+          _cachedShieldState = state;
+        }
       } catch (e) {
         debugPrint('[StreakService] Error decoding shield state: $e');
         state = StreakShieldState.initial();
@@ -68,8 +103,14 @@ class StreakService {
 
   /// Persists the Rest Day Shield state and syncs with wealth ledger.
   Future<void> saveShieldState(StreakShieldState state) async {
+    final epoch = _cacheEpoch;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_shieldStateKey, jsonEncode(state.toJson()));
+    final encoded = jsonEncode(state.toJson());
+    await prefs.setString(_shieldStateKey, encoded);
+    if (epoch == _cacheEpoch) {
+      _cachedShieldRaw = encoded;
+      _cachedShieldState = state;
+    }
 
     // Keep AthleteWealthService in sync
     final diff =
@@ -198,13 +239,20 @@ class StreakService {
         : prevLongest;
     var changed = false;
 
+    final epoch = _cacheEpoch;
     if (prevCurrent != currentStreak) {
       await prefs.setInt(_currentStreakKey, currentStreak);
+      if (epoch == _cacheEpoch) _cachedCurrentStreak = currentStreak;
       changed = true;
+    } else if (epoch == _cacheEpoch) {
+      _cachedCurrentStreak = currentStreak;
     }
     if (longestStreak > prevLongest) {
       await prefs.setInt(_longestStreakKey, longestStreak);
+      if (epoch == _cacheEpoch) _cachedLongestStreak = longestStreak;
       changed = true;
+    } else if (epoch == _cacheEpoch) {
+      _cachedLongestStreak = prevLongest;
     }
 
     if (calculation.updatedShieldState != null) {
@@ -226,21 +274,29 @@ class StreakService {
   }
 
   Future<void> incrementStreak() async {
+    final epoch = _cacheEpoch;
     final prefs = await SharedPreferences.getInstance();
     final current = (prefs.getInt(_currentStreakKey) ?? 0) + 1;
     final longest = prefs.getInt(_longestStreakKey) ?? 0;
 
     await prefs.setInt(_currentStreakKey, current);
+    if (epoch == _cacheEpoch) _cachedCurrentStreak = current;
     if (current > longest) {
       await prefs.setInt(_longestStreakKey, current);
+      if (epoch == _cacheEpoch) _cachedLongestStreak = current;
     }
     AwsBackupService.instance.scheduleSync();
   }
 
   Future<void> resetStreak() async {
+    final epoch = _cacheEpoch;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_currentStreakKey, 0);
     await prefs.setInt(_longestStreakKey, 0);
+    if (epoch == _cacheEpoch) {
+      _cachedCurrentStreak = 0;
+      _cachedLongestStreak = 0;
+    }
     AwsBackupService.instance.scheduleSync();
   }
 
