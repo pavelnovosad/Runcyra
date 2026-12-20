@@ -133,6 +133,7 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
 
   final math.Random _random = math.Random();
   Timer? _ticker;
+  final ValueNotifier<int> _frameNotifier = ValueNotifier<int>(0);
 
   late String _selectedEvent;
   late _EventSpec _spec;
@@ -322,6 +323,7 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _ticker?.cancel();
+    _frameNotifier.dispose();
     super.dispose();
   }
 
@@ -371,7 +373,7 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
       _runnerLift = math.max(0.0, _runnerLift - dt * 4.0);
       if (hasSettlingAnimation) {
         _arenaPulse = (_arenaPulse + dt * 0.45) % 1.0;
-        setState(() {});
+        _frameNotifier.value++;
       }
       return;
     }
@@ -391,8 +393,10 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
         _startStage = _RaceStartStage.ready;
         _commentary = 'Ready';
         _queueAutoStartSequence();
+        setState(() {});
+      } else {
+        _frameNotifier.value++;
       }
-      setState(() {});
       return;
     }
 
@@ -565,7 +569,11 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
       }
     }
 
-    setState(() {});
+    if (_finished) {
+      setState(() {});
+    } else {
+      _frameNotifier.value++;
+    }
   }
 
   void _queueAutoStartSequence() {
@@ -2526,8 +2534,19 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
                               ),
                       ),
                     ),
-                    _buildHudRow(),
-                    _buildControlBar(countdownText),
+                    RepaintBoundary(
+                      child: ValueListenableBuilder<int>(
+                        valueListenable: _frameNotifier,
+                        builder: (context, _, _) => _buildHudRow(),
+                      ),
+                    ),
+                    RepaintBoundary(
+                      child: ValueListenableBuilder<int>(
+                        valueListenable: _frameNotifier,
+                        builder: (context, _, _) =>
+                            _buildControlBar(countdownText),
+                      ),
+                    ),
                   ],
                 );
               },
@@ -3009,40 +3028,47 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
                   children: <Widget>[
                     if (_supportsNativeStadiumModel)
                       _buildStadiumModelBackdrop(),
-                    CustomPaint(
-                      painter: _GameArenaPainter(
-                        spec: _spec,
-                        progress: progress,
-                        energy: _energy,
-                        speed: _trackSpeed,
-                        elapsed: _elapsed,
-                        trackTempo: _trackTempo,
-                        phaseProgress: _phaseProgress,
-                        flightProgress: _flightProgress,
-                        throwCharge: _throwCharge,
-                        throwSpin: _throwSpin,
-                        runnerLift: _runnerLift,
-                        releaseGlow: _releaseGlow,
-                        markers: _markers,
-                        nextMarkerIndex: _nextMarkerIndex,
-                        particles: _particles,
-                        arenaPulse: _arenaPulse,
-                        phaseIndex: _phaseIndex,
-                        phaseSuccesses: _phaseSuccesses,
-                        phaseFails: _phaseFails,
-                        hurdleClears: _hurdleClears,
-                        hurdleHits: _hurdleHits,
-                        cameraYaw: _cameraYaw,
-                        cameraPitch: _cameraPitch,
-                        cameraDistance: _cameraDistance,
-                        travelProgress: _travelProgress,
-                        followRunner: _running,
-                        event: _selectedEvent,
-                        startStage: _startStage,
-                        runnerColor: _runnerKitColor,
-                        runnerGender: _athlete.runnerGender,
-                        finishCarry: _finishCarry,
-                        finished: _finished,
+                    RepaintBoundary(
+                      child: ValueListenableBuilder<int>(
+                        valueListenable: _frameNotifier,
+                        builder: (context, _, _) {
+                          return CustomPaint(
+                            painter: _GameArenaPainter(
+                              spec: _spec,
+                              progress: _progress,
+                              energy: _energy,
+                              speed: _trackSpeed,
+                              elapsed: _elapsed,
+                              trackTempo: _trackTempo,
+                              phaseProgress: _phaseProgress,
+                              flightProgress: _flightProgress,
+                              throwCharge: _throwCharge,
+                              throwSpin: _throwSpin,
+                              runnerLift: _runnerLift,
+                              releaseGlow: _releaseGlow,
+                              markers: _markers,
+                              nextMarkerIndex: _nextMarkerIndex,
+                              particles: _particles,
+                              arenaPulse: _arenaPulse,
+                              phaseIndex: _phaseIndex,
+                              phaseSuccesses: _phaseSuccesses,
+                              phaseFails: _phaseFails,
+                              hurdleClears: _hurdleClears,
+                              hurdleHits: _hurdleHits,
+                              cameraYaw: _cameraYaw,
+                              cameraPitch: _cameraPitch,
+                              cameraDistance: _cameraDistance,
+                              travelProgress: _travelProgress,
+                              followRunner: _running,
+                              event: _selectedEvent,
+                              startStage: _startStage,
+                              runnerColor: _runnerKitColor,
+                              runnerGender: _athlete.runnerGender,
+                              finishCarry: _finishCarry,
+                              finished: _finished,
+                            ),
+                          );
+                        },
                       ),
                     ),
                   ],
@@ -3050,80 +3076,98 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
               ),
               Positioned.fill(
                 child: IgnorePointer(
-                  child: CustomPaint(
-                    painter: _AmbientArenaOverlayPainter(
-                      event: _selectedEvent,
-                      mode: _spec.mode,
-                      accent: _spec.accent,
-                      pulse: _arenaPulse,
+                  child: RepaintBoundary(
+                    child: ValueListenableBuilder<int>(
+                      valueListenable: _frameNotifier,
+                      builder: (context, _, _) {
+                        return CustomPaint(
+                          painter: _AmbientArenaOverlayPainter(
+                            event: _selectedEvent,
+                            mode: _spec.mode,
+                            accent: _spec.accent,
+                            pulse: _arenaPulse,
+                          ),
+                        );
+                      },
                     ),
                   ),
                 ),
               ),
-              Positioned(left: 16, top: 16, child: _buildCueChip()),
+              Positioned(
+                left: 16,
+                top: 16,
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _frameNotifier,
+                  builder: (context, _, _) => _buildCueChip(),
+                ),
+              ),
               Positioned(
                 right: 16,
                 top: 16,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    _buildPill('Lane 4', _spec.accent, Icons.lens),
-                    if (_windMps != 0.0) ...[
-                      const SizedBox(height: 6),
-                      _buildPill(
-                        '${_windMps > 0 ? '+' : ''}${_windMps.toStringAsFixed(1)} m/s',
-                        const Color(0xFF38BDF8),
-                        Icons.air,
-                      ),
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _frameNotifier,
+                  builder: (context, _, _) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      _buildPill('Lane 4', _spec.accent, Icons.lens),
+                      if (_windMps != 0.0) ...[
+                        const SizedBox(height: 6),
+                        _buildPill(
+                          '${_windMps > 0 ? '+' : ''}${_windMps.toStringAsFixed(1)} m/s',
+                          const Color(0xFF38BDF8),
+                          Icons.air,
+                        ),
+                      ],
+                      if (_equippedIds.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        _buildPill(
+                          _loadout.activeSets.isNotEmpty
+                              ? 'Set ${_loadout.activeSets.first.name}'
+                              : 'Kit ${_equippedIds.length}',
+                          const Color(0xFFFFD122),
+                          Icons.checkroom,
+                        ),
+                      ],
+                      if (_running && _isTrackMode) ...[
+                        const SizedBox(height: 6),
+                        _buildPill(
+                          '${_bloodLactateMmol.toStringAsFixed(1)} mmol',
+                          _bloodLactateMmol >= 11.0
+                              ? const Color(0xFFFB923C)
+                              : const Color(0xFF2ED6FF),
+                          Icons.water_drop_outlined,
+                        ),
+                      ],
+                      if (_running && _halfwaySplitSeconds != null) ...[
+                        const SizedBox(height: 6),
+                        _buildPill(
+                          '50% ${_halfwaySplitSeconds!.toStringAsFixed(2)}s',
+                          const Color(0xFFA7F3D0),
+                          Icons.timer_outlined,
+                        ),
+                      ],
+                      if (_running && _progress > 0.15) ...[
+                        const SizedBox(height: 6),
+                        _buildPill(
+                          'Gap ${_liveRivalGapSeconds >= 0 ? '+' : ''}${_liveRivalGapSeconds.toStringAsFixed(2)}s',
+                          _liveRivalGapSeconds <= 0
+                              ? const Color(0xFF6EE7B7)
+                              : const Color(0xFFFDE047),
+                          Icons.compare_arrows_rounded,
+                        ),
+                      ],
+                      if (widget.plan.atmosphereKey.toLowerCase() ==
+                          'rain') ...[
+                        const SizedBox(height: 6),
+                        _buildPill(
+                          'WET TRACK',
+                          const Color(0xFF38BDF8),
+                          Icons.umbrella_rounded,
+                        ),
+                      ],
                     ],
-                    if (_equippedIds.isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      _buildPill(
-                        _loadout.activeSets.isNotEmpty
-                            ? 'Set ${_loadout.activeSets.first.name}'
-                            : 'Kit ${_equippedIds.length}',
-                        const Color(0xFFFFD122),
-                        Icons.checkroom,
-                      ),
-                    ],
-                    if (_running && _isTrackMode) ...[
-                      const SizedBox(height: 6),
-                      _buildPill(
-                        '${_bloodLactateMmol.toStringAsFixed(1)} mmol',
-                        _bloodLactateMmol >= 11.0
-                            ? const Color(0xFFFB923C)
-                            : const Color(0xFF2ED6FF),
-                        Icons.water_drop_outlined,
-                      ),
-                    ],
-                    if (_running && _halfwaySplitSeconds != null) ...[
-                      const SizedBox(height: 6),
-                      _buildPill(
-                        '50% ${_halfwaySplitSeconds!.toStringAsFixed(2)}s',
-                        const Color(0xFFA7F3D0),
-                        Icons.timer_outlined,
-                      ),
-                    ],
-                    if (_running && _progress > 0.15) ...[
-                      const SizedBox(height: 6),
-                      _buildPill(
-                        'Gap ${_liveRivalGapSeconds >= 0 ? '+' : ''}${_liveRivalGapSeconds.toStringAsFixed(2)}s',
-                        _liveRivalGapSeconds <= 0
-                            ? const Color(0xFF6EE7B7)
-                            : const Color(0xFFFDE047),
-                        Icons.compare_arrows_rounded,
-                      ),
-                    ],
-                    if (widget.plan.atmosphereKey.toLowerCase() == 'rain') ...[
-                      const SizedBox(height: 6),
-                      _buildPill(
-                        'WET TRACK',
-                        const Color(0xFF38BDF8),
-                        Icons.umbrella_rounded,
-                      ),
-                    ],
-                  ],
+                  ),
                 ),
               ),
               Positioned.fill(
@@ -3167,12 +3211,21 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
                                   SizedBox(
                                     width: 54,
                                     height: 54,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 4,
-                                      valueColor: AlwaysStoppedAnimation<Color>(
-                                        _spec.accent,
-                                      ),
-                                      value: _travelProgress.clamp(0.0, 1.0),
+                                    child: ValueListenableBuilder<int>(
+                                      valueListenable: _frameNotifier,
+                                      builder: (context, _, _) {
+                                        return CircularProgressIndicator(
+                                          strokeWidth: 4,
+                                          valueColor:
+                                              AlwaysStoppedAnimation<Color>(
+                                                _spec.accent,
+                                              ),
+                                          value: _travelProgress.clamp(
+                                            0.0,
+                                            1.0,
+                                          ),
+                                        );
+                                      },
                                     ),
                                   ),
                                   const SizedBox(height: 14),

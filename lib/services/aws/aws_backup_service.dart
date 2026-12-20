@@ -255,6 +255,13 @@ class AwsBackupService {
     'wellness_day_annotation_',
     'ai_chat_messages_cache_',
   ];
+  static const Set<String> _backgroundCheckReasons = {
+    'periodic_flush',
+    'app_resumed',
+    'app_backgrounded',
+    'service_init',
+  };
+
   static const Set<String> _stringListKeys = {
     'training_sessions',
     'weekly_plans',
@@ -464,10 +471,22 @@ class AwsBackupService {
           );
         }
 
-        final payload = await _captureLocalState();
-        final payloadHash = await _payloadHash(payload);
         final pendingSync = prefs.getBool(_pendingSyncKey) ?? false;
         final lastSyncedHash = prefs.getString(_lastSyncHashKey);
+        if (!force &&
+            !pendingSync &&
+            lastSyncedHash != null &&
+            _backgroundCheckReasons.contains(reason)) {
+          return const BackupWriteResult(
+            success: true,
+            skipped: true,
+            payloadKeys: 0,
+            error: 'No pending local changes since last sync.',
+          );
+        }
+
+        final payload = await _captureLocalState();
+        final payloadHash = await _payloadHash(payload);
         final lastSyncAt = _parseStoredDate(prefs.getString(_lastSyncAtKey));
         final localChangedAt = _parseStoredDate(
           prefs.getString(_localChangedAtKey),

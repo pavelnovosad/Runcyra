@@ -59,6 +59,7 @@ class AiChatService {
   static const String _storyCacheKey = 'ai_athlete_story_cache';
   static const int _isolateThresholdChars = 4096;
   static const int _maxCachedSessions = 20;
+  static const int _maxPersistedMessagesPerSession = 200;
 
   static int _cacheEpoch = 0;
   static List<ChatSession>? _cachedSessions;
@@ -203,107 +204,138 @@ class AiChatService {
         };
       }
       throw Exception('Invalid response format from server'.tr());
+    } on ApiException catch (e) {
+      if (e.statusCode == 401 ||
+          e.statusCode == 402 ||
+          e.statusCode == 403 ||
+          e.statusCode == 429 ||
+          e.statusCode == 503) {
+        rethrow;
+      }
+      if (kDebugMode) {
+        debugPrint(
+          '[AiChatService] Chyba při odesílání zprávy, spouštím offline simulaci: $e',
+        );
+      }
+      return _buildOfflineFallbackResponse(
+        userId: userId,
+        message: message,
+        sessionId: sessionId,
+        persona: persona,
+      );
     } catch (e) {
       if (kDebugMode) {
         debugPrint(
           '[AiChatService] Chyba při odesílání zprávy, spouštím offline simulaci: $e',
         );
       }
-      // Simulate locally if server fails
-      final simulatedSessionId = sessionId ?? 'fallback-session-id';
-
-      String simulatedResponse;
-      List<String> simulatedSuggestions;
-
-      final normalizedPersona = (persona ?? 'DataNerd').toLowerCase();
-      if (normalizedPersona == 'sergeant') {
-        simulatedResponse =
-            'Server connection is offline. Stay disciplined and focus on safe completion of your planned session once connected again.'
-                .tr();
-        simulatedSuggestions = <String>[
-          'Give me a tough challenge!'.tr(),
-          'How do I push through fatigue?'.tr(),
-          'Why run block starts?'.tr(),
-        ];
-      } else if (normalizedPersona == 'zen') {
-        simulatedResponse =
-            'Server connection is offline. Take a deep breath, prioritize recovery, and check your connection before asking again.'
-                .tr();
-        simulatedSuggestions = <String>[
-          'How should I breathe today?'.tr(),
-          'How to calm my mind before a race?'.tr(),
-          'What to do for calf tightness?'.tr(),
-        ];
-      } else if (normalizedPersona == 'cheerleader') {
-        simulatedResponse =
-            'Offline right now, but keep showing up! Check your connection and try sending your message again soon.'
-                .tr();
-        simulatedSuggestions = <String>[
-          'I need encouragement!'.tr(),
-          'How to celebrate today\'s workout?'.tr(),
-          'Hydration recommendations'.tr(),
-        ];
-      } else {
-        // datanerd / default
-        simulatedResponse =
-            'Sorry, the server is currently unavailable. Please check your internet connection and try sending your question again.'
-                .tr();
-        simulatedSuggestions = <String>[
-          'What is my ACWR ratio?'.tr(),
-          'Explain Zone 2 training'.tr(),
-          'What are my weak spots?'.tr(),
-        ];
-      }
-
-      // Update local message cache
-      final List<ChatMessage> currentMessages = await _getCachedMessages(
-        simulatedSessionId,
+      return _buildOfflineFallbackResponse(
+        userId: userId,
+        message: message,
+        sessionId: sessionId,
+        persona: persona,
       );
-      final updatedMessages = [
-        ...currentMessages,
-        ChatMessage(
-          id: 'user_${DateTime.now().millisecondsSinceEpoch}',
-          sessionId: simulatedSessionId,
-          sender: 'user',
-          message: message,
-          createdAt: DateTime.now(),
-        ),
-        ChatMessage(
-          id: 'coach_${DateTime.now().millisecondsSinceEpoch}',
-          sessionId: simulatedSessionId,
-          sender: 'coach',
-          message: simulatedResponse,
-          createdAt: DateTime.now().add(const Duration(seconds: 1)),
-        ),
-      ];
-      await _cacheMessages(simulatedSessionId, updatedMessages);
-
-      // Add to session list if new
-      final List<ChatSession> currentSessions = await _getCachedSessions(
-        userId,
-      );
-      if (!currentSessions.any((s) => s.id == simulatedSessionId)) {
-        final newSession = ChatSession(
-          id: simulatedSessionId,
-          userId: userId,
-          title:
-              message.substring(0, message.length > 30 ? 30 : message.length) +
-              (message.length > 30 ? '...' : ''),
-          createdAt: DateTime.now(),
-          updatedAt: DateTime.now(),
-        );
-        currentSessions.insert(0, newSession);
-        await _cacheSessions(currentSessions);
-      }
-
-      return {
-        'sessionId': simulatedSessionId,
-        'response': simulatedResponse,
-        'timestamp': DateTime.now().toIso8601String(),
-        'suggestions': simulatedSuggestions,
-        'isOffline': true,
-      };
     }
+  }
+
+  Future<Map<String, dynamic>> _buildOfflineFallbackResponse({
+    required String userId,
+    required String message,
+    String? sessionId,
+    String? persona,
+  }) async {
+    // Simulate locally if server is unreachable (never masks 401/402/403/429/503).
+    final simulatedSessionId = sessionId ?? 'fallback-session-id';
+
+    String simulatedResponse;
+    List<String> simulatedSuggestions;
+
+    final normalizedPersona = (persona ?? 'DataNerd').toLowerCase();
+    if (normalizedPersona == 'sergeant') {
+      simulatedResponse =
+          'Server connection is offline. Stay disciplined and focus on safe completion of your planned session once connected again.'
+              .tr();
+      simulatedSuggestions = <String>[
+        'Give me a tough challenge!'.tr(),
+        'How do I push through fatigue?'.tr(),
+        'Why run block starts?'.tr(),
+      ];
+    } else if (normalizedPersona == 'zen') {
+      simulatedResponse =
+          'Server connection is offline. Take a deep breath, prioritize recovery, and check your connection before asking again.'
+              .tr();
+      simulatedSuggestions = <String>[
+        'How should I breathe today?'.tr(),
+        'How to calm my mind before a race?'.tr(),
+        'What to do for calf tightness?'.tr(),
+      ];
+    } else if (normalizedPersona == 'cheerleader') {
+      simulatedResponse =
+          'Offline right now, but keep showing up! Check your connection and try sending your message again soon.'
+              .tr();
+      simulatedSuggestions = <String>[
+        'I need encouragement!'.tr(),
+        'How to celebrate today\'s workout?'.tr(),
+        'Hydration recommendations'.tr(),
+      ];
+    } else {
+      // datanerd / default
+      simulatedResponse =
+          'Sorry, the server is currently unavailable. Please check your internet connection and try sending your question again.'
+              .tr();
+      simulatedSuggestions = <String>[
+        'What is my ACWR ratio?'.tr(),
+        'Explain Zone 2 training'.tr(),
+        'What are my weak spots?'.tr(),
+      ];
+    }
+
+    // Update local message cache
+    final List<ChatMessage> currentMessages = await _getCachedMessages(
+      simulatedSessionId,
+    );
+    final updatedMessages = [
+      ...currentMessages,
+      ChatMessage(
+        id: 'user_${DateTime.now().millisecondsSinceEpoch}',
+        sessionId: simulatedSessionId,
+        sender: 'user',
+        message: message,
+        createdAt: DateTime.now(),
+      ),
+      ChatMessage(
+        id: 'coach_${DateTime.now().millisecondsSinceEpoch}',
+        sessionId: simulatedSessionId,
+        sender: 'coach',
+        message: simulatedResponse,
+        createdAt: DateTime.now().add(const Duration(seconds: 1)),
+      ),
+    ];
+    await _cacheMessages(simulatedSessionId, updatedMessages);
+
+    // Add to session list if new
+    final List<ChatSession> currentSessions = await _getCachedSessions(userId);
+    if (!currentSessions.any((s) => s.id == simulatedSessionId)) {
+      final newSession = ChatSession(
+        id: simulatedSessionId,
+        userId: userId,
+        title:
+            message.substring(0, message.length > 30 ? 30 : message.length) +
+            (message.length > 30 ? '...' : ''),
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+      currentSessions.insert(0, newSession);
+      await _cacheSessions(currentSessions);
+    }
+
+    return {
+      'sessionId': simulatedSessionId,
+      'response': simulatedResponse,
+      'timestamp': DateTime.now().toIso8601String(),
+      'suggestions': simulatedSuggestions,
+      'isOffline': true,
+    };
   }
 
   /// Get microcycle story summary
@@ -371,15 +403,7 @@ class AiChatService {
     } catch (e) {
       debugPrint('[AiChatService] Selhalo čtení relací z mezipaměti: $e');
     }
-    return [
-      ChatSession(
-        id: 'fallback-session-id',
-        userId: userId,
-        title: 'Running Training & Zone 2 (Offline Cache)'.tr(),
-        createdAt: DateTime.now().subtract(const Duration(minutes: 10)),
-        updatedAt: DateTime.now().subtract(const Duration(minutes: 4)),
-      ),
-    ];
+    return const <ChatSession>[];
   }
 
   Future<void> _cacheMessages(
@@ -388,20 +412,38 @@ class AiChatService {
   ) async {
     try {
       final epoch = _cacheEpoch;
-      final maps = messages.map((m) => m.toJson()).toList(growable: false);
+      final capped = messages.length > _maxPersistedMessagesPerSession
+          ? messages.sublist(messages.length - _maxPersistedMessagesPerSession)
+          : messages;
+      final maps = capped.map((m) => m.toJson()).toList(growable: false);
       final String rawJson = maps.length >= 25
           ? await compute(_encodeJsonIsolate, maps)
           : jsonEncode(maps);
-      await SecureStorageService.instance.putAndPurgeLegacy(
-        '$_messagesCacheKeyPrefix$sessionId',
-        rawJson,
-      );
+      final cacheKey = '$_messagesCacheKeyPrefix$sessionId';
+      await SecureStorageService.instance.putAndPurgeLegacy(cacheKey, rawJson);
       if (epoch == _cacheEpoch) {
-        _storeMessagesInMemory(sessionId, messages, rawJson);
+        _storeMessagesInMemory(sessionId, capped, rawJson);
       }
+      final keepKeys = _cachedMessagesBySession.keys
+          .map((id) => '$_messagesCacheKeyPrefix$id')
+          .toList(growable: false);
+      await SecureStorageService.instance.pruneKeysWithPrefix(
+        _messagesCacheKeyPrefix,
+        maxEntries: SecureStorageService.maxAiChatMessageCacheKeys,
+        keepKeys: keepKeys,
+      );
     } catch (e) {
       debugPrint('[AiChatService] Selhalo ukládání zpráv do mezipaměti: $e');
     }
+  }
+
+  /// Removes locally persisted message cache for [sessionId].
+  Future<void> deleteCachedMessages(String sessionId) async {
+    _cachedMessagesBySession.remove(sessionId);
+    _cachedMessagesRawBySession.remove(sessionId);
+    await SecureStorageService.instance.removeBoth(
+      '$_messagesCacheKeyPrefix$sessionId',
+    );
   }
 
   Future<List<ChatMessage>> _getCachedMessages(String sessionId) async {

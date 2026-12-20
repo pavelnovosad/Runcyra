@@ -161,6 +161,12 @@ class SecureStorageService {
     return _initFuture ??= _doInit();
   }
 
+  static const int maxWellnessAnnotationKeys = 365;
+  static const int maxAiChatMessageCacheKeys = 20;
+
+  static bool _compactionStrategy(int entries, int deletedEntries) =>
+      deletedEntries > 50 || (entries > 0 && deletedEntries / entries > 0.25);
+
   Future<void> _doInit() async {
     try {
       await Hive.initFlutter();
@@ -191,9 +197,11 @@ class SecureStorageService {
       _box = await Hive.openBox(
         _boxName,
         encryptionCipher: HiveAesCipher(encryptionKey),
+        compactionStrategy: _compactionStrategy,
       );
 
       await _migrateLegacyData();
+      await _pruneDynamicKeys();
       _initialized = true;
       debugPrint("Secure encrypted Hive storage initialized successfully.");
     } catch (e) {
@@ -395,6 +403,88 @@ class SecureStorageService {
       await _box!.delete(key);
     } else {
       _fallbackMemoryStorage.remove(key);
+    }
+  }
+
+  List<String> keysWithPrefix(String prefix) {
+    final keys = _box != null ? _box!.keys : _fallbackMemoryStorage.keys;
+    return keys
+        .whereType<String>()
+        .where((key) => key.startsWith(prefix))
+        .toList(growable: false);
+  }
+
+  /// Removes excess dynamic keys matching [prefix] beyond [maxEntries].
+  /// Keeps keys in [keepKeys] first (newest last or caller order), then
+  /// fills remaining budget from sorted remaining keys.
+  Future<int> pruneKeysWithPrefix(
+    String prefix, {
+    required int maxEntries,
+    bool sortDescending = false,
+    List<String> keepKeys = const <String>[],
+  }) async {
+    if (maxEntries < 0) return 0;
+    final matching = keysWithPrefix(prefix);
+    if (matching.length <= maxEntries) return 0;
+
+    final keepSet = <String>{};
+    for (final key in keepKeys.reversed) {
+      if (keepSet.length >= maxEntries) break;
+      if (matching.contains(key)) {
+        keepSet.add(key);
+      }
+    }
+
+    if (keepSet.length < maxEntries) {
+      final remaining = matching.where((k) => !keepSet.contains(k)).toList()
+        ..sort((a, b) => sortDescending ? b.compareTo(a) : a.compareTo(b));
+      for (final key in remaining) {
+        if (keepSet.length >= maxEntries) break;
+        keepSet.add(key);
+      }
+    }
+
+    final toDelete = matching.where((k) => !keepSet.contains(k)).toList();
+    if (toDelete.isEmpty) return 0;
+
+    if (_box != null) {
+      await _box!.deleteAll(toDelete);
+      if (toDelete.length >= 10) {
+        await _box!.compact();
+      }
+    } else {
+      for (final key in toDelete) {
+        _fallbackMemoryStorage.remove(key);
+      }
+    }
+    return toDelete.length;
+  }
+
+  Future<void> _pruneDynamicKeys() async {
+    try {
+      final prunedAnnotations = await pruneKeysWithPrefix(
+        'wellness_day_annotation_',
+        maxEntries: maxWellnessAnnotationKeys,
+        sortDescending: true,
+      );
+      final prunedChat = await pruneKeysWithPrefix(
+        'ai_chat_messages_cache_',
+        maxEntries: maxAiChatMessageCacheKeys,
+      );
+      final totalPruned = prunedAnnotations + prunedChat;
+      if (totalPruned > 0) {
+        debugPrint(
+          'Pruned $totalPruned dynamic Hive keys (wellness=$prunedAnnotations, chat=$prunedChat).',
+        );
+      }
+    } catch (e) {
+      debugPrint('Failed to prune dynamic Hive keys: $e');
+    }
+  }
+
+  Future<void> compact() async {
+    if (_box != null) {
+      await _box!.compact();
     }
   }
 

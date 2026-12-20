@@ -560,14 +560,31 @@ class WellnessService {
     }
   }
 
+  static const int _maxAnnotationCacheEntries = 90;
+
   Future<void> saveDayAnnotation(WellnessDayAnnotation annotation) async {
     final key = _annotationStorageKey(annotation.date);
+    final trimmedNote = annotation.note.trim();
+    if (annotation.tags.isEmpty && trimmedNote.isEmpty) {
+      await SecureStorageService.instance.removeBoth(key);
+      _annotationCache.remove(key);
+      return;
+    }
     final payload = jsonEncode(<String, Object>{
       'tags': annotation.tags,
       'note': annotation.note,
     });
     await SecureStorageService.instance.putAndPurgeLegacy(key, payload);
+    _annotationCache.remove(key);
     _annotationCache[key] = annotation;
+    while (_annotationCache.length > _maxAnnotationCacheEntries) {
+      _annotationCache.remove(_annotationCache.keys.first);
+    }
+    await SecureStorageService.instance.pruneKeysWithPrefix(
+      _annotationPrefix,
+      maxEntries: SecureStorageService.maxWellnessAnnotationKeys,
+      sortDescending: true,
+    );
   }
 
   String _annotationStorageKey(DateTime date) {

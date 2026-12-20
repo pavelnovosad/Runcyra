@@ -761,7 +761,6 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
       }
       if (AwsAuthService.instance.isReady &&
           !OfflineModeService.instance.isOfflineMode) {
-        AwsBackupService.instance.scheduleSync(touchLocalChange: false);
         unawaited(
           AwsBackupService.instance.flushPendingSync(
             reason: 'app_backgrounded',

@@ -7,9 +7,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../localization/app_strings.dart';
 import '../../models/chat_models.dart';
 import '../../services/ai/ai_chat_service.dart';
+import '../../services/api/api_client.dart';
 import '../../services/coach/voice_coach_service.dart';
 import '../../services/haptic_service.dart';
 import '../../widgets/cyra/cyra.dart';
+import '../../widgets/premium/pro_paywall_sheet.dart';
 
 class AiCoachChatScreen extends StatefulWidget {
   const AiCoachChatScreen({super.key});
@@ -373,12 +375,20 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
             })
             .catchError((Object _) {}),
       );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isSending = false;
+        _isBackendConnected = e.statusCode != 503;
+      });
+      _handleChatApiError(e);
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _isSending = false;
         _isBackendConnected = false;
       });
-      _showError('Chyba při zakládání chatu: $e');
+      _showError('${'Failed to start chat'.tr()}: $e');
     }
   }
 
@@ -433,9 +443,21 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
         _isBackendConnected = result['isOffline'] != true;
       });
       _scrollToBottom();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _messages.removeWhere((m) => m.id == tempUserMsg.id);
+        _isSending = false;
+        _isBackendConnected = e.statusCode != 503;
+      });
+      _handleChatApiError(e);
     } catch (e) {
-      setState(() => _isSending = false);
-      _showError('Chyba při odesílání: $e');
+      if (!mounted) return;
+      setState(() {
+        _messages.removeWhere((m) => m.id == tempUserMsg.id);
+        _isSending = false;
+      });
+      _showError('${'Failed to send message'.tr()}: $e');
     }
   }
 
@@ -454,9 +476,56 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
     });
   }
 
-  void _showError(String msg) {
+  void _handleChatApiError(ApiException error) {
+    final code = error.statusCode;
+    if (code == 402 || code == 403) {
+      _showError(
+        'AI Coach requires an active Pro subscription.'.tr(),
+        actionLabel: 'Upgrade'.tr(),
+        onAction: () {
+          showModalBottomSheet<void>(
+            context: context,
+            isScrollControlled: true,
+            backgroundColor: Colors.transparent,
+            builder: (_) => ProPaywallSheet(onPurchaseCompleted: () {}),
+          );
+        },
+      );
+      return;
+    }
+    if (code == 401) {
+      _showError('Please sign in again to continue using AI Coach.'.tr());
+      return;
+    }
+    if (code == 429) {
+      _showError(
+        'Too many AI Coach requests right now. Please wait a moment.'.tr(),
+      );
+      return;
+    }
+    if (code == 503) {
+      _showError(
+        'AI Coach service is temporarily unavailable. Please try again shortly.'
+            .tr(),
+      );
+      return;
+    }
+    _showError('${'Failed to send message'.tr()}: ${error.message}');
+  }
+
+  void _showError(String msg, {String? actionLabel, VoidCallback? onAction}) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg), backgroundColor: const Color(0xFFFF453A)),
+      SnackBar(
+        content: Text(msg),
+        backgroundColor: const Color(0xFFFF453A),
+        action: actionLabel != null && onAction != null
+            ? SnackBarAction(
+                label: actionLabel,
+                textColor: Colors.white,
+                onPressed: onAction,
+              )
+            : null,
+      ),
     );
   }
 
