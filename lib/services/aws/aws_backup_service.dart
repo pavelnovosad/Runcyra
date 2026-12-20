@@ -27,6 +27,7 @@ import '../command_deck_service.dart';
 import '../community/community_command_service.dart';
 import '../day_planner/day_planner_command_service.dart';
 import '../decisions/decision_replay_service.dart';
+import '../equipment_intelligence_service.dart';
 import '../experiment/experiment_sprint_service.dart';
 import '../forecast/forecast_command_service.dart';
 import '../game_leaderboard_service.dart';
@@ -1067,6 +1068,7 @@ class AwsBackupService {
     OfflineMutationQueue.instance.resetInMemoryState();
     PrivacyGeofenceService.instance.resetInMemoryState();
     UserProfileService.clearCache();
+    EquipmentIntelligenceService.clearCache();
     AthleteIdentityService.clearCache();
     MapService.clearCache();
     MapyRoutePlannerService.clearCache();

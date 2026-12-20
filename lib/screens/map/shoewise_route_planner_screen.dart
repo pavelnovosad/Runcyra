@@ -61,17 +61,28 @@ class _ShoewiseRoutePlannerScreenState
 
   final EquipmentIntelligenceService _equipmentService =
       const EquipmentIntelligenceService();
+  EquipmentIntelligenceSnapshot? _cachedEquipmentSnapshot;
+
+  void _refreshEquipmentSnapshot() {
+    _cachedEquipmentSnapshot = _equipmentService.build(
+      equipment: _shoes,
+      sessions: widget.sessions,
+      profile: widget.profile,
+    );
+  }
 
   @override
   void initState() {
     super.initState();
     _shoes = widget.profile.equipment
         .where(
-          (item) =>
-              item.category == EquipmentCategory.runningShoes ||
-              item.category == EquipmentCategory.spikes,
+          (e) =>
+              !e.isRetired &&
+              (e.category == EquipmentCategory.runningShoes ||
+                  e.category == EquipmentCategory.spikes),
         )
         .toList();
+    _refreshEquipmentSnapshot();
     _selectedShoe = _shoes.isNotEmpty ? _shoes.first : null;
     if (_selectedShoe != null) {
       _generateRoute();
@@ -103,11 +114,8 @@ class _ShoewiseRoutePlannerScreenState
   }
 
   EquipmentUsageSummary? _getShoeUsage(EquipmentItem shoe) {
-    final snapshot = _equipmentService.build(
-      equipment: _shoes,
-      sessions: widget.sessions,
-      profile: widget.profile,
-    );
+    final snapshot = _cachedEquipmentSnapshot;
+    if (snapshot == null) return null;
     return snapshot.usageByEquipmentId[shoe.id];
   }
 

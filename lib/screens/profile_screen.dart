@@ -2,6 +2,7 @@
 
 import 'dart:async';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../localization/app_strings.dart';
@@ -36,8 +37,75 @@ import 'game_mode/equipment_shop_screen.dart';
 import 'training/training_plan_screen.dart';
 import '../services/training/zone_auto_calibration_service.dart';
 
+typedef _ProfileAnalyticsInput = ({
+  UserProfile profile,
+  List<TrainingSession> sessions,
+  WellnessSnapshot? wellnessSnapshot,
+  DateTime referenceDate,
+});
+
+typedef _ProfileAnalyticsOutput = ({
+  UserProfile updatedProfile,
+  bool didAutoCalibrate,
+  EquipmentIntelligenceSnapshot equipmentSnapshot,
+  WellnessFunctionalAgeInsight? functionalAgeInsight,
+});
+
+_ProfileAnalyticsOutput _computeProfileAnalyticsIsolate(
+  _ProfileAnalyticsInput input,
+) {
+  var updatedProfile = input.profile;
+  var didAutoCalibrate = false;
+  if (input.profile.zoneConfig.autoCalibrate) {
+    final estimated = const ZoneAutoCalibrationService()
+        .estimateConfigFromHistory(
+          sessions: input.sessions,
+          currentConfig: input.profile.zoneConfig,
+        );
+    if (estimated.maxHeartRate != input.profile.zoneConfig.maxHeartRate ||
+        estimated.restingHeartRate !=
+            input.profile.zoneConfig.restingHeartRate) {
+      updatedProfile = input.profile.copyWith(
+        zoneConfig: estimated.copyWith(autoCalibrate: true),
+      );
+      didAutoCalibrate = true;
+    }
+  }
+
+  final equipmentSnapshot = const EquipmentIntelligenceService().build(
+    equipment: updatedProfile.equipment,
+    sessions: input.sessions,
+    profile: updatedProfile,
+    now: input.referenceDate,
+  );
+
+  WellnessFunctionalAgeInsight? functionalAgeInsight;
+  if (input.wellnessSnapshot != null) {
+    try {
+      functionalAgeInsight = const WellnessFunctionalAgeService().build(
+        profile: updatedProfile,
+        snapshot: input.wellnessSnapshot!,
+        sessions: input.sessions,
+        referenceDate: input.referenceDate,
+        vo2Service: Vo2MaxEstimationService(),
+      );
+    } catch (_) {
+      functionalAgeInsight = null;
+    }
+  }
+
+  return (
+    updatedProfile: updatedProfile,
+    didAutoCalibrate: didAutoCalibrate,
+    equipmentSnapshot: equipmentSnapshot,
+    functionalAgeInsight: functionalAgeInsight,
+  );
+}
+
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({super.key, this.refreshRevision = 0});
+
+  final int refreshRevision;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -48,12 +116,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final AthleteIdentityService _identityService = AthleteIdentityService();
   final GameModeService _gameModeService = GameModeService();
   final TrainingService _trainingService = TrainingService();
-  final EquipmentIntelligenceService _equipmentIntelligenceService =
-      const EquipmentIntelligenceService();
-  final Vo2MaxEstimationService _vo2Service = Vo2MaxEstimationService();
   final WellnessService _wellnessService = WellnessService.instance;
-  final WellnessFunctionalAgeService _functionalAgeService =
-      const WellnessFunctionalAgeService();
   UserProfile? _profile;
   AthleteIdentityProfile? _identity;
   List<TrainingSession> _sessions = const [];
@@ -71,6 +134,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void initState() {
     super.initState();
     _loadProfile();
+  }
+
+  @override
+  void didUpdateWidget(covariant ProfileScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshRevision != widget.refreshRevision) {
+      _loadProfile();
+    }
   }
 
   Future<void> _loadProfile() async {
@@ -152,41 +223,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final wellnessSnapshot = loaded[1] as WellnessSnapshot?;
       final wellnessSources = loaded[2] as List<WellnessSourceInfo>?;
 
-      var updatedProfile = profile;
-      if (profile.zoneConfig.autoCalibrate) {
-        final calibrationService = const ZoneAutoCalibrationService();
-        final estimated = calibrationService.estimateConfigFromHistory(
-          sessions: sessions,
-          currentConfig: profile.zoneConfig,
-        );
-        if (estimated.maxHeartRate != profile.zoneConfig.maxHeartRate ||
-            estimated.restingHeartRate != profile.zoneConfig.restingHeartRate) {
-          final nextConfig = estimated.copyWith(autoCalibrate: true);
-          updatedProfile = profile.copyWith(zoneConfig: nextConfig);
-          await _profileService.saveProfile(updatedProfile);
-        }
+      final now = DateTime.now();
+      final analytics = sessions.length >= 10
+          ? await compute(_computeProfileAnalyticsIsolate, (
+              profile: profile,
+              sessions: sessions,
+              wellnessSnapshot: wellnessSnapshot,
+              referenceDate: now,
+            ))
+          : _computeProfileAnalyticsIsolate((
+              profile: profile,
+              sessions: sessions,
+              wellnessSnapshot: wellnessSnapshot,
+              referenceDate: now,
+            ));
+      final updatedProfile = analytics.updatedProfile;
+      if (analytics.didAutoCalibrate) {
+        await _profileService.saveProfile(updatedProfile);
       }
-
-      final equipmentSnapshot = _equipmentIntelligenceService.build(
-        equipment: updatedProfile.equipment,
-        sessions: sessions,
-        profile: updatedProfile,
-      );
-
-      WellnessFunctionalAgeInsight? functionalAgeInsight;
-      if (wellnessSnapshot != null) {
-        try {
-          functionalAgeInsight = _functionalAgeService.build(
-            profile: updatedProfile,
-            snapshot: wellnessSnapshot,
-            sessions: sessions,
-            referenceDate: DateTime.now(),
-            vo2Service: _vo2Service,
-          );
-        } catch (e) {
-          debugPrint('Error computing functional age insight: $e');
-        }
-      }
+      final equipmentSnapshot = analytics.equipmentSnapshot;
+      final functionalAgeInsight = analytics.functionalAgeInsight;
 
       if (!mounted || generation != _profileLoadGeneration) return;
       setState(() {

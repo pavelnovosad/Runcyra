@@ -17,7 +17,7 @@ import '../whoop/shoe_cushioning_whoop_ring.dart';
 /// - Tabular numerals (`FontFeature.tabularFigures()`) to prevent layout shift
 /// - Clear sports-science wear status (fresh -> fatigue -> replacement threshold)
 /// - Tap to view full shoe rotation drawer
-class TodayShoeWearCard extends StatelessWidget {
+class TodayShoeWearCard extends StatefulWidget {
   final UserProfile? profile;
   final List<TrainingSession> allSessions;
   final VoidCallback? onOpenEquipment;
@@ -29,14 +29,39 @@ class TodayShoeWearCard extends StatelessWidget {
     this.onOpenEquipment,
   });
 
+  @override
+  State<TodayShoeWearCard> createState() => _TodayShoeWearCardState();
+}
+
+class _TodayShoeWearCardState extends State<TodayShoeWearCard> {
   static const Color _textSecondary = Color(0xFF52525B);
   static const Color _greenFresh = Color(0xFF15803D);
   static const Color _amberFatigue = Color(0xFFB45309);
   static const Color _redCritical = Color(0xFFB91C1C);
 
+  List<EquipmentItem> _runningShoes = const [];
+  EquipmentIntelligenceSnapshot? _cachedSnapshot;
+
+  VoidCallback? get onOpenEquipment => widget.onOpenEquipment;
+
   @override
-  Widget build(BuildContext context) {
-    final equipmentList = profile?.equipment ?? <EquipmentItem>[];
+  void initState() {
+    super.initState();
+    _recomputeShoeSnapshot();
+  }
+
+  @override
+  void didUpdateWidget(covariant TodayShoeWearCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.profile, widget.profile) ||
+        !identical(oldWidget.allSessions, widget.allSessions) ||
+        oldWidget.allSessions.length != widget.allSessions.length) {
+      _recomputeShoeSnapshot();
+    }
+  }
+
+  void _recomputeShoeSnapshot() {
+    final equipmentList = widget.profile?.equipment ?? <EquipmentItem>[];
     final runningShoes = equipmentList
         .where(
           (e) =>
@@ -47,10 +72,11 @@ class TodayShoeWearCard extends StatelessWidget {
         .toList();
 
     if (runningShoes.isEmpty) {
-      return _buildEmptyState(context);
+      _runningShoes = const [];
+      _cachedSnapshot = null;
+      return;
     }
 
-    // Sort to prioritize default running shoe first, then highest mileage
     runningShoes.sort((a, b) {
       final aIsDefault =
           a.isDefault && a.defaultFor == EquipmentDefaultFor.running;
@@ -61,14 +87,24 @@ class TodayShoeWearCard extends StatelessWidget {
       return b.totalDistance.compareTo(a.totalDistance);
     });
 
-    final primaryShoe = runningShoes.first;
-
-    // Build intelligence summary
-    final snapshot = const EquipmentIntelligenceService().build(
+    _runningShoes = runningShoes;
+    _cachedSnapshot = const EquipmentIntelligenceService().build(
       equipment: runningShoes,
-      sessions: allSessions,
-      profile: profile,
+      sessions: widget.allSessions,
+      profile: widget.profile,
     );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final runningShoes = _runningShoes;
+    final snapshot = _cachedSnapshot;
+
+    if (runningShoes.isEmpty || snapshot == null) {
+      return _buildEmptyState(context);
+    }
+
+    final primaryShoe = runningShoes.first;
     final summary = snapshot.usageByEquipmentId[primaryShoe.id];
 
     final displayDistanceKm =

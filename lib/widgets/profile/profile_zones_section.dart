@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../models/user_profile.dart';
@@ -11,6 +13,23 @@ import '../../localization/app_strings.dart';
 import '../../widgets/zone_visualizer.dart';
 import '../../widgets/profile_vo2_trend_chart.dart';
 import '../../screens/training/zone_calibration_screen.dart';
+
+Vo2TrendSummary _buildProfileVo2SummaryIsolate(
+  ({
+    List<TrainingSession> activities,
+    DateTime referenceDate,
+    Vo2TrendRange range,
+    UserProfile profile,
+  })
+  args,
+) {
+  return Vo2MaxEstimationService().buildSummary(
+    activities: args.activities,
+    referenceDate: args.referenceDate,
+    range: args.range,
+    profile: args.profile,
+  );
+}
 
 class ProfileZonesSection extends StatefulWidget {
   const ProfileZonesSection({
@@ -52,12 +71,65 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
   String _bikeAvgPowerLabel = '--';
   String _bikeMaxPowerLabel = '--';
   final Map<Vo2TrendRange, Vo2TrendSummary> _vo2Cache = {};
+  String? _lastVo2Signature;
+  int _vo2EvalToken = 0;
+
+  String _computeSessionsSignature(
+    List<TrainingSession> sessions,
+    UserProfile profile,
+  ) {
+    int latestMs = 0;
+    for (final s in sessions) {
+      final ms = s.dateTime.millisecondsSinceEpoch;
+      if (ms > latestMs) latestMs = ms;
+    }
+    return '${sessions.length}:$latestMs:${profile.birthYear}:${profile.zoneConfig.maxHeartRate}:${profile.zoneConfig.restingHeartRate}';
+  }
+
+  void _onVo2RangeChanged() {
+    if (!mounted || widget.isActivityDataLoading) return;
+    _ensureVo2SummaryLoaded(_selectedVo2Range.value);
+  }
+
+  void _ensureVo2SummaryLoaded(Vo2TrendRange range) {
+    if (_vo2Cache.containsKey(range)) return;
+    final token = ++_vo2EvalToken;
+    final activities = widget.sessions;
+    final profile = widget.profile;
+    final now = DateTime.now();
+
+    if (activities.length < 10) {
+      _vo2Cache[range] = _vo2Service.buildSummary(
+        activities: activities,
+        referenceDate: now,
+        range: range,
+        profile: profile,
+      );
+      if (mounted) setState(() {});
+      return;
+    }
+
+    unawaited(
+      compute(_buildProfileVo2SummaryIsolate, (
+        activities: activities,
+        referenceDate: now,
+        range: range,
+        profile: profile,
+      )).then((summary) {
+        if (!mounted || token != _vo2EvalToken) return;
+        _vo2Cache[range] = summary;
+        setState(() {});
+      }),
+    );
+  }
 
   @override
   void initState() {
     super.initState();
+    _selectedVo2Range.addListener(_onVo2RangeChanged);
     if (!widget.isActivityDataLoading) {
       _recomputeZoneCaches();
+      _ensureVo2SummaryLoaded(_selectedVo2Range.value);
     }
   }
 
@@ -125,12 +197,19 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
     _bikeAvgPowerLabel = _averagePowerLabel(bikePowerSessions);
     _bikeMaxPowerLabel = _maxPowerLabel(bikePowerSessions);
 
-    _vo2Cache.clear();
+    final nextSig = _computeSessionsSignature(widget.sessions, widget.profile);
+    if (nextSig != _lastVo2Signature) {
+      _lastVo2Signature = nextSig;
+      _vo2Cache.clear();
+      _vo2EvalToken++;
+    }
     _hasComputedZones = true;
+    _ensureVo2SummaryLoaded(_selectedVo2Range.value);
   }
 
   @override
   void dispose() {
+    _selectedVo2Range.removeListener(_onVo2RangeChanged);
     _selectedVo2Range.dispose();
     super.dispose();
   }
@@ -242,267 +321,276 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
     return ValueListenableBuilder<Vo2TrendRange>(
       valueListenable: _selectedVo2Range,
       builder: (context, selectedRange, _) {
-        final summary = _vo2Cache.putIfAbsent(
-          selectedRange,
-          () => _vo2Service.buildSummary(
-            activities: widget.sessions,
-            referenceDate: DateTime.now(),
-            range: selectedRange,
-            profile: widget.profile,
-          ),
-        );
+        final summary = _vo2Cache[selectedRange];
+        if (summary == null) {
+          _ensureVo2SummaryLoaded(selectedRange);
+        }
+        final resolvedSummary =
+            summary ??
+            Vo2TrendSummary(
+              range: selectedRange,
+              totalActivities: widget.sessions,
+              filteredActivities: const [],
+              usedActivities: const [],
+              points: const [],
+              currentVo2max: null,
+              delta: null,
+              bestVo2max: null,
+              lastEstimateDate: null,
+            );
 
-        return Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: Colors.black.withValues(alpha: 0.06),
-              width: 0.8,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.04),
-                blurRadius: 12,
-                offset: const Offset(0, 3),
+        return _buildVo2CardWithSummary(selectedRange, resolvedSummary);
+      },
+    );
+  }
+
+  Widget _buildVo2CardWithSummary(
+    Vo2TrendRange selectedRange,
+    Vo2TrendSummary summary,
+  ) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: Colors.black.withValues(alpha: 0.06),
+          width: 0.8,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF14B8A6).withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: const Color(0xFF14B8A6).withValues(alpha: 0.22),
+                    width: 0.8,
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: const Icon(
+                  Icons.trending_up_rounded,
+                  color: Color(0xFF0D9488),
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'VO2 Max Estimate'.tr(context),
+                      style: const TextStyle(
+                        color: Color(0xFF1C1C1E),
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'The same improved engine as in activities, but reading your full profile history.'
+                          .tr(),
+                      style: const TextStyle(
+                        color: Color(0xFF6C6C70),
+                        fontSize: 13,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: Vo2TrendRange.values.map((range) {
+              final selected = range == selectedRange;
+              return InkWell(
+                onTap: () => _selectedVo2Range.value = range,
+                borderRadius: BorderRadius.circular(10),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? const Color(0xFF007AFF)
+                        : const Color(0xFFF2F2F7),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: selected
+                          ? const Color(0xFF007AFF)
+                          : Colors.black.withValues(alpha: 0.06),
+                      width: 0.8,
+                    ),
+                  ),
+                  child: Text(
+                    range.label,
+                    style: TextStyle(
+                      color: selected ? Colors.white : const Color(0xFF6C6C70),
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 16),
+          if (!summary.hasData)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF2F2F7),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: Colors.black.withValues(alpha: 0.05),
+                  width: 0.8,
+                ),
+              ),
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF14B8A6).withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: const Color(0xFF14B8A6).withValues(alpha: 0.22),
-                        width: 0.8,
-                      ),
-                    ),
-                    alignment: Alignment.center,
-                    child: const Icon(
-                      Icons.trending_up_rounded,
-                      color: Color(0xFF0D9488),
-                      size: 20,
-                    ),
+                  const Icon(
+                    Icons.info_outline,
+                    size: 18,
+                    color: Color(0xFF6C6C70),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'VO2 Max Estimate'.tr(context),
-                          style: const TextStyle(
-                            color: Color(0xFF1C1C1E),
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'The same improved engine as in activities, but reading your full profile history.'
-                              .tr(),
-                          style: const TextStyle(
-                            color: Color(0xFF6C6C70),
-                            fontSize: 13,
-                            height: 1.35,
-                          ),
-                        ),
-                      ],
+                    child: Text(
+                      'Not enough quality running data yet. VO2max is now estimated mainly from your strongest usable efforts, so easy recovery runs should not drag the value down as much.'
+                          .tr(),
+                      style: const TextStyle(
+                        color: Color(0xFF6C6C70),
+                        fontSize: 12,
+                        height: 1.4,
+                      ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: Vo2TrendRange.values.map((range) {
-                  final selected = range == selectedRange;
-                  return InkWell(
-                    onTap: () => _selectedVo2Range.value = range,
-                    borderRadius: BorderRadius.circular(10),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 180),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 7,
-                      ),
-                      decoration: BoxDecoration(
-                        color: selected
-                            ? const Color(0xFF007AFF)
-                            : const Color(0xFFF2F2F7),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: selected
-                              ? const Color(0xFF007AFF)
-                              : Colors.black.withValues(alpha: 0.06),
-                          width: 0.8,
-                        ),
-                      ),
-                      child: Text(
-                        range.label,
-                        style: TextStyle(
-                          color: selected
-                              ? Colors.white
-                              : const Color(0xFF6C6C70),
-                          fontWeight: selected
-                              ? FontWeight.w700
-                              : FontWeight.w500,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-              const SizedBox(height: 16),
-              if (!summary.hasData)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF2F2F7),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      width: 0.8,
-                    ),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Icon(
-                        Icons.info_outline,
-                        size: 18,
-                        color: Color(0xFF6C6C70),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          'Not enough quality running data yet. VO2max is now estimated mainly from your strongest usable efforts, so easy recovery runs should not drag the value down as much.'
-                              .tr(),
-                          style: const TextStyle(
-                            color: Color(0xFF6C6C70),
-                            fontSize: 12,
-                            height: 1.4,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                )
-              else ...[
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildVo2MetricTile(
-                        'Current',
-                        summary.currentVo2max!.toStringAsFixed(1),
-                        'ml/kg/min',
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _buildVo2MetricTile(
-                        'Trend',
-                        _formatVo2Delta(summary.delta),
-                        'vs start',
-                        positive: (summary.delta ?? 0) >= 0,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildVo2SubMetric(
-                        'Used runs',
-                        '${summary.usedActivities.length}',
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _buildVo2SubMetric(
-                        'Best',
-                        summary.bestVo2max?.toStringAsFixed(1) ?? '--',
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _buildVo2SubMetric(
-                        'Updated',
-                        summary.lastEstimateDate != null
-                            ? DateFormat(
-                                'd MMM',
-                              ).format(summary.lastEstimateDate!)
-                            : '--',
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF2F2F7),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      width: 0.8,
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Tap the chart to inspect each point.'.tr(context),
-                        style: const TextStyle(
-                          color: Color(0xFF6C6C70),
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        height: 180,
-                        child: ProfileVo2TrendChart(
-                          points: summary.points,
-                          lineColor: const Color(0xFF0D9488),
-                        ),
-                      ),
-                    ],
+            )
+          else ...[
+            Row(
+              children: [
+                Expanded(
+                  child: _buildVo2MetricTile(
+                    'Current',
+                    summary.currentVo2max!.toStringAsFixed(1),
+                    'ml/kg/min',
                   ),
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  '{count} quality runs contributed to this estimate in {range}. The model now leans on your best recent valid efforts, so rebuilding fitness after a break should look more like a controlled rise instead of being flattened by easy days.'
-                      .trWith({
-                        'count': summary.usedActivities.length,
-                        'range': summary.range.description.toLowerCase(),
-                      }, context),
-                  style: const TextStyle(
-                    color: Color(0xFF6C6C70),
-                    fontSize: 12,
-                    height: 1.35,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _buildVo2MetricTile(
+                    'Trend',
+                    _formatVo2Delta(summary.delta),
+                    'vs start',
+                    positive: (summary.delta ?? 0) >= 0,
                   ),
                 ),
               ],
-            ],
-          ),
-        );
-      },
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: _buildVo2SubMetric(
+                    'Used runs',
+                    '${summary.usedActivities.length}',
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _buildVo2SubMetric(
+                    'Best',
+                    summary.bestVo2max?.toStringAsFixed(1) ?? '--',
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _buildVo2SubMetric(
+                    'Updated',
+                    summary.lastEstimateDate != null
+                        ? DateFormat('d MMM').format(summary.lastEstimateDate!)
+                        : '--',
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF2F2F7),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: Colors.black.withValues(alpha: 0.05),
+                  width: 0.8,
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Tap the chart to inspect each point.'.tr(context),
+                    style: const TextStyle(
+                      color: Color(0xFF6C6C70),
+                      fontSize: 10,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 180,
+                    child: ProfileVo2TrendChart(
+                      points: summary.points,
+                      lineColor: const Color(0xFF0D9488),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              '{count} quality runs contributed to this estimate in {range}. The model now leans on your best recent valid efforts, so rebuilding fitness after a break should look more like a controlled rise instead of being flattened by easy days.'
+                  .trWith({
+                    'count': summary.usedActivities.length,
+                    'range': summary.range.description.toLowerCase(),
+                  }, context),
+              style: const TextStyle(
+                color: Color(0xFF6C6C70),
+                fontSize: 12,
+                height: 1.35,
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 

@@ -73,40 +73,56 @@ class PaceRouteColorizer {
     }
   }
 
-  static List<Polyline> buildPolylines({
+  static ({
+    double? medianSample,
+    List<ll.LatLng> routeLatLngs,
+    List<({List<ll.LatLng> points, PaceRouteBucket? bucket})> segments,
+  })
+  computeRouteColorData({
     required List<LatLng> route,
     List<double>? paceBySecond,
     List<double>? speedBySecond,
     bool isCycling = false,
     bool colorByPace = true,
-    double strokeWidth = 4.5,
   }) {
-    if (route.length < 2) return const <Polyline>[];
+    if (route.isEmpty) {
+      return (
+        medianSample: null,
+        routeLatLngs: const <ll.LatLng>[],
+        segments: const <({List<ll.LatLng> points, PaceRouteBucket? bucket})>[],
+      );
+    }
 
     final allPoints = route
         .map((point) => ll.LatLng(point.latitude, point.longitude))
         .toList(growable: false);
 
     final samples = isCycling ? speedBySecond : paceBySecond;
-    final median = colorByPace
-        ? computeMedianSample(samples, isCycling: isCycling)
-        : null;
+    final median = computeMedianSample(samples, isCycling: isCycling);
+
+    if (allPoints.length < 2) {
+      return (
+        medianSample: median,
+        routeLatLngs: List<ll.LatLng>.unmodifiable(allPoints),
+        segments: const <({List<ll.LatLng> points, PaceRouteBucket? bucket})>[],
+      );
+    }
 
     if (!colorByPace || samples == null || median == null) {
-      return <Polyline>[
-        Polyline(
-          points: allPoints,
-          color: fallbackColor,
-          strokeWidth: strokeWidth,
-        ),
-      ];
+      return (
+        medianSample: median,
+        routeLatLngs: List<ll.LatLng>.unmodifiable(allPoints),
+        segments: <({List<ll.LatLng> points, PaceRouteBucket? bucket})>[
+          (points: allPoints, bucket: null),
+        ],
+      );
     }
 
     final segmentCount = allPoints.length - 1;
-    final polylines = <Polyline>[];
+    final segments = <({List<ll.LatLng> points, PaceRouteBucket? bucket})>[];
     var currentBucket = PaceRouteBucket.steady;
     var activePoints = <ll.LatLng>[allPoints.first];
-    Color? activeColor;
+    PaceRouteBucket? activeBucket;
 
     for (var i = 0; i < segmentCount; i++) {
       final sampleIndex = segmentCount <= 1
@@ -119,37 +135,65 @@ class PaceRouteColorizer {
           bucketForSample(samples[sampleIndex], median, isCycling: isCycling) ??
           currentBucket;
       currentBucket = bucket;
-      final segmentColor = colorForBucket(bucket);
 
-      if (activeColor == null) {
-        activeColor = segmentColor;
+      if (activeBucket == null) {
+        activeBucket = bucket;
         activePoints.add(allPoints[i + 1]);
-      } else if (activeColor == segmentColor) {
+      } else if (activeBucket == bucket) {
         activePoints.add(allPoints[i + 1]);
       } else {
-        polylines.add(
-          Polyline(
-            points: activePoints,
-            color: activeColor,
-            strokeWidth: strokeWidth,
-          ),
-        );
+        segments.add((points: activePoints, bucket: activeBucket));
         // Share boundary vertex allPoints[i] so consecutive colored polylines connect seamlessly.
-        activeColor = segmentColor;
+        activeBucket = bucket;
         activePoints = <ll.LatLng>[allPoints[i], allPoints[i + 1]];
       }
     }
 
-    if (activeColor != null && activePoints.length >= 2) {
-      polylines.add(
-        Polyline(
-          points: activePoints,
-          color: activeColor,
-          strokeWidth: strokeWidth,
-        ),
-      );
+    if (activeBucket != null && activePoints.length >= 2) {
+      segments.add((points: activePoints, bucket: activeBucket));
     }
 
-    return polylines;
+    return (
+      medianSample: median,
+      routeLatLngs: List<ll.LatLng>.unmodifiable(allPoints),
+      segments: segments,
+    );
+  }
+
+  static List<Polyline> polylinesFromSegments(
+    List<({List<ll.LatLng> points, PaceRouteBucket? bucket})> segments, {
+    double strokeWidth = 4.5,
+  }) {
+    if (segments.isEmpty) return const <Polyline>[];
+    return segments
+        .map(
+          (segment) => Polyline(
+            points: segment.points,
+            color: segment.bucket == null
+                ? fallbackColor
+                : colorForBucket(segment.bucket!),
+            strokeWidth: strokeWidth,
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  static List<Polyline> buildPolylines({
+    required List<LatLng> route,
+    List<double>? paceBySecond,
+    List<double>? speedBySecond,
+    bool isCycling = false,
+    bool colorByPace = true,
+    double strokeWidth = 4.5,
+  }) {
+    if (route.length < 2) return const <Polyline>[];
+    final data = computeRouteColorData(
+      route: route,
+      paceBySecond: paceBySecond,
+      speedBySecond: speedBySecond,
+      isCycling: isCycling,
+      colorByPace: colorByPace,
+    );
+    return polylinesFromSegments(data.segments, strokeWidth: strokeWidth);
   }
 }

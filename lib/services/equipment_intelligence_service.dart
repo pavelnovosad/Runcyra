@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:math' as math;
 import '../models/equipment_intelligence_models.dart';
 import '../models/training_session.dart';
@@ -6,6 +7,53 @@ import '../models/user_profile.dart';
 class EquipmentIntelligenceService {
   const EquipmentIntelligenceService();
 
+  static const int _maxCacheEntries = 16;
+  static final LinkedHashMap<String, EquipmentIntelligenceSnapshot> _cache =
+      LinkedHashMap<String, EquipmentIntelligenceSnapshot>();
+
+  static void clearCache() {
+    _cache.clear();
+  }
+
+  static String _buildCacheKey({
+    required List<EquipmentItem> equipment,
+    required List<TrainingSession> sessions,
+    required UserProfile? profile,
+    required DateTime referenceTime,
+  }) {
+    final dayKey =
+        '${referenceTime.year}-${referenceTime.month}-${referenceTime.day}';
+    int eqHash = 17;
+    for (final item in equipment) {
+      eqHash =
+          0x1fffffff &
+          (eqHash * 31 +
+              Object.hash(
+                item.id,
+                item.totalDistance,
+                item.initialDistance,
+                item.maxDistanceKm,
+                item.isRetired,
+                item.isDefault,
+                item.defaultFor,
+                item.isCarbonPlated,
+              ));
+    }
+    int sessHash = 17;
+    int latestMs = 0;
+    for (final s in sessions) {
+      final ms = s.dateTime.millisecondsSinceEpoch;
+      if (ms > latestMs) latestMs = ms;
+      sessHash =
+          0x1fffffff &
+          (sessHash * 31 + Object.hash(s.id, s.equipmentId, s.distance, ms));
+    }
+    final profileKey = profile == null
+        ? 'null'
+        : '${profile.gender.name}:${profile.context.injuryKnee}:${profile.context.injuryAchilles}:${profile.context.asphaltTolerance}';
+    return '$dayKey|${equipment.length}:$eqHash|${sessions.length}:$latestMs:$sessHash|$profileKey';
+  }
+
   EquipmentIntelligenceSnapshot build({
     required List<EquipmentItem> equipment,
     required List<TrainingSession> sessions,
@@ -13,21 +61,41 @@ class EquipmentIntelligenceService {
     DateTime? now,
   }) {
     final referenceTime = now ?? DateTime.now();
+    final cacheKey = _buildCacheKey(
+      equipment: equipment,
+      sessions: sessions,
+      profile: profile,
+      referenceTime: referenceTime,
+    );
+    final cached = _cache.remove(cacheKey);
+    if (cached != null) {
+      _cache[cacheKey] = cached;
+      return cached;
+    }
+
     final usageByEquipmentId = <String, EquipmentUsageSummary>{};
 
     final weightClass = _estimateWeightClass(profile);
     final weightMultiplier = _getWeightMultiplier(weightClass);
 
+    // Pre-group sessions by equipmentId in a single O(N) pass instead of O(M*N).
+    final sessionsByEquipmentId = <String, List<TrainingSession>>{};
+    for (final session in sessions) {
+      final eqId = session.equipmentId;
+      if (eqId == null || eqId.isEmpty) continue;
+      (sessionsByEquipmentId[eqId] ??= <TrainingSession>[]).add(session);
+    }
+
     for (final item in equipment) {
-      final linkedSessions =
-          sessions
-              .where(
-                (session) =>
-                    session.equipmentId == item.id &&
-                    _isSessionWithinEquipmentWindow(session, item),
-              )
-              .toList()
-            ..sort((a, b) => b.dateTime.compareTo(a.dateTime));
+      final bucket = sessionsByEquipmentId[item.id];
+      final linkedSessions = bucket == null
+          ? const <TrainingSession>[]
+          : (bucket
+                .where(
+                  (session) => _isSessionWithinEquipmentWindow(session, item),
+                )
+                .toList()
+              ..sort((a, b) => b.dateTime.compareTo(a.dateTime)));
 
       double linkedDistanceKm = 0;
       double effectiveDistanceKm = 0;
@@ -243,7 +311,7 @@ class EquipmentIntelligenceService {
       profile: profile,
     );
 
-    return EquipmentIntelligenceSnapshot(
+    final snapshot = EquipmentIntelligenceSnapshot(
       usageByEquipmentId: usageByEquipmentId,
       totalTrackedDistanceKm: totalTrackedDistanceKm,
       totalLinkedActivities: totalLinkedActivities,
@@ -260,6 +328,11 @@ class EquipmentIntelligenceService {
       missingCyclingDefault: missingCyclingDefault,
       signals: signals,
     );
+    _cache[cacheKey] = snapshot;
+    while (_cache.length > _maxCacheEntries) {
+      _cache.remove(_cache.keys.first);
+    }
+    return snapshot;
   }
 
   List<EquipmentIntelligenceSignal> _buildSignals({

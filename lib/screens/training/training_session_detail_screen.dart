@@ -93,6 +93,34 @@ Vo2TrendSummary _buildVo2SummaryIsolate(
   );
 }
 
+({
+  ActivityStorytellingSummary? storytelling,
+  double? medianSample,
+  List<ll.LatLng> routeLatLngs,
+  List<({List<ll.LatLng> points, PaceRouteBucket? bucket})> segments,
+})
+_computeSessionVisualsIsolate(
+  ({TrainingSession session, bool colorByPace, bool includeStorytelling}) args,
+) {
+  final session = args.session;
+  final routeData = PaceRouteColorizer.computeRouteColorData(
+    route: session.route ?? const [],
+    paceBySecond: session.paceBySecond,
+    speedBySecond: session.speedBySecond,
+    isCycling: session.activityType.isCyclingLike,
+    colorByPace: args.colorByPace,
+  );
+  final storytelling = args.includeStorytelling
+      ? ActivityStorytellingService().build(session)
+      : null;
+  return (
+    storytelling: storytelling,
+    medianSample: routeData.medianSample,
+    routeLatLngs: routeData.routeLatLngs,
+    segments: routeData.segments,
+  );
+}
+
 class TrainingSessionDetailScreen extends StatefulWidget {
   final TrainingSession session;
 
@@ -114,8 +142,6 @@ class _TrainingSessionDetailScreenState
   final HabitService _habitService = HabitService();
   final StreakMeaningService _streakMeaningService =
       const StreakMeaningService();
-  final ActivityStorytellingService _storytellingService =
-      ActivityStorytellingService();
   final GlobalKey _summaryOverlayKey = GlobalKey();
   final GlobalKey _routeOverlayKey = GlobalKey();
   final GlobalKey _splitsOverlayKey = GlobalKey();
@@ -137,8 +163,9 @@ class _TrainingSessionDetailScreenState
     null,
   );
   List<Polyline>? _cachedColoredPolylines;
-  bool? _cachedPolylinesColorByPace;
+  double? _cachedMedianPaceSample;
   List<ll.LatLng>? _cachedRouteLatLngs;
+  int _sessionVisualsToken = 0;
   _CachedMetabolicComputation? _cachedMetabolic;
   String? _metabolicCacheKey;
   int _selectedFootstrikeType = 1; // 0 = heel, 1 = midfoot, 2 = forefoot
@@ -156,15 +183,7 @@ class _TrainingSessionDetailScreenState
     super.initState();
     _loadMapDarkModePreference();
     _loadProfile();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final summary = _storytellingService.build(widget.session);
-      _recomputeRouteLatLngs();
-      _recomputeColoredPolylines();
-      setState(() {
-        _storytellingSummary = summary;
-      });
-    });
+    _loadSessionVisualsAsync(includeStorytelling: true);
   }
 
   @override
@@ -173,42 +192,38 @@ class _TrainingSessionDetailScreenState
     if (oldWidget.session != widget.session) {
       _cachedMetabolic = null;
       _metabolicCacheKey = null;
-      _recomputeRouteLatLngs();
-      _recomputeColoredPolylines();
+      _loadSessionVisualsAsync(includeStorytelling: true);
     }
   }
 
-  void _recomputeRouteLatLngs() {
-    final route = widget.session.route;
-    _cachedRouteLatLngs = route == null
-        ? null
-        : List<ll.LatLng>.unmodifiable(
-            route.map((p) => ll.LatLng(p.latitude, p.longitude)),
-          );
-  }
-
-  void _recomputeColoredPolylines() {
-    final route = widget.session.route;
-    if (route == null || route.isEmpty) {
-      _cachedColoredPolylines = null;
-      _cachedPolylinesColorByPace = _colorRouteByPace;
-      return;
-    }
-    _cachedColoredPolylines = PaceRouteColorizer.buildPolylines(
-      route: route,
-      paceBySecond: widget.session.paceBySecond,
-      speedBySecond: widget.session.speedBySecond,
-      isCycling: widget.session.activityType.isCyclingLike,
-      colorByPace: _colorRouteByPace,
+  void _loadSessionVisualsAsync({required bool includeStorytelling}) {
+    final token = ++_sessionVisualsToken;
+    final session = widget.session;
+    final colorByPace = _colorRouteByPace;
+    unawaited(
+      compute(_computeSessionVisualsIsolate, (
+        session: session,
+        colorByPace: colorByPace,
+        includeStorytelling: includeStorytelling,
+      )).then((result) {
+        if (!mounted || token != _sessionVisualsToken) return;
+        setState(() {
+          if (includeStorytelling && result.storytelling != null) {
+            _storytellingSummary = result.storytelling;
+          }
+          _cachedMedianPaceSample = result.medianSample;
+          _cachedRouteLatLngs = result.routeLatLngs.isEmpty
+              ? null
+              : result.routeLatLngs;
+          _cachedColoredPolylines = result.segments.isEmpty
+              ? null
+              : PaceRouteColorizer.polylinesFromSegments(result.segments);
+        });
+      }),
     );
-    _cachedPolylinesColorByPace = _colorRouteByPace;
   }
 
   List<Polyline> _getRoutePolylines() {
-    if (_cachedColoredPolylines == null ||
-        _cachedPolylinesColorByPace != _colorRouteByPace) {
-      _recomputeColoredPolylines();
-    }
     return _cachedColoredPolylines ?? const [];
   }
 
@@ -3709,14 +3724,7 @@ class _TrainingSessionDetailScreenState
             Builder(
               builder: (context) {
                 final isCycling = widget.session.activityType.isCyclingLike;
-                final hasPaceData =
-                    PaceRouteColorizer.computeMedianSample(
-                      isCycling
-                          ? widget.session.speedBySecond
-                          : widget.session.paceBySecond,
-                      isCycling: isCycling,
-                    ) !=
-                    null;
+                final hasPaceData = _cachedMedianPaceSample != null;
 
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -3794,8 +3802,10 @@ class _TrainingSessionDetailScreenState
                                     HapticService.selection();
                                     setState(() {
                                       _colorRouteByPace = !_colorRouteByPace;
-                                      _recomputeColoredPolylines();
                                     });
+                                    _loadSessionVisualsAsync(
+                                      includeStorytelling: false,
+                                    );
                                   },
                                   child: Container(
                                     padding: const EdgeInsets.symmetric(

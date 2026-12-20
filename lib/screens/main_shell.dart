@@ -540,7 +540,7 @@ class _MainShellState extends State<MainShell> {
         break;
       case 4:
         screenName = 'Profile';
-        screen = ProfileScreen(key: ValueKey('profile_$revision'));
+        screen = ProfileScreen(refreshRevision: revision);
         break;
       default:
         return const SizedBox.shrink();

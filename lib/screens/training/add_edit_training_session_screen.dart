@@ -144,9 +144,6 @@ class _AddEditTrainingSessionScreenState
     _distanceController = TextEditingController(
       text: _distance > 0 ? _distance.toStringAsFixed(2) : '',
     );
-    _distanceController.addListener(() {
-      if (mounted) setState(() {});
-    });
     _notesController = TextEditingController(text: _notes ?? '');
     _avgHeartRateController = TextEditingController(
       text: _averageHeartRate?.toInt().toString() ?? '',
@@ -1833,54 +1830,59 @@ class _AddEditTrainingSessionScreenState
                   ),
                   const SizedBox(height: 12),
 
-                  if (_computedLivePace != null) ...[
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 16),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppTheme.shellSurface,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: const Color(
-                            0xFF0A84FF,
-                          ).withValues(alpha: 0.35),
-                          width: 0.9,
+                  ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: _distanceController,
+                    builder: (context, _, _) {
+                      final livePace = _computedLivePace;
+                      if (livePace == null) {
+                        return const SizedBox(height: 4);
+                      }
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 16),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
                         ),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.speed_rounded,
-                            size: 18,
-                            color: Color(0xFF0A84FF),
+                        decoration: BoxDecoration(
+                          color: AppTheme.shellSurface,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: const Color(
+                              0xFF0A84FF,
+                            ).withValues(alpha: 0.35),
+                            width: 0.9,
                           ),
-                          const SizedBox(width: 8),
-                          const Text(
-                            'Vypočtené průměrné tempo: ',
-                            style: TextStyle(
-                              color: AppTheme.shellMuted,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                          Text(
-                            _computedLivePace!,
-                            style: const TextStyle(
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.speed_rounded,
+                              size: 18,
                               color: Color(0xFF0A84FF),
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              fontFeatures: [ui.FontFeature.tabularFigures()],
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ] else ...[
-                    const SizedBox(height: 4),
-                  ],
+                            const SizedBox(width: 8),
+                            const Text(
+                              'Vypočtené průměrné tempo: ',
+                              style: TextStyle(
+                                color: AppTheme.shellMuted,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            Text(
+                              livePace,
+                              style: const TextStyle(
+                                color: Color(0xFF0A84FF),
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                fontFeatures: [ui.FontFeature.tabularFigures()],
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
 
                   // Heart Rate Zone
                   _buildZoneSelectorCard(
