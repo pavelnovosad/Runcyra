@@ -237,7 +237,7 @@ class NutritionCategorySelectorScreen extends StatelessWidget {
             MaterialPageRoute(
               builder: (_) => AddFoodScreen(
                 selectedDate: selectedDate,
-                initialMealType: preSelectedMeal ?? MealType.breakfast,
+                initialMealType: preSelectedMeal ?? defaultMealTypeForTime(),
                 category: category,
               ),
             ),

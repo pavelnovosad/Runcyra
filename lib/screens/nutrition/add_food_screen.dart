@@ -65,7 +65,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
     super.initState();
     _tabController = TabController(length: 4, vsync: this);
     _tabController.addListener(_onTabControllerTick);
-    _selectedMealType = widget.initialMealType ?? MealType.breakfast;
+    _selectedMealType = widget.initialMealType ?? defaultMealTypeForTime();
     _initServices();
   }
 
@@ -762,7 +762,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
           Expanded(
             child: _actionButton(
               icon: Icons.qr_code_scanner_rounded,
-              label: 'Skenovat'.tr(),
+              label: 'Scan'.tr(context),
               accent: accent,
               onTap: _openScanner,
             ),
@@ -771,7 +771,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
           Expanded(
             child: _actionButton(
               icon: Icons.add_circle_outline_rounded,
-              label: 'Vlastní',
+              label: 'Custom'.tr(context),
               accent: const Color(0xFF38BDF8),
               onTap: _openCustomFood,
             ),
@@ -783,8 +783,8 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                   ? Icons.menu_book_rounded
                   : Icons.blender_rounded,
               label: widget.category == NutritionCategory.meal
-                  ? 'Kuchařka'
-                  : 'Recept'.tr(),
+                  ? 'Cookbook'.tr(context)
+                  : 'Recipe'.tr(context),
               accent: const Color(0xFFFF9F0A),
               onTap: _openRecipeBuilder,
             ),
@@ -887,7 +887,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                 ),
                 if (_searchController.text.isNotEmpty)
                   IconButton(
-                    tooltip: 'Vymazat vyhledávání',
+                    tooltip: 'Clear search'.tr(context),
                     icon: const Icon(
                       Icons.clear_rounded,
                       color: AppTheme.shellMuted,
@@ -1436,7 +1436,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
       child: Row(
         children: [
           IconButton(
-            tooltip: 'Vyfotit jídlo nebo etiketu',
+            tooltip: 'Photograph a meal or label'.tr(context),
             onPressed: _handlePhotoMealScan,
             icon: const Icon(
               Icons.camera_alt_rounded,
@@ -1444,7 +1444,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
             ),
           ),
           IconButton(
-            tooltip: 'Hlasový zápis jídla',
+            tooltip: 'Voice meal entry'.tr(context),
             onPressed: _isVoiceListening ? null : _handleVoiceFoodDictation,
             icon: Icon(
               _isVoiceListening ? Icons.mic_rounded : Icons.mic_none_rounded,
@@ -1457,9 +1457,14 @@ class _AddFoodScreenState extends State<AddFoodScreen>
             child: TextField(
               controller: _nlpController,
               style: const TextStyle(color: AppTheme.shellText, fontSize: 13),
-              decoration: const InputDecoration(
-                hintText: 'Např. "3 vejce, 2 krajíce chleba a banán"...',
-                hintStyle: TextStyle(color: Color(0xFF8E8E93), fontSize: 12),
+              decoration: InputDecoration(
+                hintText: 'e.g. "3 eggs, 2 slices of bread and a banana"...'.tr(
+                  context,
+                ),
+                hintStyle: const TextStyle(
+                  color: Color(0xFF8E8E93),
+                  fontSize: 12,
+                ),
                 border: InputBorder.none,
                 isDense: true,
               ),
@@ -1468,9 +1473,9 @@ class _AddFoodScreenState extends State<AddFoodScreen>
           ),
           TextButton(
             onPressed: () => _parseAndPreviewMealText(_nlpController.text),
-            child: const Text(
-              'Rozpoznat',
-              style: TextStyle(
+            child: Text(
+              'Recognize'.tr(context),
+              style: const TextStyle(
                 color: Color(0xFF34D399),
                 fontWeight: FontWeight.w800,
                 fontSize: 12.5,
@@ -1485,9 +1490,18 @@ class _AddFoodScreenState extends State<AddFoodScreen>
   Future<void> _handleVoiceFoodDictation() async {
     HapticService.selection();
     setState(() => _isVoiceListening = true);
+    final lang = Localizations.maybeLocaleOf(context)?.languageCode ?? 'en';
+    final speechLocale = switch (lang) {
+      'cs' => 'cs_CZ',
+      'de' => 'de_DE',
+      'es' => 'es_ES',
+      _ => 'en_US',
+    };
     final transcript = await _voiceCoach.listen(
-      localeId: 'cs_CZ',
-      customSimulatedTranscript: '3 vejce, 2 krajíce žitného chleba a banán',
+      localeId: speechLocale,
+      customSimulatedTranscript: lang == 'cs'
+          ? '3 vejce, 2 krajíce žitného chleba a banán'
+          : '3 eggs, 2 slices of rye bread and a banana',
     );
     if (!mounted) return;
     setState(() => _isVoiceListening = false);
@@ -1526,26 +1540,32 @@ class _AddFoodScreenState extends State<AddFoodScreen>
         await _parseAndPreviewMealText(recognized);
       } else if (ocrError != null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Rozpoznání textu z fotky selhalo — napište nebo nadiktujte suroviny ručně.',
+              'Text recognition failed — type or dictate the ingredients manually.'
+                  .tr(context),
             ),
           ),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Fotka pořízena — nadiktuj nebo napiš suroviny (např. "kuřecí prsa, rýže, avokádo").',
+              'Photo captured — dictate or type the ingredients (e.g. "chicken breast, rice, avocado").'
+                  .tr(context),
             ),
           ),
         );
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Fotoaparát není dostupný: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Camera unavailable: {error}'.trWith({'error': '$e'}, context),
+          ),
+        ),
+      );
     }
   }
 
@@ -1554,9 +1574,10 @@ class _AddFoodScreenState extends State<AddFoodScreen>
     if (!mounted) return;
     if (parsed.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Nepodařilo se rozpoznat potravinu — zkus např. "2 vejce, ovesné vločky, banán".',
+            'Could not recognize the food — try e.g. "2 eggs, oats, banana".'
+                .tr(context),
           ),
         ),
       );
@@ -1569,8 +1590,10 @@ class _AddFoodScreenState extends State<AddFoodScreen>
     await CyraModal.showBottomSheet<void>(
       context: context,
       accent: const Color(0xFF34D399),
-      title: 'Rychlý AI zápis jídla',
-      subtitle: 'Zkontroluj rozpoznané suroviny a přidej je jedním klepnutím',
+      title: 'Quick AI meal log'.tr(context),
+      subtitle: 'Review recognized ingredients and add them in one tap'.tr(
+        context,
+      ),
       child: StatefulBuilder(
         builder: (sheetCtx, setSheetState) {
           final active = items.where((i) => i.selected).toList();
@@ -1635,7 +1658,9 @@ class _AddFoodScreenState extends State<AddFoodScreen>
               CyraButton(
                 variant: CyraButtonVariant.primary,
                 accent: const Color(0xFF34D399),
-                label: 'Přidat vše (${active.length})',
+                label: 'Add all ({count})'.trWith({
+                  'count': '${active.length}',
+                }, sheetCtx),
                 icon: Icons.check_rounded,
                 onPressed: active.isEmpty
                     ? () {}

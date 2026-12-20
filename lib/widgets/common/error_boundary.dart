@@ -119,7 +119,11 @@ class ErrorBoundaryState extends State<ErrorBoundary> {
                 size: 18,
               ),
               const SizedBox(width: 8),
-              Expanded(child: Text('Hlášení bylo úspěšně odesláno. Děkujeme!')),
+              Expanded(
+                child: Text(
+                  'Report submitted successfully. Thank you!'.tr(context),
+                ),
+              ),
             ],
           ),
           backgroundColor: const Color(0xFF1A1A1E),
@@ -145,7 +149,9 @@ class ErrorBoundaryState extends State<ErrorBoundary> {
     if (_error != null) {
       return widget.fallback ??
           DegradedStateWidget(
-            message: 'Tato sekce narazila na neočekávaný problém.',
+            message: 'This section encountered an unexpected issue.'.tr(
+              context,
+            ),
             errorDetail: _error.toString(),
             screenName: widget.screenName,
             isReported: _isReported,

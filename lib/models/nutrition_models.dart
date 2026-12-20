@@ -43,6 +43,16 @@ enum MealType {
   }
 }
 
+/// Returns a time-aware default [MealType] so unspecific meal-logging taps
+/// land on the athlete's likely meal slot instead of always [MealType.breakfast].
+MealType defaultMealTypeForTime([DateTime? now]) {
+  final hour = (now ?? DateTime.now()).hour;
+  if (hour < 11) return MealType.breakfast;
+  if (hour < 15) return MealType.lunch;
+  if (hour < 18) return MealType.snack;
+  return MealType.dinner;
+}
+
 enum NutritionCategory {
   meal,
   drink,

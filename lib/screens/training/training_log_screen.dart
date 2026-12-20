@@ -191,17 +191,28 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
   static final DateFormat _shortDateFormat = DateFormat.yMMMd();
   static final DateFormat _timeFormat = DateFormat.Hm();
   static final DateFormat _numericDateFormat = DateFormat('d. M. yyyy');
-  int _lastPbSessionCount = -1;
+  int? _lastPbSignature;
   List<Challenge> _cachedStreakChallenges = const [];
   UserProfile? _cachedStreakProfile;
 
   Future<void> _refreshPersonalBestIds({bool force = false}) async {
     try {
       final all = await _trainingService.getAllTrainingSessions();
-      if (!force && all.length == _lastPbSessionCount) {
+      final signature = Object.hashAll(
+        all.map(
+          (s) => Object.hash(
+            s.id,
+            s.distance,
+            s.duration,
+            s.activityType,
+            s.dateTime,
+          ),
+        ),
+      );
+      if (!force && signature == _lastPbSignature) {
         return;
       }
-      _lastPbSessionCount = all.length;
+      _lastPbSignature = signature;
       final pbIds = TrainingLogFilter.findPersonalBestSessionIds(all);
       final changed =
           pbIds.length != _pbSessionIds.length ||

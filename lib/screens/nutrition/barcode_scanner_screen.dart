@@ -166,33 +166,33 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Zadat čárový kód ručně'),
+          title: Text('Enter barcode manually'.tr(ctx)),
           content: TextField(
             controller: controller,
             keyboardType: TextInputType.number,
             autofocus: true,
             decoration: InputDecoration(
-              hintText: 'Např. 8594001234567',
+              hintText: 'e.g. 8594001234567'.tr(ctx),
               errorText: errorText,
             ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Zrušit'),
+              child: Text('Cancel'.tr(ctx)),
             ),
             ElevatedButton(
               onPressed: () {
                 final candidate = controller.text.trim();
                 if (!FoodApiService.isValidBarcode(candidate)) {
                   setDialogState(() {
-                    errorText = 'Zadej platný číselný EAN/UPC kód.';
+                    errorText = 'Enter a valid numeric EAN/UPC code.'.tr(ctx);
                   });
                   return;
                 }
                 Navigator.of(ctx).pop(candidate);
               },
-              child: const Text('Vyhledat'),
+              child: Text('Lookup'.tr(ctx)),
             ),
           ],
         ),
@@ -493,7 +493,9 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
         title: Text('Scan Food Barcode'.tr()),
         actions: [
           IconButton(
-            tooltip: _torchEnabled ? 'Vypnout svítilnu' : 'Zapnout svítilnu',
+            tooltip: _torchEnabled
+                ? 'Turn off flashlight'.tr(context)
+                : 'Turn on flashlight'.tr(context),
             icon: Icon(
               _torchEnabled ? Icons.flash_on_rounded : Icons.flash_off_rounded,
             ),
@@ -505,7 +507,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
             },
           ),
           IconButton(
-            tooltip: 'Zadat kód ručně',
+            tooltip: 'Enter barcode manually'.tr(context),
             icon: const Icon(Icons.keyboard_rounded),
             onPressed: _promptManualBarcode,
           ),
@@ -529,16 +531,18 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
                       color: Colors.white70,
                     ),
                     const SizedBox(height: 16),
-                    const Text(
-                      'Fotoaparát není dostupný nebo nemá oprávnění.',
+                    Text(
+                      'Camera is unavailable or missing permission.'.tr(
+                        context,
+                      ),
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white, fontSize: 15),
+                      style: const TextStyle(color: Colors.white, fontSize: 15),
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton.icon(
                       onPressed: _promptManualBarcode,
                       icon: const Icon(Icons.keyboard_rounded),
-                      label: const Text('Zadat kód ručně'),
+                      label: Text('Enter barcode manually'.tr(context)),
                     ),
                   ],
                 ),
@@ -650,7 +654,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
                     ),
                     const SizedBox(width: 10),
                     Text(
-                      'Naměř fotoaparát na čárový kód',
+                      'Point the camera at a barcode'.tr(context),
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 13.5,
