@@ -38,6 +38,10 @@ class Activity {
     return repository.findSyncStateByStravaActivityId(stravaActivityId);
   }
 
+  static async findSyncStatesByStravaActivityIds(stravaActivityIds) {
+    return repository.findSyncStatesByStravaActivityIds(stravaActivityIds);
+  }
+
   static async findByUserId(userId, options = {}) {
     return repository.findByUserId(userId, options);
   }

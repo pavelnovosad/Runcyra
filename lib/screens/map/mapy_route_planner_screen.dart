@@ -74,8 +74,10 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
 
   // Map layer: outdoor (default), basic, aerial, winter
   String _activeMapLayer = 'outdoor';
-  double _mapRotationDeg = 0.0;
-  double _currentZoom = 15.0;
+  final ValueNotifier<double> _mapRotationNotifier = ValueNotifier<double>(0.0);
+  final ValueNotifier<double> _currentZoomNotifier = ValueNotifier<double>(
+    15.0,
+  );
 
   // 3-State Bottom Sheet
   PlannerSheetMode _sheetMode = PlannerSheetMode.collapsed;
@@ -94,7 +96,8 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
   bool _isAthletePacingActive = false;
 
   // Active scrubber point when scrubbing elevation profile in State C
-  RouteElevationPoint? _activeScrubPoint;
+  final ValueNotifier<RouteElevationPoint?> _activeScrubPointNotifier =
+      ValueNotifier<RouteElevationPoint?>(null);
 
   @override
   void initState() {
@@ -218,7 +221,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
   void _safeMapMove(LatLng dest, double zoom) {
     try {
       _mapController.move(dest, zoom);
-      _currentZoom = zoom;
+      _currentZoomNotifier.value = zoom;
     } catch (e, st) {
       unawaited(
         CrashReportingService.instance.recordError(
@@ -232,6 +235,9 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
 
   @override
   void dispose() {
+    _mapRotationNotifier.dispose();
+    _currentZoomNotifier.dispose();
+    _activeScrubPointNotifier.dispose();
     _mapController.dispose();
     super.dispose();
   }
@@ -488,12 +494,11 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
         onPositionChanged: (pos, hasGesture) {
           final rot = _mapController.camera.rotation;
           final zm = _mapController.camera.zoom;
-          if ((rot - _mapRotationDeg).abs() > 0.5 ||
-              (zm - _currentZoom).abs() > 0.2) {
-            setState(() {
-              _mapRotationDeg = rot;
-              _currentZoom = zm;
-            });
+          if ((rot - _mapRotationNotifier.value).abs() > 0.5) {
+            _mapRotationNotifier.value = rot;
+          }
+          if ((zm - _currentZoomNotifier.value).abs() > 0.2) {
+            _currentZoomNotifier.value = zm;
           }
         },
         interactionOptions: const InteractionOptions(
@@ -549,7 +554,6 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
             // Waypoints & route info when route is active (IMG_8087.PNG)
             if (_currentRoute != null && !_isMapPickerMode) ...[
               ..._buildWaypointMarkers(),
-              if (_activeScrubPoint != null) _buildScrubberMarker(),
               if (_currentRoute!.fullPolyline.isNotEmpty)
                 _buildRouteInfoBubbleMarker(),
               if (_isWeatherActive) ..._buildWeatherWindMarkers(),
@@ -560,6 +564,15 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
               _buildInteractiveTapPinMarker(),
           ],
         ),
+        // Isolated scrubber marker layer so elevation drags never rebuild FlutterMap
+        if (_currentRoute != null && !_isMapPickerMode)
+          ValueListenableBuilder<RouteElevationPoint?>(
+            valueListenable: _activeScrubPointNotifier,
+            builder: (context, scrubPoint, child) {
+              if (scrubPoint == null) return const SizedBox.shrink();
+              return MarkerLayer(markers: [_buildScrubberMarker(scrubPoint)]);
+            },
+          ),
       ],
     );
   }
@@ -943,9 +956,9 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
 
   // ── Scrubber Marker on Map (State C interaction) ─────────────────────────
 
-  Marker _buildScrubberMarker() {
+  Marker _buildScrubberMarker(RouteElevationPoint scrubPoint) {
     return Marker(
-      point: _activeScrubPoint!.point,
+      point: scrubPoint.point,
       width: 40,
       height: 40,
       alignment: Alignment.center,
@@ -1025,52 +1038,55 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
   Widget _buildTopScaleAnd3D() {
     final topPadding = MediaQuery.of(context).padding.top;
 
-    // Approximate scale based on zoom level
-    String scaleText = '200 m';
-    if (_currentZoom >= 16) {
-      scaleText = '100 m';
-    } else if (_currentZoom >= 14) {
-      scaleText = '200 m';
-    } else if (_currentZoom >= 12) {
-      scaleText = '500 m';
-    } else if (_currentZoom >= 10) {
-      scaleText = '1 km';
-    } else {
-      scaleText = '5 km';
-    }
-
     return Positioned(
       top: topPadding + 10,
       left: 16,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Scale bar
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                scaleText,
-                style: const TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.black87,
-                ),
-              ),
-              const SizedBox(height: 1),
-              Container(
-                width: 48,
-                height: 4,
-                decoration: const BoxDecoration(
-                  border: Border(
-                    left: BorderSide(color: Colors.black87, width: 1.5),
-                    right: BorderSide(color: Colors.black87, width: 1.5),
-                    bottom: BorderSide(color: Colors.black87, width: 1.5),
+          // Scale bar (isolated rebuilds on zoom changes)
+          ValueListenableBuilder<double>(
+            valueListenable: _currentZoomNotifier,
+            builder: (context, zoom, child) {
+              String scaleText = '200 m';
+              if (zoom >= 16) {
+                scaleText = '100 m';
+              } else if (zoom >= 14) {
+                scaleText = '200 m';
+              } else if (zoom >= 12) {
+                scaleText = '500 m';
+              } else if (zoom >= 10) {
+                scaleText = '1 km';
+              } else {
+                scaleText = '5 km';
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    scaleText,
+                    style: const TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.black87,
+                    ),
                   ),
-                ),
-              ),
-            ],
+                  const SizedBox(height: 1),
+                  Container(
+                    width: 48,
+                    height: 4,
+                    decoration: const BoxDecoration(
+                      border: Border(
+                        left: BorderSide(color: Colors.black87, width: 1.5),
+                        right: BorderSide(color: Colors.black87, width: 1.5),
+                        bottom: BorderSide(color: Colors.black87, width: 1.5),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
           const SizedBox(width: 10),
 
@@ -1279,8 +1295,6 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
   }
 
   Widget _buildCompassButton() {
-    final bool isOffNorth = _mapRotationDeg.abs() > 2.0;
-
     return Container(
       width: 44,
       height: 44,
@@ -1302,34 +1316,40 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
           onTap: () {
             HapticService.selection();
             _mapController.rotate(0.0);
-            setState(() => _mapRotationDeg = 0.0);
+            _mapRotationNotifier.value = 0.0;
           },
           customBorder: const CircleBorder(),
           child: Center(
-            child: Transform.rotate(
-              angle: -_mapRotationDeg * math.pi / 180.0,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'N',
-                    style: TextStyle(
-                      fontSize: 9,
-                      fontWeight: FontWeight.w900,
-                      color: isOffNorth
-                          ? const Color(0xFFE53935)
-                          : Colors.black87,
-                    ),
+            child: ValueListenableBuilder<double>(
+              valueListenable: _mapRotationNotifier,
+              builder: (context, rotationDeg, child) {
+                final bool isOffNorth = rotationDeg.abs() > 2.0;
+                return Transform.rotate(
+                  angle: -rotationDeg * math.pi / 180.0,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'N',
+                        style: TextStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.w900,
+                          color: isOffNorth
+                              ? const Color(0xFFE53935)
+                              : Colors.black87,
+                        ),
+                      ),
+                      Icon(
+                        Icons.navigation_rounded,
+                        size: 16,
+                        color: isOffNorth
+                            ? const Color(0xFFE53935)
+                            : Colors.black45,
+                      ),
+                    ],
                   ),
-                  Icon(
-                    Icons.navigation_rounded,
-                    size: 16,
-                    color: isOffNorth
-                        ? const Color(0xFFE53935)
-                        : Colors.black45,
-                  ),
-                ],
-              ),
+                );
+              },
             ),
           ),
         ),
@@ -2406,7 +2426,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
       case PlannerSheetMode.elevation:
         return RouteElevationProfileSheet(
           route: _currentRoute!,
-          onScrubPointChanged: (pt) => setState(() => _activeScrubPoint = pt),
+          onScrubPointChanged: (pt) => _activeScrubPointNotifier.value = pt,
           onBackToItinerary: () =>
               setState(() => _sheetMode = PlannerSheetMode.itinerary),
         );

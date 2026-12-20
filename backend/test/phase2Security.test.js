@@ -508,6 +508,7 @@ test('SyncService skips redundant Strava API/connection lookups on enriched acti
 
   const origFindAct = Activity.findByStravaActivityId;
   const origFindSyncState = Activity.findSyncStateByStravaActivityId;
+  const origFindSyncStatesBatch = Activity.findSyncStatesByStravaActivityIds;
   const origFindConn = StravaConnection.findByStravaAthleteId;
   const origGetToken = StravaService.getValidAccessToken;
   const origGetActivity = StravaService.getActivity;
@@ -533,6 +534,12 @@ test('SyncService skips redundant Strava API/connection lookups on enriched acti
       id: `db-${id}`,
       has_detailed_streams: true,
     });
+    Activity.findSyncStatesByStravaActivityIds = async (ids) =>
+      ids.map((id) => ({
+        id: `db-${id}`,
+        strava_activity_id: String(id),
+        has_detailed_streams: true,
+      }));
     StravaConnection.findByStravaAthleteId = async () => {
       connLookups++;
       return { user_id: 'u-sync-1', strava_athlete_id: 'ath-1' };
@@ -564,6 +571,7 @@ test('SyncService skips redundant Strava API/connection lookups on enriched acti
   } finally {
     Activity.findByStravaActivityId = origFindAct;
     Activity.findSyncStateByStravaActivityId = origFindSyncState;
+    Activity.findSyncStatesByStravaActivityIds = origFindSyncStatesBatch;
     StravaConnection.findByStravaAthleteId = origFindConn;
     StravaService.getValidAccessToken = origGetToken;
     StravaService.getActivity = origGetActivity;

@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
@@ -9,6 +10,48 @@ import '../../models/user_profile.dart';
 import '../privacy/privacy_geofence_service.dart';
 import '../training/elevation_dem_service.dart';
 import 'map_config.dart';
+
+typedef _DecodedMapyRoutePayload = ({
+  double lengthMeters,
+  double durationSec,
+  List<LatLng> fullPolyline,
+  List<({double? lengthMeters, double? durationSec})> parts,
+});
+
+Map<String, dynamic> _decodeJsonMapIsolate(String body) {
+  return json.decode(body) as Map<String, dynamic>;
+}
+
+_DecodedMapyRoutePayload _decodeMapyRoutePayloadIsolate(String body) {
+  final data = json.decode(body) as Map<String, dynamic>;
+  return MapyRoutePlannerService._extractRoutePayload(data);
+}
+
+List<double> _decodeMapyElevationsIsolate(String body) {
+  final data = json.decode(body) as Map<String, dynamic>;
+  final items = data['items'] as List?;
+  if (items == null || items.isEmpty) return const <double>[];
+  final elevations = <double>[];
+  for (final item in items) {
+    if (item is Map && item['elevation'] != null) {
+      final alt = (item['elevation'] as num).toDouble();
+      if (alt > -90000) {
+        elevations.add(alt);
+      }
+    }
+  }
+  return elevations;
+}
+
+List<Map<String, dynamic>> _decodePlaceSearchIsolate(String body) {
+  final data = json.decode(body) as Map<String, dynamic>;
+  final items = data['items'] as List?;
+  if (items == null) return const <Map<String, dynamic>>[];
+  return items
+      .whereType<Map>()
+      .map((item) => Map<String, dynamic>.from(item))
+      .toList(growable: false);
+}
 
 /// Senior GIS & Athletic Routing Service powering Mapy.cz replica in Runcyra.
 class MapyRoutePlannerService {
@@ -25,7 +68,71 @@ class MapyRoutePlannerService {
   }) : _client = client ?? _sharedClient,
        _elevationService = elevationService ?? const ElevationDemService();
 
-  final Map<String, String> _geocodeCache = <String, String>{};
+  static const int _maxGeocodeCacheEntries = 256;
+  static const int _isolateJsonThresholdBytes = 4096;
+
+  final LinkedHashMap<String, String> _geocodeCache =
+      LinkedHashMap<String, String>();
+
+  static final Set<MapyRoutePlannerService> _instances =
+      <MapyRoutePlannerService>{};
+
+  static void clearCache() {
+    for (final instance in _instances) {
+      instance._geocodeCache.clear();
+    }
+  }
+
+  void _cacheGeocode(String key, String value) {
+    _instances.add(this);
+    _geocodeCache.remove(key);
+    _geocodeCache[key] = value;
+    while (_geocodeCache.length > _maxGeocodeCacheEntries) {
+      _geocodeCache.remove(_geocodeCache.keys.first);
+    }
+  }
+
+  static _DecodedMapyRoutePayload _extractRoutePayload(
+    Map<String, dynamic> data,
+  ) {
+    final double lengthMeters = (data['length'] as num?)?.toDouble() ?? 35000.0;
+    final double durationSec = (data['duration'] as num?)?.toDouble() ?? 8820.0;
+
+    final List<LatLng> fullPolyline = [];
+    final geometry = data['geometry'];
+    if (geometry is Map && geometry['geometry'] is Map) {
+      final coords = geometry['geometry']['coordinates'] as List?;
+      if (coords != null) {
+        for (final pt in coords) {
+          if (pt is List && pt.length >= 2) {
+            fullPolyline.add(
+              LatLng((pt[1] as num).toDouble(), (pt[0] as num).toDouble()),
+            );
+          }
+        }
+      }
+    }
+
+    final rawParts = (data['parts'] as List?) ?? const [];
+    final parts = <({double? lengthMeters, double? durationSec})>[];
+    for (final p in rawParts) {
+      if (p is Map) {
+        parts.add((
+          lengthMeters: (p['length'] as num?)?.toDouble(),
+          durationSec: (p['duration'] as num?)?.toDouble(),
+        ));
+      } else {
+        parts.add((lengthMeters: null, durationSec: null));
+      }
+    }
+
+    return (
+      lengthMeters: lengthMeters,
+      durationSec: durationSec,
+      fullPolyline: fullPolyline,
+      parts: parts,
+    );
+  }
 
   /// Reverse geocodes a coordinate using Mapy.com API to get a human-friendly Czech place/street name.
   Future<String> reverseGeocode(LatLng point, {String? apiKey}) async {
@@ -40,8 +147,10 @@ class MapyRoutePlannerService {
     }
     final key =
         '${point.latitude.toStringAsFixed(3)},${point.longitude.toStringAsFixed(3)}';
-    if (_geocodeCache.containsKey(key)) {
-      return _geocodeCache[key]!;
+    final cached = _geocodeCache.remove(key);
+    if (cached != null) {
+      _geocodeCache[key] = cached;
+      return cached;
     }
 
     try {
@@ -55,7 +164,9 @@ class MapyRoutePlannerService {
           .get(uri)
           .timeout(const Duration(milliseconds: 2500));
       if (res.statusCode == 200) {
-        final data = json.decode(res.body) as Map<String, dynamic>;
+        final data = res.body.length >= _isolateJsonThresholdBytes
+            ? await compute(_decodeJsonMapIsolate, res.body)
+            : _decodeJsonMapIsolate(res.body);
         final items = data['items'] as List?;
         if (items != null && items.isNotEmpty) {
           final first = items.first as Map<String, dynamic>;
@@ -68,7 +179,7 @@ class MapyRoutePlannerService {
                 !name.contains(location)) {
               result = '$name, $location';
             }
-            _geocodeCache[key] = result;
+            _cacheGeocode(key, result);
             return result;
           }
         }
@@ -90,11 +201,9 @@ class MapyRoutePlannerService {
       });
       final res = await _client.get(uri).timeout(const Duration(seconds: 4));
       if (res.statusCode == 200) {
-        final data = json.decode(res.body) as Map<String, dynamic>;
-        final items = data['items'] as List?;
-        if (items != null) {
-          return items.cast<Map<String, dynamic>>();
-        }
+        return res.body.length >= _isolateJsonThresholdBytes
+            ? await compute(_decodePlaceSearchIsolate, res.body)
+            : _decodePlaceSearchIsolate(res.body);
       }
     } catch (e) {
       debugPrint('Place search error: $e');
@@ -390,9 +499,11 @@ class MapyRoutePlannerService {
           .timeout(const Duration(seconds: 5));
 
       if (response.statusCode == 200) {
-        final data = json.decode(response.body) as Map<String, dynamic>;
-        return await _parseMapyResponse(
-          data: data,
+        final payload = response.body.length >= _isolateJsonThresholdBytes
+            ? await compute(_decodeMapyRoutePayloadIsolate, response.body)
+            : _decodeMapyRoutePayloadIsolate(response.body);
+        return await _parseMapyPayload(
+          payload: payload,
           stops: stops,
           transportMode: transportMode,
           bikeSubtype: bikeSubtype,
@@ -455,21 +566,11 @@ class MapyRoutePlannerService {
           .timeout(const Duration(milliseconds: 1200));
 
       if (response.statusCode == 200) {
-        final data = json.decode(response.body) as Map<String, dynamic>;
-        final items = data['items'] as List?;
-        if (items != null && items.isNotEmpty) {
-          final elevations = <double>[];
-          for (final item in items) {
-            if (item is Map && item['elevation'] != null) {
-              final alt = (item['elevation'] as num).toDouble();
-              if (alt > -90000) {
-                elevations.add(alt);
-              }
-            }
-          }
-          if (elevations.isNotEmpty) {
-            return elevations;
-          }
+        final elevations = response.body.length >= _isolateJsonThresholdBytes
+            ? await compute(_decodeMapyElevationsIsolate, response.body)
+            : _decodeMapyElevationsIsolate(response.body);
+        if (elevations.isNotEmpty) {
+          return elevations;
         }
       }
     } catch (e) {
@@ -478,33 +579,19 @@ class MapyRoutePlannerService {
     return null;
   }
 
-  Future<PlannedRoute> _parseMapyResponse({
-    required Map<String, dynamic> data,
+  Future<PlannedRoute> _parseMapyPayload({
+    required _DecodedMapyRoutePayload payload,
     required List<PlannerStop> stops,
     required RouteTransportMode transportMode,
     required BikeSubtype bikeSubtype,
     UserProfile? profile,
   }) async {
-    final double lengthMeters = (data['length'] as num?)?.toDouble() ?? 35000.0;
-    final double durationSec = (data['duration'] as num?)?.toDouble() ?? 8820.0;
+    final double lengthMeters = payload.lengthMeters;
+    final double durationSec = payload.durationSec;
     final double totalDistanceKm = lengthMeters / 1000.0;
     final double totalDurationMinutes = durationSec / 60.0;
 
-    final List<LatLng> fullPolyline = [];
-    final geometry = data['geometry'];
-    if (geometry is Map && geometry['geometry'] is Map) {
-      final coords = geometry['geometry']['coordinates'] as List?;
-      if (coords != null) {
-        for (final pt in coords) {
-          if (pt is List && pt.length >= 2) {
-            fullPolyline.add(
-              LatLng((pt[1] as num).toDouble(), (pt[0] as num).toDouble()),
-            );
-          }
-        }
-      }
-    }
-
+    final List<LatLng> fullPolyline = List<LatLng>.from(payload.fullPolyline);
     if (fullPolyline.isEmpty) {
       for (final s in stops) {
         fullPolyline.add(s.point);
@@ -512,7 +599,7 @@ class MapyRoutePlannerService {
     }
 
     // Build legs from parts and slice actual polyline geometry
-    final parts = (data['parts'] as List?) ?? [];
+    final parts = payload.parts;
     final List<RouteLeg> legs = [];
     int polyCursor = 0;
 
@@ -520,12 +607,10 @@ class MapyRoutePlannerService {
       double legDistKm = totalDistanceKm / (stops.length - 1);
       double legDurMin = totalDurationMinutes / (stops.length - 1);
 
-      if (i < parts.length && parts[i] is Map) {
-        final p = parts[i] as Map;
-        legDistKm =
-            ((p['length'] as num?)?.toDouble() ?? (legDistKm * 1000)) / 1000.0;
-        legDurMin =
-            ((p['duration'] as num?)?.toDouble() ?? (legDurMin * 60)) / 60.0;
+      if (i < parts.length) {
+        final p = parts[i];
+        legDistKm = (p.lengthMeters ?? (legDistKm * 1000)) / 1000.0;
+        legDurMin = (p.durationSec ?? (legDurMin * 60)) / 60.0;
       }
 
       // Slice real polyline points for this leg

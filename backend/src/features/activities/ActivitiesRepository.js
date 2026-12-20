@@ -132,6 +132,35 @@ class ActivitiesRepository extends BaseRepository {
     return result.rows[0] || null;
   }
 
+  /**
+   * Batch sync-state lookup for a page of Strava activity IDs to avoid N+1 DB queries
+   * during fullSync re-runs.
+   */
+  async findSyncStatesByStravaActivityIds(stravaActivityIds) {
+    if (!Array.isArray(stravaActivityIds) || stravaActivityIds.length === 0) {
+      return [];
+    }
+    const normalizedIds = stravaActivityIds.map((id) => String(id));
+    const result = await this.query(
+      'FindActivitySyncStatesByStravaIds',
+      `SELECT
+         id,
+         strava_activity_id,
+         (
+           (jsonb_typeof(heart_rate_by_second) = 'array' AND jsonb_array_length(heart_rate_by_second) > 0) OR
+           (jsonb_typeof(pace_by_second) = 'array' AND jsonb_array_length(pace_by_second) > 0) OR
+           (jsonb_typeof(speed_by_second) = 'array' AND jsonb_array_length(speed_by_second) > 0) OR
+           (jsonb_typeof(power_by_second) = 'array' AND jsonb_array_length(power_by_second) > 0) OR
+           (jsonb_typeof(elevation_by_second) = 'array' AND jsonb_array_length(elevation_by_second) > 0) OR
+           (jsonb_typeof(distance_by_second) = 'array' AND jsonb_array_length(distance_by_second) > 0)
+         ) AS has_detailed_streams
+       FROM activities
+       WHERE strava_activity_id = ANY($1::text[])`,
+      [normalizedIds]
+    );
+    return result.rows;
+  }
+
   async findByUserId(userId, { limit = 100, offset = 0 } = {}) {
     const safeLimit = Math.min(Math.max(parseInt(String(limit), 10) || 100, 1), 500);
     const safeOffset = Math.max(parseInt(String(offset), 10) || 0, 0);

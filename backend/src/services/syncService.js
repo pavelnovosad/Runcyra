@@ -207,7 +207,8 @@ class SyncService {
    * Sync a single activity from Strava
    * @param {string|number} stravaAthleteId
    * @param {string|number} stravaActivityId
-   * @param {{ connection?: Object, accessToken?: string }} [context]
+   * @param {{ connection?: Object, accessToken?: string, existingState?: Object|null, skipGamificationRefresh?: boolean }} [context]
+   * @returns {Promise<boolean>} true if created or enriched, false if skipped
    */
   static async syncActivity(stravaAthleteId, stravaActivityId, context = {}) {
     try {
@@ -229,11 +230,14 @@ class SyncService {
             'No Strava connection found'
           );
         } catch (dbErr) {}
-        return;
+        return false;
       }
 
-      // Lightweight sync-state check (never loads 7 JSONB telemetry columns into Node.js memory)
-      const existing = await Activity.findSyncStateByStravaActivityId(stravaActivityId.toString());
+      // Lightweight sync-state check (reuse batch-fetched state during fullSync)
+      const existing =
+        context.existingState !== undefined
+          ? context.existingState
+          : await Activity.findSyncStateByStravaActivityId(stravaActivityId.toString());
       const alreadyEnriched =
         existing &&
         (existing.has_detailed_streams === true || this.hasDetailedStreamData(existing));
@@ -242,17 +246,29 @@ class SyncService {
         try {
           await syncJobsRepo.updateJobStatus(stravaAthleteId, stravaActivityId, 'completed');
         } catch (dbErr) {}
-        return;
+        return false;
       }
 
       // Get valid access token (reuse pre-fetched token when available)
       const accessToken =
         context.accessToken || (await StravaService.getValidAccessToken(connection));
 
+      // Fetch activity details and streams concurrently (halves external API latency)
+      const [activityData, preloadedStreams] = await Promise.all([
+        StravaService.getActivity(accessToken, stravaActivityId),
+        StravaService.getActivityStreams(accessToken, stravaActivityId).catch((error) => {
+          console.error('Failed to fetch streams:', error);
+          return null;
+        }),
+      ]);
+
       if (existing) {
-        const activityData = await StravaService.getActivity(accessToken, stravaActivityId);
         console.log(`Enriching existing activity ${stravaActivityId}`);
-        const detail = await this.buildDetailedActivityData(accessToken, activityData);
+        const detail = await this.buildDetailedActivityData(
+          accessToken,
+          activityData,
+          preloadedStreams
+        );
 
         await Activity.update(existing.id, {
           minElevation: detail.minElevation,
@@ -271,18 +287,22 @@ class SyncService {
         });
 
         await this.syncSplits(existing.id, activityData);
-        refreshUserGamificationSummary(null, connection.user_id).catch(() => {});
+        if (!context.skipGamificationRefresh) {
+          refreshUserGamificationSummary(null, connection.user_id).catch(() => {});
+        }
         console.log(`Activity ${stravaActivityId} already synced`);
 
         try {
           await syncJobsRepo.updateJobStatus(stravaAthleteId, stravaActivityId, 'completed');
         } catch (dbErr) {}
-        return;
+        return true;
       }
 
-      // Fetch activity details from Strava
-      const activityData = await StravaService.getActivity(accessToken, stravaActivityId);
-      const detail = await this.buildDetailedActivityData(accessToken, activityData);
+      const detail = await this.buildDetailedActivityData(
+        accessToken,
+        activityData,
+        preloadedStreams
+      );
 
       // Decode polyline only if detailed stream route points were insufficient
       let routePointsParam = detail.routePointsJson;
@@ -337,11 +357,14 @@ class SyncService {
 
       // Fetch and store splits if available
       await this.syncSplits(activity.id, activityData);
-      refreshUserGamificationSummary(null, connection.user_id).catch(() => {});
+      if (!context.skipGamificationRefresh) {
+        refreshUserGamificationSummary(null, connection.user_id).catch(() => {});
+      }
 
       try {
         await syncJobsRepo.updateJobStatus(stravaAthleteId, stravaActivityId, 'completed');
       } catch (dbErr) {}
+      return true;
     } catch (error) {
       console.error('Failed inside syncActivity:', error);
 
@@ -448,30 +471,36 @@ class SyncService {
     }
   }
 
-  static async buildDetailedActivityData(accessToken, activityData) {
-    let streams = null;
-    try {
-      streams = await StravaService.getActivityStreams(accessToken, activityData.id);
-    } catch (error) {
-      console.error('Failed to fetch streams:', error);
+  static async buildDetailedActivityData(accessToken, activityData, preloadedStreams) {
+    let streams = preloadedStreams;
+    if (preloadedStreams === undefined) {
+      streams = null;
+      try {
+        streams = await StravaService.getActivityStreams(accessToken, activityData.id);
+      } catch (error) {
+        console.error('Failed to fetch streams:', error);
+      }
     }
 
     return processActivityStreams(streams, activityData);
   }
 
   /**
-   * Full sync of all activities for a user with bounded concurrency
+   * Full sync of all activities for a user with bounded concurrency,
+   * 200-item pagination, batch sync-state lookup, and single gamification refresh.
    */
   static async fullSync(connection) {
     const SYNC_CONCURRENCY = 3;
+    const STRAVA_MAX_PER_PAGE = 200;
     const accessToken = await StravaService.getValidAccessToken(connection);
     let page = 1;
     let hasMore = true;
+    let syncedCount = 0;
 
     while (hasMore) {
       const activities = await StravaService.listActivities(accessToken, {
         page,
-        perPage: 30,
+        perPage: STRAVA_MAX_PER_PAGE,
       });
 
       if (activities.length === 0) {
@@ -479,15 +508,44 @@ class SyncService {
         break;
       }
 
-      for (let i = 0; i < activities.length; i += SYNC_CONCURRENCY) {
-        const chunk = activities.slice(i, i + SYNC_CONCURRENCY);
+      const ids = activities.map((a) => String(a.id));
+      let stateMap = null;
+      if (typeof Activity.findSyncStatesByStravaActivityIds === 'function') {
+        const states = await Activity.findSyncStatesByStravaActivityIds(ids);
+        stateMap = new Map(states.map((row) => [String(row.strava_activity_id), row]));
+      }
+
+      const pending = stateMap
+        ? activities.filter((a) => {
+            const state = stateMap.get(String(a.id));
+            return !(
+              state &&
+              (state.has_detailed_streams === true || this.hasDetailedStreamData(state))
+            );
+          })
+        : activities;
+
+      for (let i = 0; i < pending.length; i += SYNC_CONCURRENCY) {
+        const chunk = pending.slice(i, i + SYNC_CONCURRENCY);
         await Promise.all(
           chunk.map(async (stravaActivity) => {
             try {
-              await this.syncActivity(connection.strava_athlete_id, stravaActivity.id, {
+              const ctx = {
                 connection,
                 accessToken,
-              });
+                skipGamificationRefresh: true,
+              };
+              if (stateMap) {
+                ctx.existingState = stateMap.get(String(stravaActivity.id)) || null;
+              }
+              const didSync = await this.syncActivity(
+                connection.strava_athlete_id,
+                stravaActivity.id,
+                ctx
+              );
+              if (didSync) {
+                syncedCount += 1;
+              }
             } catch (error) {
               console.error(`Failed to sync activity ${stravaActivity.id}:`, error);
             }
@@ -496,7 +554,11 @@ class SyncService {
       }
 
       page++;
-      hasMore = activities.length === 30; // Strava returns 30 per page max
+      hasMore = activities.length === STRAVA_MAX_PER_PAGE;
+    }
+
+    if (syncedCount > 0) {
+      refreshUserGamificationSummary(null, connection.user_id).catch(() => {});
     }
   }
 }

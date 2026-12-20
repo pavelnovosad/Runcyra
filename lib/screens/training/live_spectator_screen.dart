@@ -33,8 +33,11 @@ class _LiveSpectatorScreenState extends State<LiveSpectatorScreen>
   late final MapController _mapController;
   StreamSubscription<LiveRunnerState>? _subscription;
 
+  static const int _maxRouteBreadcrumbs = 600;
+
   LiveRunnerState? _currentState;
   final List<LiveRoutePoint> _routeBreadcrumbs = [];
+  List<Polyline> _cachedRoutePolylines = const <Polyline>[];
 
   // Marker linear interpolation animation
   late final AnimationController _interpolationController;
@@ -57,7 +60,7 @@ class _LiveSpectatorScreenState extends State<LiveSpectatorScreen>
           vsync: this,
           duration: const Duration(milliseconds: 1400),
         )..addListener(() {
-          if (mounted) setState(() {});
+          if (!mounted) return;
           if (_followRunner &&
               _isMapReady &&
               _currentInterpolatedPosition != null) {
@@ -105,7 +108,15 @@ class _LiveSpectatorScreenState extends State<LiveSpectatorScreen>
           setState(() {
             _currentState = state;
             _routeBreadcrumbs.clear();
-            _routeBreadcrumbs.addAll(state.recentBreadcrumbs);
+            final incoming = state.recentBreadcrumbs;
+            if (incoming.length > _maxRouteBreadcrumbs) {
+              _routeBreadcrumbs.addAll(
+                incoming.sublist(incoming.length - _maxRouteBreadcrumbs),
+              );
+            } else {
+              _routeBreadcrumbs.addAll(incoming);
+            }
+            _cachedRoutePolylines = _buildRoutePolylines();
           });
         });
   }
@@ -174,21 +185,28 @@ class _LiveSpectatorScreenState extends State<LiveSpectatorScreen>
                 tileDisplay: const TileDisplay.fadeIn(),
               ),
 
-              // Dynamic Route Polyline Layer with distinct fast vs recovery coloring
-              PolylineLayer(polylines: _buildRoutePolylines()),
+              // Dynamic Route Polyline Layer (memoized per telemetry packet)
+              PolylineLayer(polylines: _cachedRoutePolylines),
 
-              // Animated Runner Marker Layer with directional arrow & pulsing ring
+              // Animated Runner Marker Layer isolated from root rebuilds
               if (_currentState?.isInPrivacyZone != true)
-                MarkerLayer(
-                  markers: [
-                    Marker(
-                      point: effectivePosition,
-                      width: 72,
-                      height: 72,
-                      alignment: Alignment.center,
-                      child: _buildRunnerMarker(),
-                    ),
-                  ],
+                AnimatedBuilder(
+                  animation: _interpolationController,
+                  builder: (context, child) {
+                    final pos =
+                        _currentInterpolatedPosition ?? widget.runner.location;
+                    return MarkerLayer(
+                      markers: [
+                        Marker(
+                          point: pos,
+                          width: 72,
+                          height: 72,
+                          alignment: Alignment.center,
+                          child: _buildRunnerMarker(),
+                        ),
+                      ],
+                    );
+                  },
                 ),
             ],
           ),
