@@ -197,3 +197,13 @@ test('Batch 175: tokenService TTL <= 90s and schedules background refresh even o
   assert.equal(typeof scheduled, 'boolean');
   assert.equal(scheduled, true);
 });
+
+test.after(async () => {
+  await Promise.race([
+    redisService.closeRedisClient(),
+    new Promise((r) => {
+      const t = setTimeout(r, 500);
+      if (typeof t.unref === 'function') t.unref();
+    }),
+  ]);
+});
