@@ -64,10 +64,20 @@ class _Spatial3DStartBlockRigState extends State<Spatial3DStartBlockRig>
       duration: const Duration(milliseconds: 1400),
     );
 
-    _momentumTicker =
-        AnimationController(vsync: this, duration: const Duration(seconds: 1))
-          ..addListener(_onMomentumTick)
-          ..repeat();
+    _momentumTicker = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 1),
+    )..addListener(_onMomentumTick);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _momentumTicker.stop();
+    } else if (!_momentumTicker.isAnimating) {
+      _momentumTicker.repeat();
+    }
   }
 
   void _onMomentumTick() {

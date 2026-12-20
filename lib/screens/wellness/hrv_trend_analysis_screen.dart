@@ -43,9 +43,19 @@ class _HrvTrendAnalysisScreenState extends State<HrvTrendAnalysisScreen>
     _waterfallController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 3),
-    )..repeat();
+    );
 
     _recalculateHrvMetrics();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _waterfallController.stop();
+    } else if (!_waterfallController.isAnimating) {
+      _waterfallController.repeat();
+    }
   }
 
   @override

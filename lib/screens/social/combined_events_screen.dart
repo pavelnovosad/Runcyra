@@ -102,12 +102,22 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
             _currentWind = (math.Random().nextDouble() - 0.5) * 4.0;
           });
           _animationController.reset();
-          _animationController.repeat(reverse: true);
+          if (!MediaQuery.disableAnimationsOf(context)) {
+            _animationController.repeat(reverse: true);
+          }
         }
       }
     });
+  }
 
-    _animationController.repeat(reverse: true);
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _animationController.stop();
+    } else if (!_animationController.isAnimating) {
+      _animationController.repeat(reverse: true);
+    }
   }
 
   @override

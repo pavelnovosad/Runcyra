@@ -35,7 +35,17 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
     _laserController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2200),
-    )..repeat(reverse: true);
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context) || _isProcessing) {
+      _laserController.stop();
+    } else if (!_laserController.isAnimating) {
+      _laserController.repeat(reverse: true);
+    }
   }
 
   @override
@@ -75,7 +85,9 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
           Future.delayed(const Duration(seconds: 2), () {
             if (mounted) {
               setState(() => _isProcessing = false);
-              _laserController.repeat(reverse: true);
+              if (!MediaQuery.disableAnimationsOf(context)) {
+                _laserController.repeat(reverse: true);
+              }
             }
           });
         }

@@ -30,7 +30,17 @@ class _HoloWireframeSkeletonState extends State<HoloWireframeSkeleton>
     _scanController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1200),
-    )..repeat();
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _scanController.stop();
+    } else if (!_scanController.isAnimating) {
+      _scanController.repeat();
+    }
   }
 
   @override

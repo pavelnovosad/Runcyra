@@ -35,12 +35,18 @@ class _LiveTrainingBarState extends State<LiveTrainingBar>
       duration: const Duration(milliseconds: 1600),
     );
     LiveSpectatorService.instance.addListener(_syncTickerState);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
     _syncTickerState();
   }
 
   void _syncTickerState() {
+    if (!mounted) return;
     final hasRunners = LiveSpectatorService.instance.activeRunners.isNotEmpty;
-    if (hasRunners) {
+    if (hasRunners && !MediaQuery.disableAnimationsOf(context)) {
       if (!_beaconController.isAnimating) {
         _beaconController.repeat(reverse: true);
       }

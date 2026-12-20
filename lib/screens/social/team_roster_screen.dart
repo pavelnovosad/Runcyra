@@ -113,14 +113,12 @@ class _TeamRosterScreenState extends State<TeamRosterScreen>
     if (_members.any((m) => m.isRunningLive)) {
       _ekgController =
           AnimationController(
-              vsync: this,
-              duration: const Duration(milliseconds: 5000),
-            )
-            ..addListener(() {
-              _pulseCycleNotifier.value =
-                  (_ekgController?.value ?? 0.0) * math.pi * 2;
-            })
-            ..repeat();
+            vsync: this,
+            duration: const Duration(milliseconds: 5000),
+          )..addListener(() {
+            _pulseCycleNotifier.value =
+                (_ekgController?.value ?? 0.0) * math.pi * 2;
+          });
     }
 
     // Ticker-backed particle loop (only runs while particles exist)
@@ -147,6 +145,16 @@ class _TeamRosterScreenState extends State<TeamRosterScreen>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _ekgController?.stop();
+    } else if (_ekgController != null && !_ekgController!.isAnimating) {
+      _ekgController!.repeat();
+    }
+  }
+
+  @override
   void dispose() {
     _ekgController?.dispose();
     _particleController?.dispose();
@@ -158,7 +166,9 @@ class _TeamRosterScreenState extends State<TeamRosterScreen>
   }
 
   void _spawnKudosExplosion(Offset globalPosition, RosterMember member) {
-    if (_particleController != null && !_particleController!.isAnimating) {
+    if (_particleController != null &&
+        !_particleController!.isAnimating &&
+        !MediaQuery.disableAnimationsOf(context)) {
       _particleController!.repeat();
     }
     _particleTickNotifier.value++;

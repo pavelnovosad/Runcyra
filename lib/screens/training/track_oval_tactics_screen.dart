@@ -55,7 +55,14 @@ class _TrackOvalTacticsScreenState extends State<TrackOvalTacticsScreen>
       vsync: this,
       duration: const Duration(seconds: 8),
     );
-    if (widget.autoAnimateRunner) {
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _runnerController.stop();
+    } else if (_isAnimationRunning && !_runnerController.isAnimating) {
       _runnerController.repeat();
     }
   }
@@ -86,7 +93,9 @@ class _TrackOvalTacticsScreenState extends State<TrackOvalTacticsScreen>
         _runnerController.stop();
         _isAnimationRunning = false;
       } else {
-        _runnerController.repeat();
+        if (!MediaQuery.disableAnimationsOf(context)) {
+          _runnerController.repeat();
+        }
         _isAnimationRunning = true;
       }
     });

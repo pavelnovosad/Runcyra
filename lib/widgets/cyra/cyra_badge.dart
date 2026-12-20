@@ -55,8 +55,15 @@ class _CyraBadgeState extends State<CyraBadge>
     _pulseAnimation = Tween<double>(begin: 0.4, end: 1.0).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
+  }
 
-    if (widget.isLive) {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context) || !widget.isLive) {
+      _pulseController.stop();
+      _pulseController.value = 1.0;
+    } else if (!_pulseController.isAnimating) {
       _pulseController.repeat(reverse: true);
     }
   }
@@ -65,7 +72,7 @@ class _CyraBadgeState extends State<CyraBadge>
   void didUpdateWidget(covariant CyraBadge oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.isLive != oldWidget.isLive) {
-      if (widget.isLive) {
+      if (widget.isLive && !MediaQuery.disableAnimationsOf(context)) {
         _pulseController.repeat(reverse: true);
       } else {
         _pulseController.stop();

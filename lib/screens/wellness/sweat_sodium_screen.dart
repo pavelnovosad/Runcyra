@@ -64,9 +64,19 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
     _waveController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 5200),
-    )..repeat();
+    );
 
     _recalculateHydrationMetrics();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _waveController.stop();
+    } else if (!_waveController.isAnimating) {
+      _waveController.repeat();
+    }
   }
 
   @override

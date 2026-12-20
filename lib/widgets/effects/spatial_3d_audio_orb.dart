@@ -42,7 +42,7 @@ class _Spatial3DAudioOrbState extends State<Spatial3DAudioOrb>
     _pulseController = AnimationController(
       vsync: this,
       duration: Duration(milliseconds: cycleMs.toInt()),
-    )..repeat();
+    );
 
     // Generate 3D Fibonacci sphere distribution points
     const int count = 120;
@@ -58,6 +58,16 @@ class _Spatial3DAudioOrbState extends State<Spatial3DAudioOrb>
 
       _spherePoints.add(Vector3D(x, y, z));
       _basePhases.add(i * 0.15);
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pulseController.stop();
+    } else if (!_pulseController.isAnimating) {
+      _pulseController.repeat();
     }
   }
 

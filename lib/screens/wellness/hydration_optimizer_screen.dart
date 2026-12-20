@@ -79,9 +79,19 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
     _fluidController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 3),
-    )..repeat();
+    );
 
     _recalculateMetrics();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _fluidController.stop();
+    } else if (!_fluidController.isAnimating) {
+      _fluidController.repeat();
+    }
   }
 
   @override

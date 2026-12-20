@@ -22,9 +22,11 @@ class _PremiumHydrationCardState extends State<PremiumHydrationCard>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late AnimationController _controller;
   bool _isAppActive = true;
+  bool _reducedMotion = false;
 
   bool get _shouldAnimate =>
       _isAppActive &&
+      !_reducedMotion &&
       widget.currentMl > 0 &&
       widget.currentMl < widget.targetMl;
 
@@ -36,6 +38,12 @@ class _PremiumHydrationCardState extends State<PremiumHydrationCard>
       vsync: this,
       duration: const Duration(milliseconds: 2000),
     );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reducedMotion = MediaQuery.disableAnimationsOf(context);
     _syncAnimationState();
   }
 

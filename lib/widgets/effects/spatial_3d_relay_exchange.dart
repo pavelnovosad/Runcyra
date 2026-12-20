@@ -119,8 +119,14 @@ class _Spatial3DRelayExchangeState extends State<Spatial3DRelayExchange>
       vsync: this,
       duration: const Duration(milliseconds: 1600),
     )..addListener(_onTick);
+  }
 
-    if (_isPlaying) {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _animController.stop();
+    } else if (_isPlaying && !_animController.isAnimating) {
       _animController.repeat();
     }
   }
@@ -157,7 +163,7 @@ class _Spatial3DRelayExchangeState extends State<Spatial3DRelayExchange>
     HapticService.selection();
     setState(() {
       _isPlaying = !_isPlaying;
-      if (_isPlaying) {
+      if (_isPlaying && !MediaQuery.disableAnimationsOf(context)) {
         _animController.forward(from: _phase);
         _animController.repeat();
       } else {

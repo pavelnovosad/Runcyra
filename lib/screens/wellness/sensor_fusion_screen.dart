@@ -73,7 +73,7 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
     _streamController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 6200),
-    )..repeat();
+    );
 
     _liveDataTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted || (ModalRoute.of(context)?.isCurrent == false)) return;
@@ -101,6 +101,16 @@ class _SensorFusionScreenState extends State<SensorFusionScreen>
       }
       _telemetryTickNotifier.value++;
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _streamController.stop();
+    } else if (!_streamController.isAnimating) {
+      _streamController.repeat();
+    }
   }
 
   @override

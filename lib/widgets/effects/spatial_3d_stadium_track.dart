@@ -75,10 +75,20 @@ class _Spatial3DStadiumTrackState extends State<Spatial3DStadiumTrack>
     _selectedLane = widget.initialLane.clamp(1, 8);
     _selectedPreset = widget.eventPreset;
 
-    _animController =
-        AnimationController(vsync: this, duration: const Duration(seconds: 10))
-          ..addListener(_applyPhysicsDecay)
-          ..repeat();
+    _animController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 10),
+    )..addListener(_applyPhysicsDecay);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _animController.stop();
+    } else if (!_animController.isAnimating) {
+      _animController.repeat();
+    }
   }
 
   void _applyPhysicsDecay() {

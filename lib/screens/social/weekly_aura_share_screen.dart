@@ -97,15 +97,30 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
     _rotationController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 5),
-    )..repeat();
+    );
 
     _pulseController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 2),
-    )..repeat(reverse: true);
+    );
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _rotationController.stop();
+      _pulseController.stop();
+    } else {
+      if (!_rotationController.isAnimating) {
+        _rotationController.repeat();
+      }
+      if (!_pulseController.isAnimating) {
+        _pulseController.repeat(reverse: true);
+      }
+    }
+  }
+
   @override
   void dispose() {
     _exportTimer?.cancel();

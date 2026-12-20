@@ -85,13 +85,20 @@ class Spatial3DRunnerRigState extends State<Spatial3DRunnerRig>
     super.initState();
     final double cycleDurationMs =
         (60.0 / widget.cadence) * 2000.0; // Full 2-step cycle
-    _strideController =
-        AnimationController(
-            vsync: this,
-            duration: Duration(milliseconds: cycleDurationMs.toInt()),
-          )
-          ..addListener(_onTick)
-          ..repeat();
+    _strideController = AnimationController(
+      vsync: this,
+      duration: Duration(milliseconds: cycleDurationMs.toInt()),
+    )..addListener(_onTick);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _strideController.stop();
+    } else if (!_isManualScrubbing && !_strideController.isAnimating) {
+      _strideController.repeat();
+    }
   }
 
   void _onTick() {
@@ -113,7 +120,9 @@ class Spatial3DRunnerRigState extends State<Spatial3DRunnerRig>
       _strideController.duration = Duration(
         milliseconds: cycleDurationMs.toInt(),
       );
-      if (!_isManualScrubbing && !_strideController.isAnimating) {
+      if (!_isManualScrubbing &&
+          !_strideController.isAnimating &&
+          !MediaQuery.disableAnimationsOf(context)) {
         _strideController.repeat();
       }
     }
@@ -164,7 +173,9 @@ class Spatial3DRunnerRigState extends State<Spatial3DRunnerRig>
   void resumeAutoRun() {
     setState(() {
       _isManualScrubbing = false;
-      _strideController.repeat();
+      if (!MediaQuery.disableAnimationsOf(context)) {
+        _strideController.repeat();
+      }
     });
     HapticService.light();
   }

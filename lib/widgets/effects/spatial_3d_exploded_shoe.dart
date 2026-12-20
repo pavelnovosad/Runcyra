@@ -75,10 +75,20 @@ class _Spatial3DExplodedShoeState extends State<Spatial3DExplodedShoe>
     _selectedPin = widget.pinType;
     _rigidity = widget.carbonRigidity.clamp(0.4, 1.0);
 
-    _animController =
-        AnimationController(vsync: this, duration: const Duration(seconds: 12))
-          ..addListener(_applyPhysicsDecay)
-          ..repeat();
+    _animController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 12),
+    )..addListener(_applyPhysicsDecay);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _animController.stop();
+    } else if (!_animController.isAnimating) {
+      _animController.repeat();
+    }
   }
 
   // Kinetic momentum

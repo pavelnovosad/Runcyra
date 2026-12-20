@@ -82,13 +82,20 @@ class _Spatial3DJavelinAeroState extends State<Spatial3DJavelinAero>
   void initState() {
     super.initState();
     _selectedType = widget.initialType;
-    _flowController =
-        AnimationController(
-            vsync: this,
-            duration: const Duration(milliseconds: 2400),
-          )
-          ..addListener(_applyPhysicsDecay)
-          ..repeat();
+    _flowController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2400),
+    )..addListener(_applyPhysicsDecay);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _flowController.stop();
+    } else if (!_flowController.isAnimating) {
+      _flowController.repeat();
+    }
   }
 
   void _applyPhysicsDecay() {

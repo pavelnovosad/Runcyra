@@ -147,7 +147,7 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
     _hudController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 2),
-    )..repeat();
+    );
   }
 
   Future<void> _loadActiveSkills() async {
@@ -184,6 +184,11 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _hudController.stop();
+    } else if (!_hudController.isAnimating) {
+      _hudController.repeat();
+    }
     final modalRoute = ModalRoute.of(context);
     if (modalRoute != null) {
       final isCurrent = modalRoute.isCurrent;
@@ -968,7 +973,17 @@ class _UnityPortalLoadingViewState extends State<UnityPortalLoadingView>
     _rotationController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 5),
-    )..repeat();
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _rotationController.stop();
+    } else if (!_rotationController.isAnimating) {
+      _rotationController.repeat();
+    }
   }
 
   @override

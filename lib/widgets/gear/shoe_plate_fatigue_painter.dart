@@ -30,7 +30,17 @@ class _ShoePlateFatigueVisualizerState extends State<ShoePlateFatigueVisualizer>
     _deflectController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 950),
-    )..repeat(reverse: true);
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _deflectController.stop();
+    } else if (!_deflectController.isAnimating) {
+      _deflectController.repeat(reverse: true);
+    }
   }
 
   @override

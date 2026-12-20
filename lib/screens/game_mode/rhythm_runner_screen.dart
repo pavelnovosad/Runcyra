@@ -143,8 +143,16 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
         )..addListener(() {
           _updateBeats();
         });
+  }
 
-    _gameController.repeat();
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context) && !_isPlaying) {
+      _gameController.stop();
+    } else if (!_gameController.isAnimating) {
+      _gameController.repeat();
+    }
   }
 
   @override
@@ -166,6 +174,9 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
     setState(() {
       _isPlaying = true;
     });
+    if (!_gameController.isAnimating) {
+      _gameController.repeat();
+    }
 
     _audioTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) {

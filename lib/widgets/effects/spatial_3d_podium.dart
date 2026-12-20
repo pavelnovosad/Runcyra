@@ -56,10 +56,20 @@ class _Spatial3DPodiumState extends State<Spatial3DPodium>
     _ticker = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2600),
-    )..repeat();
+    );
 
     if (widget.enableConfetti) {
       _initConfetti();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _ticker.stop();
+    } else if (!_ticker.isAnimating) {
+      _ticker.repeat();
     }
   }
 

@@ -71,9 +71,19 @@ class _AltitudeAcclimatizationScreenState
     _particleController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 4),
-    )..repeat();
+    );
 
     _recalculateAltitudeMetrics();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _particleController.stop();
+    } else if (!_particleController.isAnimating) {
+      _particleController.repeat();
+    }
   }
 
   @override

@@ -81,10 +81,20 @@ class _Spatial3DJumpTrajectoryState extends State<Spatial3DJumpTrajectory>
     _takeoffAngle = _discipline.takeoffAngleDeg;
     _barHeight = widget.barHeightMeters;
 
-    _flightController =
-        AnimationController(vsync: this, duration: const Duration(seconds: 4))
-          ..addListener(_applyPhysicsDecay)
-          ..repeat();
+    _flightController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 4),
+    )..addListener(_applyPhysicsDecay);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _flightController.stop();
+    } else if (!_flightController.isAnimating) {
+      _flightController.repeat();
+    }
   }
 
   void _applyPhysicsDecay() {

@@ -56,13 +56,20 @@ class _Spatial3DSlipstreamTunnelState extends State<Spatial3DSlipstreamTunnel>
     _currentWindSpeed = widget.windSpeedMs;
     _currentWindType = widget.windType;
 
-    _flowController =
-        AnimationController(
-            vsync: this,
-            duration: const Duration(milliseconds: 2500),
-          )
-          ..addListener(_onTick)
-          ..repeat();
+    _flowController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2500),
+    )..addListener(_onTick);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _flowController.stop();
+    } else if (!_flowController.isAnimating) {
+      _flowController.repeat();
+    }
   }
 
   void _onTick() {

@@ -98,7 +98,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
 
   void _syncAnimationLoop() {
     if (!mounted) return;
-    if (_needsContinuousAnimation) {
+    if (_needsContinuousAnimation && !MediaQuery.disableAnimationsOf(context)) {
       if (!_animationController.isAnimating) {
         _animationController.repeat();
       }

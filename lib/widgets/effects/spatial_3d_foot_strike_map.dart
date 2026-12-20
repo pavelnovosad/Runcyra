@@ -79,8 +79,14 @@ class _Spatial3DFootStrikeMapState extends State<Spatial3DFootStrikeMap>
       vsync: this,
       duration: Duration(milliseconds: periodMs),
     )..addListener(_applyPhysicsDecay);
+  }
 
-    if (widget.isAnimated) {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context) || !widget.isAnimated) {
+      _animController.stop();
+    } else if (!_animController.isAnimating) {
       _animController.repeat();
     }
   }
@@ -106,7 +112,7 @@ class _Spatial3DFootStrikeMapState extends State<Spatial3DFootStrikeMap>
       _currentPronation = widget.pronationAngleDeg;
     }
     if (widget.isAnimated != oldWidget.isAnimated) {
-      if (widget.isAnimated) {
+      if (widget.isAnimated && !MediaQuery.disableAnimationsOf(context)) {
         _animController.repeat();
       } else {
         _animController.stop();

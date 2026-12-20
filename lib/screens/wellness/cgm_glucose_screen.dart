@@ -84,7 +84,7 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
     _alertBlinkController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 800),
-    )..repeat(reverse: true);
+    );
 
     _graphAnimController = AnimationController(
       vsync: this,
@@ -97,6 +97,16 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
     _calculateGiDistress();
     _calculateCarbAbsorption();
     _calculateOsmolarity();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _alertBlinkController.stop();
+    } else if (!_alertBlinkController.isAnimating) {
+      _alertBlinkController.repeat(reverse: true);
+    }
   }
 
   @override

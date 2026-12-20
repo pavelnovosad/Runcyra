@@ -44,7 +44,7 @@ class _Hologram3DBeamState extends State<Hologram3DBeam>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2400),
-    )..repeat();
+    );
 
     if (widget.enableParticles) {
       for (int i = 0; i < 28; i++) {
@@ -58,6 +58,16 @@ class _Hologram3DBeamState extends State<Hologram3DBeam>
           ),
         );
       }
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
     }
   }
 

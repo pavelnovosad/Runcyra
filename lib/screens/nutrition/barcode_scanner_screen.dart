@@ -87,13 +87,24 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
     _scanController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2200),
-    )..repeat(reverse: true);
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _scanController.stop();
+    } else if (!_scanController.isAnimating) {
+      _scanController.repeat(reverse: true);
+    }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      if (!_scanController.isAnimating) {
+      if (!_scanController.isAnimating &&
+          !MediaQuery.disableAnimationsOf(context)) {
         _scanController.repeat(reverse: true);
       }
     } else {

@@ -35,8 +35,14 @@ class _PulsingGlowState extends State<PulsingGlow>
       begin: 0.35,
       end: 1.0,
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
+  }
 
-    if (widget.isAnimated) {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context) || !widget.isAnimated) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
       _controller.repeat(reverse: true);
     }
   }
@@ -117,8 +123,17 @@ class _GlowingBorderState extends State<GlowingBorder>
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(vsync: this, duration: widget.duration)
-      ..repeat();
+    _controller = AnimationController(vsync: this, duration: widget.duration);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
   }
 
   @override

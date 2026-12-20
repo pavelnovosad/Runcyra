@@ -92,9 +92,20 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
     _breathingPulseController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 3),
-    )..repeat(reverse: true);
+    );
 
     _recalculateMetabolicMetrics();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _breathingPulseController.stop();
+      _scannerAnimationController.stop();
+    } else if (!_breathingPulseController.isAnimating) {
+      _breathingPulseController.repeat(reverse: true);
+    }
   }
 
   @override
@@ -160,7 +171,9 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
     setState(() {
       _isScanning = true;
     });
-    _scannerAnimationController.repeat(reverse: true);
+    if (!MediaQuery.disableAnimationsOf(context)) {
+      _scannerAnimationController.repeat(reverse: true);
+    }
     _scanProgressController.forward(from: 0.0);
   }
 

@@ -72,12 +72,19 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
       vsync: this,
       duration: const Duration(seconds: 4),
     );
+  }
 
-    // Only start infinite sweep repeat when not in automated widget test environment
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
     final isRunningInTest = WidgetsBinding.instance.runtimeType
         .toString()
         .contains('Test');
-    if (widget.autoAnimateRadar && !isRunningInTest) {
+    if (MediaQuery.disableAnimationsOf(context) ||
+        !widget.autoAnimateRadar ||
+        isRunningInTest) {
+      _sweepController.stop();
+    } else if (!_sweepController.isAnimating) {
       _sweepController.repeat();
     }
   }

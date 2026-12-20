@@ -50,7 +50,17 @@ class _Vo2MaxEstimatorScreenState extends State<Vo2MaxEstimatorScreen>
     _waveController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 4),
-    )..repeat();
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _waveController.stop();
+    } else if (!_waveController.isAnimating) {
+      _waveController.repeat();
+    }
   }
 
   @override

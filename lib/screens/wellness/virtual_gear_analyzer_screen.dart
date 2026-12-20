@@ -73,10 +73,20 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
     _windController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 3500),
-    )..repeat();
+    );
 
     _recalculateAeroEconomy();
     _loadLockerData();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _windController.stop();
+    } else if (!_windController.isAnimating) {
+      _windController.repeat();
+    }
   }
 
   @override

@@ -82,15 +82,22 @@ class _Spatial3DCardioMatrixState extends State<Spatial3DCardioMatrix>
 
     // Pulse animation cycle duration based on BPM (60 / BPM)
     final cycleMs = (60000.0 / _currentBpm).round();
-    _pulseController =
-        AnimationController(
-            vsync: this,
-            duration: Duration(milliseconds: cycleMs),
-          )
-          ..addListener(_applyPhysicsDecay)
-          ..repeat();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: Duration(milliseconds: cycleMs),
+    )..addListener(_applyPhysicsDecay);
 
     _initMitochondrialParticles();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pulseController.stop();
+    } else if (!_pulseController.isAnimating) {
+      _pulseController.repeat();
+    }
   }
 
   void _applyPhysicsDecay() {
@@ -126,7 +133,8 @@ class _Spatial3DCardioMatrixState extends State<Spatial3DCardioMatrix>
       _currentBpm = newBpm.clamp(50, 210);
       final cycleMs = (60000.0 / _currentBpm).round();
       _pulseController.duration = Duration(milliseconds: cycleMs);
-      if (!_pulseController.isAnimating) {
+      if (!_pulseController.isAnimating &&
+          !MediaQuery.disableAnimationsOf(context)) {
         _pulseController.repeat();
       }
     });

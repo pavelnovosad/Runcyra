@@ -42,7 +42,7 @@ class _Matrix3DPortalState extends State<Matrix3DPortal>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 6),
-    )..repeat();
+    );
 
     for (int i = 0; i < 45; i++) {
       _particles.add(
@@ -54,6 +54,16 @@ class _Matrix3DPortalState extends State<Matrix3DPortal>
           length: 8.0 + _random.nextDouble() * 24.0,
         ),
       );
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
     }
   }
 

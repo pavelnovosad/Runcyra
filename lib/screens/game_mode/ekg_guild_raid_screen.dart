@@ -59,14 +59,30 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
     _bossGlowController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 2),
-    )..repeat(reverse: true);
+    );
 
     _ekgWaveController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 1),
-    )..repeat();
+    );
 
     _startRaidSimulation();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _bossGlowController.stop();
+      _ekgWaveController.stop();
+    } else {
+      if (!_bossGlowController.isAnimating) {
+        _bossGlowController.repeat(reverse: true);
+      }
+      if (!_ekgWaveController.isAnimating) {
+        _ekgWaveController.repeat();
+      }
+    }
   }
 
   @override

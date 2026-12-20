@@ -71,8 +71,16 @@ class _Spatial3DTrophyShowcaseState extends State<Spatial3DTrophyShowcase>
       vsync: this,
       duration: const Duration(seconds: 12),
     )..addListener(_onTick);
+  }
 
-    _rotationController.repeat();
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _rotationController.stop();
+    } else if (!_rotationController.isAnimating) {
+      _rotationController.repeat();
+    }
   }
 
   void _onTick() {

@@ -75,8 +75,14 @@ class _Spatial3DElevationRibbonState extends State<Spatial3DElevationRibbon>
       vsync: this,
       duration: const Duration(seconds: 9),
     )..addListener(_applyPhysicsDecay);
+  }
 
-    if (widget.isAnimated) {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context) || !widget.isAnimated) {
+      _runnerController.stop();
+    } else if (!_runnerController.isAnimating) {
       _runnerController.repeat();
     }
   }

@@ -76,8 +76,16 @@ class _Spatial3DMuscleAnatomyState extends State<Spatial3DMuscleAnatomy>
       vsync: this,
       duration: const Duration(seconds: 14),
     )..addListener(_onTick);
+  }
 
-    _animController.repeat();
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _animController.stop();
+    } else if (!_animController.isAnimating) {
+      _animController.repeat();
+    }
   }
 
   void _onTick() {

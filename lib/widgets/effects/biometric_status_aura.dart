@@ -39,7 +39,17 @@ class _BiometricStatusAuraState extends State<BiometricStatusAura>
     _auraController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2200),
-    )..repeat();
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _auraController.stop();
+    } else if (!_auraController.isAnimating) {
+      _auraController.repeat();
+    }
   }
 
   @override

@@ -40,9 +40,19 @@ class _InteractivePacingScreenState extends State<InteractivePacingScreen>
     _waveController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 7500),
-    )..repeat();
+    );
 
     _recalculateGAP();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _waveController.stop();
+    } else if (!_waveController.isAnimating) {
+      _waveController.repeat();
+    }
   }
 
   @override

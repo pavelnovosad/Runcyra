@@ -145,7 +145,16 @@ class Spatial3DEngineViewState extends State<Spatial3DEngineView>
     _buildCurrentModel();
 
     _ticker = AnimationController.unbounded(vsync: this)..addListener(_onTick);
-    _ticker.repeat(min: 0, max: 1000000, period: const Duration(days: 1));
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _ticker.stop();
+    } else if (!_ticker.isAnimating) {
+      _ticker.repeat(min: 0, max: 1000000, period: const Duration(days: 1));
+    }
   }
 
   @override

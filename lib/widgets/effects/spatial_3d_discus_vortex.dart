@@ -144,11 +144,19 @@ class _Spatial3DDiscusThrowVortexState extends State<Spatial3DDiscusThrowVortex>
       duration: const Duration(milliseconds: 3800),
     );
 
-    if (widget.autoPlay) {
-      _animController.repeat();
-    } else {
+    if (!widget.autoPlay) {
       _animController.value = 0.65; // Power position default
       _isPlaying = false;
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _animController.stop();
+    } else if (_isPlaying && !_animController.isAnimating) {
+      _animController.repeat();
     }
   }
 
@@ -173,7 +181,7 @@ class _Spatial3DDiscusThrowVortexState extends State<Spatial3DDiscusThrowVortex>
   void _togglePlay() {
     setState(() {
       _isPlaying = !_isPlaying;
-      if (_isPlaying) {
+      if (_isPlaying && !MediaQuery.disableAnimationsOf(context)) {
         _animController.repeat();
       } else {
         _animController.stop();

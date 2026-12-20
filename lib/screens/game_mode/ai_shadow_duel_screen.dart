@@ -47,7 +47,17 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
     _hudController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 3),
-    )..repeat();
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _hudController.stop();
+    } else if (!_hudController.isAnimating) {
+      _hudController.repeat();
+    }
   }
 
   @override

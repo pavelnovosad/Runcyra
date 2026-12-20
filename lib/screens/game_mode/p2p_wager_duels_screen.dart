@@ -57,6 +57,14 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
     super.dispose();
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _radarAnimationController.stop();
+    }
+  }
+
   void _startAntiCheatVerification(Map<String, dynamic> duel) {
     HapticService.heavy();
     setState(() {
@@ -66,7 +74,9 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
       _terminalLogs.clear();
     });
 
-    _radarAnimationController.repeat();
+    if (!MediaQuery.disableAnimationsOf(context)) {
+      _radarAnimationController.repeat();
+    }
 
     final List<String> logsPool = [
       '⚡ Initializing Enterprise Anti-Cheat Ingestion v1.0.4...',

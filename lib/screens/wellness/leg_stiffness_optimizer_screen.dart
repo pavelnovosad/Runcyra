@@ -234,8 +234,17 @@ class _LegStiffnessOptimizerScreenState
           _checkAndTriggerTakeoffParticles();
         });
 
-    _strideController.repeat();
     _recalculateBiomechanics();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _strideController.stop();
+    } else if (!_strideController.isAnimating) {
+      _strideController.repeat();
+    }
   }
 
   @override
@@ -1036,7 +1045,8 @@ class _LegStiffnessOptimizerScreenState
                     milliseconds: (60000 / _cadence).round(),
                   );
                   // repeats animation at the new cadence duration
-                  if (!_strideController.isAnimating) {
+                  if (!_strideController.isAnimating &&
+                      !MediaQuery.disableAnimationsOf(context)) {
                     _strideController.repeat();
                   }
                 });

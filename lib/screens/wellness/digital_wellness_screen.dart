@@ -97,7 +97,7 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
     _orbController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 12),
-    )..repeat();
+    );
     _chargeController = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 2),
@@ -157,6 +157,16 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
       prefs.setBool('talent_dopamine_reset', _talentDopamineReset),
       prefs.setBool('talent_orexin_sup', _talentOrexinSup),
     ]);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _orbController.stop();
+    } else if (!_orbController.isAnimating) {
+      _orbController.repeat();
+    }
   }
 
   @override
