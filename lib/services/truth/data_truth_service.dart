@@ -16,10 +16,67 @@ class DataTruthService {
   final WellnessService _wellnessService;
   final PerformanceCenterService _performanceService;
 
-  Future<DataTruthSnapshot> build({required UserProfile profile}) async {
-    final wellness = await _wellnessService.getSnapshot();
-    final sources = await _wellnessService.getSources();
-    final performance = await _performanceService.build(profile: profile);
+  static const Duration _cacheTtl = Duration(seconds: 60);
+  static DataTruthSnapshot? _cachedSnapshot;
+  static DateTime? _cachedAt;
+  static String? _cachedProfileKey;
+  static Future<DataTruthSnapshot>? _inFlightBuild;
+  static String? _inFlightProfileKey;
+
+  static void clearCache() {
+    _cachedSnapshot = null;
+    _cachedAt = null;
+    _cachedProfileKey = null;
+    _inFlightBuild = null;
+    _inFlightProfileKey = null;
+  }
+
+  Future<DataTruthSnapshot> build({
+    required UserProfile profile,
+    bool forceRefresh = false,
+  }) {
+    final profileKey =
+        '${profile.name}|${profile.totalXp}|${profile.unlockedChallenges.length}';
+    if (!forceRefresh &&
+        _cachedSnapshot != null &&
+        _cachedAt != null &&
+        _cachedProfileKey == profileKey &&
+        DateTime.now().difference(_cachedAt!) < _cacheTtl) {
+      return Future.value(_cachedSnapshot!);
+    }
+    if (!forceRefresh &&
+        _inFlightBuild != null &&
+        _inFlightProfileKey == profileKey) {
+      return _inFlightBuild!;
+    }
+    final future = _computeBuild(profile: profile)
+        .then((snapshot) {
+          _cachedSnapshot = snapshot;
+          _cachedAt = DateTime.now();
+          _cachedProfileKey = profileKey;
+          return snapshot;
+        })
+        .whenComplete(() {
+          if (_inFlightProfileKey == profileKey) {
+            _inFlightBuild = null;
+            _inFlightProfileKey = null;
+          }
+        });
+    _inFlightBuild = future;
+    _inFlightProfileKey = profileKey;
+    return future;
+  }
+
+  Future<DataTruthSnapshot> _computeBuild({
+    required UserProfile profile,
+  }) async {
+    final wellnessFuture = _wellnessService.getSnapshot();
+    final sourcesFuture = _wellnessService.getSources();
+    final performanceFuture = _performanceService.build(profile: profile);
+    await Future.wait([wellnessFuture, sourcesFuture, performanceFuture]);
+    final wellness = await wellnessFuture;
+    final sources = await sourcesFuture;
+    final performance = await performanceFuture;
 
     final summaries = wellness.dailySummaries;
     final sleepDays = summaries.where((day) => day.sleepMinutes > 0).length;

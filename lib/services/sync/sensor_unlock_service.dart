@@ -26,9 +26,13 @@ class SensorUnlockService {
   Future<List<TelemetryUnlockFeature>> evaluateUnlocks(
     UserProfile profile,
   ) async {
-    final sessions = await _trainingService.getAllTrainingSessions();
-    final healthRecords = await _healthService.loadRecords();
-    final cgm = await _glucoseService.loadCgmConnection();
+    final sessionsFuture = _trainingService.getAllTrainingSessions();
+    final healthFuture = _healthService.loadRecords();
+    final cgmFuture = _glucoseService.loadCgmConnection();
+    await Future.wait([sessionsFuture, healthFuture, cgmFuture]);
+    final sessions = await sessionsFuture;
+    final healthRecords = await healthFuture;
+    final cgm = await cgmFuture;
     final equipmentSnapshot = _equipmentService.build(
       equipment: profile.equipment,
       sessions: sessions,

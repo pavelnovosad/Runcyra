@@ -23,12 +23,67 @@ class AdaptiveAlertRoutingService {
   final DataTruthService _dataTruthService;
   final WeeklyAutopilotService _weeklyAutopilotService;
 
+  static const Duration _cacheTtl = Duration(seconds: 60);
+  static AdaptiveAlertRoutingSnapshot? _cachedSnapshot;
+  static DateTime? _cachedAt;
+  static String? _cachedProfileKey;
+  static Future<AdaptiveAlertRoutingSnapshot>? _inFlightBuild;
+  static String? _inFlightProfileKey;
+
+  static void clearCache() {
+    _cachedSnapshot = null;
+    _cachedAt = null;
+    _cachedProfileKey = null;
+    _inFlightBuild = null;
+    _inFlightProfileKey = null;
+  }
+
   Future<AdaptiveAlertRoutingSnapshot> build({
     required UserProfile profile,
+    bool forceRefresh = false,
+  }) {
+    final profileKey =
+        '${profile.name}|${profile.totalXp}|${profile.unlockedChallenges.length}';
+    if (!forceRefresh &&
+        _cachedSnapshot != null &&
+        _cachedAt != null &&
+        _cachedProfileKey == profileKey &&
+        DateTime.now().difference(_cachedAt!) < _cacheTtl) {
+      return Future.value(_cachedSnapshot!);
+    }
+    if (!forceRefresh &&
+        _inFlightBuild != null &&
+        _inFlightProfileKey == profileKey) {
+      return _inFlightBuild!;
+    }
+    final future = _computeBuild(profile: profile)
+        .then((snapshot) {
+          _cachedSnapshot = snapshot;
+          _cachedAt = DateTime.now();
+          _cachedProfileKey = profileKey;
+          return snapshot;
+        })
+        .whenComplete(() {
+          if (_inFlightProfileKey == profileKey) {
+            _inFlightBuild = null;
+            _inFlightProfileKey = null;
+          }
+        });
+    _inFlightBuild = future;
+    _inFlightProfileKey = profileKey;
+    return future;
+  }
+
+  Future<AdaptiveAlertRoutingSnapshot> _computeBuild({
+    required UserProfile profile,
   }) async {
-    final alerts = await _adaptiveAlertService.build(profile: profile);
-    final truth = await _dataTruthService.build(profile: profile);
-    final weekly = await _weeklyAutopilotService.build(profile: profile);
+    final alertsFuture = _adaptiveAlertService.build(profile: profile);
+    final truthFuture = _dataTruthService.build(profile: profile);
+    final weeklyFuture = _weeklyAutopilotService.build(profile: profile);
+    await Future.wait([alertsFuture, truthFuture, weeklyFuture]);
+    final alerts = await alertsFuture;
+    final truth = await truthFuture;
+    final weekly = await weeklyFuture;
 
     final routes = _buildRoutes(alerts: alerts, truth: truth, weekly: weekly);
     final blockedCount = routes.where((route) => route.isBlocked).length;

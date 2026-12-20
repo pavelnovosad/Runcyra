@@ -89,10 +89,6 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
         _cachedAllSupplementEntries == null;
     final needStreaks = forceRefreshNutrition || !_streaksComputed;
 
-    final sessionsFuture = _trainingService.getSessionsForMonth(
-      _focusedMonth.year,
-      _focusedMonth.month,
-    );
     final mealEntriesFuture = needNutrition
         ? _nutritionService.getMealEntries()
         : Future.value(_cachedAllMealEntries!);
@@ -102,33 +98,40 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
     final supplementEntriesFuture = needNutrition
         ? _nutritionService.getSupplementEntries()
         : Future.value(_cachedAllSupplementEntries!);
-    final streakSessionsFuture = needStreaks
+    final allSessionsFuture = needStreaks
         ? _loadAllStreakSessions()
         : Future.value(const <TrainingSession>[]);
-    final streakDataFuture = needStreaks
-        ? _streakService.getCurrentStreak()
-        : Future.value(_currentStreak);
-    final longestStreakFuture = needStreaks
-        ? _streakService.getLongestStreak()
-        : Future.value(_longestStreak);
+    final monthSessionsFuture = needStreaks
+        ? Future.value(const <TrainingSession>[])
+        : _trainingService.getSessionsForMonth(
+            _focusedMonth.year,
+            _focusedMonth.month,
+          );
 
-    final results = await Future.wait([
-      sessionsFuture,
+    await Future.wait([
+      monthSessionsFuture,
       mealEntriesFuture,
       hydrationEntriesFuture,
       supplementEntriesFuture,
-      streakSessionsFuture,
-      streakDataFuture,
-      longestStreakFuture,
+      allSessionsFuture,
     ]);
 
-    final sessions = results[0] as List<TrainingSession>;
-    final allMealEntries = results[1] as List<FoodEntry>;
-    final allHydrationEntries = results[2] as List<HydrationEntry>;
-    final allSupplementEntries = results[3] as List<SupplementRoutineEntry>;
-    final streakSessions = results[4] as List<TrainingSession>;
-    var streakData = results[5] as int;
-    var longestStreakData = results[6] as int;
+    final monthSessionsRaw = await monthSessionsFuture;
+    final allMealEntries = await mealEntriesFuture;
+    final allHydrationEntries = await hydrationEntriesFuture;
+    final allSupplementEntries = await supplementEntriesFuture;
+    final streakSessions = await allSessionsFuture;
+    final sessions = needStreaks
+        ? streakSessions
+              .where(
+                (s) =>
+                    s.dateTime.year == _focusedMonth.year &&
+                    s.dateTime.month == _focusedMonth.month,
+              )
+              .toList(growable: false)
+        : monthSessionsRaw;
+    var streakData = _currentStreak;
+    var longestStreakData = _longestStreak;
 
     _cachedAllMealEntries = allMealEntries;
     _cachedAllHydrationEntries = allHydrationEntries;
@@ -172,10 +175,11 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
     }
 
     if (needStreaks) {
-      await _calculateStreaksFromSessions(streakSessions);
+      final streakResult = await _streakService
+          .computeAndSyncStreaksFromSessions(streakSessions);
       _streaksComputed = true;
-      streakData = await _streakService.getCurrentStreak();
-      longestStreakData = await _streakService.getLongestStreak();
+      streakData = streakResult.currentStreak;
+      longestStreakData = streakResult.longestStreak;
     }
 
     if (!mounted) return;
@@ -259,12 +263,6 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
     }
   }
 
-  Future<void> _calculateStreaksFromSessions(
-    List<TrainingSession> sessions,
-  ) async {
-    await _streakService.calculateStreaksFromSessions(sessions);
-  }
-
   Future<List<TrainingSession>> _loadAllStreakSessions() async {
     return _trainingService.getAllTrainingSessions();
   }
@@ -302,18 +300,6 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
       _focusedMonth = monthStart(date);
     });
     await _showDayDetail(date);
-  }
-
-  Future<void> _refreshStreaks() async {
-    HapticService.selection();
-    final sessions = await _loadAllStreakSessions();
-    await _calculateStreaksFromSessions(sessions);
-    final streakData = await _streakService.getCurrentStreak();
-    final longestStreakData = await _streakService.getLongestStreak();
-    setState(() {
-      _currentStreak = streakData;
-      _longestStreak = longestStreakData;
-    });
   }
 
   Future<void> _showDayDetail(DateTime date) async {
@@ -789,7 +775,6 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
                     tooltip: 'Synchronizovat se Stravou',
                     onPressed: () {
                       _syncFromStrava();
-                      _refreshStreaks();
                     },
                   ),
               ],

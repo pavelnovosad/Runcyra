@@ -14,12 +14,67 @@ class RuleEngineService {
     : _decisionReplayService = decisionReplayService ?? DecisionReplayService();
 
   static const String _enabledRulesKey = 'rule_engine_enabled_rules_v1';
+  static const Duration _cacheTtl = Duration(seconds: 60);
+  static RuleEngineSnapshot? _cachedSnapshot;
+  static DateTime? _cachedAt;
+  static String? _cachedProfileKey;
+  static Future<RuleEngineSnapshot>? _inFlightBuild;
+  static String? _inFlightProfileKey;
+
+  static void clearCache() {
+    _cachedSnapshot = null;
+    _cachedAt = null;
+    _cachedProfileKey = null;
+    _inFlightBuild = null;
+    _inFlightProfileKey = null;
+  }
 
   final DecisionReplayService _decisionReplayService;
 
-  Future<RuleEngineSnapshot> build({required UserProfile profile}) async {
-    final replay = await _decisionReplayService.build(profile: profile);
-    final enabledIds = await _loadEnabledIds();
+  Future<RuleEngineSnapshot> build({
+    required UserProfile profile,
+    bool forceRefresh = false,
+  }) {
+    final profileKey =
+        '${profile.name}|${profile.totalXp}|${profile.unlockedChallenges.length}';
+    if (!forceRefresh &&
+        _cachedSnapshot != null &&
+        _cachedAt != null &&
+        _cachedProfileKey == profileKey &&
+        DateTime.now().difference(_cachedAt!) < _cacheTtl) {
+      return Future.value(_cachedSnapshot!);
+    }
+    if (!forceRefresh &&
+        _inFlightBuild != null &&
+        _inFlightProfileKey == profileKey) {
+      return _inFlightBuild!;
+    }
+    final future = _computeBuild(profile: profile)
+        .then((snapshot) {
+          _cachedSnapshot = snapshot;
+          _cachedAt = DateTime.now();
+          _cachedProfileKey = profileKey;
+          return snapshot;
+        })
+        .whenComplete(() {
+          if (_inFlightProfileKey == profileKey) {
+            _inFlightBuild = null;
+            _inFlightProfileKey = null;
+          }
+        });
+    _inFlightBuild = future;
+    _inFlightProfileKey = profileKey;
+    return future;
+  }
+
+  Future<RuleEngineSnapshot> _computeBuild({
+    required UserProfile profile,
+  }) async {
+    final replayFuture = _decisionReplayService.build(profile: profile);
+    final enabledFuture = _loadEnabledIds();
+    await Future.wait([replayFuture, enabledFuture]);
+    final replay = await replayFuture;
+    final enabledIds = await enabledFuture;
     final rules = _buildRules(replay: replay, enabledIds: enabledIds);
     final enabledCount = rules.where((rule) => rule.enabled).length;
     final averageConfidence = rules.isEmpty
@@ -100,6 +155,7 @@ class RuleEngineService {
       _enabledRulesKey,
       jsonEncode(enabled.toList(growable: false)),
     );
+    clearCache();
     AwsBackupService.instance.scheduleSync();
   }
 

@@ -23,12 +23,67 @@ class AdaptiveAlertService {
   final RuleEngineService _ruleEngineService;
   final DataTruthService _dataTruthService;
 
-  Future<AdaptiveAlertSnapshot> build({required UserProfile profile}) async {
-    final weeklyAutopilot = await _weeklyAutopilotService.build(
-      profile: profile,
-    );
-    final rules = await _ruleEngineService.build(profile: profile);
-    final truth = await _dataTruthService.build(profile: profile);
+  static const Duration _cacheTtl = Duration(seconds: 60);
+  static AdaptiveAlertSnapshot? _cachedSnapshot;
+  static DateTime? _cachedAt;
+  static String? _cachedProfileKey;
+  static Future<AdaptiveAlertSnapshot>? _inFlightBuild;
+  static String? _inFlightProfileKey;
+
+  static void clearCache() {
+    _cachedSnapshot = null;
+    _cachedAt = null;
+    _cachedProfileKey = null;
+    _inFlightBuild = null;
+    _inFlightProfileKey = null;
+  }
+
+  Future<AdaptiveAlertSnapshot> build({
+    required UserProfile profile,
+    bool forceRefresh = false,
+  }) {
+    final profileKey =
+        '${profile.name}|${profile.totalXp}|${profile.unlockedChallenges.length}';
+    if (!forceRefresh &&
+        _cachedSnapshot != null &&
+        _cachedAt != null &&
+        _cachedProfileKey == profileKey &&
+        DateTime.now().difference(_cachedAt!) < _cacheTtl) {
+      return Future.value(_cachedSnapshot!);
+    }
+    if (!forceRefresh &&
+        _inFlightBuild != null &&
+        _inFlightProfileKey == profileKey) {
+      return _inFlightBuild!;
+    }
+    final future = _computeBuild(profile: profile)
+        .then((snapshot) {
+          _cachedSnapshot = snapshot;
+          _cachedAt = DateTime.now();
+          _cachedProfileKey = profileKey;
+          return snapshot;
+        })
+        .whenComplete(() {
+          if (_inFlightProfileKey == profileKey) {
+            _inFlightBuild = null;
+            _inFlightProfileKey = null;
+          }
+        });
+    _inFlightBuild = future;
+    _inFlightProfileKey = profileKey;
+    return future;
+  }
+
+  Future<AdaptiveAlertSnapshot> _computeBuild({
+    required UserProfile profile,
+  }) async {
+    final weeklyFuture = _weeklyAutopilotService.build(profile: profile);
+    final rulesFuture = _ruleEngineService.build(profile: profile);
+    final truthFuture = _dataTruthService.build(profile: profile);
+    await Future.wait([weeklyFuture, rulesFuture, truthFuture]);
+    final weeklyAutopilot = await weeklyFuture;
+    final rules = await rulesFuture;
+    final truth = await truthFuture;
 
     final activeRules = rules.rules.where((rule) => rule.enabled).length;
     final score =

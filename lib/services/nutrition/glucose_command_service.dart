@@ -21,15 +21,60 @@ class GlucoseCommandService {
 
   static const String _storageKey = 'glucose_checkpoints_v1';
   static const String _cgmKey = 'glucose_cgm_connection_v1';
+  static const Duration _cacheTtl = Duration(seconds: 60);
+  static GlucoseCommandSnapshot? _cachedSnapshot;
+  static DateTime? _cachedAt;
+  static Future<GlucoseCommandSnapshot>? _inFlightBuild;
+
+  static void clearCache() {
+    _cachedSnapshot = null;
+    _cachedAt = null;
+    _inFlightBuild = null;
+  }
 
   final TrainingService _trainingService;
 
-  Future<GlucoseCommandSnapshot> build() async {
-    final prefs = await SharedPreferences.getInstance();
+  Future<GlucoseCommandSnapshot> build({bool forceRefresh = false}) {
+    if (!forceRefresh &&
+        _cachedSnapshot != null &&
+        _cachedAt != null &&
+        DateTime.now().difference(_cachedAt!) < _cacheTtl) {
+      return Future.value(_cachedSnapshot!);
+    }
+    if (!forceRefresh && _inFlightBuild != null) {
+      return _inFlightBuild!;
+    }
+    final future = _computeBuild()
+        .then((snapshot) {
+          _cachedSnapshot = snapshot;
+          _cachedAt = DateTime.now();
+          return snapshot;
+        })
+        .whenComplete(() {
+          _inFlightBuild = null;
+        });
+    _inFlightBuild = future;
+    return future;
+  }
+
+  Future<GlucoseCommandSnapshot> _computeBuild() async {
+    final prefsFuture = SharedPreferences.getInstance();
+    final sessionsFuture = _trainingService.getAllTrainingSessions();
+    final checkpointsFuture = loadCheckpoints();
+    final cgmFuture = loadCgmConnection();
+    await Future.wait([
+      prefsFuture,
+      sessionsFuture,
+      checkpointsFuture,
+      cgmFuture,
+    ]);
+    final prefs = await prefsFuture;
+    final sessions = await sessionsFuture;
+    final checkpoints = await checkpointsFuture;
+    final cgmConnection = await cgmFuture;
+
     final nutritionService = NutritionService(prefs);
     final meals = await nutritionService.getMealEntries();
-    final sessions = await _trainingService.getAllTrainingSessions();
-    final checkpoints = await loadCheckpoints();
 
     final now = DateTime.now();
     final today = _day(now);
@@ -42,7 +87,6 @@ class GlucoseCommandService {
     final todaysCheckpoints = checkpoints
         .where((entry) => _isSameDay(entry.timestamp, today))
         .toList(growable: false);
-    final cgmConnection = await loadCgmConnection();
 
     final average = todaysCheckpoints.isEmpty
         ? 0
@@ -272,6 +316,7 @@ class GlucoseCommandService {
     if (prefs.containsKey(_storageKey)) {
       await prefs.remove(_storageKey);
     }
+    clearCache();
   }
 
   Future<void> addTemplateCheckpoint(GlucoseTemplateKind kind) async {
@@ -377,6 +422,7 @@ class GlucoseCommandService {
     if (prefs.containsKey(_cgmKey)) {
       await prefs.remove(_cgmKey);
     }
+    clearCache();
     AwsBackupService.instance.scheduleSync();
   }
 
@@ -386,6 +432,7 @@ class GlucoseCommandService {
     if (prefs.containsKey(_cgmKey)) {
       await prefs.remove(_cgmKey);
     }
+    clearCache();
     AwsBackupService.instance.scheduleSync();
   }
 

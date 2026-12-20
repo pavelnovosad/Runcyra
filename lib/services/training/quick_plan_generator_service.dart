@@ -389,10 +389,10 @@ class QuickPlanGeneratorService {
           workoutCount: workouts.length,
         ),
       );
-
-      // Save into TrainingPlanService
-      await _planService.saveWeeklyPlan(weeklyPlan);
     }
+
+    // Save all generated weeks in a single Hive write
+    await _planService.saveWeeklyPlansBatch(generatedPlans);
 
     return QuickPlanGeneratedSummary(
       planId: 'plan_${DateTime.now().millisecondsSinceEpoch}',

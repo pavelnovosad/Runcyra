@@ -19,15 +19,65 @@ class CycleCommandService {
 
   static const String _settingsKey = 'cycle_command_settings_v1';
   static const String _logsKey = 'cycle_command_logs_v1';
+  static const Duration _cacheTtl = Duration(seconds: 60);
+  static CycleCommandSnapshot? _cachedSnapshot;
+  static DateTime? _cachedAt;
+  static Future<CycleCommandSnapshot>? _inFlightBuild;
+
+  static void clearCache() {
+    _cachedSnapshot = null;
+    _cachedAt = null;
+    _inFlightBuild = null;
+  }
 
   final WellnessService _wellnessService;
   final HabitService _habitService;
 
-  Future<CycleCommandSnapshot> build() async {
-    final settings = await loadSettings();
-    final logs = await loadLogs();
-    final wellness = await _wellnessService.getSnapshot();
-    final habits = await _habitService.getDashboardSnapshot();
+  Future<CycleCommandSnapshot> build({
+    CycleCommandSettings? settingsOverride,
+    bool forceRefresh = false,
+  }) {
+    if (!forceRefresh &&
+        _cachedSnapshot != null &&
+        _cachedAt != null &&
+        DateTime.now().difference(_cachedAt!) < _cacheTtl) {
+      return Future.value(_cachedSnapshot!);
+    }
+    if (!forceRefresh && _inFlightBuild != null) {
+      return _inFlightBuild!;
+    }
+    final future = _computeBuild(settingsOverride: settingsOverride)
+        .then((snapshot) {
+          _cachedSnapshot = snapshot;
+          _cachedAt = DateTime.now();
+          return snapshot;
+        })
+        .whenComplete(() {
+          _inFlightBuild = null;
+        });
+    _inFlightBuild = future;
+    return future;
+  }
+
+  Future<CycleCommandSnapshot> _computeBuild({
+    CycleCommandSettings? settingsOverride,
+  }) async {
+    final settingsFuture = settingsOverride != null
+        ? Future.value(settingsOverride)
+        : loadSettings();
+    final logsFuture = loadLogs();
+    final wellnessFuture = _wellnessService.getSnapshot();
+    final habitsFuture = _habitService.getDashboardSnapshot();
+    await Future.wait([
+      settingsFuture,
+      logsFuture,
+      wellnessFuture,
+      habitsFuture,
+    ]);
+    final settings = await settingsFuture;
+    final logs = await logsFuture;
+    final wellness = await wellnessFuture;
+    final habits = await habitsFuture;
     final latestCheckIn = habits.latestCheckIn;
 
     final now = DateTime.now();
@@ -216,6 +266,7 @@ class CycleCommandService {
       _settingsKey,
       jsonEncode(settings.toJson()),
     );
+    clearCache();
     AwsBackupService.instance.scheduleSync();
   }
 
@@ -265,6 +316,7 @@ class CycleCommandService {
       _logsKey,
       jsonEncode(logs.map((item) => item.toJson()).toList(growable: false)),
     );
+    clearCache();
     AwsBackupService.instance.scheduleSync();
   }
 

@@ -45,8 +45,11 @@ class DeviceSignalCommandService {
   }
 
   Future<DeviceSignalSnapshot> _computeBuild() async {
-    final snapshot = await _wellnessService.getSnapshot();
-    final sources = await _wellnessService.getSources();
+    final snapshotFuture = _wellnessService.getSnapshot();
+    final sourcesFuture = _wellnessService.getSources();
+    await Future.wait([snapshotFuture, sourcesFuture]);
+    final snapshot = await snapshotFuture;
+    final sources = await sourcesFuture;
 
     final connectedCount = sources.where((source) => source.isConnected).length;
     final detectedCount = sources.where((source) => source.isDetected).length;

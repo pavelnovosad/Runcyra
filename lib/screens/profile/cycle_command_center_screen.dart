@@ -30,7 +30,7 @@ class _CycleCommandCenterScreenState extends State<CycleCommandCenterScreen> {
   Future<void> _load() async {
     setState(() => _isLoading = true);
     final settings = await _service.loadSettings();
-    final snapshot = await _service.build();
+    final snapshot = await _service.build(settingsOverride: settings);
     if (!mounted) {
       return;
     }

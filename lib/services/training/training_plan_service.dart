@@ -54,12 +54,39 @@ class TrainingPlanService {
     await _writeValue(_weeklyPlansKey, plansJson);
   }
 
+  /// Saves multiple weekly plans in a single read-decode-encode-write cycle,
+  /// avoiding O(W^2) Hive rewrites and repeated backup sync triggers.
+  Future<void> saveWeeklyPlansBatch(List<WeeklyPlan> plans) async {
+    if (plans.isEmpty) return;
+
+    final plansJson = await _readValueList(_weeklyPlansKey) ?? [];
+    final idToIndex = <String, int>{};
+    for (var i = 0; i < plansJson.length; i++) {
+      final decoded = jsonDecode(Uri.decodeFull(plansJson[i]));
+      final id = decoded is Map ? decoded['id']?.toString() : null;
+      if (id != null) {
+        idToIndex[id] = i;
+      }
+    }
+
+    for (final plan in plans) {
+      final encoded = Uri.encodeFull(jsonEncode(plan.toJson()));
+      final existingIndex = idToIndex[plan.id];
+      if (existingIndex != null) {
+        plansJson[existingIndex] = encoded;
+      } else {
+        idToIndex[plan.id] = plansJson.length;
+        plansJson.add(encoded);
+      }
+    }
+
+    await _writeValue(_weeklyPlansKey, plansJson);
+  }
+
   /// Persists a scanned custom training plan by converting it into [WeeklyPlan] entities.
   Future<void> saveScannedPlan(ScannedTrainingPlan scannedPlan) async {
     final weeklyPlans = scannedPlan.toWeeklyPlans();
-    for (final plan in weeklyPlans) {
-      await saveWeeklyPlan(plan);
-    }
+    await saveWeeklyPlansBatch(weeklyPlans);
     await markCoachDataChanged('Uložen naskenovaný plán: ${scannedPlan.title}');
   }
 

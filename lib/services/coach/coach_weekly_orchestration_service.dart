@@ -26,12 +26,67 @@ class CoachWeeklyOrchestrationService {
   final ReviewInboxService _reviewInboxService;
   final CommunityCommandService _communityCommandService;
 
+  static const Duration _cacheTtl = Duration(seconds: 60);
+  static CoachWeeklyOrchestrationSnapshot? _cachedSnapshot;
+  static DateTime? _cachedAt;
+  static String? _cachedProfileKey;
+  static Future<CoachWeeklyOrchestrationSnapshot>? _inFlightBuild;
+  static String? _inFlightProfileKey;
+
+  static void clearCache() {
+    _cachedSnapshot = null;
+    _cachedAt = null;
+    _cachedProfileKey = null;
+    _inFlightBuild = null;
+    _inFlightProfileKey = null;
+  }
+
   Future<CoachWeeklyOrchestrationSnapshot> build({
     required UserProfile profile,
+    bool forceRefresh = false,
+  }) {
+    final profileKey =
+        '${profile.name}|${profile.totalXp}|${profile.unlockedChallenges.length}';
+    if (!forceRefresh &&
+        _cachedSnapshot != null &&
+        _cachedAt != null &&
+        _cachedProfileKey == profileKey &&
+        DateTime.now().difference(_cachedAt!) < _cacheTtl) {
+      return Future.value(_cachedSnapshot!);
+    }
+    if (!forceRefresh &&
+        _inFlightBuild != null &&
+        _inFlightProfileKey == profileKey) {
+      return _inFlightBuild!;
+    }
+    final future = _computeBuild(profile: profile)
+        .then((snapshot) {
+          _cachedSnapshot = snapshot;
+          _cachedAt = DateTime.now();
+          _cachedProfileKey = profileKey;
+          return snapshot;
+        })
+        .whenComplete(() {
+          if (_inFlightProfileKey == profileKey) {
+            _inFlightBuild = null;
+            _inFlightProfileKey = null;
+          }
+        });
+    _inFlightBuild = future;
+    _inFlightProfileKey = profileKey;
+    return future;
+  }
+
+  Future<CoachWeeklyOrchestrationSnapshot> _computeBuild({
+    required UserProfile profile,
   }) async {
-    final coachOps = await _coachOpsService.build(profile: profile);
-    final weeklyOs = await _weeklyOsService.build(profile: profile);
-    final community = await _communityCommandService.build(profile: profile);
+    final coachOpsFuture = _coachOpsService.build(profile: profile);
+    final weeklyOsFuture = _weeklyOsService.build(profile: profile);
+    final communityFuture = _communityCommandService.build(profile: profile);
+    await Future.wait([coachOpsFuture, weeklyOsFuture, communityFuture]);
+    final coachOps = await coachOpsFuture;
+    final weeklyOs = await weeklyOsFuture;
+    final community = await communityFuture;
     final review = await _reviewInboxService.build(
       communitySnapshot: community,
     );

@@ -177,9 +177,8 @@ class StreakService {
   }
 
   /// Calculates streaks from list of training sessions.
-  Future<void> calculateStreaksFromSessions(
-    List<TrainingSession> sessions,
-  ) async {
+  Future<({int currentStreak, int longestStreak})>
+  computeAndSyncStreaksFromSessions(List<TrainingSession> sessions) async {
     final shieldState = await getShieldState();
     final normalizedDays = _uniqueSessionDays(sessions);
 
@@ -192,16 +191,38 @@ class StreakService {
     final longestStreak = _calculateLongestStreak(normalizedDays);
 
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt(_currentStreakKey, currentStreak);
-    if (longestStreak > (prefs.getInt(_longestStreakKey) ?? 0)) {
+    final prevCurrent = prefs.getInt(_currentStreakKey);
+    final prevLongest = prefs.getInt(_longestStreakKey) ?? 0;
+    final effectiveLongest = longestStreak > prevLongest
+        ? longestStreak
+        : prevLongest;
+    var changed = false;
+
+    if (prevCurrent != currentStreak) {
+      await prefs.setInt(_currentStreakKey, currentStreak);
+      changed = true;
+    }
+    if (longestStreak > prevLongest) {
       await prefs.setInt(_longestStreakKey, longestStreak);
+      changed = true;
     }
 
     if (calculation.updatedShieldState != null) {
       await saveShieldState(calculation.updatedShieldState!);
+      changed = true;
     }
 
-    AwsBackupService.instance.scheduleSync();
+    if (changed) {
+      AwsBackupService.instance.scheduleSync();
+    }
+
+    return (currentStreak: currentStreak, longestStreak: effectiveLongest);
+  }
+
+  Future<void> calculateStreaksFromSessions(
+    List<TrainingSession> sessions,
+  ) async {
+    await computeAndSyncStreaksFromSessions(sessions);
   }
 
   Future<void> incrementStreak() async {
