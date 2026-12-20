@@ -6,6 +6,54 @@ import '../../services/nutrition/food_api_service.dart';
 import '../../localization/app_strings.dart';
 import '../../widgets/cyra/cyra.dart';
 
+/// Parses user-entered name and macros for an unknown scanned barcode.
+/// Returns `null` when any numeric input is invalid/negative or when all
+/// calories and macros are zero (preventing accidental 0-kcal stubs).
+Food? buildBarcodeFoodFromInput({
+  required Food base,
+  required String name,
+  required String caloriesText,
+  required String proteinText,
+  required String carbsText,
+  required String fatText,
+}) {
+  double? parseNonNegative(String raw) {
+    final trimmed = raw.trim().replaceAll(',', '.');
+    if (trimmed.isEmpty) return 0;
+    final parsed = double.tryParse(trimmed);
+    if (parsed == null || parsed.isNaN || parsed.isInfinite || parsed < 0) {
+      return null;
+    }
+    return parsed;
+  }
+
+  final kcal = parseNonNegative(caloriesText);
+  final protein = parseNonNegative(proteinText);
+  final carbs = parseNonNegative(carbsText);
+  final fat = parseNonNegative(fatText);
+  if (kcal == null || protein == null || carbs == null || fat == null) {
+    return null;
+  }
+  if (kcal == 0 && protein == 0 && carbs == 0 && fat == 0) {
+    return null;
+  }
+  final resolvedName = name.trim().isEmpty ? base.name : name.trim();
+  return Food(
+    id: base.id,
+    name: resolvedName,
+    brand: base.brand,
+    calories: kcal,
+    protein: protein,
+    carbs: carbs,
+    fat: fat,
+    servingUnit: base.servingUnit,
+    servingSize: base.servingSize,
+    barcode: base.barcode,
+    isSupplement: base.isSupplement,
+    isCustom: true,
+  );
+}
+
 class BarcodeScannerScreen extends StatefulWidget {
   final NutritionCategory? category;
 
@@ -167,98 +215,265 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
       category: widget.category,
     );
 
-    final useFallback = await showModalBottomSheet<bool>(
+    if (fallback == null) {
+      setState(() {
+        _isProcessing = false;
+        _isScanning = true;
+      });
+      return;
+    }
+
+    final nameController = TextEditingController(text: fallback.name);
+    final kcalController = TextEditingController();
+    final proteinController = TextEditingController();
+    final carbsController = TextEditingController();
+    final fatController = TextEditingController();
+    String? errorText;
+
+    final savedFood = await showModalBottomSheet<Food>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) {
-        final categoryName = widget.category?.displayName ?? 'item';
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          child: CyraCard(
-            glow: _accent,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(
-                  width: 40,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 16),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            final viewInsets = MediaQuery.viewInsetsOf(context).bottom;
+            InputDecoration fieldDecoration(String label) => InputDecoration(
+              labelText: label,
+              isDense: true,
+              filled: true,
+              fillColor: Colors.white.withValues(alpha: 0.06),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color: Colors.white.withValues(alpha: 0.16),
                 ),
-                Text(
-                  'Barcode not found'.tr(),
-                  style: Theme.of(context).textTheme.titleMedium,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(
+                  color: Colors.white.withValues(alpha: 0.16),
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  'This barcode is not in the nutrition database yet. You can still use it as a scanned {category} and log it immediately.'
-                      .trWith({'category': categoryName.toLowerCase()}),
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(color: AppTheme.shellMuted),
-                ),
-                const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: _accent.withValues(alpha: 0.10),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: _accent.withValues(alpha: 0.25)),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.qr_code_2_rounded,
-                        size: 18,
-                        color: _accent,
-                      ),
-                      const SizedBox(width: 10),
-                      Text(code, style: AppType.metricSmall(color: _accent)),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Row(
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: _accent),
+              ),
+            );
+
+            return SingleChildScrollView(
+              padding: EdgeInsets.fromLTRB(16, 8, 16, 24 + viewInsets),
+              child: CyraCard(
+                glow: _accent,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
-                      child: CyraButton(
-                        label: 'Retry'.tr(),
-                        variant: CyraButtonVariant.ghost,
-                        accent: _accent,
-                        expand: true,
-                        onPressed: () => Navigator.pop(context, false),
+                    Container(
+                      width: 40,
+                      height: 4,
+                      margin: const EdgeInsets.only(bottom: 16),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(2),
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: CyraButton(
-                        label: 'Use scanned item'.tr(),
-                        icon: Icons.check_rounded,
-                        accent: _accent,
-                        expand: true,
-                        onPressed: () => Navigator.pop(context, true),
+                    Text(
+                      'Barcode not found'.tr(),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'This barcode is not in the nutrition database yet. Enter its name and macros before saving.'
+                          .tr(),
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: AppTheme.shellMuted,
                       ),
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: _accent.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: _accent.withValues(alpha: 0.25),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.qr_code_2_rounded,
+                            size: 18,
+                            color: _accent,
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            code,
+                            style: AppType.metricSmall(color: _accent),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: nameController,
+                      textInputAction: TextInputAction.next,
+                      decoration: fieldDecoration('Product name'.tr()),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: kcalController,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            textInputAction: TextInputAction.next,
+                            decoration: fieldDecoration('Calories (kcal)'.tr()),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: TextField(
+                            controller: proteinController,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            textInputAction: TextInputAction.next,
+                            decoration: fieldDecoration('Protein (g)'.tr()),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: carbsController,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            textInputAction: TextInputAction.next,
+                            decoration: fieldDecoration('Carbs (g)'.tr()),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: TextField(
+                            controller: fatController,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            textInputAction: TextInputAction.done,
+                            decoration: fieldDecoration('Fat (g)'.tr()),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (errorText != null) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        errorText!,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Colors.redAccent,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: CyraButton(
+                            label: 'Retry'.tr(),
+                            variant: CyraButtonVariant.ghost,
+                            accent: _accent,
+                            expand: true,
+                            onPressed: () => Navigator.pop(sheetContext),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: CyraButton(
+                            label: 'Save item'.tr(),
+                            icon: Icons.check_rounded,
+                            accent: _accent,
+                            expand: true,
+                            onPressed: () {
+                              double? parseNum(String raw) {
+                                final t = raw.trim().replaceAll(',', '.');
+                                if (t.isEmpty) return 0;
+                                final v = double.tryParse(t);
+                                if (v == null ||
+                                    v.isNaN ||
+                                    v.isInfinite ||
+                                    v < 0) {
+                                  return null;
+                                }
+                                return v;
+                              }
+
+                              final kcal = parseNum(kcalController.text);
+                              final prot = parseNum(proteinController.text);
+                              final carb = parseNum(carbsController.text);
+                              final fat = parseNum(fatController.text);
+                              if (kcal == null ||
+                                  prot == null ||
+                                  carb == null ||
+                                  fat == null) {
+                                setSheetState(() {
+                                  errorText =
+                                      'Enter valid non-negative numbers.'.tr();
+                                });
+                                return;
+                              }
+                              final built = buildBarcodeFoodFromInput(
+                                base: fallback,
+                                name: nameController.text,
+                                caloriesText: kcalController.text,
+                                proteinText: proteinController.text,
+                                carbsText: carbsController.text,
+                                fatText: fatController.text,
+                              );
+                              if (built == null) {
+                                setSheetState(() {
+                                  errorText =
+                                      'Enter calories or macros before saving.'
+                                          .tr();
+                                });
+                                return;
+                              }
+                              Navigator.pop(sheetContext, built);
+                            },
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
-            ),
-          ),
+              ),
+            );
+          },
         );
       },
     );
 
+    nameController.dispose();
+    kcalController.dispose();
+    proteinController.dispose();
+    carbsController.dispose();
+    fatController.dispose();
+
     if (!mounted) return;
 
-    if (useFallback == true && fallback != null) {
-      Navigator.pop(context, fallback);
+    if (savedFood != null) {
+      Navigator.pop(context, savedFood);
       return;
     }
 

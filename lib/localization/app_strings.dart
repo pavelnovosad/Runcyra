@@ -82,6 +82,17 @@ class AppStrings {
   static const Map<String, Map<String, String>>
   _translations = <String, Map<String, String>>{
     'cs': <String, String>{
+      'Product name': 'Název produktu',
+      'Calories (kcal)': 'Kalorie (kcal)',
+      'Protein (g)': 'Bílkoviny (g)',
+      'Carbs (g)': 'Sacharidy (g)',
+      'Fat (g)': 'Tuky (g)',
+      'Enter calories or macros before saving.':
+          'Před uložením zadej kalorie nebo makra.',
+      'Enter valid non-negative numbers.': 'Zadej platná nezáporná čísla.',
+      'Save item': 'Uložit položku',
+      'This barcode is not in the nutrition database yet. Enter its name and macros before saving.':
+          'Tento čárový kód zatím není v databázi. Před uložením zadej název a makra.',
       'STARTER BUNDLE': 'STARTOVNÍ BALÍČEK',
       'One-time bundle': 'Jednorázový balíček',
       'Loading store prices...': 'Načítám ceny z obchodu...',
@@ -5063,6 +5074,18 @@ class AppStrings {
       '{s}s behind target pace': 'O {s} s za cílovým tempem',
     },
     'de': <String, String>{
+      'Product name': 'Produktname',
+      'Calories (kcal)': 'Kalorien (kcal)',
+      'Protein (g)': 'Protein (g)',
+      'Carbs (g)': 'Kohlenhydrate (g)',
+      'Fat (g)': 'Fett (g)',
+      'Enter calories or macros before saving.':
+          'Bitte gib vor dem Speichern Kalorien oder Makros ein.',
+      'Enter valid non-negative numbers.':
+          'Bitte gib gültige nicht-negative Zahlen ein.',
+      'Save item': 'Eintrag speichern',
+      'This barcode is not in the nutrition database yet. Enter its name and macros before saving.':
+          'Dieser Barcode ist noch nicht in der Datenbank. Gib vor dem Speichern Namen und Makros ein.',
       'STARTER BUNDLE': 'STARTER-PAKET',
       'One-time bundle': 'Einmaliges Paket',
       'Loading store prices...': 'Store-Preise werden geladen...',
@@ -10099,6 +10122,18 @@ class AppStrings {
       '{s}s behind target pace': '{s}s hinter Zieltempo',
     },
     'es': <String, String>{
+      'Product name': 'Nombre del producto',
+      'Calories (kcal)': 'Calorías (kcal)',
+      'Protein (g)': 'Proteína (g)',
+      'Carbs (g)': 'Carbohidratos (g)',
+      'Fat (g)': 'Grasa (g)',
+      'Enter calories or macros before saving.':
+          'Introduce las calorías o macros antes de guardar.',
+      'Enter valid non-negative numbers.':
+          'Introduce números válidos no negativos.',
+      'Save item': 'Guardar alimento',
+      'This barcode is not in the nutrition database yet. Enter its name and macros before saving.':
+          'Este código de barras aún no está en la base de datos. Introduce el nombre y macros antes de guardar.',
       'STARTER BUNDLE': 'PAQUETE INICIAL',
       'One-time bundle': 'Paquete único',
       'Loading store prices...': 'Cargando precios de la tienda...',
