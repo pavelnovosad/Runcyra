@@ -1223,42 +1223,44 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
               child: SizedBox(
                 width: 140,
                 height: 140,
-                child: AnimatedBuilder(
-                  animation: _breathingController,
-                  builder: (context, child) {
-                    return CustomPaint(
-                      painter: _BreathingWavesPainter(
-                        waveValue: _breathingController.value,
-                        pulseColor: stage.isCold ? _neonIce : _neonFire,
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            _breathingPhase.toUpperCase(),
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w900,
-                              fontSize: 10,
+                child: RepaintBoundary(
+                  child: AnimatedBuilder(
+                    animation: _breathingController,
+                    builder: (context, child) {
+                      return CustomPaint(
+                        painter: _BreathingWavesPainter(
+                          waveValue: _breathingController.value,
+                          pulseColor: stage.isCold ? _neonIce : _neonFire,
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              _breathingPhase.toUpperCase(),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 10,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${_breathingSeconds}s',
-                            style: TextStyle(
-                              color: stage.isCold ? _neonIce : _neonFire,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                              fontWeight: FontWeight.w900,
-                              fontSize: 22,
+                            const SizedBox(height: 4),
+                            Text(
+                              '${_breathingSeconds}s',
+                              style: TextStyle(
+                                color: stage.isCold ? _neonIce : _neonFire,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                                fontWeight: FontWeight.w900,
+                                fontSize: 22,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
+                          ],
+                        ),
+                      );
+                    },
+                  ),
                 ),
               ),
             ),
@@ -1325,12 +1327,14 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
 
     if (!_supportsEmbeddedModels) {
       // Fallback to custom painter on desktop or unsupported WebGL
-      return CustomPaint(
-        painter: _ThermographyPainter(
-          coreTemp: _coreTemp,
-          skinTemp: _skinTemp,
-          vasoconstriction: _vasoconstriction,
-          isColdActive: stage.isCold && _isSessionActive,
+      return RepaintBoundary(
+        child: CustomPaint(
+          painter: _ThermographyPainter(
+            coreTemp: _coreTemp,
+            skinTemp: _skinTemp,
+            vasoconstriction: _vasoconstriction,
+            isColdActive: stage.isCold && _isSessionActive,
+          ),
         ),
       );
     }

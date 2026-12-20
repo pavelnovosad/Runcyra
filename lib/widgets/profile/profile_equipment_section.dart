@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -50,6 +51,8 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
       'distance_desc'; // 'distance_desc', 'distance_asc', 'health', 'recent', 'name'
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
+  Timer? _searchDebounceTimer;
+  int _visibleEquipmentLimit = 20;
 
   // Rotation & Intelligence Guidelines toggle
   bool _showRotationGuidelines = false;
@@ -69,8 +72,28 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
 
   @override
   void dispose() {
+    _searchDebounceTimer?.cancel();
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _onSearchChanged(String val) {
+    _searchDebounceTimer?.cancel();
+    if (val.trim().isEmpty) {
+      if (_searchQuery.isEmpty) return;
+      setState(() {
+        _searchQuery = '';
+        _visibleEquipmentLimit = 20;
+      });
+      return;
+    }
+    _searchDebounceTimer = Timer(const Duration(milliseconds: 160), () {
+      if (!mounted || _searchQuery == val) return;
+      setState(() {
+        _searchQuery = val;
+        _visibleEquipmentLimit = 20;
+      });
+    });
   }
 
   void _ensureFilteredListsCached() {
@@ -194,16 +217,31 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
         ),
         const SizedBox(height: 16),
 
-        // 4. Equipment List
+        // 4. Equipment List (bounded initial batch to avoid eager layout of large lockers)
         if (displayedList.isEmpty)
           _buildNoFilteredResults()
-        else
-          ...displayedList.map(
-            (item) => Padding(
+        else ...[
+          for (final item in displayedList.take(_visibleEquipmentLimit))
+            Padding(
               padding: const EdgeInsets.only(bottom: 16),
               child: _buildEquipmentTile(item),
             ),
-          ),
+          if (displayedList.length > _visibleEquipmentLimit)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Center(
+                child: TextButton.icon(
+                  onPressed: () => setState(() {
+                    _visibleEquipmentLimit += 20;
+                  }),
+                  icon: const Icon(Icons.expand_more_rounded),
+                  label: Text(
+                    'Zobrazit další (${displayedList.length - _visibleEquipmentLimit})',
+                  ),
+                ),
+              ),
+            ),
+        ],
 
         const SizedBox(height: 12),
 
@@ -804,21 +842,27 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                       size: 18,
                       color: Color(0xFF8E8E93),
                     ),
-                    suffixIcon: _searchQuery.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear, size: 16),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() => _searchQuery = '');
-                            },
-                          )
-                        : null,
+                    suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: _searchController,
+                      builder: (context, value, _) {
+                        if (value.text.isEmpty) return const SizedBox.shrink();
+                        return IconButton(
+                          icon: const Icon(Icons.clear, size: 16),
+                          onPressed: () {
+                            _searchDebounceTimer?.cancel();
+                            _searchController.clear();
+                            setState(() {
+                              _searchQuery = '';
+                              _visibleEquipmentLimit = 20;
+                            });
+                          },
+                        );
+                      },
+                    ),
                     border: InputBorder.none,
                     contentPadding: const EdgeInsets.symmetric(vertical: 10),
                   ),
-                  onChanged: (val) {
-                    setState(() => _searchQuery = val);
-                  },
+                  onChanged: _onSearchChanged,
                 ),
               ),
             ),
@@ -1804,9 +1848,11 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
           const SizedBox(height: 6),
           TextButton(
             onPressed: () {
+              _searchDebounceTimer?.cancel();
               setState(() {
                 _selectedFilter = 'all';
                 _searchQuery = '';
+                _visibleEquipmentLimit = 20;
                 _searchController.clear();
               });
             },

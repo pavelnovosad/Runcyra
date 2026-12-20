@@ -344,6 +344,7 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
       if (!mounted || !_isActive) {
         return;
       }
+      if (ModalRoute.of(context)?.isCurrent == false) return;
 
       final now = DateTime.now();
       final dt = now.difference(last).inMicroseconds / 1000000.0;

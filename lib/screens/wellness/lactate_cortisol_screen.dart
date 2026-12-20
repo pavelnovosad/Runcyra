@@ -1201,19 +1201,22 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                             child: Container(
                               height: 160,
                               color: Colors.black.withValues(alpha: 0.45),
-                              child: AnimatedBuilder(
-                                animation: _graphAnimationController,
-                                builder: (context, child) {
-                                  return CustomPaint(
-                                    painter: _MetabolicCurvePainter(
-                                      progress: _graphAnimationController.value,
-                                      lactatePoint: _lactateValue,
-                                      colorCyan: _neonCyan,
-                                      colorPink: _neonPink,
-                                    ),
-                                    child: Container(),
-                                  );
-                                },
+                              child: RepaintBoundary(
+                                child: AnimatedBuilder(
+                                  animation: _graphAnimationController,
+                                  builder: (context, child) {
+                                    return CustomPaint(
+                                      painter: _MetabolicCurvePainter(
+                                        progress:
+                                            _graphAnimationController.value,
+                                        lactatePoint: _lactateValue,
+                                        colorCyan: _neonCyan,
+                                        colorPink: _neonPink,
+                                      ),
+                                      child: Container(),
+                                    );
+                                  },
+                                ),
                               ),
                             ),
                           ),

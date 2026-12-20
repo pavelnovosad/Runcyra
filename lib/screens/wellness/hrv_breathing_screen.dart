@@ -90,6 +90,7 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
         timer.cancel();
         return;
       }
+      if (ModalRoute.of(context)?.isCurrent == false) return;
 
       setState(() {
         _secondsInPhase++;
@@ -297,13 +298,15 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
                       SizedBox(
                         height: 65,
                         width: double.infinity,
-                        child: CustomPaint(
-                          painter: _LiveHrvWavePainter(
-                            animationValue: _waveController.value,
-                            bubbleScale: _bubbleScale.value,
-                            heartRate: _currentHeartRate,
-                            neonCyan: _neonCyan,
-                            neonPurple: _neonPurple,
+                        child: RepaintBoundary(
+                          child: CustomPaint(
+                            painter: _LiveHrvWavePainter(
+                              animationValue: _waveController.value,
+                              bubbleScale: _bubbleScale.value,
+                              heartRate: _currentHeartRate,
+                              neonCyan: _neonCyan,
+                              neonPurple: _neonPurple,
+                            ),
                           ),
                         ),
                       ),

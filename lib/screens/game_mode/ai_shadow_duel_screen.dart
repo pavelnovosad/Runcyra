@@ -81,6 +81,7 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
           timer.cancel();
           return;
         }
+        if (ModalRoute.of(context)?.isCurrent == false) return;
         setState(() {
           _elapsedSeconds++;
 

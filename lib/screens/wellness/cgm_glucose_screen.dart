@@ -118,7 +118,7 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
         timer.cancel();
         return;
       }
-      if (!_isStreaming) return;
+      if (!_isStreaming || ModalRoute.of(context)?.isCurrent == false) return;
 
       setState(() {
         // Simulating glucose level fluctuation with insulin response
@@ -208,6 +208,7 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
         timer.cancel();
         return;
       }
+      if (ModalRoute.of(context)?.isCurrent == false) return;
       if (_emptyTimerRunning && _emptyTimeRemaining > 0) {
         setState(() {
           _emptyTimeRemaining--;
@@ -223,6 +224,7 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
         timer.cancel();
         return;
       }
+      if (ModalRoute.of(context)?.isCurrent == false) return;
       if (_glycogenWindowRemaining > 0) {
         setState(() {
           _glycogenWindowRemaining--;
@@ -1429,20 +1431,22 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                       child: Container(
                         height: 150,
                         color: Colors.black.withValues(alpha: 0.4),
-                        child: AnimatedBuilder(
-                          animation: _graphAnimController,
-                          builder: (context, child) {
-                            return CustomPaint(
-                              painter: _GlucoseGraphPainter(
-                                history: _glucoseHistory,
-                                progress: _graphAnimController.value,
-                                colorCyan: _neonCyan,
-                                colorRed: _neonRed,
-                                isDepleted: isDepleted,
-                              ),
-                              child: Container(),
-                            );
-                          },
+                        child: RepaintBoundary(
+                          child: AnimatedBuilder(
+                            animation: _graphAnimController,
+                            builder: (context, child) {
+                              return CustomPaint(
+                                painter: _GlucoseGraphPainter(
+                                  history: _glucoseHistory,
+                                  progress: _graphAnimController.value,
+                                  colorCyan: _neonCyan,
+                                  colorRed: _neonRed,
+                                  isDepleted: isDepleted,
+                                ),
+                                child: Container(),
+                              );
+                            },
+                          ),
                         ),
                       ),
                     ),

@@ -521,7 +521,7 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
       await GarminAuthService.instance.handleDeepLink(uri);
       return;
     }
-    if (kDebugMode && (uri.host == 'aws-auth' || uri.host == 'supabase-auth')) {
+    if (kDebugMode && uri.host == 'aws-auth') {
       if (!OfflineModeService.instance.isOfflineMode) {
         await AwsAuthService.instance.handleOAuthCallback(uri);
       }

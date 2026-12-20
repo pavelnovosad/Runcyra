@@ -594,11 +594,13 @@ class _HrvReadinessDiagnosticScreenState
             child: Stack(
               alignment: Alignment.center,
               children: [
-                CustomPaint(
-                  size: const Size(176, 176),
-                  painter: _ReadinessDialPainter(
-                    score: score.toDouble(),
-                    tierColor: tierColor,
+                RepaintBoundary(
+                  child: CustomPaint(
+                    size: const Size(176, 176),
+                    painter: _ReadinessDialPainter(
+                      score: score.toDouble(),
+                      tierColor: tierColor,
+                    ),
                   ),
                 ),
                 Column(
@@ -1016,10 +1018,12 @@ class _HrvReadinessDiagnosticScreenState
           SizedBox(
             height: 170,
             width: double.infinity,
-            child: CustomPaint(
-              painter: _PoincarePlotPainter(
-                rrIntervals: sample.rrIntervalsMs,
-                accentColor: sample.tier.color,
+            child: RepaintBoundary(
+              child: CustomPaint(
+                painter: _PoincarePlotPainter(
+                  rrIntervals: sample.rrIntervalsMs,
+                  accentColor: sample.tier.color,
+                ),
               ),
             ),
           ),

@@ -49,7 +49,7 @@ class _LiveCheerBarState extends State<LiveCheerBar>
       _spawnParticle(cheerType.emoji);
     }
 
-    // Dispatch real-time cheer via Supabase / Spectator service
+    // Dispatch real-time cheer via Spectator service
     LiveSpectatorService.instance.sendCheer(
       runnerId: widget.runnerId,
       type: cheerType,

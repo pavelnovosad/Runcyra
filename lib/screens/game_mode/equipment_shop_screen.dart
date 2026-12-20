@@ -64,6 +64,9 @@ class _EquipmentShopScreenState extends State<EquipmentShopScreen>
   bool _userChoseView = false;
 
   final TextEditingController _search = TextEditingController();
+  Timer? _searchDebounceTimer;
+  String _debouncedQuery = '';
+  List<EquipItem>? _cachedFilteredItems;
   late final AnimationController _sheenCtrl;
   OverlayEntry? _revealEntry;
 
@@ -75,13 +78,38 @@ class _EquipmentShopScreenState extends State<EquipmentShopScreen>
       prestige: widget.initialPrestige,
       equippedIds: widget.equippedIds,
     )..start();
+    _shop.addListener(_invalidateFilterCache);
     _shop.bridgeError.addListener(_onBridgeError);
     _sheenCtrl = AnimationController(
       vsync: this,
       duration: const Duration(seconds: 5),
     );
-    _search.addListener(() => setState(() {}));
+    _search.addListener(_onSearchChanged);
     unawaited(_restoreViewPreferences());
+  }
+
+  void _invalidateFilterCache() {
+    _cachedFilteredItems = null;
+  }
+
+  void _onSearchChanged() {
+    _searchDebounceTimer?.cancel();
+    final trimmed = _search.text.trim();
+    if (trimmed.isEmpty) {
+      if (_debouncedQuery.isEmpty) return;
+      setState(() {
+        _debouncedQuery = '';
+        _cachedFilteredItems = null;
+      });
+      return;
+    }
+    _searchDebounceTimer = Timer(const Duration(milliseconds: 160), () {
+      if (!mounted || _debouncedQuery == trimmed) return;
+      setState(() {
+        _debouncedQuery = trimmed;
+        _cachedFilteredItems = null;
+      });
+    });
   }
 
   @override
@@ -99,6 +127,9 @@ class _EquipmentShopScreenState extends State<EquipmentShopScreen>
 
   @override
   void dispose() {
+    _searchDebounceTimer?.cancel();
+    _search.removeListener(_onSearchChanged);
+    _shop.removeListener(_invalidateFilterCache);
     _shop.bridgeError.removeListener(_onBridgeError);
     _shop.dispose();
     _revealEntry
@@ -131,6 +162,7 @@ class _EquipmentShopScreenState extends State<EquipmentShopScreen>
         (s) => s.name == sortName,
         orElse: () => _sort,
       );
+      _cachedFilteredItems = null;
     });
   }
 
@@ -139,11 +171,14 @@ class _EquipmentShopScreenState extends State<EquipmentShopScreen>
       kShopSections[_sectionIndex].categories;
 
   List<EquipItem> get _filtered {
+    final cached = _cachedFilteredItems;
+    if (cached != null) return cached;
+
     final items = filterCatalog(
       categories: _categoryFilter != null
           ? <String>[_categoryFilter!]
           : _sectionCategories,
-      foldedQuery: foldForSearch(_search.text.trim()),
+      foldedQuery: foldForSearch(_debouncedQuery),
       matchesToggles: (item) {
         if (_onlyOwned && !_shop.isOwned(item)) return false;
         if (_onlyWishlist && !_shop.isWishlisted(item)) return false;
@@ -157,7 +192,7 @@ class _EquipmentShopScreenState extends State<EquipmentShopScreen>
       },
     );
 
-    return sortCatalog(
+    final sorted = sortCatalog(
       items,
       sort: _sort,
       focus: _shop.focus,
@@ -166,6 +201,8 @@ class _EquipmentShopScreenState extends State<EquipmentShopScreen>
       upgradeDelta: _shop.upgradeDelta,
       isDeal: _shop.isDeal,
     );
+    _cachedFilteredItems = sorted;
+    return sorted;
   }
 
   /// Prestiž se v češtině skloňuje jinak než mince: 1 prestiž, 3 prestiže,
@@ -291,11 +328,14 @@ class _EquipmentShopScreenState extends State<EquipmentShopScreen>
   }
 
   void _resetFilters() {
+    _searchDebounceTimer?.cancel();
     setState(() {
       _categoryFilter = null;
       _onlyAffordable = false;
       _onlyOwned = false;
       _onlyWishlist = false;
+      _debouncedQuery = '';
+      _cachedFilteredItems = null;
       _search.clear();
     });
   }
@@ -479,6 +519,7 @@ class _EquipmentShopScreenState extends State<EquipmentShopScreen>
                 _sectionIndex = i;
                 _categoryFilter = null;
                 _userChoseView = true;
+                _cachedFilteredItems = null;
               });
               unawaited(ShopPreferences.saveSection(i));
             },
@@ -495,18 +536,31 @@ class _EquipmentShopScreenState extends State<EquipmentShopScreen>
                 setState(() {
                   _sort = sort;
                   _userChoseView = true;
+                  _cachedFilteredItems = null;
                 });
                 unawaited(ShopPreferences.saveSort(sort.name));
               },
               onlyAffordable: _onlyAffordable,
-              onAffordableToggled: (v) => setState(() => _onlyAffordable = v),
+              onAffordableToggled: (v) => setState(() {
+                _onlyAffordable = v;
+                _cachedFilteredItems = null;
+              }),
               onlyOwned: _onlyOwned,
-              onOwnedToggled: (v) => setState(() => _onlyOwned = v),
+              onOwnedToggled: (v) => setState(() {
+                _onlyOwned = v;
+                _cachedFilteredItems = null;
+              }),
               onlyWishlist: _onlyWishlist,
-              onWishlistToggled: (v) => setState(() => _onlyWishlist = v),
+              onWishlistToggled: (v) => setState(() {
+                _onlyWishlist = v;
+                _cachedFilteredItems = null;
+              }),
               categories: _sectionCategories,
               activeCategory: _categoryFilter,
-              onCategorySelected: (c) => setState(() => _categoryFilter = c),
+              onCategorySelected: (c) => setState(() {
+                _categoryFilter = c;
+                _cachedFilteredItems = null;
+              }),
               resultCount: items.length,
             ),
           ),

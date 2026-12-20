@@ -105,6 +105,7 @@ class _MuscleOxygenSimulatorScreenState
         timer.cancel();
         return;
       }
+      if (ModalRoute.of(context)?.isCurrent == false) return;
 
       setState(() {
         _elapsedSeconds++;
@@ -365,14 +366,16 @@ class _MuscleOxygenSimulatorScreenState
                     SizedBox(
                       height: 130,
                       width: double.infinity,
-                      child: CustomPaint(
-                        painter: _LivePhysioDualGraphPainter(
-                          smo2LeftHistory: _smo2History,
-                          smo2RightHistory: _smo2RightHistory,
-                          thbHistory: _thbHistory,
-                          colorCyan: _neonCyan,
-                          colorGreen: _neonGreen,
-                          colorPurple: _neonPurple,
+                      child: RepaintBoundary(
+                        child: CustomPaint(
+                          painter: _LivePhysioDualGraphPainter(
+                            smo2LeftHistory: _smo2History,
+                            smo2RightHistory: _smo2RightHistory,
+                            thbHistory: _thbHistory,
+                            colorCyan: _neonCyan,
+                            colorGreen: _neonGreen,
+                            colorPurple: _neonPurple,
+                          ),
                         ),
                       ),
                     ),
@@ -1854,20 +1857,22 @@ class _MuscleOxygenSimulatorScreenState
                               );
                               _selectMuscle(muscle);
                             },
-                            child: CustomPaint(
-                              size: size,
-                              painter: _MuscleFatigue3DMapPainter(
-                                vertices: _vertices,
-                                faces: _faces,
-                                rotationX: -0.05,
-                                rotationY: 0.0,
-                                smo2Left: _currentSmO2Left,
-                                smo2Right: _currentSmO2Right,
-                                selectedMuscle: _selectedMuscle,
-                                neonCyan: _neonCyan,
-                                neonGreen: _neonGreen,
-                                neonRed: _neonRed,
-                                neonAmber: _neonAmber,
+                            child: RepaintBoundary(
+                              child: CustomPaint(
+                                size: size,
+                                painter: _MuscleFatigue3DMapPainter(
+                                  vertices: _vertices,
+                                  faces: _faces,
+                                  rotationX: -0.05,
+                                  rotationY: 0.0,
+                                  smo2Left: _currentSmO2Left,
+                                  smo2Right: _currentSmO2Right,
+                                  selectedMuscle: _selectedMuscle,
+                                  neonCyan: _neonCyan,
+                                  neonGreen: _neonGreen,
+                                  neonRed: _neonRed,
+                                  neonAmber: _neonAmber,
+                                ),
                               ),
                             ),
                           );
@@ -1903,20 +1908,22 @@ class _MuscleOxygenSimulatorScreenState
                               );
                               _selectMuscle(muscle);
                             },
-                            child: CustomPaint(
-                              size: size,
-                              painter: _MuscleFatigue3DMapPainter(
-                                vertices: _vertices,
-                                faces: _faces,
-                                rotationX: -0.05,
-                                rotationY: math.pi,
-                                smo2Left: _currentSmO2Left,
-                                smo2Right: _currentSmO2Right,
-                                selectedMuscle: _selectedMuscle,
-                                neonCyan: _neonCyan,
-                                neonGreen: _neonGreen,
-                                neonRed: _neonRed,
-                                neonAmber: _neonAmber,
+                            child: RepaintBoundary(
+                              child: CustomPaint(
+                                size: size,
+                                painter: _MuscleFatigue3DMapPainter(
+                                  vertices: _vertices,
+                                  faces: _faces,
+                                  rotationX: -0.05,
+                                  rotationY: math.pi,
+                                  smo2Left: _currentSmO2Left,
+                                  smo2Right: _currentSmO2Right,
+                                  selectedMuscle: _selectedMuscle,
+                                  neonCyan: _neonCyan,
+                                  neonGreen: _neonGreen,
+                                  neonRed: _neonRed,
+                                  neonAmber: _neonAmber,
+                                ),
                               ),
                             ),
                           );

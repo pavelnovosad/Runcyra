@@ -159,6 +159,11 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
     });
 
     _audioTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (ModalRoute.of(context)?.isCurrent == false) return;
       if (_secondsRemaining > 0) {
         setState(() {
           _secondsRemaining--;
@@ -180,7 +185,11 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
     _metronomePulseTimer = Timer.periodic(Duration(milliseconds: intervalMs), (
       timer,
     ) {
-      if (!mounted) return;
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (ModalRoute.of(context)?.isCurrent == false) return;
       setState(() {
         _isMetronomePulse = !_isMetronomePulse;
       });
@@ -280,6 +289,7 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
         timer.cancel();
         return;
       }
+      if (ModalRoute.of(context)?.isCurrent == false) return;
 
       // Player speed is determined by accuracy & combo
       final speedMultiplier = 1.0 + (_combo * 0.01).clamp(0.0, 0.5);

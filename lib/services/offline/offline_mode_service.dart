@@ -16,7 +16,7 @@ import 'offline_mutation_queue.dart';
 /// - SPKI certificate pinning exceptions and network timeouts are completely avoided.
 ///
 /// In Online Mode (for local desktop development):
-/// - Synchronizes with the local Node.js/Supabase/AWS backend running on the developer computer.
+/// - Synchronizes with the local Node.js/AWS backend running on the developer computer.
 class OfflineModeService {
   OfflineModeService._();
   static final OfflineModeService instance = OfflineModeService._();

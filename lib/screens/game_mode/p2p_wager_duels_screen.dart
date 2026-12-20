@@ -90,6 +90,7 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
         timer.cancel();
         return;
       }
+      if (ModalRoute.of(context)?.isCurrent == false) return;
 
       setState(() {
         if (logIndex < logsPool.length) {

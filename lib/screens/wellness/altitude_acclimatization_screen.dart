@@ -291,20 +291,22 @@ class _AltitudeAcclimatizationScreenState
                     SizedBox(
                       height: 180,
                       width: double.infinity,
-                      child: AnimatedBuilder(
-                        animation: _particleController,
-                        builder: (context, child) {
-                          return CustomPaint(
-                            painter: _AltitudeHorizonPainter(
-                              particlePhase:
-                                  _particleController.value * 2.0 * math.pi,
-                              altitude: _altitudeMeters,
-                              colorCyan: _neonCyan,
-                              colorPurple: _neonPurple,
-                              colorPink: _neonPink,
-                            ),
-                          );
-                        },
+                      child: RepaintBoundary(
+                        child: AnimatedBuilder(
+                          animation: _particleController,
+                          builder: (context, child) {
+                            return CustomPaint(
+                              painter: _AltitudeHorizonPainter(
+                                particlePhase:
+                                    _particleController.value * 2.0 * math.pi,
+                                altitude: _altitudeMeters,
+                                colorCyan: _neonCyan,
+                                colorPurple: _neonPurple,
+                                colorPink: _neonPink,
+                              ),
+                            );
+                          },
+                        ),
                       ),
                     ),
                   ],

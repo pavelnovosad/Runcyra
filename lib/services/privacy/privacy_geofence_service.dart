@@ -210,7 +210,7 @@ class PrivacyGeofenceService extends ChangeNotifier {
   /// Evaluates coordinate against safe perimeters during an ongoing workout.
   ///
   /// Returns a tuple:
-  /// - [canBroadcastCoordinate]: whether GPS lat/lng can be sent to Supabase
+  /// - [canBroadcastCoordinate]: whether GPS lat/lng can be sent to the cloud backend
   /// - [shouldAutoStopBroadcast]: true if runner has returned home (<100m) and broadcast should shut down
   ({
     bool canBroadcastCoordinate,
