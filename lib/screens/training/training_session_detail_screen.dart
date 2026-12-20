@@ -24,6 +24,7 @@ import '../../services/habits/habit_service.dart';
 import '../../services/map_conquest_season_service.dart';
 import '../../services/map_service.dart';
 import '../../services/nutrition/nutrition_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/streak_meaning_service.dart';
 import '../../services/training/training_service.dart';
 import '../../services/training/vo2max_estimation_service.dart';
@@ -169,7 +170,8 @@ class _TrainingSessionDetailScreenState
   _CachedMetabolicComputation? _cachedMetabolic;
   String? _metabolicCacheKey;
   int _selectedFootstrikeType = 1; // 0 = heel, 1 = midfoot, 2 = forefoot
-  final bool _useMetricPace = true; // min/km vs min/mile
+  bool get _useMetricPace =>
+      !UnitPreferencesService.instance.isImperial; // min/km vs min/mile
   String? _activeOverlayId;
   String? _activeOverlayAction;
   List<BestEstimatedEffort> _calculatedBestEfforts = [];

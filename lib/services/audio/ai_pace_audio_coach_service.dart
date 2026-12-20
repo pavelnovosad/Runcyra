@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../haptic_service.dart';
+import '../preferences/unit_preferences_service.dart';
 
 enum AudioCoachLanguage { cs, en, de, es }
 
@@ -859,15 +860,24 @@ class AiPaceAudioCoachService {
     required int avgHr,
     required double remainingDistanceKm,
   }) {
+    final imperial = UnitPreferencesService.instance.isImperial;
+    final remainingVal = imperial
+        ? remainingDistanceKm * UnitPreferencesService.kmToMiles
+        : remainingDistanceKm;
+    final unitShort = imperial ? 'mi' : 'km';
     switch (_currentLanguage) {
       case AudioCoachLanguage.cs:
-        return 'Kilometr $splitKilometer za $splitPaceFormatted. Průměrný tep $avgHr BPM. Do cíle zbývá ${remainingDistanceKm.toStringAsFixed(1)} km.';
+        final markerCs = imperial ? 'Míle' : 'Kilometr';
+        return '$markerCs $splitKilometer za $splitPaceFormatted. Průměrný tep $avgHr BPM. Do cíle zbývá ${remainingVal.toStringAsFixed(1)} $unitShort.';
       case AudioCoachLanguage.de:
-        return 'Kilometer $splitKilometer in $splitPaceFormatted. Puls $avgHr BPM. Noch ${remainingDistanceKm.toStringAsFixed(1)} km verbleibend.';
+        final markerDe = imperial ? 'Meile' : 'Kilometer';
+        return '$markerDe $splitKilometer in $splitPaceFormatted. Puls $avgHr BPM. Noch ${remainingVal.toStringAsFixed(1)} $unitShort verbleibend.';
       case AudioCoachLanguage.es:
-        return 'Kilómetro $splitKilometer en $splitPaceFormatted. FC $avgHr BPM. Quedan ${remainingDistanceKm.toStringAsFixed(1)} km.';
+        final markerEs = imperial ? 'Milla' : 'Kilómetro';
+        return '$markerEs $splitKilometer en $splitPaceFormatted. FC $avgHr BPM. Quedan ${remainingVal.toStringAsFixed(1)} $unitShort.';
       case AudioCoachLanguage.en:
-        return 'Kilometer $splitKilometer completed in $splitPaceFormatted. Average HR $avgHr BPM. ${remainingDistanceKm.toStringAsFixed(1)} km remaining.';
+        final markerEn = imperial ? 'Mile' : 'Kilometer';
+        return '$markerEn $splitKilometer completed in $splitPaceFormatted. Average HR $avgHr BPM. ${remainingVal.toStringAsFixed(1)} $unitShort remaining.';
     }
   }
 

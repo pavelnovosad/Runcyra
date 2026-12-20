@@ -82,6 +82,11 @@ class AppStrings {
   static const Map<String, Map<String, String>>
   _translations = <String, Map<String, String>>{
     'cs': <String, String>{
+      'Units': 'Jednotky',
+      'Metric (km)': 'Metrické (km)',
+      'Imperial (mi)': 'Imperiální (mi)',
+      'Choose metric (km, min/km) or imperial (mi, min/mi) units.':
+          'Vyber metrické (km, min/km) nebo imperiální (mi, min/mi) jednotky.',
       'Product name': 'Název produktu',
       'Calories (kcal)': 'Kalorie (kcal)',
       'Protein (g)': 'Bílkoviny (g)',
@@ -5074,6 +5079,11 @@ class AppStrings {
       '{s}s behind target pace': 'O {s} s za cílovým tempem',
     },
     'de': <String, String>{
+      'Units': 'Einheiten',
+      'Metric (km)': 'Metrisch (km)',
+      'Imperial (mi)': 'Imperial (mi)',
+      'Choose metric (km, min/km) or imperial (mi, min/mi) units.':
+          'Wähle metrische (km, min/km) oder imperiale (mi, min/mi) Einheiten.',
       'Product name': 'Produktname',
       'Calories (kcal)': 'Kalorien (kcal)',
       'Protein (g)': 'Protein (g)',
@@ -10122,6 +10132,11 @@ class AppStrings {
       '{s}s behind target pace': '{s}s hinter Zieltempo',
     },
     'es': <String, String>{
+      'Units': 'Unidades',
+      'Metric (km)': 'Métrico (km)',
+      'Imperial (mi)': 'Imperial (mi)',
+      'Choose metric (km, min/km) or imperial (mi, min/mi) units.':
+          'Elige unidades métricas (km, min/km) o imperiales (mi, min/mi).',
       'Product name': 'Nombre del producto',
       'Calories (kcal)': 'Calorías (kcal)',
       'Protein (g)': 'Proteína (g)',

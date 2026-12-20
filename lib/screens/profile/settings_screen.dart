@@ -21,6 +21,7 @@ import '../../services/wellness/wellness_service.dart';
 import '../../services/training/training_service.dart';
 import '../../services/offline/offline_mode_service.dart';
 import '../../services/payment/payment_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/haptic_service.dart';
 import '../../services/performance/graphics_quality_service.dart';
 import '../../widgets/game/stadium_guide_dialog.dart';
@@ -1790,6 +1791,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   );
                 }
               },
+            ),
+            ValueListenableBuilder<bool>(
+              valueListenable:
+                  UnitPreferencesService.instance.isImperialNotifier,
+              builder: (context, isImperial, _) => CyraGroupedTile(
+                leading: const CyraGroupedIcon(
+                  icon: Icons.straighten_rounded,
+                  backgroundColor: Color(0xFF007AFF),
+                ),
+                title: 'Units'.tr(context),
+                subtitle:
+                    'Choose metric (km, min/km) or imperial (mi, min/mi) units.'
+                        .tr(context),
+                valueText: isImperial
+                    ? 'Imperial (mi)'.tr(context)
+                    : 'Metric (km)'.tr(context),
+                onTap: () async {
+                  final selected = await CyraModal.showActionSheet<bool>(
+                    context: context,
+                    title: 'Units'.tr(context),
+                    message:
+                        'Choose metric (km, min/km) or imperial (mi, min/mi) units.'
+                            .tr(context),
+                    actions: [
+                      CyraActionSheetItem<bool>(
+                        label: 'Metric (km)'.tr(context),
+                        value: false,
+                      ),
+                      CyraActionSheetItem<bool>(
+                        label: 'Imperial (mi)'.tr(context),
+                        value: true,
+                      ),
+                    ],
+                  );
+                  if (selected != null && selected != isImperial) {
+                    await UnitPreferencesService.instance.setImperial(selected);
+                  }
+                },
+              ),
             ),
           ],
         );

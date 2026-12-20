@@ -53,6 +53,7 @@ import '../nutrition/glucose_command_service.dart';
 import '../nutrition/nutrition_command_service.dart';
 import '../nutrition/nutrition_service.dart';
 import '../outcomes/outcome_timeline_service.dart';
+import '../preferences/unit_preferences_service.dart';
 import '../performance/performance_center_service.dart';
 import '../privacy/privacy_geofence_service.dart';
 import '../protocol/protocol_command_service.dart';
@@ -1116,6 +1117,7 @@ class AwsBackupService {
     FeedService.instance.clearCache();
     NewsService.clearCache();
     StreakService.clearCache();
+    UnitPreferencesService.instance.clearCache();
     ShopPreferences.clearCache();
     UnitySyncQueueService.instance.clearCache();
     GameModeService.clearCache();

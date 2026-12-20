@@ -1,0 +1,78 @@
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Persisted global distance/pace/speed unit preference (`metric` vs `imperial`).
+///
+/// Uses a `ValueNotifier<bool>` so Settings, detail views, and audio coaches
+/// update immediately without restarting the app.
+class UnitPreferencesService {
+  UnitPreferencesService._();
+
+  static final UnitPreferencesService instance = UnitPreferencesService._();
+
+  static const String prefKey = 'unit_system_v1';
+  static const String _metricValue = 'metric';
+  static const String _imperialValue = 'imperial';
+
+  static const double kmToMiles = 0.621371;
+  static const double milesToKm = 1.609344;
+
+  final ValueNotifier<bool> isImperialNotifier = ValueNotifier<bool>(false);
+
+  bool get isImperial => isImperialNotifier.value;
+
+  String get distanceUnit => isImperial ? 'mi' : 'km';
+  String get paceUnit => isImperial ? 'min/mi' : 'min/km';
+  String get speedUnit => isImperial ? 'mph' : 'km/h';
+
+  Future<void> init() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(prefKey);
+    isImperialNotifier.value = raw == _imperialValue;
+  }
+
+  /// Reads the live value from [SharedPreferences] so test resets never leak stale state.
+  Future<bool> loadIsImperial() async {
+    final prefs = await SharedPreferences.getInstance();
+    final imperial = prefs.getString(prefKey) == _imperialValue;
+    isImperialNotifier.value = imperial;
+    return imperial;
+  }
+
+  Future<void> setImperial(bool value) async {
+    isImperialNotifier.value = value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(prefKey, value ? _imperialValue : _metricValue);
+  }
+
+  void clearCache() {
+    isImperialNotifier.value = false;
+  }
+
+  double distanceInPreferredUnit(double km) {
+    return isImperial ? km * kmToMiles : km;
+  }
+
+  double speedInPreferredUnit(double kmh) {
+    return isImperial ? kmh * kmToMiles : kmh;
+  }
+
+  String formatDistance(double km, {int decimals = 2}) {
+    final value = distanceInPreferredUnit(km);
+    return '${value.toStringAsFixed(decimals)} $distanceUnit';
+  }
+
+  String formatPaceSecondsPerKm(double secondsPerKm) {
+    if (secondsPerKm <= 0 || !secondsPerKm.isFinite) {
+      return '--:-- $paceUnit';
+    }
+    final adjusted = isImperial ? secondsPerKm / kmToMiles : secondsPerKm;
+    var minutes = adjusted ~/ 60;
+    var seconds = (adjusted % 60).round();
+    if (seconds >= 60) {
+      minutes += 1;
+      seconds = 0;
+    }
+    return '$minutes:${seconds.toString().padLeft(2, '0')} $paceUnit';
+  }
+}

@@ -31,6 +31,7 @@ import 'services/security/runtime_anti_cheat_service.dart';
 import 'services/security/spki_pinning_service.dart';
 import 'services/aws/aws_config.dart';
 import 'services/offline/offline_mode_service.dart';
+import 'services/preferences/unit_preferences_service.dart';
 import 'services/haptic_service.dart';
 import 'services/performance/graphics_quality_service.dart';
 import 'services/crash_reporting_service.dart';
@@ -531,6 +532,7 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
   void _bootstrapApp() {
     // Non-blocking locale & encrypted storage pre-warm so frame 1 mounts without racing Hive init
     unawaited(AppLocaleController.instance.load().catchError((_) {}));
+    unawaited(UnitPreferencesService.instance.init().catchError((_) {}));
     unawaited(OfflineModeService.instance.init().catchError((_) {}));
     unawaited(SecureStorageService.instance.init().catchError((_) {}));
 
