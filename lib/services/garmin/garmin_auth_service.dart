@@ -41,6 +41,12 @@ class GarminAuthService {
   Map<String, dynamic>? _userInfo;
   bool _initialized = false;
   Future<void>? _initFuture;
+  String? _cachedAccessToken;
+  DateTime? _cachedExpiresAt;
+  String? _cachedRefreshToken;
+  bool _tokenCacheLoaded = false;
+  int _authEpoch = 0;
+  Future<String?>? _inFlightRefresh;
 
   GarminAuthService._internal({ApiClient? apiClient})
     : _apiClient = apiClient ?? ApiClient.shared;
@@ -147,6 +153,13 @@ class GarminAuthService {
     DateTime? expiresAt,
     String? refreshToken,
   ) async {
+    _authEpoch++;
+    _cachedAccessToken = token;
+    _cachedExpiresAt = expiresAt;
+    _cachedRefreshToken = refreshToken != null && refreshToken.isNotEmpty
+        ? refreshToken
+        : null;
+    _tokenCacheLoaded = true;
     await Future.wait([
       _secureStorage.write(key: _tokenKey, value: token),
       _secureStorage.write(key: _userIdKey, value: userId),
@@ -166,6 +179,12 @@ class GarminAuthService {
   }
 
   Future<void> _clearCredentials() async {
+    _authEpoch++;
+    _cachedAccessToken = null;
+    _cachedExpiresAt = null;
+    _cachedRefreshToken = null;
+    _tokenCacheLoaded = false;
+    _inFlightRefresh = null;
     _initialized = false;
     await Future.wait([
       _secureStorage.delete(key: _tokenKey),
@@ -372,66 +391,98 @@ class GarminAuthService {
   }
 
   Future<String?> getValidAuthToken() async {
-    final prefs = await _getSecureStorage();
-    final token = prefs[_tokenKey];
-    final expiresAtStr = prefs[_expiresAtKey];
-    final refreshToken = prefs[_refreshTokenKey];
+    if (!_tokenCacheLoaded) {
+      final epoch = _authEpoch;
+      final prefs = await _getSecureStorage();
+      if (epoch != _authEpoch) return null;
+      _cachedAccessToken = prefs[_tokenKey];
+      _cachedExpiresAt = prefs[_expiresAtKey] != null
+          ? DateTime.tryParse(prefs[_expiresAtKey]!)
+          : null;
+      _cachedRefreshToken = prefs[_refreshTokenKey];
+      _tokenCacheLoaded = true;
+    }
+
+    final token = _cachedAccessToken;
+    final expiresAt = _cachedExpiresAt;
+    final refreshToken = _cachedRefreshToken;
 
     if (token == null) return null;
 
-    if (expiresAtStr != null) {
-      final expiresAt = DateTime.tryParse(expiresAtStr);
-      if (expiresAt != null &&
-          DateTime.now().isBefore(
-            expiresAt.subtract(const Duration(minutes: 5)),
-          )) {
-        return token;
-      }
+    if (expiresAt != null &&
+        DateTime.now().isBefore(
+          expiresAt.subtract(const Duration(minutes: 5)),
+        )) {
+      return token;
     }
 
-    // Expired or close to expiring, try refreshing
+    // Expired or close to expiring, try refreshing (deduplicated across concurrent callers)
     if (refreshToken != null &&
         refreshToken.isNotEmpty &&
         !refreshToken.startsWith('mock_') &&
         isDirectOAuthConfigured) {
-      try {
-        final response = await _oauthHttpClient
-            .post(
-              Uri.parse('https://connect.garmin.com/oauth-service/oauth/token'),
-              headers: {'Content-Type': 'application/json'},
-              body: jsonEncode({
-                'client_id': _clientId,
-                'grant_type': 'refresh_token',
-                'refresh_token': refreshToken,
-              }),
-            )
-            .timeout(const Duration(seconds: 4));
+      final inFlight = _inFlightRefresh;
+      if (inFlight != null) return inFlight;
 
-        if (response.statusCode >= 200 && response.statusCode < 300) {
-          final data = jsonDecode(response.body) as Map<String, dynamic>;
-          final newToken = data['access_token'] as String;
-          final newRefreshToken =
-              data['refresh_token'] as String? ?? refreshToken;
-          final expiresSeconds = (data['expires_in'] as num?)?.toInt() ?? 3600;
-          final expiresAt = DateTime.now().add(
-            Duration(seconds: expiresSeconds),
-          );
-
-          await _saveCredentials(
-            newToken,
-            _currentUserId ?? 'garmin_user',
-            _userInfo,
-            expiresAt,
-            newRefreshToken,
-          );
-          return newToken;
-        }
-      } catch (_) {
-        // Fallback to existing token on refresh failure
-      }
+      final epoch = _authEpoch;
+      final future =
+          _performTokenRefresh(
+            currentToken: token,
+            refreshToken: refreshToken,
+            epoch: epoch,
+          ).whenComplete(() {
+            if (_authEpoch == epoch) {
+              _inFlightRefresh = null;
+            }
+          });
+      _inFlightRefresh = future;
+      return future;
     }
 
     return token;
+  }
+
+  Future<String?> _performTokenRefresh({
+    required String currentToken,
+    required String refreshToken,
+    required int epoch,
+  }) async {
+    try {
+      final response = await _oauthHttpClient
+          .post(
+            Uri.parse('https://connect.garmin.com/oauth-service/oauth/token'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'client_id': _clientId,
+              'grant_type': 'refresh_token',
+              'refresh_token': refreshToken,
+            }),
+          )
+          .timeout(const Duration(seconds: 4));
+
+      if (epoch != _authEpoch) return null;
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        final newToken = data['access_token'] as String;
+        final newRefreshToken =
+            data['refresh_token'] as String? ?? refreshToken;
+        final expiresSeconds = (data['expires_in'] as num?)?.toInt() ?? 3600;
+        final expiresAt = DateTime.now().add(Duration(seconds: expiresSeconds));
+
+        await _saveCredentials(
+          newToken,
+          _currentUserId ?? 'garmin_user',
+          _userInfo,
+          expiresAt,
+          newRefreshToken,
+        );
+        return newToken;
+      }
+    } catch (_) {
+      // Fallback to existing token on refresh failure
+    }
+    return epoch == _authEpoch ? currentToken : null;
   }
 
   Future<bool> disconnect() async {

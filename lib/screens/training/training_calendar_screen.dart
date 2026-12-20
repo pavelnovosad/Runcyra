@@ -328,7 +328,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
                   TrainingSessionDetailScreen(session: session),
             ),
           );
-          if (result == true) _loadData();
+          if (result == true) _loadData(forceRefreshNutrition: true);
         },
         onAddTraining: () async {
           Navigator.pop(ctx);
@@ -339,7 +339,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
                   AddEditTrainingSessionScreen(initialDate: normalized),
             ),
           );
-          if (result == true) _loadData();
+          if (result == true) _loadData(forceRefreshNutrition: true);
         },
       ),
     );
@@ -748,7 +748,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
     return CyraScaffold(
       variant: AppBackgroundVariant.training,
       body: RefreshIndicator(
-        onRefresh: _loadData,
+        onRefresh: () => _loadData(forceRefreshNutrition: true),
         edgeOffset: MediaQuery.paddingOf(context).top + 108.0,
         child: CustomScrollView(
           physics: AppMotion.bouncingScroll,

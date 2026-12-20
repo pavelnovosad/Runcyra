@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:timezone/data/latest_all.dart' as tz_data;
+import 'package:timezone/timezone.dart' as tz;
 
 /// Singleton service wrapping [FlutterLocalNotificationsPlugin] for training,
 /// hydration, and recovery reminders.
@@ -16,17 +18,47 @@ class LocalNotificationService {
   static const String _channelDescription =
       'Training, recovery, and hydration reminders';
 
+  static const NotificationDetails _defaultDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      _channelId,
+      _channelName,
+      channelDescription: _channelDescription,
+      importance: Importance.high,
+      priority: Priority.high,
+    ),
+    iOS: DarwinNotificationDetails(
+      presentAlert: true,
+      presentBadge: true,
+      presentSound: true,
+    ),
+    macOS: DarwinNotificationDetails(
+      presentAlert: true,
+      presentBadge: true,
+      presentSound: true,
+    ),
+  );
+
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
 
   bool _initialized = false;
+  bool _tzInitialized = false;
+  bool _permissionRequested = false;
   bool get isInitialized => _initialized;
+
+  void _ensureTimeZones() {
+    if (_tzInitialized) return;
+    tz_data.initializeTimeZones();
+    _tzInitialized = true;
+  }
 
   Future<void> initialize() async {
     if (_initialized || kIsWeb) {
       _initialized = true;
       return;
     }
+
+    _ensureTimeZones();
 
     const androidSettings = AndroidInitializationSettings(
       '@mipmap/ic_launcher',
@@ -114,32 +146,63 @@ class LocalNotificationService {
       if (!_initialized) return;
     }
 
-    const details = NotificationDetails(
-      android: AndroidNotificationDetails(
-        _channelId,
-        _channelName,
-        channelDescription: _channelDescription,
-        importance: Importance.high,
-        priority: Priority.high,
-      ),
-      iOS: DarwinNotificationDetails(
-        presentAlert: true,
-        presentBadge: true,
-        presentSound: true,
-      ),
-      macOS: DarwinNotificationDetails(
-        presentAlert: true,
-        presentBadge: true,
-        presentSound: true,
-      ),
-    );
-
     try {
-      await _plugin.show(id, title, body, details, payload: payload);
+      await _plugin.show(id, title, body, _defaultDetails, payload: payload);
     } on MissingPluginException {
       // No-op in test environments without native plugin bindings.
     } catch (e) {
       debugPrint('[LocalNotificationService] showReminder failed: $e');
+    }
+  }
+
+  /// Schedules a local notification at [scheduledAt] (converted to UTC) using
+  /// `zonedSchedule`. Safely returns `false` inside headless test environments
+  /// without native plugin bindings.
+  Future<bool> scheduleReminder({
+    required int id,
+    required String title,
+    required String body,
+    required DateTime scheduledAt,
+    bool repeatsDaily = false,
+    String? payload,
+  }) async {
+    if (kIsWeb) return false;
+    if (!_initialized) {
+      await initialize();
+      if (!_initialized) return false;
+    }
+    _ensureTimeZones();
+
+    if (!_permissionRequested) {
+      _permissionRequested = true;
+      await requestPermissions();
+    }
+
+    final targetUtc = scheduledAt.toUtc();
+    if (!repeatsDaily && !targetUtc.isAfter(DateTime.now().toUtc())) {
+      return false;
+    }
+    final tzScheduled = tz.TZDateTime.from(targetUtc, tz.UTC);
+
+    try {
+      await _plugin.zonedSchedule(
+        id,
+        title,
+        body,
+        tzScheduled,
+        _defaultDetails,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+        matchDateTimeComponents: repeatsDaily ? DateTimeComponents.time : null,
+        payload: payload,
+      );
+      return true;
+    } on MissingPluginException {
+      return false;
+    } catch (e) {
+      debugPrint('[LocalNotificationService] scheduleReminder failed: $e');
+      return false;
     }
   }
 
@@ -168,5 +231,6 @@ class LocalNotificationService {
   @visibleForTesting
   void resetForTesting() {
     _initialized = false;
+    _permissionRequested = false;
   }
 }

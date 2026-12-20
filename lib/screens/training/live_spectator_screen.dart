@@ -190,23 +190,26 @@ class _LiveSpectatorScreenState extends State<LiveSpectatorScreen>
 
               // Animated Runner Marker Layer isolated from root rebuilds
               if (_currentState?.isInPrivacyZone != true)
-                AnimatedBuilder(
-                  animation: _interpolationController,
-                  builder: (context, child) {
-                    final pos =
-                        _currentInterpolatedPosition ?? widget.runner.location;
-                    return MarkerLayer(
-                      markers: [
-                        Marker(
-                          point: pos,
-                          width: 72,
-                          height: 72,
-                          alignment: Alignment.center,
-                          child: _buildRunnerMarker(),
-                        ),
-                      ],
-                    );
-                  },
+                RepaintBoundary(
+                  child: AnimatedBuilder(
+                    animation: _interpolationController,
+                    builder: (context, child) {
+                      final pos =
+                          _currentInterpolatedPosition ??
+                          widget.runner.location;
+                      return MarkerLayer(
+                        markers: [
+                          Marker(
+                            point: pos,
+                            width: 72,
+                            height: 72,
+                            alignment: Alignment.center,
+                            child: _buildRunnerMarker(),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
                 ),
             ],
           ),
@@ -389,89 +392,91 @@ class _LiveSpectatorScreenState extends State<LiveSpectatorScreen>
 
   /// Minimalist Apple runner marker with pulsing ring and bearing arrow
   Widget _buildRunnerMarker() {
-    return AnimatedBuilder(
-      animation: _pulseController,
-      builder: (context, child) {
-        final pulseProgress = _pulseController.value;
-        final isFast =
-            _currentState?.isFastInterval ?? widget.runner.isFastInterval;
-        final accentColor = isFast
-            ? const Color(0xFFFF5A36)
-            : const Color(0xFF0A84FF);
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _pulseController,
+        builder: (context, child) {
+          final pulseProgress = _pulseController.value;
+          final isFast =
+              _currentState?.isFastInterval ?? widget.runner.isFastInterval;
+          final accentColor = isFast
+              ? const Color(0xFFFF5A36)
+              : const Color(0xFF0A84FF);
 
-        return Stack(
-          alignment: Alignment.center,
-          children: [
-            // 1. Radar Pulse Ring
-            Transform.scale(
-              scale: 1.0 + (pulseProgress * 0.8),
-              child: Container(
-                width: 44,
-                height: 44,
+          return Stack(
+            alignment: Alignment.center,
+            children: [
+              // 1. Radar Pulse Ring
+              Transform.scale(
+                scale: 1.0 + (pulseProgress * 0.8),
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: accentColor.withValues(
+                      alpha: (0.35 * (1.0 - pulseProgress)).clamp(0.0, 1.0),
+                    ),
+                    border: Border.all(
+                      color: accentColor.withValues(
+                        alpha: (0.7 * (1.0 - pulseProgress)).clamp(0.0, 1.0),
+                      ),
+                      width: 1.2,
+                    ),
+                  ),
+                ),
+              ),
+
+              // 2. Directional Heading Arrow
+              Transform.rotate(
+                angle: _currentInterpolatedBearing * (math.pi / 180.0),
+                child: Container(
+                  width: 52,
+                  height: 52,
+                  alignment: Alignment.topCenter,
+                  child: Container(
+                    width: 0,
+                    height: 0,
+                    decoration: const BoxDecoration(shape: BoxShape.circle),
+                    child: CustomPaint(
+                      size: const Size(12, 10),
+                      painter: _BearingArrowPainter(color: accentColor),
+                    ),
+                  ),
+                ),
+              ),
+
+              // 3. Central Avatar Disc
+              Container(
+                width: 38,
+                height: 38,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: accentColor.withValues(
-                    alpha: (0.35 * (1.0 - pulseProgress)).clamp(0.0, 1.0),
-                  ),
-                  border: Border.all(
-                    color: accentColor.withValues(
-                      alpha: (0.7 * (1.0 - pulseProgress)).clamp(0.0, 1.0),
+                  color: const Color(0xFF1C1C1E),
+                  border: Border.all(color: Colors.white, width: 2.0),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.4),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
                     ),
-                    width: 1.2,
+                  ],
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  _getInitials(widget.runner.userName),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.2,
                   ),
                 ),
               ),
-            ),
-
-            // 2. Directional Heading Arrow
-            Transform.rotate(
-              angle: _currentInterpolatedBearing * (math.pi / 180.0),
-              child: Container(
-                width: 52,
-                height: 52,
-                alignment: Alignment.topCenter,
-                child: Container(
-                  width: 0,
-                  height: 0,
-                  decoration: const BoxDecoration(shape: BoxShape.circle),
-                  child: CustomPaint(
-                    size: const Size(12, 10),
-                    painter: _BearingArrowPainter(color: accentColor),
-                  ),
-                ),
-              ),
-            ),
-
-            // 3. Central Avatar Disc
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: const Color(0xFF1C1C1E),
-                border: Border.all(color: Colors.white, width: 2.0),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.4),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                _getInitials(widget.runner.userName),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -0.2,
-                ),
-              ),
-            ),
-          ],
-        );
-      },
+            ],
+          );
+        },
+      ),
     );
   }
 

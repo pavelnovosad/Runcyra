@@ -88,6 +88,7 @@ dependencies:
   qr_flutter: ^4.1.0
   flutter_tts: ^4.2.5
   flutter_local_notifications: ^18.0.1
+  timezone: ^0.10.1
   connectivity_plus: ^6.1.3
 
 

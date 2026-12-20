@@ -87,7 +87,42 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _voiceCoachPaceCorrectionsEnabled =
       AiPaceAudioCoachService.instance.paceCorrectionsEnabled;
   final TextEditingController _searchController = TextEditingController();
+  Timer? _searchDebounce;
   String _searchQuery = '';
+  String _normalizedQuery = '';
+  static const Map<int, String> _diacriticFold = <int, String>{
+    0x00E1: 'a',
+    0x00C1: 'a',
+    0x00E9: 'e',
+    0x00C9: 'e',
+    0x011B: 'e',
+    0x011A: 'e',
+    0x00ED: 'i',
+    0x00CD: 'i',
+    0x00F3: 'o',
+    0x00D3: 'o',
+    0x00FA: 'u',
+    0x00DA: 'u',
+    0x016F: 'u',
+    0x016E: 'u',
+    0x00FD: 'y',
+    0x00DD: 'y',
+    0x017E: 'z',
+    0x017D: 'z',
+    0x0161: 's',
+    0x0160: 's',
+    0x010D: 'c',
+    0x010C: 'c',
+    0x0159: 'r',
+    0x0158: 'r',
+    0x010F: 'd',
+    0x010E: 'd',
+    0x0165: 't',
+    0x0164: 't',
+    0x0148: 'n',
+    0x0147: 'n',
+  };
+  static final Map<String, String> _normalizedKeywordCache = <String, String>{};
 
   @override
   void initState() {
@@ -428,25 +463,52 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     _deepLinkSubscription?.cancel();
     super.dispose();
   }
 
   String _normalizeSearch(String input) {
-    const diacritics = 'áéěíóúůýžščřďťňÁÉĚÍÓÚŮÝŽŠČŘĎŤŇ';
-    const nonDiacritics = 'aeeiouuyzscrdtnAEEIOUUYZSCRDTN';
-    var out = input;
-    for (int i = 0; i < diacritics.length; i++) {
-      out = out.replaceAll(diacritics[i], nonDiacritics[i]);
+    final trimmed = input.trim();
+    if (trimmed.isEmpty) return '';
+    final buffer = StringBuffer();
+    for (var i = 0; i < trimmed.length; i++) {
+      final code = trimmed.codeUnitAt(i);
+      final mapped = _diacriticFold[code];
+      buffer.write(mapped ?? trimmed[i].toLowerCase());
     }
-    return out.toLowerCase().trim();
+    return buffer.toString();
   }
 
   bool _matchesQuery(List<String> keywords) {
-    final q = _normalizeSearch(_searchQuery);
+    final q = _normalizedQuery;
     if (q.isEmpty) return true;
-    return keywords.any((k) => _normalizeSearch(k).contains(q));
+    return keywords.any((k) {
+      final normalized = _normalizedKeywordCache.putIfAbsent(
+        k,
+        () => _normalizeSearch(k),
+      );
+      return normalized.contains(q);
+    });
+  }
+
+  void _onSettingsSearchChanged(String val) {
+    _searchDebounce?.cancel();
+    if (val.isEmpty) {
+      setState(() {
+        _searchQuery = '';
+        _normalizedQuery = '';
+      });
+      return;
+    }
+    _searchDebounce = Timer(const Duration(milliseconds: 180), () {
+      if (!mounted) return;
+      setState(() {
+        _searchQuery = val;
+        _normalizedQuery = _normalizeSearch(val);
+      });
+    });
   }
 
   Widget _buildSettingsSearchBar() {
@@ -469,7 +531,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Expanded(
             child: TextField(
               controller: _searchController,
-              onChanged: (val) => setState(() => _searchQuery = val),
+              onChanged: _onSettingsSearchChanged,
               style: const TextStyle(color: AppTheme.shellText, fontSize: 14),
               decoration: InputDecoration(
                 hintText: 'Search settings...'.tr(context),
@@ -483,21 +545,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
           ),
-          if (_searchQuery.isNotEmpty)
-            IconButton(
-              tooltip: 'Clear filter'.tr(context),
-              onPressed: () {
-                _searchController.clear();
-                setState(() => _searchQuery = '');
-              },
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-              icon: const Icon(
-                Icons.close_rounded,
-                color: AppTheme.shellMuted,
-                size: 18,
-              ),
-            ),
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _searchController,
+            builder: (context, value, _) {
+              if (value.text.isEmpty) return const SizedBox.shrink();
+              return IconButton(
+                tooltip: 'Clear filter'.tr(context),
+                onPressed: () {
+                  _searchDebounce?.cancel();
+                  _searchController.clear();
+                  setState(() {
+                    _searchQuery = '';
+                    _normalizedQuery = '';
+                  });
+                },
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                icon: const Icon(
+                  Icons.close_rounded,
+                  color: AppTheme.shellMuted,
+                  size: 18,
+                ),
+              );
+            },
+          ),
         ],
       ),
     );
@@ -1329,8 +1400,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(height: 10),
               TextButton(
                 onPressed: () {
+                  _searchDebounce?.cancel();
                   _searchController.clear();
-                  setState(() => _searchQuery = '');
+                  setState(() {
+                    _searchQuery = '';
+                    _normalizedQuery = '';
+                  });
                 },
                 child: Text(
                   'Clear filter'.tr(context),

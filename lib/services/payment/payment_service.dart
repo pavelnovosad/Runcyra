@@ -423,16 +423,11 @@ class PaymentService {
       }
 
       if (purchaseSuccessful) {
-        await AthleteWealthService.instance.addGems(
-          gems,
+        await AthleteWealthService.instance.grantCurrencyBundle(
+          gems: gems,
+          credits: bonusCredits > 0 ? bonusCredits : 0,
           reason: 'IAP: $packIdentifier',
         );
-        if (bonusCredits > 0) {
-          await AthleteWealthService.instance.addEnergyCredits(
-            bonusCredits,
-            reason: 'IAP Bonus: $packIdentifier',
-          );
-        }
         return true;
       }
       return false;

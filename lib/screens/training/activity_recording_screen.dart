@@ -1,4 +1,5 @@
 import '../../services/crash_reporting_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -1855,9 +1856,9 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
 
   String _formatPace(double? paceSecondsPerKm) {
     if (paceSecondsPerKm == null || paceSecondsPerKm <= 0) return '--';
-    final minutes = (paceSecondsPerKm / 60).floor();
-    final seconds = (paceSecondsPerKm % 60).round();
-    return '$minutes:${seconds.toString().padLeft(2, '0')} /km';
+    return UnitPreferencesService.instance.formatPaceSecondsPerKm(
+      paceSecondsPerKm,
+    );
   }
 
   ll.LatLng _getInitialCenter() {
@@ -2388,7 +2389,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                                         : 'AVG PACE')
                                                     .tr(context),
                                             value: isCycling
-                                                ? '${(_recordingService.averageSpeedKmh ?? 0).toStringAsFixed(1)} km/h'
+                                                ? '${UnitPreferencesService.instance.speedInPreferredUnit(_recordingService.averageSpeedKmh ?? 0).toStringAsFixed(1)} ${UnitPreferencesService.instance.speedUnit}'
                                                 : pace,
                                           ),
                                         ),
@@ -4475,9 +4476,13 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                         ),
                         const SizedBox(height: 4),
                         DimmedFractionMetric.fromNumber(
-                          _recordingService.distanceKm,
+                          UnitPreferencesService.instance
+                              .distanceInPreferredUnit(
+                                _recordingService.distanceKm,
+                              ),
                           fractionDigits: 2,
-                          unit: ' km',
+                          unit:
+                              ' ${UnitPreferencesService.instance.distanceUnit}',
                           fontSize: 38,
                           dimmedScale: 0.56,
                         ),
@@ -4506,15 +4511,20 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                         const SizedBox(height: 4),
                         isCycling
                             ? DimmedFractionMetric.fromNumber(
-                                _recordingService.averageSpeedKmh ?? 0,
+                                UnitPreferencesService.instance
+                                    .speedInPreferredUnit(
+                                      _recordingService.averageSpeedKmh ?? 0,
+                                    ),
                                 fractionDigits: 1,
-                                unit: ' km/h',
+                                unit:
+                                    ' ${UnitPreferencesService.instance.speedUnit}',
                                 fontSize: 38,
                                 dimmedScale: 0.56,
                               )
                             : DimmedFractionMetric(
-                                integerPart: pace,
-                                fractionOrUnitPart: ' /km',
+                                integerPart: pace.split(' ').first,
+                                fractionOrUnitPart:
+                                    ' ${UnitPreferencesService.instance.paceUnit}',
                                 fontSize: 38,
                                 dimmedScale: 0.56,
                               ),
@@ -4555,7 +4565,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                       ),
                       const SizedBox(width: 5),
                       Text(
-                        'GAP ${_recordingService.formattedGapPace} /km',
+                        'GAP ${UnitPreferencesService.instance.formatPaceSecondsPerKm(_recordingService.currentGapSecondsPerKm ?? 0)}',
                         style: const TextStyle(
                           color: Color(0xFF007AFF),
                           fontSize: 11.5,

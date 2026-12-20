@@ -30,9 +30,12 @@ class _WeeklyAutopilotCommandScreenState
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool forceRefresh = false}) async {
     setState(() => _isLoading = true);
-    final snapshot = await _service.build(profile: widget.profile);
+    final snapshot = await _service.build(
+      profile: widget.profile,
+      forceRefresh: forceRefresh,
+    );
     if (!mounted) return;
     setState(() {
       _snapshot = snapshot;
@@ -53,7 +56,7 @@ class _WeeklyAutopilotCommandScreenState
           child: _isLoading
               ? const Center(child: CircularProgressIndicator())
               : RefreshIndicator(
-                  onRefresh: _load,
+                  onRefresh: () => _load(forceRefresh: true),
                   child: ListView(
                     physics: const BouncingScrollPhysics(
                       parent: AlwaysScrollableScrollPhysics(),

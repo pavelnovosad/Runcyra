@@ -10,6 +10,7 @@ import '../models/meet_data.dart';
 import '../services/event_hub_service.dart';
 import '../services/haptic_service.dart';
 import '../services/meet_calendar_service.dart';
+import '../services/push_notification_handler.dart';
 import '../widgets/app_cinematic_background.dart';
 import '../widgets/cyra/cyra.dart';
 import 'athlete_spotlight_screen.dart';
@@ -146,6 +147,21 @@ class _EventHubScreenState extends State<EventHubScreen> {
     HapticService.selection();
     final isSet = await _meetCalendarService.toggleAlert(meetId);
     final alertsList = await _meetCalendarService.getAlerts();
+    if (isSet) {
+      final meets = _meetCalendarService.getMeets(DateTime.now());
+      for (final meet in meets) {
+        if (meet.id == meetId) {
+          await PushNotificationHandler.instance.scheduleMeetReminder(
+            meet.id,
+            meet.name,
+            meet.date,
+          );
+          break;
+        }
+      }
+    } else {
+      await PushNotificationHandler.instance.cancelMeetReminder(meetId);
+    }
     if (!mounted) {
       return;
     }

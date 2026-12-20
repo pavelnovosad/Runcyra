@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -126,6 +127,12 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
       ));
   final ValueNotifier<double> _zoomScaleNotifier = ValueNotifier<double>(1.0);
   final ValueNotifier<int> _cameraRevisionNotifier = ValueNotifier<int>(0);
+  final ValueNotifier<int> _fatigueRevisionNotifier = ValueNotifier<int>(0);
+  Timer? _searchDebounce;
+  Timer? _exerciseSearchDebounce;
+  List<Map<String, dynamic>>? _cachedFilteredExercises;
+  String _cachedExerciseFilterKey = '';
+  MuscleFatigueSnapshot? _cachedExerciseFatigueSource;
   bool _showHudHotspots = true;
   int? _selectedSubMuscleIndex;
 
@@ -751,92 +758,95 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
     }
 
     if (!_supportsEmbeddedModels) {
-      return AnimatedBuilder(
-        animation: Listenable.merge([
-          _animationController,
-          _cameraRevisionNotifier,
-        ]),
-        builder: (context, child) {
-          return CustomPaint(
-            painter: _AnatomicalBodyPainter(
-              rotationAngle: _rotationAngle,
-              rotationAngleX: _rotationAngleX,
-              cameraScale: height > 300 ? _cameraScale * 1.1 : _cameraScale,
-              explodeFactor: _explodeFactor,
-              animationValue: _animationController.value,
-              isMale: _isMale,
-              selectedMuscle: _selectedMuscleKey,
-              selectedSubMuscle: _selectedSubMuscleName,
-              fatigueLevels: _muscleFatigue,
-              activeExerciseInfluence: _getActiveExerciseInfluence(),
-              gaitPhase: _gaitPhase,
-              activeExerciseAnimationKey: _activeExerciseAnimationKey,
-              exerciseRepPhase: _exerciseRepPhase,
-              isIsolateMode: _isIsolateMode,
-              layerMode: _selectedLayerMode,
-              showHotspots: _showHotspots,
-              selectedHotspotId: _selectedHotspotId,
-              showMuscleStriations: _showMuscleStriations,
-              showGoniometer: _showGoniometer,
-              showNerves: _showNerves,
-              showVascular: _showVascular,
-              showForceVectors: _showForceVectors,
-              peelFactor: _peelFactor,
-              showCrossSectionSlice: _showCrossSectionSlice,
-              slicePlaneHeight: _slicePlaneHeight,
-              showCoContractionChains: _showCoContractionChains,
-              showXRayMode: _showXRayMode,
-              contractionMode: _contractionMode,
-              contractionIntensity: _contractionIntensity,
-              showTriggerPoints: _showTriggerPoints,
-              selectedTriggerPointId: _selectedTriggerPointId,
-              selectedFascialSling: _selectedFascialSling,
-              showRomArcs: _showRomArcs,
-              showCartilageSynovia: _showCartilageSynovia,
-              showPedobarography: _showPedobarography,
-              showPulmonaryMesh: _showPulmonaryMesh,
-              showLymphaticSystem: _showLymphaticSystem,
-              showThermalCamera: _showThermalCamera,
-              showKinematicErrors: _showKinematicErrors,
-              showCardiacHemodynamics: _showCardiacHemodynamics,
-              showLactateAcidosis: _showLactateAcidosis,
-              showUltrasoundSonography: _showUltrasoundSonography,
-              showMotorUnitRecruitment: _showMotorUnitRecruitment,
-              showLigaments: _showLigaments,
-              showHydrationElectrolytes: _showHydrationElectrolytes,
-              showTendonElasticity: _showTendonElasticity,
-              showProprioceptionSpindles: _showProprioceptionSpindles,
-              showGlycogenEnergy: _showGlycogenEnergy,
-              showCorticalDrive: _showCorticalDrive,
-              showMitochondriaOxidation: _showMitochondriaOxidation,
-              showSpineDiscPressure: _showSpineDiscPressure,
-              showIntraAbdominalPressure: _showIntraAbdominalPressure,
-              showMicrovascularAngiogenesis: _showMicrovascularAngiogenesis,
-              showSynapticACh: _showSynapticACh,
-              showTitinPassiveElasticity: _showTitinPassiveElasticity,
-              showInterstitialFluid: _showInterstitialFluid,
-              showTrabecularBoneRemodeling: _showTrabecularBoneRemodeling,
-              showCalciumRyR1SERCA: _showCalciumRyR1SERCA,
-              showSatelliteCellsmTOR: _showSatelliteCellsmTOR,
-              showCerebrospinalFluid: _showCerebrospinalFluid,
-              showFascialHyaluronan: _showFascialHyaluronan,
-              showEpigeneticsHistones: _showEpigeneticsHistones,
-              showPerineuronalNets: _showPerineuronalNets,
-              showDermatomesMyotomes: _showDermatomesMyotomes,
-              showSmO2Nirs: _showSmO2Nirs,
-              showCenterOfMass: _showCenterOfMass,
-              showAcousticAMG: _showAcousticAMG,
-              showKinesiotaping: _showKinesiotaping,
-              showAutophagyLysosomes: _showAutophagyLysosomes,
-              showEcmIntegrins: _showEcmIntegrins,
-              showMdfEmgFatigue: _showMdfEmgFatigue,
-              showCollagenCrosslinkingLox: _showCollagenCrosslinkingLox,
-              showCreatineTransporterSlc6a8: _showCreatineTransporterSlc6a8,
-              showIrisinMyokinesFndc5: _showIrisinMyokinesFndc5,
-              hotspots: _anatomicalHotspots,
-            ),
-          );
-        },
+      return RepaintBoundary(
+        child: AnimatedBuilder(
+          animation: Listenable.merge([
+            _animationController,
+            _cameraRevisionNotifier,
+            _fatigueRevisionNotifier,
+          ]),
+          builder: (context, child) {
+            return CustomPaint(
+              painter: _AnatomicalBodyPainter(
+                rotationAngle: _rotationAngle,
+                rotationAngleX: _rotationAngleX,
+                cameraScale: height > 300 ? _cameraScale * 1.1 : _cameraScale,
+                explodeFactor: _explodeFactor,
+                animationValue: _animationController.value,
+                isMale: _isMale,
+                selectedMuscle: _selectedMuscleKey,
+                selectedSubMuscle: _selectedSubMuscleName,
+                fatigueLevels: _muscleFatigue,
+                activeExerciseInfluence: _getActiveExerciseInfluence(),
+                gaitPhase: _gaitPhase,
+                activeExerciseAnimationKey: _activeExerciseAnimationKey,
+                exerciseRepPhase: _exerciseRepPhase,
+                isIsolateMode: _isIsolateMode,
+                layerMode: _selectedLayerMode,
+                showHotspots: _showHotspots,
+                selectedHotspotId: _selectedHotspotId,
+                showMuscleStriations: _showMuscleStriations,
+                showGoniometer: _showGoniometer,
+                showNerves: _showNerves,
+                showVascular: _showVascular,
+                showForceVectors: _showForceVectors,
+                peelFactor: _peelFactor,
+                showCrossSectionSlice: _showCrossSectionSlice,
+                slicePlaneHeight: _slicePlaneHeight,
+                showCoContractionChains: _showCoContractionChains,
+                showXRayMode: _showXRayMode,
+                contractionMode: _contractionMode,
+                contractionIntensity: _contractionIntensity,
+                showTriggerPoints: _showTriggerPoints,
+                selectedTriggerPointId: _selectedTriggerPointId,
+                selectedFascialSling: _selectedFascialSling,
+                showRomArcs: _showRomArcs,
+                showCartilageSynovia: _showCartilageSynovia,
+                showPedobarography: _showPedobarography,
+                showPulmonaryMesh: _showPulmonaryMesh,
+                showLymphaticSystem: _showLymphaticSystem,
+                showThermalCamera: _showThermalCamera,
+                showKinematicErrors: _showKinematicErrors,
+                showCardiacHemodynamics: _showCardiacHemodynamics,
+                showLactateAcidosis: _showLactateAcidosis,
+                showUltrasoundSonography: _showUltrasoundSonography,
+                showMotorUnitRecruitment: _showMotorUnitRecruitment,
+                showLigaments: _showLigaments,
+                showHydrationElectrolytes: _showHydrationElectrolytes,
+                showTendonElasticity: _showTendonElasticity,
+                showProprioceptionSpindles: _showProprioceptionSpindles,
+                showGlycogenEnergy: _showGlycogenEnergy,
+                showCorticalDrive: _showCorticalDrive,
+                showMitochondriaOxidation: _showMitochondriaOxidation,
+                showSpineDiscPressure: _showSpineDiscPressure,
+                showIntraAbdominalPressure: _showIntraAbdominalPressure,
+                showMicrovascularAngiogenesis: _showMicrovascularAngiogenesis,
+                showSynapticACh: _showSynapticACh,
+                showTitinPassiveElasticity: _showTitinPassiveElasticity,
+                showInterstitialFluid: _showInterstitialFluid,
+                showTrabecularBoneRemodeling: _showTrabecularBoneRemodeling,
+                showCalciumRyR1SERCA: _showCalciumRyR1SERCA,
+                showSatelliteCellsmTOR: _showSatelliteCellsmTOR,
+                showCerebrospinalFluid: _showCerebrospinalFluid,
+                showFascialHyaluronan: _showFascialHyaluronan,
+                showEpigeneticsHistones: _showEpigeneticsHistones,
+                showPerineuronalNets: _showPerineuronalNets,
+                showDermatomesMyotomes: _showDermatomesMyotomes,
+                showSmO2Nirs: _showSmO2Nirs,
+                showCenterOfMass: _showCenterOfMass,
+                showAcousticAMG: _showAcousticAMG,
+                showKinesiotaping: _showKinesiotaping,
+                showAutophagyLysosomes: _showAutophagyLysosomes,
+                showEcmIntegrins: _showEcmIntegrins,
+                showMdfEmgFatigue: _showMdfEmgFatigue,
+                showCollagenCrosslinkingLox: _showCollagenCrosslinkingLox,
+                showCreatineTransporterSlc6a8: _showCreatineTransporterSlc6a8,
+                showIrisinMyokinesFndc5: _showIrisinMyokinesFndc5,
+                hotspots: _anatomicalHotspots,
+              ),
+            );
+          },
+        ),
       );
     }
 
@@ -2240,12 +2250,15 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
+    _exerciseSearchDebounce?.cancel();
     _searchController.dispose();
     _exerciseSearchController.dispose();
     _transformationController.dispose();
     _muscleTransformNotifier.dispose();
     _zoomScaleNotifier.dispose();
     _cameraRevisionNotifier.dispose();
+    _fatigueRevisionNotifier.dispose();
     _chipScrollController.dispose();
     _animationController.dispose();
     super.dispose();
@@ -2498,20 +2511,6 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
 
   Widget _buildAppleRealisticAnatomyCard() {
     final muscleName = _muscleDatabase[_selectedMuscleKey]?['name'] ?? 'Sval';
-    final fatigue =
-        _buildLiveFatigueLoadLevels()[_selectedMuscleKey] ??
-        (_muscleFatigue[_selectedMuscleKey] ?? 0.0);
-    final readinessPct = (100.0 - fatigue).clamp(0.0, 100.0);
-
-    final Color fatigueColor = fatigue >= 65.0
-        ? const Color(0xFFFF453A)
-        : (fatigue >= 30.0 ? const Color(0xFFFF9F0A) : const Color(0xFF34C759));
-
-    final String fatigueStatusText = fatigue >= 65.0
-        ? 'Vysoké zatížení / DOMS • Potřeba regenerace'
-        : (fatigue >= 30.0
-              ? 'Tréninková tenze • Zvýšená aktivace'
-              : 'Čerstvý stav • 100 % připraveno k výkonu');
 
     // Anatomical Hotspot Landmarks (normalized coordinates [0..1] x [0..1] of the body mesh)
     final List<Map<String, dynamic>> anteriorLandmarks = _isMale
@@ -3506,38 +3505,57 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                                           ),
                                         ],
                                       )
-                                    : Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Container(
-                                            width: 7,
-                                            height: 7,
-                                            decoration: BoxDecoration(
-                                              shape: BoxShape.circle,
-                                              color: fatigueColor,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Text(
-                                            (muscleName as String)
-                                                .split(' (')
-                                                .first,
-                                            style: const TextStyle(
-                                              color: AppTheme.shellText,
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 6),
-                                          Text(
-                                            '• ${readinessPct.toStringAsFixed(0)} % připraveno',
-                                            style: TextStyle(
-                                              color: fatigueColor,
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                        ],
+                                    : ValueListenableBuilder<int>(
+                                        valueListenable:
+                                            _fatigueRevisionNotifier,
+                                        builder: (context, _, _) {
+                                          final liveFatigue =
+                                              _muscleFatigue[_selectedMuscleKey] ??
+                                              0.0;
+                                          final liveReadiness =
+                                              (100.0 - liveFatigue).clamp(
+                                                0.0,
+                                                100.0,
+                                              );
+                                          final liveColor = liveFatigue >= 65.0
+                                              ? const Color(0xFFFF453A)
+                                              : (liveFatigue >= 30.0
+                                                    ? const Color(0xFFFF9F0A)
+                                                    : const Color(0xFF34C759));
+                                          return Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Container(
+                                                width: 7,
+                                                height: 7,
+                                                decoration: BoxDecoration(
+                                                  shape: BoxShape.circle,
+                                                  color: liveColor,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              Text(
+                                                (muscleName as String)
+                                                    .split(' (')
+                                                    .first,
+                                                style: const TextStyle(
+                                                  color: AppTheme.shellText,
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 6),
+                                              Text(
+                                                '• ${liveReadiness.toStringAsFixed(0)} % připraveno',
+                                                style: TextStyle(
+                                                  color: liveColor,
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ],
+                                          );
+                                        },
                                       ),
                               ),
                             ),
@@ -3563,97 +3581,128 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
           ],
 
           // ─── Interactive Muscle Activation & Fatigue (DOMS) Slider ──────
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              color: AppTheme.shellBackground,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.black.withValues(alpha: 0.06)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          ValueListenableBuilder<int>(
+            valueListenable: _fatigueRevisionNotifier,
+            builder: (context, _, _) {
+              final liveFatigue = _muscleFatigue[_selectedMuscleKey] ?? 0.0;
+              final Color liveFatigueColor = liveFatigue >= 65.0
+                  ? const Color(0xFFFF453A)
+                  : (liveFatigue >= 30.0
+                        ? const Color(0xFFFF9F0A)
+                        : const Color(0xFF34C759));
+              final String liveFatigueStatusText = liveFatigue >= 65.0
+                  ? 'Vysoké zatížení / DOMS — nutná regenerace'
+                  : (liveFatigue >= 30.0
+                        ? 'Mírná únava — vhodné pro technické série'
+                        : 'Plně zregenerováno — připraveno k výkonu');
+              return Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: AppTheme.shellBackground,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: Colors.black.withValues(alpha: 0.06),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Icon(Icons.tune_rounded, size: 13, color: fatigueColor),
-                        const SizedBox(width: 6),
-                        const Text(
-                          'SIMULACE ZÁTĚŽE A ÚNAVY (DOMS)',
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.tune_rounded,
+                              size: 13,
+                              color: liveFatigueColor,
+                            ),
+                            const SizedBox(width: 6),
+                            const Text(
+                              'SIMULACE ZÁTĚŽE A ÚNAVY (DOMS)',
+                              style: TextStyle(
+                                color: AppTheme.shellMuted,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                        Text(
+                          '${liveFatigue.round()} %',
                           style: TextStyle(
-                            color: AppTheme.shellMuted,
-                            fontSize: 10,
+                            color: liveFatigueColor,
+                            fontSize: 12.5,
                             fontWeight: FontWeight.w700,
-                            letterSpacing: 0.5,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                       ],
                     ),
+                    const SizedBox(height: 3),
                     Text(
-                      '${fatigue.round()} %',
+                      liveFatigueStatusText,
                       style: TextStyle(
-                        color: fatigueColor,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                        color: liveFatigueColor,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  fatigueStatusText,
-                  style: TextStyle(
-                    color: fatigueColor,
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                SliderTheme(
-                  data: SliderThemeData(
-                    trackHeight: 4,
-                    thumbShape: const RoundSliderThumbShape(
-                      enabledThumbRadius: 8,
+                    const SizedBox(height: 2),
+                    SliderTheme(
+                      data: SliderThemeData(
+                        trackHeight: 4,
+                        thumbShape: const RoundSliderThumbShape(
+                          enabledThumbRadius: 8,
+                        ),
+                        overlayShape: const RoundSliderOverlayShape(
+                          overlayRadius: 16,
+                        ),
+                        activeTrackColor: liveFatigueColor,
+                        inactiveTrackColor: AppTheme.shellSurfaceAlt,
+                        thumbColor: Colors.white,
+                        overlayColor: liveFatigueColor.withValues(alpha: 0.2),
+                      ),
+                      child: Slider(
+                        value: liveFatigue,
+                        min: 0.0,
+                        max: 100.0,
+                        divisions: 20,
+                        onChanged: (val) {
+                          _muscleFatigue[_selectedMuscleKey] = val;
+                          _cachedFatigueLoadLevels = null;
+                          _fatigueRevisionNotifier.value++;
+                          HapticFeedback.selectionClick();
+                        },
+                      ),
                     ),
-                    overlayShape: const RoundSliderOverlayShape(
-                      overlayRadius: 16,
-                    ),
-                    activeTrackColor: fatigueColor,
-                    inactiveTrackColor: AppTheme.shellSurfaceAlt,
-                    thumbColor: Colors.white,
-                    overlayColor: fatigueColor.withValues(alpha: 0.2),
-                  ),
-                  child: Slider(
-                    value: fatigue,
-                    min: 0.0,
-                    max: 100.0,
-                    divisions: 20,
-                    onChanged: (val) {
-                      setState(() {
-                        _muscleFatigue[_selectedMuscleKey] = val;
-                      });
-                      HapticFeedback.selectionClick();
-                    },
-                  ),
-                ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: const [
-                    Text(
-                      '0 % (Čerstvý stav)',
-                      style: TextStyle(color: Color(0xFF8E8E93), fontSize: 9.5),
-                    ),
-                    Text(
-                      '100 % (Vyčerpání / DOMS)',
-                      style: TextStyle(color: Color(0xFF8E8E93), fontSize: 9.5),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: const [
+                        Text(
+                          '0 % (Čerstvý stav)',
+                          style: TextStyle(
+                            color: Color(0xFF8E8E93),
+                            fontSize: 9.5,
+                          ),
+                        ),
+                        Text(
+                          '100 % (Vyčerpání / DOMS)',
+                          style: TextStyle(
+                            color: Color(0xFF8E8E93),
+                            fontSize: 9.5,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
-            ),
+              );
+            },
           ),
           const SizedBox(height: 12),
 
@@ -4614,16 +4663,8 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
           'rehab': 'Strečink a masáž',
           'subMuscles': <Map<String, dynamic>>[],
         };
-    final fatigue = _muscleFatigue[_selectedMuscleKey] ?? 0.0;
-    final readinessPct = (100.0 - fatigue).clamp(0.0, 100.0);
     final subMuscles =
         (details['subMuscles'] as List?)?.cast<Map<String, dynamic>>() ?? [];
-
-    final Color statusColor = readinessPct >= 70.0
-        ? const Color(0xFF34C759)
-        : (readinessPct >= 40.0
-              ? const Color(0xFFFF9F0A)
-              : const Color(0xFFFF453A));
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -4672,27 +4713,39 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                   ],
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: statusColor.withValues(alpha: 0.5),
-                    width: 0.8,
-                  ),
-                ),
-                child: Text(
-                  '${readinessPct.toStringAsFixed(0)} % PŘIPRAVENO',
-                  style: TextStyle(
-                    color: statusColor,
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+              ValueListenableBuilder<int>(
+                valueListenable: _fatigueRevisionNotifier,
+                builder: (context, _, _) {
+                  final liveFatigue = _muscleFatigue[_selectedMuscleKey] ?? 0.0;
+                  final liveReadiness = (100.0 - liveFatigue).clamp(0.0, 100.0);
+                  final Color liveStatusColor = liveReadiness >= 70.0
+                      ? const Color(0xFF34C759)
+                      : (liveReadiness >= 40.0
+                            ? const Color(0xFFFF9500)
+                            : const Color(0xFFFF3B30));
+                  return Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: liveStatusColor.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: liveStatusColor.withValues(alpha: 0.5),
+                        width: 0.8,
+                      ),
+                    ),
+                    child: Text(
+                      '${liveReadiness.toStringAsFixed(0)} % PŘIPRAVENO',
+                      style: TextStyle(
+                        color: liveStatusColor,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  );
+                },
               ),
             ],
           ),
@@ -4900,191 +4953,203 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
           ],
 
           // ─── Pre-Workout Subjective Muscle Recovery & Readiness Setting ───
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: AppTheme.shellBackground,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: statusColor.withValues(alpha: 0.30),
-                width: 1.0,
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          ValueListenableBuilder<int>(
+            valueListenable: _fatigueRevisionNotifier,
+            builder: (context, _, _) {
+              final liveFatigue = _muscleFatigue[_selectedMuscleKey] ?? 0.0;
+              final readinessPct = (100.0 - liveFatigue).clamp(0.0, 100.0);
+              final Color statusColor = readinessPct >= 70.0
+                  ? const Color(0xFF34C759)
+                  : (readinessPct >= 40.0
+                        ? const Color(0xFFFF9500)
+                        : const Color(0xFFFF3B30));
+              return Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppTheme.shellBackground,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: statusColor.withValues(alpha: 0.30),
+                    width: 1.0,
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Icon(
-                          readinessPct >= 70
-                              ? Icons.battery_charging_full_rounded
-                              : (readinessPct >= 40
-                                    ? Icons.battery_alert_rounded
-                                    : Icons.warning_amber_rounded),
-                          size: 15,
-                          color: statusColor,
+                        Row(
+                          children: [
+                            Icon(
+                              readinessPct >= 70
+                                  ? Icons.battery_charging_full_rounded
+                                  : (readinessPct >= 40
+                                        ? Icons.battery_alert_rounded
+                                        : Icons.warning_amber_rounded),
+                              size: 15,
+                              color: statusColor,
+                            ),
+                            const SizedBox(width: 6),
+                            const Text(
+                              'PŘEDTRÉNINKOVÝ STAV SVALU',
+                              style: TextStyle(
+                                color: AppTheme.shellText,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.6,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 6),
-                        const Text(
-                          'PŘEDTRÉNINKOVÝ STAV SVALU',
-                          style: TextStyle(
-                            color: AppTheme.shellText,
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.6,
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: statusColor.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: statusColor, width: 0.7),
+                          ),
+                          child: Text(
+                            '${readinessPct.toStringAsFixed(0)} % STAV',
+                            style: TextStyle(
+                              color: statusColor,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                       ],
                     ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Cítíte před tréninkem únavu, ztuhlost nebo nedokonalou regeneraci? Nastavte aktuální míru regenerace pro přesné doporučení zátěže.',
+                      style: TextStyle(
+                        color: AppTheme.shellMuted,
+                        fontSize: 11.5,
+                        height: 1.35,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // 4 Rychlá tlačítka pro okamžité nakliknutí stavu
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        _buildPreWorkoutStateChip(
+                          label: '100% • Plně fit',
+                          targetReadiness: 100.0,
+                          currentReadiness: readinessPct,
+                          activeColor: const Color(0xFF34C759),
+                          icon: Icons.check_circle_outline_rounded,
+                        ),
+                        _buildPreWorkoutStateChip(
+                          label: '80% • Mírná ztuhlost',
+                          targetReadiness: 80.0,
+                          currentReadiness: readinessPct,
+                          activeColor: const Color(0xFFD97706),
+                          icon: Icons.schedule_rounded,
+                        ),
+                        _buildPreWorkoutStateChip(
+                          label: '50% • Znatelná únava',
+                          targetReadiness: 50.0,
+                          currentReadiness: readinessPct,
+                          activeColor: const Color(0xFFFF9500),
+                          icon: Icons.battery_3_bar_rounded,
+                        ),
+                        _buildPreWorkoutStateChip(
+                          label: '25% • Bolest / DOMS',
+                          targetReadiness: 25.0,
+                          currentReadiness: readinessPct,
+                          activeColor: const Color(0xFFFF3B30),
+                          icon: Icons.healing_rounded,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+
+                    // Plynulý posuvník pro detailní nastavení
+                    SliderTheme(
+                      data: SliderTheme.of(context).copyWith(
+                        trackHeight: 4,
+                        thumbShape: const RoundSliderThumbShape(
+                          enabledThumbRadius: 7,
+                        ),
+                        overlayShape: const RoundSliderOverlayShape(
+                          overlayRadius: 14,
+                        ),
+                        activeTrackColor: statusColor,
+                        inactiveTrackColor: AppTheme.shellSurfaceAlt,
+                        thumbColor: Colors.white,
+                        overlayColor: statusColor.withValues(alpha: 0.2),
+                      ),
+                      child: Slider(
+                        value: readinessPct,
+                        min: 0.0,
+                        max: 100.0,
+                        divisions: 20,
+                        onChanged: (val) {
+                          _muscleFatigue[_selectedMuscleKey] = (100.0 - val)
+                              .clamp(0.0, 100.0);
+                          _cachedFatigueLoadLevels = null;
+                          _fatigueRevisionNotifier.value++;
+                          HapticFeedback.selectionClick();
+                        },
+                      ),
+                    ),
+
+                    // Kontextové doporučení k tréninku
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
+                        horizontal: 10,
+                        vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        color: statusColor.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: statusColor, width: 0.7),
-                      ),
-                      child: Text(
-                        '${readinessPct.toStringAsFixed(0)} % STAV',
-                        style: TextStyle(
-                          color: statusColor,
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w700,
+                        color: statusColor.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: statusColor.withValues(alpha: 0.20),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Cítíte před tréninkem únavu, ztuhlost nebo nedokonalou regeneraci? Nastavte aktuální míru regenerace pro přesné doporučení zátěže.',
-                  style: TextStyle(
-                    color: AppTheme.shellMuted,
-                    fontSize: 11.5,
-                    height: 1.35,
-                  ),
-                ),
-                const SizedBox(height: 12),
-
-                // 4 Rychlá tlačítka pro okamžité nakliknutí stavu
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    _buildPreWorkoutStateChip(
-                      label: '100% • Plně fit',
-                      targetReadiness: 100.0,
-                      currentReadiness: readinessPct,
-                      activeColor: const Color(0xFF34C759),
-                      icon: Icons.check_circle_outline_rounded,
-                    ),
-                    _buildPreWorkoutStateChip(
-                      label: '80% • Mírná ztuhlost',
-                      targetReadiness: 80.0,
-                      currentReadiness: readinessPct,
-                      activeColor: const Color(0xFFD97706),
-                      icon: Icons.schedule_rounded,
-                    ),
-                    _buildPreWorkoutStateChip(
-                      label: '50% • Znatelná únava',
-                      targetReadiness: 50.0,
-                      currentReadiness: readinessPct,
-                      activeColor: const Color(0xFFFF9500),
-                      icon: Icons.battery_3_bar_rounded,
-                    ),
-                    _buildPreWorkoutStateChip(
-                      label: '25% • Bolest / DOMS',
-                      targetReadiness: 25.0,
-                      currentReadiness: readinessPct,
-                      activeColor: const Color(0xFFFF3B30),
-                      icon: Icons.healing_rounded,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-
-                // Plynulý posuvník pro detailní nastavení
-                SliderTheme(
-                  data: SliderTheme.of(context).copyWith(
-                    trackHeight: 4,
-                    thumbShape: const RoundSliderThumbShape(
-                      enabledThumbRadius: 7,
-                    ),
-                    overlayShape: const RoundSliderOverlayShape(
-                      overlayRadius: 14,
-                    ),
-                    activeTrackColor: statusColor,
-                    inactiveTrackColor: AppTheme.shellSurfaceAlt,
-                    thumbColor: Colors.white,
-                    overlayColor: statusColor.withValues(alpha: 0.2),
-                  ),
-                  child: Slider(
-                    value: readinessPct,
-                    min: 0.0,
-                    max: 100.0,
-                    divisions: 20,
-                    onChanged: (val) {
-                      setState(() {
-                        _muscleFatigue[_selectedMuscleKey] = (100.0 - val)
-                            .clamp(0.0, 100.0);
-                      });
-                      HapticFeedback.selectionClick();
-                    },
-                  ),
-                ),
-
-                // Kontextové doporučení k tréninku
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: statusColor.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: statusColor.withValues(alpha: 0.20),
-                    ),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                        readinessPct >= 70
-                            ? Icons.verified_rounded
-                            : (readinessPct >= 40
-                                  ? Icons.info_outline_rounded
-                                  : Icons.report_problem_rounded),
-                        size: 14,
-                        color: statusColor,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          readinessPct >= 85
-                              ? 'Sval je 100% zregenerovaný a připravený na plnou intenzitu i těžké série.'
-                              : (readinessPct >= 65
-                                    ? 'Sval vykazuje mírnou ztuhlost. Zařaďte 3–5 min dynamického rozcvičení.'
-                                    : (readinessPct >= 40
-                                          ? 'Sval není plně zregenerovaný. Doporučujeme snížit váhy o 20–30 %.'
-                                          : 'Sval je výrazně přetížený / bolavý! Dnes vynechejte těžké série a zvolte regeneraci.')),
-                          style: TextStyle(
-                            color: AppTheme.shellText,
-                            fontSize: 11,
-                            height: 1.35,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            readinessPct >= 70
+                                ? Icons.verified_rounded
+                                : (readinessPct >= 40
+                                      ? Icons.info_outline_rounded
+                                      : Icons.report_problem_rounded),
+                            size: 14,
+                            color: statusColor,
                           ),
-                        ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              readinessPct >= 85
+                                  ? 'Sval je 100% zregenerovaný a připravený na plnou intenzitu i těžké série.'
+                                  : (readinessPct >= 65
+                                        ? 'Sval vykazuje mírnou ztuhlost. Zařaďte 3–5 min dynamického rozcvičení.'
+                                        : (readinessPct >= 40
+                                              ? 'Sval není plně zregenerovaný. Doporučujeme snížit váhy o 20–30 %.'
+                                              : 'Sval je výrazně přetížený / bolavý! Dnes vynechejte těžké série a zvolte regeneraci.')),
+                              style: TextStyle(
+                                color: AppTheme.shellText,
+                                fontSize: 11,
+                                height: 1.35,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              );
+            },
           ),
           const SizedBox(height: 14),
 
@@ -5354,9 +5419,19 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                     contentPadding: EdgeInsets.symmetric(vertical: 8),
                   ),
                   onChanged: (val) {
-                    setState(() {
-                      _searchQuery = val.trim().toLowerCase();
-                    });
+                    _searchDebounce?.cancel();
+                    final trimmed = val.trim().toLowerCase();
+                    if (trimmed.isEmpty) {
+                      setState(() => _searchQuery = '');
+                      return;
+                    }
+                    _searchDebounce = Timer(
+                      const Duration(milliseconds: 180),
+                      () {
+                        if (!mounted) return;
+                        setState(() => _searchQuery = trimmed);
+                      },
+                    );
                   },
                 ),
               ),
@@ -5367,6 +5442,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                   label: 'Clear'.tr(),
                   child: InkWell(
                     onTap: () {
+                      _searchDebounce?.cancel();
                       setState(() {
                         _searchController.clear();
                         _searchQuery = '';

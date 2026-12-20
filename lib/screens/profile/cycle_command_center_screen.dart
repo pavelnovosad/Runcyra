@@ -27,10 +27,13 @@ class _CycleCommandCenterScreenState extends State<CycleCommandCenterScreen> {
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool forceRefresh = false}) async {
     setState(() => _isLoading = true);
     final settings = await _service.loadSettings();
-    final snapshot = await _service.build(settingsOverride: settings);
+    final snapshot = await _service.build(
+      settingsOverride: settings,
+      forceRefresh: forceRefresh,
+    );
     if (!mounted) {
       return;
     }
@@ -54,7 +57,7 @@ class _CycleCommandCenterScreenState extends State<CycleCommandCenterScreen> {
           child: _isLoading
               ? const Center(child: CircularProgressIndicator())
               : RefreshIndicator(
-                  onRefresh: _load,
+                  onRefresh: () => _load(forceRefresh: true),
                   child: ListView(
                     physics: const BouncingScrollPhysics(
                       parent: AlwaysScrollableScrollPhysics(),

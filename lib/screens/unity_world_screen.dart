@@ -979,18 +979,20 @@ class _UnityPortalLoadingViewState extends State<UnityPortalLoadingView>
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _rotationController,
-      builder: (context, child) {
-        return CustomPaint(
-          size: Size.infinite,
-          painter: _VortexPortalPainter(
-            accent: widget.accent,
-            rotation: _rotationController.value,
-            revealValue: widget.revealValue,
-          ),
-        );
-      },
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _rotationController,
+        builder: (context, child) {
+          return CustomPaint(
+            size: Size.infinite,
+            painter: _VortexPortalPainter(
+              accent: widget.accent,
+              rotation: _rotationController.value,
+              revealValue: widget.revealValue,
+            ),
+          );
+        },
+      ),
     );
   }
 }

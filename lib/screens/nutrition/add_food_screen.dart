@@ -57,6 +57,8 @@ class _AddFoodScreenState extends State<AddFoodScreen>
   List<Food> _recentItems = [];
   List<Food> _favoriteItems = [];
   List<Food> _personalLibrary = [];
+  Set<String> _favoriteIds = const <String>{};
+  Set<String> _libraryIds = const <String>{};
   Food? _quickEntrySuggestion;
   MealType _selectedMealType = MealType.breakfast;
 
@@ -101,20 +103,21 @@ class _AddFoodScreenState extends State<AddFoodScreen>
   }
 
   Future<void> _reloadData() async {
-    final recent = await _nutritionService.getRecentFoods(
-      category: widget.category,
-    );
-    final favorites = await _nutritionService.getFavorites(
-      category: widget.category,
-    );
-    final library = await _nutritionService.getPersonalLibrary(
-      category: widget.category,
-    );
+    final loaded = await Future.wait<List<Food>>([
+      _nutritionService.getRecentFoods(category: widget.category),
+      _nutritionService.getFavorites(category: widget.category),
+      _nutritionService.getPersonalLibrary(category: widget.category),
+    ]);
     if (!mounted) return;
+    final recent = loaded[0];
+    final favorites = loaded[1];
+    final library = loaded[2];
     setState(() {
       _recentItems = recent;
       _favoriteItems = favorites;
       _personalLibrary = library;
+      _favoriteIds = favorites.map((item) => item.id).toSet();
+      _libraryIds = library.map((item) => item.id).toSet();
       _isLoading = false;
     });
   }
@@ -145,7 +148,7 @@ class _AddFoodScreenState extends State<AddFoodScreen>
   }
 
   Future<void> _toggleLibrary(Food food) async {
-    final isSaved = _personalLibrary.any((item) => item.id == food.id);
+    final isSaved = _libraryIds.contains(food.id);
     if (isSaved) {
       await _nutritionService.removeFromPersonalLibrary(food.id);
     } else {
@@ -842,8 +845,109 @@ class _AddFoodScreenState extends State<AddFoodScreen>
   }
 
   Widget _buildSearchTab() {
-    final searchText = _searchController.text.trim();
     final accent = widget.category.gradient.first;
+    final quickEntryCard = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: CyraCard(
+        elevation: CyraElevation.e0,
+        radius: 18,
+        onTap: _openCustomFood,
+        child: Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(Icons.add_circle_outline, color: accent, size: 20),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    widget.category.createLabel,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.shellText,
+                      fontSize: 14,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Add your own item to the database and library'.tr(),
+                    style: const TextStyle(
+                      color: AppTheme.shellMuted,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: AppTheme.shellMuted),
+          ],
+        ),
+      ),
+    );
+    final recipeCard = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: CyraCard(
+        elevation: CyraElevation.e0,
+        radius: 18,
+        onTap: _openRecipeBuilder,
+        child: Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: const Color(0xFF10B981).withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.format_list_bulleted_add,
+                color: Color(0xFF10B981),
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    widget.category == NutritionCategory.meal
+                        ? 'Open fitness cookbook'.tr()
+                        : widget.category.recipeLabel,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.shellText,
+                      fontSize: 14,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    widget.category == NutritionCategory.meal
+                        ? 'Browse popular meals, filter them, save 1 serving to Library and log them fast.'
+                              .tr()
+                        : 'Build a complete item from ingredients and exact amounts'
+                              .tr(),
+                    style: const TextStyle(
+                      color: AppTheme.shellMuted,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: AppTheme.shellMuted),
+          ],
+        ),
+      ),
+    );
 
     return Column(
       children: [
@@ -867,7 +971,6 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                 Expanded(
                   child: TextField(
                     controller: _searchController,
-                    onChanged: (_) => setState(() {}),
                     onSubmitted: _search,
                     style: const TextStyle(
                       color: AppTheme.shellText,
@@ -885,22 +988,30 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                     ),
                   ),
                 ),
-                if (_searchController.text.isNotEmpty)
-                  IconButton(
-                    tooltip: 'Clear search'.tr(context),
-                    icon: const Icon(
-                      Icons.clear_rounded,
-                      color: AppTheme.shellMuted,
-                      size: 18,
-                    ),
-                    onPressed: () {
-                      _searchController.clear();
-                      setState(() {
-                        _searchResults = [];
-                        _quickEntrySuggestion = null;
-                      });
-                    },
-                  ),
+                ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _searchController,
+                  builder: (context, value, _) {
+                    if (value.text.isEmpty) return const SizedBox.shrink();
+                    return IconButton(
+                      tooltip: 'Clear search'.tr(context),
+                      icon: const Icon(
+                        Icons.clear_rounded,
+                        color: AppTheme.shellMuted,
+                        size: 18,
+                      ),
+                      onPressed: () {
+                        _searchController.clear();
+                        if (_searchResults.isNotEmpty ||
+                            _quickEntrySuggestion != null) {
+                          setState(() {
+                            _searchResults = [];
+                            _quickEntrySuggestion = null;
+                          });
+                        }
+                      },
+                    );
+                  },
+                ),
                 IconButton(
                   tooltip: 'Search'.tr(),
                   icon: Icon(
@@ -923,135 +1034,31 @@ class _AddFoodScreenState extends State<AddFoodScreen>
                     valueColor: AlwaysStoppedAnimation<Color>(accent),
                   ),
                 )
-              : ListView(
+              : ListView.builder(
                   physics: AppMotion.bouncingScroll,
                   padding: const EdgeInsets.only(bottom: 100),
-                  children: [
-                    if (_quickEntrySuggestion != null && searchText.isNotEmpty)
-                      _buildQuickEntryTile(_quickEntrySuggestion!, searchText),
-                    ..._searchResults.map((food) => _buildFoodTile(food)),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 4,
-                      ),
-                      child: CyraCard(
-                        elevation: CyraElevation.e0,
-                        radius: 18,
-                        onTap: _openCustomFood,
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 38,
-                              height: 38,
-                              decoration: BoxDecoration(
-                                color: accent.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Icon(
-                                Icons.add_circle_outline,
-                                color: accent,
-                                size: 20,
-                              ),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    widget.category.createLabel,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      color: AppTheme.shellText,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    'Add your own item to the database and library'
-                                        .tr(),
-                                    style: const TextStyle(
-                                      color: AppTheme.shellMuted,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const Icon(
-                              Icons.chevron_right_rounded,
-                              color: AppTheme.shellMuted,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 4,
-                      ),
-                      child: CyraCard(
-                        elevation: CyraElevation.e0,
-                        radius: 18,
-                        onTap: _openRecipeBuilder,
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 38,
-                              height: 38,
-                              decoration: BoxDecoration(
-                                color: const Color(
-                                  0xFF10B981,
-                                ).withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Icon(
-                                Icons.format_list_bulleted_add,
-                                color: const Color(0xFF10B981),
-                                size: 20,
-                              ),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    widget.category == NutritionCategory.meal
-                                        ? 'Open fitness cookbook'.tr()
-                                        : widget.category.recipeLabel,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      color: AppTheme.shellText,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    widget.category == NutritionCategory.meal
-                                        ? 'Browse popular meals, filter them, save 1 serving to Library and log them fast.'
-                                              .tr()
-                                        : 'Build a complete item from ingredients and exact amounts'
-                                              .tr(),
-                                    style: const TextStyle(
-                                      color: AppTheme.shellMuted,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const Icon(
-                              Icons.chevron_right_rounded,
-                              color: AppTheme.shellMuted,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
+                  itemCount: _searchResults.length + 3,
+                  itemBuilder: (context, index) {
+                    if (index == 0) {
+                      final suggestion = _quickEntrySuggestion;
+                      if (suggestion == null) return const SizedBox.shrink();
+                      return ValueListenableBuilder<TextEditingValue>(
+                        valueListenable: _searchController,
+                        builder: (context, value, _) {
+                          final trimmed = value.text.trim();
+                          if (trimmed.isEmpty) return const SizedBox.shrink();
+                          return _buildQuickEntryTile(suggestion, trimmed);
+                        },
+                      );
+                    }
+                    final resultIndex = index - 1;
+                    if (resultIndex < _searchResults.length) {
+                      return _buildFoodTile(_searchResults[resultIndex]);
+                    }
+                    return resultIndex == _searchResults.length
+                        ? quickEntryCard
+                        : recipeCard;
+                  },
                 ),
         ),
       ],
@@ -1131,8 +1138,8 @@ class _AddFoodScreenState extends State<AddFoodScreen>
   }
 
   Widget _buildFoodTile(Food food) {
-    final isFavorite = _favoriteItems.any((item) => item.id == food.id);
-    final isInLibrary = _personalLibrary.any((item) => item.id == food.id);
+    final isFavorite = _favoriteIds.contains(food.id);
+    final isInLibrary = _libraryIds.contains(food.id);
     final accent = widget.category.gradient.first;
 
     return Padding(

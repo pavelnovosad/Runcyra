@@ -27,10 +27,10 @@ class _SleepCommandCenterScreenState extends State<SleepCommandCenterScreen> {
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool forceRefresh = false}) async {
     setState(() => _isLoading = true);
     final settings = await _service.loadSettings();
-    final snapshot = await _service.build();
+    final snapshot = await _service.build(forceRefresh: forceRefresh);
     if (!mounted) {
       return;
     }
@@ -54,7 +54,7 @@ class _SleepCommandCenterScreenState extends State<SleepCommandCenterScreen> {
           child: _isLoading
               ? const Center(child: CircularProgressIndicator())
               : RefreshIndicator(
-                  onRefresh: _load,
+                  onRefresh: () => _load(forceRefresh: true),
                   child: ListView(
                     physics: const BouncingScrollPhysics(
                       parent: AlwaysScrollableScrollPhysics(),

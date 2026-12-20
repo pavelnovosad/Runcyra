@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import '../../models/nutrition_models.dart';
 import '../../models/training/training_plan_scan_models.dart';
@@ -11,6 +12,16 @@ import '../nutrition/nutrition_service.dart';
 import '../aws/aws_backup_service.dart';
 import 'training_service.dart';
 import '../security/secure_storage_service.dart';
+
+List<String> _encodeWeeklyPlansIsolate(List<Map<String, dynamic>> payloads) =>
+    payloads.map(jsonEncode).toList(growable: false);
+
+String _encodeSingleWeeklyPlanIsolate(Map<String, dynamic> payload) =>
+    jsonEncode(payload);
+
+dynamic _decodeRawPlanJson(String encoded) => encoded.startsWith('{')
+    ? jsonDecode(encoded)
+    : jsonDecode(Uri.decodeFull(encoded));
 
 class TrainingPlanService {
   static const String _weeklyPlansKey = 'weekly_plans';
@@ -49,7 +60,7 @@ class TrainingPlanService {
 
   static WeeklyPlan? _decodeWeeklyPlanSafe(String encoded) {
     try {
-      final decoded = jsonDecode(Uri.decodeFull(encoded));
+      final decoded = _decodeRawPlanJson(encoded);
       if (decoded is Map<String, dynamic>) {
         return WeeklyPlan.fromJson(decoded);
       }
@@ -122,11 +133,14 @@ class TrainingPlanService {
     final existingIndex = prevEncoded != null
         ? plansJson.indexOf(prevEncoded)
         : plansJson.indexWhere((jsonStr) {
-            final decoded = jsonDecode(Uri.decodeFull(jsonStr));
-            return decoded['id'] == plan.id;
+            final decoded = _decodeRawPlanJson(jsonStr);
+            return decoded is Map && decoded['id'] == plan.id;
           });
 
-    final planJson = Uri.encodeFull(jsonEncode(plan.toJson()));
+    final payload = plan.toJson();
+    final planJson = payload.length >= 20
+        ? await compute(_encodeSingleWeeklyPlanIsolate, payload)
+        : jsonEncode(payload);
     if (existingIndex >= 0) {
       plansJson[existingIndex] = planJson;
     } else {
@@ -167,7 +181,7 @@ class TrainingPlanService {
     if (idToIndex.length != plansJson.length) {
       idToIndex.clear();
       for (var i = 0; i < plansJson.length; i++) {
-        final decoded = jsonDecode(Uri.decodeFull(plansJson[i]));
+        final decoded = _decodeRawPlanJson(plansJson[i]);
         final id = decoded is Map ? decoded['id']?.toString() : null;
         if (id != null) {
           idToIndex[id] = i;
@@ -180,8 +194,14 @@ class TrainingPlanService {
       for (final p in cachedDecoded) p.id: p,
     };
 
-    for (final plan in plans) {
-      final encoded = Uri.encodeFull(jsonEncode(plan.toJson()));
+    final payloads = plans.map((p) => p.toJson()).toList(growable: false);
+    final encodedList = plans.length >= 3
+        ? await compute(_encodeWeeklyPlansIsolate, payloads)
+        : payloads.map(jsonEncode).toList(growable: false);
+
+    for (var i = 0; i < plans.length; i++) {
+      final plan = plans[i];
+      final encoded = encodedList[i];
       final existingIndex = idToIndex[plan.id];
       if (existingIndex != null) {
         plansJson[existingIndex] = encoded;
@@ -250,8 +270,8 @@ class TrainingPlanService {
     final filteredPlans = targetEncoded != null
         ? plansJson.where((jsonStr) => jsonStr != targetEncoded).toList()
         : plansJson.where((jsonStr) {
-            final decoded = jsonDecode(Uri.decodeFull(jsonStr));
-            return decoded['id'] != planId;
+            final decoded = _decodeRawPlanJson(jsonStr);
+            return decoded is! Map || decoded['id'] != planId;
           }).toList();
 
     await _writeValue(_weeklyPlansKey, filteredPlans);
@@ -361,8 +381,10 @@ class TrainingPlanService {
   }
 
   Future<void> markCoachDataChanged(String reason) async {
-    await _writeValue(_coachDataChangedAtKey, DateTime.now().toIso8601String());
-    await _writeValue(_coachReplanReasonKey, reason);
+    await Future.wait([
+      _writeValue(_coachDataChangedAtKey, DateTime.now().toIso8601String()),
+      _writeValue(_coachReplanReasonKey, reason),
+    ]);
   }
 
   Future<CoachDailyCheckIn?> getCoachCheckIn(DateTime date) async {
@@ -415,10 +437,16 @@ class TrainingPlanService {
   Future<CoachConnectedSnapshot> buildConnectedSnapshot(
     List<TrainingSession> recentSessions,
   ) async {
-    final userProfile = await UserProfileService().getProfile();
-    final nutritionSnapshot = await _buildNutritionSnapshot();
-    final changedAtRaw = await _readValue(_coachDataChangedAtKey);
-    final reason = await _readValue(_coachReplanReasonKey);
+    final results = await Future.wait<dynamic>([
+      UserProfileService().getProfile(),
+      _buildNutritionSnapshot(),
+      _readValue(_coachDataChangedAtKey),
+      _readValue(_coachReplanReasonKey),
+    ]);
+    final userProfile = results[0] as UserProfile;
+    final nutritionSnapshot = results[1] as _NutritionCoachSnapshot;
+    final changedAtRaw = results[2] as String?;
+    final reason = results[3] as String?;
     return _buildConnectedSnapshot(
       recentSessions,
       userProfile,
@@ -718,13 +746,18 @@ class TrainingPlanService {
 
   Future<_NutritionCoachSnapshot> _buildNutritionSnapshot() async {
     try {
+      final now = DateTime.now();
       final nutritionService = await NutritionService.init();
-      final goals = await nutritionService.getGoals();
-      final meals = await nutritionService.getMealEntries(date: DateTime.now());
-      final hydration = await nutritionService.getHydrationEntries(
-        date: DateTime.now(),
-      );
-      final profile = await nutritionService.getProfile();
+      final results = await Future.wait<dynamic>([
+        nutritionService.getGoals(),
+        nutritionService.getMealEntries(date: now),
+        nutritionService.getHydrationEntries(date: now),
+        nutritionService.getProfile(),
+      ]);
+      final goals = results[0] as List<NutritionGoal>;
+      final meals = results[1] as List<FoodEntry>;
+      final hydration = results[2] as List<HydrationEntry>;
+      final profile = results[3] as UserNutritionProfile?;
 
       final proteinGoal = _goalFor(goals, MacroMetric.protein);
       final carbGoal = _goalFor(goals, MacroMetric.carbs);
@@ -6978,8 +7011,10 @@ class TrainingPlanService {
     required CoachAthleteProfile profile,
     required CoachWeek coachWeek,
     bool allowOverwriteExisting = true,
+    WeeklyPlan? preloadedExistingWeek,
   }) async {
-    final existingWeek = await getWeekPlan(coachWeek.startDate);
+    final existingWeek =
+        preloadedExistingWeek ?? await getWeekPlan(coachWeek.startDate);
     if (existingWeek != null &&
         !_isCoachManagedPlan(existingWeek) &&
         !allowOverwriteExisting) {
@@ -7069,17 +7104,24 @@ class TrainingPlanService {
   Future<WeeklyPlan?> autoRefreshCurrentCoachWeek({
     String reason = 'Coach auto-refresh',
   }) async {
-    await markCoachDataChanged(reason);
     final currentWeekStart = DateTime.now().subtract(
       Duration(days: DateTime.now().weekday - 1),
     );
-    final existingWeek = await getWeekPlan(currentWeekStart);
+    final initialResults = await Future.wait<dynamic>([
+      markCoachDataChanged(reason),
+      getWeekPlan(currentWeekStart),
+    ]);
+    final existingWeek = initialResults[1] as WeeklyPlan?;
     if (existingWeek != null && !_isCoachManagedPlan(existingWeek)) {
       return existingWeek;
     }
 
-    final profile = await getCoachProfile();
-    final recentSessions = await TrainingService().getAllTrainingSessions();
+    final dataResults = await Future.wait<dynamic>([
+      getCoachProfile(),
+      TrainingService().getAllTrainingSessions(),
+    ]);
+    final profile = dataResults[0] as CoachAthleteProfile;
+    final recentSessions = dataResults[1] as List<TrainingSession>;
     final recentCutoff = DateTime.now().subtract(const Duration(days: 42));
     final filteredSessions = recentSessions
         .where((session) => session.dateTime.isAfter(recentCutoff))
@@ -7096,6 +7138,7 @@ class TrainingPlanService {
       profile: coachPlan.profile,
       coachWeek: coachPlan.weeks.first,
       allowOverwriteExisting: true,
+      preloadedExistingWeek: existingWeek,
     );
   }
 

@@ -1623,9 +1623,12 @@ class _TrainingSessionDetailScreenState
                       ),
                       const SizedBox(height: 4),
                       DimmedFractionMetric.fromNumber(
-                        dist,
+                        UnitPreferencesService.instance.distanceInPreferredUnit(
+                          dist,
+                        ),
                         fractionDigits: 2,
-                        unit: ' km',
+                        unit:
+                            ' ${UnitPreferencesService.instance.distanceUnit}',
                         fontSize: 42,
                         dimmedScale: 0.56,
                       ),
@@ -1691,7 +1694,7 @@ class _TrainingSessionDetailScreenState
                   child: _buildBentoDetailTile(
                     label: isCycling ? 'RYCHLOST' : 'PRŮMĚRNÉ TEMPO',
                     mainValue: isCycling
-                        ? '${(widget.session.avgSpeed ?? 0).toStringAsFixed(1)} km/h'
+                        ? '${UnitPreferencesService.instance.speedInPreferredUnit(widget.session.avgSpeed ?? 0).toStringAsFixed(1)} ${UnitPreferencesService.instance.speedUnit}'
                         : (widget.session.averagePace != null
                               ? _formatPace(widget.session.averagePace!)
                               : '--:--'),
@@ -3155,11 +3158,12 @@ class _TrainingSessionDetailScreenState
 
   Widget _buildSummaryOverlayPreview({required bool useLightText}) {
     final isCycling = widget.session.activityType.isCyclingLike;
+    final units = UnitPreferencesService.instance;
     final primary = isCycling
-        ? '${(widget.session.avgSpeed ?? 0).toStringAsFixed(1)} km/h'
+        ? '${units.speedInPreferredUnit(widget.session.avgSpeed ?? 0).toStringAsFixed(1)} ${units.speedUnit}'
         : (widget.session.averagePace != null
               ? _formatPace(widget.session.averagePace!)
-              : '--:-- /km');
+              : '--:-- ${units.paceUnit}');
 
     return _buildOverlayShell(
       child: Column(
@@ -3189,7 +3193,7 @@ class _TrainingSessionDetailScreenState
               Expanded(
                 child: _buildOverlayMetricTile(
                   'DISTANCE',
-                  '${widget.session.distance.toStringAsFixed(2)} km',
+                  units.formatDistance(widget.session.distance),
                   useLightText: useLightText,
                 ),
               ),
@@ -3390,13 +3394,16 @@ class _TrainingSessionDetailScreenState
     final isCycling = widget.session.activityType.isCyclingLike;
     final estimatedMaxPower = isCycling ? _estimateSplitMaxPower(split) : null;
     final primaryLabel = isCycling ? 'SPEED' : 'PACE';
+    final units = UnitPreferencesService.instance;
     final primaryValue = isCycling
-        ? '${split.formattedSpeed} km/h'
-        : '${split.formattedPace}/km';
+        ? '${units.speedInPreferredUnit(split.avgSpeed ?? 0).toStringAsFixed(1)} ${units.speedUnit}'
+        : (split.paceSecondsPerKm != null
+              ? units.formatPaceSecondsPerKm(split.paceSecondsPerKm!)
+              : '${split.formattedPace}${units.paceUnit}');
     final tertiaryLabel = isCycling ? 'AVG POWER' : 'DISTANCE';
     final tertiaryValue = isCycling
         ? (split.avgPower != null ? '${split.avgPower} W' : '--')
-        : '${split.distance.toStringAsFixed(2)} km';
+        : units.formatDistance(split.distance);
     final quaternaryLabel = isCycling ? 'MAX POWER' : 'HR';
     final quaternaryValue = isCycling
         ? (estimatedMaxPower != null ? '$estimatedMaxPower W' : '--')
@@ -4081,12 +4088,14 @@ class _TrainingSessionDetailScreenState
               if (isCycling && widget.session.avgSpeed != null)
                 ZoneHeaderMetric(
                   label: 'AVG SPEED',
-                  value: '${widget.session.avgSpeed!.toStringAsFixed(1)} km/h',
+                  value:
+                      '${UnitPreferencesService.instance.speedInPreferredUnit(widget.session.avgSpeed!).toStringAsFixed(1)} ${UnitPreferencesService.instance.speedUnit}',
                 ),
               if (isCycling && widget.session.maxSpeed != null)
                 ZoneHeaderMetric(
                   label: 'PEAK SPEED',
-                  value: '${widget.session.maxSpeed!.toStringAsFixed(1)} km/h',
+                  value:
+                      '${UnitPreferencesService.instance.speedInPreferredUnit(widget.session.maxSpeed!).toStringAsFixed(1)} ${UnitPreferencesService.instance.speedUnit}',
                 ),
             ],
           ),
@@ -4868,7 +4877,10 @@ class _TrainingSessionDetailScreenState
               ),
               _buildElevStat(
                 'Distance',
-                '${widget.session.distance.toStringAsFixed(1)} km',
+                UnitPreferencesService.instance.formatDistance(
+                  widget.session.distance,
+                  decimals: 1,
+                ),
                 const Color(0xFF38BDF8),
               ),
               _buildElevStat(
@@ -4948,7 +4960,9 @@ class _TrainingSessionDetailScreenState
           const SizedBox(height: 16),
           _buildMetricRow(
             'Distance',
-            '${widget.session.distance.toStringAsFixed(2)} km',
+            UnitPreferencesService.instance.formatDistance(
+              widget.session.distance,
+            ),
           ),
           _buildMetricRow('Duration', _formatDuration(widget.session.duration)),
           if (widget.session.movingTime != widget.session.duration)
@@ -4959,7 +4973,7 @@ class _TrainingSessionDetailScreenState
           if (isCycling && widget.session.avgSpeed != null)
             _buildMetricRow(
               'Avg Speed',
-              '${(widget.session.avgSpeed ?? 0).toStringAsFixed(1)} km/h',
+              '${UnitPreferencesService.instance.speedInPreferredUnit(widget.session.avgSpeed ?? 0).toStringAsFixed(1)} ${UnitPreferencesService.instance.speedUnit}',
             ),
           if (!isCycling && widget.session.averagePace != null)
             _buildMetricRow(
@@ -6113,7 +6127,8 @@ class _TrainingStoryShareCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = _accentForActivity(session.activityType);
-    final distanceLabel = '${session.distance.toStringAsFixed(2)} km';
+    final units = UnitPreferencesService.instance;
+    final distanceLabel = units.formatDistance(session.distance);
     final athleteName = profile?.name ?? 'RUNCYRA Athlete';
     final scoreLabel = session.averageHeartRate != null
         ? '${session.averageHeartRate!.round()} bpm avg'
@@ -6121,7 +6136,7 @@ class _TrainingStoryShareCard extends StatelessWidget {
     final secondaryMetric =
         paceLabel ??
         (session.avgSpeed != null
-            ? '${session.avgSpeed!.toStringAsFixed(1)} km/h avg'
+            ? '${units.speedInPreferredUnit(session.avgSpeed!).toStringAsFixed(1)} ${units.speedUnit} avg'
             : durationLabel);
 
     return Container(

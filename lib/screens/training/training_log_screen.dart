@@ -68,6 +68,11 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
   String _searchQuery = '';
   bool _isSearchExpanded = false;
   final TextEditingController _searchController = TextEditingController();
+  Timer? _searchDebounce;
+  List<TrainingSession>? _cachedFilterSource;
+  TrainingSportFilter? _cachedSportFilter;
+  String? _cachedSearchQuery;
+  List<TrainingSession> _cachedFilteredSessions = const <TrainingSession>[];
   Set<String> _pbSessionIds = const <String>{};
   VolumeGoalSettings _volumeGoals = const VolumeGoalSettings();
 
@@ -294,6 +299,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -819,6 +825,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                   setState(() {
                     _isSearchExpanded = !_isSearchExpanded;
                     if (!_isSearchExpanded) {
+                      _searchDebounce?.cancel();
                       _searchController.clear();
                       _searchQuery = '';
                     }
@@ -856,7 +863,17 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
           const SizedBox(height: 8),
           TextField(
             controller: _searchController,
-            onChanged: (value) => setState(() => _searchQuery = value),
+            onChanged: (value) {
+              _searchDebounce?.cancel();
+              if (value.isEmpty) {
+                setState(() => _searchQuery = '');
+                return;
+              }
+              _searchDebounce = Timer(const Duration(milliseconds: 180), () {
+                if (!mounted) return;
+                setState(() => _searchQuery = value);
+              });
+            },
             style: const TextStyle(color: AppTheme.shellText, fontSize: 13.5),
             decoration: InputDecoration(
               hintText: 'Hledat běh nebo poznámku...',
@@ -872,19 +889,24 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                 color: AppTheme.shellMuted,
                 size: 18,
               ),
-              suffixIcon: _searchQuery.isNotEmpty
-                  ? IconButton(
-                      icon: const Icon(
-                        Icons.clear_rounded,
-                        color: AppTheme.shellMuted,
-                        size: 16,
-                      ),
-                      onPressed: () {
-                        _searchController.clear();
-                        setState(() => _searchQuery = '');
-                      },
-                    )
-                  : null,
+              suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _searchController,
+                builder: (context, value, _) {
+                  if (value.text.isEmpty) return const SizedBox.shrink();
+                  return IconButton(
+                    icon: const Icon(
+                      Icons.clear_rounded,
+                      color: AppTheme.shellMuted,
+                      size: 16,
+                    ),
+                    onPressed: () {
+                      _searchDebounce?.cancel();
+                      _searchController.clear();
+                      setState(() => _searchQuery = '');
+                    },
+                  );
+                },
+              ),
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 12,
                 vertical: 10,
@@ -1864,11 +1886,22 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
       ];
     }
 
-    final filteredSessions = TrainingLogFilter.apply(
-      _sessions,
-      sportFilter: _sportFilter,
-      query: _searchQuery,
-    );
+    final List<TrainingSession> filteredSessions;
+    if (identical(_cachedFilterSource, _sessions) &&
+        _cachedSportFilter == _sportFilter &&
+        _cachedSearchQuery == _searchQuery) {
+      filteredSessions = _cachedFilteredSessions;
+    } else {
+      filteredSessions = TrainingLogFilter.apply(
+        _sessions,
+        sportFilter: _sportFilter,
+        query: _searchQuery,
+      );
+      _cachedFilterSource = _sessions;
+      _cachedSportFilter = _sportFilter;
+      _cachedSearchQuery = _searchQuery;
+      _cachedFilteredSessions = filteredSessions;
+    }
 
     if (filteredSessions.isEmpty) {
       return [
@@ -1897,6 +1930,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                 OutlinedButton(
                   onPressed: () {
                     HapticService.selection();
+                    _searchDebounce?.cancel();
                     _searchController.clear();
                     setState(() {
                       _sportFilter = TrainingSportFilter.all;

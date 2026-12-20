@@ -38,9 +38,11 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
     super.dispose();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool forceRefresh = false}) async {
     setState(() => _isLoading = true);
-    final snapshot = await _habitService.getDashboardSnapshot();
+    final snapshot = await _habitService.getDashboardSnapshot(
+      forceRefresh: forceRefresh,
+    );
     final todayCheckIn = await _habitService.getCheckInFor(DateTime.now());
     if (!mounted) {
       return;
@@ -99,7 +101,7 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
             : RefreshIndicator(
                 color: _accentBlue,
                 backgroundColor: _cardSurface,
-                onRefresh: _load,
+                onRefresh: () => _load(forceRefresh: true),
                 child: ListView(
                   physics: const BouncingScrollPhysics(
                     parent: AlwaysScrollableScrollPhysics(),

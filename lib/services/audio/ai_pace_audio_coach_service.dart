@@ -357,19 +357,23 @@ class AiPaceAudioCoachService {
     }
   }
 
-  /// Announces 1 km split milestone with split time and delta compared to target pace.
-  /// E.g. "1. kilometr v čase 4:20. Jsi o 5 sekund rychlejší než cílové tempo!"
-  Future<void> announceKmSplit({
-    required int splitKilometer,
+  /// Formats a split announcement cue honoring [UnitPreferencesService.instance.isImperial].
+  String formatKmSplitCue({
+    required int splitNumber,
     required int splitDurationSeconds,
     required int targetPaceSecondsPerKm,
     int? avgHeartRateBpm,
-  }) async {
-    if (!_isEnabled || !_splitAnnouncementsEnabled) return;
-    final splitPaceStr = _formatPace(splitDurationSeconds);
-    final deltaSeconds = splitDurationSeconds - targetPaceSecondsPerKm;
+  }) {
+    final imperial = UnitPreferencesService.instance.isImperial;
+    final adjustedSplitSec = imperial
+        ? (splitDurationSeconds / UnitPreferencesService.kmToMiles).round()
+        : splitDurationSeconds;
+    final adjustedTargetSec = imperial
+        ? (targetPaceSecondsPerKm / UnitPreferencesService.kmToMiles).round()
+        : targetPaceSecondsPerKm;
+    final splitPaceStr = _formatPace(adjustedSplitSec);
+    final deltaSeconds = adjustedSplitSec - adjustedTargetSec;
 
-    String cue;
     switch (_currentLanguage) {
       case AudioCoachLanguage.cs:
         final String deltaText;
@@ -385,8 +389,8 @@ class AiPaceAudioCoachService {
         final hrText = avgHeartRateBpm != null
             ? ' Průměrný tep $avgHeartRateBpm BPM.'
             : '';
-        cue = '$splitKilometer. kilometr za $splitPaceStr.$hrText $deltaText';
-        break;
+        final unitCs = imperial ? 'míle' : 'kilometr';
+        return '$splitNumber. $unitCs za $splitPaceStr.$hrText $deltaText';
 
       case AudioCoachLanguage.en:
         final String deltaText;
@@ -399,24 +403,39 @@ class AiPaceAudioCoachService {
           deltaText =
               'You are ${deltaSeconds.round()} seconds behind target pace.';
         }
-        cue =
-            'Kilometer $splitKilometer completed in $splitPaceStr. $deltaText';
-        break;
+        final unitEn = imperial ? 'Mile' : 'Kilometer';
+        return '$unitEn $splitNumber completed in $splitPaceStr. $deltaText';
 
       case AudioCoachLanguage.de:
         final String deltaText = deltaSeconds < 0
             ? '${(-deltaSeconds).round()} Sekunden schneller als Zieltempo!'
             : '${deltaSeconds.round()} Sekunden hinter dem Zieltempo.';
-        cue = 'Kilometer $splitKilometer in $splitPaceStr. $deltaText';
-        break;
+        final unitDe = imperial ? 'Meile' : 'Kilometer';
+        return '$unitDe $splitNumber in $splitPaceStr. $deltaText';
 
       case AudioCoachLanguage.es:
         final String deltaText = deltaSeconds < 0
             ? '¡${(-deltaSeconds).round()} segundos más rápido que el objetivo!'
             : '${deltaSeconds.round()} segundos por debajo del objetivo.';
-        cue = 'Kilómetro $splitKilometer en $splitPaceStr. $deltaText';
-        break;
+        final unitEs = imperial ? 'Milla' : 'Kilómetro';
+        return '$unitEs $splitNumber en $splitPaceStr. $deltaText';
     }
+  }
+
+  /// Announces 1 km (or mile) split milestone with split time and delta compared to target pace.
+  Future<void> announceKmSplit({
+    required int splitKilometer,
+    required int splitDurationSeconds,
+    required int targetPaceSecondsPerKm,
+    int? avgHeartRateBpm,
+  }) async {
+    if (!_isEnabled || !_splitAnnouncementsEnabled) return;
+    final cue = formatKmSplitCue(
+      splitNumber: splitKilometer,
+      splitDurationSeconds: splitDurationSeconds,
+      targetPaceSecondsPerKm: targetPaceSecondsPerKm,
+      avgHeartRateBpm: avgHeartRateBpm,
+    );
 
     await speakWithDucking(
       cue,

@@ -5139,6 +5139,46 @@ class AppStrings {
       'e.g. "3 eggs, 2 slices of bread and a banana"...':
           'Např. "3 vejce, 2 krajíce chleba a banán"...',
       'e.g. 8594001234567': 'Např. 8594001234567',
+      'A clean coach-picked session for this week.':
+          'Čistý trénink vybraný koučem pro tento týden.',
+      'Analysis': 'Analýza',
+      'Apply': 'Použít',
+      'Athlete behavior': 'Chování sportovce',
+      'Coach focus': 'Zaměření kouče',
+      'Coach horizon exported into the training calendar.':
+          'Výhled kouče byl exportován do tréninkového kalendáře.',
+      'Coach week exported into the training calendar.':
+          'Týden kouče byl exportován do tréninkového kalendáře.',
+      'Decision engine': 'Rozhodovací jádro',
+      'FRI': 'PÁ',
+      'Generate coach week': 'Vygenerovat týden s koučem',
+      'MON': 'PO',
+      'Model: {model} · Readiness {score}/100':
+          'Model: {model} · Připravenost {score}/100',
+      'Outlook': 'Výhled',
+      'Performance room': 'Výkonnostní místnost',
+      'Plan a route on the map and save it for live navigation':
+          'Naplánuj trasu na mapě a ulož ji pro živou navigaci',
+      'Plan mode': 'Režim plánu',
+      'Readiness cockpit': 'Kokpit připravenosti',
+      'Route planning & maps': 'Plánování tras a mapy',
+      'Run / week': 'Běh / týden',
+      'SAT': 'SO',
+      'SUN': 'NE',
+      'Sharpen readiness': 'Vyladit připravenost',
+      'Show active territory and captured segments':
+          'Zobrazit aktivní území a zabrané segmenty',
+      'Signal intelligence': 'Inteligence signálů',
+      'Sync to calendar': 'Sync do kalendáře',
+      'Synced': 'Synchronizováno',
+      'THU': 'ČT',
+      'TUE': 'ÚT',
+      'Update readiness': 'Aktualizovat připravenost',
+      'WED': 'ST',
+      'Week control': 'Kontrola týdne',
+      'Weekly overview': 'Týdenní přehled',
+      'checks': 'kontrol',
+      '{count} days': '{count} dní',
     },
     'de': <String, String>{
       'Units': 'Einheiten',
@@ -10255,6 +10295,46 @@ class AppStrings {
       'e.g. "3 eggs, 2 slices of bread and a banana"...':
           'z. B. "3 Eier, 2 Scheiben Brot und eine Banane"...',
       'e.g. 8594001234567': 'z. B. 8594001234567',
+      'A clean coach-picked session for this week.':
+          'Eine klare Coach-Einheit für diese Woche.',
+      'Analysis': 'Analyse',
+      'Apply': 'Anwenden',
+      'Athlete behavior': 'Athletenverhalten',
+      'Coach focus': 'Coach-Fokus',
+      'Coach horizon exported into the training calendar.':
+          'Coach-Ausblick in den Trainingskalender exportiert.',
+      'Coach week exported into the training calendar.':
+          'Coach-Woche in den Trainingskalender exportiert.',
+      'Decision engine': 'Entscheidungs-Engine',
+      'FRI': 'FR',
+      'Generate coach week': 'Coach-Woche erstellen',
+      'MON': 'MO',
+      'Model: {model} · Readiness {score}/100':
+          'Modell: {model} · Bereitschaft {score}/100',
+      'Outlook': 'Ausblick',
+      'Performance room': 'Leistungsraum',
+      'Plan a route on the map and save it for live navigation':
+          'Route auf der Karte planen und für Live-Navigation speichern',
+      'Plan mode': 'Planmodus',
+      'Readiness cockpit': 'Bereitschafts-Cockpit',
+      'Route planning & maps': 'Routenplanung & Karten',
+      'Run / week': 'Lauf / Woche',
+      'SAT': 'SA',
+      'SUN': 'SO',
+      'Sharpen readiness': 'Bereitschaft schärfen',
+      'Show active territory and captured segments':
+          'Aktive Gebiete und eroberte Segmente anzeigen',
+      'Signal intelligence': 'Signal-Intelligenz',
+      'Sync to calendar': 'Mit Kalender syncen',
+      'Synced': 'Synchronisiert',
+      'THU': 'DO',
+      'TUE': 'DI',
+      'Update readiness': 'Bereitschaft aktualisieren',
+      'WED': 'MI',
+      'Week control': 'Wochensteuerung',
+      'Weekly overview': 'Wochenübersicht',
+      'checks': 'Prüfungen',
+      '{count} days': '{count} Tage',
     },
     'es': <String, String>{
       'Units': 'Unidades',
@@ -15408,6 +15488,46 @@ class AppStrings {
       'e.g. "3 eggs, 2 slices of bread and a banana"...':
           'p. ej. "3 huevos, 2 rebanadas de pan y un plátano"...',
       'e.g. 8594001234567': 'p. ej. 8594001234567',
+      'A clean coach-picked session for this week.':
+          'Una sesión clara elegida por el entrenador para esta semana.',
+      'Analysis': 'Análisis',
+      'Apply': 'Aplicar',
+      'Athlete behavior': 'Comportamiento del atleta',
+      'Coach focus': 'Enfoque del entrenador',
+      'Coach horizon exported into the training calendar.':
+          'Horizonte del entrenador exportado al calendario.',
+      'Coach week exported into the training calendar.':
+          'Semana del entrenador exportada al calendario.',
+      'Decision engine': 'Motor de decisiones',
+      'FRI': 'VIE',
+      'Generate coach week': 'Generar semana con entrenador',
+      'MON': 'LUN',
+      'Model: {model} · Readiness {score}/100':
+          'Modelo: {model} · Preparación {score}/100',
+      'Outlook': 'Previsión',
+      'Performance room': 'Sala de rendimiento',
+      'Plan a route on the map and save it for live navigation':
+          'Planifica una ruta en el mapa y guárdala para navegación en vivo',
+      'Plan mode': 'Modo de plan',
+      'Readiness cockpit': 'Panel de preparación',
+      'Route planning & maps': 'Rutas y mapas',
+      'Run / week': 'Carrera / semana',
+      'SAT': 'SÁB',
+      'SUN': 'DOM',
+      'Sharpen readiness': 'Afinar preparación',
+      'Show active territory and captured segments':
+          'Mostrar territorio activo y segmentos conquistados',
+      'Signal intelligence': 'Inteligencia de señales',
+      'Sync to calendar': 'Sincronizar con calendario',
+      'Synced': 'Sincronizado',
+      'THU': 'JUE',
+      'TUE': 'MAR',
+      'Update readiness': 'Actualizar preparación',
+      'WED': 'MIÉ',
+      'Week control': 'Control semanal',
+      'Weekly overview': 'Resumen semanal',
+      'checks': 'controles',
+      '{count} days': '{count} días',
     },
   };
 

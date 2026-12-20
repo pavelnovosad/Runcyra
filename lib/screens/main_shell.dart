@@ -12,6 +12,7 @@ import '../services/crash_reporting_service.dart';
 import '../services/haptic_service.dart';
 import 'command_deck_screen.dart';
 import 'event_hub_screen.dart';
+import 'onboarding/apple_runner_onboarding_screen.dart';
 import 'today/apple_today_screen.dart';
 import '../models/event_hub_models.dart';
 import '../models/shell_workspace_models.dart';
@@ -1914,6 +1915,8 @@ class _MainShellState extends State<MainShell> {
       createdAt: DateTime.now(),
     );
     await _identityService.save(identity);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(AppleRunnerOnboardingScreen.prefKey, true);
 
     final service = UserProfileService();
     final profile = await service.getProfile();

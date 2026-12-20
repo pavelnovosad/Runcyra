@@ -36,9 +36,9 @@ class _DeviceSignalCommandScreenState extends State<DeviceSignalCommandScreen> {
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool forceRefresh = false}) async {
     setState(() => _isLoading = true);
-    final snapshot = await _commandService.build();
+    final snapshot = await _commandService.build(forceRefresh: forceRefresh);
     if (!mounted) {
       return;
     }
@@ -57,7 +57,7 @@ class _DeviceSignalCommandScreenState extends State<DeviceSignalCommandScreen> {
     }
     setState(() => _isWorking = false);
     messenger.showSnackBar(SnackBar(content: Text(result.message)));
-    await _load();
+    await _load(forceRefresh: true);
     await widget.onUpdated();
   }
 
@@ -90,7 +90,7 @@ class _DeviceSignalCommandScreenState extends State<DeviceSignalCommandScreen> {
               ? const Center(child: CircularProgressIndicator())
               : RefreshIndicator(
                   onRefresh: () async {
-                    await _load();
+                    await _load(forceRefresh: true);
                     await widget.onUpdated();
                   },
                   child: ListView(
@@ -294,7 +294,7 @@ class _DeviceSignalCommandScreenState extends State<DeviceSignalCommandScreen> {
                 onPressed: _isWorking
                     ? null
                     : () async {
-                        await _load();
+                        await _load(forceRefresh: true);
                         await widget.onUpdated();
                       },
                 icon: const Icon(Icons.sync_rounded),

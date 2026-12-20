@@ -1,7 +1,7 @@
 import 'dart:convert';
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
 import 'crash_reporting_service.dart';
+import 'notifications/local_notification_service.dart';
 
 /// Flutter-side push notification handler.
 ///
@@ -34,7 +34,6 @@ class PushNotificationHandler {
   PushNotificationHandler._();
   static final instance = PushNotificationHandler._();
 
-  static const _channel = MethodChannel('com.runcyra.notifications');
   bool _initialised = false;
   String notificationPersonality = 'mentor'; // 'mentor' nebo 'serzant'
 
@@ -63,12 +62,11 @@ class PushNotificationHandler {
   Future<void> init() async {
     if (_initialised) return;
     try {
-      await _channel.invokeMethod<void>('init');
-      _initialised = true;
-      debugPrint('[PushNotificationHandler] Initialised');
-    } on MissingPluginException {
-      // flutter_local_notifications not linked — safe to ignore in dev
-      debugPrint('[PushNotificationHandler] Plugin not available (dev mode)');
+      await LocalNotificationService.instance.initialize();
+      _initialised = LocalNotificationService.instance.isInitialized;
+      debugPrint(
+        '[PushNotificationHandler] Initialised (native=$_initialised)',
+      );
     } catch (e, st) {
       debugPrint('[PushNotificationHandler] Init error: $e');
       CrashReportingService.instance.recordError(
@@ -108,19 +106,17 @@ class PushNotificationHandler {
     final intId = _idMap[id] ?? id.hashCode.abs() % 10000;
 
     try {
-      await _channel.invokeMethod<void>('schedule', {
-        'id': intId,
-        'stringId': id,
-        'title': title,
-        'body': body,
-        'delaySeconds': delaySeconds,
-        'repeatsDaily': repeatsDaily,
-        'payload': jsonEncode({'notificationId': id}),
-      });
-      debugPrint('[PushNotificationHandler] Scheduled $id in ${delaySeconds}s');
-    } on MissingPluginException {
+      final scheduledAt = DateTime.now().add(Duration(seconds: delaySeconds));
+      final ok = await LocalNotificationService.instance.scheduleReminder(
+        id: intId,
+        title: title,
+        body: body,
+        scheduledAt: scheduledAt,
+        repeatsDaily: repeatsDaily,
+        payload: jsonEncode({'notificationId': id}),
+      );
       debugPrint(
-        '[PushNotificationHandler] Schedule skipped — plugin not available',
+        '[PushNotificationHandler] Scheduled $id in ${delaySeconds}s (ok=$ok)',
       );
     } catch (e, st) {
       debugPrint('[PushNotificationHandler] Schedule error for $id: $e');
@@ -137,10 +133,8 @@ class PushNotificationHandler {
     if (id.isEmpty) return;
     final intId = _idMap[id] ?? id.hashCode.abs() % 10000;
     try {
-      await _channel.invokeMethod<void>('cancel', {'id': intId});
+      await LocalNotificationService.instance.cancel(intId);
       debugPrint('[PushNotificationHandler] Cancelled $id');
-    } on MissingPluginException {
-      // safe to ignore
     } catch (e, st) {
       debugPrint('[PushNotificationHandler] Cancel error for $id: $e');
       CrashReportingService.instance.recordError(
@@ -154,10 +148,8 @@ class PushNotificationHandler {
   // ── Cancel all ─────────────────────────────────────────────────────────────────
   Future<void> cancelAll() async {
     try {
-      await _channel.invokeMethod<void>('cancelAll');
+      await LocalNotificationService.instance.cancelAll();
       debugPrint('[PushNotificationHandler] Cancelled all notifications');
-    } on MissingPluginException {
-      // safe to ignore
     } catch (e, st) {
       debugPrint('[PushNotificationHandler] CancelAll error: $e');
       CrashReportingService.instance.recordError(

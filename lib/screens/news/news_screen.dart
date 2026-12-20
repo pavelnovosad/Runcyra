@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -25,11 +26,22 @@ class _NewsScreenState extends State<NewsScreen> {
   final TextEditingController _searchController = TextEditingController();
   static const String _allSourcesLabel = 'All sources';
   static const String _savedArticlesKey = 'news_saved_articles_v1';
+  static final DateFormat _shortDateFormat = DateFormat('MMM d, yyyy');
+  static final DateFormat _eyebrowDateFormat = DateFormat('EEEE, d MMMM');
 
+  Timer? _searchDebounce;
   List<NewsArticle> _articles = [];
+  List<String> _searchIndex = const <String>[];
   List<NewsArticle> _filteredArticles = const <NewsArticle>[];
+  List<NewsArticle> _savedArticles = const <NewsArticle>[];
   Map<NewsRegion, int> _regionCounts = const <NewsRegion, int>{};
   Map<String, int> _sourceCounts = const <String, int>{};
+  NewsRegion? _dominantRegion;
+  MapEntry<String, int>? _topSourceEntry;
+  int _filteredOfficialCount = 0;
+  int _filteredImageCount = 0;
+  int _filteredUniqueSourceCount = 0;
+  int _filteredSavedCount = 0;
   Set<String> _savedArticleLinks = <String>{};
   bool _isLoading = true;
   String? _error;
@@ -54,6 +66,7 @@ class _NewsScreenState extends State<NewsScreen> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -71,6 +84,7 @@ class _NewsScreenState extends State<NewsScreen> {
       if (!mounted) return;
       setState(() {
         _articles = articles;
+        _rebuildArticleCaches();
         _lastLoadedAt = DateTime.now();
         _recomputeDerivedData();
         _isLoading = false;
@@ -94,6 +108,7 @@ class _NewsScreenState extends State<NewsScreen> {
     if (!mounted) return;
     setState(() {
       _savedArticleLinks = savedLinks.toSet();
+      _rebuildSavedArticlesCache();
     });
   }
 
@@ -114,6 +129,7 @@ class _NewsScreenState extends State<NewsScreen> {
 
     setState(() {
       _savedArticleLinks = updated;
+      _rebuildSavedArticlesCache();
       _recomputeDerivedData();
     });
 
@@ -135,6 +151,59 @@ class _NewsScreenState extends State<NewsScreen> {
     );
   }
 
+  void _rebuildArticleCaches() {
+    final regionCounts = <NewsRegion, int>{
+      for (final region in NewsRegion.values) region: 0,
+    };
+    var officialCount = 0;
+    var imageCount = 0;
+    final searchIndex = List<String>.generate(_articles.length, (i) {
+      final article = _articles[i];
+      regionCounts[article.region] = (regionCounts[article.region] ?? 0) + 1;
+      if (article.official) officialCount++;
+      if (article.imageUrl.isNotEmpty) imageCount++;
+      return '${article.title}\n${article.description}\n${article.source}\n${article.feedLabel}'
+          .toLowerCase();
+    }, growable: false);
+
+    NewsRegion? dominantRegion;
+    var maxRegionCount = -1;
+    for (final region in NewsRegion.values) {
+      final count = regionCounts[region] ?? 0;
+      if (count > maxRegionCount) {
+        maxRegionCount = count;
+        dominantRegion = region;
+      }
+    }
+
+    _regionCounts = regionCounts;
+    _dominantRegion = dominantRegion;
+    _officialCount = officialCount;
+    _imageCount = imageCount;
+    _searchIndex = searchIndex;
+    _rebuildSavedArticlesCache();
+  }
+
+  void _rebuildSavedArticlesCache() {
+    final saved = _articles
+        .where((article) => _savedArticleLinks.contains(article.link.trim()))
+        .toList();
+    saved.sort((a, b) => b.pubDate.compareTo(a.pubDate));
+    _savedArticles = saved;
+  }
+
+  void _onSearchChanged(String value) {
+    _searchDebounce?.cancel();
+    if (value.isEmpty) {
+      _applyFilterChange(() => _searchQuery = '');
+      return;
+    }
+    _searchDebounce = Timer(const Duration(milliseconds: 200), () {
+      if (!mounted) return;
+      _applyFilterChange(() => _searchQuery = value);
+    });
+  }
+
   void _applyFilterChange(VoidCallback updates) {
     setState(() {
       updates();
@@ -144,51 +213,31 @@ class _NewsScreenState extends State<NewsScreen> {
 
   void _recomputeDerivedData() {
     final query = _searchQuery.trim().toLowerCase();
-    Iterable<NewsArticle> baseItems = _articles;
+    final hasQuery = query.isNotEmpty;
+    final baseList = <NewsArticle>[];
+    final sourceCounts = <String, int>{
+      for (final feed in _newsService.feeds) feed.label: 0,
+    };
 
-    if (_selectedRegion != null) {
-      baseItems = baseItems.where(
-        (article) => article.region == _selectedRegion,
-      );
-    }
-
-    if (_officialOnly) {
-      baseItems = baseItems.where((article) => article.official);
-    }
-
-    if (_withImagesOnly) {
-      baseItems = baseItems.where((article) => article.imageUrl.isNotEmpty);
-    }
-
-    if (_savedOnly) {
-      baseItems = baseItems.where(
-        (article) => _savedArticleLinks.contains(article.link.trim()),
-      );
-    }
-
-    if (query.isNotEmpty) {
-      baseItems = baseItems.where(
-        (article) =>
-            article.title.toLowerCase().contains(query) ||
-            article.description.toLowerCase().contains(query) ||
-            article.source.toLowerCase().contains(query) ||
-            article.feedLabel.toLowerCase().contains(query),
-      );
-    }
-
-    final baseList = baseItems.toList(growable: false);
-    final regionCounts = <NewsRegion, int>{};
-    for (final region in NewsRegion.values) {
-      regionCounts[region] = _articles
-          .where((article) => article.region == region)
-          .length;
-    }
-
-    final sourceCounts = <String, int>{};
-    for (final feed in _newsService.feeds) {
-      sourceCounts[feed.label] = baseList
-          .where((article) => article.feedLabel == feed.label)
-          .length;
+    for (var i = 0; i < _articles.length; i++) {
+      final article = _articles[i];
+      if (_selectedRegion != null && article.region != _selectedRegion) {
+        continue;
+      }
+      if (_officialOnly && !article.official) continue;
+      if (_withImagesOnly && article.imageUrl.isEmpty) continue;
+      if (_savedOnly && !_savedArticleLinks.contains(article.link.trim())) {
+        continue;
+      }
+      if (hasQuery &&
+          (i >= _searchIndex.length || !_searchIndex[i].contains(query))) {
+        continue;
+      }
+      baseList.add(article);
+      if (sourceCounts.containsKey(article.feedLabel)) {
+        sourceCounts[article.feedLabel] =
+            (sourceCounts[article.feedLabel] ?? 0) + 1;
+      }
     }
 
     if (_selectedFeedLabel != _allSourcesLabel &&
@@ -197,7 +246,7 @@ class _NewsScreenState extends State<NewsScreen> {
     }
 
     final filteredList = _selectedFeedLabel == _allSourcesLabel
-        ? baseList.toList()
+        ? List<NewsArticle>.of(baseList)
         : baseList
               .where((article) => article.feedLabel == _selectedFeedLabel)
               .toList();
@@ -213,34 +262,55 @@ class _NewsScreenState extends State<NewsScreen> {
         });
         break;
       case 'featured':
-        filteredList.sort(
-          (a, b) => _featuredScore(b).compareTo(_featuredScore(a)),
-        );
+        final now = DateTime.now();
+        final scores = <NewsArticle, int>{
+          for (final article in filteredList)
+            article: _featuredScore(article, now),
+        };
+        filteredList.sort((a, b) => (scores[b] ?? 0).compareTo(scores[a] ?? 0));
         break;
       default:
         filteredList.sort((a, b) => b.pubDate.compareTo(a.pubDate));
     }
 
+    MapEntry<String, int>? topSource;
+    for (final entry in sourceCounts.entries) {
+      if (topSource == null || entry.value > topSource.value) {
+        topSource = entry;
+      }
+    }
+
+    var filteredOfficial = 0;
+    var filteredImages = 0;
+    var filteredSaved = 0;
+    final uniqueSources = <String>{};
+    for (final article in filteredList) {
+      if (article.official) filteredOfficial++;
+      if (article.imageUrl.isNotEmpty) filteredImages++;
+      if (_savedArticleLinks.contains(article.link.trim())) filteredSaved++;
+      uniqueSources.add(article.source);
+    }
+
     _filteredArticles = filteredList;
-    _regionCounts = regionCounts;
     _sourceCounts = sourceCounts;
+    _topSourceEntry = topSource;
     _baseFilteredCount = baseList.length;
-    _officialCount = _articles.where((article) => article.official).length;
-    _imageCount = _articles
-        .where((article) => article.imageUrl.isNotEmpty)
-        .length;
+    _filteredOfficialCount = filteredOfficial;
+    _filteredImageCount = filteredImages;
+    _filteredUniqueSourceCount = uniqueSources.length;
+    _filteredSavedCount = filteredSaved;
   }
 
-  int _featuredScore(NewsArticle article) {
+  int _featuredScore(NewsArticle article, DateTime now) {
     var score = 0;
     if (article.official) score += 4;
     if (article.imageUrl.isNotEmpty) score += 3;
     if (article.description.isNotEmpty) score += 1;
-    score += max(0, 72 - DateTime.now().difference(article.pubDate).inHours);
+    score += max(0, 72 - now.difference(article.pubDate).inHours);
     return score;
   }
 
-  String _formatDate(DateTime date) => DateFormat('MMM d, yyyy').format(date);
+  String _formatDate(DateTime date) => _shortDateFormat.format(date);
 
   String _relativeTime(DateTime date) {
     final diff = DateTime.now().difference(date);
@@ -279,6 +349,7 @@ class _NewsScreenState extends State<NewsScreen> {
   }
 
   void _clearAllFilters() {
+    _searchDebounce?.cancel();
     _applyFilterChange(() {
       _selectedRegion = null;
       _selectedFeedLabel = _allSourcesLabel;
@@ -302,7 +373,7 @@ class _NewsScreenState extends State<NewsScreen> {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    final eyebrowDate = DateFormat('EEEE, d MMMM').format(now).toUpperCase();
+    final eyebrowDate = _eyebrowDateFormat.format(now).toUpperCase();
 
     return CyraScaffold(
       variant: AppBackgroundVariant.social,
@@ -542,8 +613,7 @@ class _NewsScreenState extends State<NewsScreen> {
             const SizedBox(height: 16),
             TextField(
               controller: _searchController,
-              onChanged: (value) =>
-                  _applyFilterChange(() => _searchQuery = value),
+              onChanged: _onSearchChanged,
               style: const TextStyle(color: Colors.white),
               cursorColor: Colors.white,
               decoration: InputDecoration(
@@ -912,26 +982,10 @@ class _NewsScreenState extends State<NewsScreen> {
       return const SizedBox.shrink();
     }
 
-    final dominantRegion = NewsRegion.values.fold<NewsRegion?>(null, (
-      current,
-      region,
-    ) {
-      if (current == null) {
-        return region;
-      }
-      return (_regionCounts[region] ?? 0) > (_regionCounts[current] ?? 0)
-          ? region
-          : current;
-    });
-    final topSourceEntry = _sourceCounts.entries.isEmpty
-        ? null
-        : (_sourceCounts.entries.toList()
-                ..sort((a, b) => b.value.compareTo(a.value)))
-              .first;
+    final dominantRegion = _dominantRegion;
+    final topSourceEntry = _topSourceEntry;
     final leadArticle = _filteredArticles.first;
-    final savedInView = _filteredArticles
-        .where((article) => _savedArticleLinks.contains(article.link.trim()))
-        .length;
+    final savedInView = _filteredSavedCount;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
@@ -1155,14 +1209,9 @@ class _NewsScreenState extends State<NewsScreen> {
   }
 
   Widget _buildMetricsStrip(List<NewsArticle> filtered) {
-    final official = filtered.where((article) => article.official).length;
-    final withImages = filtered
-        .where((article) => article.imageUrl.isNotEmpty)
-        .length;
-    final uniqueSources = filtered
-        .map((article) => article.source)
-        .toSet()
-        .length;
+    final official = _filteredOfficialCount;
+    final withImages = _filteredImageCount;
+    final uniqueSources = _filteredUniqueSourceCount;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
@@ -1785,14 +1834,6 @@ class _NewsScreenState extends State<NewsScreen> {
 
   bool _isSaved(NewsArticle article) {
     return _savedArticleLinks.contains(article.link.trim());
-  }
-
-  List<NewsArticle> get _savedArticles {
-    final saved = _articles
-        .where((article) => _savedArticleLinks.contains(article.link.trim()))
-        .toList();
-    saved.sort((a, b) => b.pubDate.compareTo(a.pubDate));
-    return saved;
   }
 
   void _openSavedWatchlist() {

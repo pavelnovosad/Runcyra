@@ -223,23 +223,25 @@ class _Vo2MaxEstimatorScreenState extends State<Vo2MaxEstimatorScreen>
                         SizedBox(
                           height: 180,
                           width: double.infinity,
-                          child: AnimatedBuilder(
-                            animation: Listenable.merge([
-                              _waveController,
-                              _rampNotifier,
-                            ]),
-                            builder: (context, child) {
-                              return CustomPaint(
-                                painter: _LungVentilationPainter(
-                                  waveProgress: _waveController.value,
-                                  isTesting: _isTesting,
-                                  intensity:
-                                      _rampNotifier.value.ventilation / 100.0,
-                                  colorCyan: _neonCyan,
-                                  colorPurple: _neonPurple,
-                                ),
-                              );
-                            },
+                          child: RepaintBoundary(
+                            child: AnimatedBuilder(
+                              animation: Listenable.merge([
+                                _waveController,
+                                _rampNotifier,
+                              ]),
+                              builder: (context, child) {
+                                return CustomPaint(
+                                  painter: _LungVentilationPainter(
+                                    waveProgress: _waveController.value,
+                                    isTesting: _isTesting,
+                                    intensity:
+                                        _rampNotifier.value.ventilation / 100.0,
+                                    colorCyan: _neonCyan,
+                                    colorPurple: _neonPurple,
+                                  ),
+                                );
+                              },
+                            ),
                           ),
                         ),
                         // Circular Dial overlay representing VO2 Max number
@@ -670,5 +672,10 @@ class _LungVentilationPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _LungVentilationPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _LungVentilationPainter oldDelegate) =>
+      oldDelegate.waveProgress != waveProgress ||
+      oldDelegate.isTesting != isTesting ||
+      oldDelegate.intensity != intensity ||
+      oldDelegate.colorCyan != colorCyan ||
+      oldDelegate.colorPurple != colorPurple;
 }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -37,6 +38,9 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
 
   late NutritionService _nutritionService;
   late final TextEditingController _searchController;
+  Timer? _searchDebounce;
+  List<CookbookRecipe>? _cachedFilteredRecipes;
+  String _cachedFilterKey = '';
   bool _isLoading = true;
   String _query = '';
   RecipeCourse? _selectedCourse;
@@ -55,6 +59,7 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -75,6 +80,16 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
   }
 
   List<CookbookRecipe> get _filteredRecipes {
+    final goalsKey = (_selectedGoals.map((g) => g.index).toList()..sort()).join(
+      ',',
+    );
+    final tokensKey = (_selectedFocusTokens.toList()..sort()).join(',');
+    final filterKey =
+        '$_query|${_selectedCourse?.index ?? -1}|$goalsKey|${_selectedTime.index}|$tokensKey|${_selectedSort.index}';
+    if (_cachedFilteredRecipes != null && _cachedFilterKey == filterKey) {
+      return _cachedFilteredRecipes!;
+    }
+
     final filtered = nutritionRecipeCatalog.where((recipe) {
       final matchesCourse =
           _selectedCourse == null || recipe.course == _selectedCourse;
@@ -89,27 +104,49 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
           matchesFocus;
     }).toList();
 
-    filtered.sort((a, b) {
-      switch (_selectedSort) {
-        case RecipeSortOption.bestMatch:
-          final scoreDiff = b.searchScore(_query) - a.searchScore(_query);
-          if (scoreDiff != 0) return scoreDiff;
-          final proteinDiff = b.proteinPerServing.compareTo(
-            a.proteinPerServing,
-          );
-          if (proteinDiff != 0) return proteinDiff;
-          return a.minutes.compareTo(b.minutes);
-        case RecipeSortOption.fastest:
-          return a.minutes.compareTo(b.minutes);
-        case RecipeSortOption.highestProtein:
-          return b.proteinPerServing.compareTo(a.proteinPerServing);
-        case RecipeSortOption.lowestCalories:
-          return a.caloriesPerServing.compareTo(b.caloriesPerServing);
-        case RecipeSortOption.fewestIngredients:
-          return a.ingredients.length.compareTo(b.ingredients.length);
-      }
-    });
+    if (_selectedSort == RecipeSortOption.bestMatch) {
+      final scores = <String, int>{
+        for (final recipe in filtered) recipe.id: recipe.searchScore(_query),
+      };
+      filtered.sort((a, b) {
+        final scoreDiff = (scores[b.id] ?? 0) - (scores[a.id] ?? 0);
+        if (scoreDiff != 0) return scoreDiff;
+        final proteinDiff = b.proteinPerServing.compareTo(a.proteinPerServing);
+        if (proteinDiff != 0) return proteinDiff;
+        return a.minutes.compareTo(b.minutes);
+      });
+    } else {
+      filtered.sort((a, b) {
+        switch (_selectedSort) {
+          case RecipeSortOption.bestMatch:
+            return 0;
+          case RecipeSortOption.fastest:
+            return a.minutes.compareTo(b.minutes);
+          case RecipeSortOption.highestProtein:
+            return b.proteinPerServing.compareTo(a.proteinPerServing);
+          case RecipeSortOption.lowestCalories:
+            return a.caloriesPerServing.compareTo(b.caloriesPerServing);
+          case RecipeSortOption.fewestIngredients:
+            return a.ingredients.length.compareTo(b.ingredients.length);
+        }
+      });
+    }
+
+    _cachedFilterKey = filterKey;
+    _cachedFilteredRecipes = filtered;
     return filtered;
+  }
+
+  void _onRecipeSearchChanged(String value) {
+    _searchDebounce?.cancel();
+    if (value.isEmpty) {
+      setState(() => _query = '');
+      return;
+    }
+    _searchDebounce = Timer(const Duration(milliseconds: 180), () {
+      if (!mounted) return;
+      setState(() => _query = value);
+    });
   }
 
   int get _activeFilterCount =>
@@ -146,6 +183,7 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
       _selectedTime = RecipeTimeFilter.any;
       _selectedFocusTokens.clear();
       _selectedSort = RecipeSortOption.bestMatch;
+      _searchDebounce?.cancel();
       _query = '';
       _searchController.clear();
     });
@@ -295,7 +333,7 @@ class _RecipeHubScreenState extends State<RecipeHubScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: TextField(
         controller: _searchController,
-        onChanged: (value) => setState(() => _query = value),
+        onChanged: _onRecipeSearchChanged,
         style: const TextStyle(color: AppTheme.shellText),
         decoration: InputDecoration(
           hintText: 'Search chicken, oats, sweet, pasta...'.tr(),

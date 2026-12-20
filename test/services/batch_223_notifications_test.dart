@@ -1,0 +1,35 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:athletics_app/services/notifications/local_notification_service.dart';
+import 'package:athletics_app/services/push_notification_handler.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    LocalNotificationService.instance.resetForTesting();
+  });
+
+  test(
+    'PushNotificationHandler delegates safely without dead channel',
+    () async {
+      await PushNotificationHandler.instance.init();
+      final ok = await LocalNotificationService.instance.scheduleReminder(
+        id: 42,
+        title: 'Test',
+        body: 'Body',
+        scheduledAt: DateTime.now().add(const Duration(minutes: 5)),
+      );
+      expect(ok, isFalse); // Headless test binding has no native plugin.
+
+      await PushNotificationHandler.instance.scheduleMeetReminder(
+        'meet_1',
+        'Prague Half',
+        DateTime.now().add(const Duration(days: 5)),
+      );
+      await PushNotificationHandler.instance.cancelMeetReminder('meet_1');
+      await PushNotificationHandler.instance.cancelAll();
+    },
+  );
+}

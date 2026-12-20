@@ -103,11 +103,10 @@ class StreakService {
         reason: 'Rest Day Shield sync',
       );
     } else if (diff < 0) {
-      for (var i = 0; i < diff.abs(); i++) {
-        await AthleteWealthService.instance.spendStreakShield(
-          reason: 'Rest Day Shield consumption sync',
-        );
-      }
+      await AthleteWealthService.instance.spendStreakShields(
+        diff.abs(),
+        reason: 'Rest Day Shield consumption sync',
+      );
     }
   }
 

@@ -9,6 +9,7 @@ import '../../models/training_session.dart';
 import '../../models/user_profile.dart';
 import '../../services/native/widgetkit_sync_service.dart';
 import '../../services/nutrition/race_fueling_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/training/adaptive_plan_companion_service.dart';
 import '../../services/training/gym_workout_service.dart';
 import '../../services/training/training_plan_service.dart';
@@ -2369,9 +2370,10 @@ class _HeroWorkoutCard extends StatelessWidget {
   }
 
   Widget _buildActiveWorkoutCard(BuildContext context, PlannedWorkout w) {
+    final units = UnitPreferencesService.instance;
     final paceStr = w.targetPaceSeconds != null
-        ? '${(w.targetPaceSeconds! ~/ 60)}:${(w.targetPaceSeconds! % 60).toInt().toString().padLeft(2, '0')} /km'
-        : '-- /km';
+        ? units.formatPaceSecondsPerKm(w.targetPaceSeconds!)
+        : '-- ${units.paceUnit}';
     final durationStr = w.plannedDuration != null
         ? '~${w.plannedDuration!.inMinutes} min'
         : '--';
@@ -2476,15 +2478,15 @@ class _HeroWorkoutCard extends StatelessWidget {
                       const SizedBox(height: 3),
                       w.plannedDistance != null
                           ? DimmedFractionMetric.fromNumber(
-                              w.plannedDistance!,
+                              units.distanceInPreferredUnit(w.plannedDistance!),
                               fractionDigits: 1,
-                              unit: ' km',
+                              unit: ' ${units.distanceUnit}',
                               fontSize: 20,
                               dimmedScale: 0.72,
                             )
-                          : const DimmedFractionMetric(
+                          : DimmedFractionMetric(
                               integerPart: '--',
-                              fractionOrUnitPart: ' km',
+                              fractionOrUnitPart: ' ${units.distanceUnit}',
                               fontSize: 20,
                               dimmedScale: 0.72,
                             ),
@@ -3426,22 +3428,15 @@ class _RecentActivityCard extends StatelessWidget {
   }
 
   String _formatPace(TrainingSession s) {
+    final units = UnitPreferencesService.instance;
     if (s.averagePace != null && s.averagePace! > 0) {
-      return RunCyraFormatters.formatPaceSeconds(
-        s.averagePace! * 60,
-        fallback: '-- /km',
-        includeUnit: true,
-      );
+      return units.formatPaceSecondsPerKm(s.averagePace! * 60);
     }
     if (s.distance > 0) {
       final paceSeconds = s.duration.inSeconds / s.distance;
-      return RunCyraFormatters.formatPaceSeconds(
-        paceSeconds,
-        fallback: '-- /km',
-        includeUnit: true,
-      );
+      return units.formatPaceSecondsPerKm(paceSeconds);
     }
-    return '-- /km';
+    return '-- ${units.paceUnit}';
   }
 
   @override
@@ -3508,9 +3503,11 @@ class _RecentActivityCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 DimmedFractionMetric.fromNumber(
-                  s.distance,
+                  UnitPreferencesService.instance.distanceInPreferredUnit(
+                    s.distance,
+                  ),
                   fractionDigits: 1,
-                  unit: ' km',
+                  unit: ' ${UnitPreferencesService.instance.distanceUnit}',
                   fontSize: 15,
                   primaryWeight: FontWeight.w600,
                   dimmedScale: 0.82,

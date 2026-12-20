@@ -295,40 +295,42 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                                           },
                                         );
                                       },
-                                      child: AnimatedBuilder(
-                                        animation: Listenable.merge([
-                                          _rotationController,
-                                          _pulseController,
-                                        ]),
-                                        builder: (context, child) {
-                                          return CustomPaint(
-                                            painter: _WeeklyAuraPainter(
-                                              rotationValue:
-                                                  _rotationController.value,
-                                              pulseValue:
-                                                  _pulseController.value,
-                                              auraType: _selectedAuraType,
-                                              rotationSpeed: _rotationSpeed,
-                                              auraOpacity: _auraOpacity,
-                                              activeColor: activeColor,
-                                              weeklyDistance:
-                                                  profile['weeklyDistance']
-                                                      as String,
-                                              hrvRecovery:
-                                                  profile['hrvRecovery']
-                                                      as String,
-                                              cumulativeStrain:
-                                                  profile['cumulativeStrain']
-                                                      as String,
-                                              clanPoints:
-                                                  profile['clanPoints']
-                                                      as String,
-                                              touchPosition: _touchPosition,
-                                              showReferralWatermark:
-                                                  _showReferralWatermark,
-                                            ),
-                                          );
-                                        },
+                                      child: RepaintBoundary(
+                                        child: AnimatedBuilder(
+                                          animation: Listenable.merge([
+                                            _rotationController,
+                                            _pulseController,
+                                          ]),
+                                          builder: (context, child) {
+                                            return CustomPaint(
+                                              painter: _WeeklyAuraPainter(
+                                                rotationValue:
+                                                    _rotationController.value,
+                                                pulseValue:
+                                                    _pulseController.value,
+                                                auraType: _selectedAuraType,
+                                                rotationSpeed: _rotationSpeed,
+                                                auraOpacity: _auraOpacity,
+                                                activeColor: activeColor,
+                                                weeklyDistance:
+                                                    profile['weeklyDistance']
+                                                        as String,
+                                                hrvRecovery:
+                                                    profile['hrvRecovery']
+                                                        as String,
+                                                cumulativeStrain:
+                                                    profile['cumulativeStrain']
+                                                        as String,
+                                                clanPoints:
+                                                    profile['clanPoints']
+                                                        as String,
+                                                touchPosition: _touchPosition,
+                                                showReferralWatermark:
+                                                    _showReferralWatermark,
+                                              ),
+                                            );
+                                          },
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -1322,5 +1324,17 @@ class _WeeklyAuraPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _WeeklyAuraPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _WeeklyAuraPainter oldDelegate) =>
+      oldDelegate.rotationValue != rotationValue ||
+      oldDelegate.pulseValue != pulseValue ||
+      oldDelegate.auraType != auraType ||
+      oldDelegate.rotationSpeed != rotationSpeed ||
+      oldDelegate.auraOpacity != auraOpacity ||
+      oldDelegate.activeColor != activeColor ||
+      oldDelegate.weeklyDistance != weeklyDistance ||
+      oldDelegate.hrvRecovery != hrvRecovery ||
+      oldDelegate.cumulativeStrain != cumulativeStrain ||
+      oldDelegate.clanPoints != clanPoints ||
+      oldDelegate.touchPosition != touchPosition ||
+      oldDelegate.showReferralWatermark != showReferralWatermark;
 }

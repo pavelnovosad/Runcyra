@@ -38,6 +38,7 @@ class NutritionService {
   _goalsCache = {};
   static final Map<String, ({String raw, List<GlucoseReading> items})>
   _glucoseCache = {};
+  static final Map<String, ({String raw, List<Food> items})> _foodsCache = {};
 
   static void clearCache() {
     _decodedCache.clear();
@@ -46,6 +47,7 @@ class NutritionService {
     _supplementsCache.clear();
     _goalsCache.clear();
     _glucoseCache.clear();
+    _foodsCache.clear();
   }
 
   dynamic _decodeCached(String key, String raw) {
@@ -92,6 +94,7 @@ class NutritionService {
     _supplementsCache.remove(key);
     _goalsCache.remove(key);
     _glucoseCache.remove(key);
+    _foodsCache.remove(key);
     await SecureStorageService.instance.put(key, value);
     AwsBackupService.instance.scheduleSync();
   }
@@ -426,10 +429,16 @@ class NutritionService {
   List<Food> _readFoods(String key) {
     final data = _readValue(key);
     if (data == null) return [];
+    final cached = _foodsCache[key];
+    if (cached != null && cached.raw == data) {
+      return List<Food>.of(cached.items);
+    }
     final List<dynamic> jsonList = _decodeCached(key, data);
-    return jsonList
+    final parsed = jsonList
         .map((item) => Food.fromJson(item as Map<String, dynamic>))
-        .toList();
+        .toList(growable: false);
+    _foodsCache[key] = (raw: data, items: parsed);
+    return List<Food>.of(parsed);
   }
 
   List<Food> _upsertFood(List<Food> foods, Food food) {

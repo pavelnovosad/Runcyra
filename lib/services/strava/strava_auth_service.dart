@@ -45,6 +45,11 @@ class StravaAuthService {
   String? _lastHandledCode;
   bool _initialized = false;
   Future<void>? _initFuture;
+  DateTime? _cachedExpiresAt;
+  String? _cachedRefreshToken;
+  bool _tokenMetaCached = false;
+  int _authEpoch = 0;
+  Future<String?>? _inFlightRefresh;
 
   int? _rateLimit15Min;
   int? _rateLimitUsage15Min;
@@ -301,6 +306,12 @@ class StravaAuthService {
     DateTime? expiresAt,
     String? refreshToken,
   ) async {
+    _authEpoch++;
+    _cachedExpiresAt = expiresAt;
+    _cachedRefreshToken = refreshToken != null && refreshToken.isNotEmpty
+        ? refreshToken
+        : null;
+    _tokenMetaCached = true;
     await Future.wait([
       _secureStorage.write(key: _tokenKey, value: token),
       _secureStorage.write(key: _userIdKey, value: userId),
@@ -325,6 +336,11 @@ class StravaAuthService {
   }
 
   Future<void> _clearCredentials() async {
+    _authEpoch++;
+    _cachedExpiresAt = null;
+    _cachedRefreshToken = null;
+    _tokenMetaCached = false;
+    _inFlightRefresh = null;
     await _secureStorage.delete(key: _tokenKey);
     await _secureStorage.delete(key: _userIdKey);
     _initialized = false;
@@ -852,11 +868,24 @@ class StravaAuthService {
       return token;
     }
 
-    final expiresAtRaw = await _secureStorage.read(key: _expiresAtKey);
-    final refreshToken = await _secureStorage.read(key: _refreshTokenKey);
-    final expiresAt = expiresAtRaw != null
-        ? DateTime.tryParse(expiresAtRaw)
-        : null;
+    if (!_tokenMetaCached) {
+      final epoch = _authEpoch;
+      final results = await Future.wait<String?>([
+        _secureStorage.read(key: _expiresAtKey),
+        _secureStorage.read(key: _refreshTokenKey),
+      ]);
+      if (epoch != _authEpoch) {
+        return _apiClient.authToken;
+      }
+      _cachedExpiresAt = results[0] != null
+          ? DateTime.tryParse(results[0]!)
+          : null;
+      _cachedRefreshToken = results[1];
+      _tokenMetaCached = true;
+    }
+
+    final expiresAt = _cachedExpiresAt;
+    final refreshToken = _cachedRefreshToken;
 
     if (token != null &&
         token.isNotEmpty &&
@@ -871,12 +900,38 @@ class StravaAuthService {
       return token;
     }
 
+    final inFlight = _inFlightRefresh;
+    if (inFlight != null) {
+      return inFlight;
+    }
+
+    final epoch = _authEpoch;
+    final future =
+        _refreshDirectToken(
+          currentToken: token,
+          refreshToken: refreshToken,
+          epoch: epoch,
+        ).whenComplete(() {
+          if (_authEpoch == epoch) {
+            _inFlightRefresh = null;
+          }
+        });
+    _inFlightRefresh = future;
+    return future;
+  }
+
+  Future<String?> _refreshDirectToken({
+    required String? currentToken,
+    required String refreshToken,
+    required int epoch,
+  }) async {
     final secret = await getClientSecret();
+    if (epoch != _authEpoch) return null;
     if (isPlaceholderSecret(secret)) {
       debugPrint(
         '[StravaAuth] Direct token refresh skipped: Strava client_secret is unconfigured/redacted.',
       );
-      return token;
+      return currentToken;
     }
 
     try {
@@ -893,6 +948,8 @@ class StravaAuthService {
           )
           .timeout(_oauthTimeout);
 
+      if (epoch != _authEpoch) return null;
+
       if (response.headers.isNotEmpty) {
         updateRateLimitsFromHeaders(response.headers);
       }
@@ -901,13 +958,13 @@ class StravaAuthService {
         debugPrint(
           '[StravaAuth] Direct token refresh failed: ${response.statusCode}',
         );
-        return token;
+        return currentToken;
       }
 
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       final newToken = data['access_token'] as String?;
       if (newToken == null || newToken.isEmpty) {
-        return token;
+        return currentToken;
       }
 
       final newExpiresAt = data['expires_at'] is num
@@ -928,7 +985,7 @@ class StravaAuthService {
       return newToken;
     } catch (e) {
       debugPrint('[StravaAuth] Direct token refresh failed: $e');
-      return token;
+      return currentToken;
     }
   }
 }

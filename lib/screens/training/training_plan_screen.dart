@@ -954,7 +954,11 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
   }
 
   Widget _buildSegmentedTabSelector() {
-    const tabs = ['Dnes', 'Výhled', 'Analýza'];
+    final tabs = [
+      'Today'.tr(context),
+      'Outlook'.tr(context),
+      'Analysis'.tr(context),
+    ];
 
     return Container(
       decoration: const BoxDecoration(
@@ -1712,9 +1716,9 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Týdenní přehled',
-                style: TextStyle(
+              Text(
+                'Weekly overview'.tr(context),
+                style: const TextStyle(
                   color: Color(0xFF111111),
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
@@ -1722,7 +1726,9 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                 ),
               ),
               Text(
-                '${visibleDays.length} dní',
+                '{count} days'.trWith({
+                  'count': '${visibleDays.length}',
+                }, context),
                 style: const TextStyle(
                   color: Color(0xFF6C6C70),
                   fontSize: 12,
@@ -1742,9 +1748,17 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                 (sum, w) => sum + (w.distanceKm ?? 0.0),
               );
 
-              const czechDays = ['PO', 'ÚT', 'ST', 'ČT', 'PÁ', 'SO', 'NE'];
+              final localizedDays = [
+                'MON'.tr(context),
+                'TUE'.tr(context),
+                'WED'.tr(context),
+                'THU'.tr(context),
+                'FRI'.tr(context),
+                'SAT'.tr(context),
+                'SUN'.tr(context),
+              ];
               final dayIndex = (day.date.weekday - 1) % 7;
-              final dayName = czechDays[dayIndex];
+              final dayName = localizedDays[dayIndex];
 
               return Expanded(
                 child: Padding(
@@ -1982,18 +1996,18 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                 ),
               ),
               if (_syncedWeek != null)
-                const Row(
+                Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.check_rounded,
                       size: 14,
                       color: Color(0xFF248A3D),
                     ),
-                    SizedBox(width: 4),
+                    const SizedBox(width: 4),
                     Text(
-                      'Synchronizováno',
-                      style: TextStyle(
+                      'Synced'.tr(context),
+                      style: const TextStyle(
                         color: Color(0xFF248A3D),
                         fontSize: 11.5,
                         fontWeight: FontWeight.w600,
@@ -2044,9 +2058,9 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                           ),
                         ),
                         const SizedBox(height: 2),
-                        const Text(
-                          'Běh / týden',
-                          style: TextStyle(
+                        Text(
+                          'Run / week'.tr(context),
+                          style: const TextStyle(
                             color: Color(0xFF6C6C70),
                             fontSize: 11,
                             fontWeight: FontWeight.w500,
@@ -2075,9 +2089,9 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                           ),
                         ),
                         const SizedBox(height: 2),
-                        const Text(
-                          'Tréninků',
-                          style: TextStyle(
+                        Text(
+                          'Workouts'.tr(context),
+                          style: const TextStyle(
                             color: Color(0xFF6C6C70),
                             fontSize: 11,
                             fontWeight: FontWeight.w500,
@@ -2106,9 +2120,9 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                           ),
                         ),
                         const SizedBox(height: 2),
-                        const Text(
-                          'Aktivní dny',
-                          style: TextStyle(
+                        Text(
+                          'Active days'.tr(context),
+                          style: const TextStyle(
                             color: Color(0xFF6C6C70),
                             fontSize: 11,
                             fontWeight: FontWeight.w500,
@@ -2124,7 +2138,10 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
           const Divider(height: 1, thickness: 0.5, color: Color(0xFFE5E5EA)),
           const SizedBox(height: 12),
           Text(
-            'Model: ${_czechModelLabel(profile.intensityModel)} · Připravenost ${coachPlan.snapshot.readinessScore}/100',
+            'Model: {model} · Readiness {score}/100'.trWith({
+              'model': _czechModelLabel(profile.intensityModel),
+              'score': '${coachPlan.snapshot.readinessScore}',
+            }, context),
             style: const TextStyle(
               color: Color(0xFF6C6C70),
               fontSize: 12.5,
@@ -2149,9 +2166,9 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                 ),
               ),
               icon: const Icon(Icons.upload_outlined, size: 18),
-              label: const Text(
-                'Exportovat týden do kalendáře',
-                style: TextStyle(fontWeight: FontWeight.w600),
+              label: Text(
+                'Export week to calendar'.tr(context),
+                style: const TextStyle(fontWeight: FontWeight.w600),
               ),
             ),
           ),
@@ -3127,15 +3144,16 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                     Icons.auto_awesome_rounded,
                     color: Color(0xFF06364D),
                   ),
-                  title: const Text(
-                    'Plánovač tras',
-                    style: TextStyle(
+                  title: Text(
+                    'Route planner'.tr(context),
+                    style: const TextStyle(
                       color: Color(0xFF06364D),
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  subtitle: const Text(
-                    'Naplánuj trasu na mapě a ulož ji pro živou navigaci',
+                  subtitle: Text(
+                    'Plan a route on the map and save it for live navigation'
+                        .tr(context),
                   ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () async {
@@ -3181,7 +3199,9 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  subtitle: Text('Zobrazit aktivní území a zabrané segmenty'),
+                  subtitle: Text(
+                    'Show active territory and captured segments'.tr(context),
+                  ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () {
                     Navigator.push(
@@ -3211,7 +3231,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                   ),
                   icon: const Icon(Icons.auto_awesome_outlined, size: 18),
                   label: Text(
-                    'Vygenerovat coach week'.tr(),
+                    'Generate coach week'.tr(context),
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -3230,7 +3250,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                   ),
                   icon: const Icon(Icons.calendar_month_outlined, size: 18),
                   label: Text(
-                    'Sync do kalendáře',
+                    'Sync to calendar'.tr(context),
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -5251,9 +5271,9 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
             children: [
               Row(
                 children: [
-                  const Text(
-                    'Režim plánu',
-                    style: TextStyle(
+                  Text(
+                    'Plan mode'.tr(context),
+                    style: const TextStyle(
                       color: Color(0xFF111111),
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
@@ -5376,7 +5396,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
-                            child: const Text('Použít'),
+                            child: Text('Apply'.tr(context)),
                           ),
                           const SizedBox(width: 8),
                           TextButton(
@@ -5394,7 +5414,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
-                            child: const Text('Zavřít'),
+                            child: Text('Dismiss'.tr(context)),
                           ),
                         ],
                       ),

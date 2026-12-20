@@ -789,71 +789,83 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
     ];
 
     final query = _exerciseSearchQuery.trim().toLowerCase();
+    final filterKey =
+        '$query|$_selectedEquipmentFilter|$_selectedCategoryFilter|$_sortExercisesByReadiness';
+    final List<Map<String, dynamic>> filteredExercises;
+    if (_cachedFilteredExercises != null &&
+        _cachedExerciseFilterKey == filterKey &&
+        identical(_cachedExerciseFatigueSource, _liveGymFatigue)) {
+      filteredExercises = _cachedFilteredExercises!;
+    } else {
+      final computed = _exercises.where((ex) {
+        final target = ex['target'] as String? ?? '';
+        final category = ex['category'] as String? ?? '';
+        final name = (ex['name'] as String? ?? '').toLowerCase();
+        final benefit = (ex['runningBenefit'] as String? ?? '').toLowerCase();
+        final muscleName = (_muscleDatabase[target]?['name'] ?? target)
+            .toLowerCase();
 
-    final filteredExercises = _exercises.where((ex) {
-      final target = ex['target'] as String? ?? '';
-      final category = ex['category'] as String? ?? '';
-      final name = (ex['name'] as String? ?? '').toLowerCase();
-      final benefit = (ex['runningBenefit'] as String? ?? '').toLowerCase();
-      final muscleName = (_muscleDatabase[target]?['name'] ?? target)
-          .toLowerCase();
+        if (query.isNotEmpty &&
+            !name.contains(query) &&
+            !benefit.contains(query) &&
+            !muscleName.contains(query) &&
+            !target.toLowerCase().contains(query)) {
+          return false;
+        }
 
-      if (query.isNotEmpty &&
-          !name.contains(query) &&
-          !benefit.contains(query) &&
-          !muscleName.contains(query) &&
-          !target.toLowerCase().contains(query)) {
+        if (_selectedEquipmentFilter != 'VŠE' &&
+            _classifyExerciseEquipment(ex) != _selectedEquipmentFilter) {
+          return false;
+        }
+
+        if (_selectedCategoryFilter == 'VŠECHNY') return true;
+        if (_selectedCategoryFilter == 'NOHY' &&
+            (target == 'quadriceps' ||
+                target == 'adductors' ||
+                category == 'NOHY')) {
+          return true;
+        }
+        if (_selectedCategoryFilter == 'ZADNÍ ŘETĚZEC' &&
+            (target == 'hamstrings' || target == 'glutes')) {
+          return true;
+        }
+        if (_selectedCategoryFilter == 'HÝŽDĚ' && target == 'glutes') {
+          return true;
+        }
+        if (_selectedCategoryFilter == 'LÝTKA' && target == 'calves') {
+          return true;
+        }
+        if (_selectedCategoryFilter == 'CORE' &&
+            (target == 'core' || category == 'JÁDRO' || category == 'CORE')) {
+          return true;
+        }
+        if (_selectedCategoryFilter == 'ZÁDA' &&
+            (target == 'back' || category == 'ZÁDA')) {
+          return true;
+        }
+        if (_selectedCategoryFilter == 'HORNÍ TĚLO' &&
+            (target == 'chest' ||
+                target == 'shoulders' ||
+                target == 'arms' ||
+                target == 'back' ||
+                category == 'TLAKOVÉ' ||
+                category == 'TAHOVÉ')) {
+          return true;
+        }
         return false;
-      }
+      }).toList();
 
-      if (_selectedEquipmentFilter != 'VŠE' &&
-          _classifyExerciseEquipment(ex) != _selectedEquipmentFilter) {
-        return false;
+      if (_sortExercisesByReadiness) {
+        computed.sort((a, b) {
+          final ra = _liveReadinessForMuscle(a['target'] as String? ?? 'core');
+          final rb = _liveReadinessForMuscle(b['target'] as String? ?? 'core');
+          return rb.compareTo(ra);
+        });
       }
-
-      if (_selectedCategoryFilter == 'VŠECHNY') return true;
-      if (_selectedCategoryFilter == 'NOHY' &&
-          (target == 'quadriceps' ||
-              target == 'adductors' ||
-              category == 'NOHY')) {
-        return true;
-      }
-      if (_selectedCategoryFilter == 'ZADNÍ ŘETĚZEC' &&
-          (target == 'hamstrings' || target == 'glutes')) {
-        return true;
-      }
-      if (_selectedCategoryFilter == 'HÝŽDĚ' && target == 'glutes') {
-        return true;
-      }
-      if (_selectedCategoryFilter == 'LÝTKA' && target == 'calves') {
-        return true;
-      }
-      if (_selectedCategoryFilter == 'CORE' &&
-          (target == 'core' || category == 'JÁDRO' || category == 'CORE')) {
-        return true;
-      }
-      if (_selectedCategoryFilter == 'ZÁDA' &&
-          (target == 'back' || category == 'ZÁDA')) {
-        return true;
-      }
-      if (_selectedCategoryFilter == 'HORNÍ TĚLO' &&
-          (target == 'chest' ||
-              target == 'shoulders' ||
-              target == 'arms' ||
-              target == 'back' ||
-              category == 'TLAKOVÉ' ||
-              category == 'TAHOVÉ')) {
-        return true;
-      }
-      return false;
-    }).toList();
-
-    if (_sortExercisesByReadiness) {
-      filteredExercises.sort((a, b) {
-        final ra = _liveReadinessForMuscle(a['target'] as String? ?? 'core');
-        final rb = _liveReadinessForMuscle(b['target'] as String? ?? 'core');
-        return rb.compareTo(ra);
-      });
+      _cachedExerciseFilterKey = filterKey;
+      _cachedExerciseFatigueSource = _liveGymFatigue;
+      _cachedFilteredExercises = computed;
+      filteredExercises = computed;
     }
 
     return Column(
@@ -868,7 +880,20 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
           ),
           child: TextField(
             controller: _exerciseSearchController,
-            onChanged: (v) => _setAtlasState(() => _exerciseSearchQuery = v),
+            onChanged: (v) {
+              _exerciseSearchDebounce?.cancel();
+              if (v.isEmpty) {
+                _setAtlasState(() => _exerciseSearchQuery = '');
+                return;
+              }
+              _exerciseSearchDebounce = Timer(
+                const Duration(milliseconds: 180),
+                () {
+                  if (!mounted) return;
+                  _setAtlasState(() => _exerciseSearchQuery = v);
+                },
+              );
+            },
             style: const TextStyle(
               color: AppTheme.shellText,
               fontSize: 13.5,
@@ -885,19 +910,24 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                 color: AppTheme.shellMuted,
                 size: 19,
               ),
-              suffixIcon: _exerciseSearchQuery.isNotEmpty
-                  ? IconButton(
-                      icon: const Icon(
-                        Icons.close_rounded,
-                        size: 18,
-                        color: AppTheme.shellMuted,
-                      ),
-                      onPressed: () {
-                        _exerciseSearchController.clear();
-                        _setAtlasState(() => _exerciseSearchQuery = '');
-                      },
-                    )
-                  : null,
+              suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _exerciseSearchController,
+                builder: (context, value, _) {
+                  if (value.text.isEmpty) return const SizedBox.shrink();
+                  return IconButton(
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      size: 18,
+                      color: AppTheme.shellMuted,
+                    ),
+                    onPressed: () {
+                      _exerciseSearchDebounce?.cancel();
+                      _exerciseSearchController.clear();
+                      _setAtlasState(() => _exerciseSearchQuery = '');
+                    },
+                  );
+                },
+              ),
               border: InputBorder.none,
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 12,
@@ -1075,6 +1105,7 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
                 const SizedBox(height: 10),
                 TextButton(
                   onPressed: () {
+                    _exerciseSearchDebounce?.cancel();
                     _exerciseSearchController.clear();
                     _setAtlasState(() {
                       _exerciseSearchQuery = '';

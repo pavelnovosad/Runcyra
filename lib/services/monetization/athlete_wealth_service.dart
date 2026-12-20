@@ -135,9 +135,11 @@ class AthleteWealthService {
       if (storedResetDate != today) {
         aiQuestions = 0;
         adsWatched = 0;
-        await prefs.setString(_keyResetDate, today);
-        await prefs.setInt(_keyAiQuestions, 0);
-        await prefs.setInt(_keyAdsWatched, 0);
+        await Future.wait([
+          prefs.setString(_keyResetDate, today),
+          prefs.setInt(_keyAiQuestions, 0),
+          prefs.setInt(_keyAdsWatched, 0),
+        ]);
       }
 
       stateNotifier.value = AthleteWealthState(
@@ -159,10 +161,29 @@ class AthleteWealthService {
   Future<void> addGems(int amount, {String? reason}) async {
     if (amount <= 0) return;
     final nextGems = state.diamondGems + amount;
-    stateNotifier.value = state.copyWith(diamondGems: nextGems);
-    await _persist();
+    await _commitState(state.copyWith(diamondGems: nextGems));
     debugPrint(
       '[AthleteWealthService] Added $amount gems ($reason). Total: $nextGems',
+    );
+  }
+
+  /// Atomically grants diamond gems and optional bonus energy credits in a
+  /// single notification, prefs write batch, and backup sync registration.
+  Future<void> grantCurrencyBundle({
+    int gems = 0,
+    int credits = 0,
+    String? reason,
+  }) async {
+    if (gems <= 0 && credits <= 0) return;
+    final next = state.copyWith(
+      diamondGems: gems > 0 ? state.diamondGems + gems : state.diamondGems,
+      energyCredits: credits > 0
+          ? state.energyCredits + credits
+          : state.energyCredits,
+    );
+    await _commitState(next);
+    debugPrint(
+      '[AthleteWealthService] Granted +$gems gems, +$credits credits ($reason).',
     );
   }
 
@@ -172,8 +193,7 @@ class AthleteWealthService {
     if (state.diamondGems < amount) return false;
 
     final nextGems = state.diamondGems - amount;
-    stateNotifier.value = state.copyWith(diamondGems: nextGems);
-    await _persist();
+    await _commitState(state.copyWith(diamondGems: nextGems));
     debugPrint('[AthleteWealthService] Spent $amount gems. Total: $nextGems');
     return true;
   }
@@ -182,8 +202,7 @@ class AthleteWealthService {
   Future<void> addEnergyCredits(int amount, {String? reason}) async {
     if (amount <= 0) return;
     final nextCredits = state.energyCredits + amount;
-    stateNotifier.value = state.copyWith(energyCredits: nextCredits);
-    await _persist();
+    await _commitState(state.copyWith(energyCredits: nextCredits));
     debugPrint(
       '[AthleteWealthService] Added $amount credits ($reason). Total: $nextCredits',
     );
@@ -195,8 +214,7 @@ class AthleteWealthService {
     if (state.energyCredits < amount) return false;
 
     final nextCredits = state.energyCredits - amount;
-    stateNotifier.value = state.copyWith(energyCredits: nextCredits);
-    await _persist();
+    await _commitState(state.copyWith(energyCredits: nextCredits));
     debugPrint(
       '[AthleteWealthService] Spent $amount credits. Total: $nextCredits',
     );
@@ -206,13 +224,17 @@ class AthleteWealthService {
   /// Converts Diamond Gems into Energy Credits at standard exchange rate (1 Gem = 1,500 EC).
   Future<bool> convertGemsToCredits(int gemsToConvert) async {
     if (gemsToConvert <= 0) return false;
-    final success = await spendGems(gemsToConvert);
-    if (!success) return false;
+    if (state.diamondGems < gemsToConvert) return false;
 
     final creditsGained = gemsToConvert * 1500;
-    await addEnergyCredits(
-      creditsGained,
-      reason: 'Exchange booth conversion: $gemsToConvert gems',
+    await _commitState(
+      state.copyWith(
+        diamondGems: state.diamondGems - gemsToConvert,
+        energyCredits: state.energyCredits + creditsGained,
+      ),
+    );
+    debugPrint(
+      '[AthleteWealthService] Converted $gemsToConvert gems to $creditsGained credits.',
     );
     return true;
   }
@@ -224,34 +246,45 @@ class AthleteWealthService {
 
   /// Grants a bonus after watching a rewarded video ad.
   Future<bool> grantRewardedAdBonus(String rewardType) async {
-    _checkDailyReset();
-    if (state.rewardedAdsWatchedToday >= dailyRewardedAdsMax) {
+    final today = AthleteWealthState._formatDate(DateTime.now());
+    final base = state.lastResetDate != today
+        ? state.copyWith(
+            freeAiQuestionsUsedToday: 0,
+            rewardedAdsWatchedToday: 0,
+            lastResetDate: today,
+          )
+        : state;
+    if (base.rewardedAdsWatchedToday >= dailyRewardedAdsMax) {
+      if (!identical(base, state)) {
+        await _commitState(base);
+      }
       return false;
     }
 
-    final nextAds = state.rewardedAdsWatchedToday + 1;
+    final nextAds = base.rewardedAdsWatchedToday + 1;
+    final AthleteWealthState next = switch (rewardType) {
+      'gems' => base.copyWith(
+        diamondGems: base.diamondGems + 5,
+        rewardedAdsWatchedToday: nextAds,
+      ),
+      'credits' => base.copyWith(
+        energyCredits: base.energyCredits + 2500,
+        rewardedAdsWatchedToday: nextAds,
+      ),
+      'ai_question' => base.copyWith(
+        freeAiQuestionsUsedToday: (base.freeAiQuestionsUsedToday - 2).clamp(
+          0,
+          999,
+        ),
+        rewardedAdsWatchedToday: nextAds,
+      ),
+      _ => base.copyWith(
+        diamondGems: base.diamondGems + 3,
+        rewardedAdsWatchedToday: nextAds,
+      ),
+    };
 
-    switch (rewardType) {
-      case 'gems':
-        await addGems(5, reason: 'Rewarded Ad bonus');
-        break;
-      case 'credits':
-        await addEnergyCredits(2500, reason: 'Rewarded Ad bonus');
-        break;
-      case 'ai_question':
-        // Grant extra questions by reducing the used counter (minimum 0)
-        final nextUsed = (state.freeAiQuestionsUsedToday - 2).clamp(0, 999);
-        stateNotifier.value = state.copyWith(
-          freeAiQuestionsUsedToday: nextUsed,
-        );
-        break;
-      default:
-        await addGems(3, reason: 'Generic rewarded bonus');
-        break;
-    }
-
-    stateNotifier.value = state.copyWith(rewardedAdsWatchedToday: nextAds);
-    await _persist();
+    await _commitState(next);
     return true;
   }
 
@@ -259,62 +292,53 @@ class AthleteWealthService {
   Future<void> addStreakShields(int count, {String? reason}) async {
     if (count <= 0) return;
     final nextShields = state.streakShields + count;
-    stateNotifier.value = state.copyWith(streakShields: nextShields);
-    await _persist();
+    await _commitState(state.copyWith(streakShields: nextShields));
     debugPrint(
       '[AthleteWealthService] Added $count streak shield(s) ($reason). Total: $nextShields',
     );
   }
 
-  /// Consumes 1 Streak Shield when a training day is missed. Returns true if available.
-  Future<bool> spendStreakShield({String? reason}) async {
-    if (state.streakShields <= 0) return false;
-    final nextShields = state.streakShields - 1;
-    stateNotifier.value = state.copyWith(streakShields: nextShields);
-    await _persist();
+  /// Consumes [count] Streak Shields in a single atomic write. Returns true if available.
+  Future<bool> spendStreakShields(int count, {String? reason}) async {
+    if (count <= 0) return true;
+    if (state.streakShields < count) return false;
+    final nextShields = state.streakShields - count;
+    await _commitState(state.copyWith(streakShields: nextShields));
     debugPrint(
-      '[AthleteWealthService] Consumed 1 streak shield ($reason). Remaining: $nextShields',
+      '[AthleteWealthService] Consumed $count streak shield(s) ($reason). Remaining: $nextShields',
     );
     return true;
   }
 
+  /// Consumes 1 Streak Shield when a training day is missed. Returns true if available.
+  Future<bool> spendStreakShield({String? reason}) =>
+      spendStreakShields(1, reason: reason);
+
   /// Purchases a Streak Shield with Diamond Gems (25 gems).
   Future<bool> buyStreakShieldWithGems() async {
     if (state.diamondGems < streakShieldGemCost) return false;
-    final success = await spendGems(streakShieldGemCost);
-    if (!success) return false;
-    await addStreakShields(
-      1,
-      reason: 'Purchased with $streakShieldGemCost gems',
+    await _commitState(
+      state.copyWith(
+        diamondGems: state.diamondGems - streakShieldGemCost,
+        streakShields: state.streakShields + 1,
+      ),
+    );
+    debugPrint(
+      '[AthleteWealthService] Bought 1 streak shield for $streakShieldGemCost gems.',
     );
     return true;
   }
 
   /// Claims the Starter Pack bonus (150 gems, 35,000 EC, 1 Streak Shield).
   Future<void> claimStarterPack() async {
-    final nextGems = state.diamondGems + 150;
-    final nextCredits = state.energyCredits + 35000;
-    final nextShields = state.streakShields + 1;
-    stateNotifier.value = state.copyWith(
-      diamondGems: nextGems,
-      energyCredits: nextCredits,
-      streakShields: nextShields,
+    final next = state.copyWith(
+      diamondGems: state.diamondGems + 150,
+      energyCredits: state.energyCredits + 35000,
+      streakShields: state.streakShields + 1,
       isStarterPackClaimed: true,
     );
-    await _persist();
+    await _commitState(next);
     debugPrint('[AthleteWealthService] Starter pack claimed successfully!');
-  }
-
-  void _checkDailyReset() {
-    final today = AthleteWealthState._formatDate(DateTime.now());
-    if (state.lastResetDate != today) {
-      stateNotifier.value = state.copyWith(
-        freeAiQuestionsUsedToday: 0,
-        rewardedAdsWatchedToday: 0,
-        lastResetDate: today,
-      );
-      unawaited(_persist());
-    }
   }
 
   /// Grants recurring PRO (weekly: +50 gems, +25,000 EC) or ELITE VIP
@@ -339,27 +363,67 @@ class AthleteWealthService {
       if (elapsed < requiredInterval) return false;
     }
 
-    if (tier.isElite) {
-      await addGems(500, reason: 'Monthly ELITE sponsor dividend');
-      await addEnergyCredits(50000, reason: 'Monthly ELITE sponsor dividend');
-    } else {
-      await addGems(50, reason: 'Weekly PRO sponsor dividend');
-      await addEnergyCredits(25000, reason: 'Weekly PRO sponsor dividend');
-    }
-    await prefs.setInt(_lastDividendKey, currentTime.millisecondsSinceEpoch);
+    final gemsGain = tier.isElite ? 500 : 50;
+    final creditsGain = tier.isElite ? 50000 : 25000;
+    await _commitState(
+      state.copyWith(
+        diamondGems: state.diamondGems + gemsGain,
+        energyCredits: state.energyCredits + creditsGain,
+      ),
+      extraWrites: (p) => [
+        p.setInt(_lastDividendKey, currentTime.millisecondsSinceEpoch),
+      ],
+    );
     return true;
   }
 
-  Future<void> _persist() async {
+  Future<void> _commitState(
+    AthleteWealthState next, {
+    List<Future<bool>> Function(SharedPreferences prefs)? extraWrites,
+  }) async {
+    final prev = state;
+    stateNotifier.value = next;
+    await _persistDelta(prev, next, extraWrites: extraWrites);
+  }
+
+  Future<void> _persistDelta(
+    AthleteWealthState prev,
+    AthleteWealthState next, {
+    List<Future<bool>> Function(SharedPreferences prefs)? extraWrites,
+  }) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setInt(_keyGems, state.diamondGems);
-      await prefs.setInt(_keyCredits, state.energyCredits);
-      await prefs.setInt(_keyAiQuestions, state.freeAiQuestionsUsedToday);
-      await prefs.setInt(_keyAdsWatched, state.rewardedAdsWatchedToday);
-      await prefs.setString(_keyResetDate, state.lastResetDate);
-      await prefs.setInt(_keyStreakShields, state.streakShields);
-      await prefs.setBool(_keyStarterPackClaimed, state.isStarterPackClaimed);
+      final writes = <Future<bool>>[];
+      if (prev.diamondGems != next.diamondGems) {
+        writes.add(prefs.setInt(_keyGems, next.diamondGems));
+      }
+      if (prev.energyCredits != next.energyCredits) {
+        writes.add(prefs.setInt(_keyCredits, next.energyCredits));
+      }
+      if (prev.freeAiQuestionsUsedToday != next.freeAiQuestionsUsedToday) {
+        writes.add(
+          prefs.setInt(_keyAiQuestions, next.freeAiQuestionsUsedToday),
+        );
+      }
+      if (prev.rewardedAdsWatchedToday != next.rewardedAdsWatchedToday) {
+        writes.add(prefs.setInt(_keyAdsWatched, next.rewardedAdsWatchedToday));
+      }
+      if (prev.lastResetDate != next.lastResetDate) {
+        writes.add(prefs.setString(_keyResetDate, next.lastResetDate));
+      }
+      if (prev.streakShields != next.streakShields) {
+        writes.add(prefs.setInt(_keyStreakShields, next.streakShields));
+      }
+      if (prev.isStarterPackClaimed != next.isStarterPackClaimed) {
+        writes.add(
+          prefs.setBool(_keyStarterPackClaimed, next.isStarterPackClaimed),
+        );
+      }
+      if (extraWrites != null) {
+        writes.addAll(extraWrites(prefs));
+      }
+      if (writes.isEmpty) return;
+      await Future.wait(writes);
       AwsBackupService.instance.scheduleSync();
     } catch (e) {
       debugPrint('[AthleteWealthService] Persist error: $e');
