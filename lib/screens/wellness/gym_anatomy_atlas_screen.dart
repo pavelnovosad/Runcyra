@@ -128,6 +128,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
   final ValueNotifier<double> _zoomScaleNotifier = ValueNotifier<double>(1.0);
   final ValueNotifier<int> _cameraRevisionNotifier = ValueNotifier<int>(0);
   final ValueNotifier<int> _fatigueRevisionNotifier = ValueNotifier<int>(0);
+  final ValueNotifier<int> _anatomyParamsNotifier = ValueNotifier<int>(0);
   Timer? _searchDebounce;
   Timer? _exerciseSearchDebounce;
   List<Map<String, dynamic>>? _cachedFilteredExercises;
@@ -764,6 +765,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
             _animationController,
             _cameraRevisionNotifier,
             _fatigueRevisionNotifier,
+            _anatomyParamsNotifier,
           ]),
           builder: (context, child) {
             return CustomPaint(
@@ -2259,6 +2261,7 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
     _zoomScaleNotifier.dispose();
     _cameraRevisionNotifier.dispose();
     _fatigueRevisionNotifier.dispose();
+    _anatomyParamsNotifier.dispose();
     _chipScrollController.dispose();
     _animationController.dispose();
     super.dispose();
@@ -6755,26 +6758,31 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                               overlayRadius: 10,
                             ),
                           ),
-                          child: Slider(
-                            value: _contractionIntensity,
-                            min: 0.1,
-                            max: 1.0,
-                            onChanged: (val) {
-                              setState(() {
+                          child: ValueListenableBuilder<int>(
+                            valueListenable: _anatomyParamsNotifier,
+                            builder: (context, _, _) => Slider(
+                              value: _contractionIntensity,
+                              min: 0.1,
+                              max: 1.0,
+                              onChanged: (val) {
                                 _contractionIntensity = val;
-                              });
-                            },
+                                _anatomyParamsNotifier.value++;
+                              },
+                            ),
                           ),
                         ),
                       ),
                       const SizedBox(width: 10),
-                      Text(
-                        'INTENZITA: ${(_contractionIntensity * 100).toStringAsFixed(0)}% MVC',
-                        style: const TextStyle(
-                          color: _neonGold,
-                          fontSize: 8,
-                          fontWeight: FontWeight.bold,
-                          fontFamily: 'monospace',
+                      ValueListenableBuilder<int>(
+                        valueListenable: _anatomyParamsNotifier,
+                        builder: (context, _, _) => Text(
+                          'INTENZITA: ${(_contractionIntensity * 100).toStringAsFixed(0)}% MVC',
+                          style: const TextStyle(
+                            color: _neonGold,
+                            fontSize: 8,
+                            fontWeight: FontWeight.bold,
+                            fontFamily: 'monospace',
+                          ),
                         ),
                       ),
                     ],
@@ -6805,15 +6813,17 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                               overlayRadius: 10,
                             ),
                           ),
-                          child: Slider(
-                            value: _slicePlaneHeight,
-                            min: -0.95,
-                            max: 1.25,
-                            onChanged: (val) {
-                              setState(() {
+                          child: ValueListenableBuilder<int>(
+                            valueListenable: _anatomyParamsNotifier,
+                            builder: (context, _, _) => Slider(
+                              value: _slicePlaneHeight,
+                              min: -0.95,
+                              max: 1.25,
+                              onChanged: (val) {
                                 _slicePlaneHeight = val;
-                              });
-                            },
+                                _anatomyParamsNotifier.value++;
+                              },
+                            ),
                           ),
                         ),
                       ),
@@ -6830,12 +6840,15 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(color: const Color(0xFF5AC8FA)),
                         ),
-                        child: Text(
-                          'CT VÝŠKA ŘEZU: ${(_slicePlaneHeight * 100).toStringAsFixed(0)} cm',
-                          style: const TextStyle(
-                            color: Color(0xFF5AC8FA),
-                            fontSize: 8,
-                            fontWeight: FontWeight.bold,
+                        child: ValueListenableBuilder<int>(
+                          valueListenable: _anatomyParamsNotifier,
+                          builder: (context, _, _) => Text(
+                            'CT VÝŠKA ŘEZU: ${(_slicePlaneHeight * 100).toStringAsFixed(0)} cm',
+                            style: const TextStyle(
+                              color: Color(0xFF5AC8FA),
+                              fontSize: 8,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                       ),
@@ -6945,57 +6958,65 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                             overlayRadius: 10,
                           ),
                         ),
-                        child: Slider(
-                          value: _explodeFactor,
-                          min: 0.0,
-                          max: 1.0,
-                          onChanged: (val) {
-                            setState(() {
+                        child: ValueListenableBuilder<int>(
+                          valueListenable: _anatomyParamsNotifier,
+                          builder: (context, _, _) => Slider(
+                            value: _explodeFactor,
+                            min: 0.0,
+                            max: 1.0,
+                            onChanged: (val) {
                               _explodeFactor = val;
-                            });
-                          },
+                              _anatomyParamsNotifier.value++;
+                            },
+                            onChangeEnd: (_) {
+                              if (mounted) setState(() {});
+                            },
+                          ),
                         ),
                       ),
                     ),
                     const SizedBox(width: 10),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _explodeFactor > 0.0
-                            ? _neonPurple.withValues(alpha: 0.15)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: _explodeFactor > 0.0
-                              ? _neonPurple
-                              : Colors.white10,
+                    ValueListenableBuilder<int>(
+                      valueListenable: _anatomyParamsNotifier,
+                      builder: (context, _, _) => Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
                         ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.auto_awesome_mosaic_rounded,
-                            color: _neonPurple,
-                            size: 10,
+                        decoration: BoxDecoration(
+                          color: _explodeFactor > 0.0
+                              ? _neonPurple.withValues(alpha: 0.15)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: _explodeFactor > 0.0
+                                ? _neonPurple
+                                : Colors.white10,
                           ),
-                          const SizedBox(width: 4),
-                          Text(
-                            _explodeFactor > 0.0
-                                ? 'ROZKLAD: ${(_explodeFactor * 100).toStringAsFixed(0)}%'
-                                : 'MEDICÍNSKÁ ROZBORKA',
-                            style: TextStyle(
-                              color: _explodeFactor > 0.0
-                                  ? Colors.white
-                                  : _textMuted,
-                              fontSize: 8,
-                              fontWeight: FontWeight.bold,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.auto_awesome_mosaic_rounded,
+                              color: _neonPurple,
+                              size: 10,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 4),
+                            Text(
+                              _explodeFactor > 0.0
+                                  ? 'ROZKLAD: ${(_explodeFactor * 100).toStringAsFixed(0)}%'
+                                  : 'MEDICÍNSKÁ ROZBORKA',
+                              style: TextStyle(
+                                color: _explodeFactor > 0.0
+                                    ? Colors.white
+                                    : _textMuted,
+                                fontSize: 8,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -7024,57 +7045,62 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                             overlayRadius: 10,
                           ),
                         ),
-                        child: Slider(
-                          value: _peelFactor,
-                          min: 0.0,
-                          max: 1.0,
-                          onChanged: (val) {
-                            setState(() {
+                        child: ValueListenableBuilder<int>(
+                          valueListenable: _anatomyParamsNotifier,
+                          builder: (context, _, _) => Slider(
+                            value: _peelFactor,
+                            min: 0.0,
+                            max: 1.0,
+                            onChanged: (val) {
                               _peelFactor = val;
-                            });
-                          },
+                              _anatomyParamsNotifier.value++;
+                            },
+                          ),
                         ),
                       ),
                     ),
                     const SizedBox(width: 10),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _peelFactor > 0.0
-                            ? const Color(0xFFFF2A85).withValues(alpha: 0.15)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: _peelFactor > 0.0
-                              ? const Color(0xFFFF2A85)
-                              : Colors.white10,
+                    ValueListenableBuilder<int>(
+                      valueListenable: _anatomyParamsNotifier,
+                      builder: (context, _, _) => Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
                         ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.layers_clear_rounded,
-                            color: Color(0xFFFF2A85),
-                            size: 10,
+                        decoration: BoxDecoration(
+                          color: _peelFactor > 0.0
+                              ? const Color(0xFFFF2A85).withValues(alpha: 0.15)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: _peelFactor > 0.0
+                                ? const Color(0xFFFF2A85)
+                                : Colors.white10,
                           ),
-                          const SizedBox(width: 4),
-                          Text(
-                            _peelFactor > 0.0
-                                ? 'ODKLOPENO: ${(_peelFactor * 100).toStringAsFixed(0)}%'
-                                : 'PITEVNÍ ODKLOPENÍ',
-                            style: TextStyle(
-                              color: _peelFactor > 0.0
-                                  ? Colors.white
-                                  : _textMuted,
-                              fontSize: 8,
-                              fontWeight: FontWeight.bold,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.layers_clear_rounded,
+                              color: Color(0xFFFF2A85),
+                              size: 10,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 4),
+                            Text(
+                              _peelFactor > 0.0
+                                  ? 'ODKLOPENO: ${(_peelFactor * 100).toStringAsFixed(0)}%'
+                                  : 'PITEVNÍ ODKLOPENÍ',
+                              style: TextStyle(
+                                color: _peelFactor > 0.0
+                                    ? Colors.white
+                                    : _textMuted,
+                                fontSize: 8,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -7154,57 +7180,65 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                             overlayRadius: 10,
                           ),
                         ),
-                        child: Slider(
-                          value: _explodeFactor,
-                          min: 0.0,
-                          max: 1.0,
-                          onChanged: (val) {
-                            setState(() {
+                        child: ValueListenableBuilder<int>(
+                          valueListenable: _anatomyParamsNotifier,
+                          builder: (context, _, _) => Slider(
+                            value: _explodeFactor,
+                            min: 0.0,
+                            max: 1.0,
+                            onChanged: (val) {
                               _explodeFactor = val;
-                            });
-                          },
+                              _anatomyParamsNotifier.value++;
+                            },
+                            onChangeEnd: (_) {
+                              if (mounted) setState(() {});
+                            },
+                          ),
                         ),
                       ),
                     ),
                     const SizedBox(width: 10),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _explodeFactor > 0.0
-                            ? _neonPurple.withValues(alpha: 0.15)
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: _explodeFactor > 0.0
-                              ? _neonPurple
-                              : Colors.white10,
+                    ValueListenableBuilder<int>(
+                      valueListenable: _anatomyParamsNotifier,
+                      builder: (context, _, _) => Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
                         ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.auto_awesome_mosaic_rounded,
-                            color: _neonPurple,
-                            size: 10,
+                        decoration: BoxDecoration(
+                          color: _explodeFactor > 0.0
+                              ? _neonPurple.withValues(alpha: 0.15)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: _explodeFactor > 0.0
+                                ? _neonPurple
+                                : Colors.white10,
                           ),
-                          const SizedBox(width: 4),
-                          Text(
-                            _explodeFactor > 0.0
-                                ? 'ROZKLAD: ${(_explodeFactor * 100).toStringAsFixed(0)}%'
-                                : 'MEDICÍNSKÁ ROZBORKA',
-                            style: TextStyle(
-                              color: _explodeFactor > 0.0
-                                  ? Colors.white
-                                  : _textMuted,
-                              fontSize: 8,
-                              fontWeight: FontWeight.bold,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.auto_awesome_mosaic_rounded,
+                              color: _neonPurple,
+                              size: 10,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 4),
+                            Text(
+                              _explodeFactor > 0.0
+                                  ? 'ROZKLAD: ${(_explodeFactor * 100).toStringAsFixed(0)}%'
+                                  : 'MEDICÍNSKÁ ROZBORKA',
+                              style: TextStyle(
+                                color: _explodeFactor > 0.0
+                                    ? Colors.white
+                                    : _textMuted,
+                                fontSize: 8,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],

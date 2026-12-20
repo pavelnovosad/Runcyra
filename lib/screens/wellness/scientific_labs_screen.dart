@@ -83,7 +83,14 @@ class ScientificLabsScreen extends StatefulWidget {
 
 class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
   final TextEditingController _searchController = TextEditingController();
+  Timer? _searchDebounce;
   String _searchQuery = '';
+  String _searchQueryLower = '';
+  List<LabModule>? _cachedFilteredModules;
+  String _cachedFilterKey = '';
+  String _cachedFilterLocale = '';
+  Set<String>? _cachedPinnedRef;
+  int _cachedPinnedLen = -1;
   String _selectedCategory =
       'all'; // 'all', 'physiological', 'neuro', 'biometrics', 'gear'
   Set<String> _pinnedModuleTitles = {};
@@ -102,6 +109,7 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -395,15 +403,31 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
         return a.title.compareTo(b.title);
       });
 
-    // Filter modules
-    final filteredModules = sortedModules.where((module) {
-      final matchesCategory =
-          _selectedCategory == 'all' || module.category == _selectedCategory;
-      final matchesSearch =
-          module.title.toLowerCase().contains(_searchQuery.toLowerCase()) ||
-          module.description.toLowerCase().contains(_searchQuery.toLowerCase());
-      return matchesCategory && matchesSearch;
-    }).toList();
+    // Filter modules (memoized by category, query, pins, and locale)
+    final localeCode = Localizations.maybeLocaleOf(context)?.toString() ?? '';
+    final filterKey = '$_selectedCategory|$_searchQueryLower';
+    final List<LabModule> filteredModules;
+    if (_cachedFilteredModules != null &&
+        _cachedFilterKey == filterKey &&
+        _cachedFilterLocale == localeCode &&
+        identical(_cachedPinnedRef, _pinnedModuleTitles) &&
+        _cachedPinnedLen == _pinnedModuleTitles.length) {
+      filteredModules = _cachedFilteredModules!;
+    } else {
+      filteredModules = sortedModules.where((module) {
+        final matchesCategory =
+            _selectedCategory == 'all' || module.category == _selectedCategory;
+        if (!matchesCategory) return false;
+        if (_searchQueryLower.isEmpty) return true;
+        return module.title.toLowerCase().contains(_searchQueryLower) ||
+            module.description.toLowerCase().contains(_searchQueryLower);
+      }).toList();
+      _cachedFilteredModules = filteredModules;
+      _cachedFilterKey = filterKey;
+      _cachedFilterLocale = localeCode;
+      _cachedPinnedRef = _pinnedModuleTitles;
+      _cachedPinnedLen = _pinnedModuleTitles.length;
+    }
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -491,9 +515,26 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
                 child: TextField(
                   controller: _searchController,
                   onChanged: (val) {
-                    setState(() {
-                      _searchQuery = val;
-                    });
+                    _searchDebounce?.cancel();
+                    if (val.isEmpty) {
+                      if (_searchQuery.isNotEmpty) {
+                        setState(() {
+                          _searchQuery = '';
+                          _searchQueryLower = '';
+                        });
+                      }
+                      return;
+                    }
+                    _searchDebounce = Timer(
+                      const Duration(milliseconds: 180),
+                      () {
+                        if (!mounted || val == _searchQuery) return;
+                        setState(() {
+                          _searchQuery = val;
+                          _searchQueryLower = val.toLowerCase();
+                        });
+                      },
+                    );
                   },
                   style: const TextStyle(color: Colors.white, fontSize: 14),
                   decoration: InputDecoration(
@@ -516,25 +557,33 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
                       minWidth: 36,
                       minHeight: 36,
                     ),
-                    suffixIcon: _searchQuery.isNotEmpty
-                        ? Tooltip(
-                            message: 'Vymazat vyhledávání',
-                            child: CyraFocusableTap(
-                              onTap: () {
-                                HapticService.light();
-                                _searchController.clear();
-                                setState(() {
-                                  _searchQuery = '';
-                                });
-                              },
-                              child: Icon(
-                                Icons.cancel_rounded,
-                                color: Colors.white.withValues(alpha: 0.5),
-                                size: 16,
-                              ),
+                    suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: _searchController,
+                      builder: (context, value, _) {
+                        if (value.text.isEmpty) {
+                          return const SizedBox.shrink();
+                        }
+                        return Tooltip(
+                          message: 'Vymazat vyhledávání',
+                          child: CyraFocusableTap(
+                            onTap: () {
+                              HapticService.light();
+                              _searchDebounce?.cancel();
+                              _searchController.clear();
+                              setState(() {
+                                _searchQuery = '';
+                                _searchQueryLower = '';
+                              });
+                            },
+                            child: Icon(
+                              Icons.cancel_rounded,
+                              color: Colors.white.withValues(alpha: 0.5),
+                              size: 16,
                             ),
-                          )
-                        : null,
+                          ),
+                        );
+                      },
+                    ),
                     suffixIconConstraints: const BoxConstraints(
                       minWidth: 36,
                       minHeight: 36,

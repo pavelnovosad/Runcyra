@@ -2696,18 +2696,20 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
           SizedBox(
             width: 38,
             height: 38,
-            child: AnimatedBuilder(
-              animation: _animationController,
-              builder: (context, child) {
-                return CustomPaint(
-                  painter: _CelestialGemPainter(
-                    animationValue: _animationController.value,
-                    isBalanced: active,
-                    shapeType: shapeType,
-                    gemColor: color,
-                  ),
-                );
-              },
+            child: RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: _animationController,
+                builder: (context, child) {
+                  return CustomPaint(
+                    painter: _CelestialGemPainter(
+                      animationValue: _animationController.value,
+                      isBalanced: active,
+                      shapeType: shapeType,
+                      gemColor: color,
+                    ),
+                  );
+                },
+              ),
             ),
           ),
           const SizedBox(width: 12),

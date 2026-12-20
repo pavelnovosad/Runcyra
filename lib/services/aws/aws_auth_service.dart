@@ -584,76 +584,85 @@ class AwsAuthService {
       return false;
     }
 
-    // 2. Sign out of Google Client and RevenueCat SDK
-    try {
-      await _buildGoogleSignIn().signOut();
-    } catch (e, st) {
-      unawaited(
-        CrashReportingService.instance.recordError(
-          e,
-          st,
-          reason: 'aws_auth_google_signout_failed',
-        ),
-      );
-    }
-    try {
-      await PaymentService.instance.logOutUser();
-    } catch (e, st) {
-      unawaited(
-        CrashReportingService.instance.recordError(
-          e,
-          st,
-          reason: 'aws_auth_revenuecat_logout_failed',
-        ),
-      );
-    }
+    // 2. Sign out of Google Client and RevenueCat SDK in parallel
+    await Future.wait([
+      () async {
+        try {
+          await _buildGoogleSignIn().signOut();
+        } catch (e, st) {
+          unawaited(
+            CrashReportingService.instance.recordError(
+              e,
+              st,
+              reason: 'aws_auth_google_signout_failed',
+            ),
+          );
+        }
+      }(),
+      () async {
+        try {
+          await PaymentService.instance.logOutUser();
+        } catch (e, st) {
+          unawaited(
+            CrashReportingService.instance.recordError(
+              e,
+              st,
+              reason: 'aws_auth_revenuecat_logout_failed',
+            ),
+          );
+        }
+      }(),
+    ]);
 
-    // 3. Clear AWS session from SecureStorageService and FlutterSecureStorage
+    // 3. Clear AWS session from SecureStorageService, legacy prefs, and keychain in parallel
     final secureStorage = SecureStorageService.instance;
-    await secureStorage.remove('aws_auth_signed_in');
-    await secureStorage.remove('aws_auth_provider');
-    await secureStorage.remove('aws_auth_user_id');
-    await secureStorage.remove('aws_auth_email');
-    await secureStorage.remove('aws_auth_display_name');
-    await secureStorage.remove('aws_auth_photo_url');
-    await secureStorage.remove('aws_oidc_id_token');
-    await secureStorage.remove('auth_token');
-    await secureStorage.remove(_backendUuidKey);
+    final logoutUid = _userId;
+    await Future.wait([
+      secureStorage.remove('aws_auth_signed_in'),
+      secureStorage.remove('aws_auth_provider'),
+      secureStorage.remove('aws_auth_user_id'),
+      secureStorage.remove('aws_auth_email'),
+      secureStorage.remove('aws_auth_display_name'),
+      secureStorage.remove('aws_auth_photo_url'),
+      secureStorage.remove('aws_oidc_id_token'),
+      secureStorage.remove('auth_token'),
+      secureStorage.remove(_backendUuidKey),
+      _secureStorage.delete(key: 'runcyra_dynamic_hmac_key'),
+      _secureStorage.delete(key: 'strava_access_token'),
+      () async {
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          await Future.wait([
+            prefs.remove('aws_auth_signed_in'),
+            prefs.remove('aws_auth_provider'),
+            prefs.remove('aws_auth_user_id'),
+            prefs.remove('aws_auth_email'),
+            prefs.remove('aws_auth_display_name'),
+            prefs.remove('aws_auth_photo_url'),
+          ]);
+        } catch (e, st) {
+          unawaited(
+            CrashReportingService.instance.recordError(
+              e,
+              st,
+              reason: 'aws_auth_legacy_prefs_purge_failed',
+            ),
+          );
+        }
+      }(),
+      if (logoutUid != null && logoutUid.isNotEmpty)
+        () async {
+          try {
+            await AwsSyncService.instance.logoutCloudSession(logoutUid);
+          } catch (e) {
+            debugPrint('[AwsAuthService] Cloud logout failed: $e');
+          }
+        }(),
+    ]);
     _accessToken = null;
     _backendUserId = null;
     ApiClient.setGlobalAuthToken(null);
-
-    // Purge any legacy SharedPreferences
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove('aws_auth_signed_in');
-      await prefs.remove('aws_auth_provider');
-      await prefs.remove('aws_auth_user_id');
-      await prefs.remove('aws_auth_email');
-      await prefs.remove('aws_auth_display_name');
-      await prefs.remove('aws_auth_photo_url');
-    } catch (e, st) {
-      unawaited(
-        CrashReportingService.instance.recordError(
-          e,
-          st,
-          reason: 'aws_auth_legacy_prefs_purge_failed',
-        ),
-      );
-    }
-
-    final logoutUid = _userId;
-    if (logoutUid != null && logoutUid.isNotEmpty) {
-      try {
-        await AwsSyncService.instance.logoutCloudSession(logoutUid);
-      } catch (e) {
-        debugPrint('[AwsAuthService] Cloud logout failed: $e');
-      }
-    }
-
-    await _secureStorage.delete(key: 'runcyra_dynamic_hmac_key');
     AwsSyncService.setCachedDynamicHmacKey(null);
-    await _secureStorage.delete(key: 'strava_access_token');
 
     // 4. Update in-memory state
     _isSignedIn = false;
@@ -666,8 +675,10 @@ class AwsAuthService {
     _authEventController.add(AuthState(AuthChangeEvent.signedOut, null));
 
     // Always wipe local excluded/sensitive data on sign-out after backup succeeds or user confirms.
-    await AwsBackupService.instance.clearLocalData();
-    await TrainingService().clearSessions();
+    await Future.wait([
+      AwsBackupService.instance.clearLocalData(),
+      TrainingService().clearSessions(),
+    ]);
     if (backupResult.success) {
       await AwsBackupService.instance.markRestorePendingAfterSignOut();
     }
@@ -684,121 +695,131 @@ class AwsAuthService {
     final currentUid = _userId;
     final List<String> remoteFailures = <String>[];
     final client = SpkiPinningService.instance.sharedClient;
-    // 1. Delete remote AWS backup data fail-closed when AWS cloud sync is configured
-    if (currentUid != null &&
-        currentUid.isNotEmpty &&
-        AwsConfig.isConfigured &&
-        !AwsConfig.awsEndpoint.contains('REDACTED')) {
-      if (await AwsSyncService.instance.hasDynamicSessionKey()) {
-        try {
-          final res = await AwsSyncService.instance.deleteCloudBackup(
-            currentUid,
-            client: client,
-          );
-          if (res.statusCode < 200 || res.statusCode >= 300) {
-            remoteFailures.add('AWS záloha (HTTP ${res.statusCode})');
-            unawaited(
-              CrashReportingService.instance.recordError(
-                StateError('AWS backup delete HTTP ${res.statusCode}'),
-                StackTrace.current,
-                reason: 'aws_auth_delete_account_aws_http_error',
-              ),
-            );
-          }
-        } catch (e, st) {
-          remoteFailures.add('AWS záloha');
-          unawaited(
-            CrashReportingService.instance.recordError(
-              e,
-              st,
-              reason: 'aws_auth_delete_account_aws_failed',
-            ),
-          );
-        }
-      } else {
-        remoteFailures.add(
-          'AWS záloha (chybí ověřená relace – přihlaste se znovu)',
-        );
-        unawaited(
-          CrashReportingService.instance.recordError(
-            StateError(
-              'Missing dynamic session key during AWS backup deletion',
-            ),
-            StackTrace.current,
-            reason: 'aws_auth_delete_account_missing_session_key',
-          ),
-        );
-      }
-    }
-
-    // 2. Delete backend privacy profile fail-closed (exchange OIDC token even in offline mode)
-    //    (never send RS256 Google/Apple OIDC or opaque Strava tokens to /privacy/me).
+    // 1. Delete remote AWS backup data and backend privacy profile concurrently (both fail-closed)
     final backendUrl = ApiConfig.resolvedBaseUrl;
-    String? storedStravaJwt;
-    try {
-      storedStravaJwt = await _secureStorage.read(key: 'strava_access_token');
-    } catch (e) {
-      debugPrint('[AwsAuthService] Secure storage token op failed: $e');
-    }
-    String? backendToken =
-        ApiClient.globalAuthToken ??
-        SecureStorageService.instance.getString('auth_token') ??
-        SecureStorageService.instance.getString('strava_access_token') ??
-        storedStravaJwt ??
-        _accessToken;
-    if (backendUrl != null &&
-        _isSignedIn &&
-        (backendToken == null ||
-            backendToken.isEmpty ||
-            !_isHs256Jwt(backendToken))) {
-      await ensureBackendUserUuid(allowOfflineOverride: true);
-      backendToken =
-          ApiClient.globalAuthToken ??
-          SecureStorageService.instance.getString('auth_token') ??
-          _accessToken;
-    }
-    if (backendUrl != null && _isSignedIn) {
-      if (backendToken == null ||
-          backendToken.isEmpty ||
-          !_isHs256Jwt(backendToken)) {
-        remoteFailures.add(
-          'serverový profil (chybí ověřená backend relace – přihlaste se znovu)',
-        );
-        unawaited(
-          CrashReportingService.instance.recordError(
-            StateError('Missing HS256 JWT during backend GDPR deletion'),
-            StackTrace.current,
-            reason: 'aws_auth_delete_account_missing_backend_jwt',
-          ),
-        );
-      } else {
-        try {
-          final uri = Uri.parse('$backendUrl/privacy/me');
-          final res = await client
-              .delete(uri, headers: {'Authorization': 'Bearer $backendToken'})
-              .timeout(const Duration(seconds: 6));
-          if (res.statusCode < 200 || res.statusCode >= 300) {
-            remoteFailures.add('serverový profil (HTTP ${res.statusCode})');
+    await Future.wait([
+      () async {
+        if (currentUid != null &&
+            currentUid.isNotEmpty &&
+            AwsConfig.isConfigured &&
+            !AwsConfig.awsEndpoint.contains('REDACTED')) {
+          if (await AwsSyncService.instance.hasDynamicSessionKey()) {
+            try {
+              final res = await AwsSyncService.instance.deleteCloudBackup(
+                currentUid,
+                client: client,
+              );
+              if (res.statusCode < 200 || res.statusCode >= 300) {
+                remoteFailures.add('AWS záloha (HTTP ${res.statusCode})');
+                unawaited(
+                  CrashReportingService.instance.recordError(
+                    StateError('AWS backup delete HTTP ${res.statusCode}'),
+                    StackTrace.current,
+                    reason: 'aws_auth_delete_account_aws_http_error',
+                  ),
+                );
+              }
+            } catch (e, st) {
+              remoteFailures.add('AWS záloha');
+              unawaited(
+                CrashReportingService.instance.recordError(
+                  e,
+                  st,
+                  reason: 'aws_auth_delete_account_aws_failed',
+                ),
+              );
+            }
+          } else {
+            remoteFailures.add(
+              'AWS záloha (chybí ověřená relace – přihlaste se znovu)',
+            );
             unawaited(
               CrashReportingService.instance.recordError(
-                StateError('Backend privacy delete HTTP ${res.statusCode}'),
+                StateError(
+                  'Missing dynamic session key during AWS backup deletion',
+                ),
                 StackTrace.current,
-                reason: 'aws_auth_delete_account_backend_http_error',
+                reason: 'aws_auth_delete_account_missing_session_key',
               ),
             );
           }
-        } catch (e, st) {
-          remoteFailures.add('serverový profil');
-          unawaited(
-            CrashReportingService.instance.recordError(
-              e,
-              st,
-              reason: 'aws_auth_delete_account_backend_failed',
-            ),
-          );
         }
-      }
-    }
+      }(),
+      () async {
+        // Delete backend privacy profile fail-closed (exchange OIDC token even in offline mode)
+        // (never send RS256 Google/Apple OIDC or opaque Strava tokens to /privacy/me).
+        String? storedStravaJwt;
+        try {
+          storedStravaJwt = await _secureStorage.read(
+            key: 'strava_access_token',
+          );
+        } catch (e) {
+          debugPrint('[AwsAuthService] Secure storage token op failed: $e');
+        }
+        String? backendToken =
+            ApiClient.globalAuthToken ??
+            SecureStorageService.instance.getString('auth_token') ??
+            SecureStorageService.instance.getString('strava_access_token') ??
+            storedStravaJwt ??
+            _accessToken;
+        if (backendUrl != null &&
+            _isSignedIn &&
+            (backendToken == null ||
+                backendToken.isEmpty ||
+                !_isHs256Jwt(backendToken))) {
+          await ensureBackendUserUuid(allowOfflineOverride: true);
+          backendToken =
+              ApiClient.globalAuthToken ??
+              SecureStorageService.instance.getString('auth_token') ??
+              _accessToken;
+        }
+        if (backendUrl != null && _isSignedIn) {
+          if (backendToken == null ||
+              backendToken.isEmpty ||
+              !_isHs256Jwt(backendToken)) {
+            remoteFailures.add(
+              'serverový profil (chybí ověřená backend relace – přihlaste se znovu)',
+            );
+            unawaited(
+              CrashReportingService.instance.recordError(
+                StateError('Missing HS256 JWT during backend GDPR deletion'),
+                StackTrace.current,
+                reason: 'aws_auth_delete_account_missing_backend_jwt',
+              ),
+            );
+          } else {
+            try {
+              final uri = Uri.parse('$backendUrl/privacy/me');
+              final res = await client
+                  .delete(
+                    uri,
+                    headers: {'Authorization': 'Bearer $backendToken'},
+                  )
+                  .timeout(const Duration(seconds: 6));
+              if (res.statusCode < 200 || res.statusCode >= 300) {
+                remoteFailures.add('serverový profil (HTTP ${res.statusCode})');
+                unawaited(
+                  CrashReportingService.instance.recordError(
+                    StateError('Backend privacy delete HTTP ${res.statusCode}'),
+                    StackTrace.current,
+                    reason: 'aws_auth_delete_account_backend_http_error',
+                  ),
+                );
+              }
+            } catch (e, st) {
+              remoteFailures.add('serverový profil');
+              unawaited(
+                CrashReportingService.instance.recordError(
+                  e,
+                  st,
+                  reason: 'aws_auth_delete_account_backend_failed',
+                ),
+              );
+            }
+          }
+        }
+      }(),
+    ]);
     // Fail-visible: abort BEFORE erasing local keys/data if cloud deletion failed.
     if (remoteFailures.isNotEmpty) {
       _lastDeleteFailureReason = remoteFailures.join(', ');
@@ -810,62 +831,72 @@ class AwsAuthService {
       return false;
     }
 
-    // 3. Sign out of Google Client and RevenueCat SDK
-    try {
-      await _buildGoogleSignIn().signOut();
-    } catch (e, st) {
-      unawaited(
-        CrashReportingService.instance.recordError(
-          e,
-          st,
-          reason: 'aws_auth_google_signout_failed',
-        ),
-      );
-    }
-    try {
-      await PaymentService.instance.logOutUser();
-    } catch (e, st) {
-      unawaited(
-        CrashReportingService.instance.recordError(
-          e,
-          st,
-          reason: 'aws_auth_revenuecat_logout_failed',
-        ),
-      );
-    }
+    // 3. Sign out of Google Client and RevenueCat SDK in parallel
+    await Future.wait([
+      () async {
+        try {
+          await _buildGoogleSignIn().signOut();
+        } catch (e, st) {
+          unawaited(
+            CrashReportingService.instance.recordError(
+              e,
+              st,
+              reason: 'aws_auth_google_signout_failed',
+            ),
+          );
+        }
+      }(),
+      () async {
+        try {
+          await PaymentService.instance.logOutUser();
+        } catch (e, st) {
+          unawaited(
+            CrashReportingService.instance.recordError(
+              e,
+              st,
+              reason: 'aws_auth_revenuecat_logout_failed',
+            ),
+          );
+        }
+      }(),
+    ]);
 
-    // 4. Clear SecureStorageService and local storage
+    // 4. Clear SecureStorageService, keychain, and cloud session in parallel
     final secureStorage = SecureStorageService.instance;
-    await secureStorage.remove('aws_auth_signed_in');
-    await secureStorage.remove('aws_auth_provider');
-    await secureStorage.remove('aws_auth_user_id');
-    await secureStorage.remove('aws_auth_email');
-    await secureStorage.remove('aws_auth_display_name');
-    await secureStorage.remove('aws_auth_photo_url');
-    await secureStorage.remove('aws_oidc_id_token');
-    await secureStorage.remove('auth_token');
-    await secureStorage.remove(_backendUuidKey);
+    final logoutUid = _userId;
+    await Future.wait([
+      secureStorage.remove('aws_auth_signed_in'),
+      secureStorage.remove('aws_auth_provider'),
+      secureStorage.remove('aws_auth_user_id'),
+      secureStorage.remove('aws_auth_email'),
+      secureStorage.remove('aws_auth_display_name'),
+      secureStorage.remove('aws_auth_photo_url'),
+      secureStorage.remove('aws_oidc_id_token'),
+      secureStorage.remove('auth_token'),
+      secureStorage.remove(_backendUuidKey),
+      _secureStorage.delete(key: 'runcyra_dynamic_hmac_key'),
+      _secureStorage.delete(key: 'strava_access_token'),
+      if (logoutUid != null && logoutUid.isNotEmpty)
+        () async {
+          try {
+            await AwsSyncService.instance.logoutCloudSession(logoutUid);
+          } catch (e) {
+            debugPrint('[AwsAuthService] Cloud logout failed: $e');
+          }
+        }(),
+    ]);
     _accessToken = null;
     _backendUserId = null;
     ApiClient.setGlobalAuthToken(null);
-    final logoutUid = _userId;
-    if (logoutUid != null && logoutUid.isNotEmpty) {
-      try {
-        await AwsSyncService.instance.logoutCloudSession(logoutUid);
-      } catch (e) {
-        debugPrint('[AwsAuthService] Cloud logout failed: $e');
-      }
-    }
-
-    await _secureStorage.delete(key: 'runcyra_dynamic_hmac_key');
     AwsSyncService.setCachedDynamicHmacKey(null);
-    await _secureStorage.delete(key: 'strava_access_token');
 
-    // 5. Wipe local consent records, backup data, and sessions
-    await PrivacyConsentService.instance.eraseAllLocalData();
-    await AwsBackupService.instance.clearLocalData();
-    await AwsBackupService.instance.clearPendingRestoreAfterSignOut();
-    await TrainingService().clearSessions();
+    // 5. Wipe local consent records, backup data, and sessions in parallel
+    await Future.wait([
+      PrivacyConsentService.instance.eraseAllLocalData(),
+      AwsBackupService.instance.clearLocalData(),
+      AwsBackupService.instance.clearPendingRestoreAfterSignOut(),
+      TrainingService().clearSessions(),
+    ]);
 
     // 6. Update state
     _isSignedIn = false;

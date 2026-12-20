@@ -5350,7 +5350,12 @@ class _CelestialGemPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _CelestialGemPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _CelestialGemPainter oldDelegate) {
+    return oldDelegate.animationValue != animationValue ||
+        oldDelegate.isBalanced != isBalanced ||
+        oldDelegate.shapeType != shapeType ||
+        oldDelegate.gemColor != gemColor;
+  }
 }
 
 class _DrawableFaceOcta {

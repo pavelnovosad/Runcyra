@@ -41,6 +41,7 @@ class _AltitudeAcclimatizationScreenState
   bool _guildBonusClaimed = false; // Výškový cechovní bonus status
   bool _breathingGuideActive = false; // Hypoxic breathing guide state
   int _breathCounter = 0; // Breathing breath countdown / timer
+  final ValueNotifier<int> _breathTick = ValueNotifier<int>(0);
 
   // Respiration rate & Hyperventilation (Item 19)
   double _respirationRateBpm = 16.0; // breaths per minute (10.0 to 45.0)
@@ -90,6 +91,7 @@ class _AltitudeAcclimatizationScreenState
   void dispose() {
     _particleController.dispose();
     _breathingTimer?.cancel();
+    _breathTick.dispose();
     super.dispose();
   }
 
@@ -203,11 +205,10 @@ class _AltitudeAcclimatizationScreenState
             return;
           }
           if (ModalRoute.of(context)?.isCurrent == false) return;
-          setState(() {
-            _breathCounter =
-                (_breathCounter + 1) %
-                10; // 10 second loop (4s in, 2s hold, 4s out)
-          });
+          _breathCounter =
+              (_breathCounter + 1) %
+              10; // 10 second loop (4s in, 2s hold, 4s out)
+          _breathTick.value++;
         });
       } else {
         _breathingTimer?.cancel();
@@ -608,39 +609,42 @@ class _AltitudeAcclimatizationScreenState
                     if (_breathingGuideActive) ...[
                       const SizedBox(height: 16),
                       Center(
-                        child: AnimatedContainer(
-                          duration: const Duration(seconds: 1),
-                          width: 80,
-                          height: 80,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: _breathCounter < 4
-                                ? _neonCyan.withValues(alpha: 0.15)
-                                : (_breathCounter < 6
-                                      ? _neonPurple.withValues(alpha: 0.15)
-                                      : _neonGold.withValues(alpha: 0.15)),
-                            border: Border.all(
+                        child: ValueListenableBuilder<int>(
+                          valueListenable: _breathTick,
+                          builder: (context, _, _) => AnimatedContainer(
+                            duration: const Duration(seconds: 1),
+                            width: 80,
+                            height: 80,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
                               color: _breathCounter < 4
-                                  ? _neonCyan
+                                  ? _neonCyan.withValues(alpha: 0.15)
                                   : (_breathCounter < 6
-                                        ? _neonPurple
-                                        : _neonGold),
-                              width: 3,
+                                        ? _neonPurple.withValues(alpha: 0.15)
+                                        : _neonGold.withValues(alpha: 0.15)),
+                              border: Border.all(
+                                color: _breathCounter < 4
+                                    ? _neonCyan
+                                    : (_breathCounter < 6
+                                          ? _neonPurple
+                                          : _neonGold),
+                                width: 3,
+                              ),
                             ),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            _breathCounter < 4
-                                ? 'NÁDECH'
-                                : (_breathCounter < 6 ? 'HOLD' : 'VÝDECH'),
-                            style: TextStyle(
-                              color: _breathCounter < 4
-                                  ? _neonCyan
-                                  : (_breathCounter < 6
-                                        ? _neonPurple
-                                        : _neonGold),
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
+                            alignment: Alignment.center,
+                            child: Text(
+                              _breathCounter < 4
+                                  ? 'NÁDECH'
+                                  : (_breathCounter < 6 ? 'HOLD' : 'VÝDECH'),
+                              style: TextStyle(
+                                color: _breathCounter < 4
+                                    ? _neonCyan
+                                    : (_breathCounter < 6
+                                          ? _neonPurple
+                                          : _neonGold),
+                                fontSize: 9,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
                         ),

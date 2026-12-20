@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../models/training/exercise_models.dart';
 import '../../services/haptic_service.dart';
@@ -25,6 +26,8 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
   late String _title;
   late DateTime _workoutDate;
   late List<ExerciseItem> _exercises;
+  ScannedGymWorkout? _cachedWorkout;
+  Map<MuscleGroup, double>? _cachedMuscleDist;
 
   @override
   void initState() {
@@ -34,13 +37,24 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
     _exercises = List<ExerciseItem>.from(widget.initialWorkout.exercises);
   }
 
-  ScannedGymWorkout get _currentWorkout => ScannedGymWorkout(
-    id: widget.initialWorkout.id,
-    title: _title,
-    timestamp: _workoutDate,
-    exercises: _exercises,
-    rawOcrText: widget.initialWorkout.rawOcrText,
-  );
+  void _invalidateWorkoutCache() {
+    _cachedWorkout = null;
+    _cachedMuscleDist = null;
+  }
+
+  ScannedGymWorkout get _currentWorkout {
+    return _cachedWorkout ??= ScannedGymWorkout(
+      id: widget.initialWorkout.id,
+      title: _title,
+      timestamp: _workoutDate,
+      exercises: _exercises,
+      rawOcrText: widget.initialWorkout.rawOcrText,
+    );
+  }
+
+  Map<MuscleGroup, double> get _muscleLoadDistribution {
+    return _cachedMuscleDist ??= _currentWorkout.muscleLoadDistribution;
+  }
 
   void _addSet(int exerciseIndex) {
     HapticService.selection();
@@ -55,6 +69,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
 
     setState(() {
       _exercises[exerciseIndex] = ex.copyWith(sets: [...ex.sets, newSet]);
+      _invalidateWorkoutCache();
     });
   }
 
@@ -75,6 +90,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
 
     setState(() {
       _exercises[exerciseIndex] = ex.copyWith(sets: renumbered);
+      _invalidateWorkoutCache();
     });
   }
 
@@ -89,6 +105,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
 
     setState(() {
       _exercises[exerciseIndex] = ex.copyWith(sets: newSets);
+      _invalidateWorkoutCache();
     });
   }
 
@@ -103,6 +120,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
 
     setState(() {
       _exercises[exerciseIndex] = ex.copyWith(sets: newSets);
+      _invalidateWorkoutCache();
     });
   }
 
@@ -110,6 +128,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
     HapticService.medium();
     setState(() {
       _exercises.removeAt(index);
+      _invalidateWorkoutCache();
     });
   }
 
@@ -136,6 +155,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
           );
           setState(() {
             _exercises.add(newExercise);
+            _invalidateWorkoutCache();
           });
         },
       ),
@@ -175,7 +195,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
   @override
   Widget build(BuildContext context) {
     final workout = _currentWorkout;
-    final muscleDist = workout.muscleLoadDistribution;
+    final muscleDist = _muscleLoadDistribution;
 
     return Scaffold(
       backgroundColor: AppTheme.shellBackground,
@@ -819,6 +839,7 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
               if (controller.text.trim().isNotEmpty) {
                 setState(() {
                   _title = controller.text.trim();
+                  _invalidateWorkoutCache();
                 });
               }
               Navigator.of(ctx).pop();
@@ -842,17 +863,33 @@ class _CatalogSearchModal extends StatefulWidget {
 }
 
 class _CatalogSearchModalState extends State<_CatalogSearchModal> {
+  Timer? _searchDebounce;
   String _searchQuery = '';
+  String _cachedQuery = '\x00';
+  List<CatalogExerciseDefinition> _cachedFiltered = const [];
+
+  @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final filtered = ExerciseCatalog.allExercises.where((def) {
-      if (_searchQuery.isEmpty) return true;
+    final List<CatalogExerciseDefinition> filtered;
+    if (_cachedQuery == _searchQuery) {
+      filtered = _cachedFiltered;
+    } else {
       final q = _searchQuery.toLowerCase();
-      return def.czechName.toLowerCase().contains(q) ||
-          def.englishName.toLowerCase().contains(q) ||
-          def.aliases.any((a) => a.toLowerCase().contains(q));
-    }).toList();
+      filtered = ExerciseCatalog.allExercises.where((def) {
+        if (q.isEmpty) return true;
+        return def.czechName.toLowerCase().contains(q) ||
+            def.englishName.toLowerCase().contains(q) ||
+            def.aliases.any((a) => a.toLowerCase().contains(q));
+      }).toList();
+      _cachedQuery = _searchQuery;
+      _cachedFiltered = filtered;
+    }
 
     return Container(
       height: MediaQuery.of(context).size.height * 0.75,
@@ -910,8 +947,16 @@ class _CatalogSearchModalState extends State<_CatalogSearchModal> {
               ),
             ),
             onChanged: (val) {
-              setState(() {
-                _searchQuery = val;
+              _searchDebounce?.cancel();
+              if (val.isEmpty) {
+                if (_searchQuery.isNotEmpty) {
+                  setState(() => _searchQuery = '');
+                }
+                return;
+              }
+              _searchDebounce = Timer(const Duration(milliseconds: 180), () {
+                if (!mounted || val == _searchQuery) return;
+                setState(() => _searchQuery = val);
               });
             },
           ),

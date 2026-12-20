@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -44,16 +45,29 @@ class AthleteConnectionsSheet extends StatefulWidget {
 class _AthleteConnectionsSheetState extends State<AthleteConnectionsSheet> {
   late int _selectedTab;
   final TextEditingController _filterController = TextEditingController();
+  Timer? _filterDebounce;
   String _filter = '';
+  int _serviceVersion = 0;
+  int _cachedListVersion = -1;
+  int _cachedListTab = -1;
+  String _cachedListFilter = '';
+  List<AthleteProfileSummary> _cachedFilteredList = const [];
 
   @override
   void initState() {
     super.initState();
     _selectedTab = widget.initialTabIndex;
+    AthleteConnectionService.instance.addListener(_onConnectionsChanged);
+  }
+
+  void _onConnectionsChanged() {
+    _serviceVersion++;
   }
 
   @override
   void dispose() {
+    AthleteConnectionService.instance.removeListener(_onConnectionsChanged);
+    _filterDebounce?.cancel();
     _filterController.dispose();
     super.dispose();
   }
@@ -163,8 +177,23 @@ class _AthleteConnectionsSheetState extends State<AthleteConnectionsSheet> {
                   alignment: Alignment.center,
                   child: TextField(
                     controller: _filterController,
-                    onChanged: (val) =>
-                        setState(() => _filter = val.trim().toLowerCase()),
+                    onChanged: (val) {
+                      final normalized = val.trim().toLowerCase();
+                      _filterDebounce?.cancel();
+                      if (normalized.isEmpty) {
+                        if (_filter.isNotEmpty) {
+                          setState(() => _filter = '');
+                        }
+                        return;
+                      }
+                      _filterDebounce = Timer(
+                        const Duration(milliseconds: 180),
+                        () {
+                          if (!mounted || normalized == _filter) return;
+                          setState(() => _filter = normalized);
+                        },
+                      );
+                    },
                     style: const TextStyle(color: Colors.white, fontSize: 13.5),
                     decoration: InputDecoration(
                       hintText: 'Filtrovat kamarády...',
@@ -191,21 +220,32 @@ class _AthleteConnectionsSheetState extends State<AthleteConnectionsSheet> {
                 child: ListenableBuilder(
                   listenable: AthleteConnectionService.instance,
                   builder: (context, _) {
-                    final fullList = _selectedTab == 0
-                        ? AthleteConnectionService.instance.getFollowing(
-                            widget.currentUserId,
-                          )
-                        : AthleteConnectionService.instance.getFollowers(
-                            widget.currentUserId,
-                          );
+                    final List<AthleteProfileSummary> list;
+                    if (_cachedListVersion == _serviceVersion &&
+                        _cachedListTab == _selectedTab &&
+                        _cachedListFilter == _filter) {
+                      list = _cachedFilteredList;
+                    } else {
+                      final fullList = _selectedTab == 0
+                          ? AthleteConnectionService.instance.getFollowing(
+                              widget.currentUserId,
+                            )
+                          : AthleteConnectionService.instance.getFollowers(
+                              widget.currentUserId,
+                            );
 
-                    final list = fullList.where((athlete) {
-                      if (_filter.isEmpty) return true;
-                      return athlete.name.toLowerCase().contains(_filter) ||
-                          athlete.handle.toLowerCase().contains(_filter) ||
-                          (athlete.club?.toLowerCase().contains(_filter) ??
-                              false);
-                    }).toList();
+                      list = fullList.where((athlete) {
+                        if (_filter.isEmpty) return true;
+                        return athlete.name.toLowerCase().contains(_filter) ||
+                            athlete.handle.toLowerCase().contains(_filter) ||
+                            (athlete.club?.toLowerCase().contains(_filter) ??
+                                false);
+                      }).toList();
+                      _cachedListVersion = _serviceVersion;
+                      _cachedListTab = _selectedTab;
+                      _cachedListFilter = _filter;
+                      _cachedFilteredList = list;
+                    }
 
                     if (list.isEmpty) {
                       return Center(

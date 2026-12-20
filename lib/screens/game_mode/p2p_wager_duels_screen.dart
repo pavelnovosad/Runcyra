@@ -27,6 +27,7 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
   final List<String> _terminalLogs = [];
   double _scanningProgress = 0.0;
   Timer? _terminalTimer;
+  final ValueNotifier<int> _scanTick = ValueNotifier<int>(0);
 
   late AnimationController _radarAnimationController;
 
@@ -53,6 +54,7 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
   @override
   void dispose() {
     _terminalTimer?.cancel();
+    _scanTick.dispose();
     _radarAnimationController.dispose();
     super.dispose();
   }
@@ -102,19 +104,20 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
       }
       if (ModalRoute.of(context)?.isCurrent == false) return;
 
-      setState(() {
-        if (logIndex < logsPool.length) {
-          _terminalLogs.add(logsPool[logIndex]);
-          logIndex++;
-          _scanningProgress = (logIndex / logsPool.length).clamp(0.0, 1.0);
-          HapticService.selection();
-        } else {
+      if (logIndex < logsPool.length) {
+        _terminalLogs.add(logsPool[logIndex]);
+        logIndex++;
+        _scanningProgress = (logIndex / logsPool.length).clamp(0.0, 1.0);
+        HapticService.selection();
+        _scanTick.value++;
+      } else {
+        timer.cancel();
+        _radarAnimationController.stop();
+        HapticService.success();
+        setState(() {
           _uiState = 'verified';
-          _radarAnimationController.stop();
-          HapticService.success();
-          timer.cancel();
-        }
-      });
+        });
+      }
     });
   }
 
@@ -320,47 +323,60 @@ class _P2PWagerDuelsScreenState extends State<P2PWagerDuelsScreen>
         ),
         const SizedBox(height: 24),
 
-        // Scanning progress bar
-        LinearProgressIndicator(
-          value: _scanningProgress,
-          backgroundColor: Colors.white.withValues(alpha: 0.05),
-          color: _neonRed,
-          minHeight: 6,
-        ),
-        const SizedBox(height: 20),
-
-        // Simulated Command Terminal window
+        // Scanning progress bar & Simulated Command Terminal window
         Expanded(
-          child: Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.black,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: _neonRed.withValues(alpha: 0.3),
-                width: 1.5,
-              ),
-            ),
-            child: ListView.builder(
-              reverse: true,
-              itemCount: _terminalLogs.length,
-              itemBuilder: (context, index) {
-                // Display logs from newest to oldest
-                final logText = _terminalLogs[_terminalLogs.length - 1 - index];
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 6.0),
-                  child: Text(
-                    logText,
-                    style: TextStyle(
-                      fontFamily: 'monospace',
-                      fontSize: 10,
-                      color: logText.contains('🏆') || logText.contains('✅')
-                          ? _neonCyan
-                          : (logText.contains('⚡') ? _neonRed : _textWhite),
+          child: ValueListenableBuilder<int>(
+            valueListenable: _scanTick,
+            builder: (context, _, _) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                LinearProgressIndicator(
+                  value: _scanningProgress,
+                  backgroundColor: Colors.white.withValues(alpha: 0.05),
+                  color: _neonRed,
+                  minHeight: 6,
+                ),
+                const SizedBox(height: 20),
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.black,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: _neonRed.withValues(alpha: 0.3),
+                        width: 1.5,
+                      ),
+                    ),
+                    child: ListView.builder(
+                      reverse: true,
+                      itemCount: _terminalLogs.length,
+                      itemBuilder: (context, index) {
+                        // Display logs from newest to oldest
+                        final logText =
+                            _terminalLogs[_terminalLogs.length - 1 - index];
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 6.0),
+                          child: Text(
+                            logText,
+                            style: TextStyle(
+                              fontFamily: 'monospace',
+                              fontSize: 10,
+                              color:
+                                  logText.contains('🏆') ||
+                                      logText.contains('✅')
+                                  ? _neonCyan
+                                  : (logText.contains('⚡')
+                                        ? _neonRed
+                                        : _textWhite),
+                            ),
+                          ),
+                        );
+                      },
                     ),
                   ),
-                );
-              },
+                ),
+              ],
             ),
           ),
         ),

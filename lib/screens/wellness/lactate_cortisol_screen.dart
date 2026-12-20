@@ -37,6 +37,8 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
   // Acidosis cellular pH recovery timer (Point 68)
   double _currentPh = 7.4;
   int _recoveryTimeSeconds = 0;
+  final ValueNotifier<int> _phTick = ValueNotifier<int>(0);
+  final ValueNotifier<int> _breathingTick = ValueNotifier<int>(0);
   Timer? _phTimer;
 
   // Cortisol Breathing Guide state (Point 65)
@@ -113,6 +115,8 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
     _scanProgressController.dispose();
     _phTimer?.cancel();
     _breathingTimer?.cancel();
+    _phTick.dispose();
+    _breathingTick.dispose();
     _scannerAnimationController.dispose();
     _graphAnimationController.dispose();
     _breathingPulseController.dispose();
@@ -186,23 +190,22 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
 
     if (_recoveryTimeSeconds > 0) {
       _phTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-        if (!mounted) return;
+        if (!mounted) {
+          timer.cancel();
+          return;
+        }
         if (ModalRoute.of(context)?.isCurrent == false) return;
-        setState(() {
-          if (_recoveryTimeSeconds > 1) {
-            _recoveryTimeSeconds--;
-            // Gradually normalize pH back to 7.4
-            _currentPh =
-                (_currentPh + (7.4 - _currentPh) / _recoveryTimeSeconds).clamp(
-                  6.8,
-                  7.4,
-                );
-          } else {
-            _recoveryTimeSeconds = 0;
-            _currentPh = 7.4;
-            _phTimer?.cancel();
-          }
-        });
+        if (_recoveryTimeSeconds > 1) {
+          _recoveryTimeSeconds--;
+          // Gradually normalize pH back to 7.4
+          _currentPh = (_currentPh + (7.4 - _currentPh) / _recoveryTimeSeconds)
+              .clamp(6.8, 7.4);
+        } else {
+          _recoveryTimeSeconds = 0;
+          _currentPh = 7.4;
+          timer.cancel();
+        }
+        _phTick.value++;
       });
     }
   }
@@ -216,43 +219,47 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
     });
 
     _breathingTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) return;
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
       if (ModalRoute.of(context)?.isCurrent == false) return;
-      setState(() {
-        if (_breathingTimeLeft > 1) {
-          _breathingTimeLeft--;
-          final int cycleSecs = (45 - _breathingTimeLeft) % 12;
-          if (cycleSecs < 4) {
-            _breathingPhase = 'HLUBOKÝ NÁDECH (4s)';
-          } else if (cycleSecs < 8) {
-            _breathingPhase = 'ZÁDRŽ DECHU (4s)';
-          } else {
-            _breathingPhase = 'POMALÝ VÝDECH (4s)';
-          }
+      if (_breathingTimeLeft > 1) {
+        _breathingTimeLeft--;
+        final int cycleSecs = (45 - _breathingTimeLeft) % 12;
+        if (cycleSecs < 4) {
+          _breathingPhase = 'HLUBOKÝ NÁDECH (4s)';
+        } else if (cycleSecs < 8) {
+          _breathingPhase = 'ZÁDRŽ DECHU (4s)';
         } else {
+          _breathingPhase = 'POMALÝ VÝDECH (4s)';
+        }
+        _breathingTick.value++;
+      } else {
+        timer.cancel();
+        setState(() {
           _breathingTimeLeft = 0;
           _isBreathingActive = false;
-          _breathingTimer?.cancel();
 
           // Lower cortisol value dynamically
           _cortisolValue = (_cortisolValue * 0.82).clamp(8.0, 35.0);
           _cortisolSpikeRisk = (_cortisolSpikeRisk * 0.78).clamp(5.0, 100.0);
           _anabolicRatio = (_anabolicRatio + 10.0).clamp(15.0, 95.0);
+        });
 
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              backgroundColor: _neonCyan,
-              content: Text(
-                '🧘 Dechové cvičení splněno. Kortizol a psychický tlak klesly o 18 %.',
-                style: TextStyle(
-                  color: Color(0xFF05070B),
-                  fontWeight: FontWeight.bold,
-                ),
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            backgroundColor: _neonCyan,
+            content: Text(
+              '🧘 Dechové cvičení splněno. Kortizol a psychický tlak klesly o 18 %.',
+              style: TextStyle(
+                color: Color(0xFF05070B),
+                fontWeight: FontWeight.bold,
               ),
             ),
-          );
-        }
-      });
+          ),
+        );
+      }
     });
   }
 
@@ -925,41 +932,17 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                           ),
                           const SizedBox(height: 12),
 
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              // Cellular pH countdown
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'Svalové pH:',
-                                    style: TextStyle(
-                                      color: _textMuted,
-                                      fontSize: 10,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    _currentPh.toStringAsFixed(2),
-                                    style: TextStyle(
-                                      color: _currentPh < 7.1
-                                          ? _neonPink
-                                          : _neonCyan,
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                ],
-                              ),
-
-                              // Recovery time countdown
-                              if (_recoveryTimeSeconds > 0)
+                          ValueListenableBuilder<int>(
+                            valueListenable: _phTick,
+                            builder: (context, _, _) => Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                // Cellular pH countdown
                                 Column(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     const Text(
-                                      'Čas do zotavení pH:',
+                                      'Svalové pH:',
                                       style: TextStyle(
                                         color: _textMuted,
                                         fontSize: 10,
@@ -967,25 +950,52 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
-                                      '${(_recoveryTimeSeconds ~/ 60)}m ${(_recoveryTimeSeconds % 60)}s',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.bold,
+                                      _currentPh.toStringAsFixed(2),
+                                      style: TextStyle(
+                                        color: _currentPh < 7.1
+                                            ? _neonPink
+                                            : _neonCyan,
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.w900,
                                       ),
                                     ),
                                   ],
-                                )
-                              else
-                                const Text(
-                                  'pH STABILIZOVÁNO',
-                                  style: TextStyle(
-                                    color: _neonCyan,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
-                                  ),
                                 ),
-                            ],
+
+                                // Recovery time countdown
+                                if (_recoveryTimeSeconds > 0)
+                                  Column(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      const Text(
+                                        'Čas do zotavení pH:',
+                                        style: TextStyle(
+                                          color: _textMuted,
+                                          fontSize: 10,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        '${(_recoveryTimeSeconds ~/ 60)}m ${(_recoveryTimeSeconds % 60)}s',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ],
+                                  )
+                                else
+                                  const Text(
+                                    'pH STABILIZOVÁNO',
+                                    style: TextStyle(
+                                      color: _neonCyan,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
                           const Divider(color: Colors.white10, height: 20),
 
@@ -1102,20 +1112,27 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                                         ),
                                       ),
                                       const SizedBox(height: 12),
-                                      Text(
-                                        _breathingPhase,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        'Zbývá: $_breathingTimeLeft sekund',
-                                        style: const TextStyle(
-                                          color: _textMuted,
-                                          fontSize: 11,
+                                      ValueListenableBuilder<int>(
+                                        valueListenable: _breathingTick,
+                                        builder: (context, _, _) => Column(
+                                          children: [
+                                            Text(
+                                              _breathingPhase,
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              'Zbývá: $_breathingTimeLeft sekund',
+                                              style: const TextStyle(
+                                                color: _textMuted,
+                                                fontSize: 11,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
                                       const SizedBox(height: 12),

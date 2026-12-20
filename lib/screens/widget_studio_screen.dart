@@ -1103,330 +1103,363 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
     CreatorCardTheme cardTheme = creator.theme;
     final sheetBoundaryKey = GlobalKey();
     bool isSharingFromSheet = false;
+    final previewTick = ValueNotifier<int>(0);
+    final controllers = [
+      titleController,
+      headlineController,
+      primaryController,
+      secondaryController,
+      narrativeController,
+      nextActionController,
+      captionController,
+    ];
+    void notifyPreview() => previewTick.value++;
+    for (final c in controllers) {
+      c.addListener(notifyPreview);
+    }
 
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppTheme.shellSurface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setSheetState) {
-            titleController.addListener(() => setSheetState(() {}));
-            headlineController.addListener(() => setSheetState(() {}));
-            primaryController.addListener(() => setSheetState(() {}));
-            secondaryController.addListener(() => setSheetState(() {}));
-            narrativeController.addListener(() => setSheetState(() {}));
-            nextActionController.addListener(() => setSheetState(() {}));
-            captionController.addListener(() => setSheetState(() {}));
+    try {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: AppTheme.shellSurface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        builder: (context) {
+          return StatefulBuilder(
+            builder: (context, setSheetState) {
+              return ValueListenableBuilder<int>(
+                valueListenable: previewTick,
+                builder: (context, _, _) {
+                  final previewCreator = CreatorExportSurface(
+                    id: creator.id,
+                    title: titleController.text,
+                    family: family,
+                    headline: headlineController.text,
+                    primaryMetric: primaryController.text,
+                    secondaryMetric: secondaryController.text,
+                    narrative: narrativeController.text,
+                    nextAction: nextActionController.text,
+                    caption: captionController.text,
+                    accent: themeColor,
+                    theme: cardTheme,
+                  );
 
-            final previewCreator = CreatorExportSurface(
-              id: creator.id,
-              title: titleController.text,
-              family: family,
-              headline: headlineController.text,
-              primaryMetric: primaryController.text,
-              secondaryMetric: secondaryController.text,
-              narrative: narrativeController.text,
-              nextAction: nextActionController.text,
-              caption: captionController.text,
-              accent: themeColor,
-              theme: cardTheme,
-            );
-
-            return DraggableScrollableSheet(
-              initialChildSize: 0.85,
-              minChildSize: 0.6,
-              maxChildSize: 0.95,
-              expand: false,
-              builder: (context, scrollController) {
-                return SingleChildScrollView(
-                  controller: scrollController,
-                  padding: EdgeInsets.only(
-                    left: 20,
-                    right: 20,
-                    top: 16,
-                    bottom: 24 + MediaQuery.of(context).viewInsets.bottom,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'Edit card details'.tr(),
-                            style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(
-                                  color: AppTheme.shellText,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                          ),
-                          IconButton(
-                            tooltip: 'Close'.tr(),
-                            icon: const Icon(
-                              Icons.close,
-                              color: AppTheme.shellMuted,
-                            ),
-                            onPressed: () => Navigator.of(context).pop(),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-
-                      Center(
-                        child: RepaintBoundary(
-                          key: sheetBoundaryKey,
-                          child: _creatorSurfacePreview(previewCreator),
+                  return DraggableScrollableSheet(
+                    initialChildSize: 0.85,
+                    minChildSize: 0.6,
+                    maxChildSize: 0.95,
+                    expand: false,
+                    builder: (context, scrollController) {
+                      return SingleChildScrollView(
+                        controller: scrollController,
+                        padding: EdgeInsets.only(
+                          left: 20,
+                          right: 20,
+                          top: 16,
+                          bottom: 24 + MediaQuery.of(context).viewInsets.bottom,
                         ),
-                      ),
-                      const SizedBox(height: 20),
-
-                      _field(titleController, 'Title'.tr()),
-                      const SizedBox(height: 12),
-                      _field(headlineController, 'Headline / Title'.tr()),
-                      const SizedBox(height: 12),
-                      _field(primaryController, 'Primary metric'.tr()),
-                      const SizedBox(height: 12),
-                      _field(secondaryController, 'Secondary metric'.tr()),
-                      const SizedBox(height: 12),
-                      _field(narrativeController, 'Narrative / Body'.tr()),
-                      const SizedBox(height: 12),
-                      _field(nextActionController, 'Next Action'.tr()),
-                      const SizedBox(height: 12),
-                      _field(captionController, 'Caption'.tr()),
-                      const SizedBox(height: 16),
-
-                      Text(
-                        'Platform / Layout'.tr().toUpperCase(),
-                        style: const TextStyle(
-                          color: AppTheme.shellMuted,
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      DropdownButtonFormField<SurfaceFamily>(
-                        initialValue: family,
-                        dropdownColor: AppTheme.shellSurface,
-                        style: const TextStyle(color: AppTheme.shellText),
-                        decoration: _decoration('Platform / Layout'.tr()),
-                        items:
-                            [
-                                  SurfaceFamily.instagramStory,
-                                  SurfaceFamily.instagramPortrait,
-                                  SurfaceFamily.tiktokVertical,
-                                  SurfaceFamily.communityProof,
-                                ]
-                                .map(
-                                  (item) => DropdownMenuItem(
-                                    value: item,
-                                    child: Text(item.label),
-                                  ),
-                                )
-                                .toList(growable: false),
-                        onChanged: (value) {
-                          if (value == null) return;
-                          HapticService.selection();
-                          setSheetState(() => family = value);
-                        },
-                      ),
-                      const SizedBox(height: 16),
-
-                      Text(
-                        'Card Theme'.tr().toUpperCase(),
-                        style: const TextStyle(
-                          color: AppTheme.shellMuted,
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      DropdownButtonFormField<CreatorCardTheme>(
-                        initialValue: cardTheme,
-                        dropdownColor: AppTheme.shellSurface,
-                        style: const TextStyle(color: AppTheme.shellText),
-                        decoration: _decoration('Card Theme'.tr()),
-                        items:
-                            [
-                                  CreatorCardTheme.classic,
-                                  CreatorCardTheme.cyberpunk,
-                                  CreatorCardTheme.darkNeon,
-                                  CreatorCardTheme.minimalist,
-                                ]
-                                .map((item) {
-                                  final label = switch (item) {
-                                    CreatorCardTheme.classic => 'Classic'.tr(),
-                                    CreatorCardTheme.cyberpunk =>
-                                      'Cyberpunk'.tr(),
-                                    CreatorCardTheme.darkNeon =>
-                                      'Dark Neon'.tr(),
-                                    CreatorCardTheme.minimalist =>
-                                      'Minimalist'.tr(),
-                                  };
-                                  return DropdownMenuItem(
-                                    value: item,
-                                    child: Text(label),
-                                  );
-                                })
-                                .toList(growable: false),
-                        onChanged: (value) {
-                          if (value == null) return;
-                          HapticService.selection();
-                          setSheetState(() => cardTheme = value);
-                        },
-                      ),
-                      const SizedBox(height: 16),
-
-                      Text(
-                        'Accent Color'.tr().toUpperCase(),
-                        style: const TextStyle(
-                          color: AppTheme.shellMuted,
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        children:
-                            [
-                              const Color(0xFF38BDF8),
-                              const Color(0xFFEF4444),
-                              const Color(0xFFFFB703),
-                              const Color(0xFF10B981),
-                              const Color(0xFFA855F7),
-                            ].map((color) {
-                              final isSelected = themeColor == color;
-                              return Padding(
-                                padding: const EdgeInsets.only(right: 12),
-                                child: CyraFocusableTap(
-                                  onTap: () {
-                                    HapticService.selection();
-                                    setSheetState(() => themeColor = color);
-                                  },
-                                  child: Container(
-                                    width: 32,
-                                    height: 32,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: color,
-                                      border: isSelected
-                                          ? Border.all(
-                                              color: AppTheme.shellText,
-                                              width: 2.5,
-                                            )
-                                          : null,
-                                    ),
-                                  ),
-                                ),
-                              );
-                            }).toList(),
-                      ),
-                      const SizedBox(height: 24),
-
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: AppTheme.shellText,
-                                side: const BorderSide(
-                                  color: AppTheme.shellBorder,
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 14,
-                                ),
-                              ),
-                              onPressed: isSharingFromSheet
-                                  ? null
-                                  : () async {
-                                      HapticService.selection();
-                                      setSheetState(
-                                        () => isSharingFromSheet = true,
-                                      );
-                                      try {
-                                        final bytes =
-                                            await _captureBoundaryBytes(
-                                              sheetBoundaryKey,
-                                            );
-                                        final fileName =
-                                            '${previewCreator.title.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-')}-${previewCreator.family.name}.png';
-                                        await Share.shareXFiles(
-                                          <XFile>[
-                                            XFile.fromData(
-                                              bytes,
-                                              mimeType: 'image/png',
-                                              name: fileName,
-                                            ),
-                                          ],
-                                          fileNameOverrides: <String>[fileName],
-                                          subject: previewCreator.title,
-                                          text: previewCreator.caption,
-                                        );
-                                      } catch (error) {
-                                        if (context.mounted) {
-                                          ScaffoldMessenger.of(
-                                            context,
-                                          ).showSnackBar(
-                                            SnackBar(
-                                              content: Text(
-                                                'Creator export failed: {error}'
-                                                    .trWith({'error': error}),
-                                              ),
-                                            ),
-                                          );
-                                        }
-                                      } finally {
-                                        setSheetState(
-                                          () => isSharingFromSheet = false,
-                                        );
-                                      }
-                                    },
-                              icon: isSharingFromSheet
-                                  ? const SizedBox(
-                                      width: 16,
-                                      height: 16,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  'Edit card details'.tr(),
+                                  style: Theme.of(context).textTheme.titleLarge
+                                      ?.copyWith(
                                         color: AppTheme.shellText,
+                                        fontWeight: FontWeight.w900,
                                       ),
-                                    )
-                                  : const Icon(Icons.share_rounded),
-                              label: Text('Share customized PNG'.tr()),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: FilledButton(
-                              style: FilledButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 14,
                                 ),
-                              ),
-                              onPressed: () {
-                                HapticService.success();
-                                setState(() {
-                                  _customizedCreatorExports[creator.id] =
-                                      previewCreator;
-                                });
-                                Navigator.of(context).pop();
-                              },
-                              child: Text('Save changes'.tr()),
+                                IconButton(
+                                  tooltip: 'Close'.tr(),
+                                  icon: const Icon(
+                                    Icons.close,
+                                    color: AppTheme.shellMuted,
+                                  ),
+                                  onPressed: () => Navigator.of(context).pop(),
+                                ),
+                              ],
                             ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                );
-              },
-            );
-          },
-        );
-      },
-    );
+                            const SizedBox(height: 14),
+
+                            Center(
+                              child: RepaintBoundary(
+                                key: sheetBoundaryKey,
+                                child: _creatorSurfacePreview(previewCreator),
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+
+                            _field(titleController, 'Title'.tr()),
+                            const SizedBox(height: 12),
+                            _field(headlineController, 'Headline / Title'.tr()),
+                            const SizedBox(height: 12),
+                            _field(primaryController, 'Primary metric'.tr()),
+                            const SizedBox(height: 12),
+                            _field(
+                              secondaryController,
+                              'Secondary metric'.tr(),
+                            ),
+                            const SizedBox(height: 12),
+                            _field(
+                              narrativeController,
+                              'Narrative / Body'.tr(),
+                            ),
+                            const SizedBox(height: 12),
+                            _field(nextActionController, 'Next Action'.tr()),
+                            const SizedBox(height: 12),
+                            _field(captionController, 'Caption'.tr()),
+                            const SizedBox(height: 16),
+
+                            Text(
+                              'Platform / Layout'.tr().toUpperCase(),
+                              style: const TextStyle(
+                                color: AppTheme.shellMuted,
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            DropdownButtonFormField<SurfaceFamily>(
+                              initialValue: family,
+                              dropdownColor: AppTheme.shellSurface,
+                              style: const TextStyle(color: AppTheme.shellText),
+                              decoration: _decoration('Platform / Layout'.tr()),
+                              items:
+                                  [
+                                        SurfaceFamily.instagramStory,
+                                        SurfaceFamily.instagramPortrait,
+                                        SurfaceFamily.tiktokVertical,
+                                        SurfaceFamily.communityProof,
+                                      ]
+                                      .map(
+                                        (item) => DropdownMenuItem(
+                                          value: item,
+                                          child: Text(item.label),
+                                        ),
+                                      )
+                                      .toList(growable: false),
+                              onChanged: (value) {
+                                if (value == null) return;
+                                HapticService.selection();
+                                setSheetState(() => family = value);
+                              },
+                            ),
+                            const SizedBox(height: 16),
+
+                            Text(
+                              'Card Theme'.tr().toUpperCase(),
+                              style: const TextStyle(
+                                color: AppTheme.shellMuted,
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            DropdownButtonFormField<CreatorCardTheme>(
+                              initialValue: cardTheme,
+                              dropdownColor: AppTheme.shellSurface,
+                              style: const TextStyle(color: AppTheme.shellText),
+                              decoration: _decoration('Card Theme'.tr()),
+                              items:
+                                  [
+                                        CreatorCardTheme.classic,
+                                        CreatorCardTheme.cyberpunk,
+                                        CreatorCardTheme.darkNeon,
+                                        CreatorCardTheme.minimalist,
+                                      ]
+                                      .map((item) {
+                                        final label = switch (item) {
+                                          CreatorCardTheme.classic =>
+                                            'Classic'.tr(),
+                                          CreatorCardTheme.cyberpunk =>
+                                            'Cyberpunk'.tr(),
+                                          CreatorCardTheme.darkNeon =>
+                                            'Dark Neon'.tr(),
+                                          CreatorCardTheme.minimalist =>
+                                            'Minimalist'.tr(),
+                                        };
+                                        return DropdownMenuItem(
+                                          value: item,
+                                          child: Text(label),
+                                        );
+                                      })
+                                      .toList(growable: false),
+                              onChanged: (value) {
+                                if (value == null) return;
+                                HapticService.selection();
+                                setSheetState(() => cardTheme = value);
+                              },
+                            ),
+                            const SizedBox(height: 16),
+
+                            Text(
+                              'Accent Color'.tr().toUpperCase(),
+                              style: const TextStyle(
+                                color: AppTheme.shellMuted,
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              children:
+                                  [
+                                    const Color(0xFF38BDF8),
+                                    const Color(0xFFEF4444),
+                                    const Color(0xFFFFB703),
+                                    const Color(0xFF10B981),
+                                    const Color(0xFFA855F7),
+                                  ].map((color) {
+                                    final isSelected = themeColor == color;
+                                    return Padding(
+                                      padding: const EdgeInsets.only(right: 12),
+                                      child: CyraFocusableTap(
+                                        onTap: () {
+                                          HapticService.selection();
+                                          setSheetState(
+                                            () => themeColor = color,
+                                          );
+                                        },
+                                        child: Container(
+                                          width: 32,
+                                          height: 32,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: color,
+                                            border: isSelected
+                                                ? Border.all(
+                                                    color: AppTheme.shellText,
+                                                    width: 2.5,
+                                                  )
+                                                : null,
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  }).toList(),
+                            ),
+                            const SizedBox(height: 24),
+
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: AppTheme.shellText,
+                                      side: const BorderSide(
+                                        color: AppTheme.shellBorder,
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 14,
+                                      ),
+                                    ),
+                                    onPressed: isSharingFromSheet
+                                        ? null
+                                        : () async {
+                                            HapticService.selection();
+                                            setSheetState(
+                                              () => isSharingFromSheet = true,
+                                            );
+                                            try {
+                                              final bytes =
+                                                  await _captureBoundaryBytes(
+                                                    sheetBoundaryKey,
+                                                  );
+                                              final fileName =
+                                                  '${previewCreator.title.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-')}-${previewCreator.family.name}.png';
+                                              await Share.shareXFiles(
+                                                <XFile>[
+                                                  XFile.fromData(
+                                                    bytes,
+                                                    mimeType: 'image/png',
+                                                    name: fileName,
+                                                  ),
+                                                ],
+                                                fileNameOverrides: <String>[
+                                                  fileName,
+                                                ],
+                                                subject: previewCreator.title,
+                                                text: previewCreator.caption,
+                                              );
+                                            } catch (error) {
+                                              if (context.mounted) {
+                                                ScaffoldMessenger.of(
+                                                  context,
+                                                ).showSnackBar(
+                                                  SnackBar(
+                                                    content: Text(
+                                                      'Creator export failed: {error}'
+                                                          .trWith({
+                                                            'error': error,
+                                                          }),
+                                                    ),
+                                                  ),
+                                                );
+                                              }
+                                            } finally {
+                                              setSheetState(
+                                                () =>
+                                                    isSharingFromSheet = false,
+                                              );
+                                            }
+                                          },
+                                    icon: isSharingFromSheet
+                                        ? const SizedBox(
+                                            width: 16,
+                                            height: 16,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              color: AppTheme.shellText,
+                                            ),
+                                          )
+                                        : const Icon(Icons.share_rounded),
+                                    label: Text('Share customized PNG'.tr()),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: FilledButton(
+                                    style: FilledButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 14,
+                                      ),
+                                    ),
+                                    onPressed: () {
+                                      HapticService.success();
+                                      setState(() {
+                                        _customizedCreatorExports[creator.id] =
+                                            previewCreator;
+                                      });
+                                      Navigator.of(context).pop();
+                                    },
+                                    child: Text('Save changes'.tr()),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  );
+                },
+              );
+            },
+          );
+        },
+      );
+    } finally {
+      for (final c in controllers) {
+        c.removeListener(notifyPreview);
+        c.dispose();
+      }
+      previewTick.dispose();
+    }
   }
 
   Widget _creatorSurfacePreview(CreatorExportSurface creator) {
@@ -1875,327 +1908,358 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
     double opacity = 0.16;
     double fontSize = 14.0;
     Color themeColor = const Color(0xFF38BDF8);
+    final previewTick = ValueNotifier<int>(0);
+    final controllers = [
+      titleController,
+      primaryController,
+      secondaryController,
+    ];
+    void notifyPreview() => previewTick.value++;
+    for (final c in controllers) {
+      c.addListener(notifyPreview);
+    }
 
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppTheme.shellSurface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setSheetState) {
-            // Listeners to rebuild sheet preview as user types
-            titleController.addListener(() => setSheetState(() {}));
-            primaryController.addListener(() => setSheetState(() {}));
-            secondaryController.addListener(() => setSheetState(() {}));
-
-            return DraggableScrollableSheet(
-              initialChildSize: 0.85,
-              minChildSize: 0.6,
-              maxChildSize: 0.95,
-              expand: false,
-              builder: (context, scrollController) {
-                return ListView(
-                  controller: scrollController,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 16,
-                  ),
-                  children: [
-                    Text(
-                      'Live Glassmorphic Editor'.tr(),
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: AppTheme.shellText,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-
-                    // Live Premium Glassmorphic Preview
-                    Center(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(24),
-                        child: Container(
-                          width: double.infinity,
-                          height: 140,
-                          padding: const EdgeInsets.all(18),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(24),
-                            color: themeColor.withValues(alpha: opacity),
-                            border: Border.all(
-                              color: themeColor.withValues(
-                                alpha: opacity * 2.5,
-                              ),
-                              width: 1.5,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: themeColor.withValues(alpha: 0.14),
-                                blurRadius: blurRadius,
-                                spreadRadius: 1,
-                              ),
-                            ],
+    try {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: AppTheme.shellSurface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+        builder: (context) {
+          return StatefulBuilder(
+            builder: (context, setSheetState) {
+              return ValueListenableBuilder<int>(
+                valueListenable: previewTick,
+                builder: (context, _, _) {
+                  return DraggableScrollableSheet(
+                    initialChildSize: 0.85,
+                    minChildSize: 0.6,
+                    maxChildSize: 0.95,
+                    expand: false,
+                    builder: (context, scrollController) {
+                      return ListView(
+                        controller: scrollController,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 16,
+                        ),
+                        children: [
+                          Text(
+                            'Live Glassmorphic Editor'.tr(),
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(
+                                  color: AppTheme.shellText,
+                                  fontWeight: FontWeight.w900,
+                                ),
                           ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    family.label.toUpperCase(),
-                                    style: TextStyle(
-                                      color: themeColor,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w900,
-                                      letterSpacing: 1.0,
+                          const SizedBox(height: 14),
+
+                          // Live Premium Glassmorphic Preview
+                          Center(
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(24),
+                              child: Container(
+                                width: double.infinity,
+                                height: 140,
+                                padding: const EdgeInsets.all(18),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(24),
+                                  color: themeColor.withValues(alpha: opacity),
+                                  border: Border.all(
+                                    color: themeColor.withValues(
+                                      alpha: opacity * 2.5,
                                     ),
+                                    width: 1.5,
                                   ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 4,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: themeColor.withValues(alpha: 0.14),
+                                      blurRadius: blurRadius,
+                                      spreadRadius: 1,
                                     ),
-                                    decoration: BoxDecoration(
-                                      color: themeColor.withValues(alpha: 0.16),
-                                      borderRadius: BorderRadius.circular(8),
+                                  ],
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          family.label.toUpperCase(),
+                                          style: TextStyle(
+                                            color: themeColor,
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w900,
+                                            letterSpacing: 1.0,
+                                          ),
+                                        ),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 4,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: themeColor.withValues(
+                                              alpha: 0.16,
+                                            ),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            priority.toUpperCase(),
+                                            style: TextStyle(
+                                              color: themeColor,
+                                              fontSize: 8,
+                                              fontWeight: FontWeight.w900,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                    child: Text(
-                                      priority.toUpperCase(),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      primaryController.text.isEmpty
+                                          ? 'RECOVERY: 84% READY'
+                                          : primaryController.text,
                                       style: TextStyle(
-                                        color: themeColor,
-                                        fontSize: 8,
+                                        color: AppTheme.shellText,
+                                        fontSize: fontSize,
                                         fontWeight: FontWeight.w900,
                                       ),
                                     ),
+                                    Text(
+                                      secondaryController.text.isEmpty
+                                          ? 'Únava nízká • Spánek optimální'
+                                          : secondaryController.text,
+                                      style: TextStyle(
+                                        color: AppTheme.shellMuted,
+                                        fontSize: fontSize * 0.8,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+
+                          // Inputs
+                          _field(titleController, 'Preset name'.tr()),
+                          const SizedBox(height: 12),
+                          DropdownButtonFormField<SurfaceFamily>(
+                            initialValue: family,
+                            dropdownColor: AppTheme.shellSurface,
+                            style: const TextStyle(color: AppTheme.shellText),
+                            decoration: _decoration('Surface type'.tr()),
+                            items: SurfaceFamily.values
+                                .map(
+                                  (item) => DropdownMenuItem(
+                                    value: item,
+                                    child: Text(item.label),
                                   ),
-                                ],
+                                )
+                                .toList(growable: false),
+                            onChanged: (value) {
+                              if (value == null) return;
+                              HapticService.selection();
+                              setSheetState(() => family = value);
+                            },
+                          ),
+                          const SizedBox(height: 12),
+                          _field(primaryController, 'Primary metric'.tr()),
+                          const SizedBox(height: 12),
+                          _field(secondaryController, 'Secondary label'.tr()),
+                          const SizedBox(height: 12),
+                          DropdownButtonFormField<String>(
+                            initialValue: priority,
+                            dropdownColor: AppTheme.shellSurface,
+                            style: const TextStyle(color: AppTheme.shellText),
+                            decoration: _decoration('Priority label'.tr()),
+                            items: [
+                              DropdownMenuItem(
+                                value: 'Daily cockpit',
+                                child: Text('Daily cockpit'.tr()),
                               ),
-                              const SizedBox(height: 6),
-                              Text(
-                                primaryController.text.isEmpty
-                                    ? 'RECOVERY: 84% READY'
-                                    : primaryController.text,
-                                style: TextStyle(
-                                  color: AppTheme.shellText,
-                                  fontSize: fontSize,
-                                  fontWeight: FontWeight.w900,
-                                ),
+                              DropdownMenuItem(
+                                value: 'Wake first',
+                                child: Text('Wake first'.tr()),
                               ),
-                              Text(
-                                secondaryController.text.isEmpty
-                                    ? 'Únava nízká • Spánek optimální'
-                                    : secondaryController.text,
-                                style: TextStyle(
-                                  color: AppTheme.shellMuted,
-                                  fontSize: fontSize * 0.8,
-                                  fontWeight: FontWeight.bold,
-                                ),
+                              DropdownMenuItem(
+                                value: 'Glance first',
+                                child: Text('Glance first'.tr()),
+                              ),
+                              DropdownMenuItem(
+                                value: 'Protect first',
+                                child: Text('Protect first'.tr()),
                               ),
                             ],
+                            onChanged: (value) {
+                              if (value == null) return;
+                              HapticService.selection();
+                              setSheetState(() => priority = value);
+                            },
                           ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
+                          const SizedBox(height: 16),
 
-                    // Inputs
-                    _field(titleController, 'Preset name'.tr()),
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<SurfaceFamily>(
-                      initialValue: family,
-                      dropdownColor: AppTheme.shellSurface,
-                      style: const TextStyle(color: AppTheme.shellText),
-                      decoration: _decoration('Surface type'.tr()),
-                      items: SurfaceFamily.values
-                          .map(
-                            (item) => DropdownMenuItem(
-                              value: item,
-                              child: Text(item.label),
+                          // SLIDERS
+                          Text(
+                            'HALO BLUR (GLOW)'.tr(),
+                            style: const TextStyle(
+                              color: AppTheme.shellMuted,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
                             ),
-                          )
-                          .toList(growable: false),
-                      onChanged: (value) {
-                        if (value == null) return;
-                        HapticService.selection();
-                        setSheetState(() => family = value);
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    _field(primaryController, 'Primary metric'.tr()),
-                    const SizedBox(height: 12),
-                    _field(secondaryController, 'Secondary label'.tr()),
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<String>(
-                      initialValue: priority,
-                      dropdownColor: AppTheme.shellSurface,
-                      style: const TextStyle(color: AppTheme.shellText),
-                      decoration: _decoration('Priority label'.tr()),
-                      items: [
-                        DropdownMenuItem(
-                          value: 'Daily cockpit',
-                          child: Text('Daily cockpit'.tr()),
-                        ),
-                        DropdownMenuItem(
-                          value: 'Wake first',
-                          child: Text('Wake first'.tr()),
-                        ),
-                        DropdownMenuItem(
-                          value: 'Glance first',
-                          child: Text('Glance first'.tr()),
-                        ),
-                        DropdownMenuItem(
-                          value: 'Protect first',
-                          child: Text('Protect first'.tr()),
-                        ),
-                      ],
-                      onChanged: (value) {
-                        if (value == null) return;
-                        HapticService.selection();
-                        setSheetState(() => priority = value);
-                      },
-                    ),
-                    const SizedBox(height: 16),
+                          ),
+                          Slider(
+                            value: blurRadius,
+                            min: 5.0,
+                            max: 30.0,
+                            activeColor: themeColor,
+                            onChanged: (val) =>
+                                setSheetState(() => blurRadius = val),
+                          ),
+                          Text(
+                            'GLASS OPACITY'.tr(),
+                            style: const TextStyle(
+                              color: AppTheme.shellMuted,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          Slider(
+                            value: opacity,
+                            min: 0.05,
+                            max: 0.50,
+                            activeColor: themeColor,
+                            onChanged: (val) =>
+                                setSheetState(() => opacity = val),
+                          ),
+                          Text(
+                            'METRIC FONT SIZE'.tr(),
+                            style: const TextStyle(
+                              color: AppTheme.shellMuted,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          Slider(
+                            value: fontSize,
+                            min: 10.0,
+                            max: 22.0,
+                            activeColor: themeColor,
+                            onChanged: (val) =>
+                                setSheetState(() => fontSize = val),
+                          ),
+                          const SizedBox(height: 10),
 
-                    // SLIDERS
-                    Text(
-                      'HALO BLUR (GLOW)'.tr(),
-                      style: const TextStyle(
-                        color: AppTheme.shellMuted,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Slider(
-                      value: blurRadius,
-                      min: 5.0,
-                      max: 30.0,
-                      activeColor: themeColor,
-                      onChanged: (val) => setSheetState(() => blurRadius = val),
-                    ),
-                    Text(
-                      'GLASS OPACITY'.tr(),
-                      style: const TextStyle(
-                        color: AppTheme.shellMuted,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Slider(
-                      value: opacity,
-                      min: 0.05,
-                      max: 0.50,
-                      activeColor: themeColor,
-                      onChanged: (val) => setSheetState(() => opacity = val),
-                    ),
-                    Text(
-                      'METRIC FONT SIZE'.tr(),
-                      style: const TextStyle(
-                        color: AppTheme.shellMuted,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Slider(
-                      value: fontSize,
-                      min: 10.0,
-                      max: 22.0,
-                      activeColor: themeColor,
-                      onChanged: (val) => setSheetState(() => fontSize = val),
-                    ),
-                    const SizedBox(height: 10),
+                          // COLOR SECTOR
+                          Text(
+                            'THEME ACCENT COLOR'.tr(),
+                            style: const TextStyle(
+                              color: AppTheme.shellMuted,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children:
+                                [
+                                  const Color(0xFF38BDF8),
+                                  const Color(0xFFEF4444),
+                                  const Color(0xFFFFB703),
+                                  const Color(0xFF10B981),
+                                  const Color(0xFFA855F7),
+                                ].map((color) {
+                                  final isSelected = themeColor == color;
+                                  return Padding(
+                                    padding: const EdgeInsets.only(right: 12),
+                                    child: CyraFocusableTap(
+                                      onTap: () {
+                                        HapticService.selection();
+                                        setSheetState(() => themeColor = color);
+                                      },
+                                      child: Container(
+                                        width: 32,
+                                        height: 32,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: color,
+                                          border: isSelected
+                                              ? Border.all(
+                                                  color: AppTheme.shellText,
+                                                  width: 2.5,
+                                                )
+                                              : null,
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                }).toList(),
+                          ),
+                          const SizedBox(height: 24),
 
-                    // COLOR SECTOR
-                    Text(
-                      'THEME ACCENT COLOR'.tr(),
-                      style: const TextStyle(
-                        color: AppTheme.shellMuted,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children:
-                          [
-                            const Color(0xFF38BDF8),
-                            const Color(0xFFEF4444),
-                            const Color(0xFFFFB703),
-                            const Color(0xFF10B981),
-                            const Color(0xFFA855F7),
-                          ].map((color) {
-                            final isSelected = themeColor == color;
-                            return Padding(
-                              padding: const EdgeInsets.only(right: 12),
-                              child: CyraFocusableTap(
-                                onTap: () {
-                                  HapticService.selection();
-                                  setSheetState(() => themeColor = color);
-                                },
-                                child: Container(
-                                  width: 32,
-                                  height: 32,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: color,
-                                    border: isSelected
-                                        ? Border.all(
-                                            color: AppTheme.shellText,
-                                            width: 2.5,
-                                          )
-                                        : null,
-                                  ),
-                                ),
-                              ),
-                            );
-                          }).toList(),
-                    ),
-                    const SizedBox(height: 24),
-
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton(
-                        onPressed: () async {
-                          HapticService.success();
-                          final navigator = Navigator.of(context);
-                          final preset = WidgetSurfacePreset(
-                            id: 'preset_${DateTime.now().millisecondsSinceEpoch}',
-                            title: titleController.text.trim().isEmpty
-                                ? 'Custom surface'
-                                : titleController.text.trim(),
-                            family: family,
-                            primaryMetric: primaryController.text.trim().isEmpty
-                                ? 'Recovery edge'
-                                : primaryController.text.trim(),
-                            secondaryMetric:
-                                secondaryController.text.trim().isEmpty
-                                ? 'Open Command Deck'
-                                : secondaryController.text.trim(),
-                            summary:
-                                'A custom surface gives the app one more high-priority place to show the right signal before the user even opens the app.',
-                            priorityLabel: priority,
-                            accent: themeColor,
-                          );
-                          await _service.savePreset(preset, widget.profile);
-                          if (!mounted) return;
-                          navigator.pop();
-                          await _load();
-                        },
-                        child: Text('Save surface preset'.tr()),
-                      ),
-                    ),
-                  ],
-                );
-              },
-            );
-          },
-        );
-      },
-    );
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton(
+                              onPressed: () async {
+                                HapticService.success();
+                                final navigator = Navigator.of(context);
+                                final preset = WidgetSurfacePreset(
+                                  id: 'preset_${DateTime.now().millisecondsSinceEpoch}',
+                                  title: titleController.text.trim().isEmpty
+                                      ? 'Custom surface'
+                                      : titleController.text.trim(),
+                                  family: family,
+                                  primaryMetric:
+                                      primaryController.text.trim().isEmpty
+                                      ? 'Recovery edge'
+                                      : primaryController.text.trim(),
+                                  secondaryMetric:
+                                      secondaryController.text.trim().isEmpty
+                                      ? 'Open Command Deck'
+                                      : secondaryController.text.trim(),
+                                  summary:
+                                      'A custom surface gives the app one more high-priority place to show the right signal before the user even opens the app.',
+                                  priorityLabel: priority,
+                                  accent: themeColor,
+                                );
+                                await _service.savePreset(
+                                  preset,
+                                  widget.profile,
+                                );
+                                if (!mounted) return;
+                                navigator.pop();
+                                await _load();
+                              },
+                              child: Text('Save surface preset'.tr()),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  );
+                },
+              );
+            },
+          );
+        },
+      );
+    } finally {
+      for (final c in controllers) {
+        c.removeListener(notifyPreview);
+        c.dispose();
+      }
+      previewTick.dispose();
+    }
   }
 
   Future<void> _exportNativeSurfaces() async {

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:latlong2/latlong.dart' as ll;
@@ -20,6 +21,8 @@ class GpxExportService {
 
   const GpxExportService();
 
+  static const int _isolateRoutePointThreshold = 200;
+
   /// Generates valid GPX 1.1 XML string from a [TrainingSession].
   /// Applies [PrivacyGeofenceService.maskPolylineForExport] by default.
   String generateGpx(TrainingSession session, {bool applyPrivacyMask = true}) {
@@ -34,20 +37,85 @@ class GpxExportService {
               .map((p) => LatLng(latitude: p.latitude, longitude: p.longitude))
               .toList()
         : rawRoute;
-    final startTime = session.dateTime.toUtc();
+    return _buildGpxXml(
+      label: session.resolvedActivityLabel,
+      activityTypeName: session.activityType.name,
+      startTimeUtc: session.dateTime.toUtc(),
+      movingTimeSeconds: session.movingTime.inSeconds,
+      durationSecondsRaw: session.duration.inSeconds,
+      routeLatLons: [for (final p in route) (p.latitude, p.longitude)],
+      elevations: session.elevationBySecond ?? const <double>[],
+      heartRates: session.heartRateBySecond ?? const <double>[],
+      averageHeartRate: session.averageHeartRate,
+      powers: session.powerBySecond ?? const <num>[],
+      avgPower: session.avgPower,
+      splitCadences: [
+        for (final s in session.splitsData?.splits ?? const []) s.cadence,
+      ],
+    );
+  }
+
+  Future<({String gpx, Uint8List bytes})> _generateGpxPayloadAsync(
+    TrainingSession session, {
+    bool applyPrivacyMask = true,
+  }) async {
+    final rawRoute = session.route ?? const <LatLng>[];
+    final maskedRoute = (applyPrivacyMask && rawRoute.isNotEmpty)
+        ? PrivacyGeofenceService.instance
+              .maskPolylineForExport(
+                rawRoute
+                    .map((p) => ll.LatLng(p.latitude, p.longitude))
+                    .toList(),
+              )
+              .map((p) => (p.latitude, p.longitude))
+              .toList(growable: false)
+        : [for (final p in rawRoute) (p.latitude, p.longitude)];
+
+    final args = _GpxBuildArgs(
+      label: session.resolvedActivityLabel,
+      activityTypeName: session.activityType.name,
+      startTimeUtcMillis: session.dateTime.toUtc().millisecondsSinceEpoch,
+      movingTimeSeconds: session.movingTime.inSeconds,
+      durationSecondsRaw: session.duration.inSeconds,
+      lats: [for (final p in maskedRoute) p.$1],
+      lons: [for (final p in maskedRoute) p.$2],
+      elevations: List<double>.from(session.elevationBySecond ?? const []),
+      heartRates: List<double>.from(session.heartRateBySecond ?? const []),
+      averageHeartRate: session.averageHeartRate,
+      powers: List<num>.from(session.powerBySecond ?? const []),
+      avgPower: session.avgPower,
+      splitCadences: [
+        for (final s in session.splitsData?.splits ?? const []) s.cadence,
+      ],
+    );
+
+    if (maskedRoute.length >= _isolateRoutePointThreshold) {
+      return compute(_buildGpxPayloadIsolate, args);
+    }
+    return _buildGpxPayloadIsolate(args);
+  }
+
+  static String _buildGpxXml({
+    required String label,
+    required String activityTypeName,
+    required DateTime startTimeUtc,
+    required int movingTimeSeconds,
+    required int durationSecondsRaw,
+    required List<(double, double)> routeLatLons,
+    required List<double> elevations,
+    required List<double> heartRates,
+    required double? averageHeartRate,
+    required List<num> powers,
+    required int? avgPower,
+    required List<double?> splitCadences,
+  }) {
     final activeDurationSeconds =
-        session.movingTime > Duration.zero &&
-            session.movingTime <= session.duration
-        ? session.movingTime.inSeconds
-        : session.duration.inSeconds;
+        movingTimeSeconds > 0 && movingTimeSeconds <= durationSecondsRaw
+        ? movingTimeSeconds
+        : durationSecondsRaw;
     final durationSeconds = activeDurationSeconds > 0
         ? activeDurationSeconds
-        : (route.length * 2);
-
-    final elevations = session.elevationBySecond ?? const [];
-    final heartRates = session.heartRateBySecond ?? const [];
-    final powers = session.powerBySecond ?? const [];
-    final splits = session.splitsData?.splits ?? const [];
+        : (routeLatLons.length * 2);
 
     final buffer = StringBuffer();
     buffer.writeln('<?xml version="1.0" encoding="UTF-8"?>');
@@ -62,29 +130,25 @@ class GpxExportService {
 
     // Metadata
     buffer.writeln('  <metadata>');
-    buffer.writeln(
-      '    <name>${_escapeXml(session.resolvedActivityLabel)}</name>',
-    );
-    buffer.writeln('    <time>${startTime.toIso8601String()}</time>');
+    buffer.writeln('    <name>${_escapeXml(label)}</name>');
+    buffer.writeln('    <time>${startTimeUtc.toIso8601String()}</time>');
     buffer.writeln('  </metadata>');
 
     // Track
     buffer.writeln('  <trk>');
-    buffer.writeln(
-      '    <name>${_escapeXml(session.resolvedActivityLabel)}</name>',
-    );
-    buffer.writeln('    <type>${session.activityType.name}</type>');
+    buffer.writeln('    <name>${_escapeXml(label)}</name>');
+    buffer.writeln('    <type>$activityTypeName</type>');
     buffer.writeln('    <trkseg>');
 
-    final pointCount = route.length;
+    final pointCount = routeLatLons.length;
     for (int i = 0; i < pointCount; i++) {
-      final pt = route[i];
+      final pt = routeLatLons[i];
 
       // Interpolate timestamp
       final pointOffsetSeconds = pointCount > 1
           ? ((i / (pointCount - 1)) * durationSeconds).round()
           : 0;
-      final ptTime = startTime.add(Duration(seconds: pointOffsetSeconds));
+      final ptTime = startTimeUtc.add(Duration(seconds: pointOffsetSeconds));
 
       // Elevation
       double? ele;
@@ -104,8 +168,8 @@ class GpxExportService {
           heartRates.length - 1,
         );
         hr = heartRates[hrIdx].round();
-      } else if (session.averageHeartRate != null) {
-        hr = session.averageHeartRate!.round();
+      } else if (averageHeartRate != null) {
+        hr = averageHeartRate.round();
       }
 
       // Power (watts)
@@ -116,25 +180,24 @@ class GpxExportService {
           powers.length - 1,
         );
         power = powers[powerIdx].round();
-      } else if (session.avgPower != null && session.avgPower! > 0) {
-        power = session.avgPower;
+      } else if (avgPower != null && avgPower > 0) {
+        power = avgPower;
       }
 
       // Cadence (from splits when available)
       int? cadence;
-      if (splits.isNotEmpty) {
-        final splitIdx = ((i / pointCount) * splits.length).floor().clamp(
-          0,
-          splits.length - 1,
-        );
-        final splitCad = splits[splitIdx].cadence;
+      if (splitCadences.isNotEmpty) {
+        final splitIdx = ((i / pointCount) * splitCadences.length)
+            .floor()
+            .clamp(0, splitCadences.length - 1);
+        final splitCad = splitCadences[splitIdx];
         if (splitCad != null && splitCad > 0) {
           cadence = splitCad.round();
         }
       }
 
       buffer.writeln(
-        '      <trkpt lat="${pt.latitude.toStringAsFixed(6)}" lon="${pt.longitude.toStringAsFixed(6)}">',
+        '      <trkpt lat="${pt.$1.toStringAsFixed(6)}" lon="${pt.$2.toStringAsFixed(6)}">',
       );
       if (ele != null) {
         buffer.writeln('        <ele>${ele.toStringAsFixed(1)}</ele>');
@@ -190,10 +253,11 @@ class GpxExportService {
       return;
     }
 
+    String? generatedGpx;
     try {
       await PrivacyGeofenceService.instance.init();
-      final gpxString = generateGpx(session);
-      final bytes = utf8.encode(gpxString);
+      final payload = await _generateGpxPayloadAsync(session);
+      generatedGpx = payload.gpx;
 
       final dateStr =
           '${session.dateTime.year}${session.dateTime.month.toString().padLeft(2, '0')}${session.dateTime.day.toString().padLeft(2, '0')}';
@@ -202,7 +266,7 @@ class GpxExportService {
           'cyra_${session.activityType.name}_${dateStr}_$distStr.gpx';
 
       final xFile = XFile.fromData(
-        bytes,
+        payload.bytes,
         name: filename,
         mimeType: 'application/gpx+xml',
       );
@@ -214,8 +278,8 @@ class GpxExportService {
             'Běžecká GPS trasa z aplikace Cyra (${session.distance.toStringAsFixed(1)} km)',
       );
     } catch (_) {
-      // Fallback: Copy GPX XML to clipboard
-      final gpx = generateGpx(session);
+      // Fallback: Reuse already-generated GPX XML instead of regenerating it.
+      final gpx = generatedGpx ?? generateGpx(session);
       await Clipboard.setData(ClipboardData(text: gpx));
 
       if (context.mounted) {
@@ -243,4 +307,59 @@ class GpxExportService {
         .replaceAll('"', '&quot;')
         .replaceAll("'", '&apos;');
   }
+}
+
+class _GpxBuildArgs {
+  const _GpxBuildArgs({
+    required this.label,
+    required this.activityTypeName,
+    required this.startTimeUtcMillis,
+    required this.movingTimeSeconds,
+    required this.durationSecondsRaw,
+    required this.lats,
+    required this.lons,
+    required this.elevations,
+    required this.heartRates,
+    required this.averageHeartRate,
+    required this.powers,
+    required this.avgPower,
+    required this.splitCadences,
+  });
+
+  final String label;
+  final String activityTypeName;
+  final int startTimeUtcMillis;
+  final int movingTimeSeconds;
+  final int durationSecondsRaw;
+  final List<double> lats;
+  final List<double> lons;
+  final List<double> elevations;
+  final List<double> heartRates;
+  final double? averageHeartRate;
+  final List<num> powers;
+  final int? avgPower;
+  final List<double?> splitCadences;
+}
+
+({String gpx, Uint8List bytes}) _buildGpxPayloadIsolate(_GpxBuildArgs args) {
+  final gpx = GpxExportService._buildGpxXml(
+    label: args.label,
+    activityTypeName: args.activityTypeName,
+    startTimeUtc: DateTime.fromMillisecondsSinceEpoch(
+      args.startTimeUtcMillis,
+      isUtc: true,
+    ),
+    movingTimeSeconds: args.movingTimeSeconds,
+    durationSecondsRaw: args.durationSecondsRaw,
+    routeLatLons: [
+      for (var i = 0; i < args.lats.length; i++) (args.lats[i], args.lons[i]),
+    ],
+    elevations: args.elevations,
+    heartRates: args.heartRates,
+    averageHeartRate: args.averageHeartRate,
+    powers: args.powers,
+    avgPower: args.avgPower,
+    splitCadences: args.splitCadences,
+  );
+  return (gpx: gpx, bytes: Uint8List.fromList(utf8.encode(gpx)));
 }

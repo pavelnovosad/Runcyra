@@ -41,6 +41,9 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
 
   // Gastric Emptying Countdown Timer (Point 73)
   int _emptyTimeRemaining = 8100; // 2 hours 15 mins in seconds
+  final ValueNotifier<int> _glucoseTick = ValueNotifier<int>(0);
+  final ValueNotifier<int> _emptyTick = ValueNotifier<int>(0);
+  final ValueNotifier<int> _glycogenTick = ValueNotifier<int>(0);
   Timer? _emptyTimer;
   bool _emptyTimerRunning = true;
 
@@ -114,6 +117,9 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
     _simulationTimer?.cancel();
     _emptyTimer?.cancel();
     _glycogenTimer?.cancel();
+    _glucoseTick.dispose();
+    _emptyTick.dispose();
+    _glycogenTick.dispose();
     _alertBlinkController.dispose();
     _graphAnimController.dispose();
     super.dispose();
@@ -130,25 +136,24 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
       }
       if (!_isStreaming || ModalRoute.of(context)?.isCurrent == false) return;
 
-      setState(() {
-        // Simulating glucose level fluctuation with insulin response
-        final double change = (rand.nextDouble() * 5.5) - 2.9;
-        _glucoseValue = (_glucoseValue + change).clamp(55.0, 195.0);
+      // Simulating glucose level fluctuation with insulin response
+      final double change = (rand.nextDouble() * 5.5) - 2.9;
+      _glucoseValue = (_glucoseValue + change).clamp(55.0, 195.0);
 
-        if (change < -0.8) {
-          _trendDirection = 'FALLING';
-        } else if (change > 0.8) {
-          _trendDirection = 'RISING';
-        } else {
-          _trendDirection = 'STEADY';
-        }
+      if (change < -0.8) {
+        _trendDirection = 'FALLING';
+      } else if (change > 0.8) {
+        _trendDirection = 'RISING';
+      } else {
+        _trendDirection = 'STEADY';
+      }
 
-        // Add to history
-        _glucoseHistory.add(_glucoseValue);
-        if (_glucoseHistory.length > 15) {
-          _glucoseHistory.removeAt(0);
-        }
-      });
+      // Add to history
+      _glucoseHistory.add(_glucoseValue);
+      if (_glucoseHistory.length > 15) {
+        _glucoseHistory.removeAt(0);
+      }
+      _glucoseTick.value++;
     });
   }
 
@@ -220,9 +225,8 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
       }
       if (ModalRoute.of(context)?.isCurrent == false) return;
       if (_emptyTimerRunning && _emptyTimeRemaining > 0) {
-        setState(() {
-          _emptyTimeRemaining--;
-        });
+        _emptyTimeRemaining--;
+        _emptyTick.value++;
       }
     });
   }
@@ -236,9 +240,8 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
       }
       if (ModalRoute.of(context)?.isCurrent == false) return;
       if (_glycogenWindowRemaining > 0) {
-        setState(() {
-          _glycogenWindowRemaining--;
-        });
+        _glycogenWindowRemaining--;
+        _glycogenTick.value++;
       }
     });
   }
@@ -429,110 +432,118 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                 ),
 
               // 2. Glucose Live Metric Ring card
-              _buildGlassmorphicCard(
-                child: Row(
-                  children: [
-                    Stack(
-                      alignment: Alignment.center,
+              ValueListenableBuilder<int>(
+                valueListenable: _glucoseTick,
+                builder: (context, _, _) {
+                  final liveDepleted = _glucoseValue < 80.0;
+                  return _buildGlassmorphicCard(
+                    child: Row(
                       children: [
-                        SizedBox(
-                          width: 100,
-                          height: 100,
-                          child: CircularProgressIndicator(
-                            value: (_glucoseValue / 200.0).clamp(0.0, 1.0),
-                            backgroundColor: Colors.white.withValues(
-                              alpha: 0.04,
-                            ),
-                            color: isDepleted ? _neonRed : _neonCyan,
-                            strokeWidth: 10,
-                          ),
-                        ),
-                        Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
+                        Stack(
+                          alignment: Alignment.center,
                           children: [
-                            Text(
-                              _glucoseValue.toStringAsFixed(0),
-                              style: AppType.metricLarge(color: Colors.white)
-                                  .copyWith(
-                                    shadows: [
-                                      Shadow(
-                                        color: isDepleted
-                                            ? _neonRed
-                                            : _neonCyan,
-                                        blurRadius: 8,
-                                      ),
-                                    ],
-                                  ),
-                            ),
-                            const Text(
-                              'mg/dL',
-                              style: TextStyle(
-                                color: _textMuted,
-                                fontSize: 9,
-                                fontWeight: FontWeight.bold,
+                            SizedBox(
+                              width: 100,
+                              height: 100,
+                              child: CircularProgressIndicator(
+                                value: (_glucoseValue / 200.0).clamp(0.0, 1.0),
+                                backgroundColor: Colors.white.withValues(
+                                  alpha: 0.04,
+                                ),
+                                color: liveDepleted ? _neonRed : _neonCyan,
+                                strokeWidth: 10,
                               ),
+                            ),
+                            Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  _glucoseValue.toStringAsFixed(0),
+                                  style:
+                                      AppType.metricLarge(
+                                        color: Colors.white,
+                                      ).copyWith(
+                                        shadows: [
+                                          Shadow(
+                                            color: liveDepleted
+                                                ? _neonRed
+                                                : _neonCyan,
+                                            blurRadius: 8,
+                                          ),
+                                        ],
+                                      ),
+                                ),
+                                const Text(
+                                  'mg/dL',
+                                  style: TextStyle(
+                                    color: _textMuted,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
-                      ],
-                    ),
-                    const SizedBox(width: 24),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
+                        const SizedBox(width: 24),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              Row(
+                                children: [
+                                  Text(
+                                    'TREND GLYKEMIE'.tr(),
+                                    style: TextStyle(
+                                      color: _getTrendColor(),
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: 0.8,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Icon(
+                                    _getTrendIcon(),
+                                    color: _getTrendColor(),
+                                    size: 16,
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
                               Text(
-                                'TREND GLYKEMIE'.tr(),
-                                style: TextStyle(
-                                  color: _getTrendColor(),
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 0.8,
+                                liveDepleted
+                                    ? 'Hladina cukru je nízko. Glykemický index vykazuje známky vyčerpání.'
+                                    : 'Glukózový koridor je stabilní. Metabolické spalování probíhá optimálně.',
+                                style: const TextStyle(
+                                  color: _textWhite,
+                                  fontSize: 11,
+                                  height: 1.4,
                                 ),
                               ),
-                              const SizedBox(width: 6),
-                              Icon(
-                                _getTrendIcon(),
-                                color: _getTrendColor(),
-                                size: 16,
+                              const SizedBox(height: 8),
+                              // Live Switch indicators
+                              Row(
+                                children: [
+                                  _buildMiniBadge(
+                                    label: 'SPALOVÁNÍ TUKŮ',
+                                    active: _glucoseValue < 110.0,
+                                    color: _neonCyan,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  _buildMiniBadge(
+                                    label: 'SACHARIDY',
+                                    active: _glucoseValue >= 110.0,
+                                    color: _neonPurple,
+                                  ),
+                                ],
                               ),
                             ],
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            isDepleted
-                                ? 'Hladina cukru je nízko. Glykemický index vykazuje známky vyčerpání.'
-                                : 'Glukózový koridor je stabilní. Metabolické spalování probíhá optimálně.',
-                            style: const TextStyle(
-                              color: _textWhite,
-                              fontSize: 11,
-                              height: 1.4,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          // Live Switch indicators
-                          Row(
-                            children: [
-                              _buildMiniBadge(
-                                label: 'SPALOVÁNÍ TUKŮ',
-                                active: _glucoseValue < 110.0,
-                                color: _neonCyan,
-                              ),
-                              const SizedBox(width: 8),
-                              _buildMiniBadge(
-                                label: 'SACHARIDY',
-                                active: _glucoseValue >= 110.0,
-                                color: _neonPurple,
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  );
+                },
               ),
               const SizedBox(height: 16),
 
@@ -1106,14 +1117,17 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                               ],
                             ),
                             const SizedBox(height: 6),
-                            Text(
-                              _emptyTimeRemaining > 0
-                                  ? _formatSeconds(_emptyTimeRemaining)
-                                  : 'STRÁVENO',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w900,
+                            ValueListenableBuilder<int>(
+                              valueListenable: _emptyTick,
+                              builder: (context, _, _) => Text(
+                                _emptyTimeRemaining > 0
+                                    ? _formatSeconds(_emptyTimeRemaining)
+                                    : 'STRÁVENO',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w900,
+                                ),
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -1146,16 +1160,19 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                             ),
                           ),
                           const SizedBox(height: 6),
-                          Text(
-                            _glycogenWindowRemaining > 0
-                                ? _formatSeconds(_glycogenWindowRemaining)
-                                : 'ZAVŘENO',
-                            style: TextStyle(
-                              color: _glycogenWindowRemaining > 0
-                                  ? _neonGold
-                                  : _neonRed,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w900,
+                          ValueListenableBuilder<int>(
+                            valueListenable: _glycogenTick,
+                            builder: (context, _, _) => Text(
+                              _glycogenWindowRemaining > 0
+                                  ? _formatSeconds(_glycogenWindowRemaining)
+                                  : 'ZAVŘENO',
+                              style: TextStyle(
+                                color: _glycogenWindowRemaining > 0
+                                    ? _neonGold
+                                    : _neonRed,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w900,
+                              ),
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -1443,7 +1460,10 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                         color: Colors.black.withValues(alpha: 0.4),
                         child: RepaintBoundary(
                           child: AnimatedBuilder(
-                            animation: _graphAnimController,
+                            animation: Listenable.merge([
+                              _graphAnimController,
+                              _glucoseTick,
+                            ]),
                             builder: (context, child) {
                               return CustomPaint(
                                 painter: _GlucoseGraphPainter(
@@ -1451,7 +1471,7 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
                                   progress: _graphAnimController.value,
                                   colorCyan: _neonCyan,
                                   colorRed: _neonRed,
-                                  isDepleted: isDepleted,
+                                  isDepleted: _glucoseValue < 80.0,
                                 ),
                                 child: Container(),
                               );

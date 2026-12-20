@@ -51,6 +51,7 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
 
   // Active kilometer inspection
   int? _selectedKm;
+  final ValueNotifier<int> _selectedKmTick = ValueNotifier<int>(0);
 
   // AI Insights filter: 'all', 'headwind', 'drafting', 'tailwind'
   String _selectedAiFilter = 'all';
@@ -92,6 +93,7 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
   @override
   void dispose() {
     _tourTimer?.cancel();
+    _selectedKmTick.dispose();
     _sweepController.dispose();
     super.dispose();
   }
@@ -138,14 +140,9 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
       }
       final route = ModalRoute.of(context);
       if (route != null && !route.isCurrent) return;
-      setState(() {
-        final nextKm = (_selectedKm ?? 1) + 1;
-        if (nextKm > totalKm) {
-          _selectedKm = 1;
-        } else {
-          _selectedKm = nextKm;
-        }
-      });
+      final nextKm = (_selectedKm ?? 1) + 1;
+      _selectedKm = nextKm > totalKm ? 1 : nextKm;
+      _selectedKmTick.value++;
       HapticService.selection();
     });
   }
@@ -203,11 +200,6 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
     );
 
     final analysis = _getOrComputeAnalysis(conditions);
-
-    final selectedSegment =
-        _selectedKm != null && _selectedKm! <= analysis.segments.length
-        ? analysis.segments[_selectedKm! - 1]
-        : analysis.segments.first;
 
     return Scaffold(
       backgroundColor: _bgDark,
@@ -297,12 +289,25 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
               const SizedBox(height: 16),
 
               // 3. 360° Aero-Compass & Wind Vector Rose
-              _buildAeroCompassCard(conditions, selectedSegment),
+              ValueListenableBuilder<int>(
+                valueListenable: _selectedKmTick,
+                builder: (context, _, _) {
+                  final activeSegment =
+                      _selectedKm != null &&
+                          _selectedKm! <= analysis.segments.length
+                      ? analysis.segments[_selectedKm! - 1]
+                      : analysis.segments.first;
+                  return _buildAeroCompassCard(conditions, activeSegment);
+                },
+              ),
 
               const SizedBox(height: 16),
 
               // 4. Interactive Course Scrubber & Wind Impact Bar
-              _buildCourseScrubber(analysis),
+              ValueListenableBuilder<int>(
+                valueListenable: _selectedKmTick,
+                builder: (context, _, _) => _buildCourseScrubber(analysis),
+              ),
 
               const SizedBox(height: 16),
 
@@ -322,7 +327,10 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
               const SizedBox(height: 16),
 
               // 8. Kilometer-by-Kilometer Aero Timeline
-              _buildKilometerTimeline(analysis),
+              ValueListenableBuilder<int>(
+                valueListenable: _selectedKmTick,
+                builder: (context, _, _) => _buildKilometerTimeline(analysis),
+              ),
 
               const SizedBox(height: 32),
             ],

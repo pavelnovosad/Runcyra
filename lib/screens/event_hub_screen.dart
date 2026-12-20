@@ -75,13 +75,43 @@ class _EventHubScreenState extends State<EventHubScreen> {
     });
   }
 
-  EventHubSnapshot get _snapshot => _eventHubService.build(
-    entries: widget.entries,
-    followedAthleteIds: _followedAthleteIds,
-    trackedVenues: _trackedVenues,
-    discipline: widget.discipline,
-    scheduledSessions: widget.scheduledSessions,
-  );
+  EventHubSnapshot? _cachedSnapshot;
+  List<TopListEntry>? _cachedEntriesRef;
+  int _cachedEntriesLen = -1;
+  List<TrainingSession>? _cachedSessionsRef;
+  int _cachedSessionsLen = -1;
+  Set<String>? _cachedFollowedIds;
+  Set<String>? _cachedTrackedVenues;
+  String? _cachedDiscipline;
+
+  EventHubSnapshot get _snapshot {
+    if (_cachedSnapshot != null &&
+        identical(_cachedEntriesRef, widget.entries) &&
+        _cachedEntriesLen == widget.entries.length &&
+        identical(_cachedSessionsRef, widget.scheduledSessions) &&
+        _cachedSessionsLen == widget.scheduledSessions.length &&
+        identical(_cachedFollowedIds, _followedAthleteIds) &&
+        identical(_cachedTrackedVenues, _trackedVenues) &&
+        _cachedDiscipline == widget.discipline) {
+      return _cachedSnapshot!;
+    }
+    _cachedEntriesRef = widget.entries;
+    _cachedEntriesLen = widget.entries.length;
+    _cachedSessionsRef = widget.scheduledSessions;
+    _cachedSessionsLen = widget.scheduledSessions.length;
+    _cachedFollowedIds = _followedAthleteIds;
+    _cachedTrackedVenues = _trackedVenues;
+    _cachedDiscipline = widget.discipline;
+    final built = _eventHubService.build(
+      entries: widget.entries,
+      followedAthleteIds: _followedAthleteIds,
+      trackedVenues: _trackedVenues,
+      discipline: widget.discipline,
+      scheduledSessions: widget.scheduledSessions,
+    );
+    _cachedSnapshot = built;
+    return built;
+  }
 
   Future<void> _toggleTrackedVenue(String venue) async {
     HapticService.selection();
@@ -204,57 +234,61 @@ class _EventHubScreenState extends State<EventHubScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final snapshot = _snapshot;
     return CyraScaffold(
       variant: AppBackgroundVariant.command,
       hueShift: 0.33,
       body: _isLoadingPrefs
           ? const SafeArea(child: Center(child: CircularProgressIndicator()))
-          : RefreshIndicator(
-              onRefresh: _restorePreferences,
-              child: CustomScrollView(
-                physics: AppMotion.bouncingScroll,
-                slivers: [
-                  CyraSliverNavigationBar(
-                    largeTitle: 'Event Hub'.tr(),
-                    eyebrow: widget.discipline.toUpperCase(),
-                    actions: [
-                      Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: CyraBadge(
-                          label: widget.discipline,
-                          accent: AppTheme.goldAccent,
+          : Builder(
+              builder: (context) {
+                final snapshot = _snapshot;
+                return RefreshIndicator(
+                  onRefresh: _restorePreferences,
+                  child: CustomScrollView(
+                    physics: AppMotion.bouncingScroll,
+                    slivers: [
+                      CyraSliverNavigationBar(
+                        largeTitle: 'Event Hub'.tr(),
+                        eyebrow: widget.discipline.toUpperCase(),
+                        actions: [
+                          Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: CyraBadge(
+                              label: widget.discipline,
+                              accent: AppTheme.goldAccent,
+                            ),
+                          ),
+                        ],
+                        bottom: PreferredSize(
+                          preferredSize: const Size.fromHeight(56),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                            child: _buildTabSelector(),
+                          ),
+                        ),
+                      ),
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 36),
+                        sliver: SliverList(
+                          delegate: SliverChildListDelegate.fixed([
+                            if (_activeTab == 0) ...<Widget>[
+                              _buildHero(snapshot),
+                              if (snapshot.raceRunway != null) ...<Widget>[
+                                const SizedBox(height: 18),
+                                _buildRunway(snapshot.raceRunway!),
+                              ],
+                              const SizedBox(height: 18),
+                              _buildSignals(snapshot),
+                              const SizedBox(height: 18),
+                              _buildEventBoard(snapshot),
+                            ] else ...<Widget>[_buildMeetCalendarTab()],
+                          ]),
                         ),
                       ),
                     ],
-                    bottom: PreferredSize(
-                      preferredSize: const Size.fromHeight(56),
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                        child: _buildTabSelector(),
-                      ),
-                    ),
                   ),
-                  SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 36),
-                    sliver: SliverList(
-                      delegate: SliverChildListDelegate.fixed([
-                        if (_activeTab == 0) ...<Widget>[
-                          _buildHero(snapshot),
-                          if (snapshot.raceRunway != null) ...<Widget>[
-                            const SizedBox(height: 18),
-                            _buildRunway(snapshot.raceRunway!),
-                          ],
-                          const SizedBox(height: 18),
-                          _buildSignals(snapshot),
-                          const SizedBox(height: 18),
-                          _buildEventBoard(snapshot),
-                        ] else ...<Widget>[_buildMeetCalendarTab()],
-                      ]),
-                    ),
-                  ),
-                ],
-              ),
+                );
+              },
             ),
     );
   }
@@ -763,10 +797,13 @@ class _EventHubScreenState extends State<EventHubScreen> {
     );
   }
 
+  static final DateFormat _dfShortMeetDate = DateFormat('EEE, d. MMM');
+  static final DateFormat _dfFullMeetDate = DateFormat('EEEE, d. MMMM yyyy');
+
   Widget _buildMeetCalendarCard(MeetData meet, DateTime now) {
     final hasAlert = _alerts.contains(meet.id);
     final hasMyDiscipline = meet.events.contains(widget.discipline);
-    final dateStr = DateFormat('EEE, d. MMM').format(meet.date);
+    final dateStr = _dfShortMeetDate.format(meet.date);
 
     // Determine status label & color
     String statusLabel = '';
@@ -944,7 +981,7 @@ class _EventHubScreenState extends State<EventHubScreen> {
         builder: (context, setModalState) {
           final now = DateTime.now();
           final hasAlert = _alerts.contains(meet.id);
-          final dateStr = DateFormat('EEEE, d. MMMM yyyy').format(meet.date);
+          final dateStr = _dfFullMeetDate.format(meet.date);
 
           return SingleChildScrollView(
             padding: const EdgeInsets.only(bottom: 24),

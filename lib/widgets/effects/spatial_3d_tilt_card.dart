@@ -73,6 +73,8 @@ class _Spatial3DTiltCardState extends State<Spatial3DTiltCard>
   double _yaw = 0.0; // Rotation around Y (turning)
   bool _isInteracting = false;
   bool _hapticTriggered = false;
+  final ValueNotifier<({double pitch, double yaw, bool interacting})>
+  _tiltNotifier = ValueNotifier((pitch: 0.0, yaw: 0.0, interacting: false));
 
   @override
   void initState() {
@@ -81,10 +83,13 @@ class _Spatial3DTiltCardState extends State<Spatial3DTiltCard>
         AnimationController(vsync: this, duration: widget.duration)
           ..addListener(() {
             if (!_isInteracting) {
-              setState(() {
-                _pitch = _pitchAnimation.value;
-                _yaw = _yawAnimation.value;
-              });
+              _pitch = _pitchAnimation.value;
+              _yaw = _yawAnimation.value;
+              _tiltNotifier.value = (
+                pitch: _pitch,
+                yaw: _yaw,
+                interacting: false,
+              );
             }
           });
   }
@@ -92,6 +97,7 @@ class _Spatial3DTiltCardState extends State<Spatial3DTiltCard>
   @override
   void dispose() {
     _resetController.dispose();
+    _tiltNotifier.dispose();
     super.dispose();
   }
 
@@ -123,17 +129,19 @@ class _Spatial3DTiltCardState extends State<Spatial3DTiltCard>
       _hapticTriggered = false;
     }
 
-    setState(() {
-      _yaw = newYaw;
-      _pitch = newPitch;
-    });
+    _yaw = newYaw;
+    _pitch = newPitch;
+    _tiltNotifier.value = (
+      pitch: _pitch,
+      yaw: _yaw,
+      interacting: _isInteracting,
+    );
   }
 
   void _onPointerDown(PointerDownEvent event) {
     _resetController.stop();
-    setState(() {
-      _isInteracting = true;
-    });
+    _isInteracting = true;
+    _tiltNotifier.value = (pitch: _pitch, yaw: _yaw, interacting: true);
   }
 
   void _onPointerUp(PointerUpEvent event) {
@@ -171,21 +179,11 @@ class _Spatial3DTiltCardState extends State<Spatial3DTiltCard>
             widget.height ??
             (constraints.maxHeight.isFinite ? constraints.maxHeight : null);
 
-        // Construct 3D perspective matrix
-        final Matrix4 transform = Matrix4.identity()
-          ..setEntry(3, 2, widget.perspective)
-          ..rotateX(_pitch)
-          ..rotateY(_yaw);
-
-        // Calculate dynamic shadow offset based on tilt direction
-        final double shadowOffsetX = -_yaw * 28.0;
-        final double shadowOffsetY = _pitch * 28.0 + widget.elevation * 0.4;
-        final double shadowBlur =
-            widget.elevation + (_isInteracting ? 14.0 : 4.0);
-
         final Color baseShadow =
             widget.shadowColor ??
             const Color(0xFF00D1FA).withValues(alpha: 0.22);
+
+        final staticBaseChild = RepaintBoundary(child: widget.child);
 
         return Listener(
           onPointerDown: _onPointerDown,
@@ -200,106 +198,132 @@ class _Spatial3DTiltCardState extends State<Spatial3DTiltCard>
               width: effectiveWidth,
               height: effectiveHeight,
               child: Center(
-                child: Transform(
-                  alignment: FractionalOffset.center,
-                  transform: transform,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(widget.borderRadius),
-                      boxShadow: [
-                        BoxShadow(
-                          color: baseShadow.withValues(
-                            alpha: _isInteracting ? 0.35 : 0.18,
-                          ),
-                          offset: Offset(shadowOffsetX, shadowOffsetY),
-                          blurRadius: shadowBlur,
-                          spreadRadius: _isInteracting ? 2.0 : 0.0,
-                        ),
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.55),
-                          offset: Offset(
-                            shadowOffsetX * 0.5,
-                            shadowOffsetY * 0.5,
-                          ),
-                          blurRadius: widget.elevation * 0.8,
-                        ),
-                      ],
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(widget.borderRadius),
-                      child: Stack(
-                        clipBehavior: Clip.antiAlias,
-                        children: [
-                          // Base background and content
-                          Container(
+                child:
+                    ValueListenableBuilder<
+                      ({double pitch, double yaw, bool interacting})
+                    >(
+                      valueListenable: _tiltNotifier,
+                      child: staticBaseChild,
+                      builder: (context, tilt, cachedChild) {
+                        final Matrix4 transform = Matrix4.identity()
+                          ..setEntry(3, 2, widget.perspective)
+                          ..rotateX(tilt.pitch)
+                          ..rotateY(tilt.yaw);
+
+                        final double shadowOffsetX = -tilt.yaw * 28.0;
+                        final double shadowOffsetY =
+                            tilt.pitch * 28.0 + widget.elevation * 0.4;
+                        final double shadowBlur =
+                            widget.elevation + (tilt.interacting ? 14.0 : 4.0);
+
+                        return Transform(
+                          alignment: FractionalOffset.center,
+                          transform: transform,
+                          child: Container(
                             decoration: BoxDecoration(
-                              color:
-                                  widget.backgroundColor ??
-                                  const Color(0xFF161618),
-                              border: widget.border,
-                            ),
-                            child: RepaintBoundary(child: widget.child),
-                          ),
-
-                          // Dynamic parallax layers
-                          for (final layer in widget.layers)
-                            Positioned.fill(
-                              child: Transform.translate(
-                                offset: Offset(
-                                  _yaw * layer.depth * 1.5,
-                                  -_pitch * layer.depth * 1.5,
-                                ),
-                                child: layer.child,
+                              borderRadius: BorderRadius.circular(
+                                widget.borderRadius,
                               ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: baseShadow.withValues(
+                                    alpha: tilt.interacting ? 0.35 : 0.18,
+                                  ),
+                                  offset: Offset(shadowOffsetX, shadowOffsetY),
+                                  blurRadius: shadowBlur,
+                                  spreadRadius: tilt.interacting ? 2.0 : 0.0,
+                                ),
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.55),
+                                  offset: Offset(
+                                    shadowOffsetX * 0.5,
+                                    shadowOffsetY * 0.5,
+                                  ),
+                                  blurRadius: widget.elevation * 0.8,
+                                ),
+                              ],
                             ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(
+                                widget.borderRadius,
+                              ),
+                              child: Stack(
+                                clipBehavior: Clip.antiAlias,
+                                children: [
+                                  // Base background and content
+                                  Container(
+                                    decoration: BoxDecoration(
+                                      color:
+                                          widget.backgroundColor ??
+                                          const Color(0xFF161618),
+                                      border: widget.border,
+                                    ),
+                                    child: cachedChild,
+                                  ),
 
-                          // Dynamic Specular Glare / Holographic Light Sheen
-                          if (widget.enableGlare)
-                            Positioned.fill(
-                              child: IgnorePointer(
-                                child: RepaintBoundary(
-                                  child: CustomPaint(
-                                    isComplex: true,
-                                    willChange: true,
-                                    painter: _SpatialGlarePainter(
-                                      pitch: _pitch,
-                                      yaw: _yaw,
-                                      maxPitch: widget.maxPitch,
-                                      maxYaw: widget.maxYaw,
-                                      intensity: widget.glareIntensity,
-                                      isHolographic:
-                                          widget.enableHolographicShine,
+                                  // Dynamic parallax layers
+                                  for (final layer in widget.layers)
+                                    Positioned.fill(
+                                      child: Transform.translate(
+                                        offset: Offset(
+                                          tilt.yaw * layer.depth * 1.5,
+                                          -tilt.pitch * layer.depth * 1.5,
+                                        ),
+                                        child: layer.child,
+                                      ),
+                                    ),
+
+                                  // Dynamic Specular Glare / Holographic Light Sheen
+                                  if (widget.enableGlare)
+                                    Positioned.fill(
+                                      child: IgnorePointer(
+                                        child: RepaintBoundary(
+                                          child: CustomPaint(
+                                            isComplex: true,
+                                            willChange: true,
+                                            painter: _SpatialGlarePainter(
+                                              pitch: tilt.pitch,
+                                              yaw: tilt.yaw,
+                                              maxPitch: widget.maxPitch,
+                                              maxYaw: widget.maxYaw,
+                                              intensity: widget.glareIntensity,
+                                              isHolographic:
+                                                  widget.enableHolographicShine,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+
+                                  // Subtle 3D Edge Bevel / Inner Highlight
+                                  Positioned.fill(
+                                    child: IgnorePointer(
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          borderRadius: BorderRadius.circular(
+                                            widget.borderRadius,
+                                          ),
+                                          border: Border.all(
+                                            color: Colors.white.withValues(
+                                              alpha:
+                                                  0.12 +
+                                                  (tilt.yaw.abs() +
+                                                          tilt.pitch.abs()) *
+                                                      0.18,
+                                            ),
+                                            width: 1.2,
+                                          ),
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ),
-                            ),
-
-                          // Subtle 3D Edge Bevel / Inner Highlight
-                          Positioned.fill(
-                            child: IgnorePointer(
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(
-                                    widget.borderRadius,
-                                  ),
-                                  border: Border.all(
-                                    color: Colors.white.withValues(
-                                      alpha:
-                                          0.12 +
-                                          (_yaw.abs() + _pitch.abs()) * 0.18,
-                                    ),
-                                    width: 1.2,
-                                  ),
-                                ),
+                                ],
                               ),
                             ),
                           ),
-                        ],
-                      ),
+                        );
+                      },
                     ),
-                  ),
-                ),
               ),
             ),
           ),

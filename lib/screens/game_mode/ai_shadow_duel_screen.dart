@@ -28,6 +28,7 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
   Timer? _gameTimer;
   late AnimationController _hudController;
   int _elapsedSeconds = 0;
+  final ValueNotifier<int> _duelTick = ValueNotifier<int>(0);
 
   // Cyber Coach Motivational Logs
   late final List<String> _coachLogs = [
@@ -63,6 +64,7 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
   @override
   void dispose() {
     _gameTimer?.cancel();
+    _duelTick.dispose();
     _hudController.dispose();
     super.dispose();
   }
@@ -92,52 +94,51 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
           return;
         }
         if (ModalRoute.of(context)?.isCurrent == false) return;
-        setState(() {
-          _elapsedSeconds++;
+        _elapsedSeconds++;
 
-          // Random tiny variations in speed
-          final double speedDiff = _userSpeed - _shadowSpeed;
-          // Speed difference in meters per second
-          final double speedDiffMps = speedDiff / 3.6;
-          final double prevOffset = _distanceOffset;
-          _distanceOffset += speedDiffMps;
+        // Random tiny variations in speed
+        final double speedDiff = _userSpeed - _shadowSpeed;
+        // Speed difference in meters per second
+        final double speedDiffMps = speedDiff / 3.6;
+        final double prevOffset = _distanceOffset;
+        _distanceOffset += speedDiffMps;
 
-          // Haptic tick if crossing the shadow
-          if (prevOffset < 0 && _distanceOffset >= 0) {
-            HapticService.success();
+        // Haptic tick if crossing the shadow
+        if (prevOffset < 0 && _distanceOffset >= 0) {
+          HapticService.success();
+        }
+
+        // Randomly trigger cyber coach commentaries
+        if (_elapsedSeconds % 5 == 0) {
+          if (_distanceOffset < -10) {
+            _coachLogs.insert(
+              0,
+              '🤖 COACH: Trailing by {meters}m! Increase cadence to 182, drive with knees and align aerodynamically.'
+                  .trWith({
+                    'meters': (_distanceOffset.abs()).toStringAsFixed(0),
+                  }),
+            );
+          } else if (_distanceOffset < 0) {
+            _coachLogs.insert(
+              0,
+              '🤖 COACH: Excellent, shadow in sight! Surge by 0.5 km/h to break its lactate threshold.'
+                  .tr(),
+            );
+          } else if (_distanceOffset > 10) {
+            _coachLogs.insert(
+              0,
+              '🤖 COACH: Incredible! Leading by {meters}m. Hold the rhythm, your anaerobic zone is stable.'
+                  .trWith({'meters': _distanceOffset.toStringAsFixed(0)}),
+            );
+          } else {
+            _coachLogs.insert(
+              0,
+              '🤖 COACH: Running stride for stride! Mental grit will decide the final kilometer.'
+                  .tr(),
+            );
           }
-
-          // Randomly trigger cyber coach commentaries
-          if (_elapsedSeconds % 5 == 0) {
-            if (_distanceOffset < -10) {
-              _coachLogs.insert(
-                0,
-                '🤖 COACH: Trailing by {meters}m! Increase cadence to 182, drive with knees and align aerodynamically.'
-                    .trWith({
-                      'meters': (_distanceOffset.abs()).toStringAsFixed(0),
-                    }),
-              );
-            } else if (_distanceOffset < 0) {
-              _coachLogs.insert(
-                0,
-                '🤖 COACH: Excellent, shadow in sight! Surge by 0.5 km/h to break its lactate threshold.'
-                    .tr(),
-              );
-            } else if (_distanceOffset > 10) {
-              _coachLogs.insert(
-                0,
-                '🤖 COACH: Incredible! Leading by {meters}m. Hold the rhythm, your anaerobic zone is stable.'
-                    .trWith({'meters': _distanceOffset.toStringAsFixed(0)}),
-              );
-            } else {
-              _coachLogs.insert(
-                0,
-                '🤖 COACH: Running stride for stride! Mental grit will decide the final kilometer.'
-                    .tr(),
-              );
-            }
-          }
-        });
+        }
+        _duelTick.value++;
       });
     }
   }
@@ -243,7 +244,10 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
                           height: 190,
                           width: double.infinity,
                           child: AnimatedBuilder(
-                            animation: _hudController,
+                            animation: Listenable.merge([
+                              _hudController,
+                              _duelTick,
+                            ]),
                             builder: (context, child) {
                               return RepaintBoundary(
                                 child: CustomPaint(
@@ -260,58 +264,61 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
                             },
                           ),
                         ),
-                        Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              _distanceOffset >= 0
-                                  ? '+${_distanceOffset.toStringAsFixed(1)} m'
-                                  : '${_distanceOffset.toStringAsFixed(1)} m',
-                              style: TextStyle(
-                                color: _distanceOffset >= 0
-                                    ? _neonCyan
-                                    : _neonPink,
-                                fontSize: 32,
-                                fontWeight: FontWeight.w900,
-                                fontFeatures: const [
-                                  ui.FontFeature.tabularFigures(),
-                                ],
-                                shadows: [
-                                  Shadow(
-                                    color: _distanceOffset >= 0
-                                        ? _neonCyan
-                                        : _neonPink,
-                                    blurRadius: 10,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Text(
-                              'GAP TO SHADOW'.tr(),
-                              style: const TextStyle(
-                                color: _textMuted,
-                                fontSize: 8,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 1.0,
-                              ),
-                            ),
-                            if (_isDuelActive) ...[
-                              const SizedBox(height: 4),
+                        ValueListenableBuilder<int>(
+                          valueListenable: _duelTick,
+                          builder: (context, _, _) => Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
                               Text(
-                                'DUEL TIME: {time}'.trWith({
-                                  'time': _formatDuration(_elapsedSeconds),
-                                }),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.bold,
-                                  fontFeatures: [
+                                _distanceOffset >= 0
+                                    ? '+${_distanceOffset.toStringAsFixed(1)} m'
+                                    : '${_distanceOffset.toStringAsFixed(1)} m',
+                                style: TextStyle(
+                                  color: _distanceOffset >= 0
+                                      ? _neonCyan
+                                      : _neonPink,
+                                  fontSize: 32,
+                                  fontWeight: FontWeight.w900,
+                                  fontFeatures: const [
                                     ui.FontFeature.tabularFigures(),
+                                  ],
+                                  shadows: [
+                                    Shadow(
+                                      color: _distanceOffset >= 0
+                                          ? _neonCyan
+                                          : _neonPink,
+                                      blurRadius: 10,
+                                    ),
                                   ],
                                 ),
                               ),
+                              Text(
+                                'GAP TO SHADOW'.tr(),
+                                style: const TextStyle(
+                                  color: _textMuted,
+                                  fontSize: 8,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 1.0,
+                                ),
+                              ),
+                              if (_isDuelActive) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  'DUEL TIME: {time}'.trWith({
+                                    'time': _formatDuration(_elapsedSeconds),
+                                  }),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.bold,
+                                    fontFeatures: [
+                                      ui.FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
                       ],
                     ),
@@ -468,22 +475,25 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
                         ),
                       ),
                       padding: const EdgeInsets.all(12),
-                      child: ListView.builder(
-                        itemCount: _coachLogs.length,
-                        itemBuilder: (context, index) {
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 8.0),
-                            child: Text(
-                              _coachLogs[index],
-                              style: TextStyle(
-                                color: index == 0 ? _neonCyan : _textMuted,
-                                fontSize: 10,
-                                fontFamily: 'monospace',
-                                height: 1.4,
+                      child: ValueListenableBuilder<int>(
+                        valueListenable: _duelTick,
+                        builder: (context, _, _) => ListView.builder(
+                          itemCount: _coachLogs.length,
+                          itemBuilder: (context, index) {
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 8.0),
+                              child: Text(
+                                _coachLogs[index],
+                                style: TextStyle(
+                                  color: index == 0 ? _neonCyan : _textMuted,
+                                  fontSize: 10,
+                                  fontFamily: 'monospace',
+                                  height: 1.4,
+                                ),
                               ),
-                            ),
-                          );
-                        },
+                            );
+                          },
+                        ),
                       ),
                     ),
                   ],

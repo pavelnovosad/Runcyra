@@ -30,6 +30,7 @@ class _HrvReadinessDiagnosticScreenState
   HrvDiagnosticSample? _currentSample;
   bool _isMeasuring = false;
   int _countdownSeconds = 60;
+  final ValueNotifier<int> _measurementTick = ValueNotifier<int>(0);
   Timer? _measurementTimer;
   late final AnimationController _pulseAnimationController;
   final List<double> _liveRrIntervals = [];
@@ -59,6 +60,7 @@ class _HrvReadinessDiagnosticScreenState
   @override
   void dispose() {
     _measurementTimer?.cancel();
+    _measurementTick.dispose();
     _pulseAnimationController.dispose();
     super.dispose();
   }
@@ -107,12 +109,11 @@ class _HrvReadinessDiagnosticScreenState
               ? 60000.0 / currentBle.heartRateBpm!
               : null);
 
-      setState(() {
-        _countdownSeconds--;
-        if (rrMs != null && rrMs >= 300.0 && rrMs <= 2000.0) {
-          _liveRrIntervals.add(rrMs);
-        }
-      });
+      _countdownSeconds--;
+      if (rrMs != null && rrMs >= 300.0 && rrMs <= 2000.0) {
+        _liveRrIntervals.add(rrMs);
+      }
+      _measurementTick.value++;
 
       if (_countdownSeconds <= 0) {
         timer.cancel();
@@ -379,7 +380,6 @@ class _HrvReadinessDiagnosticScreenState
   }
 
   Widget _buildLiveMeasurementCard() {
-    final progress = (60 - _countdownSeconds) / 60.0;
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
@@ -427,13 +427,16 @@ class _HrvReadinessDiagnosticScreenState
                     width: 0.5,
                   ),
                 ),
-                child: Text(
-                  '${_countdownSeconds}s',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: [FontFeature.tabularFigures()],
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _measurementTick,
+                  builder: (context, _, _) => Text(
+                    '${_countdownSeconds}s',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
               ),
@@ -499,14 +502,20 @@ class _HrvReadinessDiagnosticScreenState
           const SizedBox(height: 16),
 
           // Clean linear progress bar
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: progress.clamp(0.0, 1.0),
-              minHeight: 5,
-              backgroundColor: Colors.white.withValues(alpha: 0.08),
-              valueColor: const AlwaysStoppedAnimation<Color>(_accentGreen),
-            ),
+          ValueListenableBuilder<int>(
+            valueListenable: _measurementTick,
+            builder: (context, _, _) {
+              final progress = (60 - _countdownSeconds) / 60.0;
+              return ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: progress.clamp(0.0, 1.0),
+                  minHeight: 5,
+                  backgroundColor: Colors.white.withValues(alpha: 0.08),
+                  valueColor: const AlwaysStoppedAnimation<Color>(_accentGreen),
+                ),
+              );
+            },
           ),
         ],
       ),

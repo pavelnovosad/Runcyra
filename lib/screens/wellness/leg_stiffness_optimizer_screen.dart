@@ -76,7 +76,7 @@ class LegStiffnessOptimizerScreen extends StatefulWidget {
 
 class _LegStiffnessOptimizerScreenState
     extends State<LegStiffnessOptimizerScreen>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, WidgetsBindingObserver {
   // Pre-defined Footwear
   static const List<FootwearModel> _footwear = [
     FootwearModel(
@@ -217,10 +217,13 @@ class _LegStiffnessOptimizerScreenState
   static const Color _cardBg = AppTheme.shellSurface;
   static const Color _textWhite = AppTheme.shellText;
   static const Color _textMuted = AppTheme.shellMuted;
+  final bool _isPaused = false;
+  final ValueNotifier<int> _metricsTick = ValueNotifier<int>(0);
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _selectedFootwear = _footwear.first;
     _selectedSurface = _surfaces.first;
 
@@ -234,13 +237,29 @@ class _LegStiffnessOptimizerScreenState
           _checkAndTriggerTakeoffParticles();
         });
 
-    _recalculateBiomechanics();
+    _computeBiomechanics();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      if (!_isPaused &&
+          !MediaQuery.disableAnimationsOf(context) &&
+          (ModalRoute.of(context)?.isCurrent ?? true) &&
+          !_strideController.isAnimating) {
+        _strideController.repeat();
+      }
+    } else if (_strideController.isAnimating) {
+      _strideController.stop();
+    }
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (_isPaused ||
+        MediaQuery.disableAnimationsOf(context) ||
+        ModalRoute.of(context)?.isCurrent == false) {
       _strideController.stop();
     } else if (!_strideController.isAnimating) {
       _strideController.repeat();
@@ -249,72 +268,75 @@ class _LegStiffnessOptimizerScreenState
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _strideController.dispose();
+    _metricsTick.dispose();
     super.dispose();
   }
 
-  // Recalculates Morin's spring-mass biomechanics
+  // Recalculates Morin's spring-mass biomechanics without calling setState.
+  void _computeBiomechanics() {
+    final double mass = _bodyMass;
+    final double g = 9.81;
+    final double spm = _cadence;
+    final double gct = _gctMs / 1000.0;
+
+    // Duration of a single step
+    final double tStep = 60.0 / spm;
+
+    // Flight time (s)
+    double tFlight = tStep - gct;
+    if (tFlight < 0.01) {
+      tFlight = 0.01; // Avoid negative/zero bounds
+    }
+    // Peak vertical ground reaction force (N)
+    // Fmax = m * g * (pi / 2) * (tFlight / tGct + 1)
+    double fMax = mass * g * (math.pi / 2.0) * (tFlight / gct + 1.0);
+    _fMax = fMax;
+
+    // Vertical displacement of Center of Mass (m)
+    // Delta y = - (fMax * tGct^2) / (pi^2 * mass) + g * tGct^2 / 8
+    double dy =
+        -(fMax * gct * gct) / (math.pi * math.pi * mass) +
+        (g * gct * gct) / 8.0;
+    dy = dy.abs(); // Vertical compression displacement
+    _deltaY = dy;
+
+    // Leg Stiffness k_leg (kN/m)
+    double kLeg = fMax / (dy * 1000.0);
+    if (kLeg.isNaN || kLeg.isInfinite || kLeg < 2.0) {
+      kLeg = 2.0;
+    } else if (kLeg > 45.0) {
+      kLeg = 45.0;
+    }
+    _kLeg = kLeg;
+
+    // Apply shoe and surface stiffness modifiers
+    double effectiveK =
+        kLeg *
+        _selectedFootwear.stiffnessMultiplier *
+        _selectedSurface.stiffnessMultiplier;
+    if (effectiveK.isNaN || effectiveK.isInfinite || effectiveK < 1.0) {
+      effectiveK = 1.0;
+    }
+
+    // Stored Elastic Recoil Energy (Joules per stride)
+    // E = 0.5 * kLeg * dy^2
+    _energyJoules = 0.5 * (effectiveK * 1000.0) * dy * dy;
+
+    // Metabolic Watts Saved
+    final double fStride = spm / 120.0; // Stride frequency (left + right steps)
+    final double efficiency =
+        _selectedFootwear.energyEfficiency *
+        (1.0 - _selectedSurface.absorptionCoeff);
+    _wattsSaved = _energyJoules * fStride * efficiency;
+
+    // Reactive Strength Index
+    _rsi = tFlight / gct;
+  }
+
   void _recalculateBiomechanics() {
-    setState(() {
-      final double mass = _bodyMass;
-      final double g = 9.81;
-      final double spm = _cadence;
-      final double gct = _gctMs / 1000.0;
-
-      // Duration of a single step
-      final double tStep = 60.0 / spm;
-
-      // Flight time (s)
-      double tFlight = tStep - gct;
-      if (tFlight < 0.01) {
-        tFlight = 0.01; // Avoid negative/zero bounds
-      }
-      // Peak vertical ground reaction force (N)
-      // Fmax = m * g * (pi / 2) * (tFlight / tGct + 1)
-      double fMax = mass * g * (math.pi / 2.0) * (tFlight / gct + 1.0);
-      _fMax = fMax;
-
-      // Vertical displacement of Center of Mass (m)
-      // Delta y = - (fMax * tGct^2) / (pi^2 * mass) + g * tGct^2 / 8
-      double dy =
-          -(fMax * gct * gct) / (math.pi * math.pi * mass) +
-          (g * gct * gct) / 8.0;
-      dy = dy.abs(); // Vertical compression displacement
-      _deltaY = dy;
-
-      // Leg Stiffness k_leg (kN/m)
-      double kLeg = fMax / (dy * 1000.0);
-      if (kLeg.isNaN || kLeg.isInfinite || kLeg < 2.0) {
-        kLeg = 2.0;
-      } else if (kLeg > 45.0) {
-        kLeg = 45.0;
-      }
-      _kLeg = kLeg;
-
-      // Apply shoe and surface stiffness modifiers
-      double effectiveK =
-          kLeg *
-          _selectedFootwear.stiffnessMultiplier *
-          _selectedSurface.stiffnessMultiplier;
-      if (effectiveK.isNaN || effectiveK.isInfinite || effectiveK < 1.0) {
-        effectiveK = 1.0;
-      }
-
-      // Stored Elastic Recoil Energy (Joules per stride)
-      // E = 0.5 * kLeg * dy^2
-      _energyJoules = 0.5 * (effectiveK * 1000.0) * dy * dy;
-
-      // Metabolic Watts Saved
-      final double fStride =
-          spm / 120.0; // Stride frequency (left + right steps)
-      final double efficiency =
-          _selectedFootwear.energyEfficiency *
-          (1.0 - _selectedSurface.absorptionCoeff);
-      _wattsSaved = _energyJoules * fStride * efficiency;
-
-      // Reactive Strength Index
-      _rsi = tFlight / gct;
-    });
+    setState(_computeBiomechanics);
   }
 
   // Visual kinetic particle updates
@@ -356,7 +378,7 @@ class _LegStiffnessOptimizerScreenState
           ),
         );
       }
-      HapticService.light();
+      // Avoid firing continuous 2.5–3.5 Hz haptics on every animation stride cycle.
     }
     _lastVal = curVal;
   }
@@ -1033,24 +1055,29 @@ class _LegStiffnessOptimizerScreenState
               thumbColor: _neonCyan,
               inactiveTrackColor: AppTheme.shellSurfaceAlt,
             ),
-            child: Slider(
-              value: _cadence,
-              min: 150.0,
-              max: 210.0,
-              onChanged: (val) {
-                setState(() {
+            child: ValueListenableBuilder<int>(
+              valueListenable: _metricsTick,
+              builder: (context, _, _) => Slider(
+                value: _cadence,
+                min: 150.0,
+                max: 210.0,
+                onChanged: (val) {
                   _cadence = val;
-                  _recalculateBiomechanics();
+                  _computeBiomechanics();
+                  _metricsTick.value++;
+                },
+                onChangeEnd: (val) {
                   _strideController.duration = Duration(
                     milliseconds: (60000 / _cadence).round(),
                   );
-                  // repeats animation at the new cadence duration
-                  if (!_strideController.isAnimating &&
+                  if (!_isPaused &&
+                      !_strideController.isAnimating &&
                       !MediaQuery.disableAnimationsOf(context)) {
                     _strideController.repeat();
                   }
-                });
-              },
+                  setState(() {});
+                },
+              ),
             ),
           ),
 
@@ -1078,16 +1105,19 @@ class _LegStiffnessOptimizerScreenState
               thumbColor: _neonPink,
               inactiveTrackColor: AppTheme.shellSurfaceAlt,
             ),
-            child: Slider(
-              value: _gctMs,
-              min: 140.0,
-              max: 300.0,
-              onChanged: (val) {
-                setState(() {
+            child: ValueListenableBuilder<int>(
+              valueListenable: _metricsTick,
+              builder: (context, _, _) => Slider(
+                value: _gctMs,
+                min: 140.0,
+                max: 300.0,
+                onChanged: (val) {
                   _gctMs = val;
-                  _recalculateBiomechanics();
-                });
-              },
+                  _computeBiomechanics();
+                  _metricsTick.value++;
+                },
+                onChangeEnd: (_) => setState(() {}),
+              ),
             ),
           ),
 
@@ -1115,16 +1145,19 @@ class _LegStiffnessOptimizerScreenState
               thumbColor: _neonPurple,
               inactiveTrackColor: AppTheme.shellSurfaceAlt,
             ),
-            child: Slider(
-              value: _bodyMass,
-              min: 50.0,
-              max: 110.0,
-              onChanged: (val) {
-                setState(() {
+            child: ValueListenableBuilder<int>(
+              valueListenable: _metricsTick,
+              builder: (context, _, _) => Slider(
+                value: _bodyMass,
+                min: 50.0,
+                max: 110.0,
+                onChanged: (val) {
                   _bodyMass = val;
-                  _recalculateBiomechanics();
-                });
-              },
+                  _computeBiomechanics();
+                  _metricsTick.value++;
+                },
+                onChangeEnd: (_) => setState(() {}),
+              ),
             ),
           ),
         ],
@@ -1469,18 +1502,51 @@ class _MuscleEmgPainter extends CustomPainter {
 
   _MuscleEmgPainter({required this.animationVal});
 
+  static final Paint _gridLinePaint = Paint()
+    ..color = Colors.white.withValues(alpha: 0.04)
+    ..strokeWidth = 1.0;
+
+  static final Paint _waveLinePaint = Paint()..style = PaintingStyle.stroke;
+  static final Paint _waveGlowPaint = Paint()
+    ..strokeWidth = 4.0
+    ..style = PaintingStyle.stroke
+    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2);
+
+  static final Map<String, TextPainter> _labelCache = <String, TextPainter>{};
+
+  static TextPainter _cachedText(
+    String key,
+    String text,
+    Color color,
+    double size,
+    FontWeight weight,
+    double letterSpacing,
+  ) {
+    return _labelCache.putIfAbsent(
+      key,
+      () => TextPainter(
+        text: TextSpan(
+          text: text,
+          style: TextStyle(
+            color: color,
+            fontSize: size,
+            fontWeight: weight,
+            letterSpacing: letterSpacing,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout(),
+    );
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final double channelHeight = size.height / 4.0;
 
     // Draw 4 grids
-    final Paint gridLine = Paint()
-      ..color = Colors.white.withValues(alpha: 0.04)
-      ..strokeWidth = 1.0;
-
     for (int i = 1; i < 4; i++) {
       final double y = channelHeight * i;
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridLine);
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), _gridLinePaint);
     }
 
     // Firing phases definition
@@ -1541,34 +1607,27 @@ class _MuscleEmgPainter extends CustomPainter {
     // Check if currently firing in this phase of stride
     final bool isFiring = animationVal >= fireStart && animationVal <= fireEnd;
 
-    // Label styling
-    final TextPainter labelPainter = TextPainter(
-      text: TextSpan(
-        text: label,
-        style: TextStyle(
-          color: isFiring ? color : Colors.white24,
-          fontSize: 7.5,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 0.5,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
+    // Label styling (cached to avoid per-frame TextPainter layout)
+    final labelPainter = _cachedText(
+      '$label:$isFiring',
+      label,
+      isFiring ? color : Colors.white24,
+      7.5,
+      FontWeight.bold,
+      0.5,
+    );
     labelPainter.paint(canvas, Offset(8.0, channelHeight * index + 4.0));
 
     // Firing tag
     if (isFiring) {
-      final TextPainter firingPainter = TextPainter(
-        text: TextSpan(
-          text: 'FIRING',
-          style: TextStyle(
-            color: color,
-            fontSize: 6.5,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      final firingPainter = _cachedText(
+        'FIRING:${color.toARGB32()}',
+        'FIRING',
+        color,
+        6.5,
+        FontWeight.w900,
+        0.0,
+      );
       firingPainter.paint(
         canvas,
         Offset(size.width - 45.0, channelHeight * index + 4.0),
@@ -1601,19 +1660,15 @@ class _MuscleEmgPainter extends CustomPainter {
       wavePath.lineTo(x, y);
     }
 
-    final Paint waveLine = Paint()
+    _waveLinePaint
       ..color = isFiring ? color : Colors.white12
-      ..strokeWidth = isFiring ? 1.8 : 0.8
-      ..style = PaintingStyle.stroke;
+      ..strokeWidth = isFiring ? 1.8 : 0.8;
 
-    final Paint waveGlow = Paint()
-      ..color = isFiring ? color.withValues(alpha: 0.4) : Colors.transparent
-      ..strokeWidth = 4.0
-      ..style = PaintingStyle.stroke
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2);
-
-    canvas.drawPath(wavePath, waveGlow);
-    canvas.drawPath(wavePath, waveLine);
+    if (isFiring) {
+      _waveGlowPaint.color = color.withValues(alpha: 0.4);
+      canvas.drawPath(wavePath, _waveGlowPaint);
+    }
+    canvas.drawPath(wavePath, _waveLinePaint);
   }
 
   @override

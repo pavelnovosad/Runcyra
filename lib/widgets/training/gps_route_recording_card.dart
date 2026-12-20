@@ -32,6 +32,7 @@ class _GpsRouteRecordingCardState extends State<GpsRouteRecordingCard>
   double _distanceKm = 0.0;
   double _elevationGainM = 0.0;
   final List<double> _elevationProfile = [];
+  final ValueNotifier<int> _telemetryTick = ValueNotifier<int>(0);
 
   late final AnimationController _pulseController;
   late final Animation<double> _pulseAnimation;
@@ -69,24 +70,24 @@ class _GpsRouteRecordingCardState extends State<GpsRouteRecordingCard>
         timer.cancel();
         return;
       }
-      setState(() {
-        _secondsElapsed++;
-        // Simulate incremental GPS distance gain (~ 3.2 m/s average speed)
-        _distanceKm += 0.0032 + (math.Random().nextDouble() * 0.0008);
+      if (ModalRoute.of(context)?.isCurrent == false) return;
+      _secondsElapsed++;
+      // Simulate incremental GPS distance gain (~ 3.2 m/s average speed)
+      _distanceKm += 0.0032 + (math.Random().nextDouble() * 0.0008);
 
-        // Dynamic Digital Elevation Model (DEM) gain simulation
-        final elevationDelta = math.Random().nextDouble() > 0.6
-            ? math.Random().nextDouble() * 0.8
-            : 0.0;
-        _elevationGainM += elevationDelta;
+      // Dynamic Digital Elevation Model (DEM) gain simulation
+      final elevationDelta = math.Random().nextDouble() > 0.6
+          ? math.Random().nextDouble() * 0.8
+          : 0.0;
+      _elevationGainM += elevationDelta;
 
-        if (_elevationProfile.length > 36) {
-          _elevationProfile.removeAt(0);
-        }
-        _elevationProfile.add(
-          100.0 + _elevationGainM + (math.sin(_secondsElapsed * 0.1) * 5),
-        );
-      });
+      if (_elevationProfile.length > 36) {
+        _elevationProfile.removeAt(0);
+      }
+      _elevationProfile.add(
+        100.0 + _elevationGainM + (math.sin(_secondsElapsed * 0.1) * 5),
+      );
+      _telemetryTick.value++;
     });
   }
 
@@ -142,6 +143,7 @@ class _GpsRouteRecordingCardState extends State<GpsRouteRecordingCard>
   @override
   void dispose() {
     _timer?.cancel();
+    _telemetryTick.dispose();
     _pulseController.dispose();
     super.dispose();
   }
@@ -273,68 +275,79 @@ class _GpsRouteRecordingCardState extends State<GpsRouteRecordingCard>
 
           const SizedBox(height: 18),
 
-          // Metrics 4-Column Strip (Apple Fitness+ style)
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
-            decoration: BoxDecoration(
-              color: const Color(0xFF141720),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.05),
-                width: 0.5,
-              ),
-            ),
-            child: Row(
+          // Metrics 4-Column Strip & Real-time Elevation Profile Graph
+          ValueListenableBuilder<int>(
+            valueListenable: _telemetryTick,
+            builder: (context, _, _) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: _buildMetricTile(
-                    label: 'DISTANCE'.tr(),
-                    value: _distanceKm.toStringAsFixed(2),
-                    unit: 'km',
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 14,
+                    horizontal: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF141720),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.05),
+                      width: 0.5,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _buildMetricTile(
+                          label: 'DISTANCE'.tr(),
+                          value: _distanceKm.toStringAsFixed(2),
+                          unit: 'km',
+                        ),
+                      ),
+                      _buildDivider(),
+                      Expanded(
+                        child: _buildMetricTile(
+                          label: 'TIME'.tr(),
+                          value: _formatDuration(_secondsElapsed),
+                          unit: '',
+                        ),
+                      ),
+                      _buildDivider(),
+                      Expanded(
+                        child: _buildMetricTile(
+                          label: 'PACE'.tr(),
+                          value: _formatPace(),
+                          unit: '/km',
+                        ),
+                      ),
+                      _buildDivider(),
+                      Expanded(
+                        child: _buildMetricTile(
+                          label: 'ELEVATION'.tr(),
+                          value: '+${_elevationGainM.toStringAsFixed(0)}',
+                          unit: 'm',
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                _buildDivider(),
-                Expanded(
-                  child: _buildMetricTile(
-                    label: 'TIME'.tr(),
-                    value: _formatDuration(_secondsElapsed),
-                    unit: '',
+                if (_elevationProfile.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  Container(
+                    height: 52,
+                    width: double.infinity,
+                    padding: const EdgeInsets.only(top: 6),
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: _ElevationGraphPainter(
+                          data: _elevationProfile,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-                _buildDivider(),
-                Expanded(
-                  child: _buildMetricTile(
-                    label: 'PACE'.tr(),
-                    value: _formatPace(),
-                    unit: '/km',
-                  ),
-                ),
-                _buildDivider(),
-                Expanded(
-                  child: _buildMetricTile(
-                    label: 'ELEVATION'.tr(),
-                    value: '+${_elevationGainM.toStringAsFixed(0)}',
-                    unit: 'm',
-                  ),
-                ),
+                ],
               ],
             ),
           ),
-
-          // Real-time Elevation Profile Graph
-          if (_elevationProfile.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            Container(
-              height: 52,
-              width: double.infinity,
-              padding: const EdgeInsets.only(top: 6),
-              child: RepaintBoundary(
-                child: CustomPaint(
-                  painter: _ElevationGraphPainter(data: _elevationProfile),
-                ),
-              ),
-            ),
-          ],
 
           const SizedBox(height: 16),
 

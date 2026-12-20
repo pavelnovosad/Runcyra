@@ -243,6 +243,8 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
   String _breathingPattern = 'Box'; // 'Box' (4-4-4-4) or 'Wim Hof'
   String _breathingPhase = 'Příprava'; // Inhale, Hold, Exhale, Hold
   int _breathingSeconds = 4;
+  final ValueNotifier<int> _sessionTick = ValueNotifier<int>(0);
+  final ValueNotifier<int> _breathingTick = ValueNotifier<int>(0);
   Timer? _breathingTimer;
   late AnimationController _breathingController;
 
@@ -268,6 +270,8 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
   void dispose() {
     _sessionTimer?.cancel();
     _breathingTimer?.cancel();
+    _sessionTick.dispose();
+    _breathingTick.dispose();
     _breathingController.dispose();
     super.dispose();
   }
@@ -306,11 +310,12 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
       if (ModalRoute.of(context)?.isCurrent == false) return;
       if (_isPaused) return;
 
-      setState(() {
-        if (_secondsRemaining > 0) {
-          _secondsRemaining--;
-          _runPhysiologicalSimulation();
-        } else {
+      if (_secondsRemaining > 0) {
+        _secondsRemaining--;
+        _runPhysiologicalSimulation();
+        _sessionTick.value++;
+      } else {
+        setState(() {
           // Progress to next stage
           if (_currentStageIndex < _selectedProtocol.stages.length - 1) {
             _currentStageIndex++;
@@ -327,8 +332,8 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
             HapticService.heavy();
             _showFinishedDialog();
           }
-        }
-      });
+        });
+      }
     });
 
     _startBreathingCoach();
@@ -442,39 +447,38 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
       if (ModalRoute.of(context)?.isCurrent == false) return;
       if (_isPaused) return;
 
-      setState(() {
-        if (_breathingSeconds > 1) {
-          _breathingSeconds--;
-        } else {
-          // Switch phase
-          switch (_breathingPhase) {
-            case 'Nádech':
-              _breathingPhase = 'Zádrž (Plné plíce)';
-              _breathingSeconds = 4;
-              _breathingController.stop();
-              HapticService.light();
-              break;
-            case 'Zádrž (Plné plíce)':
-              _breathingPhase = 'Výdech';
-              _breathingSeconds = 4;
-              _breathingController.reverse(from: 1.0);
-              HapticService.light();
-              break;
-            case 'Výdech':
-              _breathingPhase = 'Zádrž (Prázdné plíce)';
-              _breathingSeconds = 4;
-              _breathingController.stop();
-              HapticService.light();
-              break;
-            case 'Zádrž (Prázdné plíce)':
-              _breathingPhase = 'Nádech';
-              _breathingSeconds = 4;
-              _breathingController.forward(from: 0.0);
-              HapticService.medium();
-              break;
-          }
+      if (_breathingSeconds > 1) {
+        _breathingSeconds--;
+      } else {
+        // Switch phase
+        switch (_breathingPhase) {
+          case 'Nádech':
+            _breathingPhase = 'Zádrž (Plné plíce)';
+            _breathingSeconds = 4;
+            _breathingController.stop();
+            HapticService.light();
+            break;
+          case 'Zádrž (Plné plíce)':
+            _breathingPhase = 'Výdech';
+            _breathingSeconds = 4;
+            _breathingController.reverse(from: 1.0);
+            HapticService.light();
+            break;
+          case 'Výdech':
+            _breathingPhase = 'Zádrž (Prázdné plíce)';
+            _breathingSeconds = 4;
+            _breathingController.stop();
+            HapticService.light();
+            break;
+          case 'Zádrž (Prázdné plíce)':
+            _breathingPhase = 'Nádech';
+            _breathingSeconds = 4;
+            _breathingController.forward(from: 0.0);
+            HapticService.medium();
+            break;
         }
-      });
+      }
+      _breathingTick.value++;
     });
   }
 
@@ -494,25 +498,24 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
       if (ModalRoute.of(context)?.isCurrent == false) return;
       if (_isPaused) return;
 
-      setState(() {
-        if (_breathingSeconds > 1) {
-          _breathingSeconds--;
+      if (_breathingSeconds > 1) {
+        _breathingSeconds--;
+      } else {
+        // Switch between fast inhale/exhale cycles
+        if (_breathingPhase == 'Hluboký nádech') {
+          _breathingPhase = 'Uvolněný výdech';
+          _breathingSeconds = 2;
+          _breathingController.duration = const Duration(seconds: 2);
+          _breathingController.reverse(from: 1.0);
         } else {
-          // Switch between fast inhale/exhale cycles
-          if (_breathingPhase == 'Hluboký nádech') {
-            _breathingPhase = 'Uvolněný výdech';
-            _breathingSeconds = 2;
-            _breathingController.duration = const Duration(seconds: 2);
-            _breathingController.reverse(from: 1.0);
-          } else {
-            _breathingPhase = 'Hluboký nádech';
-            _breathingSeconds = 3;
-            _breathingController.duration = const Duration(seconds: 3);
-            _breathingController.forward(from: 0.0);
-            HapticService.light();
-          }
+          _breathingPhase = 'Hluboký nádech';
+          _breathingSeconds = 3;
+          _breathingController.duration = const Duration(seconds: 3);
+          _breathingController.forward(from: 0.0);
+          HapticService.light();
         }
-      });
+      }
+      _breathingTick.value++;
     });
   }
 
@@ -745,46 +748,49 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
                         // Right side: Real-time thermodynamic numerical telemetry
                         Expanded(
                           flex: 6,
-                          child: Column(
-                            children: [
-                              _buildMetricCard(
-                                'TEPLOTA JÁDRA',
-                                '${_coreTemp.toStringAsFixed(2)} °C',
-                                'Orgány a mozek',
-                                _coreTemp > 37.5 ? _neonFire : Colors.white,
-                              ),
-                              const SizedBox(height: 10),
-                              _buildMetricCard(
-                                'TEPLOTA POKOŽKY',
-                                '${_skinTemp.toStringAsFixed(1)} °C',
-                                'Periferní kožní film',
-                                _skinTemp < 18.0 ? _neonIce : Colors.white,
-                              ),
-                              const SizedBox(height: 10),
-                              _buildMetricCard(
-                                'VAZOKONSTRIECE',
-                                '${(_vasoconstriction * 100).toStringAsFixed(0)} %',
-                                _vasoconstriction > 0.7
-                                    ? 'Zúžení periferních cév'
-                                    : 'Rozšíření periferních cév',
-                                _neonIce,
-                              ),
-                              const SizedBox(height: 10),
-                              if (stage.isCold)
+                          child: ValueListenableBuilder<int>(
+                            valueListenable: _sessionTick,
+                            builder: (context, _, _) => Column(
+                              children: [
                                 _buildMetricCard(
-                                  'HNĚDÝ TUK (BAT)',
-                                  '${_brownFatKcal.toStringAsFixed(1)} kcal',
-                                  'Termogenní výdej UCP1',
-                                  _neonIce,
-                                )
-                              else
-                                _buildMetricCard(
-                                  'HEAT SHOCK PROTEIN',
-                                  '${_hsp70Level.toStringAsFixed(1)} %',
-                                  'Buněčná oprava myofibril',
-                                  _neonFire,
+                                  'TEPLOTA JÁDRA',
+                                  '${_coreTemp.toStringAsFixed(2)} °C',
+                                  'Orgány a mozek',
+                                  _coreTemp > 37.5 ? _neonFire : Colors.white,
                                 ),
-                            ],
+                                const SizedBox(height: 10),
+                                _buildMetricCard(
+                                  'TEPLOTA POKOŽKY',
+                                  '${_skinTemp.toStringAsFixed(1)} °C',
+                                  'Periferní kožní film',
+                                  _skinTemp < 18.0 ? _neonIce : Colors.white,
+                                ),
+                                const SizedBox(height: 10),
+                                _buildMetricCard(
+                                  'VAZOKONSTRIECE',
+                                  '${(_vasoconstriction * 100).toStringAsFixed(0)} %',
+                                  _vasoconstriction > 0.7
+                                      ? 'Zúžení periferních cév'
+                                      : 'Rozšíření periferních cév',
+                                  _neonIce,
+                                ),
+                                const SizedBox(height: 10),
+                                if (stage.isCold)
+                                  _buildMetricCard(
+                                    'HNĚDÝ TUK (BAT)',
+                                    '${_brownFatKcal.toStringAsFixed(1)} kcal',
+                                    'Termogenní výdej UCP1',
+                                    _neonIce,
+                                  )
+                                else
+                                  _buildMetricCard(
+                                    'HEAT SHOCK PROTEIN',
+                                    '${_hsp70Level.toStringAsFixed(1)} %',
+                                    'Buněčná oprava myofibril',
+                                    _neonFire,
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
                       ],
@@ -1062,11 +1068,14 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
           const SizedBox(height: 24),
 
           // Main Clock display
-          Text(
-            _formatTimer(_secondsRemaining),
-            style: AppType.metricHero(
-              color: Colors.white,
-            ).copyWith(fontSize: 62),
+          ValueListenableBuilder<int>(
+            valueListenable: _sessionTick,
+            builder: (context, _, _) => Text(
+              _formatTimer(_secondsRemaining),
+              style: AppType.metricHero(
+                color: Colors.white,
+              ).copyWith(fontSize: 62),
+            ),
           ),
           const SizedBox(height: 16),
 
@@ -1235,31 +1244,34 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
                           waveValue: _breathingController.value,
                           pulseColor: stage.isCold ? _neonIce : _neonFire,
                         ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              _breathingPhase.toUpperCase(),
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w900,
-                                fontSize: 10,
+                        child: ValueListenableBuilder<int>(
+                          valueListenable: _breathingTick,
+                          builder: (context, _, _) => Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                _breathingPhase.toUpperCase(),
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 10,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              '${_breathingSeconds}s',
-                              style: TextStyle(
-                                color: stage.isCold ? _neonIce : _neonFire,
-                                fontFeatures: const [
-                                  FontFeature.tabularFigures(),
-                                ],
-                                fontWeight: FontWeight.w900,
-                                fontSize: 22,
+                              const SizedBox(height: 4),
+                              Text(
+                                '${_breathingSeconds}s',
+                                style: TextStyle(
+                                  color: stage.isCold ? _neonIce : _neonFire,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 22,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       );
                     },
@@ -1331,12 +1343,15 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
     if (!_supportsEmbeddedModels) {
       // Fallback to custom painter on desktop or unsupported WebGL
       return RepaintBoundary(
-        child: CustomPaint(
-          painter: _ThermographyPainter(
-            coreTemp: _coreTemp,
-            skinTemp: _skinTemp,
-            vasoconstriction: _vasoconstriction,
-            isColdActive: stage.isCold && _isSessionActive,
+        child: ValueListenableBuilder<int>(
+          valueListenable: _sessionTick,
+          builder: (context, _, _) => CustomPaint(
+            painter: _ThermographyPainter(
+              coreTemp: _coreTemp,
+              skinTemp: _skinTemp,
+              vasoconstriction: _vasoconstriction,
+              isColdActive: stage.isCold && _isSessionActive,
+            ),
           ),
         ),
       );

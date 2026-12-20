@@ -14,7 +14,7 @@ class CircadianOptimizerScreen extends StatefulWidget {
 }
 
 class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   // Travel shift in hours (-12 to +12)
   double _timezoneShift = 6.0; // default +6 hours (e.g. Europe to East Asia)
   String _chronotype =
@@ -668,10 +668,12 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                               SizedBox(
                                 height: 40,
                                 width: double.infinity,
-                                child: CustomPaint(
-                                  painter: _PulseWavePainter(
-                                    phase: pulsePhase,
-                                    color: _neonPink,
+                                child: RepaintBoundary(
+                                  child: CustomPaint(
+                                    painter: _PulseWavePainter(
+                                      phase: pulsePhase,
+                                      color: _neonPink,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -794,15 +796,17 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                           ),
                         ),
                         alignment: Alignment.center,
-                        child: CustomPaint(
-                          size: const Size(double.infinity, 60),
-                          painter: _CircadianTimelinePainter(
-                            sleepStart: sleepStart,
-                            sleepEnd: sleepEnd,
-                            lightStart: lightStart,
-                            lightEnd: lightEnd,
-                            peakStart: peakStart,
-                            peakEnd: peakEnd,
+                        child: RepaintBoundary(
+                          child: CustomPaint(
+                            size: const Size(double.infinity, 60),
+                            painter: _CircadianTimelinePainter(
+                              sleepStart: sleepStart,
+                              sleepEnd: sleepEnd,
+                              lightStart: lightStart,
+                              lightEnd: lightEnd,
+                              peakStart: peakStart,
+                              peakEnd: peakEnd,
+                            ),
                           ),
                         ),
                       ),
@@ -874,17 +878,19 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                     SizedBox(
                       height: 130,
                       width: double.infinity,
-                      child: AnimatedBuilder(
-                        animation: _spectrogramAnimController,
-                        builder: (context, child) {
-                          return CustomPaint(
-                            painter: _SleepSpectrogramPainter(
-                              progress: _spectrogramAnimController.value,
-                              colorPurple: _neonPurple,
-                              colorCyan: _neonCyan,
-                            ),
-                          );
-                        },
+                      child: RepaintBoundary(
+                        child: AnimatedBuilder(
+                          animation: _spectrogramAnimController,
+                          builder: (context, child) {
+                            return CustomPaint(
+                              painter: _SleepSpectrogramPainter(
+                                progress: _spectrogramAnimController.value,
+                                colorPurple: _neonPurple,
+                                colorCyan: _neonCyan,
+                              ),
+                            );
+                          },
+                        ),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -1482,7 +1488,14 @@ class _CircadianTimelinePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _CircadianTimelinePainter oldDelegate) => true;
+  bool shouldRepaint(covariant _CircadianTimelinePainter oldDelegate) {
+    return oldDelegate.sleepStart != sleepStart ||
+        oldDelegate.sleepEnd != sleepEnd ||
+        oldDelegate.lightStart != lightStart ||
+        oldDelegate.lightEnd != lightEnd ||
+        oldDelegate.peakStart != peakStart ||
+        oldDelegate.peakEnd != peakEnd;
+  }
 }
 
 class _SleepSpectrogramPainter extends CustomPainter {
@@ -1586,7 +1599,11 @@ class _SleepSpectrogramPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _SleepSpectrogramPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _SleepSpectrogramPainter oldDelegate) {
+    return oldDelegate.progress != progress ||
+        oldDelegate.colorPurple != colorPurple ||
+        oldDelegate.colorCyan != colorCyan;
+  }
 }
 
 class _PulseWavePainter extends CustomPainter {
@@ -1633,5 +1650,7 @@ class _PulseWavePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _PulseWavePainter oldDelegate) => true;
+  bool shouldRepaint(covariant _PulseWavePainter oldDelegate) {
+    return oldDelegate.phase != phase || oldDelegate.color != color;
+  }
 }

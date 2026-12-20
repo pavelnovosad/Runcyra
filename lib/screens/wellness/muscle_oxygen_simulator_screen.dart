@@ -24,6 +24,11 @@ class _MuscleOxygenSimulatorScreenState
   Timer? _timer;
   int _elapsedSeconds = 0;
   bool _isSprinting = false;
+  final ValueNotifier<int> _simTick = ValueNotifier<int>(0);
+  String? _cachedDerivedKey;
+  MuscleOxygenSnapshot? _cachedMuscleSnapshot;
+  Map<String, double>? _cachedCoRunnerCoords;
+  String? _cachedCoRunnerFeedback;
 
   // Feature 91 & 96: Multi-Muscle SmO2 Sync & Svalová Asymetrie
   double _currentSmO2Left = 76.5;
@@ -95,6 +100,7 @@ class _MuscleOxygenSimulatorScreenState
   @override
   void dispose() {
     _timer?.cancel();
+    _simTick.dispose();
     _rotationNotifier.dispose();
     super.dispose();
   }
@@ -107,88 +113,79 @@ class _MuscleOxygenSimulatorScreenState
       }
       if (ModalRoute.of(context)?.isCurrent == false) return;
 
-      setState(() {
-        _elapsedSeconds++;
+      _elapsedSeconds++;
 
-        // Simulating physiological streams based on active interval mode
-        if (_isSprinting) {
-          if (_heartRate < 182) _heartRate += 3;
+      // Simulating physiological streams based on active interval mode
+      if (_isSprinting) {
+        if (_heartRate < 182) _heartRate += 3;
 
-          // SmO2 left/right drop differently representing biomechanical load difference
-          _currentSmO2Left = math.max(
-            34.0,
-            _currentSmO2Left - 2.1 + math.sin(_elapsedSeconds) * 0.3,
-          );
-          _currentSmO2Right = math.max(
-            36.0,
-            _currentSmO2Right - 1.8 + math.cos(_elapsedSeconds) * 0.4,
-          );
+        // SmO2 left/right drop differently representing biomechanical load difference
+        _currentSmO2Left = math.max(
+          34.0,
+          _currentSmO2Left - 2.1 + math.sin(_elapsedSeconds) * 0.3,
+        );
+        _currentSmO2Right = math.max(
+          36.0,
+          _currentSmO2Right - 1.8 + math.cos(_elapsedSeconds) * 0.4,
+        );
 
-          _currentTHbLeft = math.min(14.2, _currentTHbLeft + 0.11);
-          _currentTHbRight = math.min(13.6, _currentTHbRight + 0.08);
+        _currentTHbLeft = math.min(14.2, _currentTHbLeft + 0.11);
+        _currentTHbRight = math.min(13.6, _currentTHbRight + 0.08);
 
-          _coRunnerDistanceDelta += 0.8;
-          _recoveryRatePercentPerMin = 0.0;
-          _intervalReadyAlertFlashed = false;
+        _coRunnerDistanceDelta += 0.8;
+        _recoveryRatePercentPerMin = 0.0;
+        _intervalReadyAlertFlashed = false;
 
-          // Vasodilation drop slightly due to dynamic vasoconstriction spikes during extreme sprint peaks
-          _vasodilationEfficiency = math.max(
-            50.0,
-            _vasodilationEfficiency - 1.2,
-          );
-        } else {
-          if (_heartRate > 115) _heartRate -= 2;
+        // Vasodilation drop slightly due to dynamic vasoconstriction spikes during extreme sprint peaks
+        _vasodilationEfficiency = math.max(50.0, _vasodilationEfficiency - 1.2);
+      } else {
+        if (_heartRate > 115) _heartRate -= 2;
 
-          // Recovery: saturating muscles back to baseline
-          _currentSmO2Left = math.min(
-            79.5,
-            _currentSmO2Left + 1.6 + math.sin(_elapsedSeconds) * 0.2,
-          );
-          _currentSmO2Right = math.min(
-            78.0,
-            _currentSmO2Right + 1.4 + math.cos(_elapsedSeconds) * 0.25,
-          );
+        // Recovery: saturating muscles back to baseline
+        _currentSmO2Left = math.min(
+          79.5,
+          _currentSmO2Left + 1.6 + math.sin(_elapsedSeconds) * 0.2,
+        );
+        _currentSmO2Right = math.min(
+          78.0,
+          _currentSmO2Right + 1.4 + math.cos(_elapsedSeconds) * 0.25,
+        );
 
-          _currentTHbLeft = math.max(12.1, _currentTHbLeft - 0.07);
-          _currentTHbRight = math.max(11.9, _currentTHbRight - 0.06);
+        _currentTHbLeft = math.max(12.1, _currentTHbLeft - 0.07);
+        _currentTHbRight = math.max(11.9, _currentTHbRight - 0.06);
 
-          _coRunnerDistanceDelta = math.max(
-            -18.0,
-            _coRunnerDistanceDelta - 0.6,
-          );
+        _coRunnerDistanceDelta = math.max(-18.0, _coRunnerDistanceDelta - 0.6);
 
-          // Calculate recovery rate (Feature 94)
-          _recoveryRatePercentPerMin =
-              22.5 + math.sin(_elapsedSeconds * 0.2) * 1.5;
+        // Calculate recovery rate (Feature 94)
+        _recoveryRatePercentPerMin =
+            22.5 + math.sin(_elapsedSeconds * 0.2) * 1.5;
 
-          // Vasodilation expands during recovery
-          _vasodilationEfficiency = math.min(
-            96.0,
-            _vasodilationEfficiency + 1.8,
-          );
-        }
+        // Vasodilation expands during recovery
+        _vasodilationEfficiency = math.min(96.0, _vasodilationEfficiency + 1.8);
+      }
 
-        // Global values for older widgets
-        _currentSmO2 = _currentSmO2Left;
-        _currentTHb = _currentTHbLeft;
+      // Global values for older widgets
+      _currentSmO2 = _currentSmO2Left;
+      _currentTHb = _currentTHbLeft;
 
-        // Calculate asymmetry (Feature 96)
-        _asymmetryPercent = (_currentSmO2Left - _currentSmO2Right).abs();
+      // Calculate asymmetry (Feature 96)
+      _asymmetryPercent = (_currentSmO2Left - _currentSmO2Right).abs();
 
-        // Calculate dynamic vascular delay (Feature 95)
-        _correlationLagSeconds =
-            10 + (_heartRate > 150 ? (_heartRate - 150) ~/ 8 : 0);
+      // Calculate dynamic vascular delay (Feature 95)
+      _correlationLagSeconds =
+          10 + (_heartRate > 150 ? (_heartRate - 150) ~/ 8 : 0);
 
-        // Add to historical lists & trim
-        _smo2History.add(_currentSmO2Left);
-        if (_smo2History.length > 40) _smo2History.removeAt(0);
+      // Add to historical lists & trim
+      _smo2History.add(_currentSmO2Left);
+      if (_smo2History.length > 40) _smo2History.removeAt(0);
 
-        _smo2RightHistory.add(_currentSmO2Right);
-        if (_smo2RightHistory.length > 40) _smo2RightHistory.removeAt(0);
+      _smo2RightHistory.add(_currentSmO2Right);
+      if (_smo2RightHistory.length > 40) _smo2RightHistory.removeAt(0);
 
-        _thbHistory.add(_currentTHbLeft);
-        if (_thbHistory.length > 40) _thbHistory.removeAt(0);
-      });
+      _thbHistory.add(_currentTHbLeft);
+      if (_thbHistory.length > 40) _thbHistory.removeAt(0);
+
+      _simTick.value++;
     });
   }
 
@@ -198,34 +195,35 @@ class _MuscleOxygenSimulatorScreenState
     });
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final muscleSnapshot = MuscleOxygenationService.instance.analyzeMuscleState(
-      smo2: _currentSmO2,
-      thb: _currentTHb,
-      currentHeartRate: _heartRate,
-      maxHeartRate: _maxHeartRate,
-    );
-
-    final coRunnerCoords = AudioArPacingService.instance
+  void _refreshDerivedTelemetry() {
+    final key =
+        '${_currentSmO2.toStringAsFixed(2)}|${_currentTHb.toStringAsFixed(2)}|$_heartRate|$_isSprinting|${_coRunnerDistanceDelta.toStringAsFixed(2)}';
+    if (_cachedDerivedKey == key &&
+        _cachedMuscleSnapshot != null &&
+        _cachedCoRunnerCoords != null &&
+        _cachedCoRunnerFeedback != null) {
+      return;
+    }
+    _cachedDerivedKey = key;
+    _cachedMuscleSnapshot = MuscleOxygenationService.instance
+        .analyzeMuscleState(
+          smo2: _currentSmO2,
+          thb: _currentTHb,
+          currentHeartRate: _heartRate,
+          maxHeartRate: _maxHeartRate,
+        );
+    _cachedCoRunnerCoords = AudioArPacingService.instance
         .calculateSpatialCoordinates(
           currentPaceMinKm: _isSprinting ? 3.8 : 5.8,
           targetPaceMinKm: 4.5,
           distanceDeltaMeters: _coRunnerDistanceDelta,
         );
-
-    final coRunnerFeedback = AudioArPacingService.instance
+    _cachedCoRunnerFeedback = AudioArPacingService.instance
         .generateCoRunnerAudioFeedback(_coRunnerDistanceDelta);
+  }
 
-    // Feature 92: Hypoxia alerts
-    final bool leftHypoxia = _currentSmO2Left < 42.0;
-    final bool rightHypoxia = _currentSmO2Right < 42.0;
-    final bool localHypoxiaWarning = leftHypoxia || rightHypoxia;
-
-    // Feature 97: Svalový anaerobní zlom limit check
-    final bool anaerobicBreakLeft = _currentSmO2Left < 46.0;
-    final bool anaerobicBreakRight = _currentSmO2Right < 46.0;
-
+  @override
+  Widget build(BuildContext context) {
     return AppSectionScaffold(
       variant: AppBackgroundVariant.cardio,
       hueShift: 0.67,
@@ -262,388 +260,437 @@ class _MuscleOxygenSimulatorScreenState
                 style: TextStyle(color: _textMuted, fontSize: 12, height: 1.45),
               ),
               const SizedBox(height: 16),
-              _buildMuscleMapSection(),
-              const SizedBox(height: 16),
-              _buildMultiMuscleSyncCard(localHypoxiaWarning),
-              const SizedBox(height: 16),
+              ValueListenableBuilder<int>(
+                valueListenable: _simTick,
+                builder: (context, _, _) {
+                  _refreshDerivedTelemetry();
+                  final muscleSnapshot = _cachedMuscleSnapshot!;
+                  final coRunnerCoords = _cachedCoRunnerCoords!;
+                  final coRunnerFeedback = _cachedCoRunnerFeedback!;
 
-              // FEATURE 98: SmO2 Guided Interval Coach
-              _buildIntervalCoachCard(),
-              const SizedBox(height: 16),
+                  // Feature 92: Hypoxia alerts
+                  final bool leftHypoxia = _currentSmO2Left < 42.0;
+                  final bool rightHypoxia = _currentSmO2Right < 42.0;
+                  final bool localHypoxiaWarning = leftHypoxia || rightHypoxia;
 
-              // 1. Live Physiological Dashboard Card (Upgraded with Dual Graph)
-              CyraCard(
-                radius: 24,
-                padding: const EdgeInsets.all(18),
-                glow: _isSprinting ? _neonRed.withValues(alpha: 0.15) : null,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Row(
+                  // Feature 97: Svalový anaerobní zlom limit check
+                  final bool anaerobicBreakLeft = _currentSmO2Left < 46.0;
+                  final bool anaerobicBreakRight = _currentSmO2Right < 46.0;
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildMuscleMapSection(),
+                      const SizedBox(height: 16),
+                      _buildMultiMuscleSyncCard(localHypoxiaWarning),
+                      const SizedBox(height: 16),
+
+                      // FEATURE 98: SmO2 Guided Interval Coach
+                      _buildIntervalCoachCard(),
+                      const SizedBox(height: 16),
+
+                      // 1. Live Physiological Dashboard Card (Upgraded with Dual Graph)
+                      CyraCard(
+                        radius: 24,
+                        padding: const EdgeInsets.all(18),
+                        glow: _isSprinting
+                            ? _neonRed.withValues(alpha: 0.15)
+                            : null,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(Icons.query_stats, color: _neonCyan, size: 18),
-                            SizedBox(width: 8),
-                            Text(
-                              'FYZIOLOGICKÝ DECK',
-                              style: TextStyle(
-                                color: _textWhite,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 0.8,
-                              ),
-                            ),
-                          ],
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: _isSprinting
-                                ? _neonRed.withValues(alpha: 0.15)
-                                : _neonGreen.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: _isSprinting
-                                  ? _neonRed.withValues(alpha: 0.4)
-                                  : _neonGreen.withValues(alpha: 0.4),
-                            ),
-                          ),
-                          child: Text(
-                            _isSprinting
-                                ? 'SPRINT INTERVAL'
-                                : 'AKTIVNÍ RECOVERY',
-                            style: TextStyle(
-                              color: _isSprinting ? _neonRed : _neonGreen,
-                              fontSize: 9,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-
-                    // Metrics Grid (SmO2 Left, SmO2 Right, HR bpm)
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        _buildMetricStat(
-                          'SmO2 Levý',
-                          '${_currentSmO2Left.toStringAsFixed(1)}%',
-                          _neonCyan,
-                        ),
-                        _buildMetricStat(
-                          'SmO2 Pravý',
-                          '${_currentSmO2Right.toStringAsFixed(1)}%',
-                          _neonGreen,
-                        ),
-                        _buildMetricStat(
-                          'Srdeční tep',
-                          '$_heartRate bpm',
-                          _isSprinting ? _neonRed : _neonGreen,
-                        ),
-                      ],
-                    ),
-                    const Divider(color: Colors.white10, height: 28),
-
-                    // Live SmO2 Neon Graph
-                    const Text(
-                      'DUÁLNÍ SVALOVÝ OSCILOSKOP (SmO2 LEVÝ vs PRAVÝ %)',
-                      style: TextStyle(
-                        color: _textWhite,
-                        fontSize: 9,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.8,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-
-                    SizedBox(
-                      height: 130,
-                      width: double.infinity,
-                      child: RepaintBoundary(
-                        child: CustomPaint(
-                          painter: _LivePhysioDualGraphPainter(
-                            smo2LeftHistory: _smo2History,
-                            smo2RightHistory: _smo2RightHistory,
-                            thbHistory: _thbHistory,
-                            colorCyan: _neonCyan,
-                            colorGreen: _neonGreen,
-                            colorPurple: _neonPurple,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-
-                    // Legend
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: const BoxDecoration(
-                            color: _neonCyan,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        const Text(
-                          'Levý Quad',
-                          style: TextStyle(color: _textMuted, fontSize: 9),
-                        ),
-                        const SizedBox(width: 16),
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: const BoxDecoration(
-                            color: _neonGreen,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        const Text(
-                          'Pravý Quad',
-                          style: TextStyle(color: _textMuted, fontSize: 9),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // FEATURE 95 & 93: Cross-Correlation Lag & Vasodilation
-              _buildVascularDynamicsCard(),
-              const SizedBox(height: 16),
-
-              // FEATURE 99: Local Fatigue Profile Diagnostic
-              _buildFatigueProfileCard(anaerobicBreakLeft, anaerobicBreakRight),
-              const SizedBox(height: 16),
-
-              // FEATURE 100: RPG Overdrive Hub
-              _buildRpgOverdriveCard(),
-              const SizedBox(height: 16),
-
-              // 2. Metabolic State & Czech Advice Card (Upgraded)
-              CyraCard(
-                radius: 24,
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.bolt, color: _neonAmber, size: 20),
-                        const SizedBox(width: 8),
-                        const Text(
-                          'METABOLICKÝ STAV SVALŮ',
-                          style: TextStyle(
-                            color: _neonAmber,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.5,
-                          ),
-                        ),
-                        const Spacer(),
-                        Text(
-                          muscleSnapshot.metabolicState.toUpperCase(),
-                          style: TextStyle(
-                            color: _currentSmO2Left < 48
-                                ? _neonRed
-                                : (_currentSmO2Left < 60
-                                      ? _neonAmber
-                                      : _neonCyan),
-                            fontSize: 11,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      muscleSnapshot.czechAdvice,
-                      style: const TextStyle(
-                        color: _textWhite,
-                        fontSize: 12,
-                        height: 1.5,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // 3. Spatial Audio Co-Runner HUD (Upgraded)
-              CyraCard(
-                radius: 24,
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.spatial_audio_off_rounded,
-                          color: _neonCyan,
-                          size: 20,
-                        ),
-                        SizedBox(width: 8),
-                        Text(
-                          '3D SPATIAL AUDIO CO-RUNNER HUD'.tr(),
-                          style: TextStyle(
-                            color: _neonCyan,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-
-                    // Acoustic Coordinates Indicator
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        _buildCoordBadge(
-                          'X (Levo/Pravo)',
-                          '${coRunnerCoords['x']!.toStringAsFixed(1)}m',
-                        ),
-                        _buildCoordBadge(
-                          'Y (Výška kroku)',
-                          '${coRunnerCoords['y']!.toStringAsFixed(2)}m',
-                        ),
-                        _buildCoordBadge(
-                          'Z (Vzdálenost)',
-                          '${coRunnerCoords['z']!.toStringAsFixed(1)}m',
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-
-                    // Czech Speech Feedback Box
-                    CyraCard(
-                      radius: 16,
-                      padding: const EdgeInsets.all(12),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(
-                            Icons.volume_up_rounded,
-                            color: _neonCyan,
-                            size: 18,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text(
-                                  'HLASOVÁ SPATIAL AUDIO NAVIGACE (TTS)',
-                                  style: TextStyle(
-                                    color: _neonCyan,
-                                    fontSize: 8,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: 0.5,
-                                  ),
+                                const Row(
+                                  children: [
+                                    Icon(
+                                      Icons.query_stats,
+                                      color: _neonCyan,
+                                      size: 18,
+                                    ),
+                                    SizedBox(width: 8),
+                                    Text(
+                                      'FYZIOLOGICKÝ DECK',
+                                      style: TextStyle(
+                                        color: _textWhite,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w900,
+                                        letterSpacing: 0.8,
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '"$coRunnerFeedback"',
-                                  style: const TextStyle(
-                                    color: _textWhite,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    fontStyle: FontStyle.italic,
-                                    height: 1.4,
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: _isSprinting
+                                        ? _neonRed.withValues(alpha: 0.15)
+                                        : _neonGreen.withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(
+                                      color: _isSprinting
+                                          ? _neonRed.withValues(alpha: 0.4)
+                                          : _neonGreen.withValues(alpha: 0.4),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    _isSprinting
+                                        ? 'SPRINT INTERVAL'
+                                        : 'AKTIVNÍ RECOVERY',
+                                    style: TextStyle(
+                                      color: _isSprinting
+                                          ? _neonRed
+                                          : _neonGreen,
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.w900,
+                                    ),
                                   ),
                                 ),
                               ],
                             ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
+                            const SizedBox(height: 18),
 
-              // 4. Heavy Simulation Controllers (Sprint / Recovery)
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: _neonGreen,
-                        side: const BorderSide(color: _neonGreen, width: 1.5),
-                        minimumSize: const Size.fromHeight(56),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
+                            // Metrics Grid (SmO2 Left, SmO2 Right, HR bpm)
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                _buildMetricStat(
+                                  'SmO2 Levý',
+                                  '${_currentSmO2Left.toStringAsFixed(1)}%',
+                                  _neonCyan,
+                                ),
+                                _buildMetricStat(
+                                  'SmO2 Pravý',
+                                  '${_currentSmO2Right.toStringAsFixed(1)}%',
+                                  _neonGreen,
+                                ),
+                                _buildMetricStat(
+                                  'Srdeční tep',
+                                  '$_heartRate bpm',
+                                  _isSprinting ? _neonRed : _neonGreen,
+                                ),
+                              ],
+                            ),
+                            const Divider(color: Colors.white10, height: 28),
+
+                            // Live SmO2 Neon Graph
+                            const Text(
+                              'DUÁLNÍ SVALOVÝ OSCILOSKOP (SmO2 LEVÝ vs PRAVÝ %)',
+                              style: TextStyle(
+                                color: _textWhite,
+                                fontSize: 9,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+
+                            SizedBox(
+                              height: 130,
+                              width: double.infinity,
+                              child: RepaintBoundary(
+                                child: CustomPaint(
+                                  painter: _LivePhysioDualGraphPainter(
+                                    smo2LeftHistory: _smo2History,
+                                    smo2RightHistory: _smo2RightHistory,
+                                    thbHistory: _thbHistory,
+                                    colorCyan: _neonCyan,
+                                    colorGreen: _neonGreen,
+                                    colorPurple: _neonPurple,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+
+                            // Legend
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: const BoxDecoration(
+                                    color: _neonCyan,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                const Text(
+                                  'Levý Quad',
+                                  style: TextStyle(
+                                    color: _textMuted,
+                                    fontSize: 9,
+                                  ),
+                                ),
+                                const SizedBox(width: 16),
+                                Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: const BoxDecoration(
+                                    color: _neonGreen,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                const Text(
+                                  'Pravý Quad',
+                                  style: TextStyle(
+                                    color: _textMuted,
+                                    fontSize: 9,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
                       ),
-                      onPressed: _isSprinting
-                          ? () => _toggleSprint(false)
-                          : null,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                      const SizedBox(height: 16),
+
+                      // FEATURE 95 & 93: Cross-Correlation Lag & Vasodilation
+                      _buildVascularDynamicsCard(),
+                      const SizedBox(height: 16),
+
+                      // FEATURE 99: Local Fatigue Profile Diagnostic
+                      _buildFatigueProfileCard(
+                        anaerobicBreakLeft,
+                        anaerobicBreakRight,
+                      ),
+                      const SizedBox(height: 16),
+
+                      // FEATURE 100: RPG Overdrive Hub
+                      _buildRpgOverdriveCard(),
+                      const SizedBox(height: 16),
+
+                      // 2. Metabolic State & Czech Advice Card (Upgraded)
+                      CyraCard(
+                        radius: 24,
+                        padding: const EdgeInsets.all(18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.bolt,
+                                  color: _neonAmber,
+                                  size: 20,
+                                ),
+                                const SizedBox(width: 8),
+                                const Text(
+                                  'METABOLICKÝ STAV SVALŮ',
+                                  style: TextStyle(
+                                    color: _neonAmber,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 1.5,
+                                  ),
+                                ),
+                                const Spacer(),
+                                Text(
+                                  muscleSnapshot.metabolicState.toUpperCase(),
+                                  style: TextStyle(
+                                    color: _currentSmO2Left < 48
+                                        ? _neonRed
+                                        : (_currentSmO2Left < 60
+                                              ? _neonAmber
+                                              : _neonCyan),
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              muscleSnapshot.czechAdvice,
+                              style: const TextStyle(
+                                color: _textWhite,
+                                fontSize: 12,
+                                height: 1.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // 3. Spatial Audio Co-Runner HUD (Upgraded)
+                      CyraCard(
+                        radius: 24,
+                        padding: const EdgeInsets.all(18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.spatial_audio_off_rounded,
+                                  color: _neonCyan,
+                                  size: 20,
+                                ),
+                                SizedBox(width: 8),
+                                Text(
+                                  '3D SPATIAL AUDIO CO-RUNNER HUD'.tr(),
+                                  style: TextStyle(
+                                    color: _neonCyan,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 1.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+
+                            // Acoustic Coordinates Indicator
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                _buildCoordBadge(
+                                  'X (Levo/Pravo)',
+                                  '${coRunnerCoords['x']!.toStringAsFixed(1)}m',
+                                ),
+                                _buildCoordBadge(
+                                  'Y (Výška kroku)',
+                                  '${coRunnerCoords['y']!.toStringAsFixed(2)}m',
+                                ),
+                                _buildCoordBadge(
+                                  'Z (Vzdálenost)',
+                                  '${coRunnerCoords['z']!.toStringAsFixed(1)}m',
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+
+                            // Czech Speech Feedback Box
+                            CyraCard(
+                              radius: 16,
+                              padding: const EdgeInsets.all(12),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Icon(
+                                    Icons.volume_up_rounded,
+                                    color: _neonCyan,
+                                    size: 18,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        const Text(
+                                          'HLASOVÁ SPATIAL AUDIO NAVIGACE (TTS)',
+                                          style: TextStyle(
+                                            color: _neonCyan,
+                                            fontSize: 8,
+                                            fontWeight: FontWeight.w900,
+                                            letterSpacing: 0.5,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          '"$coRunnerFeedback"',
+                                          style: const TextStyle(
+                                            color: _textWhite,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            fontStyle: FontStyle.italic,
+                                            height: 1.4,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+
+                      // 4. Heavy Simulation Controllers (Sprint / Recovery)
+                      Row(
                         children: [
-                          Icon(Icons.directions_walk_rounded, size: 18),
-                          SizedBox(width: 8),
-                          Text(
-                            'REGENERACE'.tr(),
-                            style: TextStyle(
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.5,
+                          Expanded(
+                            child: OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: _neonGreen,
+                                side: const BorderSide(
+                                  color: _neonGreen,
+                                  width: 1.5,
+                                ),
+                                minimumSize: const Size.fromHeight(56),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                              ),
+                              onPressed: _isSprinting
+                                  ? () => _toggleSprint(false)
+                                  : null,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(Icons.directions_walk_rounded, size: 18),
+                                  SizedBox(width: 8),
+                                  Text(
+                                    'REGENERACE'.tr(),
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: 0.5,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: _neonRed,
+                                foregroundColor: _textWhite,
+                                minimumSize: const Size.fromHeight(56),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                elevation: 10,
+                                shadowColor: _neonRed.withValues(alpha: 0.4),
+                              ),
+                              onPressed: !_isSprinting
+                                  ? () => _toggleSprint(true)
+                                  : null,
+                              child: const Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(Icons.bolt_rounded, size: 18),
+                                  SizedBox(width: 8),
+                                  Text(
+                                    'ZAHÁJIT SPRINT',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: 0.5,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ],
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _neonRed,
-                        foregroundColor: _textWhite,
-                        minimumSize: const Size.fromHeight(56),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        elevation: 10,
-                        shadowColor: _neonRed.withValues(alpha: 0.4),
-                      ),
-                      onPressed: !_isSprinting
-                          ? () => _toggleSprint(true)
-                          : null,
-                      child: const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.bolt_rounded, size: 18),
-                          SizedBox(width: 8),
-                          Text(
-                            'ZAHÁJIT SPRINT',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+                      const SizedBox(height: 36),
+                    ],
+                  );
+                },
               ),
-              const SizedBox(height: 36),
             ],
           ),
         ),
