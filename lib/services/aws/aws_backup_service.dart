@@ -60,6 +60,7 @@ import '../setup/athlete_identity_service.dart';
 import '../social/feed_service.dart';
 import '../strava/strava_auth_service.dart';
 import '../training/gym_workout_service.dart';
+import '../training/training_plan_service.dart';
 import '../training/training_service.dart';
 import '../truth/data_truth_service.dart';
 import '../weekly/weekly_os_service.dart';
@@ -1075,6 +1076,7 @@ class AwsBackupService {
     HabitImpactService.instance.clearCache();
     CommandDeckService.clearCache();
     TrainingService.clearCache();
+    TrainingPlanService.clearCache();
     NutritionService.clearCache();
     NutritionService.cancelPendingCoachRefresh();
     FoodApiService.clearCache();

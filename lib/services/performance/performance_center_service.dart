@@ -1,11 +1,13 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/nutrition_models.dart';
 import '../../models/performance_center_snapshot.dart';
 import '../../models/training_session.dart';
 import '../../models/user_profile.dart';
+import '../../models/wellness_functional_age.dart';
 import '../../models/wellness_snapshot.dart';
 import '../nutrition/nutrition_service.dart';
 import '../training/training_load_model.dart';
@@ -13,6 +15,39 @@ import '../training/training_service.dart';
 import '../training/vo2max_estimation_service.dart';
 import '../wellness/wellness_functional_age_service.dart';
 import '../wellness/wellness_service.dart';
+
+typedef _PerformanceAnalyticsInput = ({
+  UserProfile profile,
+  WellnessSnapshot snapshot,
+  List<TrainingSession> sessions,
+  DateTime referenceDate,
+});
+
+typedef _PerformanceAnalyticsOutput = ({
+  WellnessFunctionalAgeInsight? functionalAgeInsight,
+  TrainingLoadSnapshot loadSnapshot,
+});
+
+_PerformanceAnalyticsOutput _computePerformanceAnalyticsIsolate(
+  _PerformanceAnalyticsInput input,
+) {
+  final functionalAgeInsight = const WellnessFunctionalAgeService().build(
+    profile: input.profile,
+    snapshot: input.snapshot,
+    sessions: input.sessions,
+    referenceDate: input.referenceDate,
+    vo2Service: Vo2MaxEstimationService(),
+  );
+  final loadSnapshot = TrainingLoadModel.build(
+    sessions: input.sessions,
+    referenceDate: input.referenceDate,
+    zoneConfig: input.profile.zoneConfig,
+  );
+  return (
+    functionalAgeInsight: functionalAgeInsight,
+    loadSnapshot: loadSnapshot,
+  );
+}
 
 class PerformanceCenterService {
   PerformanceCenterService({
@@ -33,9 +68,13 @@ class PerformanceCenterService {
   static String? _cachedProfileKey;
   static DateTime? _cachedAt;
   static Future<PerformanceCenterSnapshot>? _inFlightBuild;
+  static int _cacheEpoch = 0;
   static const Duration _cacheTtl = Duration(seconds: 60);
+  static const int _isolateSessionsThreshold = 15;
+  static const int _isolateWellnessDaysThreshold = 30;
 
   static void clearCache() {
+    _cacheEpoch++;
     _cachedSnapshot = null;
     _cachedProfileKey = null;
     _cachedAt = null;
@@ -59,15 +98,20 @@ class PerformanceCenterService {
         _cachedProfileKey == profileKey) {
       return _inFlightBuild!;
     }
+    final epoch = _cacheEpoch;
     _cachedProfileKey = profileKey;
     final future = _computeBuild(profile: profile)
         .then((snapshot) {
-          _cachedSnapshot = snapshot;
-          _cachedAt = DateTime.now();
+          if (epoch == _cacheEpoch) {
+            _cachedSnapshot = snapshot;
+            _cachedAt = DateTime.now();
+          }
           return snapshot;
         })
         .whenComplete(() {
-          _inFlightBuild = null;
+          if (epoch == _cacheEpoch) {
+            _inFlightBuild = null;
+          }
         });
     _inFlightBuild = future;
     return future;
@@ -112,21 +156,32 @@ class PerformanceCenterService {
         .where((entry) => _isSameDay(entry.timestamp, today))
         .toList();
 
-    final functionalAgeInsight = _functionalAgeService.build(
-      profile: profile,
-      snapshot: wellnessSnapshot,
-      sessions: sessions,
-      referenceDate: now,
-      vo2Service: _vo2Service,
-    );
-
-    // Training load comes from the shared model so this screen agrees with the
-    // load diagnostics, the chronic-load curves and the weekly report.
-    final loadSnapshot = TrainingLoadModel.build(
-      sessions: sessions,
-      referenceDate: now,
-      zoneConfig: profile.zoneConfig,
-    );
+    final bool useIsolate =
+        sessions.length >= _isolateSessionsThreshold ||
+        wellnessSnapshot.dailySummaries.length >= _isolateWellnessDaysThreshold;
+    final analytics = useIsolate
+        ? await compute(_computePerformanceAnalyticsIsolate, (
+            profile: profile,
+            snapshot: wellnessSnapshot,
+            sessions: sessions,
+            referenceDate: now,
+          ))
+        : (
+            functionalAgeInsight: _functionalAgeService.build(
+              profile: profile,
+              snapshot: wellnessSnapshot,
+              sessions: sessions,
+              referenceDate: now,
+              vo2Service: _vo2Service,
+            ),
+            loadSnapshot: TrainingLoadModel.build(
+              sessions: sessions,
+              referenceDate: now,
+              zoneConfig: profile.zoneConfig,
+            ),
+          );
+    final functionalAgeInsight = analytics.functionalAgeInsight;
+    final loadSnapshot = analytics.loadSnapshot;
 
     final todaysLoad = _sumTss(loadSnapshot, (date) => _isSameDay(date, today));
     final rollingLoad = _sumTss(

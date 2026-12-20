@@ -19,6 +19,73 @@ class TrainingPlanService {
   static const String _coachReplanReasonKey = 'coach_replan_reason_v1';
   static const String _coachCheckInsKey = 'coach_daily_checkins_v1';
 
+  static List<String>? _cachedRawPlans;
+  static List<WeeklyPlan>? _cachedDecodedPlans;
+  static Map<String, String>? _cachedEncodedById;
+  static int _cacheEpoch = 0;
+
+  static void clearCache() {
+    _cacheEpoch++;
+    _cachedRawPlans = null;
+    _cachedDecodedPlans = null;
+    _cachedEncodedById = null;
+  }
+
+  static bool _stringListsEqual(List<String>? a, List<String> b) {
+    if (a == null || a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  static WeeklyPlan? _decodeWeeklyPlanSafe(String encoded) {
+    try {
+      final decoded = jsonDecode(Uri.decodeFull(encoded));
+      if (decoded is Map<String, dynamic>) {
+        return WeeklyPlan.fromJson(decoded);
+      }
+      if (decoded is Map) {
+        return WeeklyPlan.fromJson(Map<String, dynamic>.from(decoded));
+      }
+    } catch (_) {
+      return null;
+    }
+    return null;
+  }
+
+  static List<WeeklyPlan> _decodeAndSortPlans(List<String> rawPlans) {
+    if (_cachedDecodedPlans != null &&
+        _stringListsEqual(_cachedRawPlans, rawPlans)) {
+      return _cachedDecodedPlans!;
+    }
+    final prevByRaw = <String, WeeklyPlan>{};
+    if (_cachedRawPlans != null && _cachedDecodedPlans != null) {
+      final prevRaw = _cachedRawPlans!;
+      final prevDecoded = _cachedDecodedPlans!;
+      if (prevRaw.length == prevDecoded.length) {
+        for (var i = 0; i < prevRaw.length; i++) {
+          prevByRaw[prevRaw[i]] = prevDecoded[i];
+        }
+      }
+    }
+    final plans = <WeeklyPlan>[];
+    final byId = <String, String>{};
+    for (final raw in rawPlans) {
+      final reused = prevByRaw[raw];
+      final plan = reused ?? _decodeWeeklyPlanSafe(raw);
+      if (plan != null) {
+        plans.add(plan);
+        byId[plan.id] = raw;
+      }
+    }
+    plans.sort((a, b) => b.weekStartDate.compareTo(a.weekStartDate));
+    _cachedRawPlans = List<String>.of(rawPlans, growable: false);
+    _cachedDecodedPlans = List<WeeklyPlan>.unmodifiable(plans);
+    _cachedEncodedById = byId;
+    return _cachedDecodedPlans!;
+  }
+
   Future<String?> _readValue(String key) async {
     await SecureStorageService.instance.init();
     return SecureStorageService.instance.getString(key);
@@ -37,12 +104,19 @@ class TrainingPlanService {
 
   /// Save a weekly plan
   Future<void> saveWeeklyPlan(WeeklyPlan plan) async {
-    final plansJson = await _readValueList(_weeklyPlansKey) ?? [];
+    final epoch = _cacheEpoch;
+    final plansJson = List<String>.from(
+      await _readValueList(_weeklyPlansKey) ?? const [],
+    );
 
-    final existingIndex = plansJson.indexWhere((jsonStr) {
-      final decoded = jsonDecode(Uri.decodeFull(jsonStr));
-      return decoded['id'] == plan.id;
-    });
+    final cachedDecoded = _decodeAndSortPlans(plansJson);
+    final prevEncoded = _cachedEncodedById?[plan.id];
+    final existingIndex = prevEncoded != null
+        ? plansJson.indexOf(prevEncoded)
+        : plansJson.indexWhere((jsonStr) {
+            final decoded = jsonDecode(Uri.decodeFull(jsonStr));
+            return decoded['id'] == plan.id;
+          });
 
     final planJson = Uri.encodeFull(jsonEncode(plan.toJson()));
     if (existingIndex >= 0) {
@@ -52,6 +126,16 @@ class TrainingPlanService {
     }
 
     await _writeValue(_weeklyPlansKey, plansJson);
+    if (epoch == _cacheEpoch) {
+      final updatedPlans = [
+        for (final p in cachedDecoded)
+          if (p.id != plan.id) p,
+        plan,
+      ]..sort((a, b) => b.weekStartDate.compareTo(a.weekStartDate));
+      _cachedRawPlans = List<String>.of(plansJson, growable: false);
+      _cachedDecodedPlans = List<WeeklyPlan>.unmodifiable(updatedPlans);
+      _cachedEncodedById = {...?_cachedEncodedById, plan.id: planJson};
+    }
   }
 
   /// Saves multiple weekly plans in a single read-decode-encode-write cycle,
@@ -59,15 +143,34 @@ class TrainingPlanService {
   Future<void> saveWeeklyPlansBatch(List<WeeklyPlan> plans) async {
     if (plans.isEmpty) return;
 
-    final plansJson = await _readValueList(_weeklyPlansKey) ?? [];
+    final epoch = _cacheEpoch;
+    final plansJson = List<String>.from(
+      await _readValueList(_weeklyPlansKey) ?? const [],
+    );
+    final cachedDecoded = _decodeAndSortPlans(plansJson);
     final idToIndex = <String, int>{};
-    for (var i = 0; i < plansJson.length; i++) {
-      final decoded = jsonDecode(Uri.decodeFull(plansJson[i]));
-      final id = decoded is Map ? decoded['id']?.toString() : null;
-      if (id != null) {
-        idToIndex[id] = i;
+    final knownById = _cachedEncodedById ?? const <String, String>{};
+    if (knownById.length == plansJson.length) {
+      for (final entry in knownById.entries) {
+        final idx = plansJson.indexOf(entry.value);
+        if (idx >= 0) idToIndex[entry.key] = idx;
       }
     }
+    if (idToIndex.length != plansJson.length) {
+      idToIndex.clear();
+      for (var i = 0; i < plansJson.length; i++) {
+        final decoded = jsonDecode(Uri.decodeFull(plansJson[i]));
+        final id = decoded is Map ? decoded['id']?.toString() : null;
+        if (id != null) {
+          idToIndex[id] = i;
+        }
+      }
+    }
+
+    final nextEncodedById = Map<String, String>.from(knownById);
+    final updatedById = <String, WeeklyPlan>{
+      for (final p in cachedDecoded) p.id: p,
+    };
 
     for (final plan in plans) {
       final encoded = Uri.encodeFull(jsonEncode(plan.toJson()));
@@ -78,9 +181,18 @@ class TrainingPlanService {
         idToIndex[plan.id] = plansJson.length;
         plansJson.add(encoded);
       }
+      nextEncodedById[plan.id] = encoded;
+      updatedById[plan.id] = plan;
     }
 
     await _writeValue(_weeklyPlansKey, plansJson);
+    if (epoch == _cacheEpoch) {
+      final sorted = updatedById.values.toList()
+        ..sort((a, b) => b.weekStartDate.compareTo(a.weekStartDate));
+      _cachedRawPlans = List<String>.of(plansJson, growable: false);
+      _cachedDecodedPlans = List<WeeklyPlan>.unmodifiable(sorted);
+      _cachedEncodedById = nextEncodedById;
+    }
   }
 
   /// Persists a scanned custom training plan by converting it into [WeeklyPlan] entities.
@@ -92,12 +204,8 @@ class TrainingPlanService {
 
   /// Get all weekly plans
   Future<List<WeeklyPlan>> getAllWeeklyPlans() async {
-    final plansJson = await _readValueList(_weeklyPlansKey) ?? [];
-
-    return plansJson.map((jsonStr) {
-      final decoded = jsonDecode(Uri.decodeFull(jsonStr));
-      return WeeklyPlan.fromJson(decoded as Map<String, dynamic>);
-    }).toList()..sort((a, b) => b.weekStartDate.compareTo(a.weekStartDate));
+    final plansJson = await _readValueList(_weeklyPlansKey) ?? const [];
+    return List<WeeklyPlan>.from(_decodeAndSortPlans(plansJson));
   }
 
   /// Get weekly plan for a specific date
@@ -126,14 +234,28 @@ class TrainingPlanService {
 
   /// Delete a weekly plan
   Future<void> deleteWeeklyPlan(String planId) async {
-    final plansJson = await _readValueList(_weeklyPlansKey) ?? [];
+    final epoch = _cacheEpoch;
+    final plansJson = await _readValueList(_weeklyPlansKey) ?? const [];
+    final cachedDecoded = _decodeAndSortPlans(plansJson);
+    final targetEncoded = _cachedEncodedById?[planId];
 
-    final filteredPlans = plansJson.where((jsonStr) {
-      final decoded = jsonDecode(Uri.decodeFull(jsonStr));
-      return decoded['id'] != planId;
-    }).toList();
+    final filteredPlans = targetEncoded != null
+        ? plansJson.where((jsonStr) => jsonStr != targetEncoded).toList()
+        : plansJson.where((jsonStr) {
+            final decoded = jsonDecode(Uri.decodeFull(jsonStr));
+            return decoded['id'] != planId;
+          }).toList();
 
     await _writeValue(_weeklyPlansKey, filteredPlans);
+    if (epoch == _cacheEpoch) {
+      final remaining = cachedDecoded
+          .where((p) => p.id != planId)
+          .toList(growable: false);
+      _cachedRawPlans = List<String>.of(filteredPlans, growable: false);
+      _cachedDecodedPlans = List<WeeklyPlan>.unmodifiable(remaining);
+      _cachedEncodedById = Map<String, String>.from(_cachedEncodedById ?? {})
+        ..remove(planId);
+    }
   }
 
   /// Mark a workout as completed

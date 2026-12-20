@@ -276,10 +276,22 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
       _weekExecutionSummary = weekExecutionSummary;
       _secondaryCoachInputs = secondaryInputs;
       _secondaryModelsComputed = false;
-      if (_currentTab != 0) {
-        _ensureSecondaryCoachModelsComputed();
-      }
       _isLoading = false;
+    });
+    if (_currentTab == 2) {
+      _scheduleSecondaryCoachModelsComputation();
+    }
+  }
+
+  bool _secondaryComputeScheduled = false;
+
+  void _scheduleSecondaryCoachModelsComputation() {
+    if (_secondaryModelsComputed || _secondaryComputeScheduled) return;
+    _secondaryComputeScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _secondaryComputeScheduled = false;
+      if (!mounted || _currentTab != 2 || _secondaryModelsComputed) return;
+      setState(_ensureSecondaryCoachModelsComputed);
     });
   }
 
@@ -914,10 +926,10 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                 HapticService.selection();
                 setState(() {
                   _currentTab = index;
-                  if (_currentTab != 0) {
-                    _ensureSecondaryCoachModelsComputed();
-                  }
                 });
+                if (index == 2 && !_secondaryModelsComputed) {
+                  _scheduleSecondaryCoachModelsComputation();
+                }
               },
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 11),

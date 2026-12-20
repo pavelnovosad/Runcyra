@@ -7,6 +7,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/best_estimated_effort.dart';
 import '../../models/training_session.dart' hide LatLng;
 
+typedef _BestEffortsComputeInput = ({
+  TrainingSession session,
+  Map<BestEffortDistance, List<BestEstimatedEffort>> historicalPrs,
+});
+
+List<BestEstimatedEffort> _computeBestEffortsIsolate(
+  _BestEffortsComputeInput input,
+) {
+  return BestEffortsCalculator._calculateEffortsPure(
+    input.session,
+    input.historicalPrs,
+  );
+}
+
 /// High-performance, O(N) rolling-window calculator for athletic and road running personal bests.
 ///
 /// Features:
@@ -18,13 +32,34 @@ import '../../models/training_session.dart' hide LatLng;
 class BestEffortsCalculator {
   static const String _prefBestEffortsKey = 'runcyra_all_time_best_efforts_v1';
   static const double downhillCheatThresholdGrade = -1.5; // -1.5% slope
+  static const int _isolateTelemetryThreshold = 120;
 
   /// Calculates best estimated efforts for all eligible distances from a training session.
   static Future<List<BestEstimatedEffort>> calculateEffortsForSession(
     TrainingSession session, {
     bool persist = true,
   }) async {
-    // 1. Build cumulative distance and elevation time-series arrays
+    final historicalPrs = await getHistoricalBestEfforts();
+    final sampleCount =
+        session.distanceBySecond?.length ?? session.route?.length ?? 0;
+    final efforts = sampleCount >= _isolateTelemetryThreshold
+        ? await compute(_computeBestEffortsIsolate, (
+            session: session,
+            historicalPrs: historicalPrs,
+          ))
+        : _calculateEffortsPure(session, historicalPrs);
+
+    if (persist && efforts.isNotEmpty) {
+      await _updateHistoricalRecords(efforts);
+    }
+
+    return efforts;
+  }
+
+  static List<BestEstimatedEffort> _calculateEffortsPure(
+    TrainingSession session,
+    Map<BestEffortDistance, List<BestEstimatedEffort>> historicalPrs,
+  ) {
     final ({
       List<double> distances,
       List<double> elevations,
@@ -38,17 +73,12 @@ class BestEffortsCalculator {
 
     final double totalDistanceMeters = telemetry.distances.last;
     final List<BestEstimatedEffort> efforts = [];
-
-    // 2. Load historical PR records for ranking comparison
-    final historicalPrs = await getHistoricalBestEfforts();
     final currentYear = session.dateTime.year;
 
-    // 3. Evaluate each target distance using O(N) two-pointer rolling window
     for (final distCategory in BestEffortDistance.values) {
       final double targetMeters = distCategory.meters;
 
       if (totalDistanceMeters < targetMeters) {
-        // Run was shorter than this benchmark distance
         continue;
       }
 
@@ -66,11 +96,6 @@ class BestEffortsCalculator {
       if (effort != null) {
         efforts.add(effort);
       }
-    }
-
-    // 4. Update historical PR store with any newly achieved records when persisting
-    if (persist) {
-      await _updateHistoricalRecords(efforts);
     }
 
     return efforts;

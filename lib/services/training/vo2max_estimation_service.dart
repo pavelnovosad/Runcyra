@@ -221,12 +221,13 @@ class Vo2MaxEstimationService {
             .toList()
           ..sort((a, b) => a.session.dateTime.compareTo(b.session.dateTime));
 
-    final validSamples =
-        filtered
-            .map((session) => _estimateFromSession(session, profile))
-            .whereType<Vo2EstimateSample>()
-            .toList()
-          ..sort((a, b) => a.session.dateTime.compareTo(b.session.dateTime));
+    final validSamples = allValidSamples
+        .where(
+          (sample) =>
+              !sample.session.dateTime.isBefore(startDate) &&
+              !sample.session.dateTime.isAfter(endDate),
+        )
+        .toList();
 
     final oneYearBack = endDate.subtract(const Duration(days: 365));
     final firstSampleDate = allValidSamples.isEmpty

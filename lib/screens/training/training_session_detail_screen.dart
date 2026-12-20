@@ -74,6 +74,25 @@ MapConquestSeasonSnapshot _buildConquestSnapshotIsolate(
   );
 }
 
+Vo2TrendSummary _buildVo2SummaryIsolate(
+  ({
+    List<TrainingSession> activities,
+    DateTime referenceDate,
+    Vo2TrendRange range,
+    UserProfile? profile,
+    TrainingSession? ensureIncluded,
+  })
+  args,
+) {
+  return Vo2MaxEstimationService().buildSummary(
+    activities: args.activities,
+    referenceDate: args.referenceDate,
+    range: args.range,
+    profile: args.profile,
+    ensureIncluded: args.ensureIncluded,
+  );
+}
+
 class TrainingSessionDetailScreen extends StatefulWidget {
   final TrainingSession session;
 
@@ -107,8 +126,9 @@ class _TrainingSessionDetailScreenState
   MapConquestSeasonSnapshot? _conquestSnapshot;
   Vo2TrendRange _selectedVo2Range = Vo2TrendRange.quarter;
   Vo2TrendSummary? _vo2Summary;
-  late final ActivityStorytellingSummary _storytellingSummary;
+  ActivityStorytellingSummary? _storytellingSummary;
   bool _isLoadingVo2 = true;
+  int _vo2RangeToken = 0;
   bool _showMap = true;
   bool _isDarkMap = true;
   bool _colorRouteByPace = true;
@@ -134,11 +154,17 @@ class _TrainingSessionDetailScreenState
   @override
   void initState() {
     super.initState();
-    _storytellingSummary = _storytellingService.build(widget.session);
-    _recomputeRouteLatLngs();
-    _recomputeColoredPolylines();
     _loadMapDarkModePreference();
     _loadProfile();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final summary = _storytellingService.build(widget.session);
+      _recomputeRouteLatLngs();
+      _recomputeColoredPolylines();
+      setState(() {
+        _storytellingSummary = summary;
+      });
+    });
   }
 
   @override
@@ -304,47 +330,98 @@ class _TrainingSessionDetailScreenState
     final cluster = results[4] as MatchedRouteCluster?;
 
     final zoneConfig = _buildZoneConfig(profile);
-    final summary = _vo2Service.buildSummary(
-      activities: allActivities,
-      referenceDate: widget.session.dateTime,
-      range: _selectedVo2Range,
-      profile: profile,
-      ensureIncluded: widget.session,
-    );
-
-    MapConquestSeasonSnapshot? conquestSnapshot;
-    if (_supportsConquestContribution) {
-      final effectiveRoutes = storedRoutes.isNotEmpty
-          ? storedRoutes
-          : _buildInMemoryRoutes(allActivities);
-      if (effectiveRoutes.isNotEmpty) {
-        final scopeLabel = profile.context.seasonalGoalA.trim().isEmpty
-            ? 'Training focus'
-            : profile.context.seasonalGoalA.trim();
-        conquestSnapshot = await compute(_buildConquestSnapshotIsolate, (
-          routes: effectiveRoutes,
-          scopeLabel: scopeLabel,
-          referenceDate: widget.session.dateTime,
-        ));
-      }
-    }
+    final selectedRange = _selectedVo2Range;
+    final rangeToken = ++_vo2RangeToken;
+    final summary = allActivities.length >= 10
+        ? await compute(_buildVo2SummaryIsolate, (
+            activities: allActivities,
+            referenceDate: widget.session.dateTime,
+            range: selectedRange,
+            profile: profile,
+            ensureIncluded: widget.session,
+          ))
+        : _vo2Service.buildSummary(
+            activities: allActivities,
+            referenceDate: widget.session.dateTime,
+            range: selectedRange,
+            profile: profile,
+            ensureIncluded: widget.session,
+          );
 
     if (mounted) {
       setState(() {
         _profile = profile;
         _allActivities = allActivities;
-        _conquestSnapshot = conquestSnapshot;
         _zoneConfig = zoneConfig;
-        _vo2Summary = summary;
-        _isLoadingVo2 = false;
+        if (rangeToken == _vo2RangeToken) {
+          _vo2Summary = summary;
+          _isLoadingVo2 = false;
+        }
         _calculatedBestEfforts = efforts;
         _matchedRouteCluster = cluster;
+      });
+    }
+
+    if (_supportsConquestContribution) {
+      unawaited(
+        _loadConquestSnapshotAsync(
+          profile: profile,
+          allActivities: allActivities,
+          storedRoutes: storedRoutes,
+        ),
+      );
+    }
+  }
+
+  Future<void> _loadConquestSnapshotAsync({
+    required UserProfile profile,
+    required List<TrainingSession> allActivities,
+    required List<GpsRoute> storedRoutes,
+  }) async {
+    final effectiveRoutes = storedRoutes.isNotEmpty
+        ? storedRoutes
+        : _buildInMemoryRoutes(allActivities);
+    if (effectiveRoutes.isEmpty) return;
+    final scopeLabel = profile.context.seasonalGoalA.trim().isEmpty
+        ? 'Training focus'
+        : profile.context.seasonalGoalA.trim();
+    final conquestSnapshot = await compute(_buildConquestSnapshotIsolate, (
+      routes: effectiveRoutes,
+      scopeLabel: scopeLabel,
+      referenceDate: widget.session.dateTime,
+    ));
+    if (mounted) {
+      setState(() {
+        _conquestSnapshot = conquestSnapshot;
       });
     }
   }
 
   void _updateVo2Range(Vo2TrendRange range) {
     if (_selectedVo2Range == range) return;
+    final token = ++_vo2RangeToken;
+    setState(() {
+      _selectedVo2Range = range;
+      _isLoadingVo2 = _allActivities.length >= 10;
+    });
+    if (_allActivities.length >= 10) {
+      unawaited(
+        compute(_buildVo2SummaryIsolate, (
+          activities: _allActivities,
+          referenceDate: widget.session.dateTime,
+          range: range,
+          profile: _profile,
+          ensureIncluded: widget.session,
+        )).then((summary) {
+          if (!mounted || token != _vo2RangeToken) return;
+          setState(() {
+            _vo2Summary = summary;
+            _isLoadingVo2 = false;
+          });
+        }),
+      );
+      return;
+    }
     final summary = _vo2Service.buildSummary(
       activities: _allActivities,
       referenceDate: widget.session.dateTime,
@@ -353,8 +430,8 @@ class _TrainingSessionDetailScreenState
       ensureIncluded: widget.session,
     );
     setState(() {
-      _selectedVo2Range = range;
       _vo2Summary = summary;
+      _isLoadingVo2 = false;
     });
   }
 
@@ -1128,7 +1205,7 @@ class _TrainingSessionDetailScreenState
                           paceLabel: widget.session.averagePace != null
                               ? _formatPace(widget.session.averagePace!)
                               : null,
-                          storyBody: _storytellingSummary.meaningBody,
+                          storyBody: _storytellingSummary?.meaningBody ?? '',
                         ),
                       ),
                     ),
@@ -2090,6 +2167,9 @@ class _TrainingSessionDetailScreenState
 
   Widget _buildPostSessionStoryCard() {
     final summary = _storytellingSummary;
+    if (summary == null) {
+      return const SizedBox.shrink();
+    }
     final raceAnalysis = summary.raceAnalysis;
 
     return CyraCard(
@@ -2643,20 +2723,22 @@ class _TrainingSessionDetailScreenState
         '$distanceLabel km · '
         '${widget.session.duration.inMinutes} min';
 
+    final story = _storytellingSummary;
+    if (story == null) return;
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => PostSessionStoryScreen(
-          label: _storytellingSummary.label,
-          headline: _storytellingSummary.meaningHeadline,
-          meaningBody: _storytellingSummary.meaningBody,
-          tomorrowHeadline: _storytellingSummary.tomorrowHeadline,
-          tomorrowBody: _storytellingSummary.tomorrowBody,
-          carryoverLabel: _storytellingSummary.carryoverLabel,
-          recoveryLabel: _storytellingSummary.recoveryLabel,
-          keySignals: _storytellingSummary.keySignals,
+          label: story.label,
+          headline: story.meaningHeadline,
+          meaningBody: story.meaningBody,
+          tomorrowHeadline: story.tomorrowHeadline,
+          tomorrowBody: story.tomorrowBody,
+          carryoverLabel: story.carryoverLabel,
+          recoveryLabel: story.recoveryLabel,
+          keySignals: story.keySignals,
           metadataLine: metadataLine,
-          raceSignal: _storytellingSummary.raceAnalysis?.headline,
+          raceSignal: story.raceAnalysis?.headline,
           primaryActionLabel: 'Plan tomorrow',
           onPrimaryAction: () {
             Navigator.of(context).pop();
