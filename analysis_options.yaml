@@ -13,7 +13,6 @@ analyzer:
   exclude:
     - "unity/**"
     - "backend/**"
-    - "backend-go/**"
     - "build/**"
     - ".dart_tool/**"
     - "packages/fit_tool/**"

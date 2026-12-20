@@ -261,9 +261,6 @@ unity/Assets/Art/Campus.meta
 tmp_crashlogs/
 analyze.txt
 
-# Local Supabase CLI cache
-supabase/.temp/
-
 # Orphaned scratch workspaces, status dumps & backup scripts
 .codex_spreadsheet_work/
 git_status_full.txt

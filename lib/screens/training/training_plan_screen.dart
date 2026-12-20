@@ -3831,8 +3831,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                 ),
                 const SizedBox(height: 5),
                 Text(
-                  '${_dfWeekdayDayMonth.format(activeItem.day.date)} • ${activeItem.slot.partOfDay.displayName} • ${activeItem.slot.workout.sport}'
-                      .tr(),
+                  '${_dfWeekdayDayMonth.format(activeItem.day.date)} • ${activeItem.slot.partOfDay.displayName} • ${activeItem.slot.workout.sport}',
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.62),
                     height: 1.35,

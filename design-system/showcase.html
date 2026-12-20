@@ -22,7 +22,7 @@
       --color-shell-border: #1E293B;
       --color-shell-text: #F8FAFC;
       --color-shell-muted: #94A3B8;
-      --color-shell-dim: #64748B;
+      --color-shell-dim: #94A3B8;
 
       /* Semantic Accents */
       --color-cyan: #39E9FF;
@@ -55,7 +55,7 @@
       color: var(--color-shell-text);
       font-family: var(--font-body);
       line-height: 1.5;
-      overflow-x: hidden;
+      overflow-x: clip;
       background-image: 
         radial-gradient(circle at 15% 10%, rgba(57, 233, 255, 0.07) 0%, transparent 40%),
         radial-gradient(circle at 85% 20%, rgba(255, 62, 85, 0.06) 0%, transparent 45%),
@@ -306,11 +306,23 @@
       margin-bottom: 2px;
     }
     .swatch-meta {
+      width: 100%;
+      background: transparent;
+      border: none;
+      padding: 4px 0;
+      font: inherit;
       font-size: 12px;
       color: var(--color-shell-muted);
       display: flex;
       justify-content: space-between;
       cursor: pointer;
+    }
+    .swatch-meta:focus-visible,
+    .btn:focus-visible,
+    .segment-btn:focus-visible,
+    .nav-link:focus-visible {
+      outline: 2px solid var(--color-cyan);
+      outline-offset: 2px;
     }
     .swatch-meta:hover {
       color: var(--color-cyan);
@@ -361,7 +373,7 @@
     }
     .btn-crimson {
       background: linear-gradient(135deg, #FF3E55 0%, #BE123C 100%);
-      color: #FFFFFF;
+      color: #030712;
       box-shadow: 0 4px 16px rgba(255, 62, 85, 0.35);
     }
     .btn-gold {
@@ -505,7 +517,7 @@
 <body>
 
   <!-- Toast -->
-  <div id="toast">Token copied to clipboard!</div>
+  <div id="toast" role="status" aria-live="polite" aria-atomic="true">Token copied to clipboard!</div>
 
   <!-- Header Nav Dock -->
   <div class="container">
@@ -579,10 +591,10 @@
             <span class="badge" style="background: rgba(255,255,255,0.1); color: #fff;">CANVAS</span>
           </div>
           <div class="swatch-title">Obsidian Black</div>
-          <div class="swatch-meta" onclick="copyToken('#030712')">
+          <button type="button" class="swatch-meta" onclick="copyToken('#030712')" aria-label="Copy --color-shell-bg value #030712">
             <span>--color-shell-bg</span>
             <code>#030712</code>
-          </div>
+          </button>
         </div>
 
         <!-- Cyan Accent -->
@@ -591,10 +603,10 @@
             <span class="badge" style="background: rgba(0,0,0,0.5); color: #fff;">SPEED</span>
           </div>
           <div class="swatch-title">Laser Cyan</div>
-          <div class="swatch-meta" onclick="copyToken('#39E9FF')">
+          <button type="button" class="swatch-meta" onclick="copyToken('#39E9FF')" aria-label="Copy --color-cyan value #39E9FF">
             <span>--color-cyan</span>
             <code>#39E9FF</code>
-          </div>
+          </button>
         </div>
 
         <!-- Crimson Accent -->
@@ -603,10 +615,10 @@
             <span class="badge" style="background: rgba(0,0,0,0.5); color: #fff;">INTENSITY</span>
           </div>
           <div class="swatch-title">Neon Crimson</div>
-          <div class="swatch-meta" onclick="copyToken('#FF3E55')">
+          <button type="button" class="swatch-meta" onclick="copyToken('#FF3E55')" aria-label="Copy --color-crimson value #FF3E55">
             <span>--color-crimson</span>
             <code>#FF3E55</code>
-          </div>
+          </button>
         </div>
 
         <!-- Gold Accent -->
@@ -615,10 +627,10 @@
             <span class="badge" style="background: rgba(0,0,0,0.5); color: #fff;">RECORD</span>
           </div>
           <div class="swatch-title">Olympic Gold</div>
-          <div class="swatch-meta" onclick="copyToken('#F59E0B')">
+          <button type="button" class="swatch-meta" onclick="copyToken('#F59E0B')" aria-label="Copy --color-gold value #F59E0B">
             <span>--color-gold</span>
             <code>#F59E0B</code>
-          </div>
+          </button>
         </div>
 
         <!-- Magenta Accent -->
@@ -627,10 +639,10 @@
             <span class="badge" style="background: rgba(0,0,0,0.5); color: #fff;">RECOVERY</span>
           </div>
           <div class="swatch-title">Electric Magenta</div>
-          <div class="swatch-meta" onclick="copyToken('#FF31E3')">
+          <button type="button" class="swatch-meta" onclick="copyToken('#FF31E3')" aria-label="Copy --color-magenta value #FF31E3">
             <span>--color-magenta</span>
             <code>#FF31E3</code>
-          </div>
+          </button>
         </div>
 
         <!-- Emerald Accent -->
@@ -639,10 +651,10 @@
             <span class="badge" style="background: rgba(0,0,0,0.5); color: #fff;">FUELING</span>
           </div>
           <div class="swatch-title">Emerald Mint</div>
-          <div class="swatch-meta" onclick="copyToken('#34D399')">
+          <button type="button" class="swatch-meta" onclick="copyToken('#34D399')" aria-label="Copy --color-emerald value #34D399">
             <span>--color-emerald</span>
             <code>#34D399</code>
-          </div>
+          </button>
         </div>
 
         <!-- Blue Accent -->
@@ -651,10 +663,10 @@
             <span class="badge" style="background: rgba(0,0,0,0.5); color: #fff;">SIMULATION</span>
           </div>
           <div class="swatch-title">Royal Blue</div>
-          <div class="swatch-meta" onclick="copyToken('#3778FF')">
+          <button type="button" class="swatch-meta" onclick="copyToken('#3778FF')" aria-label="Copy --color-blue value #3778FF">
             <span>--color-blue</span>
             <code>#3778FF</code>
-          </div>
+          </button>
         </div>
 
         <!-- Slate 800 -->
@@ -663,10 +675,10 @@
             <span class="badge" style="background: rgba(255,255,255,0.1); color: #fff;">CARD</span>
           </div>
           <div class="swatch-title">Slate Surface</div>
-          <div class="swatch-meta" onclick="copyToken('#0F172A')">
+          <button type="button" class="swatch-meta" onclick="copyToken('#0F172A')" aria-label="Copy --color-shell-surface-alt value #0F172A">
             <span>--color-shell-surface-alt</span>
             <code>#0F172A</code>
-          </div>
+          </button>
         </div>
       </div>
     </section>
@@ -752,9 +764,9 @@
         <div class="glass-card">
           <h3 style="margin-bottom: 18px; font-size: 18px; font-weight: 700;">Filters &amp; Telemetry Chips</h3>
           <div class="segmented-control" style="margin-bottom: 24px;">
-            <button class="segment-btn active" onclick="switchSegment(this)">100M SPRINT</button>
-            <button class="segment-btn" onclick="switchSegment(this)">FOSBURY FLOP</button>
-            <button class="segment-btn" onclick="switchSegment(this)">JAVELIN</button>
+            <button type="button" class="segment-btn active" aria-pressed="true" onclick="switchSegment(this)">100M SPRINT</button>
+            <button type="button" class="segment-btn" aria-pressed="false" onclick="switchSegment(this)">FOSBURY FLOP</button>
+            <button type="button" class="segment-btn" aria-pressed="false" onclick="switchSegment(this)">JAVELIN</button>
           </div>
 
           <div style="display: flex; gap: 12px; flex-wrap: wrap;">
@@ -788,12 +800,12 @@
       <div class="grid-2">
         <div class="glass-card">
           <h3 style="margin-bottom: 14px; font-size: 16px; font-weight: 700;">100m Velocity Profile (m/s)</h3>
-          <canvas id="velocityChart" height="220"></canvas>
+          <canvas id="velocityChart" height="220" role="img" aria-label="100m velocity profile line chart in meters per second"></canvas>
         </div>
 
         <div class="glass-card">
           <h3 style="margin-bottom: 14px; font-size: 16px; font-weight: 700;">HR Training Zone Breakdown</h3>
-          <canvas id="zoneChart" height="220"></canvas>
+          <canvas id="zoneChart" height="220" role="img" aria-label="Heart rate training zone breakdown chart"></canvas>
         </div>
       </div>
     </section>
@@ -858,8 +870,12 @@
 
     // Segment switcher
     function switchSegment(btn) {
-      btn.parentElement.querySelectorAll('.segment-btn').forEach(b => b.classList.remove('active'));
+      btn.parentElement.querySelectorAll('.segment-btn').forEach(b => {
+        b.classList.remove('active');
+        b.setAttribute('aria-pressed', 'false');
+      });
       btn.classList.add('active');
+      btn.setAttribute('aria-pressed', 'true');
     }
 
     // Chart.js Velocity Curve

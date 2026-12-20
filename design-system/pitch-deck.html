@@ -28,8 +28,9 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: 100%;
-      height: 100%;
-      overflow: hidden;
+      min-height: 100%;
+      overflow-x: clip;
+      overflow-y: auto;
       background: var(--color-shell-bg);
       color: #F8FAFC;
       font-family: var(--font-body);
@@ -238,7 +239,7 @@
     </div>
 
     <!-- Slide 2: The Core Problem -->
-    <div class="slide" id="slide-2">
+    <div class="slide" id="slide-2" aria-hidden="true" inert>
       <div class="slide-header">
         <div class="slide-brand">RUN<span>CYRA</span></div>
         <div class="slide-meta">THE PROBLEM</div>
@@ -274,7 +275,7 @@
     </div>
 
     <!-- Slide 3: The RunCyra Solution -->
-    <div class="slide" id="slide-3">
+    <div class="slide" id="slide-3" aria-hidden="true" inert>
       <div class="slide-header">
         <div class="slide-brand">RUN<span>CYRA</span></div>
         <div class="slide-meta">THE UNIFIED ARCHITECTURE</div>
@@ -304,7 +305,7 @@
           </div>
 
           <div class="feature-box" style="padding: 24px;">
-            <canvas id="sprintRadarChart" height="320"></canvas>
+            <canvas id="sprintRadarChart" height="320" role="img" aria-label="Sprint performance radar chart comparing Olympic finalist and collegiate debut metrics"></canvas>
           </div>
         </div>
       </div>
@@ -316,7 +317,7 @@
     </div>
 
     <!-- Slide 4: Design System -->
-    <div class="slide" id="slide-4">
+    <div class="slide" id="slide-4" aria-hidden="true" inert>
       <div class="slide-header">
         <div class="slide-brand">RUN<span>CYRA</span></div>
         <div class="slide-meta">DESIGN SYSTEM V3.0</div>
@@ -352,7 +353,7 @@
     </div>
 
     <!-- Slide 5: The Roadmap -->
-    <div class="slide" id="slide-5">
+    <div class="slide" id="slide-5" aria-hidden="true" inert>
       <div class="slide-header">
         <div class="slide-brand">RUN<span>CYRA</span></div>
         <div class="slide-meta">GLOBAL HORIZON</div>
@@ -393,10 +394,11 @@
   <div class="slide-progress" id="progress-bar" style="width: 20%;"></div>
 
   <!-- Deck Navigation Buttons -->
-  <div class="deck-controls">
-    <button class="deck-btn" onclick="prevSlide()">&larr;</button>
-    <button class="deck-btn" onclick="nextSlide()">&rarr;</button>
+  <div class="deck-controls" role="group" aria-label="Slide navigation">
+    <button type="button" class="deck-btn" onclick="prevSlide()" aria-label="Previous slide">&larr;</button>
+    <button type="button" class="deck-btn" onclick="nextSlide()" aria-label="Next slide">&rarr;</button>
   </div>
+  <div id="slideStatus" role="status" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;">Slide 1 of 5</div>
 
   <script>
     let currentSlide = 1;
@@ -408,10 +410,19 @@
       currentSlide = n;
 
       document.querySelectorAll('.slide').forEach((s, idx) => {
-        s.classList.toggle('active', idx + 1 === currentSlide);
+        const isActive = idx + 1 === currentSlide;
+        s.classList.toggle('active', isActive);
+        s.setAttribute('aria-hidden', String(!isActive));
+        if (isActive) {
+          s.removeAttribute('inert');
+        } else {
+          s.setAttribute('inert', '');
+        }
       });
 
       document.getElementById('progress-bar').style.width = (currentSlide / totalSlides * 100) + '%';
+      const statusEl = document.getElementById('slideStatus');
+      if (statusEl) statusEl.textContent = `Slide ${currentSlide} of ${totalSlides}`;
     }
 
     function nextSlide() { showSlide(currentSlide + 1); }
