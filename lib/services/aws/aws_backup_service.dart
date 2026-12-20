@@ -1450,13 +1450,17 @@ class AwsBackupService {
   }
 
   Future<void> _markPendingSync({bool touchLocalChange = true}) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_pendingSyncKey, true);
-    if (touchLocalChange) {
-      await prefs.setString(
-        _localChangedAtKey,
-        DateTime.now().toIso8601String(),
-      );
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_pendingSyncKey, true);
+      if (touchLocalChange) {
+        await prefs.setString(
+          _localChangedAtKey,
+          DateTime.now().toIso8601String(),
+        );
+      }
+    } catch (_) {
+      // Ignore unavailable SharedPreferences channel in headless/teardown contexts.
     }
   }
 

@@ -82,6 +82,9 @@ class AppStrings {
   static const Map<String, Map<String, String>>
   _translations = <String, Map<String, String>>{
     'cs': <String, String>{
+      'STARTER BUNDLE': 'STARTOVNÍ BALÍČEK',
+      'One-time bundle': 'Jednorázový balíček',
+      'Loading store prices...': 'Načítám ceny z obchodu...',
       'Failed to load chats': 'Chyba při načítání chatů',
       'Failed to load messages': 'Chyba při načítání zpráv',
       'Latest': 'Novější',
@@ -5060,6 +5063,101 @@ class AppStrings {
       '{s}s behind target pace': 'O {s} s za cílovým tempem',
     },
     'de': <String, String>{
+      'STARTER BUNDLE': 'STARTER-PAKET',
+      'One-time bundle': 'Einmaliges Paket',
+      'Loading store prices...': 'Store-Preise werden geladen...',
+      'Failed to load chats': 'Chats konnten nicht geladen werden',
+      'Failed to load messages': 'Nachrichten konnten nicht geladen werden',
+      'Latest': 'Neueste',
+      'ACWR Analysis': 'ACWR-Analyse',
+      'Acute to chronic workload ratio':
+          'Verhältnis von akuter zu chronischer Belastung',
+      "Today's Workout": 'Heutiges Training',
+      'Adjust based on current fatigue': 'Anpassung an die aktuelle Ermüdung',
+      'How should I adjust today’s run based on fatigue?':
+          'Wie sollte ich den heutigen Lauf an meine Ermüdung anpassen?',
+      'Sleep & HRV': 'Schlaf & HRV',
+      'Morning readiness for training': 'Morgendliche Trainingsbereitschaft',
+      'What do my HRV and sleep quality say?':
+          'Was sagen meine HRV und Schlafqualität aus?',
+      'Race Pace': 'Renntempo',
+      'Pacing and effort distribution': 'Pacing und Krafteinteilung',
+      'Suggest an optimal pace for my next race':
+          'Schlage ein optimales Tempo für mein nächstes Rennen vor',
+      'AI TRAINING COACH': 'KI-TRAININGSTRAINER',
+      'Training Consultant': 'Trainingsberater',
+      'Physiology, training zones, and recovery in one place.':
+          'Physiologie, Trainingszonen und Erholung an einem Ort.',
+      'Give me a tough challenge for today!':
+          'Gib mir eine harte Herausforderung für heute!',
+      'What are my weak spots and what should I focus on?':
+          'Was sind meine Schwachstellen und worauf sollte ich mich konzentrieren?',
+      'What is my ACWR ratio and what does it mean?':
+          'Wie lautet mein ACWR-Verhältnis und was bedeutet es?',
+      'Copied': 'Kopiert',
+      'Copy': 'Kopieren',
+      'Beginner (0–15 km/week)': 'Anfänger (0–15 km/Woche)',
+      'Regular runner (15–45 km/week)': 'Regelmäßiger Läufer (15–45 km/Woche)',
+      'Competitive racer (45+ km/week)': 'Wettkampfläufer (45+ km/Woche)',
+      'Could not connect to Apple Health or GPS. You can enable it anytime in Settings.':
+          'Verbindung zu Apple Health oder GPS fehlgeschlagen. Du kannst sie jederzeit in den Einstellungen aktivieren.',
+      'Skip': 'Überspringen',
+      'Preparing plan...': 'Plan wird erstellt...',
+      'Enter app': 'App öffnen',
+      'Continue': 'Weiter',
+      'Running telemetry': 'Laufelemetrie',
+      'of the next generation': 'der nächsten Generation',
+      'Combining Garmin predictions, Whoop biometrics, and calm precision on every kilometer.':
+          'Kombiniert Garmin-Prognosen, Whoop-Biometrie und ruhige Präzision auf jedem Kilometer.',
+      'Real-time physiologically adjusted pace based on the Minetti gradient model.':
+          'Physiologisch angepasstes Tempo in Echtzeit nach dem Minetti-Steigungsmodell.',
+      'Whoop Day Strain & Recovery': 'Whoop Day Strain & Erholung',
+      'Autonomous strain target (0–21) computed from heart rate variability (HRV).':
+          'Autonomes Belastungsziel (0–21), berechnet aus der Herzfrequenzvariabilität (HRV).',
+      '5K, 10K, half marathon, and marathon race time predictions calibrated to your training.':
+          '5K-, 10K-, Halbmarathon- und Marathon-Prognosen kalibriert auf dein Training.',
+      'PRIVACY & DATA': 'DATENSCHUTZ & DATEN',
+      'Your data belongs only to you': 'Deine Daten gehören nur dir',
+      'All routes, heart rate, and sleep telemetry stay exclusively in encrypted storage on your device.':
+          'Alle Routen, Herzfrequenz- und Schlafdaten bleiben ausschließlich verschlüsselt auf deinem Gerät.',
+      'Encrypted local AES-256 storage':
+          'Verschlüsselter lokaler AES-256-Speicher',
+      'Routes and data are never sent to ad brokers.':
+          'Routen und Daten werden niemals an Werbenetzwerke gesendet.',
+      'Automatic Apple Health import': 'Automatischer Apple-Health-Import',
+      'Resting heart rate, sleep debt, and morning HRV for recovery calculations.':
+          'Ruhepuls, Schlafdefizit und morgendliche HRV für die Erholungsberechnung.',
+      'Background GPS recording': 'GPS-Aufzeichnung im Hintergrund',
+      'Accurate pace and kilometer split tracking even while the screen is locked.':
+          'Präzises Tempo- und Kilometer-Split-Tracking auch bei gesperrtem Bildschirm.',
+      'Apple Health connected': 'Apple Health verbunden',
+      'Connecting...': 'Verbinde...',
+      'Enable Apple Health & GPS': 'Apple Health & GPS aktivieren',
+      'PHYSIOLOGICAL CALIBRATION': 'PHYSIOLOGISCHE KALIBRIERUNG',
+      'Profile calibration': 'Profilkalibrierung',
+      'Algorithms tailor race time estimates and strain zones to your current fitness.':
+          'Algorithmen passen Rennprognosen und Belastungszonen an deine Fitness an.',
+      'RUNNING EXPERIENCE': 'LAUFERFAHRUNG',
+      'MAIN GOAL / RACE': 'HAUPTZIEL / RENNEN',
+      'Fitness & speed': 'Fitness & Tempo',
+      'WEEKLY TARGET VOLUME': 'WÖCHENTLICHES ZIELVOLUMEN',
+      ' km / week': ' km / Woche',
+      'STATUS: READY': 'STATUS: BEREIT',
+      'Everything is ready': 'Alles ist bereit',
+      'Lace up, grab your headphones, and run. Your 8-week starter plan, map, and predictions are ready for the first kilometer.':
+          'Schuhe schnüren, Kopfhörer auf und los. Dein 8-Wochen-Startplan, die Karte und Prognosen sind bereit.',
+      'WEEKLY GOAL': 'WOCHENZIEL',
+      '{km} km / week': '{km} km / Woche',
+      'STARTER PLAN': 'STARTPLAN',
+      '8 weeks • {goal}': '8 Wochen • {goal}',
+      'Apple Health & WidgetKit active': 'Apple Health & WidgetKit aktiv',
+      'WidgetKit & Live Activities active': 'WidgetKit & Live Activities aktiv',
+      'Add the RunCyra widget to your Lock Screen and Home Screen.':
+          'Füge das RunCyra-Widget deinem Sperr- und Home-Bildschirm hinzu.',
+      'Unlock full AI pace analysis, satellite maps, and ad-free 9:16 stickers.':
+          'Schalte volle KI-Tempoanalyse, Satellitenkarten und werbefreie 9:16-Sticker frei.',
+      'View Runcyra Pro plans': 'Runcyra-Pro-Tarife ansehen',
+      'No target race': 'Kein Zielrennen',
       'World Athletics': 'Weltathletik',
       'Athletics': 'Athletik',
       'Main': 'Start',
@@ -10001,6 +10099,99 @@ class AppStrings {
       '{s}s behind target pace': '{s}s hinter Zieltempo',
     },
     'es': <String, String>{
+      'STARTER BUNDLE': 'PAQUETE INICIAL',
+      'One-time bundle': 'Paquete único',
+      'Loading store prices...': 'Cargando precios de la tienda...',
+      'Failed to load chats': 'Error al cargar los chats',
+      'Failed to load messages': 'Error al cargar los mensajes',
+      'Latest': 'Más reciente',
+      'ACWR Analysis': 'Análisis ACWR',
+      'Acute to chronic workload ratio': 'Relación de carga aguda y crónica',
+      "Today's Workout": 'Entrenamiento de hoy',
+      'Adjust based on current fatigue': 'Ajustar según la fatiga actual',
+      'How should I adjust today’s run based on fatigue?':
+          '¿Cómo debo ajustar la carrera de hoy según la fatiga?',
+      'Sleep & HRV': 'Sueño y VFC',
+      'Morning readiness for training': 'Preparación matutina para entrenar',
+      'What do my HRV and sleep quality say?':
+          '¿Qué indican mi VFC y mi calidad de sueño?',
+      'Race Pace': 'Ritmo de carrera',
+      'Pacing and effort distribution': 'Ritmo y distribución del esfuerzo',
+      'Suggest an optimal pace for my next race':
+          'Sugiere un ritmo óptimo para mi próxima carrera',
+      'AI TRAINING COACH': 'ENTRENADOR IA',
+      'Training Consultant': 'Consultor de entrenamiento',
+      'Physiology, training zones, and recovery in one place.':
+          'Fisiología, zonas de entrenamiento y recuperación en un solo lugar.',
+      'Give me a tough challenge for today!': '¡Dame un reto difícil para hoy!',
+      'What are my weak spots and what should I focus on?':
+          '¿Cuáles son mis puntos débiles y en qué debo centrarme?',
+      'What is my ACWR ratio and what does it mean?':
+          '¿Cuál es mi relación ACWR y qué significa?',
+      'Copied': 'Copiado',
+      'Copy': 'Copiar',
+      'Beginner (0–15 km/week)': 'Principiante (0–15 km/semana)',
+      'Regular runner (15–45 km/week)': 'Corredor habitual (15–45 km/semana)',
+      'Competitive racer (45+ km/week)': 'Corredor competitivo (45+ km/semana)',
+      'Could not connect to Apple Health or GPS. You can enable it anytime in Settings.':
+          'No se pudo conectar con Apple Health o GPS. Puedes activarlo en cualquier momento en Ajustes.',
+      'Skip': 'Omitir',
+      'Preparing plan...': 'Preparando plan...',
+      'Enter app': 'Entrar en la app',
+      'Continue': 'Continuar',
+      'Running telemetry': 'Telemetría de carrera',
+      'of the next generation': 'de próxima generación',
+      'Combining Garmin predictions, Whoop biometrics, and calm precision on every kilometer.':
+          'Combina predicciones Garmin, biometría Whoop y precisión en cada kilómetro.',
+      'Real-time physiologically adjusted pace based on the Minetti gradient model.':
+          'Ritmo ajustado fisiológicamente en tiempo real según el modelo de pendiente de Minetti.',
+      'Whoop Day Strain & Recovery': 'Whoop Day Strain y Recuperación',
+      'Autonomous strain target (0–21) computed from heart rate variability (HRV).':
+          'Objetivo autónomo de esfuerzo (0–21) calculado desde la variabilidad de la frecuencia cardíaca (VFC).',
+      '5K, 10K, half marathon, and marathon race time predictions calibrated to your training.':
+          'Predicciones de 5K, 10K, media maratón y maratón calibradas a tu entrenamiento.',
+      'PRIVACY & DATA': 'PRIVACIDAD Y DATOS',
+      'Your data belongs only to you': 'Tus datos son solo tuyos',
+      'All routes, heart rate, and sleep telemetry stay exclusively in encrypted storage on your device.':
+          'Todas las rutas, frecuencia cardíaca y datos de sueño permanecen cifrados en tu dispositivo.',
+      'Encrypted local AES-256 storage': 'Almacenamiento local cifrado AES-256',
+      'Routes and data are never sent to ad brokers.':
+          'Las rutas y datos nunca se envían a terceros publicitarios.',
+      'Automatic Apple Health import': 'Importación automática de Apple Health',
+      'Resting heart rate, sleep debt, and morning HRV for recovery calculations.':
+          'Frecuencia cardíaca en reposo, deuda de sueño y VFC matutina para calcular la recuperación.',
+      'Background GPS recording': 'Grabación GPS en segundo plano',
+      'Accurate pace and kilometer split tracking even while the screen is locked.':
+          'Seguimiento preciso de ritmo y parciales por kilómetro incluso con la pantalla bloqueada.',
+      'Apple Health connected': 'Apple Health conectado',
+      'Connecting...': 'Conectando...',
+      'Enable Apple Health & GPS': 'Activar Apple Health y GPS',
+      'PHYSIOLOGICAL CALIBRATION': 'CALIBRACIÓN FISIOLÓGICA',
+      'Profile calibration': 'Calibración del perfil',
+      'Algorithms tailor race time estimates and strain zones to your current fitness.':
+          'Los algoritmos ajustan las predicciones de carrera y zonas de carga a tu estado físico.',
+      'RUNNING EXPERIENCE': 'EXPERIENCIA CORRIENDO',
+      'MAIN GOAL / RACE': 'OBJETIVO PRINCIPAL / CARRERA',
+      'Fitness & speed': 'Forma física y velocidad',
+      'WEEKLY TARGET VOLUME': 'VOLUMEN SEMANAL OBJETIVO',
+      ' km / week': ' km / semana',
+      'STATUS: READY': 'ESTADO: LISTO',
+      'Everything is ready': 'Todo está listo',
+      'Lace up, grab your headphones, and run. Your 8-week starter plan, map, and predictions are ready for the first kilometer.':
+          'Ponte las zapatillas y sal a correr. Tu plan inicial de 8 semanas, mapa y predicciones están listos.',
+      'WEEKLY GOAL': 'OBJETIVO SEMANAL',
+      '{km} km / week': '{km} km / semana',
+      'STARTER PLAN': 'PLAN INICIAL',
+      '8 weeks • {goal}': '8 semanas • {goal}',
+      'Apple Health & WidgetKit active': 'Apple Health y WidgetKit activos',
+      'WidgetKit & Live Activities active':
+          'WidgetKit y Live Activities activos',
+      'Add the RunCyra widget to your Lock Screen and Home Screen.':
+          'Añade el widget RunCyra a tu pantalla de bloqueo e inicio.',
+      'Unlock full AI pace analysis, satellite maps, and ad-free 9:16 stickers.':
+          'Desbloquea análisis IA de ritmo, mapas satelitales y stickers 9:16 sin anuncios.',
+      'View Runcyra Pro plans': 'Ver planes Runcyra Pro',
+      'No target race': 'Sin carrera objetivo',
       'World Athletics': 'Atletismo Mundial',
       'Athletics': 'Atletismo',
       'Main': 'Principal',

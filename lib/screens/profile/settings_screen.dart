@@ -20,6 +20,7 @@ import '../../services/wellness/platform_health_reader.dart';
 import '../../services/wellness/wellness_service.dart';
 import '../../services/training/training_service.dart';
 import '../../services/offline/offline_mode_service.dart';
+import '../../services/payment/payment_service.dart';
 import '../../services/haptic_service.dart';
 import '../../services/performance/graphics_quality_service.dart';
 import '../../widgets/game/stadium_guide_dialog.dart';
@@ -1427,6 +1428,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ? 'Manage'.tr(context)
                   : 'Activate'.tr(context),
               onTap: () {
+                if (tier.isPaid) {
+                  unawaited(
+                    PaymentService.instance.openSubscriptionManagement(),
+                  );
+                  return;
+                }
                 MonetizationService.instance.showPaywall(
                   context,
                   sourceFeature: 'settings_subscription_card',

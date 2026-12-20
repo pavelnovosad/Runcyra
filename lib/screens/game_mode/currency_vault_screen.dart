@@ -813,7 +813,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  '-80% DISCOUNT'.tr(),
+                  'STARTER BUNDLE'.tr(),
                   style: const TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.w900,
@@ -877,7 +877,7 @@ class _CurrencyVaultScreenState extends State<CurrencyVaultScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Limited offer -80%'.tr(),
+                    'One-time bundle'.tr(),
                     style: const TextStyle(
                       fontSize: 11,
                       color: AppTheme.shellMuted,

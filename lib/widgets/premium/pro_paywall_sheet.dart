@@ -28,7 +28,6 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
   SubscriptionTier _selectedTier =
       SubscriptionTier.pro; // Default to upsell PRO
   bool _isYearly = true; // Default to Annual subscription for better value
-  // ignore: unused_field
   bool _isLoadingOfferings = true;
 
   String? _plusMonthlyPrice;
@@ -37,6 +36,28 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
   String? _proYearlyPrice;
   String? _eliteMonthlyPrice;
   String? _eliteYearlyPrice;
+
+  double? _plusMonthlyValue;
+  double? _plusYearlyValue;
+  double? _proMonthlyValue;
+  double? _proYearlyValue;
+  double? _eliteMonthlyValue;
+  double? _eliteYearlyValue;
+
+  int? get _yearlySavingsPercent {
+    final (double? monthly, double? yearly) = switch (_selectedTier) {
+      SubscriptionTier.elite => (_eliteMonthlyValue, _eliteYearlyValue),
+      SubscriptionTier.pro => (_proMonthlyValue, _proYearlyValue),
+      _ => (_plusMonthlyValue, _plusYearlyValue),
+    };
+    if (monthly == null || yearly == null || monthly <= 0 || yearly <= 0) {
+      return null;
+    }
+    final annualized = monthly * 12.0;
+    final pct = ((1.0 - (yearly / annualized)) * 100.0).round();
+    if (pct < 5 || pct > 95) return null;
+    return pct;
+  }
 
   List<Map<String, String>>? _plusFeaturesOverride;
   List<Map<String, String>>? _proFeaturesOverride;
@@ -139,32 +160,39 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
       if (currentOffering != null) {
         for (final package in currentOffering.availablePackages) {
           final priceStr = package.storeProduct.priceString;
+          final priceVal = package.storeProduct.price;
           final id = package.identifier.toLowerCase();
 
           if (id.contains('elite_monthly') ||
               (package.packageType == PackageType.monthly &&
                   id.contains('elite'))) {
             _eliteMonthlyPrice = priceStr;
+            _eliteMonthlyValue = priceVal;
           } else if (id.contains('elite_yearly') ||
               (package.packageType == PackageType.annual &&
                   id.contains('elite'))) {
             _eliteYearlyPrice = priceStr;
+            _eliteYearlyValue = priceVal;
           } else if (id.contains('pro_monthly') ||
               (package.packageType == PackageType.monthly &&
                   id.contains('pro'))) {
             _proMonthlyPrice = priceStr;
+            _proMonthlyValue = priceVal;
           } else if (id.contains('pro_yearly') ||
               (package.packageType == PackageType.annual &&
                   id.contains('pro'))) {
             _proYearlyPrice = priceStr;
+            _proYearlyValue = priceVal;
           } else if (id.contains('plus_monthly') ||
               (package.packageType == PackageType.monthly &&
                   id.contains('plus'))) {
             _plusMonthlyPrice = priceStr;
+            _plusMonthlyValue = priceVal;
           } else if (id.contains('plus_yearly') ||
               (package.packageType == PackageType.annual &&
                   id.contains('plus'))) {
             _plusYearlyPrice = priceStr;
+            _plusYearlyValue = priceVal;
           }
         }
 
@@ -965,36 +993,40 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                                                 fontSize: 12,
                                               ),
                                             ),
-                                            const SizedBox(width: 4),
-                                            Container(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 6,
-                                                    vertical: 2,
-                                                  ),
-                                              decoration: BoxDecoration(
-                                                color: _isYearly
-                                                    ? _activeOnColor.withValues(
-                                                        alpha: 0.18,
-                                                      )
-                                                    : AppTheme.success
-                                                          .withValues(
-                                                            alpha: 0.85,
-                                                          ),
-                                                borderRadius:
-                                                    BorderRadius.circular(6),
-                                              ),
-                                              child: Text(
-                                                '-30%',
-                                                style: TextStyle(
+                                            if (_yearlySavingsPercent
+                                                case final savingsPct?) ...[
+                                              const SizedBox(width: 4),
+                                              Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 6,
+                                                      vertical: 2,
+                                                    ),
+                                                decoration: BoxDecoration(
                                                   color: _isYearly
                                                       ? _activeOnColor
-                                                      : Colors.white,
-                                                  fontWeight: FontWeight.w900,
-                                                  fontSize: 9,
+                                                            .withValues(
+                                                              alpha: 0.18,
+                                                            )
+                                                      : AppTheme.success
+                                                            .withValues(
+                                                              alpha: 0.85,
+                                                            ),
+                                                  borderRadius:
+                                                      BorderRadius.circular(6),
+                                                ),
+                                                child: Text(
+                                                  '-$savingsPct%',
+                                                  style: TextStyle(
+                                                    color: _isYearly
+                                                        ? _activeOnColor
+                                                        : Colors.white,
+                                                    fontWeight: FontWeight.w900,
+                                                    fontSize: 9,
+                                                  ),
                                                 ),
                                               ),
-                                            ),
+                                            ],
                                           ],
                                         ),
                                       ),
@@ -1013,9 +1045,39 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                               switchInCurve: Curves.easeOutCubic,
                               child: Column(
                                 key: ValueKey<String>(
-                                  '${_selectedTier.name}_$_isYearly',
+                                  '${_selectedTier.name}_${_isYearly}_$_isLoadingOfferings',
                                 ),
                                 children: [
+                                  if (_isLoadingOfferings)
+                                    Padding(
+                                      padding: const EdgeInsets.only(bottom: 8),
+                                      child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          SizedBox(
+                                            width: 12,
+                                            height: 12,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 1.8,
+                                              color: _activeColor,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            'Loading store prices...'.tr(
+                                              context,
+                                            ),
+                                            style: const TextStyle(
+                                              color: Colors.white60,
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                                   Builder(
                                     builder: (context) {
                                       final storePrice =
