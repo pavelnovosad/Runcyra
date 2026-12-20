@@ -487,7 +487,9 @@ class AwsSyncService {
                 hashVerified = true;
               }
             }
-          } catch (_) {}
+          } catch (e) {
+            debugPrint('[AwsSyncService] Sync cleanup op failed: $e');
+          }
         }
         debugPrint("AWS Backup Success: User data backed up successfully.");
         return (

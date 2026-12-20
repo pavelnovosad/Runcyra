@@ -282,7 +282,9 @@ class SecureStorageService {
         }
         return legacy.isEmpty ? null : legacy;
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[SecureStorageService] Legacy migration/cleanup failed: $e');
+    }
     return existing;
   }
 
@@ -302,7 +304,9 @@ class SecureStorageService {
         }
         return legacy;
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[SecureStorageService] Legacy migration/cleanup failed: $e');
+    }
     return existing;
   }
 
@@ -321,7 +325,9 @@ class SecureStorageService {
         }
         return legacy;
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[SecureStorageService] Legacy migration/cleanup failed: $e');
+    }
     return null;
   }
 
@@ -339,7 +345,9 @@ class SecureStorageService {
         }
         return legacy;
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[SecureStorageService] Legacy migration/cleanup failed: $e');
+    }
     return null;
   }
 
@@ -355,7 +363,9 @@ class SecureStorageService {
         await prefs.remove(key);
       }
       _purgedLegacyKeys.add(key);
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[SecureStorageService] Legacy migration/cleanup failed: $e');
+    }
   }
 
   Future<void> removeBoth(String key) async {
@@ -368,7 +378,9 @@ class SecureStorageService {
         await prefs.remove(key);
       }
       _purgedLegacyKeys.add(key);
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[SecureStorageService] Legacy migration/cleanup failed: $e');
+    }
   }
 
   dynamic get(String key) {

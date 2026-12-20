@@ -1016,16 +1016,22 @@ class AwsBackupService {
     } else {
       try {
         dirs.add(await getApplicationDocumentsDirectory());
-      } catch (_) {}
+      } catch (e) {
+        debugPrint('[AwsBackupService] Local directory wipe failed: $e');
+      }
       try {
         dirs.add(await getApplicationSupportDirectory());
-      } catch (_) {}
+      } catch (e) {
+        debugPrint('[AwsBackupService] Local directory wipe failed: $e');
+      }
       try {
         final extDirs = await getExternalStorageDirectories();
         if (extDirs != null) {
           dirs.addAll(extDirs);
         }
-      } catch (_) {}
+      } catch (e) {
+        debugPrint('[AwsBackupService] Local directory wipe failed: $e');
+      }
     }
 
     const exactFiles = <String>{
@@ -1053,7 +1059,11 @@ class AwsBackupService {
         if (await replaySubdir.exists()) {
           try {
             await replaySubdir.delete(recursive: true);
-          } catch (_) {}
+          } catch (e) {
+            debugPrint(
+              '[AwsBackupService] Delete export subdir/file failed: $e',
+            );
+          }
         }
         await for (final entity in dir.list(followLinks: false)) {
           if (entity is! File) continue;
@@ -1065,10 +1075,14 @@ class AwsBackupService {
           if (isUnitySave) {
             try {
               await entity.delete();
-            } catch (_) {}
+            } catch (e) {
+              debugPrint('[AwsBackupService] Delete local file failed: $e');
+            }
           }
         }
-      } catch (_) {}
+      } catch (e) {
+        debugPrint('[AwsBackupService] Local directory wipe failed: $e');
+      }
     }
   }
 
@@ -1081,7 +1095,9 @@ class AwsBackupService {
       Directory? resolved;
       try {
         resolved = await getTemporaryDirectory();
-      } catch (_) {}
+      } catch (e) {
+        debugPrint('[AwsBackupService] Local directory wipe failed: $e');
+      }
       tempDir = resolved;
     }
     if (tempDir == null) return;
@@ -1103,10 +1119,16 @@ class AwsBackupService {
         if (isExportFile) {
           try {
             await entity.delete();
-          } catch (_) {}
+          } catch (e) {
+            debugPrint(
+              '[AwsBackupService] Delete export subdir/file failed: $e',
+            );
+          }
         }
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[AwsBackupService] Sign-out auth cleanup failed: $e');
+    }
   }
 
   Future<void> clearLocalData() async {
@@ -1125,10 +1147,14 @@ class AwsBackupService {
     await HealthRecordsService.clearAll();
     try {
       await GarminAuthService.instance.clearAll();
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[AwsBackupService] Sign-out auth cleanup failed: $e');
+    }
     try {
       await StravaAuthService.instance.clearAll();
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[AwsBackupService] Sign-out auth cleanup failed: $e');
+    }
     await NativeSurfaceExportService().clearAll();
     await clearUnityLocalSaves();
     await clearTemporaryExportFiles();

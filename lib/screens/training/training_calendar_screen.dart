@@ -217,7 +217,9 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
           startDate: startOfMonth,
           endDate: endOfMonth,
         );
-      } catch (_) {}
+      } catch (e) {
+        debugPrint('[TrainingCalendarScreen] Background month sync failed: $e');
+      }
     });
   }
 

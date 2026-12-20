@@ -1058,7 +1058,11 @@ class WearableWorkoutSyncService {
         if (await file.exists()) {
           await file.delete();
         }
-      } catch (_) {}
+      } catch (e) {
+        debugPrint(
+          '[WearableWorkoutSyncService] Export temp file delete failed: $e',
+        );
+      }
     }
   }
 
@@ -1100,7 +1104,11 @@ class WearableWorkoutSyncService {
         if (await file.exists()) {
           await file.delete();
         }
-      } catch (_) {}
+      } catch (e) {
+        debugPrint(
+          '[WearableWorkoutSyncService] Export temp file delete failed: $e',
+        );
+      }
     }
   }
 

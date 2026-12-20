@@ -373,7 +373,18 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
                   } else {
                     await _handlePurchase();
                   }
-                } catch (_) {}
+                } catch (e) {
+                  debugPrint('[ProPaywallSheet] Re-verify failed: $e');
+                  if (!mounted) return;
+                  messenger.showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'Verification failed. Please try again.'.tr(context),
+                      ),
+                      backgroundColor: Colors.redAccent,
+                    ),
+                  );
+                }
               },
             ),
           ),

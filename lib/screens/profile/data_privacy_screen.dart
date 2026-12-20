@@ -399,7 +399,9 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
           if (await exportFile.exists()) {
             await exportFile.delete();
           }
-        } catch (_) {}
+        } catch (e) {
+          debugPrint('[DataPrivacyScreen] Export temp cleanup failed: $e');
+        }
       }
     } catch (e) {
       if (mounted) {

@@ -3444,7 +3444,9 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
           if (await gpxFile.exists()) {
             await gpxFile.delete();
           }
-        } catch (_) {}
+        } catch (e) {
+          debugPrint('[ActivityRecordingScreen] GPX temp cleanup failed: $e');
+        }
       }
     } catch (e) {
       if (!mounted) return;

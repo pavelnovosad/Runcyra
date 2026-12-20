@@ -303,6 +303,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
         timer.cancel();
         return;
       }
+      if (ModalRoute.of(context)?.isCurrent == false) return;
       if (_isPaused) return;
 
       setState(() {
@@ -438,6 +439,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
         timer.cancel();
         return;
       }
+      if (ModalRoute.of(context)?.isCurrent == false) return;
       if (_isPaused) return;
 
       setState(() {
@@ -489,6 +491,7 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
         timer.cancel();
         return;
       }
+      if (ModalRoute.of(context)?.isCurrent == false) return;
       if (_isPaused) return;
 
       setState(() {

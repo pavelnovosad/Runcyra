@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
@@ -177,7 +178,9 @@ class PdfTextExtractor {
     } catch (_) {
       try {
         inputSink.close();
-      } catch (_) {}
+      } catch (e) {
+        debugPrint('[PdfTextExtractor] Close input sink failed: $e');
+      }
       rethrow;
     }
   }

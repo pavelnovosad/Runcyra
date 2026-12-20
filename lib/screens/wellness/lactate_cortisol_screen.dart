@@ -174,6 +174,7 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
     if (_recoveryTimeSeconds > 0) {
       _phTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
         if (!mounted) return;
+        if (ModalRoute.of(context)?.isCurrent == false) return;
         setState(() {
           if (_recoveryTimeSeconds > 1) {
             _recoveryTimeSeconds--;
@@ -203,6 +204,7 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
 
     _breathingTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) return;
+      if (ModalRoute.of(context)?.isCurrent == false) return;
       setState(() {
         if (_breathingTimeLeft > 1) {
           _breathingTimeLeft--;

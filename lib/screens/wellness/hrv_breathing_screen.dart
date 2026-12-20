@@ -77,10 +77,13 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
   @override
   void dispose() {
     _timer?.cancel();
+    _tickNotifier.dispose();
     _bubbleController.dispose();
     _waveController.dispose();
     super.dispose();
   }
+
+  final ValueNotifier<int> _tickNotifier = ValueNotifier<int>(0);
 
   void _startBreathingCycle() {
     _bubbleController.forward(); // start first inhale
@@ -92,33 +95,32 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
       }
       if (ModalRoute.of(context)?.isCurrent == false) return;
 
-      setState(() {
-        _secondsInPhase++;
+      _secondsInPhase++;
 
-        if (_secondsInPhase >= _phaseDuration) {
-          _secondsInPhase = 0;
-          _transitionToNextPhase();
-        }
+      if (_secondsInPhase >= _phaseDuration) {
+        _secondsInPhase = 0;
+        _transitionToNextPhase();
+      }
 
-        // Simulating Respiratory Sinus Arrhythmia (HRV breathing response)
-        if (_breathPhase == 'NÁDECH') {
-          // Heart rate rises during inhalation
-          _currentHeartRate = math.min(84, _currentHeartRate + 2);
-          _accumulatedStressReduction += 0.4;
-          _hrvIndex += 0.2;
-        } else if (_breathPhase == 'VÝDECH') {
-          // Heart rate drops during exhalation (vagus nerve stimulation)
-          _currentHeartRate = math.max(60, _currentHeartRate - 3);
-          _accumulatedStressReduction += 0.8;
-          _hrvIndex += 0.3;
-        } else {
-          // Stable during breath hold
-          _currentHeartRate = _currentHeartRate > 70
-              ? _currentHeartRate - 1
-              : _currentHeartRate + 1;
-          _accumulatedStressReduction += 0.2;
-        }
-      });
+      // Simulating Respiratory Sinus Arrhythmia (HRV breathing response)
+      if (_breathPhase == 'NÁDECH') {
+        // Heart rate rises during inhalation
+        _currentHeartRate = math.min(84, _currentHeartRate + 2);
+        _accumulatedStressReduction += 0.4;
+        _hrvIndex += 0.2;
+      } else if (_breathPhase == 'VÝDECH') {
+        // Heart rate drops during exhalation (vagus nerve stimulation)
+        _currentHeartRate = math.max(60, _currentHeartRate - 3);
+        _accumulatedStressReduction += 0.8;
+        _hrvIndex += 0.3;
+      } else {
+        // Stable during breath hold
+        _currentHeartRate = _currentHeartRate > 70
+            ? _currentHeartRate - 1
+            : _currentHeartRate + 1;
+        _accumulatedStressReduction += 0.2;
+      }
+      _tickNotifier.value++;
     });
   }
 
@@ -179,7 +181,7 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
               // Breathing Bubble Center stage
               Center(
                 child: AnimatedBuilder(
-                  animation: _bubbleScale,
+                  animation: Listenable.merge([_bubbleScale, _tickNotifier]),
                   builder: (context, child) {
                     final scale = _bubbleScale.value;
                     return Container(
@@ -320,25 +322,30 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
               CyraCard(
                 radius: 20,
                 padding: const EdgeInsets.all(18),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    _buildFeedbackStat(
-                      'Srdeční tep',
-                      '$_currentHeartRate bpm',
-                      Icons.favorite_border,
-                    ),
-                    _buildFeedbackStat(
-                      'HRV Index',
-                      '${_hrvIndex.toStringAsFixed(1)} ms',
-                      Icons.query_stats,
-                    ),
-                    _buildFeedbackStat(
-                      'Snížení stresu',
-                      '${_accumulatedStressReduction.toStringAsFixed(0)}%',
-                      Icons.spa_outlined,
-                    ),
-                  ],
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _tickNotifier,
+                  builder: (context, _, _) {
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        _buildFeedbackStat(
+                          'Srdeční tep',
+                          '$_currentHeartRate bpm',
+                          Icons.favorite_border,
+                        ),
+                        _buildFeedbackStat(
+                          'HRV Index',
+                          '${_hrvIndex.toStringAsFixed(1)} ms',
+                          Icons.query_stats,
+                        ),
+                        _buildFeedbackStat(
+                          'Snížení stresu',
+                          '${_accumulatedStressReduction.toStringAsFixed(0)}%',
+                          Icons.spa_outlined,
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ),
               const SizedBox(height: 24),

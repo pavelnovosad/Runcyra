@@ -198,7 +198,9 @@ class RecordingCheckpointStore {
         await prefs.remove(storageKey);
       }
       _legacyCleared = true;
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[RecordingCheckpointStore] Legacy cleanup failed: $e');
+    }
   }
 
   Future<void> save(RecordingCheckpoint checkpoint) async {

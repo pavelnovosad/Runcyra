@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'crash_reporting_service.dart';
 import 'dart:convert';
 import 'package:flutter/services.dart';
@@ -127,7 +128,9 @@ class NativeSurfaceExportService {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_storageKey);
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[NativeSurfaceExportService] Clear local payload failed: $e');
+    }
     try {
       await _channel.invokeMethod<void>('clearSurfacePayload');
     } catch (_) {

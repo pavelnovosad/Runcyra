@@ -170,7 +170,11 @@ class ActivitySyncService {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_lastSyncedAtPrefKey, now.toIso8601String());
-    } catch (_) {}
+    } catch (e) {
+      debugPrint(
+        '[ActivitySyncService] Persist last synced timestamp failed: $e',
+      );
+    }
   }
 
   void _recordSyncError(

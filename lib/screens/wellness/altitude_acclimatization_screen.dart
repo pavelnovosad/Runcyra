@@ -192,6 +192,7 @@ class _AltitudeAcclimatizationScreenState
             timer.cancel();
             return;
           }
+          if (ModalRoute.of(context)?.isCurrent == false) return;
           setState(() {
             _breathCounter =
                 (_breathCounter + 1) %

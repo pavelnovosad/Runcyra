@@ -505,11 +505,15 @@ class HealthRecordsService {
   static Future<void> clearAll() async {
     try {
       await _secureStorage.delete(key: _storageKey);
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[HealthRecordsService] Erase record store failed: $e');
+    }
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_storageKey);
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[HealthRecordsService] Erase record store failed: $e');
+    }
   }
 
   int _decimalsFor(double value) {

@@ -17,7 +17,9 @@ List<GpsRoute> _decodeGpsRoutesIsolate(List<String> routesJson) {
   for (final jsonStr in routesJson) {
     try {
       routes.add(GpsRoute.fromJson(jsonDecode(jsonStr)));
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[MapService] Skipping corrupt GPS route entry: $e');
+    }
   }
   return routes;
 }
@@ -27,7 +29,9 @@ List<MapArea> _decodeMapAreasIsolate(List<String> areasJson) {
   for (final jsonStr in areasJson) {
     try {
       areas.add(MapArea.fromJson(jsonDecode(jsonStr)));
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[MapService] Skipping corrupt map area entry: $e');
+    }
   }
   return areas;
 }
