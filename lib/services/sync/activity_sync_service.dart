@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../app_refresh_service.dart';
+import 'dart:async';
 import '../crash_reporting_service.dart';
 import '../strava/strava_service.dart';
 import '../strava/strava_auth_service.dart';
@@ -170,9 +171,13 @@ class ActivitySyncService {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_lastSyncedAtPrefKey, now.toIso8601String());
-    } catch (e) {
-      debugPrint(
-        '[ActivitySyncService] Persist last synced timestamp failed: $e',
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'activity_sync_persist_last_synced',
+        ),
       );
     }
   }

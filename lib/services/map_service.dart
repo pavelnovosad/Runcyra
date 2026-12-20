@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart' as ll;
@@ -12,28 +13,36 @@ import 'crash_reporting_service.dart';
 List<String> _encodeGpsRoutesIsolate(List<Map<String, dynamic>> rawMaps) =>
     rawMaps.map((m) => jsonEncode(m)).toList(growable: false);
 
-List<GpsRoute> _decodeGpsRoutesIsolate(List<String> routesJson) {
+({List<GpsRoute> routes, int corruptCount, String? firstError})
+_decodeGpsRoutesIsolate(List<String> routesJson) {
   final routes = <GpsRoute>[];
+  int corruptCount = 0;
+  String? firstError;
   for (final jsonStr in routesJson) {
     try {
       routes.add(GpsRoute.fromJson(jsonDecode(jsonStr)));
     } catch (e) {
-      debugPrint('[MapService] Skipping corrupt GPS route entry: $e');
+      corruptCount++;
+      firstError ??= e.toString();
     }
   }
-  return routes;
+  return (routes: routes, corruptCount: corruptCount, firstError: firstError);
 }
 
-List<MapArea> _decodeMapAreasIsolate(List<String> areasJson) {
+({List<MapArea> areas, int corruptCount, String? firstError})
+_decodeMapAreasIsolate(List<String> areasJson) {
   final areas = <MapArea>[];
+  int corruptCount = 0;
+  String? firstError;
   for (final jsonStr in areasJson) {
     try {
       areas.add(MapArea.fromJson(jsonDecode(jsonStr)));
     } catch (e) {
-      debugPrint('[MapService] Skipping corrupt map area entry: $e');
+      corruptCount++;
+      firstError ??= e.toString();
     }
   }
-  return areas;
+  return (areas: areas, corruptCount: corruptCount, firstError: firstError);
 }
 
 int _totalChars(List<String> items) {
@@ -74,9 +83,21 @@ class MapService {
             _gpsRoutesKey,
           ) ??
           [];
-      final routes = _totalChars(routesJson) >= _isolateDecodeThresholdChars
+      final decoded = _totalChars(routesJson) >= _isolateDecodeThresholdChars
           ? await compute(_decodeGpsRoutesIsolate, routesJson)
           : _decodeGpsRoutesIsolate(routesJson);
+      if (decoded.corruptCount > 0) {
+        unawaited(
+          CrashReportingService.instance.recordError(
+            StateError(
+              'Skipped ${decoded.corruptCount} corrupt GPS route entries: ${decoded.firstError}',
+            ),
+            StackTrace.current,
+            reason: 'map_service_corrupt_gps_routes',
+          ),
+        );
+      }
+      final routes = decoded.routes;
       if (epoch == _cacheEpoch) {
         _routesCache = routes;
       }
@@ -105,9 +126,21 @@ class MapService {
             _mapAreasKey,
           ) ??
           [];
-      final areas = _totalChars(areasJson) >= _isolateDecodeThresholdChars
+      final decoded = _totalChars(areasJson) >= _isolateDecodeThresholdChars
           ? await compute(_decodeMapAreasIsolate, areasJson)
           : _decodeMapAreasIsolate(areasJson);
+      if (decoded.corruptCount > 0) {
+        unawaited(
+          CrashReportingService.instance.recordError(
+            StateError(
+              'Skipped ${decoded.corruptCount} corrupt map area entries: ${decoded.firstError}',
+            ),
+            StackTrace.current,
+            reason: 'map_service_corrupt_map_areas',
+          ),
+        );
+      }
+      final areas = decoded.areas;
       if (epoch == _cacheEpoch) {
         _areasCache = areas;
       }

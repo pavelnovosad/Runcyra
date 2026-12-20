@@ -198,8 +198,14 @@ class RecordingCheckpointStore {
         await prefs.remove(storageKey);
       }
       _legacyCleared = true;
-    } catch (e) {
-      debugPrint('[RecordingCheckpointStore] Legacy cleanup failed: $e');
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'recording_checkpoint_legacy_cleanup',
+        ),
+      );
     }
   }
 

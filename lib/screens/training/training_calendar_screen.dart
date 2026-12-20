@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -5,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../localization/app_locale_controller.dart';
 import '../../models/nutrition_models.dart';
+import '../../services/crash_reporting_service.dart';
 import '../../services/training/training_service.dart';
 import '../../services/nutrition/nutrition_service.dart';
 import '../../services/streak_service.dart';
@@ -217,8 +219,14 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
           startDate: startOfMonth,
           endDate: endOfMonth,
         );
-      } catch (e) {
-        debugPrint('[TrainingCalendarScreen] Background month sync failed: $e');
+      } catch (e, st) {
+        unawaited(
+          CrashReportingService.instance.recordError(
+            e,
+            st,
+            reason: 'training_calendar_background_month_sync',
+          ),
+        );
       }
     });
   }

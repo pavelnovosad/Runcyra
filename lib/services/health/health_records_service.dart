@@ -10,6 +10,7 @@ import '../../models/health_records_models.dart';
 import '../../models/user_profile.dart';
 import '../../models/wellness_functional_age.dart';
 import '../aws/aws_backup_service.dart';
+import '../crash_reporting_service.dart';
 
 enum HealthRecordTemplateKind { performance, recovery, metabolic }
 
@@ -503,16 +504,36 @@ class HealthRecordsService {
 
   /// Erases all clinical health records and biomarkers from vault and legacy prefs.
   static Future<void> clearAll() async {
+    final failedSteps = <String>[];
     try {
       await _secureStorage.delete(key: _storageKey);
-    } catch (e) {
-      debugPrint('[HealthRecordsService] Erase record store failed: $e');
+    } catch (e, st) {
+      failedSteps.add('secure_storage');
+      await CrashReportingService.instance.recordError(
+        e,
+        st,
+        reason: 'health_records_clear_secure_storage',
+      );
     }
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_storageKey);
-    } catch (e) {
-      debugPrint('[HealthRecordsService] Erase record store failed: $e');
+    } catch (e, st) {
+      failedSteps.add('shared_preferences');
+      await CrashReportingService.instance.recordError(
+        e,
+        st,
+        reason: 'health_records_clear_prefs',
+      );
+    }
+    if (failedSteps.isNotEmpty) {
+      await CrashReportingService.instance.recordError(
+        StateError(
+          'HealthRecordsService.clearAll failed steps: ${failedSteps.join(", ")}',
+        ),
+        StackTrace.current,
+        reason: 'health_records_clear_partial_failure',
+      );
     }
   }
 

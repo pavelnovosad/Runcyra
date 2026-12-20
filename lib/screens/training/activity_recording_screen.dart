@@ -3481,8 +3481,14 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
           if (await gpxFile.exists()) {
             await gpxFile.delete();
           }
-        } catch (e) {
-          debugPrint('[ActivityRecordingScreen] GPX temp cleanup failed: $e');
+        } catch (e, st) {
+          unawaited(
+            CrashReportingService.instance.recordError(
+              e,
+              st,
+              reason: 'activity_recording_gpx_temp_cleanup',
+            ),
+          );
         }
       }
     } catch (e) {

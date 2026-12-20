@@ -753,8 +753,14 @@ class AwsAuthService {
           storedStravaJwt = await _secureStorage.read(
             key: 'strava_access_token',
           );
-        } catch (e) {
-          debugPrint('[AwsAuthService] Secure storage token op failed: $e');
+        } catch (e, st) {
+          unawaited(
+            CrashReportingService.instance.recordError(
+              e,
+              st,
+              reason: 'aws_auth_read_strava_token',
+            ),
+          );
         }
         String? backendToken =
             ApiClient.globalAuthToken ??
@@ -951,8 +957,14 @@ class AwsAuthService {
           idToken = refreshedIdToken;
           await secureStorage.put('aws_oidc_id_token', refreshedIdToken);
         }
-      } catch (e) {
-        debugPrint('[AwsAuthService] Persist refreshed token failed: $e');
+      } catch (e, st) {
+        unawaited(
+          CrashReportingService.instance.recordError(
+            e,
+            st,
+            reason: 'aws_auth_persist_refreshed_token',
+          ),
+        );
       }
     }
 

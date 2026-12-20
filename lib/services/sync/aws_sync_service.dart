@@ -487,8 +487,14 @@ class AwsSyncService {
                 hashVerified = true;
               }
             }
-          } catch (e) {
-            debugPrint('[AwsSyncService] Sync cleanup op failed: $e');
+          } catch (e, st) {
+            unawaited(
+              CrashReportingService.instance.recordError(
+                e,
+                st,
+                reason: 'aws_sync_hash_verification_op',
+              ),
+            );
           }
         }
         debugPrint("AWS Backup Success: User data backed up successfully.");

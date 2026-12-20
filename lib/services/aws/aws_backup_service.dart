@@ -1016,21 +1016,33 @@ class AwsBackupService {
     } else {
       try {
         dirs.add(await getApplicationDocumentsDirectory());
-      } catch (e) {
-        debugPrint('[AwsBackupService] Local directory wipe failed: $e');
+      } catch (e, st) {
+        await CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'aws_backup_wipe_resolve_docs_dir',
+        );
       }
       try {
         dirs.add(await getApplicationSupportDirectory());
-      } catch (e) {
-        debugPrint('[AwsBackupService] Local directory wipe failed: $e');
+      } catch (e, st) {
+        await CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'aws_backup_wipe_resolve_support_dir',
+        );
       }
       try {
         final extDirs = await getExternalStorageDirectories();
         if (extDirs != null) {
           dirs.addAll(extDirs);
         }
-      } catch (e) {
-        debugPrint('[AwsBackupService] Local directory wipe failed: $e');
+      } catch (e, st) {
+        await CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'aws_backup_wipe_resolve_external_dirs',
+        );
       }
     }
 
@@ -1059,9 +1071,11 @@ class AwsBackupService {
         if (await replaySubdir.exists()) {
           try {
             await replaySubdir.delete(recursive: true);
-          } catch (e) {
-            debugPrint(
-              '[AwsBackupService] Delete export subdir/file failed: $e',
+          } catch (e, st) {
+            await CrashReportingService.instance.recordError(
+              e,
+              st,
+              reason: 'aws_backup_wipe_replay_subdir',
             );
           }
         }
@@ -1075,13 +1089,21 @@ class AwsBackupService {
           if (isUnitySave) {
             try {
               await entity.delete();
-            } catch (e) {
-              debugPrint('[AwsBackupService] Delete local file failed: $e');
+            } catch (e, st) {
+              await CrashReportingService.instance.recordError(
+                e,
+                st,
+                reason: 'aws_backup_wipe_unity_file',
+              );
             }
           }
         }
-      } catch (e) {
-        debugPrint('[AwsBackupService] Local directory wipe failed: $e');
+      } catch (e, st) {
+        await CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'aws_backup_wipe_unity_dir',
+        );
       }
     }
   }
@@ -1095,8 +1117,12 @@ class AwsBackupService {
       Directory? resolved;
       try {
         resolved = await getTemporaryDirectory();
-      } catch (e) {
-        debugPrint('[AwsBackupService] Local directory wipe failed: $e');
+      } catch (e, st) {
+        await CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'aws_backup_wipe_resolve_temp_dir',
+        );
       }
       tempDir = resolved;
     }
@@ -1119,15 +1145,21 @@ class AwsBackupService {
         if (isExportFile) {
           try {
             await entity.delete();
-          } catch (e) {
-            debugPrint(
-              '[AwsBackupService] Delete export subdir/file failed: $e',
+          } catch (e, st) {
+            await CrashReportingService.instance.recordError(
+              e,
+              st,
+              reason: 'aws_backup_wipe_temp_export_file',
             );
           }
         }
       }
-    } catch (e) {
-      debugPrint('[AwsBackupService] Sign-out auth cleanup failed: $e');
+    } catch (e, st) {
+      await CrashReportingService.instance.recordError(
+        e,
+        st,
+        reason: 'aws_backup_wipe_temp_export_dir',
+      );
     }
   }
 
@@ -1145,15 +1177,35 @@ class AwsBackupService {
 
     // Clear clinical health vault, third-party OAuth vaults, widget stores, Unity saves, and temp exports
     await HealthRecordsService.clearAll();
+    final failedAuthWipes = <String>[];
     try {
       await GarminAuthService.instance.clearAll();
-    } catch (e) {
-      debugPrint('[AwsBackupService] Sign-out auth cleanup failed: $e');
+    } catch (e, st) {
+      failedAuthWipes.add('garmin');
+      await CrashReportingService.instance.recordError(
+        e,
+        st,
+        reason: 'aws_backup_clear_garmin_auth',
+      );
     }
     try {
       await StravaAuthService.instance.clearAll();
-    } catch (e) {
-      debugPrint('[AwsBackupService] Sign-out auth cleanup failed: $e');
+    } catch (e, st) {
+      failedAuthWipes.add('strava');
+      await CrashReportingService.instance.recordError(
+        e,
+        st,
+        reason: 'aws_backup_clear_strava_auth',
+      );
+    }
+    if (failedAuthWipes.isNotEmpty) {
+      await CrashReportingService.instance.recordError(
+        StateError(
+          'AwsBackupService.clearLocalData failed auth wipes: ${failedAuthWipes.join(", ")}',
+        ),
+        StackTrace.current,
+        reason: 'aws_backup_clear_auth_partial_failure',
+      );
     }
     await NativeSurfaceExportService().clearAll();
     await clearUnityLocalSaves();
@@ -1223,6 +1275,7 @@ class AwsBackupService {
     AdaptiveAlertService.clearCache();
     AdaptiveAlertRoutingService.clearCache();
     CrashReportingService.instance.clearInMemoryReports();
+    await prefs.remove(CrashReportingService.kStorageKey);
   }
 
   Map<String, dynamic>? _buildCurrentAccountSnapshot() {

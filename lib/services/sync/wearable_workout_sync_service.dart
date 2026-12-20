@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
@@ -6,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../models/training_plan.dart';
 import '../../models/training_session.dart';
+import '../crash_reporting_service.dart';
 import '../garmin/garmin_fit_encoder.dart';
 import '../garmin/garmin_service.dart';
 
@@ -1058,9 +1060,13 @@ class WearableWorkoutSyncService {
         if (await file.exists()) {
           await file.delete();
         }
-      } catch (e) {
-        debugPrint(
-          '[WearableWorkoutSyncService] Export temp file delete failed: $e',
+      } catch (e, st) {
+        unawaited(
+          CrashReportingService.instance.recordError(
+            e,
+            st,
+            reason: 'wearable_export_temp_file_delete',
+          ),
         );
       }
     }
@@ -1104,9 +1110,13 @@ class WearableWorkoutSyncService {
         if (await file.exists()) {
           await file.delete();
         }
-      } catch (e) {
-        debugPrint(
-          '[WearableWorkoutSyncService] Export temp file delete failed: $e',
+      } catch (e, st) {
+        unawaited(
+          CrashReportingService.instance.recordError(
+            e,
+            st,
+            reason: 'wearable_export_temp_file_delete',
+          ),
         );
       }
     }

@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../crash_reporting_service.dart';
 
 class SecureStorageService {
   SecureStorageService._();
@@ -282,8 +284,14 @@ class SecureStorageService {
         }
         return legacy.isEmpty ? null : legacy;
       }
-    } catch (e) {
-      debugPrint('[SecureStorageService] Legacy migration/cleanup failed: $e');
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'secure_storage_migrate_string_list',
+        ),
+      );
     }
     return existing;
   }
@@ -304,8 +312,14 @@ class SecureStorageService {
         }
         return legacy;
       }
-    } catch (e) {
-      debugPrint('[SecureStorageService] Legacy migration/cleanup failed: $e');
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'secure_storage_migrate_string',
+        ),
+      );
     }
     return existing;
   }
@@ -325,8 +339,14 @@ class SecureStorageService {
         }
         return legacy;
       }
-    } catch (e) {
-      debugPrint('[SecureStorageService] Legacy migration/cleanup failed: $e');
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'secure_storage_migrate_typed',
+        ),
+      );
     }
     return null;
   }
@@ -345,8 +365,14 @@ class SecureStorageService {
         }
         return legacy;
       }
-    } catch (e) {
-      debugPrint('[SecureStorageService] Legacy migration/cleanup failed: $e');
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'secure_storage_migrate_typed',
+        ),
+      );
     }
     return null;
   }
@@ -363,8 +389,14 @@ class SecureStorageService {
         await prefs.remove(key);
       }
       _purgedLegacyKeys.add(key);
-    } catch (e) {
-      debugPrint('[SecureStorageService] Legacy migration/cleanup failed: $e');
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'secure_storage_legacy_cleanup',
+        ),
+      );
     }
   }
 
@@ -378,8 +410,14 @@ class SecureStorageService {
         await prefs.remove(key);
       }
       _purgedLegacyKeys.add(key);
-    } catch (e) {
-      debugPrint('[SecureStorageService] Legacy migration/cleanup failed: $e');
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'secure_storage_legacy_cleanup',
+        ),
+      );
     }
   }
 
