@@ -635,15 +635,17 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
           // Custom timing minigame canvas
           SizedBox(
             height: 140,
-            child: AnimatedBuilder(
-              animation: _animationController,
-              builder: (context, child) {
-                return CustomPaint(
-                  painter: _TimingGaugePainter(
-                    pointerValue: _animationController.value,
-                  ),
-                );
-              },
+            child: RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: _animationController,
+                builder: (context, child) {
+                  return CustomPaint(
+                    painter: _TimingGaugePainter(
+                      pointerValue: _animationController.value,
+                    ),
+                  );
+                },
+              ),
             ),
           ),
           const SizedBox(height: 14),
@@ -1103,44 +1105,30 @@ class _TimingGaugePainter extends CustomPainter {
     );
 
     // 6. Draw center target guide line
-    final centerLinePaint = Paint()
-      ..color = const Color(0xFF5AC8FA).withValues(alpha: 0.45)
-      ..strokeWidth = 1.5;
     canvas.drawLine(
       Offset(width * 0.5, center.dy - 12),
       Offset(width * 0.5, center.dy + 12),
-      centerLinePaint,
+      _centerLinePaint,
     );
 
     // 7. Draw animated pointer indicator with glow and diamond heads
     final pointerX = width * pointerValue;
 
     // Pointer glow shadow
-    final glowPaint = Paint()
-      ..color = const Color(0xFF39E9FF).withValues(alpha: 0.35)
-      ..strokeWidth = 6.0
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
     canvas.drawLine(
       Offset(pointerX, center.dy - trackHeight / 2 - 16),
       Offset(pointerX, center.dy + trackHeight / 2 + 8),
-      glowPaint,
+      _glowPaint,
     );
 
     // Pointer core line
-    final pointerPaint = Paint()
-      ..color = const Color(0xFF1C1C1E)
-      ..strokeWidth = 2.0;
     canvas.drawLine(
       Offset(pointerX, center.dy - trackHeight / 2 - 14),
       Offset(pointerX, center.dy + trackHeight / 2 + 6),
-      pointerPaint,
+      _pointerPaint,
     );
 
     // Diamond heads
-    final diamondPaint = Paint()
-      ..color = const Color(0xFF39E9FF)
-      ..style = PaintingStyle.fill;
-
     // Top Diamond
     final topPath = Path()
       ..moveTo(pointerX, center.dy - trackHeight / 2 - 14)
@@ -1148,7 +1136,7 @@ class _TimingGaugePainter extends CustomPainter {
       ..lineTo(pointerX, center.dy - trackHeight / 2 - 22)
       ..lineTo(pointerX - 4, center.dy - trackHeight / 2 - 18)
       ..close();
-    canvas.drawPath(topPath, diamondPaint);
+    canvas.drawPath(topPath, _diamondPaint);
 
     // Bottom Diamond
     final bottomPath = Path()
@@ -1157,22 +1145,41 @@ class _TimingGaugePainter extends CustomPainter {
       ..lineTo(pointerX, center.dy + trackHeight / 2 + 14)
       ..lineTo(pointerX - 4, center.dy + trackHeight / 2 + 10)
       ..close();
-    canvas.drawPath(bottomPath, diamondPaint);
+    canvas.drawPath(bottomPath, _diamondPaint);
   }
 
+  static final Paint _centerLinePaint = Paint()
+    ..color = const Color(0xFF5AC8FA).withValues(alpha: 0.45)
+    ..strokeWidth = 1.5;
+  static final Paint _glowPaint = Paint()
+    ..color = const Color(0xFF39E9FF).withValues(alpha: 0.35)
+    ..strokeWidth = 6.0
+    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
+  static final Paint _pointerPaint = Paint()
+    ..color = const Color(0xFF1C1C1E)
+    ..strokeWidth = 2.0;
+  static final Paint _diamondPaint = Paint()
+    ..color = const Color(0xFF39E9FF)
+    ..style = PaintingStyle.fill;
+  static final Map<String, TextPainter> _labelCache = <String, TextPainter>{};
+
   void _drawLabel(Canvas canvas, String text, Offset position, Color color) {
-    final textPainter = TextPainter(
-      text: TextSpan(
-        text: text,
-        style: TextStyle(
-          color: color,
-          fontSize: 8,
-          fontWeight: FontWeight.w900,
-          letterSpacing: 1.0,
+    final cacheKey = '$text#${color.toARGB32()}';
+    final textPainter = _labelCache.putIfAbsent(
+      cacheKey,
+      () => TextPainter(
+        text: TextSpan(
+          text: text,
+          style: TextStyle(
+            color: color,
+            fontSize: 8,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 1.0,
+          ),
         ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
+        textDirection: TextDirection.ltr,
+      )..layout(),
+    );
     textPainter.paint(
       canvas,
       Offset(position.dx - textPainter.width / 2, position.dy),

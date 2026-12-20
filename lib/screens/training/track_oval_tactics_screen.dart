@@ -309,20 +309,35 @@ class _TrackOvalTacticsScreenState extends State<TrackOvalTacticsScreen>
             width: double.infinity,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(12),
-              child: AnimatedBuilder(
-                animation: _runnerController,
-                builder: (context, _) {
-                  return CustomPaint(
-                    painter: TrackOvalVisualizerPainter(
-                      selectedLane: _selectedLane,
-                      selectedSectorIndex: _selectedSectorIndex,
-                      surfaceTheme: _surfaceTheme,
-                      runnerProgress: _runnerController.value,
-                      showStaggers: true,
-                      showSectorCues: true,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  RepaintBoundary(
+                    child: CustomPaint(
+                      painter: TrackOvalVisualizerPainter(
+                        selectedLane: _selectedLane,
+                        selectedSectorIndex: _selectedSectorIndex,
+                        surfaceTheme: _surfaceTheme,
+                        showStaggers: true,
+                        showSectorCues: true,
+                        drawRunner: false,
+                      ),
                     ),
-                  );
-                },
+                  ),
+                  RepaintBoundary(
+                    child: AnimatedBuilder(
+                      animation: _runnerController,
+                      builder: (context, _) {
+                        return CustomPaint(
+                          painter: TrackOvalRunnerOverlayPainter(
+                            selectedLane: _selectedLane,
+                            runnerProgress: _runnerController.value,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

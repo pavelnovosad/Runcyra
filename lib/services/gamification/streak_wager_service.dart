@@ -18,15 +18,39 @@ class StreakWagerService {
   static const String _activeWagerKey = 'streak_wager_active_v2';
   static const String _wagerHistoryKey = 'streak_wager_history_v2';
 
+  StreakWager? _cachedWager;
+  String? _cachedWagerRaw;
+  int _cacheEpoch = 0;
+
+  void clearCache() {
+    _cacheEpoch++;
+    _cachedWager = null;
+    _cachedWagerRaw = null;
+  }
+
   /// Fetches the currently active discipline wager for the week, if any.
   Future<StreakWager?> getActiveWager() async {
+    final epoch = _cacheEpoch;
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_activeWagerKey);
-    if (raw == null) return null;
+    if (raw == null) {
+      if (epoch == _cacheEpoch) {
+        _cachedWager = null;
+        _cachedWagerRaw = null;
+      }
+      return null;
+    }
+    if (_cachedWager != null && _cachedWagerRaw == raw) {
+      return _cachedWager;
+    }
 
     try {
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
       final wager = StreakWager.fromJson(decoded);
+      if (epoch == _cacheEpoch) {
+        _cachedWager = wager;
+        _cachedWagerRaw = raw;
+      }
       return wager;
     } catch (e) {
       debugPrint('[StreakWagerService] Error reading active wager: $e');
@@ -89,7 +113,10 @@ class StreakWagerService {
     );
 
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_activeWagerKey, jsonEncode(wager.toJson()));
+    final encoded = jsonEncode(wager.toJson());
+    await prefs.setString(_activeWagerKey, encoded);
+    _cachedWager = wager;
+    _cachedWagerRaw = encoded;
 
     HapticService.heavy();
     AwsBackupService.instance.scheduleSync();
@@ -149,9 +176,15 @@ class StreakWagerService {
       return updatedWager;
     }
 
-    // Still ongoing in active week: save progress
+    // Still ongoing in active week: skip redundant write when progress is unchanged.
+    if (updatedWager.completedWorkouts == wager.completedWorkouts) {
+      return wager;
+    }
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_activeWagerKey, jsonEncode(updatedWager.toJson()));
+    final encoded = jsonEncode(updatedWager.toJson());
+    await prefs.setString(_activeWagerKey, encoded);
+    _cachedWager = updatedWager;
+    _cachedWagerRaw = encoded;
     return updatedWager;
   }
 
@@ -173,6 +206,8 @@ class StreakWagerService {
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_activeWagerKey);
+    _cachedWager = null;
+    _cachedWagerRaw = null;
     HapticService.medium();
     return true;
   }
@@ -180,6 +215,8 @@ class StreakWagerService {
   Future<void> _archiveWager(StreakWager wager) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_activeWagerKey);
+    _cachedWager = null;
+    _cachedWagerRaw = null;
 
     final historyRaw = prefs.getStringList(_wagerHistoryKey) ?? <String>[];
     historyRaw.add(jsonEncode(wager.toJson()));

@@ -33,11 +33,25 @@ class _LiveTrainingBarState extends State<LiveTrainingBar>
     _beaconController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1600),
-    )..repeat(reverse: true);
+    );
+    LiveSpectatorService.instance.addListener(_syncTickerState);
+    _syncTickerState();
+  }
+
+  void _syncTickerState() {
+    final hasRunners = LiveSpectatorService.instance.activeRunners.isNotEmpty;
+    if (hasRunners) {
+      if (!_beaconController.isAnimating) {
+        _beaconController.repeat(reverse: true);
+      }
+    } else if (_beaconController.isAnimating) {
+      _beaconController.stop();
+    }
   }
 
   @override
   void dispose() {
+    LiveSpectatorService.instance.removeListener(_syncTickerState);
     _beaconController.dispose();
     super.dispose();
   }
@@ -214,48 +228,50 @@ class _LiveTrainingBarState extends State<LiveTrainingBar>
   }
 
   Widget _buildPulsingRedDot() {
-    return AnimatedBuilder(
-      animation: _beaconController,
-      builder: (context, _) {
-        final scale = 0.85 + (_beaconController.value * 0.35);
-        final glowOpacity = 0.4 + (_beaconController.value * 0.6);
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _beaconController,
+        builder: (context, _) {
+          final scale = 0.85 + (_beaconController.value * 0.35);
+          final glowOpacity = 0.4 + (_beaconController.value * 0.6);
 
-        return Stack(
-          alignment: Alignment.center,
-          children: [
-            Transform.scale(
-              scale: scale * 1.5,
-              child: Container(
-                width: 9,
-                height: 9,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: const Color(
-                    0xFFFF3E55,
-                  ).withValues(alpha: glowOpacity * 0.35),
-                ),
-              ),
-            ),
-            Container(
-              width: 7.5,
-              height: 7.5,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: const Color(0xFFFF3E55),
-                boxShadow: [
-                  BoxShadow(
+          return Stack(
+            alignment: Alignment.center,
+            children: [
+              Transform.scale(
+                scale: scale * 1.5,
+                child: Container(
+                  width: 9,
+                  height: 9,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
                     color: const Color(
                       0xFFFF3E55,
-                    ).withValues(alpha: glowOpacity),
-                    blurRadius: 6,
-                    spreadRadius: 1,
+                    ).withValues(alpha: glowOpacity * 0.35),
                   ),
-                ],
+                ),
               ),
-            ),
-          ],
-        );
-      },
+              Container(
+                width: 7.5,
+                height: 7.5,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFFFF3E55),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(
+                        0xFFFF3E55,
+                      ).withValues(alpha: glowOpacity),
+                      blurRadius: 6,
+                      spreadRadius: 1,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }
@@ -426,48 +442,55 @@ class _RunnerCardState extends State<_RunnerCard> {
   }
 
   Widget _buildPulsingAvatar(LiveRunnerSummary runner) {
-    return AnimatedBuilder(
-      animation: widget.beaconAnimation,
-      builder: (context, _) {
-        final borderOpacity = 0.4 + (widget.beaconAnimation.value * 0.6);
-        final borderColor = runner.isFastInterval
-            ? const Color(0xFFFF5A36)
-            : const Color(0xFFFF3E55);
+    final borderColor = runner.isFastInterval
+        ? const Color(0xFFFF5A36)
+        : const Color(0xFFFF3E55);
+    final avatarChild = CircleAvatar(
+      backgroundColor: const Color(0xFF242A38),
+      child: Text(
+        _getInitials(runner.userName),
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 13,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
 
-        return Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: borderColor.withValues(alpha: borderOpacity),
-              width: 1.8,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: borderColor.withValues(alpha: borderOpacity * 0.4),
-                blurRadius: 6,
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: widget.beaconAnimation,
+        child: avatarChild,
+        builder: (context, child) {
+          final borderOpacity = 0.4 + (widget.beaconAnimation.value * 0.6);
+
+          return Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: borderColor.withValues(alpha: borderOpacity),
+                width: 1.8,
               ),
-            ],
-          ),
-          child: CircleAvatar(
-            backgroundColor: const Color(0xFF242A38),
-            child: Text(
-              _getInitials(runner.userName),
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-              ),
+              boxShadow: [
+                BoxShadow(
+                  color: borderColor.withValues(alpha: borderOpacity * 0.4),
+                  blurRadius: 6,
+                ),
+              ],
             ),
-          ),
-        );
-      },
+            child: child,
+          );
+        },
+      ),
     );
   }
 
+  static final RegExp _whitespaceRegex = RegExp(r'\s+');
+
   static String _getInitials(String name) {
-    final parts = name.trim().split(RegExp(r'\s+'));
+    final parts = name.trim().split(_whitespaceRegex);
     if (parts.isEmpty) return 'R';
     if (parts.length == 1) {
       return parts.first

@@ -2,6 +2,7 @@
 
 import '../services/crash_reporting_service.dart';
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -170,11 +171,50 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
       const WellnessFunctionalAgeService();
   final Vo2MaxEstimationService _vo2Service = Vo2MaxEstimationService();
 
+  static const String _freqMapPrefsKey = 'command_deck_freq_map_v1';
+  static const Map<int, String> _czechDiacriticMap = <int, String>{
+    0x00E1: 'a', // á
+    0x00E9: 'e', // é
+    0x011B: 'e', // ě
+    0x00ED: 'i', // í
+    0x00F3: 'o', // ó
+    0x00FA: 'u', // ú
+    0x016F: 'u', // ů
+    0x00FD: 'y', // ý
+    0x017E: 'z', // ž
+    0x0161: 's', // š
+    0x010D: 'c', // č
+    0x0159: 'r', // ř
+    0x010F: 'd', // ď
+    0x0165: 't', // ť
+    0x0148: 'n', // ň
+    0x00C1: 'a', // Á
+    0x00C9: 'e', // É
+    0x011A: 'e', // Ě
+    0x00CD: 'i', // Í
+    0x00D3: 'o', // Ó
+    0x00DA: 'u', // Ú
+    0x016E: 'u', // Ů
+    0x00DD: 'y', // Ý
+    0x017D: 'z', // Ž
+    0x0160: 's', // Š
+    0x010C: 'c', // Č
+    0x0158: 'r', // Ř
+    0x010E: 'd', // Ď
+    0x0164: 't', // Ť
+    0x0147: 'n', // Ň
+  };
+
   final TextEditingController _searchController = TextEditingController();
+  Timer? _searchDebounceTimer;
+  SharedPreferences? _prefsCache;
   String _searchQuery = '';
   List<String> _pinnedCardIds = [];
   Map<String, int> _frequentCardCounts = {};
   List<AppScreenItem> _allCards = [];
+  List<AppScreenItem> _filteredCards = const [];
+  List<AppScreenItem> _pinnedItems = const [];
+  List<AppScreenItem> _topFrequentItems = const [];
   List<String> _normalizedCardSearchIndex = const [];
   late Map<String, AppScreenItem> _cardMap;
 
@@ -203,6 +243,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   void initState() {
     super.initState();
     _allCards = getAppScreens();
+    _filteredCards = _allCards;
     _normalizedCardSearchIndex = _allCards
         .map(
           (card) => _normalizeDeckQuery(
@@ -217,20 +258,100 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
 
   @override
   void dispose() {
+    _searchDebounceTimer?.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
+  Future<SharedPreferences> _getPrefs() async =>
+      _prefsCache ??= await SharedPreferences.getInstance();
+
+  void _rebuildFilteredCards() {
+    final trimmedQuery = _searchQuery.trim();
+    if (trimmedQuery.isEmpty) {
+      _filteredCards = _allCards;
+      return;
+    }
+    final query = _normalizeDeckQuery(trimmedQuery);
+    final index = _normalizedCardSearchIndex;
+    _filteredCards = [
+      for (int i = 0; i < _allCards.length; i++)
+        if (index[i].contains(query)) _allCards[i],
+    ];
+  }
+
+  void _rebuildQuickAccessLists() {
+    final pinnedSet = _pinnedCardIds.toSet();
+    _pinnedItems = _allCards
+        .where((c) => pinnedSet.contains(c.onTapName))
+        .toList(growable: false);
+
+    final frequentItems =
+        _allCards
+            .where((c) => (_frequentCardCounts[c.onTapName] ?? 0) > 0)
+            .toList()
+          ..sort(
+            (a, b) => (_frequentCardCounts[b.onTapName] ?? 0).compareTo(
+              _frequentCardCounts[a.onTapName] ?? 0,
+            ),
+          );
+    _topFrequentItems = frequentItems.take(6).toList(growable: false);
+  }
+
+  void _onSearchChanged(String val) {
+    _searchDebounceTimer?.cancel();
+    final trimmed = val.trim();
+    if (trimmed.isEmpty) {
+      if (_searchQuery.isEmpty) return;
+      setState(() {
+        _searchQuery = '';
+        _rebuildFilteredCards();
+      });
+      return;
+    }
+    _searchDebounceTimer = Timer(const Duration(milliseconds: 160), () {
+      if (!mounted || _searchQuery == trimmed) return;
+      setState(() {
+        _searchQuery = trimmed;
+        _rebuildFilteredCards();
+      });
+    });
+  }
+
   Future<void> _loadPreferences() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     final pinned = prefs.getStringList('command_deck_pinned_v1') ?? [];
 
-    final keys = prefs.getKeys();
     final Map<String, int> frequent = {};
-    for (final key in keys) {
-      if (key.startsWith('command_deck_freq_v1_')) {
-        final cardId = key.substring('command_deck_freq_v1_'.length);
-        frequent[cardId] = prefs.getInt(key) ?? 0;
+    final encodedFreqMap = prefs.getString(_freqMapPrefsKey);
+    if (encodedFreqMap != null && encodedFreqMap.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(encodedFreqMap);
+        if (decoded is Map) {
+          for (final entry in decoded.entries) {
+            final count = entry.value is num ? (entry.value as num).toInt() : 0;
+            if (count > 0) {
+              frequent[entry.key.toString()] = count;
+            }
+          }
+        }
+      } catch (_) {
+        // Fall through to empty map if stored JSON is corrupted.
+      }
+    } else {
+      // One-time migration from legacy per-card frequency keys.
+      final keys = prefs.getKeys();
+      for (final key in keys) {
+        if (key.startsWith('command_deck_freq_v1_')) {
+          final cardId = key.substring('command_deck_freq_v1_'.length);
+          final count = prefs.getInt(key) ?? 0;
+          if (count > 0) {
+            frequent[cardId] = count;
+          }
+        }
+      }
+      if (frequent.isNotEmpty) {
+        unawaited(prefs.setString(_freqMapPrefsKey, jsonEncode(frequent)));
       }
     }
 
@@ -238,12 +359,13 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
       setState(() {
         _pinnedCardIds = pinned;
         _frequentCardCounts = frequent;
+        _rebuildQuickAccessLists();
       });
     }
   }
 
   Future<void> _togglePin(String cardId) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     final updated = List<String>.from(_pinnedCardIds);
     if (updated.contains(cardId)) {
       updated.remove(cardId);
@@ -259,6 +381,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     await prefs.setStringList('command_deck_pinned_v1', updated);
     setState(() {
       _pinnedCardIds = updated;
+      _rebuildQuickAccessLists();
     });
   }
 
@@ -266,9 +389,10 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     final current = _frequentCardCounts[cardId] ?? 0;
     final next = current + 1;
     _frequentCardCounts[cardId] = next;
+    _rebuildQuickAccessLists();
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setInt('command_deck_freq_v1_$cardId', next);
+      final prefs = await _getPrefs();
+      await prefs.setString(_freqMapPrefsKey, jsonEncode(_frequentCardCounts));
     } catch (e, st) {
       unawaited(
         CrashReportingService.instance.recordError(
@@ -449,32 +573,23 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   }
 
   String _normalizeDeckQuery(String input) {
-    const diacritics = 'áéěíóúůýžščřďťňÁÉĚÍÓÚŮÝŽŠČŘĎŤŇ';
-    const nonDiacritics = 'aeeiouuyzscrdtnAEEIOUUYZSCRDTN';
-    var out = input;
-    for (int i = 0; i < diacritics.length; i++) {
-      out = out.replaceAll(diacritics[i], nonDiacritics[i]);
+    final buffer = StringBuffer();
+    for (final rune in input.runes) {
+      final mapped = _czechDiacriticMap[rune];
+      if (mapped != null) {
+        buffer.write(mapped);
+      } else {
+        buffer.writeCharCode(rune);
+      }
     }
-    return out.toLowerCase();
+    return buffer.toString().toLowerCase();
   }
 
   @override
   Widget build(BuildContext context) {
     final snapshot = _snapshot;
     final accent = _accentFor(snapshot.deckScore);
-
-    final trimmedQuery = _searchQuery.trim();
-    final List<AppScreenItem> filteredCards;
-    if (trimmedQuery.isEmpty) {
-      filteredCards = _allCards;
-    } else {
-      final query = _normalizeDeckQuery(trimmedQuery);
-      final index = _normalizedCardSearchIndex;
-      filteredCards = [
-        for (int i = 0; i < _allCards.length; i++)
-          if (index[i].contains(query)) _allCards[i],
-      ];
-    }
+    final filteredCards = _filteredCards;
 
     return Scaffold(
       backgroundColor: AppTheme.shellBackground,
@@ -492,41 +607,75 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
                 color: const Color(0xFF007AFF),
                 backgroundColor: Colors.white,
                 onRefresh: () => _load(forceRefresh: true),
-                child: ListView(
-                  physics: const BouncingScrollPhysics(
-                    parent: AlwaysScrollableScrollPhysics(),
-                  ),
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
-                  children: [
-                    Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1280),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _buildTopBar(),
-                            const SizedBox(height: 16),
-                            _buildSearchBar(accent),
-                            const SizedBox(height: 18),
-                            if (_searchQuery.isNotEmpty) ...[
-                              _buildSearchResults(filteredCards),
-                            ] else ...[
-                              _buildPinnedAndFrequentRails(accent),
-                              if (_loadError != null) ...[
-                                _buildLoadError(accent),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final horizontalPad = math.max(
+                      16.0,
+                      (constraints.maxWidth - 1280.0) / 2.0,
+                    );
+                    return CustomScrollView(
+                      physics: const BouncingScrollPhysics(
+                        parent: AlwaysScrollableScrollPhysics(),
+                      ),
+                      slivers: [
+                        SliverPadding(
+                          padding: EdgeInsets.fromLTRB(
+                            horizontalPad,
+                            12,
+                            horizontalPad,
+                            0,
+                          ),
+                          sliver: SliverToBoxAdapter(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _buildTopBar(),
+                                const SizedBox(height: 16),
+                                _buildSearchBar(accent),
                                 const SizedBox(height: 18),
                               ],
-                              ...(_shellExperience.isStarterMode
-                                  ? _buildStarterDeckContent(snapshot, accent)
-                                  : <Widget>[
-                                      _buildResponsiveHubs(snapshot, accent),
-                                    ]),
-                            ],
-                          ],
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  ],
+                        if (_searchQuery.isNotEmpty)
+                          ..._buildSearchResultsSlivers(
+                            filteredCards,
+                            horizontalPad,
+                          )
+                        else ...[
+                          ..._buildPinnedAndFrequentSlivers(horizontalPad),
+                          SliverPadding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: horizontalPad,
+                            ),
+                            sliver: SliverToBoxAdapter(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  if (_loadError != null) ...[
+                                    _buildLoadError(accent),
+                                    const SizedBox(height: 18),
+                                  ],
+                                  ...(_shellExperience.isStarterMode
+                                      ? _buildStarterDeckContent(
+                                          snapshot,
+                                          accent,
+                                        )
+                                      : <Widget>[
+                                          _buildResponsiveHubs(
+                                            snapshot,
+                                            accent,
+                                          ),
+                                        ]),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                        const SliverToBoxAdapter(child: SizedBox(height: 36)),
+                      ],
+                    );
+                  },
                 ),
               ),
             ),
@@ -663,212 +812,227 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(vertical: 12),
               ),
-              onChanged: (val) {
-                setState(() {
-                  _searchQuery = val.trim();
-                });
-              },
+              onChanged: _onSearchChanged,
             ),
           ),
-          if (_searchQuery.isNotEmpty) ...[
-            Tooltip(
-              message: 'Vymazat vyhledávání',
-              child: CyraFocusableTap(
-                onTap: () {
-                  HapticService.selection();
-                  _searchController.clear();
-                  setState(() {
-                    _searchQuery = '';
-                  });
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFF2F2F7),
-                    shape: BoxShape.circle,
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _searchController,
+            builder: (context, value, _) {
+              if (value.text.trim().isNotEmpty) {
+                return Tooltip(
+                  message: 'Vymazat vyhledávání',
+                  child: CyraFocusableTap(
+                    onTap: () {
+                      HapticService.selection();
+                      _searchDebounceTimer?.cancel();
+                      _searchController.clear();
+                      setState(() {
+                        _searchQuery = '';
+                        _rebuildFilteredCards();
+                      });
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFF2F2F7),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.close_rounded,
+                        color: Color(0xFF1C1C1E),
+                        size: 13,
+                      ),
+                    ),
                   ),
-                  child: const Icon(
-                    Icons.close_rounded,
-                    color: Color(0xFF1C1C1E),
-                    size: 13,
+                );
+              }
+              return Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 6,
+                  vertical: 2.5,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF2F2F7),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(
+                    color: const Color(0xFFE5E5EA),
+                    width: 0.8,
                   ),
                 ),
-              ),
-            ),
-          ] else ...[
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF2F2F7),
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: const Color(0xFFE5E5EA), width: 0.8),
-              ),
-              child: const Text(
-                '⌘K',
-                style: TextStyle(
-                  color: Color(0xFF6E6E73),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.2,
+                child: const Text(
+                  '⌘K',
+                  style: TextStyle(
+                    color: Color(0xFF6E6E73),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.2,
+                  ),
                 ),
-              ),
-            ),
-          ],
+              );
+            },
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildPinnedAndFrequentRails(Color accent) {
-    final pinnedItems = _allCards
-        .where((c) => _pinnedCardIds.contains(c.onTapName))
-        .toList();
-
-    final frequentItems =
-        _allCards
-            .where((c) => (_frequentCardCounts[c.onTapName] ?? 0) > 0)
-            .toList()
-          ..sort(
-            (a, b) => (_frequentCardCounts[b.onTapName] ?? 0).compareTo(
-              _frequentCardCounts[a.onTapName] ?? 0,
-            ),
-          );
-
-    final topFrequent = frequentItems.take(6).toList();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (pinnedItems.isNotEmpty) ...[
-          _sectionHeader(
-            'Připnuté zkratky',
-            'Tvé oblíbené diagnostické moduly a rychlé nástroje.',
-          ),
-          const SizedBox(height: 10),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 320,
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              mainAxisExtent: 64,
-            ),
-            itemCount: pinnedItems.length,
-            itemBuilder: (context, index) {
-              final item = pinnedItems[index];
-              return _buildHubCardById(item.onTapName);
-            },
-          ),
-          const SizedBox(height: 18),
-        ],
-        if (topFrequent.isNotEmpty) ...[
-          _sectionHeader(
-            'Často používané',
-            'Rychlý přístup k naposledy otevřeným modulům.',
-          ),
-          const SizedBox(height: 10),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 320,
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              mainAxisExtent: 64,
-            ),
-            itemCount: topFrequent.length,
-            itemBuilder: (context, index) {
-              final item = topFrequent[index];
-              return _buildHubCardById(item.onTapName);
-            },
-          ),
-          const SizedBox(height: 18),
-        ],
-      ],
+  List<Widget> _buildPinnedAndFrequentSlivers(double horizontalPad) {
+    final pinnedItems = _pinnedItems;
+    final topFrequent = _topFrequentItems;
+    const gridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
+      maxCrossAxisExtent: 320,
+      mainAxisSpacing: 10,
+      crossAxisSpacing: 10,
+      mainAxisExtent: 64,
     );
+
+    return <Widget>[
+      if (pinnedItems.isNotEmpty) ...[
+        SliverPadding(
+          padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+          sliver: SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _sectionHeader(
+                'Připnuté zkratky',
+                'Tvé oblíbené diagnostické moduly a rychlé nástroje.',
+              ),
+            ),
+          ),
+        ),
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(horizontalPad, 0, horizontalPad, 18),
+          sliver: SliverGrid.builder(
+            gridDelegate: gridDelegate,
+            itemCount: pinnedItems.length,
+            itemBuilder: (context, index) =>
+                _buildHubCardById(pinnedItems[index].onTapName),
+          ),
+        ),
+      ],
+      if (topFrequent.isNotEmpty) ...[
+        SliverPadding(
+          padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+          sliver: SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _sectionHeader(
+                'Často používané',
+                'Rychlý přístup k naposledy otevřeným modulům.',
+              ),
+            ),
+          ),
+        ),
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(horizontalPad, 0, horizontalPad, 18),
+          sliver: SliverGrid.builder(
+            gridDelegate: gridDelegate,
+            itemCount: topFrequent.length,
+            itemBuilder: (context, index) =>
+                _buildHubCardById(topFrequent[index].onTapName),
+          ),
+        ),
+      ],
+    ];
   }
 
-  Widget _buildSearchResults(List<AppScreenItem> items) {
+  List<Widget> _buildSearchResultsSlivers(
+    List<AppScreenItem> items,
+    double horizontalPad,
+  ) {
     if (items.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 40),
-          child: Column(
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFFE5E5EA)),
-                ),
-                child: const Icon(
-                  Icons.search_off_rounded,
-                  size: 26,
-                  color: Color(0xFF6E6E73),
-                ),
-              ),
-              const SizedBox(height: 14),
-              const Text(
-                'Nenalezeny žádné odpovídající moduly.',
-                style: TextStyle(
-                  color: Color(0xFF1C1C1E),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'Zkus upravit hledaný výraz nebo procházet kategorie níže.',
-                style: TextStyle(color: Color(0xFF6E6E73), fontSize: 12),
-              ),
-              const SizedBox(height: 14),
-              CyraFocusableTap(
-                onTap: () {
-                  _searchController.clear();
-                  setState(() {
-                    _searchQuery = '';
-                  });
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 7,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFFE5E5EA)),
-                  ),
-                  child: const Text(
-                    'Zrušit vyhledávání',
-                    style: TextStyle(
-                      color: Color(0xFF1C1C1E),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+      return <Widget>[
+        SliverPadding(
+          padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+          sliver: SliverToBoxAdapter(
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 40),
+                child: Column(
+                  children: [
+                    Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: const Color(0xFFE5E5EA)),
+                      ),
+                      child: const Icon(
+                        Icons.search_off_rounded,
+                        size: 26,
+                        color: Color(0xFF6E6E73),
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 14),
+                    const Text(
+                      'Nenalezeny žádné odpovídající moduly.',
+                      style: TextStyle(
+                        color: Color(0xFF1C1C1E),
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Zkus upravit hledaný výraz nebo procházet kategorie níže.',
+                      style: TextStyle(color: Color(0xFF6E6E73), fontSize: 12),
+                    ),
+                    const SizedBox(height: 14),
+                    CyraFocusableTap(
+                      onTap: () {
+                        _searchDebounceTimer?.cancel();
+                        _searchController.clear();
+                        setState(() {
+                          _searchQuery = '';
+                          _rebuildFilteredCards();
+                        });
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFFE5E5EA)),
+                        ),
+                        child: const Text(
+                          'Zrušit vyhledávání',
+                          style: TextStyle(
+                            color: Color(0xFF1C1C1E),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
         ),
-      );
+      ];
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _sectionHeader(
-          'Výsledky vyhledávání',
-          'Nalezeno ${items.length} odpovídajících modulů.',
+    return <Widget>[
+      SliverPadding(
+        padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+        sliver: SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: _sectionHeader(
+              'Výsledky vyhledávání',
+              'Nalezeno ${items.length} odpovídajících modulů.',
+            ),
+          ),
         ),
-        const SizedBox(height: 12),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
+      ),
+      SliverPadding(
+        padding: EdgeInsets.symmetric(horizontal: horizontalPad),
+        sliver: SliverGrid.builder(
           gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
             maxCrossAxisExtent: 320,
             mainAxisSpacing: 10,
@@ -876,13 +1040,11 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
             mainAxisExtent: 64,
           ),
           itemCount: items.length,
-          itemBuilder: (context, index) {
-            final item = items[index];
-            return _buildHubCardById(item.onTapName);
-          },
+          itemBuilder: (context, index) =>
+              _buildHubCardById(items[index].onTapName),
         ),
-      ],
-    );
+      ),
+    ];
   }
 
   List<Widget> _buildStarterDeckContent(
@@ -1754,7 +1916,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     required TopListEntry entry,
     required bool isCurrentlyFollowed,
   }) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     final followed = Set<String>.from(
       prefs.getStringList(_followedAthletesKey) ?? <String>[],
     );
@@ -1780,7 +1942,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     required TopListEntry entry,
     required bool isCurrentlyPicked,
   }) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     final picks = Set<String>.from(
       prefs.getStringList(_fantasyPicksKey) ?? <String>[],
     );
@@ -1824,7 +1986,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     if (!mounted || entries.isEmpty) {
       return;
     }
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     final followed = Set<String>.from(
       prefs.getStringList(_followedAthletesKey) ?? <String>[],
     );
@@ -1874,7 +2036,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     if (!mounted || entries.isEmpty) {
       return;
     }
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     final followed = Set<String>.from(
       prefs.getStringList(_followedAthletesKey) ?? <String>[],
     );
@@ -2266,7 +2428,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
       return;
     }
 
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     final latestPhotoFinish =
         prefs.getString('latest_photo_finish_base64') ?? '';
 
@@ -2311,7 +2473,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   }
 
   Future<void> _openNewsWatchlist() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     final savedLinks = Set<String>.from(
       prefs.getStringList(_savedArticlesKey) ?? <String>[],
     );
@@ -2425,7 +2587,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
   }
 
   Future<void> _toggleSavedNewsArticle(NewsArticle article) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     final updated = Set<String>.from(
       prefs.getStringList(_savedArticlesKey) ?? <String>[],
     );
@@ -3033,7 +3195,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
       return null;
     }
 
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await _getPrefs();
     final followedAthletes =
         prefs.getStringList(_followedAthletesKey) ?? <String>[];
     final trackedVenues = prefs.getStringList(_trackedVenuesKey) ?? <String>[];

@@ -72,8 +72,21 @@ class BackupRestoreResult {
       (restoredVolumeGoals ? 1 : 0);
 }
 
+BackupPreview _parseAndPreviewIsolate(String rawJson) =>
+    const LocalBackupRestoreService().parseAndPreview(rawJson);
+
 class LocalBackupRestoreService {
   const LocalBackupRestoreService();
+
+  static const int _isolateThresholdChars = 4096;
+
+  /// Offloads JSON decoding and model parsing to a background isolate when large.
+  Future<BackupPreview> parseAndPreviewAsync(String rawJson) {
+    if (rawJson.length >= _isolateThresholdChars) {
+      return compute(_parseAndPreviewIsolate, rawJson);
+    }
+    return Future<BackupPreview>.value(parseAndPreview(rawJson));
+  }
 
   static const Set<String> _recognizedKeys = <String>{
     'exportDate',

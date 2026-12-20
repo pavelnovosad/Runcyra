@@ -148,13 +148,15 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
 
   Future<void> _saveTalentData() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('digital_wellness_focus_points', _focusPoints);
-    await prefs.setBool('talent_resilience', _talentResilience);
-    await prefs.setBool('talent_booster', _talentBooster);
-    await prefs.setBool('talent_sleep_sync', _talentSleepSync);
-    await prefs.setBool('talent_plasticity', _talentPlasticity);
-    await prefs.setBool('talent_dopamine_reset', _talentDopamineReset);
-    await prefs.setBool('talent_orexin_sup', _talentOrexinSup);
+    await Future.wait(<Future<bool>>[
+      prefs.setInt('digital_wellness_focus_points', _focusPoints),
+      prefs.setBool('talent_resilience', _talentResilience),
+      prefs.setBool('talent_booster', _talentBooster),
+      prefs.setBool('talent_sleep_sync', _talentSleepSync),
+      prefs.setBool('talent_plasticity', _talentPlasticity),
+      prefs.setBool('talent_dopamine_reset', _talentDopamineReset),
+      prefs.setBool('talent_orexin_sup', _talentOrexinSup),
+    ]);
   }
 
   @override
@@ -607,72 +609,81 @@ class _DigitalWellnessScreenState extends State<DigitalWellnessScreen>
                       onLongPressStart: (details) => _startCharging(),
                       onLongPressEnd: (details) => _stopCharging(),
                       onLongPressCancel: () => _stopCharging(),
-                      child: AnimatedBuilder(
-                        animation: Listenable.merge([
-                          _orbController,
-                          _chargeController,
-                        ]),
-                        builder: (context, child) {
-                          final double chargeVal = _chargeController.value;
-                          return SizedBox(
-                            height: 180,
-                            width: double.infinity,
-                            child: CustomPaint(
-                              painter: _HomeostasisOrbPainter(
-                                socialsPct: _socialPct,
-                                gamingPct: _gamingPct,
-                                streamingPct: _streamingPct,
-                                productivityPct: _productivityPct,
-                                colorCyan: _neonCyan,
-                                colorPurple: _neonPurple,
-                                colorGold: _neonGold,
-                                colorPink: _neonPink,
-                                animationValue: _orbController.value,
-                                focusRatio: _focusRatio,
-                                isCharging: _isCharging,
-                                chargeProgress: chargeVal,
-                              ),
-                              child: Center(
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    if (_isCharging) ...[
-                                      Text(
-                                        '${(chargeVal * 100).toStringAsFixed(0)}%',
-                                        style: AppType.metricLarge(
-                                          color: _neonCyan,
-                                        ),
-                                      ),
-                                      const Text(
-                                        'FÚZE...',
-                                        style: TextStyle(
-                                          color: Colors.white70,
-                                          fontSize: 8,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ] else ...[
-                                      Text(
-                                        '${_screenTimeHours.toStringAsFixed(1)}h',
-                                        style: AppType.metricLarge(
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                      Text(
-                                        'SCREEN TIME'.tr(),
-                                        style: const TextStyle(
-                                          color: _textMuted,
-                                          fontSize: 8,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ],
-                                  ],
+                      child: RepaintBoundary(
+                        child: AnimatedBuilder(
+                          animation: Listenable.merge([
+                            _orbController,
+                            _chargeController,
+                          ]),
+                          child: Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  '${_screenTimeHours.toStringAsFixed(1)}h',
+                                  style: AppType.metricLarge(
+                                    color: Colors.white,
+                                  ),
                                 ),
-                              ),
+                                Text(
+                                  'SCREEN TIME'.tr(),
+                                  style: const TextStyle(
+                                    color: _textMuted,
+                                    fontSize: 8,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
                             ),
-                          );
-                        },
+                          ),
+                          builder: (context, staticChild) {
+                            final double chargeVal = _chargeController.value;
+                            return SizedBox(
+                              height: 180,
+                              width: double.infinity,
+                              child: CustomPaint(
+                                painter: _HomeostasisOrbPainter(
+                                  socialsPct: _socialPct,
+                                  gamingPct: _gamingPct,
+                                  streamingPct: _streamingPct,
+                                  productivityPct: _productivityPct,
+                                  colorCyan: _neonCyan,
+                                  colorPurple: _neonPurple,
+                                  colorGold: _neonGold,
+                                  colorPink: _neonPink,
+                                  animationValue: _orbController.value,
+                                  focusRatio: _focusRatio,
+                                  isCharging: _isCharging,
+                                  chargeProgress: chargeVal,
+                                ),
+                                child: _isCharging
+                                    ? Center(
+                                        child: Column(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            Text(
+                                              '${(chargeVal * 100).toStringAsFixed(0)}%',
+                                              style: AppType.metricLarge(
+                                                color: _neonCyan,
+                                              ),
+                                            ),
+                                            const Text(
+                                              'FÚZE...',
+                                              style: TextStyle(
+                                                color: Colors.white70,
+                                                fontSize: 8,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      )
+                                    : staticChild,
+                              ),
+                            );
+                          },
+                        ),
                       ),
                     ),
                     const SizedBox(height: 14),

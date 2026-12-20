@@ -52,6 +52,7 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
       final rawValue = barcode.rawValue;
       if (rawValue != null && rawValue.isNotEmpty) {
         setState(() => _isProcessing = true);
+        _laserController.stop();
         HapticFeedback.mediumImpact();
 
         final connected = await AthleteConnectionService.instance.connectViaQr(
@@ -72,7 +73,10 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
             ),
           );
           Future.delayed(const Duration(seconds: 2), () {
-            if (mounted) setState(() => _isProcessing = false);
+            if (mounted) {
+              setState(() => _isProcessing = false);
+              _laserController.repeat(reverse: true);
+            }
           });
         }
         break;
@@ -205,45 +209,49 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
           ),
 
           // 2. Translucent Cutout Overlay
-          CustomPaint(
-            size: size,
-            painter: _ScannerOverlayPainter(scanBoxSize: scanBoxSize),
+          RepaintBoundary(
+            child: CustomPaint(
+              size: size,
+              painter: _ScannerOverlayPainter(scanBoxSize: scanBoxSize),
+            ),
           ),
 
-          // 3. Animated Scanning Laser Line
+          // 3. Animated Scanning Laser Line (GPU-composited via Transform)
           Center(
-            child: SizedBox(
-              width: scanBoxSize - 16,
-              height: scanBoxSize - 16,
-              child: AnimatedBuilder(
-                animation: _laserController,
-                builder: (context, _) {
-                  final progress = _laserController.value;
-                  return Stack(
-                    children: [
-                      Positioned(
-                        top: progress * (scanBoxSize - 20),
-                        left: 0,
-                        right: 0,
-                        child: Container(
-                          height: 2.0,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFF5A36),
-                            boxShadow: [
-                              BoxShadow(
-                                color: const Color(
-                                  0xFFFF5A36,
-                                ).withValues(alpha: 0.8),
-                                blurRadius: 10,
-                                spreadRadius: 2,
-                              ),
-                            ],
+            child: RepaintBoundary(
+              child: SizedBox(
+                width: scanBoxSize - 16,
+                height: scanBoxSize - 16,
+                child: AnimatedBuilder(
+                  animation: _laserController,
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: Container(
+                      height: 2.0,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFF5A36),
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(
+                              0xFFFF5A36,
+                            ).withValues(alpha: 0.8),
+                            blurRadius: 10,
+                            spreadRadius: 2,
                           ),
-                        ),
+                        ],
                       ),
-                    ],
-                  );
-                },
+                    ),
+                  ),
+                  builder: (context, child) {
+                    return Transform.translate(
+                      offset: Offset(
+                        0,
+                        _laserController.value * (scanBoxSize - 20),
+                      ),
+                      child: child,
+                    );
+                  },
+                ),
               ),
             ),
           ),

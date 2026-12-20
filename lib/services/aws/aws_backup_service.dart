@@ -35,6 +35,8 @@ import '../game_leaderboard_service.dart';
 import '../game_mode/shop_preferences.dart';
 import '../game_mode/unity_sync_queue_service.dart';
 import '../game_mode_service.dart';
+import '../gamification/streak_wager_service.dart';
+import '../gamification/weekly_league_service.dart';
 import '../garmin/garmin_auth_service.dart';
 import '../habits/habit_impact_service.dart';
 import '../habits/habit_service.dart';
@@ -569,18 +571,7 @@ class AwsBackupService {
             if (remotePayload != null &&
                 cloudChangedAfterLastSync &&
                 (!pendingSync || localChangeIsOlderThanCloud)) {
-              await _restoreLocalState(remotePayload);
-              final now = DateTime.now().toIso8601String();
-              await prefs.setString(_backupMarkerKey, now);
-              await prefs.setBool(_pendingSyncKey, false);
-              await prefs.setString(
-                _lastSyncHashKey,
-                await _payloadHash(remotePayload),
-              );
-              await prefs.setString(_lastSyncAtKey, now);
-              await prefs.remove(_localChangedAtKey);
-              await prefs.remove(_lastSyncErrorKey);
-              AppRefreshService.instance.bump();
+              await _applyRestoredPayload(remotePayload);
               return BackupWriteResult(
                 success: true,
                 skipped: true,
@@ -684,20 +675,32 @@ class AwsBackupService {
       return false;
     }
 
-    await _restoreLocalState(payload);
-    final prefs = await SharedPreferences.getInstance();
-    final now = DateTime.now().toIso8601String();
-    await prefs.setString(_backupMarkerKey, now);
-    await prefs.setBool(_pendingSyncKey, false);
-    await prefs.setString(_lastSyncHashKey, await _payloadHash(payload));
-    await prefs.setString(_lastSyncAtKey, now);
-    await prefs.remove(_localChangedAtKey);
-    await prefs.remove(_lastSyncErrorKey);
-    AppRefreshService.instance.bump();
+    await _applyRestoredPayload(payload);
     return true;
   }
 
+  Future<void> _applyRestoredPayload(Map<String, dynamic> payload) async {
+    await _restoreLocalState(payload);
+    final prefs = await SharedPreferences.getInstance();
+    final now = DateTime.now().toIso8601String();
+    final hash = await _payloadHash(payload);
+    await Future.wait(<Future<dynamic>>[
+      prefs.setString(_backupMarkerKey, now),
+      prefs.setBool(_pendingSyncKey, false),
+      prefs.setString(_lastSyncHashKey, hash),
+      prefs.setString(_lastSyncAtKey, now),
+      prefs.remove(_localChangedAtKey),
+      prefs.remove(_lastSyncErrorKey),
+    ]);
+    AppRefreshService.instance.bump();
+  }
+
   Future<bool> hasCloudBackup() async {
+    final meta = await AwsSyncService.instance.fetchCloudBackupMeta();
+    if (!meta.fetchFailed) {
+      return meta.updatedAt != null ||
+          (meta.payloadHash != null && meta.payloadHash!.isNotEmpty);
+    }
     return (await _fetchBackupPayload()) != null;
   }
 
@@ -705,7 +708,6 @@ class AwsBackupService {
     bool preferCloudRestore = false,
   }) async {
     final local = await getLocalDiagnostics();
-    final cloud = await getCloudDiagnostics();
 
     if (!isAvailable) {
       return BackupReconcileResult(
@@ -713,18 +715,37 @@ class AwsBackupService {
         restored: false,
         synced: false,
         local: local,
-        cloud: cloud,
+        cloud: const BackupDiagnostics(
+          exists: false,
+          totalKeys: 0,
+          meaningfulKeys: 0,
+          keys: <String>[],
+        ),
       );
     }
 
+    final record = await _fetchBackupRecord();
+    final cloud = _diagnosticsFromPayload(record.payload, record.updatedAt);
+
     if (!cloud.exists) {
       if (local.meaningfulKeys > 0) {
-        await syncNowDetailed(force: true, reason: 'initial_cloud_bootstrap');
-        final refreshedCloud = await getCloudDiagnostics();
+        final syncResult = await syncNowDetailed(
+          force: true,
+          reason: 'initial_cloud_bootstrap',
+        );
+        final refreshedCloud = syncResult.success
+            ? BackupDiagnostics(
+                exists: true,
+                totalKeys: local.totalKeys,
+                meaningfulKeys: local.meaningfulKeys,
+                keys: local.keys,
+                updatedAt: DateTime.now(),
+              )
+            : cloud;
         return BackupReconcileResult(
           action: 'synced_local_to_new_cloud',
           restored: false,
-          synced: true,
+          synced: syncResult.success,
           local: local,
           cloud: refreshedCloud,
         );
@@ -745,15 +766,19 @@ class AwsBackupService {
         cloud.meaningfulKeys > local.meaningfulKeys;
 
     if (shouldRestore) {
-      final restored = await restoreFromCloud();
-      final refreshedLocal = await getLocalDiagnostics();
-      final refreshedCloud = await getCloudDiagnostics();
+      final payload = record.payload;
+      var restored = false;
+      if (payload != null) {
+        await _applyRestoredPayload(payload);
+        restored = true;
+      }
+      final refreshedLocal = restored ? await getLocalDiagnostics() : local;
       return BackupReconcileResult(
         action: restored ? 'restored_from_cloud' : 'restore_attempt_failed',
         restored: restored,
         synced: false,
         local: refreshedLocal,
-        cloud: refreshedCloud,
+        cloud: cloud,
       );
     }
 
@@ -764,9 +789,13 @@ class AwsBackupService {
         (syncStatus.lastSuccessfulSyncAt == null ||
             cloud.updatedAt!.isAfter(syncStatus.lastSuccessfulSyncAt!));
     if (cloudChangedAfterLastSync) {
-      final restored = await restoreFromCloud();
-      final refreshedLocal = await getLocalDiagnostics();
-      final refreshedCloud = await getCloudDiagnostics();
+      final payload = record.payload;
+      var restored = false;
+      if (payload != null) {
+        await _applyRestoredPayload(payload);
+        restored = true;
+      }
+      final refreshedLocal = restored ? await getLocalDiagnostics() : local;
       return BackupReconcileResult(
         action: restored
             ? 'restored_newer_cloud'
@@ -774,7 +803,7 @@ class AwsBackupService {
         restored: restored,
         synced: false,
         local: refreshedLocal,
-        cloud: refreshedCloud,
+        cloud: cloud,
       );
     }
 
@@ -846,7 +875,13 @@ class AwsBackupService {
 
   Future<BackupDiagnostics> getCloudDiagnostics() async {
     final record = await _fetchBackupRecord();
-    final payload = record.payload;
+    return _diagnosticsFromPayload(record.payload, record.updatedAt);
+  }
+
+  BackupDiagnostics _diagnosticsFromPayload(
+    Map<String, dynamic>? payload,
+    DateTime? updatedAt,
+  ) {
     if (payload == null || payload.isEmpty) {
       return const BackupDiagnostics(
         exists: false,
@@ -866,7 +901,7 @@ class AwsBackupService {
       totalKeys: keys.length,
       meaningfulKeys: meaningfulCount,
       keys: keys,
-      updatedAt: record.updatedAt,
+      updatedAt: updatedAt,
     );
   }
 
@@ -919,28 +954,32 @@ class AwsBackupService {
 
   Future<void> _restoreLocalState(Map<String, dynamic> payload) async {
     final prefs = await SharedPreferences.getInstance();
+    await SecureStorageService.instance.init();
 
-    // 1. Clear only allowlisted non-sensitive SharedPreferences keys not in payload
+    // 1. Clear allowlisted non-sensitive SharedPreferences keys and non-secret
+    // Hive keys not in payload in parallel (never wipe device-only credentials).
+    final removalFutures = <Future<dynamic>>[];
     for (final key in prefs.getKeys().toList(growable: false)) {
       if (!_isAllowedBackupKey(key) ||
           SecureStorageService.instance.isSecureKey(key) ||
           payload.containsKey(key)) {
         continue;
       }
-      await prefs.remove(key);
+      removalFutures.add(prefs.remove(key));
     }
-
-    // 2. Clear non-secret Hive box keys not in payload (never wipe device-only credentials)
-    await SecureStorageService.instance.init();
     for (final key in SecureStorageService.instance.secureKeys) {
       if (SecureStorageService.instance.isDeviceOnlySecretKey(key) ||
           payload.containsKey(key)) {
         continue;
       }
-      await SecureStorageService.instance.remove(key);
+      removalFutures.add(SecureStorageService.instance.remove(key));
+    }
+    if (removalFutures.isNotEmpty) {
+      await Future.wait(removalFutures);
     }
 
-    // 3. Restore permitted keys to their respective storage (block excluded & secret key injection)
+    // 2. Restore permitted keys in parallel (block excluded & secret key injection)
+    final writeFutures = <Future<dynamic>>[];
     for (final entry in payload.entries) {
       final key = entry.key;
       final value = entry.value;
@@ -950,17 +989,22 @@ class AwsBackupService {
       }
 
       if (SecureStorageService.instance.isSecureKey(key)) {
-        await SecureStorageService.instance.put(key, value);
+        writeFutures.add(SecureStorageService.instance.put(key, value));
         continue;
       }
 
-      try {
-        await _restorePreferenceValue(prefs, key, value);
-      } catch (error) {
-        if (kDebugMode) {
-          debugPrint('AWS restore skipped key "$key": $error');
+      writeFutures.add(() async {
+        try {
+          await _restorePreferenceValue(prefs, key, value);
+        } catch (error) {
+          if (kDebugMode) {
+            debugPrint('AWS restore skipped key "$key": $error');
+          }
         }
-      }
+      }());
+    }
+    if (writeFutures.isNotEmpty) {
+      await Future.wait(writeFutures);
     }
   }
 
@@ -1121,6 +1165,8 @@ class AwsBackupService {
     ShopPreferences.clearCache();
     UnitySyncQueueService.instance.clearCache();
     GameModeService.clearCache();
+    StreakWagerService.instance.clearCache();
+    WeeklyLeagueService.instance.clearCache();
     GameLeaderboardService.clearCache();
     NutritionCommandService.clearCache();
     SleepCommandService.clearCache();

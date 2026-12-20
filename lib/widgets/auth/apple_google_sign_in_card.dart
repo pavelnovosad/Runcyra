@@ -53,26 +53,41 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
     _refreshDiagnostics();
   }
 
-  Future<void> _refreshDiagnostics() async {
+  Future<void> _refreshDiagnostics({
+    BackupDiagnostics? preloadedLocal,
+    BackupDiagnostics? preloadedCloud,
+  }) async {
     try {
-      final local = await _backup.getLocalDiagnostics();
-      final status = await _backup.getSyncStatus();
-      BackupDiagnostics? cloud;
-      if (_auth.isSignedIn) {
-        try {
-          cloud = await _backup.getCloudDiagnostics().timeout(
-            const Duration(seconds: 4),
-          );
-        } catch (e, st) {
-          unawaited(
-            CrashReportingService.instance.recordError(
-              e,
-              st,
-              reason: 'apple_google_sign_in_card_error',
-            ),
-          );
-        }
-      }
+      final localFuture = preloadedLocal != null
+          ? Future<BackupDiagnostics>.value(preloadedLocal)
+          : _backup.getLocalDiagnostics();
+      final statusFuture = _backup.getSyncStatus();
+      final cloudFuture = preloadedCloud != null
+          ? Future<BackupDiagnostics?>.value(preloadedCloud)
+          : (_auth.isSignedIn
+                ? _backup
+                      .getCloudDiagnostics()
+                      .timeout(const Duration(seconds: 4))
+                      .then<BackupDiagnostics?>((value) => value)
+                      .catchError((Object e, StackTrace st) {
+                        unawaited(
+                          CrashReportingService.instance.recordError(
+                            e,
+                            st,
+                            reason: 'apple_google_sign_in_card_error',
+                          ),
+                        );
+                        return null;
+                      })
+                : Future<BackupDiagnostics?>.value(null));
+      final results = await Future.wait<dynamic>([
+        localFuture,
+        statusFuture,
+        cloudFuture,
+      ]);
+      final local = results[0] as BackupDiagnostics;
+      final status = results[1] as BackupSyncStatus;
+      final cloud = results[2] as BackupDiagnostics?;
       if (mounted) {
         setState(() {
           _localDiag = local;
@@ -113,7 +128,10 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
         debugPrint('Backup reconcile error: $err');
       }
 
-      await _refreshDiagnostics();
+      await _refreshDiagnostics(
+        preloadedLocal: reconcile?.local,
+        preloadedCloud: reconcile?.cloud,
+      );
       if (reconcile?.restored == true) {
         AppRefreshService.instance.bump();
       }
@@ -178,7 +196,10 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
         debugPrint('Apple backup reconcile error: $err');
       }
 
-      await _refreshDiagnostics();
+      await _refreshDiagnostics(
+        preloadedLocal: reconcile?.local,
+        preloadedCloud: reconcile?.cloud,
+      );
       if (reconcile?.restored == true) {
         AppRefreshService.instance.bump();
       }
@@ -339,7 +360,10 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
 
     try {
       final res = await _backup.reconcileAfterSignIn(preferCloudRestore: true);
-      await _refreshDiagnostics();
+      await _refreshDiagnostics(
+        preloadedLocal: res.local,
+        preloadedCloud: res.cloud,
+      );
       if (res.restored) {
         AppRefreshService.instance.bump();
       }

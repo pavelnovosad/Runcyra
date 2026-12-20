@@ -44,6 +44,7 @@ class TrackOvalVisualizerPainter extends CustomPainter {
   final double runnerProgress; // 0.0 to 1.0 around the track
   final bool showStaggers;
   final bool showSectorCues;
+  final bool drawRunner;
 
   const TrackOvalVisualizerPainter({
     required this.selectedLane,
@@ -52,6 +53,7 @@ class TrackOvalVisualizerPainter extends CustomPainter {
     this.runnerProgress = 0.0,
     this.showStaggers = true,
     this.showSectorCues = true,
+    this.drawRunner = true,
   });
 
   static const double trackStraightMeters = 84.39;
@@ -114,7 +116,9 @@ class TrackOvalVisualizerPainter extends CustomPainter {
     }
 
     // 9. Animated Runner Avatar Marker
-    _drawRunnerMarker(canvas, center, halfL, scale);
+    if (drawRunner) {
+      _drawRunnerMarker(canvas, center, halfL, scale);
+    }
   }
 
   void _drawInfieldTurf(
@@ -583,8 +587,107 @@ class TrackOvalVisualizerPainter extends CustomPainter {
     return oldDelegate.selectedLane != selectedLane ||
         oldDelegate.selectedSectorIndex != selectedSectorIndex ||
         oldDelegate.surfaceTheme != surfaceTheme ||
-        oldDelegate.runnerProgress != runnerProgress ||
         oldDelegate.showStaggers != showStaggers ||
-        oldDelegate.showSectorCues != showSectorCues;
+        oldDelegate.showSectorCues != showSectorCues ||
+        oldDelegate.drawRunner != drawRunner ||
+        (drawRunner && oldDelegate.runnerProgress != runnerProgress);
+  }
+}
+
+/// Lightweight overlay painter that animates only the runner marker without
+/// repainting the static Olympic 400m track geometry underneath.
+class TrackOvalRunnerOverlayPainter extends CustomPainter {
+  final int selectedLane;
+  final double runnerProgress;
+
+  const TrackOvalRunnerOverlayPainter({
+    required this.selectedLane,
+    required this.runnerProgress,
+  });
+
+  static final Paint _pulsePaint = Paint()
+    ..color = const Color(0xFF30D158).withValues(alpha: 0.4)
+    ..style = PaintingStyle.fill;
+  static final Paint _corePaint = Paint()
+    ..color = const Color(0xFF30D158)
+    ..style = PaintingStyle.fill;
+  static final Paint _borderPaint = Paint()
+    ..color = Colors.white
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1.5;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.width <= 0 || size.height <= 0) return;
+
+    const outerRadiusMeters =
+        TrackOvalVisualizerPainter.lane1InnerRadiusMeters +
+        (TrackOvalVisualizerPainter.totalLanes *
+            TrackOvalVisualizerPainter.standardLaneWidthMeters);
+    const totalLengthMeters =
+        TrackOvalVisualizerPainter.trackStraightMeters +
+        (2 * outerRadiusMeters);
+    const totalWidthMeters = 2 * outerRadiusMeters;
+    const padding = 20.0;
+    final availW = math.max(10.0, size.width - (padding * 2));
+    final availH = math.max(10.0, size.height - (padding * 2));
+    final scale = math.min(
+      availW / totalLengthMeters,
+      availH / totalWidthMeters,
+    );
+    final center = Offset(size.width / 2, size.height / 2);
+    final halfL =
+        (TrackOvalVisualizerPainter.trackStraightMeters / 2.0) * scale;
+
+    final progress = runnerProgress.clamp(0.0, 1.0);
+    final geom = TrackLaneGeometry.forLane(selectedLane);
+    final lapLength =
+        (2 * TrackOvalVisualizerPainter.trackStraightMeters) +
+        (2 * math.pi * geom.effectiveRadiusMeters);
+    final dist = progress * lapLength;
+
+    final rMeters =
+        TrackOvalVisualizerPainter.lane1InnerRadiusMeters +
+        ((selectedLane - 1) *
+            TrackOvalVisualizerPainter.standardLaneWidthMeters) +
+        (TrackOvalVisualizerPainter.standardLaneWidthMeters / 2.0);
+    final r = rMeters * scale;
+    final curveLength = math.pi * rMeters;
+    const straightL = TrackOvalVisualizerPainter.trackStraightMeters;
+    final lapTotal = (2 * curveLength) + (2 * straightL);
+    final d = dist % lapTotal;
+
+    final Offset pos;
+    if (d < curveLength) {
+      final angle = (math.pi / 2) - ((d / curveLength) * math.pi);
+      pos = Offset(
+        (center.dx + halfL) + (r * math.cos(angle)),
+        center.dy + (r * math.sin(angle)),
+      );
+    } else if (d - curveLength < straightL) {
+      final frac = (d - curveLength) / straightL;
+      pos = Offset((center.dx + halfL) - (frac * (2 * halfL)), center.dy - r);
+    } else if (d - curveLength - straightL < curveLength) {
+      final angle =
+          (-math.pi / 2) -
+          (((d - curveLength - straightL) / curveLength) * math.pi);
+      pos = Offset(
+        (center.dx - halfL) + (r * math.cos(angle)),
+        center.dy + (r * math.sin(angle)),
+      );
+    } else {
+      final frac = (d - (2 * curveLength) - straightL) / straightL;
+      pos = Offset((center.dx - halfL) + (frac * (2 * halfL)), center.dy + r);
+    }
+
+    canvas.drawCircle(pos, 8.0, _pulsePaint);
+    canvas.drawCircle(pos, 4.5, _corePaint);
+    canvas.drawCircle(pos, 4.5, _borderPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant TrackOvalRunnerOverlayPainter oldDelegate) {
+    return oldDelegate.selectedLane != selectedLane ||
+        oldDelegate.runnerProgress != runnerProgress;
   }
 }

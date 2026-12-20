@@ -25,6 +25,9 @@ import '../../widgets/cyra/cyra_focusable_tap.dart';
 ///  - Export their data (download as a .json file)
 ///  - Restore data from a .json backup
 ///  - Permanently delete their account and all data (right to erasure)
+String _encodePrettyJsonIsolate(Map<String, dynamic> payload) =>
+    const JsonEncoder.withIndent('  ').convert(payload);
+
 class DataPrivacyScreen extends StatefulWidget {
   const DataPrivacyScreen({super.key});
 
@@ -222,7 +225,7 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
       }
 
       const service = LocalBackupRestoreService();
-      final preview = service.parseAndPreview(rawJson);
+      final preview = await service.parseAndPreviewAsync(rawJson);
       if (!mounted) return;
 
       final cs = Theme.of(context).colorScheme;
@@ -340,17 +343,27 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
             .tr(context);
     setState(() => _loading = true);
     try {
-      final consents = await PrivacyConsentService.instance.getAllConsents();
+      final consentsFuture = PrivacyConsentService.instance.getAllConsents();
+      final profileFuture = UserProfileService().getProfile();
+      final sessionsFuture = TrainingService().getAllTrainingSessions();
+      final nutritionFuture = NutritionService.init().then(
+        (service) async => (
+          meals: await service.getMealEntries(),
+          goals: await service.getGoals(),
+        ),
+      );
+      final volumeGoalsFuture = const VolumeGoalService().load();
+
+      final consents = await consentsFuture;
+      final profile = await profileFuture;
+      final trainingSessions = await sessionsFuture;
+      final nutritionData = await nutritionFuture;
+      final volumeGoals = await volumeGoalsFuture;
+
       final consentMap = consents.map((k, v) => MapEntry(k.name, v));
-
-      final profile = await UserProfileService().getProfile();
-      final trainingSessions = await TrainingService().getAllTrainingSessions();
       final sessionsJson = trainingSessions.map((s) => s.toJson()).toList();
-
-      final nutritionService = await NutritionService.init();
-      final meals = await nutritionService.getMealEntries();
-      final goals = await nutritionService.getGoals();
-      final volumeGoals = await const VolumeGoalService().load();
+      final meals = nutritionData.meals;
+      final goals = nutritionData.goals;
 
       final exportPayload = {
         'exportDate': DateTime.now().toUtc().toIso8601String(),
@@ -368,7 +381,7 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
         },
       };
 
-      final jsonStr = const JsonEncoder.withIndent('  ').convert(exportPayload);
+      final jsonStr = await compute(_encodePrettyJsonIsolate, exportPayload);
       final tempDir = await getTemporaryDirectory();
       final fileName =
           'RUNCYRA_Data_Export_${DateTime.now().millisecondsSinceEpoch}.json';

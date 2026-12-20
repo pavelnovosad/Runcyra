@@ -711,15 +711,17 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
           ],
           SizedBox(
             height: 140,
-            child: AnimatedBuilder(
-              animation: _animationController,
-              builder: (context, child) {
-                return CustomPaint(
-                  painter: _CombinedGaugePainter(
-                    pointerValue: _animationController.value,
-                  ),
-                );
-              },
+            child: RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: _animationController,
+                builder: (context, child) {
+                  return CustomPaint(
+                    painter: _CombinedGaugePainter(
+                      pointerValue: _animationController.value,
+                    ),
+                  );
+                },
+              ),
             ),
           ),
           const SizedBox(height: 14),
@@ -1043,27 +1045,25 @@ class _CombinedGaugePainter extends CustomPainter {
 
     // 5. Draw animated pointer indicator
     final pointerX = width * pointerValue;
-    final pointerPaint = Paint()
-      ..color = Colors.white
-      ..strokeWidth = 3.5;
-
-    // Draw pointer glow
-    final glowPaint = Paint()
-      ..color = const Color(0xFFFF9E00).withValues(alpha: 0.45)
-      ..strokeWidth = 9.0
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
-
     canvas.drawLine(
       Offset(pointerX, center.dy - 20),
       Offset(pointerX, center.dy + 20),
-      glowPaint,
+      _glowPaint,
     );
     canvas.drawLine(
       Offset(pointerX, center.dy - 20),
       Offset(pointerX, center.dy + 20),
-      pointerPaint,
+      _pointerPaint,
     );
   }
+
+  static final Paint _pointerPaint = Paint()
+    ..color = Colors.white
+    ..strokeWidth = 3.5;
+  static final Paint _glowPaint = Paint()
+    ..color = const Color(0xFFFF9E00).withValues(alpha: 0.45)
+    ..strokeWidth = 9.0
+    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
 
   @override
   bool shouldRepaint(covariant _CombinedGaugePainter oldDelegate) {

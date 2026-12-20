@@ -562,16 +562,18 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
             ),
           ),
           Center(
-            child: SizedBox(
-              width: _frame,
-              height: _frame,
-              child: AnimatedBuilder(
-                animation: _scanController,
-                builder: (context, _) => CustomPaint(
-                  painter: _ScanFramePainter(
-                    progress: _scanController.value,
-                    accent: _accent,
-                    active: _isScanning && !_isProcessing,
+            child: RepaintBoundary(
+              child: SizedBox(
+                width: _frame,
+                height: _frame,
+                child: AnimatedBuilder(
+                  animation: _scanController,
+                  builder: (context, _) => CustomPaint(
+                    painter: _ScanFramePainter(
+                      progress: _scanController.value,
+                      accent: _accent,
+                      active: _isScanning && !_isProcessing,
+                    ),
                   ),
                 ),
               ),
@@ -679,6 +681,13 @@ class _ScanFramePainter extends CustomPainter {
   final Color accent;
   final bool active;
 
+  static final Paint _outlinePaint = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1
+    ..color = Colors.white.withValues(alpha: 0.18);
+  static const MaskFilter _bracketBlur = MaskFilter.blur(BlurStyle.normal, 3);
+  static const MaskFilter _scanLineBlur = MaskFilter.blur(BlurStyle.normal, 4);
+
   @override
   void paint(Canvas canvas, Size size) {
     const double corner = 34;
@@ -687,20 +696,14 @@ class _ScanFramePainter extends CustomPainter {
     final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(r));
 
     // Faint full outline.
-    canvas.drawRRect(
-      rrect,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = Colors.white.withValues(alpha: 0.18),
-    );
+    canvas.drawRRect(rrect, _outlinePaint);
 
     final bracket = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 4
       ..strokeCap = StrokeCap.round
       ..color = accent
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
+      ..maskFilter = _bracketBlur;
 
     final double w = size.width;
     final double h = size.height;
@@ -743,7 +746,7 @@ class _ScanFramePainter extends CustomPainter {
       Paint()
         ..strokeWidth = 2
         ..color = accent
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+        ..maskFilter = _scanLineBlur,
     );
   }
 

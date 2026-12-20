@@ -26,6 +26,12 @@ class WeeklyLeagueService {
       'weekly_league_last_resolved_week_v2';
 
   LeagueCohort? _cachedCohort;
+  String? _cachedCohortRaw;
+
+  void clearCache() {
+    _cachedCohort = null;
+    _cachedCohortRaw = null;
+  }
 
   /// Retrieves the runner's current tier (default: Bronze for newcomers).
   Future<LeagueTier> getCurrentTier() async {
@@ -49,18 +55,25 @@ class WeeklyLeagueService {
     final weekId = _formatWeekId(monday);
 
     final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_cohortKey);
+    if (raw != _cachedCohortRaw) {
+      _cachedCohort = null;
+      _cachedCohortRaw = null;
+    }
 
     // Check if Sunday cutoff needs evaluation for a previously unresolved week
     await checkAndResolveSundayCut(profile: profile);
 
-    final sessions = await TrainingService().getSessionsForWeek(monday);
+    final sessionsFuture = TrainingService().getSessionsForWeek(monday);
+    final streakFuture = StreakService().getCurrentStreak();
+    final sessions = await sessionsFuture;
+    final streakDays = await streakFuture;
     final weeklyKm = double.parse(
       sessions
           .fold<double>(0.0, (sum, s) => sum + s.distance)
           .toStringAsFixed(1),
     );
     final workoutsCount = sessions.length;
-    final streakDays = await StreakService().getCurrentStreak();
     String? paceSnippet;
     final runningSessions = sessions
         .where(
@@ -102,7 +115,6 @@ class WeeklyLeagueService {
     }
 
     // Check if we have cached cohort for the active week
-    final raw = prefs.getString(_cohortKey);
     if (raw != null) {
       try {
         final decoded = jsonDecode(raw) as Map<String, dynamic>;
@@ -119,6 +131,7 @@ class WeeklyLeagueService {
             paceSnippet: paceSnippet,
           );
           _cachedCohort = updated;
+          _cachedCohortRaw = raw;
           return updated;
         }
       } catch (e) {
@@ -140,8 +153,10 @@ class WeeklyLeagueService {
       paceSnippet: paceSnippet,
     );
 
-    await prefs.setString(_cohortKey, jsonEncode(newCohort.toJson()));
+    final encoded = jsonEncode(newCohort.toJson());
+    await prefs.setString(_cohortKey, encoded);
     _cachedCohort = newCohort;
+    _cachedCohortRaw = encoded;
     return newCohort;
   }
 
@@ -212,13 +227,23 @@ class WeeklyLeagueService {
     final raw = prefs.getString(_cohortKey);
     if (raw == null) return false;
 
+    final now = DateTime.now();
+    if (_cachedCohort != null &&
+        _cachedCohortRaw == raw &&
+        now.isBefore(_cachedCohort!.weekEndDate)) {
+      return false;
+    }
+
     try {
       final decoded = jsonDecode(raw) as Map<String, dynamic>;
       final cohort = LeagueCohort.fromJson(decoded);
-      final now = DateTime.now();
 
       // If week hasn't ended yet, nothing to resolve
-      if (now.isBefore(cohort.weekEndDate)) return false;
+      if (now.isBefore(cohort.weekEndDate)) {
+        _cachedCohort = cohort;
+        _cachedCohortRaw = raw;
+        return false;
+      }
 
       final lastResolved = prefs.getString(_lastResolvedWeekKey);
       if (lastResolved == cohort.id) return false;

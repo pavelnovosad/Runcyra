@@ -44,9 +44,11 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
   Future<void> _loadData() async {
     setState(() => _isLoading = true);
     try {
+      final wagerFuture = _wagerService.getActiveWager();
       final profile = _profile ?? await _profileService.getProfile();
-      final cohort = await _leagueService.getCohort(profile: profile);
-      final wager = await _wagerService.getActiveWager();
+      final cohortFuture = _leagueService.getCohort(profile: profile);
+      final cohort = await cohortFuture;
+      final wager = await wagerFuture;
 
       if (mounted) {
         setState(() {
