@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart' as ll;
 
@@ -11,6 +12,160 @@ import '../crash_reporting_service.dart';
 import '../privacy/privacy_geofence_service.dart';
 import '../security/secure_storage_service.dart';
 import 'map_config.dart';
+
+typedef _TerritoryCaptureState = ({
+  List<CapturedTerritory> playerList,
+  List<CapturedTerritory> rivalList,
+  List<TerritoryBattleEvent> eventsList,
+  double totalStolenM2,
+  String playerHex,
+});
+
+typedef _SingleCaptureComputeInput = ({
+  String routeId,
+  List<ll.LatLng> points,
+  List<List<ll.LatLng>> precomputedLoops,
+  TerritoryLeague league,
+  double? paceSecPerKm,
+  DateTime recordedAt,
+  String? customName,
+  bool silentEvents,
+  _TerritoryCaptureState state,
+});
+
+typedef _SingleCaptureComputeOutput = ({
+  TerritoryCaptureResult result,
+  List<CapturedTerritory> playerList,
+  List<CapturedTerritory> rivalList,
+  List<TerritoryBattleEvent> eventsList,
+  double totalStolenM2,
+});
+
+typedef _BatchCaptureItem = ({
+  String routeId,
+  List<ll.LatLng> points,
+  TerritoryLeague league,
+  DateTime? recordedAt,
+});
+
+typedef _BatchCaptureComputeInput = ({
+  List<_BatchCaptureItem> items,
+  _TerritoryCaptureState state,
+});
+
+typedef _BatchCaptureComputeOutput = ({
+  bool hasChanges,
+  List<CapturedTerritory> playerList,
+  List<CapturedTerritory> rivalList,
+  List<TerritoryBattleEvent> eventsList,
+  double totalStolenM2,
+});
+
+List<CapturedTerritory> _decodeTerritoryListIsolate(String raw) {
+  try {
+    final decoded = jsonDecode(raw) as List<dynamic>;
+    return decoded
+        .whereType<Map>()
+        .map((e) => CapturedTerritory.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  } catch (_) {
+    return [];
+  }
+}
+
+List<TerritoryBattleEvent> _decodeEventListIsolate(String raw) {
+  try {
+    final decoded = jsonDecode(raw) as List<dynamic>;
+    return decoded
+        .whereType<Map>()
+        .map((e) => TerritoryBattleEvent.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+  } catch (_) {
+    return [];
+  }
+}
+
+String _encodeTerritoryListIsolate(List<CapturedTerritory> items) {
+  return jsonEncode(items.map((e) => e.toJson()).toList(growable: false));
+}
+
+String _encodeEventListIsolate(List<TerritoryBattleEvent> items) {
+  return jsonEncode(
+    items.take(60).map((e) => e.toJson()).toList(growable: false),
+  );
+}
+
+List<List<ll.LatLng>> _extractCapturableLoopsIsolate(List<ll.LatLng> points) {
+  return TerritoryCaptureService.extractCapturableLoops(points);
+}
+
+_SingleCaptureComputeOutput _applySingleCaptureIsolate(
+  _SingleCaptureComputeInput input,
+) {
+  final playerList = List<CapturedTerritory>.from(input.state.playerList);
+  final rivalList = List<CapturedTerritory>.from(input.state.rivalList);
+  final eventsList = List<TerritoryBattleEvent>.from(input.state.eventsList);
+  double totalStolen = input.state.totalStolenM2;
+
+  final res = TerritoryCaptureService._applyRunCapturePure(
+    routeId: input.routeId,
+    points: input.points,
+    precomputedLoops: input.precomputedLoops,
+    league: input.league,
+    paceSecPerKm: input.paceSecPerKm,
+    recordedAt: input.recordedAt,
+    customName: input.customName,
+    silentEvents: input.silentEvents,
+    playerList: playerList,
+    rivalList: rivalList,
+    eventsList: eventsList,
+    playerHex: input.state.playerHex,
+    onStolenDelta: (delta) => totalStolen += delta,
+  );
+
+  return (
+    result: res,
+    playerList: playerList,
+    rivalList: rivalList,
+    eventsList: eventsList,
+    totalStolenM2: totalStolen,
+  );
+}
+
+_BatchCaptureComputeOutput _applyBatchCaptureIsolate(
+  _BatchCaptureComputeInput input,
+) {
+  final playerList = List<CapturedTerritory>.from(input.state.playerList);
+  final rivalList = List<CapturedTerritory>.from(input.state.rivalList);
+  final eventsList = List<TerritoryBattleEvent>.from(input.state.eventsList);
+  double totalStolen = input.state.totalStolenM2;
+  bool anyChanges = false;
+
+  for (final item in input.items) {
+    final res = TerritoryCaptureService._applyRunCapturePure(
+      routeId: item.routeId,
+      points: item.points,
+      league: item.league,
+      recordedAt: item.recordedAt,
+      playerList: playerList,
+      rivalList: rivalList,
+      eventsList: eventsList,
+      playerHex: input.state.playerHex,
+      onStolenDelta: (delta) => totalStolen += delta,
+    );
+    if (res.hasChanges) {
+      anyChanges = true;
+    }
+  }
+
+  return (
+    hasChanges: anyChanges,
+    playerList: playerList,
+    rivalList: rivalList,
+    eventsList: eventsList,
+    totalStolenM2: totalStolen,
+  );
+}
 
 class TerritoryCaptureService {
   TerritoryCaptureService._();
@@ -27,15 +182,23 @@ class TerritoryCaptureService {
 
   static const ll.Distance _geoDistance = ll.Distance();
 
+  static const int _isolateDecodeThresholdBytes = 4096;
+  static const int _isolateEncodeThresholdItems = 10;
+  static const int _isolateLoopPointsThreshold = 60;
+
   List<CapturedTerritory>? _playerCache;
   List<CapturedTerritory>? _rivalCache;
   List<TerritoryBattleEvent>? _eventsCache;
   Set<String>? _processedIdsCache;
   TerritoryColorPreset? _colorCache;
   double? _totalStolenCache;
+  Future<void>? _loadFuture;
+  int _cacheEpoch = 0;
   final Map<String, String> _zoneNameCache = <String, String>{};
 
   void resetCache() {
+    _cacheEpoch++;
+    _loadFuture = null;
     _playerCache = null;
     _rivalCache = null;
     _eventsCache = null;
@@ -731,84 +894,120 @@ class TerritoryCaptureService {
       return;
     }
 
+    final inflight = _loadFuture;
+    if (inflight != null) {
+      return inflight;
+    }
+
+    final epoch = _cacheEpoch;
+    final future = _loadFromStorage(epoch);
+    _loadFuture = future;
+    try {
+      await future;
+    } finally {
+      if (identical(_loadFuture, future)) {
+        _loadFuture = null;
+      }
+    }
+  }
+
+  Future<void> _loadFromStorage(int epoch) async {
     final storage = SecureStorageService.instance;
 
-    _playerCache = _decodeTerritoryList(
-      await storage.getStringMigrated(_playerTerritoriesKey),
-    );
-    _rivalCache = _decodeTerritoryList(
-      await storage.getStringMigrated(_rivalTerritoriesKey),
-    );
-    _eventsCache = _decodeEventList(
-      await storage.getStringMigrated(_eventsKey),
-    );
-    _processedIdsCache =
-        (await storage.getStringListMigrated(_processedRouteIdsKey) ?? const [])
-            .toSet();
+    final playerRawF = storage.getStringMigrated(_playerTerritoriesKey);
+    final rivalRawF = storage.getStringMigrated(_rivalTerritoriesKey);
+    final eventsRawF = storage.getStringMigrated(_eventsKey);
+    final processedRawF = storage.getStringListMigrated(_processedRouteIdsKey);
+    final colorRawF = storage.getStringMigrated(_playerColorKey);
+    final stolenRawF = storage.getDoubleMigrated(_totalStolenM2Key);
+
+    await Future.wait([
+      playerRawF,
+      rivalRawF,
+      eventsRawF,
+      processedRawF,
+      colorRawF,
+      stolenRawF,
+    ]);
+
+    final playerRaw = await playerRawF;
+    final rivalRaw = await rivalRawF;
+    final eventsRaw = await eventsRawF;
+    final processedRaw = await processedRawF;
+    final colorRaw = await colorRawF;
+    final stolenRaw = await stolenRawF;
+
+    final playersF = _decodeTerritoryListAsync(playerRaw);
+    final rivalsF = _decodeTerritoryListAsync(rivalRaw);
+    final eventsF = _decodeEventListAsync(eventsRaw);
+
+    await Future.wait([playersF, rivalsF, eventsF]);
+
+    if (epoch != _cacheEpoch) return;
+
+    _playerCache = await playersF;
+    _rivalCache = await rivalsF;
+    _eventsCache = await eventsF;
+    _processedIdsCache = (processedRaw ?? const <String>[]).toSet();
     _colorCache = TerritoryColorPreset.fromHex(
-      await storage.getStringMigrated(_playerColorKey) ??
-          TerritoryColorPreset.electricBlue.hex,
+      colorRaw ?? TerritoryColorPreset.electricBlue.hex,
     );
-    _totalStolenCache =
-        await storage.getDoubleMigrated(_totalStolenM2Key) ?? 0.0;
+    _totalStolenCache = stolenRaw ?? 0.0;
   }
 
-  List<CapturedTerritory> _decodeTerritoryList(String? raw) {
+  Future<List<CapturedTerritory>> _decodeTerritoryListAsync(String? raw) async {
     if (raw == null || raw.isEmpty) return [];
-    try {
-      final decoded = jsonDecode(raw) as List<dynamic>;
-      return decoded
-          .whereType<Map>()
-          .map((e) => CapturedTerritory.fromJson(Map<String, dynamic>.from(e)))
-          .toList();
-    } catch (_) {
-      return [];
+    if (raw.length >= _isolateDecodeThresholdBytes) {
+      return compute(_decodeTerritoryListIsolate, raw);
     }
+    return _decodeTerritoryListIsolate(raw);
   }
 
-  List<TerritoryBattleEvent> _decodeEventList(String? raw) {
+  Future<List<TerritoryBattleEvent>> _decodeEventListAsync(String? raw) async {
     if (raw == null || raw.isEmpty) return [];
-    try {
-      final decoded = jsonDecode(raw) as List<dynamic>;
-      return decoded
-          .whereType<Map>()
-          .map(
-            (e) => TerritoryBattleEvent.fromJson(Map<String, dynamic>.from(e)),
-          )
-          .toList();
-    } catch (_) {
-      return [];
+    if (raw.length >= _isolateDecodeThresholdBytes) {
+      return compute(_decodeEventListIsolate, raw);
     }
+    return _decodeEventListIsolate(raw);
   }
 
   Future<void> _persistState() async {
+    final epoch = _cacheEpoch;
     final storage = SecureStorageService.instance;
-    await storage.putAndPurgeLegacy(
-      _playerTerritoriesKey,
-      jsonEncode((_playerCache ?? const []).map((e) => e.toJson()).toList()),
+    final players = List<CapturedTerritory>.from(_playerCache ?? const []);
+    final rivals = List<CapturedTerritory>.from(_rivalCache ?? const []);
+    final events = List<TerritoryBattleEvent>.from(_eventsCache ?? const []);
+    final processed = (_processedIdsCache ?? const <String>{}).toList(
+      growable: false,
     );
-    await storage.putAndPurgeLegacy(
-      _rivalTerritoriesKey,
-      jsonEncode((_rivalCache ?? const []).map((e) => e.toJson()).toList()),
-    );
-    await storage.putAndPurgeLegacy(
-      _eventsKey,
-      jsonEncode(
-        (_eventsCache ?? const []).take(60).map((e) => e.toJson()).toList(),
-      ),
-    );
-    await storage.putAndPurgeLegacy(
-      _processedRouteIdsKey,
-      (_processedIdsCache ?? const <String>{}).toList(growable: false),
-    );
-    await storage.putAndPurgeLegacy(
-      _playerColorKey,
-      (_colorCache ?? TerritoryColorPreset.electricBlue).hex,
-    );
-    await storage.putAndPurgeLegacy(
-      _totalStolenM2Key,
-      _totalStolenCache ?? 0.0,
-    );
+    final colorHex = (_colorCache ?? TerritoryColorPreset.electricBlue).hex;
+    final totalStolen = _totalStolenCache ?? 0.0;
+
+    final playersJsonF = players.length >= _isolateEncodeThresholdItems
+        ? compute(_encodeTerritoryListIsolate, players)
+        : Future.value(_encodeTerritoryListIsolate(players));
+    final rivalsJsonF = rivals.length >= _isolateEncodeThresholdItems
+        ? compute(_encodeTerritoryListIsolate, rivals)
+        : Future.value(_encodeTerritoryListIsolate(rivals));
+    final eventsJsonF = events.length >= _isolateEncodeThresholdItems
+        ? compute(_encodeEventListIsolate, events)
+        : Future.value(_encodeEventListIsolate(events));
+
+    await Future.wait([playersJsonF, rivalsJsonF, eventsJsonF]);
+    if (epoch != _cacheEpoch) return;
+
+    final playersJson = await playersJsonF;
+    final rivalsJson = await rivalsJsonF;
+    final eventsJson = await eventsJsonF;
+
+    await Future.wait([
+      storage.putAndPurgeLegacy(_playerTerritoriesKey, playersJson),
+      storage.putAndPurgeLegacy(_rivalTerritoriesKey, rivalsJson),
+      storage.putAndPurgeLegacy(_eventsKey, eventsJson),
+      storage.putAndPurgeLegacy(_processedRouteIdsKey, processed),
+      storage.putAndPurgeLegacy(_playerColorKey, colorHex),
+      storage.putAndPurgeLegacy(_totalStolenM2Key, totalStolen),
+    ]);
   }
 
   Future<void> _ensureLocalRivals(ll.LatLng anchor) async {
@@ -1074,27 +1273,48 @@ class TerritoryCaptureService {
             : const ll.LatLng(50.0755, 14.4378));
     await _ensureLocalRivals(effectiveAnchor);
 
-    bool changed = false;
+    final pendingRoutes = <_BatchCaptureItem>[];
+    bool processedNewRoute = false;
     for (final route in routes) {
       if (_processedIdsCache!.contains(route.id)) continue;
       _processedIdsCache!.add(route.id);
+      processedNewRoute = true;
       if (route.points.length >= 4) {
-        final routeLeague = TerritoryLeague.fromActivityType(
-          route.activityType,
-        );
-        final res = _applyRunCaptureInternal(
+        pendingRoutes.add((
           routeId: route.id,
           points: route.points,
-          league: routeLeague,
+          league: TerritoryLeague.fromActivityType(route.activityType),
           recordedAt: route.recordedAt,
-        );
-        if (res.hasChanges) {
-          changed = true;
-        }
+        ));
       }
     }
 
-    if (changed || routes.isNotEmpty) {
+    bool changed = false;
+    if (pendingRoutes.isNotEmpty) {
+      final epoch = _cacheEpoch;
+      final input = (
+        items: pendingRoutes,
+        state: (
+          playerList: List<CapturedTerritory>.from(_playerCache ?? const []),
+          rivalList: List<CapturedTerritory>.from(_rivalCache ?? const []),
+          eventsList: List<TerritoryBattleEvent>.from(_eventsCache ?? const []),
+          totalStolenM2: _totalStolenCache ?? 0.0,
+          playerHex: (_colorCache ?? TerritoryColorPreset.electricBlue).hex,
+        ),
+      );
+      final output = await compute(_applyBatchCaptureIsolate, input);
+      if (epoch == _cacheEpoch) {
+        _playerCache = output.playerList;
+        _rivalCache = output.rivalList;
+        _eventsCache = output.eventsList;
+        _totalStolenCache = output.totalStolenM2;
+        changed = output.hasChanges;
+      } else {
+        return _buildSnapshot(league: league);
+      }
+    }
+
+    if (changed || processedNewRoute) {
       await _persistState();
     }
 
@@ -1140,39 +1360,68 @@ class TerritoryCaptureService {
       );
     }
 
+    final epoch = _cacheEpoch;
+    final precomputedLoops = points.length >= 4
+        ? (points.length >= _isolateLoopPointsThreshold
+              ? await compute(_extractCapturableLoopsIsolate, points)
+              : extractCapturableLoops(points))
+        : const <List<ll.LatLng>>[];
+    if (epoch != _cacheEpoch) {
+      return const TerritoryCaptureResult();
+    }
+
     String? resolvedName = customName;
     if ((resolvedName == null || resolvedName.trim().isEmpty) &&
         resolveRemoteName &&
-        points.length >= 4) {
-      final loops = extractCapturableLoops(points);
-      if (loops.isNotEmpty) {
-        double sumLat = 0;
-        double sumLng = 0;
-        for (final p in loops.first) {
-          sumLat += p.latitude;
-          sumLng += p.longitude;
-        }
-        final center = ll.LatLng(
-          sumLat / loops.first.length,
-          sumLng / loops.first.length,
-        );
-        resolvedName = await resolveZoneName(center, client: httpClient);
+        precomputedLoops.isNotEmpty) {
+      final firstLoop = precomputedLoops.first;
+      double sumLat = 0;
+      double sumLng = 0;
+      for (final p in firstLoop) {
+        sumLat += p.latitude;
+        sumLng += p.longitude;
+      }
+      final center = ll.LatLng(
+        sumLat / firstLoop.length,
+        sumLng / firstLoop.length,
+      );
+      resolvedName = await resolveZoneName(center, client: httpClient);
+      if (epoch != _cacheEpoch) {
+        return const TerritoryCaptureResult();
       }
     }
 
     _processedIdsCache!.add(routeId);
 
-    final result = _applyRunCaptureInternal(
+    final output = await compute(_applySingleCaptureIsolate, (
       routeId: routeId,
       points: points,
+      precomputedLoops: precomputedLoops,
       league: league,
       paceSecPerKm: paceSecPerKm,
-      recordedAt: recordedAt,
+      recordedAt: recordedAt ?? DateTime.now(),
       customName: resolvedName,
-    );
+      silentEvents: false,
+      state: (
+        playerList: List<CapturedTerritory>.from(_playerCache ?? const []),
+        rivalList: List<CapturedTerritory>.from(_rivalCache ?? const []),
+        eventsList: List<TerritoryBattleEvent>.from(_eventsCache ?? const []),
+        totalStolenM2: _totalStolenCache ?? 0.0,
+        playerHex: (_colorCache ?? TerritoryColorPreset.electricBlue).hex,
+      ),
+    ));
+
+    if (epoch != _cacheEpoch) {
+      return const TerritoryCaptureResult();
+    }
+
+    _playerCache = output.playerList;
+    _rivalCache = output.rivalList;
+    _eventsCache = output.eventsList;
+    _totalStolenCache = output.totalStolenM2;
 
     await _persistState();
-    return result;
+    return output.result;
   }
 
   Future<TerritorySnapshot> setPlayerColor(
@@ -1188,7 +1437,13 @@ class TerritoryCaptureService {
     return _buildSnapshot(league: league);
   }
 
-  LiveLoopPreview evaluateLiveLoop(
+  static LiveLoopPreview evaluateLiveLoopIsolate(
+    ({List<ll.LatLng> currentRoute, List<CapturedTerritory> rivals}) input,
+  ) {
+    return evaluateLiveLoopPure(input.currentRoute, input.rivals);
+  }
+
+  static LiveLoopPreview evaluateLiveLoopPure(
     List<ll.LatLng> currentRoute,
     List<CapturedTerritory> rivals,
   ) {
@@ -1236,25 +1491,34 @@ class TerritoryCaptureService {
     );
   }
 
-  TerritoryCaptureResult _applyRunCaptureInternal({
+  LiveLoopPreview evaluateLiveLoop(
+    List<ll.LatLng> currentRoute,
+    List<CapturedTerritory> rivals,
+  ) {
+    return evaluateLiveLoopPure(currentRoute, rivals);
+  }
+
+  static TerritoryCaptureResult _applyRunCapturePure({
     required String routeId,
     required List<ll.LatLng> points,
+    List<List<ll.LatLng>>? precomputedLoops,
     TerritoryLeague league = TerritoryLeague.running,
     double? paceSecPerKm,
     DateTime? recordedAt,
     String? customName,
     bool silentEvents = false,
+    required List<CapturedTerritory> playerList,
+    required List<CapturedTerritory> rivalList,
+    required List<TerritoryBattleEvent> eventsList,
+    required String playerHex,
+    required void Function(double delta) onStolenDelta,
   }) {
-    final loops = extractCapturableLoops(points);
+    final loops = precomputedLoops ?? extractCapturableLoops(points);
     if (loops.isEmpty) {
       return const TerritoryCaptureResult();
     }
 
     final now = recordedAt ?? DateTime.now();
-    final playerList = _playerCache!;
-    final rivalList = _rivalCache!;
-    final eventsList = _eventsCache!;
-    final playerHex = (_colorCache ?? TerritoryColorPreset.electricBlue).hex;
 
     CapturedTerritory? lastCaptured;
     CapturedTerritory? lastFortified;
@@ -1407,7 +1671,7 @@ class TerritoryCaptureService {
         if (ratio >= 0.65) {
           rivalList.removeAt(r);
           totalStolenThisRun += rival.areaM2;
-          _totalStolenCache = (_totalStolenCache ?? 0.0) + rival.areaM2;
+          onStolenDelta(rival.areaM2);
           affectedRivals.add(rival.ownerName);
 
           newEvents.add(
@@ -1428,7 +1692,7 @@ class TerritoryCaptureService {
           if (islands.isEmpty) {
             rivalList.removeAt(r);
             totalStolenThisRun += rival.areaM2;
-            _totalStolenCache = (_totalStolenCache ?? 0.0) + rival.areaM2;
+            onStolenDelta(rival.areaM2);
           } else {
             final primaryArea = computePolygonAreaM2(islands.first);
             rivalList[r] = rival.copyWith(
@@ -1450,7 +1714,7 @@ class TerritoryCaptureService {
               }
             }
             totalStolenThisRun += overlapM2;
-            _totalStolenCache = (_totalStolenCache ?? 0.0) + overlapM2;
+            onStolenDelta(overlapM2);
           }
 
           affectedRivals.add(rival.ownerName);
@@ -1479,7 +1743,7 @@ class TerritoryCaptureService {
       }
     }
 
-    final summary = _buildSummaryText(
+    final summary = _buildSummaryTextStatic(
       captured: lastCaptured,
       fortified: lastFortified,
       wasMerged: mergedEmpire,
@@ -1499,7 +1763,7 @@ class TerritoryCaptureService {
     );
   }
 
-  String _buildSummaryText({
+  static String _buildSummaryTextStatic({
     CapturedTerritory? captured,
     CapturedTerritory? fortified,
     required bool wasMerged,

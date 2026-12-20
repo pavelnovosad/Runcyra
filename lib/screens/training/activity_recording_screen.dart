@@ -152,20 +152,99 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
   int _cachedLiveLoopPointCount = 0;
   DateTime? _cachedLiveLoopAt;
   TerritorySnapshot? _cachedLiveLoopSnapshot;
+  bool _isEvaluatingLiveLoop = false;
+  int _liveLoopEvalToken = 0;
   List<Polygon> _cachedBaseTerritoryPolygons = const <Polygon>[];
   TerritorySnapshot? _cachedBaseTerritorySnapshot;
 
-  LiveLoopPreview _getThrottledLiveLoopPreview(
+  List<ll.LatLng> _cachedLiveRoutePoints = <ll.LatLng>[];
+  int _cachedLiveRouteLen = 0;
+  double? _cachedLiveRouteLastLat;
+  double? _cachedLiveRouteLastLng;
+
+  GuidedRouteTracker? _cachedGuidedTracker;
+  List<ll.LatLng> _cachedGuidedRoutePoints = const <ll.LatLng>[];
+
+  List<ll.LatLng> _getCachedLiveRoutePoints() {
+    final source = _recordingService.route;
+    final len = source.length;
+    if (len == 0) {
+      if (_cachedLiveRouteLen != 0) {
+        _cachedLiveRoutePoints = <ll.LatLng>[];
+        _cachedLiveRouteLen = 0;
+        _cachedLiveRouteLastLat = null;
+        _cachedLiveRouteLastLng = null;
+      }
+      return _cachedLiveRoutePoints;
+    }
+
+    final prevLen = _cachedLiveRouteLen;
+    final canAppend =
+        len >= prevLen &&
+        prevLen > 0 &&
+        source[prevLen - 1].latitude == _cachedLiveRouteLastLat &&
+        source[prevLen - 1].longitude == _cachedLiveRouteLastLng;
+
+    if (canAppend) {
+      if (len > prevLen) {
+        for (int i = prevLen; i < len; i++) {
+          final p = source[i];
+          _cachedLiveRoutePoints.add(ll.LatLng(p.latitude, p.longitude));
+        }
+        _cachedLiveRouteLen = len;
+        final last = source.last;
+        _cachedLiveRouteLastLat = last.latitude;
+        _cachedLiveRouteLastLng = last.longitude;
+      }
+      return _cachedLiveRoutePoints;
+    }
+
+    _cachedLiveRoutePoints = source
+        .map((p) => ll.LatLng(p.latitude, p.longitude))
+        .toList(growable: true);
+    _cachedLiveRouteLen = len;
+    final last = source.last;
+    _cachedLiveRouteLastLat = last.latitude;
+    _cachedLiveRouteLastLng = last.longitude;
+    return _cachedLiveRoutePoints;
+  }
+
+  List<ll.LatLng> _getCachedGuidedRoutePoints() {
+    final tracker = _guidedRouteTracker;
+    if (identical(tracker, _cachedGuidedTracker)) {
+      return _cachedGuidedRoutePoints;
+    }
+    _cachedGuidedTracker = tracker;
+    if (tracker == null) {
+      _cachedGuidedRoutePoints = const <ll.LatLng>[];
+    } else {
+      _cachedGuidedRoutePoints = tracker.route
+          .map((p) => ll.LatLng(p.latitude, p.longitude))
+          .toList(growable: false);
+    }
+    return _cachedGuidedRoutePoints;
+  }
+
+  void _scheduleLiveLoopEvaluation(
     List<ll.LatLng> liveRoutePoints,
     List<CapturedTerritory> rivals,
   ) {
     if (!_recordingService.isRecording || liveRoutePoints.length < 4) {
-      _cachedLiveLoopPreview = LiveLoopPreview.empty;
-      _cachedLiveLoopPointCount = 0;
-      _cachedLiveLoopAt = null;
-      _cachedLiveLoopSnapshot = _territorySnapshot;
-      return LiveLoopPreview.empty;
+      if (_cachedLiveLoopPointCount != 0 ||
+          _cachedLiveLoopAt != null ||
+          _cachedLiveLoopPreview.isClosable ||
+          _cachedLiveLoopPreview.previewPolygon.isNotEmpty) {
+        _liveLoopEvalToken++;
+        _isEvaluatingLiveLoop = false;
+        _cachedLiveLoopPreview = LiveLoopPreview.empty;
+        _cachedLiveLoopPointCount = 0;
+        _cachedLiveLoopAt = null;
+        _cachedLiveLoopSnapshot = _territorySnapshot;
+      }
+      return;
     }
+
+    if (_isEvaluatingLiveLoop) return;
 
     final now = DateTime.now();
     final shouldRecompute =
@@ -174,15 +253,41 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
         (liveRoutePoints.length - _cachedLiveLoopPointCount).abs() >= 3 ||
         now.difference(_cachedLiveLoopAt!) >= const Duration(seconds: 3);
 
-    if (shouldRecompute) {
-      _cachedLiveLoopPreview = TerritoryCaptureService.instance
-          .evaluateLiveLoop(liveRoutePoints, rivals);
-      _cachedLiveLoopPointCount = liveRoutePoints.length;
-      _cachedLiveLoopAt = now;
-      _cachedLiveLoopSnapshot = _territorySnapshot;
-    }
+    if (!shouldRecompute) return;
 
-    return _cachedLiveLoopPreview;
+    final token = ++_liveLoopEvalToken;
+    final pointCount = liveRoutePoints.length;
+    final snapshot = _territorySnapshot;
+    final routeCopy = List<ll.LatLng>.of(liveRoutePoints, growable: false);
+    final rivalsCopy = List<CapturedTerritory>.of(rivals, growable: false);
+
+    _isEvaluatingLiveLoop = true;
+    _cachedLiveLoopPointCount = pointCount;
+    _cachedLiveLoopAt = now;
+    _cachedLiveLoopSnapshot = snapshot;
+
+    unawaited(
+      compute(TerritoryCaptureService.evaluateLiveLoopIsolate, (
+            currentRoute: routeCopy,
+            rivals: rivalsCopy,
+          ))
+          .then((preview) {
+            if (!mounted ||
+                token != _liveLoopEvalToken ||
+                !_recordingService.isRecording) {
+              return;
+            }
+            setState(() {
+              _cachedLiveLoopPreview = preview;
+            });
+          })
+          .catchError((_) {})
+          .whenComplete(() {
+            if (token == _liveLoopEvalToken) {
+              _isEvaluatingLiveLoop = false;
+            }
+          }),
+    );
   }
 
   List<Polygon> _getBaseTerritoryPolygons() {
@@ -3842,11 +3947,11 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
   }
 
   Widget _buildAppleMapView() {
-    final liveRoutePoints = _recordingService.route
-        .map((p) => ll.LatLng(p.latitude, p.longitude))
-        .toList(growable: false);
+    final liveRoutePoints = _getCachedLiveRoutePoints();
+    final guidedRoutePoints = _getCachedGuidedRoutePoints();
     final rivals = _territorySnapshot?.rivalTerritories ?? const [];
-    final livePreview = _getThrottledLiveLoopPreview(liveRoutePoints, rivals);
+    _scheduleLiveLoopEvaluation(liveRoutePoints, rivals);
+    final livePreview = _cachedLiveLoopPreview;
 
     final basePolygons = _getBaseTerritoryPolygons();
     final territoryPolygons =
@@ -3903,11 +4008,9 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                   PolygonLayer(polygons: territoryPolygons),
                 PolylineLayer(
                   polylines: [
-                    if (_guidedRouteTracker != null)
+                    if (guidedRoutePoints.length >= 2)
                       Polyline(
-                        points: _guidedRouteTracker!.route
-                            .map((p) => ll.LatLng(p.latitude, p.longitude))
-                            .toList(growable: false),
+                        points: guidedRoutePoints,
                         color: const Color(0xFF38BDF8).withValues(alpha: 0.72),
                         strokeWidth: 4.5,
                         borderColor: const Color(
@@ -3924,12 +4027,9 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                 ),
                 MarkerLayer(
                   markers: [
-                    if (_guidedRouteTracker != null) ...[
+                    if (guidedRoutePoints.length >= 2) ...[
                       Marker(
-                        point: ll.LatLng(
-                          _guidedRouteTracker!.route.first.latitude,
-                          _guidedRouteTracker!.route.first.longitude,
-                        ),
+                        point: guidedRoutePoints.first,
                         width: 14,
                         height: 14,
                         child: Container(
@@ -3941,10 +4041,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                         ),
                       ),
                       Marker(
-                        point: ll.LatLng(
-                          _guidedRouteTracker!.route.last.latitude,
-                          _guidedRouteTracker!.route.last.longitude,
-                        ),
+                        point: guidedRoutePoints.last,
                         width: 14,
                         height: 14,
                         child: Container(

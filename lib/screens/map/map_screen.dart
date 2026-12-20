@@ -88,7 +88,7 @@ class _MapScreenState extends State<MapScreen> {
       _isDarkMap ? Colors.white.withValues(alpha: 0.12) : AppTheme.hairline;
 
   double _currentZoom = 13.5;
-  double _rotationDeg = 0.0;
+  bool _showCompassReset = false;
 
   List<GpsRoute>? _cachedRoutesSource;
   int _cachedRoutesLength = -1;
@@ -99,7 +99,91 @@ class _MapScreenState extends State<MapScreen> {
   List<Polyline> _cachedRoutePolylines = const <Polyline>[];
   bool? _cachedShowHeatmap;
   int? _cachedHeatmapZoomBucket;
+  LatLngBounds? _cachedHeatmapBounds;
   List<Polyline> _cachedHeatmapPolylines = const <Polyline>[];
+
+  TerritorySnapshot? _cachedTerritorySnapshot;
+  bool? _cachedShowTerritories;
+  bool? _cachedShowRivalTerritories;
+  bool? _cachedIsDarkMap;
+  int? _cachedTerritoryZoomTier;
+  LatLngBounds? _cachedTerritoryBounds;
+  List<Polygon> _cachedTerritoryPolygons = const <Polygon>[];
+  List<Marker> _cachedTerritoryMarkers = const <Marker>[];
+  final Map<String, ({int length, LatLngBounds bounds})> _territoryBoundsCache =
+      <String, ({int length, LatLngBounds bounds})>{};
+
+  static int _territoryZoomTier(double zoom) {
+    if (zoom >= 13.0) return 2;
+    if (zoom >= 11.2) return 1;
+    return 0;
+  }
+
+  static bool _boundsIntersect(LatLngBounds a, LatLngBounds b) {
+    return !(a.east < b.west ||
+        a.west > b.east ||
+        a.north < b.south ||
+        a.south > b.north);
+  }
+
+  static bool _boundsContains(LatLngBounds outer, LatLngBounds inner) {
+    return inner.south >= outer.south &&
+        inner.north <= outer.north &&
+        inner.west >= outer.west &&
+        inner.east <= outer.east;
+  }
+
+  LatLngBounds? _safeVisibleBounds() {
+    if (!_mapReady) return null;
+    try {
+      return _mapController.camera.visibleBounds;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  LatLngBounds? _safePaddedViewportBounds() {
+    final visible = _safeVisibleBounds();
+    if (visible == null) return null;
+    final dLat = (visible.north - visible.south).abs() * 0.35;
+    final dLng = (visible.east - visible.west).abs() * 0.35;
+    return LatLngBounds(
+      ll.LatLng(
+        (visible.south - dLat).clamp(-85.0, 85.0),
+        (visible.west - dLng).clamp(-180.0, 180.0),
+      ),
+      ll.LatLng(
+        (visible.north + dLat).clamp(-85.0, 85.0),
+        (visible.east + dLng).clamp(-180.0, 180.0),
+      ),
+    );
+  }
+
+  LatLngBounds? _boundsForTerritory(CapturedTerritory t) {
+    final pts = t.polygon;
+    if (pts.length < 3) return null;
+    final cached = _territoryBoundsCache[t.id];
+    if (cached != null && cached.length == pts.length) {
+      return cached.bounds;
+    }
+    double minLat = pts.first.latitude;
+    double maxLat = pts.first.latitude;
+    double minLng = pts.first.longitude;
+    double maxLng = pts.first.longitude;
+    for (int i = 1; i < pts.length; i++) {
+      final p = pts[i];
+      if (p.latitude < minLat) minLat = p.latitude;
+      if (p.latitude > maxLat) maxLat = p.latitude;
+      if (p.longitude < minLng) minLng = p.longitude;
+      if (p.longitude > maxLng) maxLng = p.longitude;
+    }
+    final bounds = LatLngBounds(
+      ll.LatLng(minLat, minLng),
+      ll.LatLng(maxLat, maxLng),
+    );
+    _territoryBoundsCache[t.id] = (length: pts.length, bounds: bounds);
+    return bounds;
+  }
 
   ({
     List<GpsRoute> filteredRoutes,
@@ -145,17 +229,31 @@ class _MapScreenState extends State<MapScreen> {
     }
 
     final zoomBucket = _currentZoom.round();
+    final visibleNow = _showHeatmap ? _safeVisibleBounds() : null;
+    final bool heatmapBoundsEscaped =
+        _showHeatmap &&
+        visibleNow != null &&
+        (_cachedHeatmapBounds == null ||
+            !_boundsContains(_cachedHeatmapBounds!, visibleNow));
     if (routesChanged ||
         _showHeatmap != _cachedShowHeatmap ||
-        (_showHeatmap && zoomBucket != _cachedHeatmapZoomBucket)) {
+        (_showHeatmap && zoomBucket != _cachedHeatmapZoomBucket) ||
+        heatmapBoundsEscaped) {
       _cachedShowHeatmap = _showHeatmap;
       _cachedHeatmapZoomBucket = zoomBucket;
-      _cachedHeatmapPolylines = _showHeatmap
-          ? PersonalHeatmapService.instance.buildHeatmapPolylines(
+      if (_showHeatmap) {
+        final padded = _safePaddedViewportBounds();
+        _cachedHeatmapBounds = padded;
+        _cachedHeatmapPolylines = PersonalHeatmapService.instance
+            .buildHeatmapPolylines(
               filtered,
               currentZoom: _currentZoom,
-            )
-          : const <Polyline>[];
+              viewportBounds: padded,
+            );
+      } else {
+        _cachedHeatmapBounds = null;
+        _cachedHeatmapPolylines = const <Polyline>[];
+      }
     }
 
     return (
@@ -164,6 +262,259 @@ class _MapScreenState extends State<MapScreen> {
       routePolylines: _cachedRoutePolylines,
       heatmapPolylines: _cachedHeatmapPolylines,
     );
+  }
+
+  ({List<Polygon> polygons, List<Marker> markers})
+  _resolveMemoizedTerritories() {
+    final snap = _territorySnapshot;
+    final zoomTier = _territoryZoomTier(_currentZoom);
+    final visibleNow = _showTerritories && snap != null
+        ? _safeVisibleBounds()
+        : null;
+    final bool boundsEscaped =
+        _showTerritories &&
+        snap != null &&
+        visibleNow != null &&
+        (_cachedTerritoryBounds == null ||
+            !_boundsContains(_cachedTerritoryBounds!, visibleNow));
+
+    final bool dirty =
+        !identical(snap, _cachedTerritorySnapshot) ||
+        _showTerritories != _cachedShowTerritories ||
+        _showRivalTerritories != _cachedShowRivalTerritories ||
+        _isDarkMap != _cachedIsDarkMap ||
+        zoomTier != _cachedTerritoryZoomTier ||
+        boundsEscaped;
+
+    if (!dirty) {
+      return (
+        polygons: _cachedTerritoryPolygons,
+        markers: _cachedTerritoryMarkers,
+      );
+    }
+
+    _cachedTerritorySnapshot = snap;
+    _cachedShowTerritories = _showTerritories;
+    _cachedShowRivalTerritories = _showRivalTerritories;
+    _cachedIsDarkMap = _isDarkMap;
+    _cachedTerritoryZoomTier = zoomTier;
+
+    if (!_showTerritories || snap == null) {
+      _cachedTerritoryBounds = null;
+      _cachedTerritoryPolygons = const <Polygon>[];
+      _cachedTerritoryMarkers = const <Marker>[];
+      return (
+        polygons: _cachedTerritoryPolygons,
+        markers: _cachedTerritoryMarkers,
+      );
+    }
+
+    final padded = _safePaddedViewportBounds();
+    _cachedTerritoryBounds = padded;
+
+    final territoryPolygons = <Polygon>[];
+    final territoryMarkers = <Marker>[];
+
+    final kingOwnerId =
+        snap.leaderboard.isNotEmpty && snap.leaderboard.first.totalAreaM2 > 0
+        ? snap.leaderboard.first.ownerId
+        : null;
+    String? kingTerritoryId;
+    if (kingOwnerId != null) {
+      double maxKingArea = -1;
+      for (final t in snap.allTerritories) {
+        if (t.ownerId == kingOwnerId && t.areaM2 > maxKingArea) {
+          maxKingArea = t.areaM2;
+          kingTerritoryId = t.id;
+        }
+      }
+    }
+
+    final visibleTerritories = <CapturedTerritory>[
+      if (_showRivalTerritories) ...snap.rivalTerritories,
+      ...snap.playerTerritories,
+    ];
+    for (final t in visibleTerritories) {
+      if (t.polygon.length < 3) continue;
+      if (padded != null) {
+        final bounds = _boundsForTerritory(t);
+        if (bounds == null || !_boundsIntersect(bounds, padded)) {
+          continue;
+        }
+      }
+      final isPlayer = t.ownerType == TerritoryOwnerType.player;
+      final isKing = t.id == kingTerritoryId;
+      final baseColor = t.color;
+      final fillAlpha = isPlayer
+          ? (_isDarkMap
+                ? (0.28 + 0.14 * t.freshness).clamp(0.22, 0.44)
+                : (0.24 + 0.14 * t.freshness).clamp(0.18, 0.40))
+          : (0.15 + 0.09 * t.freshness).clamp(0.11, 0.26);
+
+      if (isPlayer) {
+        territoryPolygons.add(
+          Polygon(
+            points: t.polygon,
+            color: Colors.transparent,
+            borderColor: baseColor.withValues(alpha: _isDarkMap ? 0.38 : 0.24),
+            borderStrokeWidth: 7.5,
+          ),
+        );
+      }
+
+      territoryPolygons.add(
+        Polygon(
+          points: t.polygon,
+          color: baseColor.withValues(alpha: fillAlpha),
+          borderColor: baseColor.withValues(alpha: isPlayer ? 0.96 : 0.68),
+          borderStrokeWidth: isPlayer
+              ? (2.4 + (t.defenseLevel - 1) * 0.35)
+              : 1.8,
+        ),
+      );
+
+      if (zoomTier == 2) {
+        territoryMarkers.add(
+          Marker(
+            point: t.centroid,
+            width: 132,
+            height: 32,
+            child: CyraFocusableTap(
+              onTap: () => _openTerritoryDetail(t),
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isPlayer
+                        ? baseColor
+                        : (_isDarkMap
+                              ? const Color(0xFF181D26).withValues(alpha: 0.92)
+                              : Colors.white.withValues(alpha: 0.94)),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: isKing
+                          ? const Color(0xFFF59E0B)
+                          : (isPlayer
+                                ? Colors.white.withValues(alpha: 0.85)
+                                : baseColor.withValues(alpha: 0.55)),
+                      width: isKing ? 1.8 : 1.2,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: (isKing ? const Color(0xFFF59E0B) : Colors.black)
+                            .withValues(alpha: isKing ? 0.28 : 0.14),
+                        blurRadius: isKing ? 10 : 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        isKing
+                            ? Icons.workspace_premium_rounded
+                            : (isPlayer
+                                  ? Icons.shield_rounded
+                                  : Icons.person_rounded),
+                        size: 12,
+                        color: isKing
+                            ? (isPlayer
+                                  ? const Color(0xFFFEF08A)
+                                  : const Color(0xFFF59E0B))
+                            : (isPlayer ? Colors.white : baseColor),
+                      ),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          isPlayer ? t.formattedArea : t.ownerName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: isPlayer
+                                ? Colors.white
+                                : (_isDarkMap
+                                      ? Colors.white
+                                      : AppTheme.shellText),
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                      if (t.mergedZoneCount > 1) ...[
+                        const SizedBox(width: 4),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF59E0B),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            '${t.mergedZoneCount}×',
+                            style: const TextStyle(
+                              color: Colors.black,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      } else if (zoomTier == 1) {
+        territoryMarkers.add(
+          Marker(
+            point: t.centroid,
+            width: 26,
+            height: 26,
+            child: CyraFocusableTap(
+              onTap: () => _openTerritoryDetail(t),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: baseColor,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: isKing ? const Color(0xFFF59E0B) : Colors.white,
+                    width: 2,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: baseColor.withValues(alpha: 0.38),
+                      blurRadius: 8,
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  isKing
+                      ? Icons.workspace_premium_rounded
+                      : (isPlayer
+                            ? Icons.shield_rounded
+                            : Icons.person_rounded),
+                  size: 12,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+    }
+
+    _cachedTerritoryPolygons = territoryPolygons;
+    _cachedTerritoryMarkers = territoryMarkers;
+    return (polygons: territoryPolygons, markers: territoryMarkers);
   }
 
   @override
@@ -488,6 +839,11 @@ class _MapScreenState extends State<MapScreen> {
     if (!_mapReady) return;
     HapticService.light();
     _mapController.rotate(0.0);
+    if (_showCompassReset) {
+      setState(() {
+        _showCompassReset = false;
+      });
+    }
   }
 
   void _fitAllRoutes(List<GpsRoute> routes) {
@@ -845,208 +1201,10 @@ class _MapScreenState extends State<MapScreen> {
     final routePolylines = layers.routePolylines;
     final heatmapPolylines = layers.heatmapPolylines;
 
-    final territoryPolygons = <Polygon>[];
-    final territoryMarkers = <Marker>[];
     final snap = _territorySnapshot;
-    if (_showTerritories && snap != null) {
-      final kingOwnerId =
-          snap.leaderboard.isNotEmpty && snap.leaderboard.first.totalAreaM2 > 0
-          ? snap.leaderboard.first.ownerId
-          : null;
-      String? kingTerritoryId;
-      if (kingOwnerId != null) {
-        double maxKingArea = -1;
-        for (final t in snap.allTerritories) {
-          if (t.ownerId == kingOwnerId && t.areaM2 > maxKingArea) {
-            maxKingArea = t.areaM2;
-            kingTerritoryId = t.id;
-          }
-        }
-      }
-
-      final visibleTerritories = <CapturedTerritory>[
-        if (_showRivalTerritories) ...snap.rivalTerritories,
-        ...snap.playerTerritories,
-      ];
-      for (final t in visibleTerritories) {
-        if (t.polygon.length < 3) continue;
-        final isPlayer = t.ownerType == TerritoryOwnerType.player;
-        final isKing = t.id == kingTerritoryId;
-        final baseColor = t.color;
-        final fillAlpha = isPlayer
-            ? (_isDarkMap
-                  ? (0.28 + 0.14 * t.freshness).clamp(0.22, 0.44)
-                  : (0.24 + 0.14 * t.freshness).clamp(0.18, 0.40))
-            : (0.15 + 0.09 * t.freshness).clamp(0.11, 0.26);
-
-        if (isPlayer) {
-          territoryPolygons.add(
-            Polygon(
-              points: t.polygon,
-              color: Colors.transparent,
-              borderColor: baseColor.withValues(
-                alpha: _isDarkMap ? 0.38 : 0.24,
-              ),
-              borderStrokeWidth: 7.5,
-            ),
-          );
-        }
-
-        territoryPolygons.add(
-          Polygon(
-            points: t.polygon,
-            color: baseColor.withValues(alpha: fillAlpha),
-            borderColor: baseColor.withValues(alpha: isPlayer ? 0.96 : 0.68),
-            borderStrokeWidth: isPlayer
-                ? (2.4 + (t.defenseLevel - 1) * 0.35)
-                : 1.8,
-          ),
-        );
-
-        if (_currentZoom >= 13.0) {
-          territoryMarkers.add(
-            Marker(
-              point: t.centroid,
-              width: 132,
-              height: 32,
-              child: CyraFocusableTap(
-                onTap: () => _openTerritoryDetail(t),
-                child: Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isPlayer
-                          ? baseColor
-                          : (_isDarkMap
-                                ? const Color(
-                                    0xFF181D26,
-                                  ).withValues(alpha: 0.92)
-                                : Colors.white.withValues(alpha: 0.94)),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: isKing
-                            ? const Color(0xFFF59E0B)
-                            : (isPlayer
-                                  ? Colors.white.withValues(alpha: 0.85)
-                                  : baseColor.withValues(alpha: 0.55)),
-                        width: isKing ? 1.8 : 1.2,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color:
-                              (isKing ? const Color(0xFFF59E0B) : Colors.black)
-                                  .withValues(alpha: isKing ? 0.28 : 0.14),
-                          blurRadius: isKing ? 10 : 6,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          isKing
-                              ? Icons.workspace_premium_rounded
-                              : (isPlayer
-                                    ? Icons.shield_rounded
-                                    : Icons.person_rounded),
-                          size: 12,
-                          color: isKing
-                              ? (isPlayer
-                                    ? const Color(0xFFFEF08A)
-                                    : const Color(0xFFF59E0B))
-                              : (isPlayer ? Colors.white : baseColor),
-                        ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            isPlayer ? t.formattedArea : t.ownerName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: isPlayer
-                                  ? Colors.white
-                                  : (_isDarkMap
-                                        ? Colors.white
-                                        : AppTheme.shellText),
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w800,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
-                          ),
-                        ),
-                        if (t.mergedZoneCount > 1) ...[
-                          const SizedBox(width: 4),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 4,
-                              vertical: 1,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF59E0B),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              '${t.mergedZoneCount}×',
-                              style: const TextStyle(
-                                color: Colors.black,
-                                fontSize: 9,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          );
-        } else if (_currentZoom >= 11.2) {
-          territoryMarkers.add(
-            Marker(
-              point: t.centroid,
-              width: 26,
-              height: 26,
-              child: CyraFocusableTap(
-                onTap: () => _openTerritoryDetail(t),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: baseColor,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: isKing ? const Color(0xFFF59E0B) : Colors.white,
-                      width: 2,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: baseColor.withValues(alpha: 0.38),
-                        blurRadius: 8,
-                      ),
-                    ],
-                  ),
-                  child: Icon(
-                    isKing
-                        ? Icons.workspace_premium_rounded
-                        : (isPlayer
-                              ? Icons.shield_rounded
-                              : Icons.person_rounded),
-                    size: 12,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ),
-          );
-        }
-      }
-    }
+    final territories = _resolveMemoizedTerritories();
+    final territoryPolygons = territories.polygons;
+    final territoryMarkers = territories.markers;
 
     return Scaffold(
       backgroundColor: _isDarkMap
@@ -1063,24 +1221,55 @@ class _MapScreenState extends State<MapScreen> {
               onTap: (_, latLng) => _handleMapTap(latLng),
               onMapReady: () {
                 if (mounted) {
-                  setState(() => _mapReady = true);
+                  setState(() {
+                    _mapReady = true;
+                  });
                 }
               },
               onPositionChanged: (pos, hasGesture) {
                 if (!mounted) return;
                 final rot = _mapController.camera.rotation;
                 final zoom = _mapController.camera.zoom;
-                if (hasGesture && _followLocation) {
+                _currentZoom = zoom;
+
+                final bool nextCompass = rot.abs() > 2.0;
+                final bool compassFlipped = nextCompass != _showCompassReset;
+                final bool followChanged = hasGesture && _followLocation;
+                final bool territoryTierChanged =
+                    _showTerritories &&
+                    _territorySnapshot != null &&
+                    _territoryZoomTier(zoom) != _cachedTerritoryZoomTier;
+                final bool heatmapZoomChanged =
+                    _showHeatmap && zoom.round() != _cachedHeatmapZoomBucket;
+
+                bool boundsEscaped = false;
+                if (_mapReady && (_showTerritories || _showHeatmap)) {
+                  final visible = _safeVisibleBounds();
+                  if (visible != null) {
+                    if (_showTerritories &&
+                        _territorySnapshot != null &&
+                        (_cachedTerritoryBounds == null ||
+                            !_boundsContains(
+                              _cachedTerritoryBounds!,
+                              visible,
+                            ))) {
+                      boundsEscaped = true;
+                    } else if (_showHeatmap &&
+                        (_cachedHeatmapBounds == null ||
+                            !_boundsContains(_cachedHeatmapBounds!, visible))) {
+                      boundsEscaped = true;
+                    }
+                  }
+                }
+
+                if (followChanged ||
+                    compassFlipped ||
+                    territoryTierChanged ||
+                    heatmapZoomChanged ||
+                    boundsEscaped) {
                   setState(() {
-                    _followLocation = false;
-                    _rotationDeg = rot;
-                    _currentZoom = zoom;
-                  });
-                } else if ((rot - _rotationDeg).abs() > 0.5 ||
-                    (zoom - _currentZoom).abs() > 0.2) {
-                  setState(() {
-                    _rotationDeg = rot;
-                    _currentZoom = zoom;
+                    if (followChanged) _followLocation = false;
+                    _showCompassReset = nextCompass;
                   });
                 }
               },
@@ -1361,7 +1550,7 @@ class _MapScreenState extends State<MapScreen> {
                   tooltip: 'Vrstvy mapy',
                   onTap: () => _showLayersSheet(context),
                 ),
-                if (_rotationDeg.abs() > 2.0) ...[
+                if (_showCompassReset) ...[
                   const SizedBox(height: 8),
                   _buildRailButton(
                     icon: Icons.explore_rounded,

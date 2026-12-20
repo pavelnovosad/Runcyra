@@ -92,8 +92,94 @@ class PersonalHeatmapService {
   HeatmapPalette _currentPalette = HeatmapPalette.fire;
   HeatmapPalette get currentPalette => _currentPalette;
 
+  final Map<String, ({int length, LatLngBounds bounds})> _routeBoundsCache =
+      <String, ({int length, LatLngBounds bounds})>{};
+
   void setPalette(HeatmapPalette palette) {
     _currentPalette = palette;
+  }
+
+  void clearCache() {
+    _routeBoundsCache.clear();
+  }
+
+  LatLngBounds? _boundsForRoute(GpsRoute route) {
+    final pts = route.points;
+    if (pts.isEmpty) return null;
+    final cached = _routeBoundsCache[route.id];
+    if (cached != null && cached.length == pts.length) {
+      return cached.bounds;
+    }
+    double minLat = pts.first.latitude;
+    double maxLat = pts.first.latitude;
+    double minLng = pts.first.longitude;
+    double maxLng = pts.first.longitude;
+    for (int i = 1; i < pts.length; i++) {
+      final p = pts[i];
+      if (p.latitude < minLat) minLat = p.latitude;
+      if (p.latitude > maxLat) maxLat = p.latitude;
+      if (p.longitude < minLng) minLng = p.longitude;
+      if (p.longitude > maxLng) maxLng = p.longitude;
+    }
+    final bounds = LatLngBounds(
+      ll.LatLng(minLat, minLng),
+      ll.LatLng(maxLat, maxLng),
+    );
+    _routeBoundsCache[route.id] = (length: pts.length, bounds: bounds);
+    return bounds;
+  }
+
+  static bool _boundsIntersect(LatLngBounds a, LatLngBounds b) {
+    return !(a.east < b.west ||
+        a.west > b.east ||
+        a.north < b.south ||
+        a.south > b.north);
+  }
+
+  static List<ll.LatLng> _simplifyForZoom(
+    List<ll.LatLng> points,
+    double currentZoom,
+  ) {
+    if (points.length <= 2) return points;
+    final double minDegSq;
+    final int maxPoints;
+    if (currentZoom >= 15.0) {
+      minDegSq = 0.00004 * 0.00004;
+      maxPoints = 600;
+    } else if (currentZoom >= 13.0) {
+      minDegSq = 0.00012 * 0.00012;
+      maxPoints = 320;
+    } else if (currentZoom >= 11.0) {
+      minDegSq = 0.00035 * 0.00035;
+      maxPoints = 160;
+    } else {
+      minDegSq = 0.0009 * 0.0009;
+      maxPoints = 80;
+    }
+
+    if (points.length <= 24 && points.length <= maxPoints) {
+      return points;
+    }
+
+    final result = <ll.LatLng>[points.first];
+    var prev = points.first;
+    final lastIdx = points.length - 1;
+    final stride = points.length > maxPoints * 4
+        ? (points.length ~/ (maxPoints * 2)).clamp(1, 16)
+        : 1;
+
+    for (int i = stride; i < lastIdx; i += stride) {
+      final p = points[i];
+      final dLat = p.latitude - prev.latitude;
+      final dLng = p.longitude - prev.longitude;
+      if (dLat * dLat + dLng * dLng >= minDegSq) {
+        result.add(p);
+        prev = p;
+        if (result.length >= maxPoints - 1) break;
+      }
+    }
+    result.add(points.last);
+    return result;
   }
 
   /// Calculates aggregate metadata for all mapped routes.
@@ -140,10 +226,26 @@ class PersonalHeatmapService {
     List<GpsRoute> routes, {
     double currentZoom = 13.0,
     HeatmapPalette? paletteOverride,
+    LatLngBounds? viewportBounds,
   }) {
     if (routes.isEmpty) return const [];
 
     final palette = paletteOverride ?? _currentPalette;
+    final visiblePoints = <List<ll.LatLng>>[];
+
+    for (final route in routes) {
+      if (route.points.length < 2) continue;
+      if (viewportBounds != null) {
+        final bounds = _boundsForRoute(route);
+        if (bounds == null || !_boundsIntersect(bounds, viewportBounds)) {
+          continue;
+        }
+      }
+      visiblePoints.add(_simplifyForZoom(route.points, currentZoom));
+    }
+
+    if (visiblePoints.isEmpty) return const [];
+
     final polylines = <Polyline>[];
 
     // Scale widths gracefully based on zoom level
@@ -153,11 +255,10 @@ class PersonalHeatmapService {
     final coreWidth = (1.8 * zoomFactor).clamp(1.0, 3.5);
 
     // Pass 1: Outer glow
-    for (final route in routes) {
-      if (route.points.length < 2) continue;
+    for (final pts in visiblePoints) {
       polylines.add(
         Polyline(
-          points: route.points,
+          points: pts,
           color: palette.outerGlowColor,
           strokeWidth: outerWidth,
           strokeCap: StrokeCap.round,
@@ -167,11 +268,10 @@ class PersonalHeatmapService {
     }
 
     // Pass 2: Middle thermal glow
-    for (final route in routes) {
-      if (route.points.length < 2) continue;
+    for (final pts in visiblePoints) {
       polylines.add(
         Polyline(
-          points: route.points,
+          points: pts,
           color: palette.middleGlowColor,
           strokeWidth: middleWidth,
           strokeCap: StrokeCap.round,
@@ -181,11 +281,10 @@ class PersonalHeatmapService {
     }
 
     // Pass 3: Core laser filament
-    for (final route in routes) {
-      if (route.points.length < 2) continue;
+    for (final pts in visiblePoints) {
       polylines.add(
         Polyline(
-          points: route.points,
+          points: pts,
           color: palette.coreColor,
           strokeWidth: coreWidth,
           strokeCap: StrokeCap.round,

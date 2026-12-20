@@ -37,6 +37,7 @@ import '../habits/habit_service.dart';
 import '../health/cycle_command_service.dart';
 import '../health/health_records_service.dart';
 import '../intervention/intervention_impact_service.dart';
+import '../map/personal_heatmap_service.dart';
 import '../map/saved_routes_service.dart';
 import '../map/territory_capture_service.dart';
 import '../map_service.dart';
@@ -1066,6 +1067,7 @@ class AwsBackupService {
     UserProfileService.clearCache();
     AthleteIdentityService.clearCache();
     MapService.clearCache();
+    PersonalHeatmapService.instance.clearCache();
     TerritoryCaptureService.instance.resetCache();
     HrvReadinessDiagnosticService.instance.clearCache();
     WellnessService.instance.clearCache();
