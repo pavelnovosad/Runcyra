@@ -129,6 +129,8 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
         timer.cancel();
         return;
       }
+      final route = ModalRoute.of(context);
+      if (route != null && !route.isCurrent) return;
       setState(() {
         final nextKm = (_selectedKm ?? 1) + 1;
         if (nextKm > totalKm) {

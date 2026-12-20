@@ -35,12 +35,19 @@ class GpxExportService {
               .toList()
         : rawRoute;
     final startTime = session.dateTime.toUtc();
-    final durationSeconds = session.duration.inSeconds > 0
-        ? session.duration.inSeconds
+    final activeDurationSeconds =
+        session.movingTime > Duration.zero &&
+            session.movingTime <= session.duration
+        ? session.movingTime.inSeconds
+        : session.duration.inSeconds;
+    final durationSeconds = activeDurationSeconds > 0
+        ? activeDurationSeconds
         : (route.length * 2);
 
     final elevations = session.elevationBySecond ?? const [];
     final heartRates = session.heartRateBySecond ?? const [];
+    final powers = session.powerBySecond ?? const [];
+    final splits = session.splitsData?.splits ?? const [];
 
     final buffer = StringBuffer();
     buffer.writeln('<?xml version="1.0" encoding="UTF-8"?>');
@@ -101,6 +108,31 @@ class GpxExportService {
         hr = session.averageHeartRate!.round();
       }
 
+      // Power (watts)
+      int? power;
+      if (powers.isNotEmpty) {
+        final powerIdx = ((i / pointCount) * powers.length).floor().clamp(
+          0,
+          powers.length - 1,
+        );
+        power = powers[powerIdx].round();
+      } else if (session.avgPower != null && session.avgPower! > 0) {
+        power = session.avgPower;
+      }
+
+      // Cadence (from splits when available)
+      int? cadence;
+      if (splits.isNotEmpty) {
+        final splitIdx = ((i / pointCount) * splits.length).floor().clamp(
+          0,
+          splits.length - 1,
+        );
+        final splitCad = splits[splitIdx].cadence;
+        if (splitCad != null && splitCad > 0) {
+          cadence = splitCad.round();
+        }
+      }
+
       buffer.writeln(
         '      <trkpt lat="${pt.latitude.toStringAsFixed(6)}" lon="${pt.longitude.toStringAsFixed(6)}">',
       );
@@ -109,11 +141,24 @@ class GpxExportService {
       }
       buffer.writeln('        <time>${ptTime.toIso8601String()}</time>');
 
-      if (hr != null && hr > 0) {
+      final hasHr = hr != null && hr > 0;
+      final hasCad = cadence != null && cadence > 0;
+      final hasPower = power != null && power > 0;
+      if (hasHr || hasCad || hasPower) {
         buffer.writeln('        <extensions>');
-        buffer.writeln('          <gpxtpx:TrackPointExtension>');
-        buffer.writeln('            <gpxtpx:hr>$hr</gpxtpx:hr>');
-        buffer.writeln('          </gpxtpx:TrackPointExtension>');
+        if (hasPower) {
+          buffer.writeln('          <power>$power</power>');
+        }
+        if (hasHr || hasCad) {
+          buffer.writeln('          <gpxtpx:TrackPointExtension>');
+          if (hasHr) {
+            buffer.writeln('            <gpxtpx:hr>$hr</gpxtpx:hr>');
+          }
+          if (hasCad) {
+            buffer.writeln('            <gpxtpx:cad>$cadence</gpxtpx:cad>');
+          }
+          buffer.writeln('          </gpxtpx:TrackPointExtension>');
+        }
         buffer.writeln('        </extensions>');
       }
       buffer.writeln('      </trkpt>');

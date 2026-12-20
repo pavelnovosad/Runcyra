@@ -51,6 +51,7 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
   static const Color _neonPink = Color(0xFFFF453A);
   static const Color _textWhite = Color(0xFFFFFFFF);
   static const Color _textMuted = Color(0xFF8E8E93);
+  final ValueNotifier<int> _raidTickNotifier = ValueNotifier<int>(0);
 
   @override
   void initState() {
@@ -71,6 +72,7 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
   @override
   void dispose() {
     _raidTimer?.cancel();
+    _raidTickNotifier.dispose();
     _bossGlowController.dispose();
     _ekgWaveController.dispose();
     super.dispose();
@@ -84,98 +86,93 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
       }
       final route = ModalRoute.of(context);
       if (route != null && !route.isCurrent) return;
-      setState(() {
-        // Boss takes periodic damage from guild members
-        for (var member in _guildMembers) {
-          // Adjust HR slightly
-          final change = _random.nextInt(7) - 3;
-          member['hr'] = (member['hr'] + change).clamp(90, 195);
+      // Boss takes periodic damage from guild members
+      for (var member in _guildMembers) {
+        // Adjust HR slightly
+        final change = _random.nextInt(7) - 3;
+        member['hr'] = (member['hr'] + change).clamp(90, 195);
 
-          // Re-classify zone
-          final hr = member['hr'] as int;
-          if (hr < 120) {
-            member['zone'] = 2;
-          } else if (hr < 145) {
-            member['zone'] = 3;
-          } else if (hr < 170) {
-            member['zone'] = 4;
-          } else {
-            member['zone'] = 5;
-          }
-
-          // Damage multiplier by zone
-          double multiplier = 1.0;
-          bool isCrit = false;
-          if (member['zone'] == 5) {
-            multiplier = 2.5; // Zone 5 is anaerobic, critical strike!
-            isCrit = true;
-          } else if (member['zone'] == 4) {
-            multiplier = 1.8;
-          } else if (member['zone'] == 3) {
-            multiplier = 1.3;
-          }
-
-          double dmgDelta = (15 + _random.nextInt(25)) * multiplier;
-          member['damage'] = (member['damage'] as int) + dmgDelta.round();
-          _bossCurrentHp -= dmgDelta;
-
-          // Add floating damage indicator for Zone 5
-          if (isCrit && _random.nextDouble() > 0.4) {
-            final String memberName = member.containsKey('nameKey')
-                ? (member['nameKey'] as String).tr()
-                : (member['name'] as String);
-            _spawnFloatingHit(
-              '{name} CRIT! -{dmg}'.trWith({
-                'name': memberName,
-                'dmg': dmgDelta.round().toString(),
-              }),
-              _neonPink,
-            );
-          }
+        // Re-classify zone
+        final hr = member['hr'] as int;
+        if (hr < 120) {
+          member['zone'] = 2;
+        } else if (hr < 145) {
+          member['zone'] = 3;
+        } else if (hr < 170) {
+          member['zone'] = 4;
+        } else {
+          member['zone'] = 5;
         }
 
-        if (_bossCurrentHp <= 0) {
-          HapticService.success();
-          _bossCurrentHp = _bossMaxHp; // auto-revive for testing
-          _spawnFloatingHit('BOSS RESET - REVIVED!'.tr(), _neonGold);
+        // Damage multiplier by zone
+        double multiplier = 1.0;
+        bool isCrit = false;
+        if (member['zone'] == 5) {
+          multiplier = 2.5; // Zone 5 is anaerobic, critical strike!
+          isCrit = true;
+        } else if (member['zone'] == 4) {
+          multiplier = 1.8;
+        } else if (member['zone'] == 3) {
+          multiplier = 1.3;
         }
-      });
+
+        double dmgDelta = (15 + _random.nextInt(25)) * multiplier;
+        member['damage'] = (member['damage'] as int) + dmgDelta.round();
+        _bossCurrentHp -= dmgDelta;
+
+        // Add floating damage indicator for Zone 5
+        if (isCrit && _random.nextDouble() > 0.4) {
+          final String memberName = member.containsKey('nameKey')
+              ? (member['nameKey'] as String).tr()
+              : (member['name'] as String);
+          _spawnFloatingHit(
+            '{name} CRIT! -{dmg}'.trWith({
+              'name': memberName,
+              'dmg': dmgDelta.round().toString(),
+            }),
+            _neonPink,
+          );
+        }
+      }
+
+      if (_bossCurrentHp <= 0) {
+        HapticService.success();
+        _bossCurrentHp = _bossMaxHp; // auto-revive for testing
+        _spawnFloatingHit('BOSS RESET - REVIVED!'.tr(), _neonGold);
+      }
+      _raidTickNotifier.value++;
     });
   }
 
   void _spawnFloatingHit(String text, Color color) {
-    setState(() {
-      _floatingHits.add({
-        'id': DateTime.now().microsecondsSinceEpoch.toString(),
-        'text': text,
-        'color': color,
-        'x': 50 + _random.nextDouble() * 150,
-        'y': 60 + _random.nextDouble() * 50,
-        'opacity': 1.0,
-      });
+    _floatingHits.add({
+      'id': DateTime.now().microsecondsSinceEpoch.toString(),
+      'text': text,
+      'color': color,
+      'x': 50 + _random.nextDouble() * 150,
+      'y': 60 + _random.nextDouble() * 50,
+      'opacity': 1.0,
     });
+    _raidTickNotifier.value++;
 
     // Remove hit after 1s
     Timer(const Duration(milliseconds: 1000), () {
       if (!mounted) return;
-      setState(() {
-        _floatingHits.removeWhere((h) => h['opacity'] <= 0.0);
-      });
+      _floatingHits.removeWhere((h) => h['opacity'] <= 0.0);
+      _raidTickNotifier.value++;
     });
   }
 
   void _performManualStrike() {
     HapticService.heavy();
-    setState(() {
-      double dmg = 350.0;
-      _bossCurrentHp -= dmg;
-      _guildMembers[0]['damage'] =
-          (_guildMembers[0]['damage'] as int) + dmg.round();
-      _spawnFloatingHit(
-        'YOUR RUN STRIKE! -{dmg}'.trWith({'dmg': dmg.round().toString()}),
-        _neonCyan,
-      );
-    });
+    double dmg = 350.0;
+    _bossCurrentHp -= dmg;
+    _guildMembers[0]['damage'] =
+        (_guildMembers[0]['damage'] as int) + dmg.round();
+    _spawnFloatingHit(
+      'YOUR RUN STRIKE! -{dmg}'.trWith({'dmg': dmg.round().toString()}),
+      _neonCyan,
+    );
   }
 
   Color _getZoneColor(int zone) {
@@ -194,8 +191,6 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
 
   @override
   Widget build(BuildContext context) {
-    final double hpPercent = (_bossCurrentHp / _bossMaxHp).clamp(0.0, 1.0);
-
     return AppSectionScaffold(
       variant: AppBackgroundVariant.arena,
       hueShift: 0.6,
@@ -237,7 +232,16 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
               const SizedBox(height: 16),
 
               // 1. Boss graphics card
-              _buildBossCard(hpPercent),
+              ValueListenableBuilder<int>(
+                valueListenable: _raidTickNotifier,
+                builder: (context, _, _) {
+                  final liveHpPercent = (_bossCurrentHp / _bossMaxHp).clamp(
+                    0.0,
+                    1.0,
+                  );
+                  return _buildBossCard(liveHpPercent);
+                },
+              ),
               const SizedBox(height: 16),
 
               // Quick action to trigger manual runner attack (mock)
@@ -272,15 +276,20 @@ class _EkgGuildRaidScreenState extends State<EkgGuildRaidScreen>
               ),
               const SizedBox(height: 12),
 
-              ListView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: _guildMembers.length,
-                itemBuilder: (context, index) {
-                  final member = _guildMembers[index];
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 12.0),
-                    child: _buildMemberTelemetryCard(member),
+              ValueListenableBuilder<int>(
+                valueListenable: _raidTickNotifier,
+                builder: (context, _, _) {
+                  return ListView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: _guildMembers.length,
+                    itemBuilder: (context, index) {
+                      final member = _guildMembers[index];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12.0),
+                        child: _buildMemberTelemetryCard(member),
+                      );
+                    },
                   );
                 },
               ),
