@@ -314,33 +314,65 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
       );
 
       final newSessionId = result['sessionId'] as String;
-
-      // Reload sessions and select the new one
-      final sessions = await _chatService.getSessions(userId);
-      final newSession = sessions.firstWhere(
-        (s) => s.id == newSessionId,
-        orElse: () => ChatSession(
-          id: newSessionId,
-          userId: userId,
-          title: firstMessageText.substring(
-            0,
-            firstMessageText.length > 30 ? 30 : firstMessageText.length,
-          ),
-          createdAt: DateTime.now(),
-          updatedAt: DateTime.now(),
-        ),
+      final replyText = (result['response'] ?? '').toString();
+      final now = DateTime.now();
+      final newSession = ChatSession(
+        id: newSessionId,
+        userId: userId,
+        title:
+            firstMessageText.substring(
+              0,
+              firstMessageText.length > 30 ? 30 : firstMessageText.length,
+            ) +
+            (firstMessageText.length > 30 ? '...' : ''),
+        createdAt: now,
+        updatedAt: now,
       );
 
       setState(() {
-        _sessions = sessions;
+        _sessions = [
+          newSession,
+          ..._sessions.where((s) => s.id != newSessionId),
+        ];
         _currentSession = newSession;
+        _messages = [
+          ChatMessage(
+            id: 'user_${now.millisecondsSinceEpoch}',
+            sessionId: newSessionId,
+            sender: 'user',
+            message: firstMessageText,
+            createdAt: now,
+          ),
+          ChatMessage(
+            id: 'coach_${now.millisecondsSinceEpoch}',
+            sessionId: newSessionId,
+            sender: 'coach',
+            message: replyText,
+            createdAt: now.add(const Duration(milliseconds: 500)),
+          ),
+        ];
         _messageController.clear();
         _isSending = false;
         _isBackendConnected = result['isOffline'] != true;
       });
+      _scrollToBottom(force: true);
 
-      // Load messages
-      await _loadMessages(newSessionId);
+      // Refresh session list in background without blocking the new thread UI.
+      unawaited(
+        _chatService
+            .getSessions(userId)
+            .then((sessions) {
+              if (!mounted) return;
+              setState(() {
+                _sessions = sessions;
+                final matched = sessions.where((s) => s.id == newSessionId);
+                if (matched.isNotEmpty) {
+                  _currentSession = matched.first;
+                }
+              });
+            })
+            .catchError((Object _) {}),
+      );
     } catch (e) {
       setState(() {
         _isSending = false;
@@ -400,9 +432,7 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
         _isSending = false;
         _isBackendConnected = result['isOffline'] != true;
       });
-
-      // Remove temporary messages and load actual messages to sync ids
-      _loadMessages(sessionId);
+      _scrollToBottom();
     } catch (e) {
       setState(() => _isSending = false);
       _showError('Chyba při odesílání: $e');

@@ -86,7 +86,10 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
     _bubbleController.forward(); // start first inhale
 
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) return;
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
 
       setState(() {
         _secondsInPhase++;
@@ -489,5 +492,11 @@ class _LiveHrvWavePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _LiveHrvWavePainter oldDelegate) => true;
+  bool shouldRepaint(covariant _LiveHrvWavePainter oldDelegate) {
+    return oldDelegate.animationValue != animationValue ||
+        oldDelegate.bubbleScale != bubbleScale ||
+        oldDelegate.heartRate != heartRate ||
+        oldDelegate.neonCyan != neonCyan ||
+        oldDelegate.neonPurple != neonPurple;
+  }
 }

@@ -52,20 +52,24 @@ class _SportsIntelligenceReportsScreenState
   Future<void> _loadData() async {
     setState(() => _isLoading = true);
     try {
-      final analysis = await _trainingService.analyzeSportsIntelligence();
+      final analysisFuture = _trainingService.analyzeSportsIntelligence();
       // The narrative section is tied to the signed-in athlete; without an
       // account there is no story to fetch, and asking for a demo user's one
       // would put someone else's training in this athlete's report.
-      String story = '';
-      final userId = await AiChatService.resolveUserId();
-      if (userId != null) {
+      final storyFuture = () async {
+        final userId = await AiChatService.resolveUserId();
+        if (userId == null) return '';
         try {
           final storyResponse = await _chatService.getAthleteStory(userId);
-          story = storyResponse.story;
+          return storyResponse.story;
         } catch (e) {
           debugPrint('Chyba pri nacitani Athlete Story: $e');
+          return '';
         }
-      }
+      }();
+
+      final analysis = await analysisFuture;
+      final story = await storyFuture;
 
       if (mounted) {
         setState(() {

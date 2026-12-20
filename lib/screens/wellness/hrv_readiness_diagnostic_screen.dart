@@ -1350,5 +1350,10 @@ class _PoincarePlotPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _PoincarePlotPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _PoincarePlotPainter oldDelegate) {
+    return oldDelegate.accentColor != accentColor ||
+        oldDelegate.rrIntervals.length != rrIntervals.length ||
+        (rrIntervals.isNotEmpty &&
+            oldDelegate.rrIntervals.last != rrIntervals.last);
+  }
 }

@@ -1389,5 +1389,11 @@ class _AltitudeHorizonPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _AltitudeHorizonPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _AltitudeHorizonPainter oldDelegate) {
+    return oldDelegate.particlePhase != particlePhase ||
+        oldDelegate.altitude != altitude ||
+        oldDelegate.colorCyan != colorCyan ||
+        oldDelegate.colorPurple != colorPurple ||
+        oldDelegate.colorPink != colorPink;
+  }
 }

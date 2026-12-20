@@ -1706,5 +1706,10 @@ class _MetabolicCurvePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _MetabolicCurvePainter oldDelegate) => true;
+  bool shouldRepaint(covariant _MetabolicCurvePainter oldDelegate) {
+    return oldDelegate.progress != progress ||
+        oldDelegate.lactatePoint != lactatePoint ||
+        oldDelegate.colorCyan != colorCyan ||
+        oldDelegate.colorPink != colorPink;
+  }
 }

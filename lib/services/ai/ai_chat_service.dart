@@ -57,6 +57,60 @@ class AiChatService {
   static const String _sessionsCacheKey = 'ai_chat_sessions_cache';
   static const String _messagesCacheKeyPrefix = 'ai_chat_messages_cache_';
   static const String _storyCacheKey = 'ai_athlete_story_cache';
+  static const int _isolateThresholdChars = 4096;
+  static const int _maxCachedSessions = 20;
+
+  static int _cacheEpoch = 0;
+  static List<ChatSession>? _cachedSessions;
+  static String? _cachedSessionsRaw;
+  static final Map<String, List<ChatMessage>> _cachedMessagesBySession = {};
+  static final Map<String, String> _cachedMessagesRawBySession = {};
+  static AthleteStoryResponse? _cachedStory;
+  static String? _cachedStoryRaw;
+
+  static void clearCache() {
+    _cacheEpoch++;
+    _cachedSessions = null;
+    _cachedSessionsRaw = null;
+    _cachedMessagesBySession.clear();
+    _cachedMessagesRawBySession.clear();
+    _cachedStory = null;
+    _cachedStoryRaw = null;
+  }
+
+  static List<ChatSession> _decodeSessionsIsolate(String rawJson) {
+    final List<dynamic> decoded = jsonDecode(rawJson) as List<dynamic>;
+    return decoded
+        .map((json) => ChatSession.fromJson(json as Map<String, dynamic>))
+        .toList();
+  }
+
+  static List<ChatMessage> _decodeMessagesIsolate(String rawJson) {
+    final List<dynamic> decoded = jsonDecode(rawJson) as List<dynamic>;
+    return decoded
+        .map((json) => ChatMessage.fromJson(json as Map<String, dynamic>))
+        .toList();
+  }
+
+  static String _encodeJsonIsolate(Object payload) => jsonEncode(payload);
+
+  static void _storeMessagesInMemory(
+    String sessionId,
+    List<ChatMessage> messages,
+    String rawJson,
+  ) {
+    _cachedMessagesBySession.remove(sessionId);
+    _cachedMessagesRawBySession.remove(sessionId);
+    _cachedMessagesBySession[sessionId] = List<ChatMessage>.unmodifiable(
+      messages,
+    );
+    _cachedMessagesRawBySession[sessionId] = rawJson;
+    while (_cachedMessagesBySession.length > _maxCachedSessions) {
+      final oldest = _cachedMessagesBySession.keys.first;
+      _cachedMessagesBySession.remove(oldest);
+      _cachedMessagesRawBySession.remove(oldest);
+    }
+  }
 
   /// Fetch user chat sessions, using encrypted local fallback if offline
   Future<List<ChatSession>> getSessions(String userId) async {
@@ -278,13 +332,19 @@ class AiChatService {
 
   Future<void> _cacheSessions(List<ChatSession> sessions) async {
     try {
-      final String rawJson = jsonEncode(
-        sessions.map((s) => s.toJson()).toList(),
-      );
+      final epoch = _cacheEpoch;
+      final maps = sessions.map((s) => s.toJson()).toList(growable: false);
+      final String rawJson = maps.length >= 20
+          ? await compute(_encodeJsonIsolate, maps)
+          : jsonEncode(maps);
       await SecureStorageService.instance.putAndPurgeLegacy(
         _sessionsCacheKey,
         rawJson,
       );
+      if (epoch == _cacheEpoch) {
+        _cachedSessions = List<ChatSession>.unmodifiable(sessions);
+        _cachedSessionsRaw = rawJson;
+      }
     } catch (e) {
       debugPrint('[AiChatService] Selhalo ukládání relací do mezipaměti: $e');
     }
@@ -292,13 +352,21 @@ class AiChatService {
 
   Future<List<ChatSession>> _getCachedSessions(String userId) async {
     try {
+      final epoch = _cacheEpoch;
       final String? rawJson = await SecureStorageService.instance
           .getStringMigrated(_sessionsCacheKey);
       if (rawJson != null && rawJson.isNotEmpty) {
-        final List<dynamic> decoded = jsonDecode(rawJson) as List<dynamic>;
-        return decoded
-            .map((json) => ChatSession.fromJson(json as Map<String, dynamic>))
-            .toList();
+        if (_cachedSessions != null && _cachedSessionsRaw == rawJson) {
+          return List<ChatSession>.from(_cachedSessions!);
+        }
+        final parsed = rawJson.length >= _isolateThresholdChars
+            ? await compute(_decodeSessionsIsolate, rawJson)
+            : _decodeSessionsIsolate(rawJson);
+        if (epoch == _cacheEpoch) {
+          _cachedSessions = List<ChatSession>.unmodifiable(parsed);
+          _cachedSessionsRaw = rawJson;
+        }
+        return List<ChatSession>.from(parsed);
       }
     } catch (e) {
       debugPrint('[AiChatService] Selhalo čtení relací z mezipaměti: $e');
@@ -319,13 +387,18 @@ class AiChatService {
     List<ChatMessage> messages,
   ) async {
     try {
-      final String rawJson = jsonEncode(
-        messages.map((m) => m.toJson()).toList(),
-      );
+      final epoch = _cacheEpoch;
+      final maps = messages.map((m) => m.toJson()).toList(growable: false);
+      final String rawJson = maps.length >= 25
+          ? await compute(_encodeJsonIsolate, maps)
+          : jsonEncode(maps);
       await SecureStorageService.instance.putAndPurgeLegacy(
         '$_messagesCacheKeyPrefix$sessionId',
         rawJson,
       );
+      if (epoch == _cacheEpoch) {
+        _storeMessagesInMemory(sessionId, messages, rawJson);
+      }
     } catch (e) {
       debugPrint('[AiChatService] Selhalo ukládání zpráv do mezipaměti: $e');
     }
@@ -333,13 +406,21 @@ class AiChatService {
 
   Future<List<ChatMessage>> _getCachedMessages(String sessionId) async {
     try {
+      final epoch = _cacheEpoch;
       final String? rawJson = await SecureStorageService.instance
           .getStringMigrated('$_messagesCacheKeyPrefix$sessionId');
       if (rawJson != null && rawJson.isNotEmpty) {
-        final List<dynamic> decoded = jsonDecode(rawJson) as List<dynamic>;
-        return decoded
-            .map((json) => ChatMessage.fromJson(json as Map<String, dynamic>))
-            .toList();
+        final mem = _cachedMessagesBySession[sessionId];
+        if (mem != null && _cachedMessagesRawBySession[sessionId] == rawJson) {
+          return List<ChatMessage>.from(mem);
+        }
+        final parsed = rawJson.length >= _isolateThresholdChars
+            ? await compute(_decodeMessagesIsolate, rawJson)
+            : _decodeMessagesIsolate(rawJson);
+        if (epoch == _cacheEpoch) {
+          _storeMessagesInMemory(sessionId, parsed, rawJson);
+        }
+        return List<ChatMessage>.from(parsed);
       }
     } catch (e) {
       debugPrint('[AiChatService] Selhalo čtení zpráv z mezipaměti: $e');
@@ -349,6 +430,7 @@ class AiChatService {
 
   Future<void> _cacheStory(AthleteStoryResponse response) async {
     try {
+      final epoch = _cacheEpoch;
       final String rawJson = jsonEncode({
         'story': response.story,
         'stats': {
@@ -364,6 +446,10 @@ class AiChatService {
         _storyCacheKey,
         rawJson,
       );
+      if (epoch == _cacheEpoch) {
+        _cachedStory = response;
+        _cachedStoryRaw = rawJson;
+      }
     } catch (e) {
       debugPrint(
         '[AiChatService] Selhalo ukládání Athlete Story do mezipaměti: $e',
@@ -373,12 +459,21 @@ class AiChatService {
 
   Future<AthleteStoryResponse> _getCachedStory() async {
     try {
+      final epoch = _cacheEpoch;
       final String? rawJson = await SecureStorageService.instance
           .getStringMigrated(_storyCacheKey);
       if (rawJson != null && rawJson.isNotEmpty) {
+        if (_cachedStory != null && _cachedStoryRaw == rawJson) {
+          return _cachedStory!;
+        }
         final Map<String, dynamic> decoded =
             jsonDecode(rawJson) as Map<String, dynamic>;
-        return AthleteStoryResponse.fromJson(decoded);
+        final parsed = AthleteStoryResponse.fromJson(decoded);
+        if (epoch == _cacheEpoch) {
+          _cachedStory = parsed;
+          _cachedStoryRaw = rawJson;
+        }
+        return parsed;
       }
     } catch (e) {
       debugPrint(

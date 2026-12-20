@@ -64,6 +64,8 @@ class _MuscleOxygenSimulatorScreenState
   bool _is3DView = true;
   double _rotationX = -0.3;
   double _rotationY = 0.3;
+  final ValueNotifier<({double rx, double ry})> _rotationNotifier =
+      ValueNotifier<({double rx, double ry})>((rx: -0.3, ry: 0.3));
   String _selectedMuscle = '';
   double _selectedMuscleSmO2 = 0.0;
   double _selectedMuscleTHb = 0.0;
@@ -93,12 +95,16 @@ class _MuscleOxygenSimulatorScreenState
   @override
   void dispose() {
     _timer?.cancel();
+    _rotationNotifier.dispose();
     super.dispose();
   }
 
   void _startSimulation() {
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) return;
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
 
       setState(() {
         _elapsedSeconds++;
@@ -1777,16 +1783,14 @@ class _MuscleOxygenSimulatorScreenState
                 final size = Size(constraints.maxWidth, 280);
                 return GestureDetector(
                   onPanUpdate: (details) {
-                    setState(() {
-                      _rotationY += details.delta.dx * 0.01;
-                      _rotationX += details.delta.dy * 0.01;
-                    });
+                    _rotationY += details.delta.dx * 0.01;
+                    _rotationX += details.delta.dy * 0.01;
+                    _rotationNotifier.value = (rx: _rotationX, ry: _rotationY);
                   },
                   onDoubleTap: () {
-                    setState(() {
-                      _rotationX = -0.3;
-                      _rotationY = 0.3;
-                    });
+                    _rotationX = -0.3;
+                    _rotationY = 0.3;
+                    _rotationNotifier.value = (rx: _rotationX, ry: _rotationY);
                   },
                   onTapUp: (details) {
                     final muscle = _getMuscleAtOffsetForRotation(
@@ -1797,20 +1801,25 @@ class _MuscleOxygenSimulatorScreenState
                     );
                     _selectMuscle(muscle);
                   },
-                  child: CustomPaint(
-                    size: size,
-                    painter: _MuscleFatigue3DMapPainter(
-                      vertices: _vertices,
-                      faces: _faces,
-                      rotationX: _rotationX,
-                      rotationY: _rotationY,
-                      smo2Left: _currentSmO2Left,
-                      smo2Right: _currentSmO2Right,
-                      selectedMuscle: _selectedMuscle,
-                      neonCyan: _neonCyan,
-                      neonGreen: _neonGreen,
-                      neonRed: _neonRed,
-                      neonAmber: _neonAmber,
+                  child: RepaintBoundary(
+                    child: ValueListenableBuilder<({double rx, double ry})>(
+                      valueListenable: _rotationNotifier,
+                      builder: (context, rot, _) => CustomPaint(
+                        size: size,
+                        painter: _MuscleFatigue3DMapPainter(
+                          vertices: _vertices,
+                          faces: _faces,
+                          rotationX: rot.rx,
+                          rotationY: rot.ry,
+                          smo2Left: _currentSmO2Left,
+                          smo2Right: _currentSmO2Right,
+                          selectedMuscle: _selectedMuscle,
+                          neonCyan: _neonCyan,
+                          neonGreen: _neonGreen,
+                          neonRed: _neonRed,
+                          neonAmber: _neonAmber,
+                        ),
+                      ),
                     ),
                   ),
                 );
@@ -2047,7 +2056,20 @@ class _LivePhysioDualGraphPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _LivePhysioDualGraphPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _LivePhysioDualGraphPainter oldDelegate) {
+    return oldDelegate.colorCyan != colorCyan ||
+        oldDelegate.colorGreen != colorGreen ||
+        oldDelegate.colorPurple != colorPurple ||
+        oldDelegate.smo2LeftHistory.length != smo2LeftHistory.length ||
+        oldDelegate.smo2RightHistory.length != smo2RightHistory.length ||
+        oldDelegate.thbHistory.length != thbHistory.length ||
+        (smo2LeftHistory.isNotEmpty &&
+            oldDelegate.smo2LeftHistory.last != smo2LeftHistory.last) ||
+        (smo2RightHistory.isNotEmpty &&
+            oldDelegate.smo2RightHistory.last != smo2RightHistory.last) ||
+        (thbHistory.isNotEmpty &&
+            oldDelegate.thbHistory.last != thbHistory.last);
+  }
 }
 
 // ── 3D VECTOR MATH & MESH DATA STRUCTURES ────────────────────────────────────
@@ -2261,5 +2283,13 @@ class _MuscleFatigue3DMapPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _MuscleFatigue3DMapPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _MuscleFatigue3DMapPainter oldDelegate) {
+    return oldDelegate.rotationX != rotationX ||
+        oldDelegate.rotationY != rotationY ||
+        oldDelegate.smo2Left != smo2Left ||
+        oldDelegate.smo2Right != smo2Right ||
+        oldDelegate.selectedMuscle != selectedMuscle ||
+        oldDelegate.vertices.length != vertices.length ||
+        oldDelegate.faces.length != faces.length;
+  }
 }

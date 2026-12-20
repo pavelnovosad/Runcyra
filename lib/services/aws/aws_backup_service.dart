@@ -16,6 +16,7 @@ import '../security/secure_storage_service.dart';
 import '../offline/offline_mode_service.dart';
 import '../offline/offline_mutation_queue.dart';
 import '../crash_reporting_service.dart';
+import '../ai/ai_chat_service.dart';
 import '../alerts/adaptive_alert_routing_service.dart';
 import '../alerts/adaptive_alert_service.dart';
 import '../autopilot/autopilot_day_service.dart';
@@ -1082,6 +1083,8 @@ class AwsBackupService {
     CommandDeckService.clearCache();
     TrainingService.clearCache();
     TrainingPlanService.clearCache();
+    HealthRecordsService.clearCache();
+    AiChatService.clearCache();
     GarminRaceTimePredictorService.clearCache();
     NutritionService.clearCache();
     NutritionService.cancelPendingCoachRefresh();

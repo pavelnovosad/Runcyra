@@ -114,7 +114,11 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
     _simulationTimer = Timer.periodic(const Duration(milliseconds: 1500), (
       timer,
     ) {
-      if (!mounted || !_isStreaming) return;
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (!_isStreaming) return;
 
       setState(() {
         // Simulating glucose level fluctuation with insulin response
@@ -200,7 +204,10 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
   void _startGastricTimer() {
     _emptyTimer?.cancel();
     _emptyTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) return;
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
       if (_emptyTimerRunning && _emptyTimeRemaining > 0) {
         setState(() {
           _emptyTimeRemaining--;
@@ -212,7 +219,10 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
   void _startGlycogenTimer() {
     _glycogenTimer?.cancel();
     _glycogenTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) return;
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
       if (_glycogenWindowRemaining > 0) {
         setState(() {
           _glycogenWindowRemaining--;
@@ -1823,5 +1833,12 @@ class _GlucoseGraphPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _GlucoseGraphPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _GlucoseGraphPainter oldDelegate) {
+    return oldDelegate.progress != progress ||
+        oldDelegate.colorCyan != colorCyan ||
+        oldDelegate.colorRed != colorRed ||
+        oldDelegate.isDepleted != isDepleted ||
+        oldDelegate.history.length != history.length ||
+        (history.isNotEmpty && oldDelegate.history.last != history.last);
+  }
 }

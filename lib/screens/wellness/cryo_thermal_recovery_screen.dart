@@ -299,6 +299,10 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
     });
     _updateModelVisuals();
     _sessionTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
       if (_isPaused) return;
 
       setState(() {
@@ -430,6 +434,10 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
     _breathingController.forward(from: 0.0);
 
     _breathingTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
       if (_isPaused) return;
 
       setState(() {
@@ -477,6 +485,10 @@ class _CryoThermalRecoveryScreenState extends State<CryoThermalRecoveryScreen>
     _breathingController.forward(from: 0.0);
 
     _breathingTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
       if (_isPaused) return;
 
       setState(() {

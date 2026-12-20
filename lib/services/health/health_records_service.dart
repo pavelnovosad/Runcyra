@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -14,6 +15,28 @@ enum HealthRecordTemplateKind { performance, recovery, metabolic }
 
 class HealthRecordsService {
   static const String _storageKey = 'health_records_vault_v1';
+  static const int _isolateThresholdChars = 4096;
+
+  static List<HealthRecordPanel>? _cachedRecords;
+  static String? _cachedRawRecords;
+  static int _cacheEpoch = 0;
+
+  static void clearCache() {
+    _cacheEpoch++;
+    _cachedRecords = null;
+    _cachedRawRecords = null;
+  }
+
+  static List<HealthRecordPanel> _decodePanelsIsolate(String raw) {
+    final List<dynamic> decoded = jsonDecode(raw) as List<dynamic>;
+    return decoded
+        .whereType<Map<String, dynamic>>()
+        .map(HealthRecordPanel.fromJson)
+        .toList(growable: false);
+  }
+
+  static String _encodePanelsIsolate(List<Map<String, dynamic>> rawMaps) =>
+      jsonEncode(rawMaps);
 
   static const _secureStorage = FlutterSecureStorage(
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
@@ -157,13 +180,25 @@ class HealthRecordsService {
 
   Future<List<HealthRecordPanel>> loadRecords() async {
     try {
+      final epoch = _cacheEpoch;
+      final cached = _cachedRecords;
+      if (cached != null) {
+        return List<HealthRecordPanel>.from(cached, growable: false);
+      }
+
       final securedRaw = await _secureStorage.read(key: _storageKey);
       if (securedRaw != null && securedRaw.isNotEmpty) {
-        final List<dynamic> decoded = jsonDecode(securedRaw);
-        return decoded
-            .whereType<Map<String, dynamic>>()
-            .map(HealthRecordPanel.fromJson)
-            .toList(growable: false);
+        if (_cachedRecords != null && _cachedRawRecords == securedRaw) {
+          return List<HealthRecordPanel>.from(_cachedRecords!, growable: false);
+        }
+        final parsed = securedRaw.length >= _isolateThresholdChars
+            ? await compute(_decodePanelsIsolate, securedRaw)
+            : _decodePanelsIsolate(securedRaw);
+        if (epoch == _cacheEpoch) {
+          _cachedRecords = List<HealthRecordPanel>.unmodifiable(parsed);
+          _cachedRawRecords = securedRaw;
+        }
+        return List<HealthRecordPanel>.from(parsed, growable: false);
       }
 
       // Safe migration path: Fallback to SharedPreferences
@@ -179,6 +214,10 @@ class HealthRecordsService {
         await prefs.remove(_storageKey);
         return records;
       }
+      if (epoch == _cacheEpoch) {
+        _cachedRecords = const <HealthRecordPanel>[];
+        _cachedRawRecords = securedRaw;
+      }
     } catch (e) {
       debugPrint(
         '[HealthRecordsService] Medical Vault decryption/read error: $e',
@@ -188,8 +227,18 @@ class HealthRecordsService {
   }
 
   Future<void> saveRecordsSecurely(List<HealthRecordPanel> records) async {
-    final rawJson = jsonEncode(records.map((item) => item.toJson()).toList());
+    final epoch = _cacheEpoch;
+    final rawMaps = records
+        .map((item) => item.toJson())
+        .toList(growable: false);
+    final rawJson = rawMaps.length >= 16
+        ? await compute(_encodePanelsIsolate, rawMaps)
+        : _encodePanelsIsolate(rawMaps);
     await _secureStorage.write(key: _storageKey, value: rawJson);
+    if (epoch == _cacheEpoch) {
+      _cachedRecords = List<HealthRecordPanel>.unmodifiable(records);
+      _cachedRawRecords = rawJson;
+    }
   }
 
   Future<void> addTemplateRecord(HealthRecordTemplateKind kind) async {
