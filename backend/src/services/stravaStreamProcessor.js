@@ -4,6 +4,12 @@ const path = require('path');
 const { Worker } = require('worker_threads');
 
 const DEFAULT_WORKER_THRESHOLD_SECONDS = 600;
+const MAX_STREAM_SECONDS = 86400;
+const DEFAULT_WORKER_TIMEOUT_MS = 10000;
+const DEFAULT_WORKER_RESOURCE_LIMITS = {
+  maxOldGenerationSizeMb: 128,
+  maxYoungGenerationSizeMb: 32,
+};
 const WORKER_SCRIPT_PATH = path.join(__dirname, 'stravaStreamWorker.js');
 
 /**
@@ -21,7 +27,11 @@ function computeTotalSeconds(streams, activityData) {
  * allocations. Pre-serializes all 7 JSONB columns so the caller avoids blocking JSON.stringify
  * on the main event loop when invoked inside a worker thread.
  */
-function expandAndSerializeStreams(streams, activityData) {
+function expandAndSerializeStreams(
+  streams,
+  activityData,
+  { maxStreamSeconds = MAX_STREAM_SECONDS } = {}
+) {
   const timeSeries = Array.isArray(streams?.time?.data) ? streams.time.data : [];
   const distanceSeries = Array.isArray(streams?.distance?.data) ? streams.distance.data : [];
   const altitudeSeries = Array.isArray(streams?.altitude?.data) ? streams.altitude.data : [];
@@ -33,6 +43,11 @@ function expandAndSerializeStreams(streams, activityData) {
   const latlngSeries = Array.isArray(streams?.latlng?.data) ? streams.latlng.data : [];
 
   const totalSeconds = computeTotalSeconds(streams, activityData);
+  if (!Number.isFinite(totalSeconds) || totalSeconds < 0 || totalSeconds > maxStreamSeconds) {
+    throw new RangeError(
+      `Activity stream duration (${totalSeconds}s) exceeds maximum allowed (${maxStreamSeconds}s)`
+    );
+  }
   const sampleCount = timeSeries.length;
 
   const heartRateBySecond = new Array(totalSeconds + 1);
@@ -157,22 +172,48 @@ function expandAndSerializeStreams(streams, activityData) {
   };
 }
 
-function runInWorker(streams, activityData) {
+function runInWorker(
+  streams,
+  activityData,
+  { timeoutMs = DEFAULT_WORKER_TIMEOUT_MS, resourceLimits = DEFAULT_WORKER_RESOURCE_LIMITS } = {}
+) {
   return new Promise((resolve, reject) => {
     let settled = false;
     let worker;
+    let timer = null;
+
+    const cleanup = () => {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    };
+
     try {
       worker = new Worker(WORKER_SCRIPT_PATH, {
         workerData: { streams, activityData },
+        resourceLimits,
       });
     } catch (err) {
       reject(err);
       return;
     }
 
+    timer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        worker.terminate().catch(() => {});
+        reject(new Error(`stravaStreamWorker timed out after ${timeoutMs}ms`));
+      }
+    }, timeoutMs);
+    if (typeof timer.unref === 'function') {
+      timer.unref();
+    }
+
     worker.once('message', (result) => {
       if (!settled) {
         settled = true;
+        cleanup();
         resolve(result);
       }
     });
@@ -180,6 +221,7 @@ function runInWorker(streams, activityData) {
     worker.once('error', (err) => {
       if (!settled) {
         settled = true;
+        cleanup();
         reject(err);
       }
     });
@@ -187,6 +229,7 @@ function runInWorker(streams, activityData) {
     worker.once('exit', (code) => {
       if (!settled) {
         settled = true;
+        cleanup();
         reject(new Error(`stravaStreamWorker exited with code ${code} before returning data`));
       }
     });
@@ -194,31 +237,40 @@ function runInWorker(streams, activityData) {
 }
 
 /**
- * Expand and serialize Strava telemetry streams. Offloads dense activities (>= 600s)
- * to a one-shot worker thread to keep the Node.js event loop responsive, with clean
- * synchronous fallback if worker spawning fails.
+ * Expand and serialize Strava telemetry streams. Rejects streams exceeding
+ * maxStreamSeconds and offloads dense activities (>= 600s) to a bounded
+ * worker thread — failing closed without falling back to the main event loop.
  */
 async function processActivityStreams(
   streams,
   activityData,
-  { workerThresholdSeconds = DEFAULT_WORKER_THRESHOLD_SECONDS } = {}
+  {
+    workerThresholdSeconds = DEFAULT_WORKER_THRESHOLD_SECONDS,
+    maxStreamSeconds = MAX_STREAM_SECONDS,
+    workerTimeoutMs = DEFAULT_WORKER_TIMEOUT_MS,
+    workerResourceLimits = DEFAULT_WORKER_RESOURCE_LIMITS,
+  } = {}
 ) {
   const totalSeconds = computeTotalSeconds(streams, activityData);
-  if (totalSeconds >= workerThresholdSeconds) {
-    try {
-      return await runInWorker(streams, activityData);
-    } catch (workerErr) {
-      console.warn(
-        '[StravaStreamProcessor] Worker offload failed, falling back to inline processing:',
-        workerErr?.message || workerErr
-      );
-    }
+  if (!Number.isFinite(totalSeconds) || totalSeconds < 0 || totalSeconds > maxStreamSeconds) {
+    throw new RangeError(
+      `Activity stream duration (${totalSeconds}s) exceeds maximum allowed (${maxStreamSeconds}s)`
+    );
   }
-  return expandAndSerializeStreams(streams, activityData);
+  if (totalSeconds >= workerThresholdSeconds) {
+    return runInWorker(streams, activityData, {
+      timeoutMs: workerTimeoutMs,
+      resourceLimits: workerResourceLimits,
+    });
+  }
+  return expandAndSerializeStreams(streams, activityData, { maxStreamSeconds });
 }
 
 module.exports = {
   DEFAULT_WORKER_THRESHOLD_SECONDS,
+  MAX_STREAM_SECONDS,
+  DEFAULT_WORKER_TIMEOUT_MS,
+  DEFAULT_WORKER_RESOURCE_LIMITS,
   computeTotalSeconds,
   expandAndSerializeStreams,
   processActivityStreams,

@@ -115,7 +115,6 @@ class HabitImpactService {
   static List<HabitCheckInEntry>? _cachedCheckIns;
   static String? _cachedCheckInsRaw;
 
-  @visibleForTesting
   void clearCache() {
     _cachedCheckIns = null;
     _cachedCheckInsRaw = null;

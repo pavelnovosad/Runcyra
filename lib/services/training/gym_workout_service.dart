@@ -89,7 +89,6 @@ class GymWorkoutService {
   static List<GymRoutineTemplate>? _cachedRoutines;
   static String? _cachedRoutinesRaw;
 
-  @visibleForTesting
   void clearCache() {
     _cachedHistory = null;
     _cachedHistoryRaw = null;

@@ -3893,7 +3893,11 @@ test('Batch 163b: pipelinedAuthAndLimit coalesces scoped limiters, skips duplica
   const TokenService = require('../src/services/tokenService');
   const redisService = require('../src/services/redisService');
 
-  assert.equal(TokenService.REVOCATION_SYNC_TTL_SECONDS >= 300, true);
+  assert.equal(
+    TokenService.REVOCATION_SYNC_TTL_SECONDS >= 60 &&
+      TokenService.REVOCATION_SYNC_TTL_SECONDS <= 90,
+    true
+  );
   assert.equal(TokenService.HYDRATE_PIPELINE_CHUNK, 100);
   assert.deepEqual(rateLimiter.resolveScopedRateLimitPolicy('POST', '/api/v1/ai/daily'), {
     scope: 'ai-coach',

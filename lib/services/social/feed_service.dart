@@ -36,7 +36,6 @@ class FeedService {
   List<FeedActivityEntry> _inMemoryCache = [];
   bool _hasLoadedFromStorage = false;
 
-  @visibleForTesting
   void clearCache() {
     _inMemoryCache = [];
     _hasLoadedFromStorage = false;

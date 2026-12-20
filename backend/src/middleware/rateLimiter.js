@@ -244,8 +244,9 @@ const rateLimiter = (options = {}) => {
     const key = resolveClientKey(req);
 
     // 0. Reuse precomputed count when already pipelined by `pipelinedAuthAndLimit` (0 extra Redis RTTs)
+    // and only when the precomputed client key matches the resolved key for this request.
     const precomputed = req._pipelinedRateLimits && req._pipelinedRateLimits[scope];
-    if (precomputed && typeof precomputed.current === 'number') {
+    if (precomputed && typeof precomputed.current === 'number' && precomputed.clientKey === key) {
       if (precomputed.current > max) {
         const safePath = sanitizePath(req.originalUrl || req.path || '/');
         const clientHash = redactClientKey(key);
@@ -380,8 +381,8 @@ rateLimiter.pipelinedAuthAndLimit = (options = {}) => {
         }
 
         pipeline.incr(redisKey).pExpire(redisKey, windowMs, 'NX');
+        const scopedRedisKey = scopedPolicy ? `ratelimit:${scopedPolicy.scope}:${key}` : null;
         if (scopedPolicy) {
-          const scopedRedisKey = `ratelimit:${scopedPolicy.scope}:${key}`;
           pipeline.incr(scopedRedisKey).pExpire(scopedRedisKey, scopedPolicy.windowMs, 'NX');
         }
 
@@ -399,18 +400,7 @@ rateLimiter.pipelinedAuthAndLimit = (options = {}) => {
           incrIndex = revKeyCount;
         }
 
-        if (scopedPolicy && resArray.length > incrIndex + 2) {
-          const scopedCurrent = Number(resArray[incrIndex + 2]);
-          if (Number.isFinite(scopedCurrent)) {
-            req._pipelinedRateLimits = req._pipelinedRateLimits || {};
-            req._pipelinedRateLimits[scopedPolicy.scope] = {
-              current: scopedCurrent,
-              max: scopedPolicy.max,
-              windowMs: scopedPolicy.windowMs,
-            };
-          }
-        }
-
+        let allowPrecomputedScoped = !activeDecoded;
         if (activeDecoded && token) {
           const cached = revValues
             ? TokenService.evaluateCachedRevocation(
@@ -423,9 +413,18 @@ rateLimiter.pipelinedAuthAndLimit = (options = {}) => {
             if (!cached.revoked) {
               req.userId = activeDecoded.userId;
               req._verifiedAuthToken = token;
+              allowPrecomputedScoped = true;
               const db = req.app?.get?.('db') || null;
               if (typeof TokenService.maybeScheduleBackgroundRevocationRefresh === 'function') {
                 TokenService.maybeScheduleBackgroundRevocationRefresh(db, redis);
+              }
+            } else {
+              // Revoked JWT: do not charge the victim's user-keyed buckets.
+              if (typeof redis.decr === 'function') {
+                Promise.resolve(redis.decr(redisKey)).catch(() => {});
+                if (scopedRedisKey) {
+                  Promise.resolve(redis.decr(scopedRedisKey)).catch(() => {});
+                }
               }
             }
           } else {
@@ -440,7 +439,26 @@ rateLimiter.pipelinedAuthAndLimit = (options = {}) => {
             if (!revoked && !unavailable) {
               req.userId = activeDecoded.userId;
               req._verifiedAuthToken = token;
+              allowPrecomputedScoped = true;
+            } else if (revoked && typeof redis.decr === 'function') {
+              Promise.resolve(redis.decr(redisKey)).catch(() => {});
+              if (scopedRedisKey) {
+                Promise.resolve(redis.decr(scopedRedisKey)).catch(() => {});
+              }
             }
+          }
+        }
+
+        if (allowPrecomputedScoped && scopedPolicy && resArray.length > incrIndex + 2) {
+          const scopedCurrent = Number(resArray[incrIndex + 2]);
+          if (Number.isFinite(scopedCurrent)) {
+            req._pipelinedRateLimits = req._pipelinedRateLimits || {};
+            req._pipelinedRateLimits[scopedPolicy.scope] = {
+              current: scopedCurrent,
+              max: scopedPolicy.max,
+              windowMs: scopedPolicy.windowMs,
+              clientKey: key,
+            };
           }
         }
 

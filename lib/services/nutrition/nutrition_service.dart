@@ -58,7 +58,6 @@ class NutritionService {
     return decoded;
   }
 
-  @visibleForTesting
   static void cancelPendingCoachRefresh() {
     _coachRefreshTimer?.cancel();
     _coachRefreshTimer = null;

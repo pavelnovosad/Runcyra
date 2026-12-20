@@ -16,16 +16,46 @@ import '../security/secure_storage_service.dart';
 import '../offline/offline_mode_service.dart';
 import '../offline/offline_mutation_queue.dart';
 import '../crash_reporting_service.dart';
+import '../challenges/challenge_hub_service.dart';
+import '../coach/coach_ops_service.dart';
+import '../command_deck_service.dart';
+import '../community/community_command_service.dart';
+import '../day_planner/day_planner_command_service.dart';
+import '../decisions/decision_replay_service.dart';
+import '../experiment/experiment_sprint_service.dart';
+import '../forecast/forecast_command_service.dart';
+import '../game_leaderboard_service.dart';
+import '../game_mode_service.dart';
 import '../garmin/garmin_auth_service.dart';
+import '../habits/habit_impact_service.dart';
 import '../habits/habit_service.dart';
 import '../health/health_records_service.dart';
+import '../intervention/intervention_impact_service.dart';
+import '../map/saved_routes_service.dart';
 import '../map/territory_capture_service.dart';
 import '../map_service.dart';
 import '../native_surface_export_service.dart';
+import '../news_service.dart';
+import '../nutrition/food_api_service.dart';
+import '../nutrition/nutrition_command_service.dart';
+import '../nutrition/nutrition_service.dart';
+import '../outcomes/outcome_timeline_service.dart';
+import '../performance/performance_center_service.dart';
 import '../privacy/privacy_geofence_service.dart';
+import '../protocol/protocol_command_service.dart';
+import '../resources/resource_vault_service.dart';
+import '../review/review_inbox_service.dart';
+import '../scenario/scenario_command_service.dart';
+import '../setup/adaptive_setup_service.dart';
 import '../setup/athlete_identity_service.dart';
+import '../social/feed_service.dart';
 import '../strava/strava_auth_service.dart';
+import '../training/gym_workout_service.dart';
+import '../training/training_service.dart';
+import '../weekly/weekly_os_service.dart';
+import '../wellness/device_signal_command_service.dart';
 import '../wellness/hrv_readiness_diagnostic_service.dart';
+import '../wellness/sleep_command_service.dart';
 import '../wellness/wellness_service.dart';
 
 class BackupDiagnostics {
@@ -998,6 +1028,9 @@ class AwsBackupService {
   }
 
   Future<void> clearLocalData() async {
+    // Invalidate in-flight FoodApiService async cache writes before wiping prefs.
+    FoodApiService.clearCache();
+
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
     await _removeStoredAccountSnapshot();
@@ -1018,7 +1051,7 @@ class AwsBackupService {
     await clearUnityLocalSaves();
     await clearTemporaryExportFiles();
 
-    // Clear in-memory singleton/static caches to enforce strict account isolation on sign-out.
+    // Clear all in-memory singleton/static caches to enforce strict account isolation on sign-out.
     OfflineMutationQueue.instance.resetInMemoryState();
     PrivacyGeofenceService.instance.resetInMemoryState();
     UserProfileService.clearCache();
@@ -1028,6 +1061,37 @@ class AwsBackupService {
     HrvReadinessDiagnosticService.instance.clearCache();
     WellnessService.instance.clearCache();
     HabitService.clearCache();
+    HabitImpactService.instance.clearCache();
+    CommandDeckService.clearCache();
+    TrainingService.clearCache();
+    NutritionService.clearCache();
+    NutritionService.cancelPendingCoachRefresh();
+    FoodApiService.clearCache();
+    GymWorkoutService.instance.clearCache();
+    SavedRoutesService.clearCache();
+    FeedService.instance.clearCache();
+    NewsService.clearCache();
+    GameModeService.clearCache();
+    GameLeaderboardService.clearCache();
+    NutritionCommandService.clearCache();
+    SleepCommandService.clearCache();
+    DeviceSignalCommandService.clearCache();
+    PerformanceCenterService.clearCache();
+    ChallengeHubService.clearCache();
+    CommunityCommandService.clearCache();
+    ReviewInboxService.clearCache();
+    ResourceVaultService.clearCache();
+    ForecastCommandService.clearCache();
+    ProtocolCommandService.clearCache();
+    ScenarioCommandService.clearCache();
+    AdaptiveSetupService.clearCache();
+    DayPlannerCommandService.clearCache();
+    WeeklyOsService.clearCache();
+    InterventionImpactService.clearCache();
+    ExperimentSprintService.clearCache();
+    OutcomeTimelineService.clearCache();
+    DecisionReplayService.clearCache();
+    CoachOpsService.clearCache();
     CrashReportingService.instance.clearInMemoryReports();
   }
 

@@ -47,7 +47,14 @@ ARTIFACT_URL="${UNITY_IOS_ARTIFACT_URL:-$MANIFEST_URL}"
 ARTIFACT_SHA256="${UNITY_IOS_ARTIFACT_SHA256:-$MANIFEST_SHA256}"
 
 check_staleness() {
-  if [ "$CHECK_STALENESS" -ne 1 ] || [ -z "$MANIFEST_INPUT_HASH" ]; then
+  if [ "$CHECK_STALENESS" -ne 1 ]; then
+    return 0
+  fi
+  if [ -z "$MANIFEST_INPUT_HASH" ]; then
+    if [ "${STRICT_UNITY_IOS_ARTIFACT:-0}" = "1" ]; then
+      echo "ERROR: unityInputHash is missing in ios/unity-ios-artifact.json under STRICT_UNITY_IOS_ARTIFACT=1." >&2
+      exit 1
+    fi
     return 0
   fi
   local current_hash
@@ -83,11 +90,33 @@ TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 TAR_PATH="$TMP_DIR/unity-ios-artifact.tar.gz"
 
+python3 - "$ARTIFACT_URL" "${UNITY_IOS_ARTIFACT_ALLOWED_HOSTS:-}" <<'PY'
+import sys
+from urllib.parse import urlparse
+
+raw_url = sys.argv[1]
+extra_hosts = {h.strip().lower() for h in sys.argv[2].split(",") if h.strip()}
+allowed_hosts = {
+    "github.com",
+    "objects.githubusercontent.com",
+    "release-assets.githubusercontent.com",
+} | extra_hosts
+
+parsed = urlparse(raw_url)
+if parsed.scheme != "https":
+    raise SystemExit(f"ERROR: Artifact URL must use HTTPS (got scheme '{parsed.scheme}').")
+if parsed.username or parsed.password:
+    raise SystemExit("ERROR: Artifact URL must not embed credentials.")
+host = (parsed.hostname or "").lower()
+if not host or host not in allowed_hosts:
+    raise SystemExit(f"ERROR: Artifact URL host '{host}' is not in the approved allowlist.")
+PY
+
 echo "Downloading Unity iOS artifact from $ARTIFACT_URL ..."
 if [ -n "${GH_TOKEN:-}" ] && [[ "$ARTIFACT_URL" == https://github.com/* ]]; then
-  curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" -o "$TAR_PATH" "$ARTIFACT_URL"
+  curl -fsSL --proto '=https' --proto-redir '=https' -H "Authorization: Bearer ${GH_TOKEN}" -o "$TAR_PATH" "$ARTIFACT_URL"
 else
-  curl -fsSL -o "$TAR_PATH" "$ARTIFACT_URL"
+  curl -fsSL --proto '=https' --proto-redir '=https' -o "$TAR_PATH" "$ARTIFACT_URL"
 fi
 
 if command -v sha256sum >/dev/null 2>&1; then
@@ -103,11 +132,25 @@ fi
 
 python3 - "$TAR_PATH" <<'PY'
 import sys, tarfile
+
+ALLOWED_ROOTS = {"UnityFramework.framework", "Data"}
 with tarfile.open(sys.argv[1], "r:*") as tf:
     for member in tf.getmembers():
+        if not (member.isreg() or member.isdir()):
+            raise SystemExit(f"ERROR: Unsafe tar entry type detected (must be regular file or directory): {member.name}")
         name = member.name
-        if name.startswith("/") or ".." in name.split("/"):
-            raise SystemExit(f"ERROR: Unsafe tar entry path detected: {name}")
+        if name.startswith("/"):
+            raise SystemExit(f"ERROR: Unsafe absolute tar entry path detected: {name}")
+        rel = name[2:] if name.startswith("./") else name
+        parts = [p for p in rel.split("/") if p]
+        if ".." in parts:
+            raise SystemExit(f"ERROR: Unsafe tar traversal path detected: {name}")
+        if not parts:
+            if not member.isdir():
+                raise SystemExit(f"ERROR: Unsafe root tar entry detected: {name}")
+            continue
+        if parts[0] not in ALLOWED_ROOTS:
+            raise SystemExit(f"ERROR: Disallowed tar entry outside UnityFramework.framework/ or Data/: {name}")
 PY
 
 mkdir -p "$UNITY_LIB_DIR"

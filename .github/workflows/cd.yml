@@ -802,6 +802,7 @@ jobs:
           UNITY_IOS_ARTIFACT_URL: ${{ vars.UNITY_IOS_ARTIFACT_URL }}
           UNITY_IOS_ARTIFACT_SHA256: ${{ vars.UNITY_IOS_ARTIFACT_SHA256 }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          STRICT_UNITY_IOS_ARTIFACT: '1'
         run: bash scripts/restore_unity_ios_artifact.sh --require-present --check-staleness
       - name: Fastlane TestFlight Deploy
         env:

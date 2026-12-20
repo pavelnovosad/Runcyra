@@ -11,7 +11,7 @@ const {
 } = require('./redisService');
 
 const REVOCATION_SYNC_SENTINEL_KEY = 'revocation_synced';
-const REVOCATION_SYNC_TTL_SECONDS = 300;
+const REVOCATION_SYNC_TTL_SECONDS = 90;
 const REVOCATION_SOFT_REFRESH_MS = 60 * 1000;
 const HYDRATE_BATCH_SIZE = 1000;
 const HYDRATE_PIPELINE_CHUNK = 100;
@@ -500,8 +500,7 @@ class TokenService {
       !redis.isReady ||
       isRedisCircuitOpen() ||
       redisNeedsRehydrate ||
-      rehydrateInFlight ||
-      lastHydratedAtMs <= 0
+      rehydrateInFlight
     ) {
       return false;
     }

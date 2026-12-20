@@ -214,7 +214,6 @@ class SavedRoutesService {
   static List<SavedRoute>? _cachedRoutes;
   static List<String>? _cachedRawList;
 
-  @visibleForTesting
   static void clearCache() {
     _cachedRoutes = null;
     _cachedRawList = null;

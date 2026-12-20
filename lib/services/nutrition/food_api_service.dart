@@ -124,6 +124,7 @@ class FoodApiService {
   static String? _lastRawBarcodeCache;
   static Map<String, dynamic>? _decodedBarcodeCache;
   static bool _barcodeCacheDirty = false;
+  static int _cacheEpoch = 0;
 
   FoodApiService(this._prefs, {http.Client? client})
     : _client = client ?? _defaultClient;
@@ -135,6 +136,7 @@ class FoodApiService {
   }
 
   static void clearCache() {
+    _cacheEpoch++;
     _sharedInitFuture = null;
     _lastRawSearchCache = null;
     _decodedSearchCache = null;
@@ -496,7 +498,10 @@ class FoodApiService {
 
     _decodedSearchCache = cache;
     _searchCacheDirty = true;
-    unawaited(_persistCacheAsync(_searchCacheKey, cache, isSearch: true));
+    final epoch = _cacheEpoch;
+    unawaited(
+      _persistCacheAsync(_searchCacheKey, cache, isSearch: true, epoch: epoch),
+    );
   }
 
   List<Food>? _getSearchFromCache(String query, {NutritionCategory? category}) {
@@ -520,17 +525,29 @@ class FoodApiService {
 
     _decodedBarcodeCache = cache;
     _barcodeCacheDirty = true;
-    unawaited(_persistCacheAsync(_barcodeCacheKey, cache, isSearch: false));
+    final epoch = _cacheEpoch;
+    unawaited(
+      _persistCacheAsync(
+        _barcodeCacheKey,
+        cache,
+        isSearch: false,
+        epoch: epoch,
+      ),
+    );
   }
 
   Future<void> _persistCacheAsync(
     String storageKey,
     Map<String, dynamic> cacheSnapshot, {
     required bool isSearch,
+    required int epoch,
   }) async {
     try {
+      if (epoch != _cacheEpoch) return;
       final encoded = await compute(_encodeFoodApiJsonIsolate, cacheSnapshot);
+      if (epoch != _cacheEpoch) return;
       await _prefs.setString(storageKey, encoded);
+      if (epoch != _cacheEpoch) return;
       if (isSearch) {
         if (identical(_decodedSearchCache, cacheSnapshot)) {
           _lastRawSearchCache = encoded;
