@@ -3344,13 +3344,7 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
   }
 
   Widget _buildArenaOverlay({required Key key, required Widget child}) {
-    return ClipRect(
-      key: key,
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 2.5, sigmaY: 2.5),
-        child: child,
-      ),
-    );
+    return ClipRect(key: key, child: child);
   }
 
   Widget _buildCueChip() {
@@ -4248,6 +4242,22 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
 }
 
 class _GameArenaPainter extends CustomPainter {
+  static const int _maxOverlayTextCacheEntries = 32;
+  static final Map<String, TextPainter> _overlayTextCache =
+      <String, TextPainter>{};
+
+  static TextPainter _getCachedOverlayText(String key, TextSpan span) {
+    final cached = _overlayTextCache[key];
+    if (cached != null) return cached;
+    if (_overlayTextCache.length >= _maxOverlayTextCacheEntries) {
+      _overlayTextCache.remove(_overlayTextCache.keys.first);
+    }
+    final tp = TextPainter(text: span, textDirection: TextDirection.ltr)
+      ..layout();
+    _overlayTextCache[key] = tp;
+    return tp;
+  }
+
   final _EventSpec spec;
   final double progress;
   final double energy;
@@ -4913,15 +4923,17 @@ class _GameArenaPainter extends CustomPainter {
     final hipLeft = runnerCenter.translate(-bodyWidth * 0.34, 3);
     final hipRight = runnerCenter.translate(bodyWidth * 0.34, 3);
 
+    final shadowWidth = 26 + (speed * 0.18);
+    final shadowCenter = runnerCenter.translate(4, 12);
+    final shadowPaint = Paint()..color = Colors.black.withValues(alpha: 0.14);
     canvas.drawOval(
-      Rect.fromCenter(
-        center: runnerCenter.translate(4, 12),
-        width: 26 + (speed * 0.18),
-        height: 10,
-      ),
-      Paint()
-        ..color = Colors.black.withValues(alpha: 0.30)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+      Rect.fromCenter(center: shadowCenter, width: shadowWidth + 8, height: 14),
+      shadowPaint,
+    );
+    shadowPaint.color = Colors.black.withValues(alpha: 0.26);
+    canvas.drawOval(
+      Rect.fromCenter(center: shadowCenter, width: shadowWidth, height: 10),
+      shadowPaint,
     );
 
     final skinPaint = Paint()..color = const Color(0xFFF1C4A7);
@@ -5167,8 +5179,10 @@ class _GameArenaPainter extends CustomPainter {
   }
 
   void _drawSceneOverlayText(Canvas canvas, Size size, _Camera3D camera) {
-    final title = TextPainter(
-      text: TextSpan(
+    final titleKey = 'title|$_stadiumName|${spec.accent.toARGB32()}';
+    final title = _getCachedOverlayText(
+      titleKey,
+      TextSpan(
         text: _stadiumName,
         style: TextStyle(
           color: spec.accent,
@@ -5177,25 +5191,25 @@ class _GameArenaPainter extends CustomPainter {
           letterSpacing: 1.8,
         ),
       ),
-      textDirection: TextDirection.ltr,
-    )..layout();
+    );
     title.paint(canvas, Offset(size.width * 0.06, size.height * 0.05));
 
-    final sub = TextPainter(
-      text: TextSpan(
-        text: spec.mode == _RaceMode.throwEvent
-            ? 'Throw sector and oval track'
-            : spec.mode == _RaceMode.jump
-            ? 'Runway and jump field'
-            : '8-lane Olympic track',
+    final subText = spec.mode == _RaceMode.throwEvent
+        ? 'Throw sector and oval track'
+        : spec.mode == _RaceMode.jump
+        ? 'Runway and jump field'
+        : '8-lane Olympic track';
+    final sub = _getCachedOverlayText(
+      'sub|${spec.mode.name}',
+      TextSpan(
+        text: subText,
         style: const TextStyle(
           color: Colors.white70,
           fontSize: 11,
           fontWeight: FontWeight.w700,
         ),
       ),
-      textDirection: TextDirection.ltr,
-    )..layout();
+    );
     sub.paint(canvas, Offset(size.width * 0.06, size.height * 0.05 + 18));
   }
 
@@ -5271,13 +5285,12 @@ class _GameArenaPainter extends CustomPainter {
   }
 
   void _paintParticles(Canvas canvas) {
+    final paint = Paint()..style = PaintingStyle.fill;
     for (final particle in particles) {
       final opacity = (1.0 - (particle.age / particle.life))
           .clamp(0.0, 1.0)
           .toDouble();
-      final paint = Paint()
-        ..color = particle.color.withValues(alpha: opacity)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.4);
+      paint.color = particle.color.withValues(alpha: opacity);
       canvas.drawCircle(
         particle.position,
         particle.radius * (0.7 + opacity * 0.9),

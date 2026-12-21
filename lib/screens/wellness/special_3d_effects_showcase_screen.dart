@@ -26,19 +26,30 @@ class _Special3DEffectsShowcaseScreenState
   final GlobalKey<Spatial3DEngineViewState> _engineKey = GlobalKey();
 
   // 3D Portal state
-  double _portalSpeed = 1.0;
+  final ValueNotifier<double> _portalSpeedNotifier = ValueNotifier<double>(1.0);
 
   // 3D Hologram beam state
   Color _hologramColor = const Color(0xFF00D1FA);
   bool _hologramGlitch = false;
 
   // 3D Runner state
-  double _runnerCadence = 180.0;
+  final ValueNotifier<double> _runnerCadenceNotifier = ValueNotifier<double>(
+    180.0,
+  );
   bool _showGrfVector = true;
 
   // 3D Foot Strike state
   FootStrikeType _showcaseStrikeType = FootStrikeType.midfootStrike;
-  double _showcasePronationAngle = 0.0;
+  final ValueNotifier<double> _showcasePronationNotifier =
+      ValueNotifier<double>(0.0);
+
+  @override
+  void dispose() {
+    _portalSpeedNotifier.dispose();
+    _runnerCadenceNotifier.dispose();
+    _showcasePronationNotifier.dispose();
+    super.dispose();
+  }
 
   // 3D Trophy Showcase state
   TrophyDesign _showcaseTrophyDesign = TrophyDesign.championshipCup;
@@ -477,51 +488,54 @@ class _Special3DEffectsShowcaseScreenState
           subtitle:
               'Drag to orbit 3D camera • Scrub stride phase • Real-time GRF vectors'
                   .tr(),
-          child: Column(
-            children: [
-              Spatial3DRunnerRig(
-                height: 340.0,
-                cadence: _runnerCadence,
-                showGrfVector: _showGrfVector,
-                primaryColor: const Color(0xFF00D1FA),
-                accentColor: const Color(0xFF10B981),
-              ),
-              const SizedBox(height: 12.0),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Cadence: ${_runnerCadence.toInt()} SPM'.tr(),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12.0,
-                      fontWeight: FontWeight.bold,
+          child: ValueListenableBuilder<double>(
+            valueListenable: _runnerCadenceNotifier,
+            builder: (context, runnerCadence, _) => Column(
+              children: [
+                Spatial3DRunnerRig(
+                  height: 340.0,
+                  cadence: runnerCadence,
+                  showGrfVector: _showGrfVector,
+                  primaryColor: const Color(0xFF00D1FA),
+                  accentColor: const Color(0xFF10B981),
+                ),
+                const SizedBox(height: 12.0),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Cadence: ${runnerCadence.toInt()} SPM'.tr(),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12.0,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    _buildToggle(
+                      'GRF Vector'.tr(),
+                      _showGrfVector,
+                      (v) => setState(() => _showGrfVector = v),
+                    ),
+                  ],
+                ),
+                SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    trackHeight: 2.5,
+                    thumbShape: const RoundSliderThumbShape(
+                      enabledThumbRadius: 6.0,
                     ),
                   ),
-                  _buildToggle(
-                    'GRF Vector'.tr(),
-                    _showGrfVector,
-                    (v) => setState(() => _showGrfVector = v),
-                  ),
-                ],
-              ),
-              SliderTheme(
-                data: SliderTheme.of(context).copyWith(
-                  trackHeight: 2.5,
-                  thumbShape: const RoundSliderThumbShape(
-                    enabledThumbRadius: 6.0,
+                  child: Slider(
+                    value: runnerCadence,
+                    min: 140.0,
+                    max: 210.0,
+                    divisions: 14,
+                    activeColor: const Color(0xFF00D1FA),
+                    onChanged: (v) => _runnerCadenceNotifier.value = v,
                   ),
                 ),
-                child: Slider(
-                  value: _runnerCadence,
-                  min: 140.0,
-                  max: 210.0,
-                  divisions: 14,
-                  activeColor: const Color(0xFF00D1FA),
-                  onChanged: (v) => setState(() => _runnerCadence = v),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ],
@@ -540,59 +554,60 @@ class _Special3DEffectsShowcaseScreenState
           subtitle:
               'Dynamic pressure heatmap • Pronation roll • Stance phase & GRF vector'
                   .tr(),
-          child: Column(
-            children: [
-              Spatial3DFootStrikeMap(
-                height: 360.0,
-                strikeType: _showcaseStrikeType,
-                pronationAngleDeg: _showcasePronationAngle,
-                cadenceBpm: 180,
-                contactTimeMs: 208,
-                onStrikeTypeChanged: (type) {
-                  setState(() => _showcaseStrikeType = type);
-                },
-              ),
-              const SizedBox(height: 16.0),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Pronation Angle: ${_showcasePronationAngle.toStringAsFixed(1)}°'
-                        .tr(),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12.0,
-                      fontWeight: FontWeight.bold,
+          child: ValueListenableBuilder<double>(
+            valueListenable: _showcasePronationNotifier,
+            builder: (context, pronationAngle, _) => Column(
+              children: [
+                Spatial3DFootStrikeMap(
+                  height: 360.0,
+                  strikeType: _showcaseStrikeType,
+                  pronationAngleDeg: pronationAngle,
+                  cadenceBpm: 180,
+                  contactTimeMs: 208,
+                  onStrikeTypeChanged: (type) {
+                    setState(() => _showcaseStrikeType = type);
+                  },
+                ),
+                const SizedBox(height: 16.0),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Pronation Angle: ${pronationAngle.toStringAsFixed(1)}°'
+                          .tr(),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12.0,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                  ),
-                  Text(
-                    _showcasePronationAngle < -3
-                        ? 'Supination'.tr()
-                        : _showcasePronationAngle > 3
-                        ? 'Overpronation'.tr()
-                        : 'Neutral'.tr(),
-                    style: TextStyle(
-                      color: _showcasePronationAngle.abs() <= 3
-                          ? const Color(0xFF10B981)
-                          : const Color(0xFFF59E0B),
-                      fontSize: 12.0,
-                      fontWeight: FontWeight.bold,
+                    Text(
+                      pronationAngle < -3
+                          ? 'Supination'.tr()
+                          : pronationAngle > 3
+                          ? 'Overpronation'.tr()
+                          : 'Neutral'.tr(),
+                      style: TextStyle(
+                        color: pronationAngle.abs() <= 3
+                            ? const Color(0xFF10B981)
+                            : const Color(0xFFF59E0B),
+                        fontSize: 12.0,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              Slider(
-                value: _showcasePronationAngle,
-                min: -15.0,
-                max: 15.0,
-                divisions: 30,
-                activeColor: const Color(0xFF00D1FA),
-                inactiveColor: const Color(0xFF1E293B),
-                onChanged: (val) {
-                  setState(() => _showcasePronationAngle = val);
-                },
-              ),
-            ],
+                  ],
+                ),
+                Slider(
+                  value: pronationAngle,
+                  min: -15.0,
+                  max: 15.0,
+                  divisions: 30,
+                  activeColor: const Color(0xFF00D1FA),
+                  inactiveColor: const Color(0xFF1E293B),
+                  onChanged: (val) => _showcasePronationNotifier.value = val,
+                ),
+              ],
+            ),
           ),
         ),
       ],
@@ -1228,48 +1243,52 @@ class _Special3DEffectsShowcaseScreenState
           title: '3D Hyperspace Sprint Tunnel'.tr(),
           subtitle: 'Infinite perspective corridor • Velocity slider control'
               .tr(),
-          child: Column(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16.0),
-                child: Matrix3DPortal(
-                  height: 220.0,
-                  speed: _portalSpeed,
-                  primaryColor: const Color(0xFF00D1FA),
-                  accentColor: const Color(0xFFFF5252),
-                  child: Center(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14.0,
-                        vertical: 6.0,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.65),
-                        borderRadius: BorderRadius.circular(8.0),
-                        border: Border.all(color: Colors.white24),
-                      ),
-                      child: Text(
-                        'SPEED: ${(_portalSpeed * 100).toInt()}%',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 1.5,
-                          fontSize: 12.0,
+          child: ValueListenableBuilder<double>(
+            valueListenable: _portalSpeedNotifier,
+            builder: (context, portalSpeed, _) => Column(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16.0),
+                  child: Matrix3DPortal(
+                    height: 220.0,
+                    speed: portalSpeed,
+                    primaryColor: const Color(0xFF00D1FA),
+                    accentColor: const Color(0xFFFF5252),
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14.0,
+                          vertical: 6.0,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.65),
+                          borderRadius: BorderRadius.circular(8.0),
+                          border: Border.all(color: Colors.white24),
+                        ),
+                        child: Text(
+                          'SPEED: ${(portalSpeed * 100).toInt()}%',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.5,
+                            fontSize: 12.0,
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 8.0),
-              Slider.adaptive(
-                value: _portalSpeed,
-                min: 0.2,
-                max: 3.5,
-                activeColor: const Color(0xFF00D1FA),
-                onChanged: (v) => setState(() => _portalSpeed = v),
-              ),
-            ],
+                const SizedBox(height: 8.0),
+                Slider.adaptive(
+                  value: portalSpeed,
+                  min: 0.2,
+                  max: 3.5,
+                  divisions: 33,
+                  activeColor: const Color(0xFF00D1FA),
+                  onChanged: (v) => _portalSpeedNotifier.value = v,
+                ),
+              ],
+            ),
           ),
         ),
 

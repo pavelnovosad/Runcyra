@@ -3121,12 +3121,12 @@ class _ImportPreviewSheetState extends State<_ImportPreviewSheet> {
                   ),
                 ),
                 const SizedBox(height: 20),
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxHeight: MediaQuery.of(context).size.height * 0.4,
+                SizedBox(
+                  height: (widget.activities.length * 82.0).clamp(
+                    0.0,
+                    MediaQuery.sizeOf(context).height * 0.4,
                   ),
                   child: ListView.builder(
-                    shrinkWrap: true,
                     itemCount: widget.activities.length,
                     itemBuilder: (context, index) {
                       final activity = widget.activities[index];

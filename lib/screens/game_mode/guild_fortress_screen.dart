@@ -279,17 +279,19 @@ class _GuildFortressScreenState extends State<GuildFortressScreen> {
                       child: SizedBox(
                         height: 200,
                         width: double.infinity,
-                        child: CustomPaint(
-                          painter: _IsometricFortressPainter(
-                            selectedBuilding: _selectedBuilding,
-                            cryoLevel: _buildings['CRYO']!['level'] as int,
-                            pulseLevel: _buildings['PULSE']!['level'] as int,
-                            gateLevel: _buildings['GATE']!['level'] as int,
-                            bankLevel: _buildings['BANK']!['level'] as int,
-                            colorCyan: _neonCyan,
-                            colorPurple: _neonPurple,
-                            colorGold: _neonGold,
-                            colorPink: _neonPink,
+                        child: RepaintBoundary(
+                          child: CustomPaint(
+                            painter: _IsometricFortressPainter(
+                              selectedBuilding: _selectedBuilding,
+                              cryoLevel: _buildings['CRYO']!['level'] as int,
+                              pulseLevel: _buildings['PULSE']!['level'] as int,
+                              gateLevel: _buildings['GATE']!['level'] as int,
+                              bankLevel: _buildings['BANK']!['level'] as int,
+                              colorCyan: _neonCyan,
+                              colorPurple: _neonPurple,
+                              colorGold: _neonGold,
+                              colorPink: _neonPink,
+                            ),
                           ),
                         ),
                       ),
@@ -524,6 +526,31 @@ class _GuildFortressScreenState extends State<GuildFortressScreen> {
 }
 
 class _IsometricFortressPainter extends CustomPainter {
+  static const int _maxLabelCacheEntries = 32;
+  static final Map<String, TextPainter> _labelCache = <String, TextPainter>{};
+
+  static TextPainter _getCachedLabel(String text) {
+    final cached = _labelCache[text];
+    if (cached != null) return cached;
+    if (_labelCache.length >= _maxLabelCacheEntries) {
+      _labelCache.remove(_labelCache.keys.first);
+    }
+    final tp = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 8,
+          fontWeight: FontWeight.bold,
+          letterSpacing: 0.5,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    _labelCache[text] = tp;
+    return tp;
+  }
+
   final String selectedBuilding;
   final int cryoLevel;
   final int pulseLevel;
@@ -628,10 +655,9 @@ class _IsometricFortressPainter extends CustomPainter {
       ..strokeWidth = selected ? 2.5 : 1.5;
 
     final glowPaint = Paint()
-      ..color = accent.withValues(alpha: 0.15)
+      ..color = accent.withValues(alpha: 0.14)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 8.0
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.0);
+      ..strokeWidth = 7.0;
 
     // Draw isometric cube footprint
     final path = Path();
@@ -659,19 +685,7 @@ class _IsometricFortressPainter extends CustomPainter {
     canvas.drawLine(pos, Offset(pos.dx, pos.dy - side * 1.1), borderPaint);
 
     // Label printing inside building
-    final textPainter = TextPainter(
-      text: TextSpan(
-        text: '$label (L$level)',
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: 8,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 0.5,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    );
-    textPainter.layout();
+    final textPainter = _getCachedLabel('$label (L$level)');
     textPainter.paint(
       canvas,
       Offset(pos.dx - textPainter.width / 2, pos.dy - side * 0.5),
@@ -679,5 +693,15 @@ class _IsometricFortressPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _IsometricFortressPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _IsometricFortressPainter oldDelegate) {
+    return oldDelegate.selectedBuilding != selectedBuilding ||
+        oldDelegate.cryoLevel != cryoLevel ||
+        oldDelegate.pulseLevel != pulseLevel ||
+        oldDelegate.gateLevel != gateLevel ||
+        oldDelegate.bankLevel != bankLevel ||
+        oldDelegate.colorCyan != colorCyan ||
+        oldDelegate.colorPurple != colorPurple ||
+        oldDelegate.colorGold != colorGold ||
+        oldDelegate.colorPink != colorPink;
+  }
 }

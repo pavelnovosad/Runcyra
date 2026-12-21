@@ -417,11 +417,12 @@ class _SpotlightCommandBarState extends State<SpotlightCommandBar> {
                             ),
                           )
                         else
-                          ConstrainedBox(
-                            constraints: const BoxConstraints(maxHeight: 320),
+                          SizedBox(
+                            height: (_filteredScreens.length * 68.0 + 16.0)
+                                .clamp(0.0, 320.0),
                             child: ListView.builder(
                               controller: _scrollController,
-                              shrinkWrap: true,
+                              itemExtent: 68,
                               padding: const EdgeInsets.symmetric(vertical: 8),
                               itemCount: _filteredScreens.length,
                               itemBuilder: (context, index) {

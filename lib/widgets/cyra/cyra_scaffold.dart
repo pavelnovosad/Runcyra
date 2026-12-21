@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
@@ -108,28 +106,23 @@ class _GlassAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.85),
-            border: const Border(
-              bottom: BorderSide(color: AppTheme.hairline, width: 0.6),
-            ),
-          ),
-          child: AppBar(
-            backgroundColor: Colors.transparent,
-            foregroundColor: AppTheme.shellText,
-            elevation: 0,
-            scrolledUnderElevation: 0,
-            automaticallyImplyLeading: automaticallyImplyLeading,
-            leading: leading,
-            title: titleWidget ?? (title != null ? Text(title!) : null),
-            actions: actions,
-            bottom: bottom,
-          ),
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.94),
+        border: const Border(
+          bottom: BorderSide(color: AppTheme.hairline, width: 0.6),
         ),
+      ),
+      child: AppBar(
+        backgroundColor: Colors.transparent,
+        foregroundColor: AppTheme.shellText,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        automaticallyImplyLeading: automaticallyImplyLeading,
+        leading: leading,
+        title: titleWidget ?? (title != null ? Text(title!) : null),
+        actions: actions,
+        bottom: bottom,
       ),
     );
   }

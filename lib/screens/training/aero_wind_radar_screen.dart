@@ -40,13 +40,22 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
 
   // Weather & Simulation State
   double _windSpeedMps = 5.2; // ~18.7 km/h moderate wind
+  late final ValueNotifier<double> _windSpeedDraft = ValueNotifier<double>(
+    _windSpeedMps,
+  );
   double _windDirectionDeg = 315.0; // NW wind common in Czechia
+  late final ValueNotifier<double> _windDirectionDraft = ValueNotifier<double>(
+    _windDirectionDeg,
+  );
   double _temperatureC = 16.0;
   bool _isGustActive = false;
 
   // Athlete Aero Profile
   double _athleteCdA = 0.24; // Standard road running drag area
   double _athleteWeightKg = 70.0;
+  late final ValueNotifier<double> _athleteWeightDraft = ValueNotifier<double>(
+    _athleteWeightKg,
+  );
   bool _showAdvancedPhysics = false;
 
   // Active kilometer inspection
@@ -94,6 +103,9 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
   void dispose() {
     _tourTimer?.cancel();
     _selectedKmTick.dispose();
+    _windSpeedDraft.dispose();
+    _windDirectionDraft.dispose();
+    _athleteWeightDraft.dispose();
     _sweepController.dispose();
     super.dispose();
   }
@@ -111,7 +123,9 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
     HapticService.medium();
     setState(() {
       _windSpeedMps = preset.windSpeedMps;
+      _windSpeedDraft.value = preset.windSpeedMps;
       _windDirectionDeg = preset.windDirectionDegrees;
+      _windDirectionDraft.value = preset.windDirectionDegrees;
       _temperatureC = preset.temperatureC;
     });
   }
@@ -1056,143 +1070,151 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
               ),
             )
           else
-            ListView.separated(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: filteredInsights.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 10),
-              itemBuilder: (context, idx) {
-                final ins = filteredInsights[idx];
-                Color badgeColor;
-                IconData badgeIcon;
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (int idx = 0; idx < filteredInsights.length; idx++) ...[
+                  if (idx > 0) const SizedBox(height: 10),
+                  Builder(
+                    builder: (context) {
+                      final ins = filteredInsights[idx];
+                      Color badgeColor;
+                      IconData badgeIcon;
 
-                switch (ins.category) {
-                  case AiAeroInsightCategory.headwindWarning:
-                    badgeColor = _neonRed;
-                    badgeIcon = Icons.warning_amber_rounded;
-                    break;
-                  case AiAeroInsightCategory.draftingOpportunity:
-                    badgeColor = _neonGreen;
-                    badgeIcon = Icons.groups_rounded;
-                    break;
-                  case AiAeroInsightCategory.tailwindBoost:
-                    badgeColor = _neonSky;
-                    badgeIcon = Icons.speed_rounded;
-                    break;
-                  case AiAeroInsightCategory.crosswindStability:
-                    badgeColor = _neonAmber;
-                    badgeIcon = Icons.swap_horiz_rounded;
-                    break;
-                  case AiAeroInsightCategory.gearAndPosture:
-                    badgeColor = _neonGold;
-                    badgeIcon = Icons.accessibility_new_rounded;
-                    break;
-                }
+                      switch (ins.category) {
+                        case AiAeroInsightCategory.headwindWarning:
+                          badgeColor = _neonRed;
+                          badgeIcon = Icons.warning_amber_rounded;
+                          break;
+                        case AiAeroInsightCategory.draftingOpportunity:
+                          badgeColor = _neonGreen;
+                          badgeIcon = Icons.groups_rounded;
+                          break;
+                        case AiAeroInsightCategory.tailwindBoost:
+                          badgeColor = _neonSky;
+                          badgeIcon = Icons.speed_rounded;
+                          break;
+                        case AiAeroInsightCategory.crosswindStability:
+                          badgeColor = _neonAmber;
+                          badgeIcon = Icons.swap_horiz_rounded;
+                          break;
+                        case AiAeroInsightCategory.gearAndPosture:
+                          badgeColor = _neonGold;
+                          badgeIcon = Icons.accessibility_new_rounded;
+                          break;
+                      }
 
-                return InkWell(
-                  onTap: () {
-                    if (ins.startKm != null) {
-                      _stopTour();
-                      HapticService.selection();
-                      setState(() => _selectedKm = ins.startKm);
-                    }
-                  },
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: _cardBgAlt,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: badgeColor.withValues(alpha: 0.25),
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(badgeIcon, color: badgeColor, size: 14),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                ins.title,
-                                style: TextStyle(
-                                  color: badgeColor,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                            ),
-                            if (ins.timeImpactSeconds != null)
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: badgeColor.withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: Text(
-                                  '${ins.timeImpactSeconds! > 0 ? '+' : ''}${ins.timeImpactSeconds!.toStringAsFixed(1)}s',
-                                  style: TextStyle(
-                                    color: badgeColor,
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          ins.description,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.8),
-                            fontSize: 10.5,
-                            height: 1.35,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
+                      return InkWell(
+                        onTap: () {
+                          if (ins.startKm != null) {
+                            _stopTour();
+                            HapticService.selection();
+                            setState(() => _selectedKm = ins.startKm);
+                          }
+                        },
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.04),
-                            borderRadius: BorderRadius.circular(6),
+                            color: _cardBgAlt,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: badgeColor.withValues(alpha: 0.25),
+                            ),
                           ),
-                          child: Row(
+                          child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              Row(
+                                children: [
+                                  Icon(badgeIcon, color: badgeColor, size: 14),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      ins.title,
+                                      style: TextStyle(
+                                        color: badgeColor,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                  ),
+                                  if (ins.timeImpactSeconds != null)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: badgeColor.withValues(
+                                          alpha: 0.12,
+                                        ),
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      child: Text(
+                                        '${ins.timeImpactSeconds! > 0 ? '+' : ''}${ins.timeImpactSeconds!.toStringAsFixed(1)}s',
+                                        style: TextStyle(
+                                          color: badgeColor,
+                                          fontSize: 9.5,
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
                               Text(
-                                '💡 RADA: ',
+                                ins.description,
                                 style: TextStyle(
-                                  color: badgeColor,
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.w900,
+                                  color: Colors.white.withValues(alpha: 0.8),
+                                  fontSize: 10.5,
+                                  height: 1.35,
                                 ),
                               ),
-                              Expanded(
-                                child: Text(
-                                  ins.actionTip,
-                                  style: TextStyle(
-                                    color: Colors.white.withValues(alpha: 0.9),
-                                    fontSize: 9.5,
-                                    height: 1.3,
-                                  ),
+                              const SizedBox(height: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.04),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '💡 RADA: ',
+                                      style: TextStyle(
+                                        color: badgeColor,
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: Text(
+                                        ins.actionTip,
+                                        style: TextStyle(
+                                          color: Colors.white.withValues(
+                                            alpha: 0.9,
+                                          ),
+                                          fontSize: 9.5,
+                                          height: 1.3,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ],
                           ),
                         ),
-                      ],
-                    ),
+                      );
+                    },
                   ),
-                );
-              },
+                ],
+              ],
             ),
         ],
       ),
@@ -1313,76 +1335,99 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
           const SizedBox(height: 14),
 
           // Wind Speed Slider
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Rychlost větru:',
-                style: TextStyle(color: Colors.white70, fontSize: 11),
-              ),
-              Text(
-                '${_windSpeedMps.toStringAsFixed(1)} m/s (${conditions.windSpeedKmh.round()} km/h)',
-                style: const TextStyle(
-                  color: _neonGold,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 11,
-                ),
-              ),
-            ],
-          ),
-          SliderTheme(
-            data: SliderTheme.of(context).copyWith(
-              activeTrackColor: _neonGold,
-              thumbColor: _neonGold,
-              overlayColor: _neonGold.withValues(alpha: 0.2),
-              trackHeight: 3,
-            ),
-            child: Slider(
-              value: _windSpeedMps,
-              min: 0.5,
-              max: 15.0,
-              divisions: 29,
-              onChanged: (val) {
-                HapticService.selection();
-                setState(() => _windSpeedMps = val);
-              },
-            ),
+          ValueListenableBuilder<double>(
+            valueListenable: _windSpeedDraft,
+            builder: (context, draftWind, _) {
+              final effectiveDraftKmh =
+                  ((_isGustActive ? draftWind * 1.35 : draftWind) * 3.6)
+                      .round();
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Rychlost větru:',
+                        style: TextStyle(color: Colors.white70, fontSize: 11),
+                      ),
+                      Text(
+                        '${draftWind.toStringAsFixed(1)} m/s ($effectiveDraftKmh km/h)',
+                        style: const TextStyle(
+                          color: _neonGold,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SliderTheme(
+                    data: SliderTheme.of(context).copyWith(
+                      activeTrackColor: _neonGold,
+                      thumbColor: _neonGold,
+                      overlayColor: _neonGold.withValues(alpha: 0.2),
+                      trackHeight: 3,
+                    ),
+                    child: Slider(
+                      value: draftWind,
+                      min: 0.5,
+                      max: 15.0,
+                      divisions: 29,
+                      onChanged: (val) => _windSpeedDraft.value = val,
+                      onChangeEnd: (val) {
+                        HapticService.selection();
+                        setState(() => _windSpeedMps = val);
+                      },
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
 
           // Wind Direction Slider
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Směr odkud fouká:',
-                style: TextStyle(color: Colors.white70, fontSize: 11),
-              ),
-              Text(
-                '${_windDirectionDeg.round()}° - ${conditions.cardinalDirection}',
-                style: const TextStyle(
-                  color: _neonCyan,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 11,
+          ValueListenableBuilder<double>(
+            valueListenable: _windDirectionDraft,
+            builder: (context, draftDir, _) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Směr odkud fouká:',
+                      style: TextStyle(color: Colors.white70, fontSize: 11),
+                    ),
+                    Text(
+                      '${draftDir.round()}° - ${WindWeatherConditions(windSpeedMps: _windSpeedMps, windDirectionDegrees: draftDir, gustSpeedMps: _windSpeedMps, temperatureCelsius: _temperatureC, barometricPressureHpa: 1013.25, relativeHumidityPercent: 62.0).cardinalDirection}',
+                      style: const TextStyle(
+                        color: _neonCyan,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
-          SliderTheme(
-            data: SliderTheme.of(context).copyWith(
-              activeTrackColor: _neonCyan,
-              thumbColor: _neonCyan,
-              overlayColor: _neonCyan.withValues(alpha: 0.2),
-              trackHeight: 3,
-            ),
-            child: Slider(
-              value: _windDirectionDeg,
-              min: 0.0,
-              max: 360.0,
-              divisions: 72,
-              onChanged: (val) {
-                HapticService.selection();
-                setState(() => _windDirectionDeg = val);
-              },
+                SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    activeTrackColor: _neonCyan,
+                    thumbColor: _neonCyan,
+                    overlayColor: _neonCyan.withValues(alpha: 0.2),
+                    trackHeight: 3,
+                  ),
+                  child: Slider(
+                    value: draftDir,
+                    min: 0.0,
+                    max: 360.0,
+                    divisions: 72,
+                    onChanged: (val) => _windDirectionDraft.value = val,
+                    onChangeEnd: (val) {
+                      HapticService.selection();
+                      setState(() => _windDirectionDeg = val);
+                    },
+                  ),
+                ),
+              ],
             ),
           ),
 
@@ -1492,38 +1537,47 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
               }).toList(),
             ),
             const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Hmotnost běžce:',
-                  style: TextStyle(color: Colors.white70, fontSize: 10.5),
-                ),
-                Text(
-                  '${_athleteWeightKg.round()} kg',
-                  style: const TextStyle(
-                    color: _neonSky,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 11,
+            ValueListenableBuilder<double>(
+              valueListenable: _athleteWeightDraft,
+              builder: (context, draftWeight, _) => Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Hmotnost běžce:',
+                        style: TextStyle(color: Colors.white70, fontSize: 10.5),
+                      ),
+                      Text(
+                        '${draftWeight.round()} kg',
+                        style: const TextStyle(
+                          color: _neonSky,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ),
-            SliderTheme(
-              data: SliderTheme.of(context).copyWith(
-                activeTrackColor: _neonSky,
-                thumbColor: _neonSky,
-                trackHeight: 2,
-              ),
-              child: Slider(
-                value: _athleteWeightKg,
-                min: 45.0,
-                max: 105.0,
-                divisions: 12,
-                onChanged: (val) {
-                  HapticService.selection();
-                  setState(() => _athleteWeightKg = val);
-                },
+                  SliderTheme(
+                    data: SliderTheme.of(context).copyWith(
+                      activeTrackColor: _neonSky,
+                      thumbColor: _neonSky,
+                      trackHeight: 2,
+                    ),
+                    child: Slider(
+                      value: draftWeight,
+                      min: 45.0,
+                      max: 105.0,
+                      divisions: 12,
+                      onChanged: (val) => _athleteWeightDraft.value = val,
+                      onChangeEnd: (val) {
+                        HapticService.selection();
+                        setState(() => _athleteWeightKg = val);
+                      },
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -1642,109 +1696,116 @@ class _AeroWindRadarScreenState extends State<AeroWindRadarScreen>
             ),
           ),
           const SizedBox(height: 12),
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: analysis.segments.length,
-            separatorBuilder: (_, _) =>
-                const Divider(color: Colors.white10, height: 12),
-            itemBuilder: (context, i) {
-              final s = analysis.segments[i];
-              final isSelected = _selectedKm == s.kmNumber;
-              final isPenalty = s.timeDeltaSeconds > 0;
-              final color = isPenalty ? _neonRed : _neonGreen;
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (int i = 0; i < analysis.segments.length; i++) ...[
+                if (i > 0) const Divider(color: Colors.white10, height: 12),
+                Builder(
+                  builder: (context) {
+                    final s = analysis.segments[i];
+                    final isSelected = _selectedKm == s.kmNumber;
+                    final isPenalty = s.timeDeltaSeconds > 0;
+                    final color = isPenalty ? _neonRed : _neonGreen;
 
-              return InkWell(
-                onTap: () {
-                  _stopTour();
-                  HapticService.selection();
-                  setState(() => _selectedKm = s.kmNumber);
-                },
-                borderRadius: BorderRadius.circular(8),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? Colors.white.withValues(alpha: 0.08)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(8),
-                    border: isSelected
-                        ? Border.all(color: _neonCyan.withValues(alpha: 0.3))
-                        : null,
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 44,
-                        padding: const EdgeInsets.symmetric(vertical: 4),
+                    return InkWell(
+                      onTap: () {
+                        _stopTour();
+                        HapticService.selection();
+                        setState(() => _selectedKm = s.kmNumber);
+                      },
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? _neonCyan.withValues(alpha: 0.15)
-                              : Colors.white.withValues(alpha: 0.06),
-                          borderRadius: BorderRadius.circular(6),
+                              ? Colors.white.withValues(alpha: 0.08)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(8),
+                          border: isSelected
+                              ? Border.all(
+                                  color: _neonCyan.withValues(alpha: 0.3),
+                                )
+                              : null,
                         ),
-                        child: Text(
-                          '${s.kmNumber}k',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: isSelected ? _neonCyan : Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        child: Row(
                           children: [
-                            Text(
-                              s.tacticalStatusLabel,
-                              style: TextStyle(
-                                color: color,
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
+                            Container(
+                              width: 44,
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? _neonCyan.withValues(alpha: 0.15)
+                                    : Colors.white.withValues(alpha: 0.06),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                '${s.kmNumber}k',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: isSelected ? _neonCyan : Colors.white,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             ),
-                            Text(
-                              'Kurz: ${s.courseHeadingDegrees.round()}° • Protivítr: ${s.headwindComponentMps.toStringAsFixed(1)} m/s',
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.5),
-                                fontSize: 9.5,
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    s.tacticalStatusLabel,
+                                    style: TextStyle(
+                                      color: color,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Kurz: ${s.courseHeadingDegrees.round()}° • Protivítr: ${s.headwindComponentMps.toStringAsFixed(1)} m/s',
+                                    style: TextStyle(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.5,
+                                      ),
+                                      fontSize: 9.5,
+                                    ),
+                                  ),
+                                ],
                               ),
+                            ),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  '${isPenalty ? '+' : ''}${s.timeDeltaSeconds.toStringAsFixed(1)}s/km',
+                                  style: TextStyle(
+                                    color: color,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                                Text(
+                                  '${s.aeroDragPowerWatts.round()} W',
+                                  style: TextStyle(
+                                    color: Colors.white.withValues(alpha: 0.4),
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
                       ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            '${isPenalty ? '+' : ''}${s.timeDeltaSeconds.toStringAsFixed(1)}s/km',
-                            style: TextStyle(
-                              color: color,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                          Text(
-                            '${s.aeroDragPowerWatts.round()} W',
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.4),
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
-              );
-            },
+              ],
+            ],
           ),
         ],
       ),

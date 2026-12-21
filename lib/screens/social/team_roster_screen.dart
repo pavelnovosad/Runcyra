@@ -1031,19 +1031,20 @@ class _KudosParticlePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final paint = Paint()..style = PaintingStyle.fill;
     for (final p in particles) {
-      final paint = Paint()
-        ..color = p.color.withValues(alpha: p.alpha)
-        ..style = PaintingStyle.fill;
-      canvas.drawCircle(Offset(p.x, p.y), p.size, paint);
+      paint.color = p.color.withValues(alpha: p.alpha * 0.18);
+      canvas.drawCircle(Offset(p.x, p.y), p.size * 1.75, paint);
 
-      final glow = Paint()
-        ..color = p.color.withValues(alpha: p.alpha * 0.35)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
-      canvas.drawCircle(Offset(p.x, p.y), p.size * 1.6, glow);
+      paint.color = p.color.withValues(alpha: p.alpha * 0.30);
+      canvas.drawCircle(Offset(p.x, p.y), p.size * 1.35, paint);
+
+      paint.color = p.color.withValues(alpha: p.alpha);
+      canvas.drawCircle(Offset(p.x, p.y), p.size, paint);
     }
   }
 
   @override
-  bool shouldRepaint(covariant _KudosParticlePainter oldDelegate) => true;
+  bool shouldRepaint(covariant _KudosParticlePainter oldDelegate) =>
+      particles.isNotEmpty || oldDelegate.particles.isNotEmpty;
 }

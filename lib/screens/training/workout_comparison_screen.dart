@@ -107,49 +107,54 @@ class _WorkoutComparisonScreenState extends State<WorkoutComparisonScreen> {
                   ),
                   const SizedBox(height: 12),
                   Flexible(
-                    child: ListView.separated(
-                      shrinkWrap: true,
-                      itemCount: pool.length,
-                      separatorBuilder: (_, _) => Divider(
-                        color: Colors.black.withValues(alpha: 0.08),
-                        height: 10,
+                    child: SizedBox(
+                      height: (pool.length * 80.0).clamp(
+                        0.0,
+                        MediaQuery.sizeOf(ctx).height * 0.5,
                       ),
-                      itemBuilder: (_, idx) {
-                        final item = pool[idx];
-                        final selected = item.id == _sessionB.id;
-                        final pace =
-                            WorkoutComparisonService.effectivePaceSecondsPerKm(
-                              item,
-                            );
-                        return ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(
-                            item.displayTitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: _inkPrimary,
-                              fontWeight: FontWeight.w600,
+                      child: ListView.separated(
+                        itemCount: pool.length,
+                        separatorBuilder: (_, _) => Divider(
+                          color: Colors.black.withValues(alpha: 0.08),
+                          height: 10,
+                        ),
+                        itemBuilder: (_, idx) {
+                          final item = pool[idx];
+                          final selected = item.id == _sessionB.id;
+                          final pace =
+                              WorkoutComparisonService.effectivePaceSecondsPerKm(
+                                item,
+                              );
+                          return ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(
+                              item.displayTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: _inkPrimary,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
-                          ),
-                          subtitle: Text(
-                            '${DateFormat('d. M. yyyy').format(item.dateTime)} • ${RunCyraFormatters.formatDistanceKm(item.distance, decimals: 2)}'
-                            '${pace != null ? ' • ${RunCyraFormatters.formatPaceSeconds(pace, includeUnit: true)}' : ''}',
-                            style: const TextStyle(
-                              color: _inkSecondary,
-                              fontSize: 12,
-                              fontFeatures: [ui.FontFeature.tabularFigures()],
+                            subtitle: Text(
+                              '${DateFormat('d. M. yyyy').format(item.dateTime)} • ${RunCyraFormatters.formatDistanceKm(item.distance, decimals: 2)}'
+                              '${pace != null ? ' • ${RunCyraFormatters.formatPaceSeconds(pace, includeUnit: true)}' : ''}',
+                              style: const TextStyle(
+                                color: _inkSecondary,
+                                fontSize: 12,
+                                fontFeatures: [ui.FontFeature.tabularFigures()],
+                              ),
                             ),
-                          ),
-                          trailing: selected
-                              ? const Icon(
-                                  Icons.check_circle_rounded,
-                                  color: _accentBlue,
-                                )
-                              : null,
-                          onTap: () => Navigator.of(ctx).pop(item),
-                        );
-                      },
+                            trailing: selected
+                                ? const Icon(
+                                    Icons.check_circle_rounded,
+                                    color: _accentBlue,
+                                  )
+                                : null,
+                            onTap: () => Navigator.of(ctx).pop(item),
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ],

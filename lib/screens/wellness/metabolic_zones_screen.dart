@@ -46,7 +46,49 @@ class _MetabolicZonesScreenState extends State<MetabolicZonesScreen> {
   void initState() {
     super.initState();
     _initDefaultProfile();
-    _recalculateMetabolicMetrics();
+    _computeMetabolicMetrics();
+  }
+
+  final ValueNotifier<int> _simTick = ValueNotifier<int>(0);
+
+  @override
+  void dispose() {
+    _simTick.dispose();
+    super.dispose();
+  }
+
+  void _computeMetabolicMetrics() {
+    final double hr = _heartRateBpm;
+
+    if (hr < 115) {
+      _currentZoneName = 'ZÓNA 1: AKTIVNÍ REGENERACE';
+      _fatCombustionGh = 30.0 + (hr - 100) * 0.8;
+      _carbCombustionGh = 20.0 + (hr - 100) * 1.5;
+      _lactateMmolL = 0.8 + (hr - 100) * 0.01;
+    } else if (hr < 140) {
+      _currentZoneName = 'ZÓNA 2: FATMAX / AEROBNÍ BÁZE';
+      final double distToPeak = (132.0 - hr).abs();
+      _fatCombustionGh = (55.0 - distToPeak * 0.9).clamp(10.0, 60.0);
+      _carbCombustionGh = 60.0 + (hr - 115) * 3.0;
+      _lactateMmolL = 1.0 + (hr - 115) * 0.025;
+    } else if (hr < 155) {
+      _currentZoneName = 'ZÓNA 3: AEROBNÍ TEMPOVÁ (AeT)';
+      _fatCombustionGh = (40.0 - (hr - 140) * 1.5).clamp(5.0, 45.0);
+      _carbCombustionGh = 135.0 + (hr - 140) * 6.5;
+      _lactateMmolL = 1.6 + (hr - 140) * 0.06;
+    } else if (hr < 172) {
+      _currentZoneName = 'ZÓNA 4: ANAEROBNÍ LAKTÁTOVÝ PRÁH (AnT)';
+      _fatCombustionGh = (18.0 - (hr - 155) * 1.0).clamp(0.0, 20.0);
+      _carbCombustionGh = 230.0 + (hr - 155) * 12.0;
+      _lactateMmolL = 2.5 + math.pow((hr - 155) * 0.45, 1.8);
+    } else {
+      _currentZoneName = 'ZÓNA 5: VO2MAX SPRINT / NEUROMUSKULÁRNÍ';
+      _fatCombustionGh = 0.0;
+      _carbCombustionGh = 434.0 + (hr - 172) * 18.0;
+      _lactateMmolL = 6.4 + (hr - 172) * 0.45;
+    }
+
+    _oxygenVentilationLmin = 1.0 + (hr - 90) * 0.042;
   }
 
   void _initDefaultProfile() {
@@ -100,42 +142,6 @@ class _MetabolicZonesScreenState extends State<MetabolicZonesScreen> {
     );
 
     _scrubbedPoint = _profile.vt1CandidateOrMiddle();
-  }
-
-  void _recalculateMetabolicMetrics() {
-    setState(() {
-      final double hr = _heartRateBpm;
-
-      if (hr < 115) {
-        _currentZoneName = 'ZÓNA 1: AKTIVNÍ REGENERACE';
-        _fatCombustionGh = 30.0 + (hr - 100) * 0.8;
-        _carbCombustionGh = 20.0 + (hr - 100) * 1.5;
-        _lactateMmolL = 0.8 + (hr - 100) * 0.01;
-      } else if (hr < 140) {
-        _currentZoneName = 'ZÓNA 2: FATMAX / AEROBNÍ BÁZE';
-        final double distToPeak = (132.0 - hr).abs();
-        _fatCombustionGh = (55.0 - distToPeak * 0.9).clamp(10.0, 60.0);
-        _carbCombustionGh = 60.0 + (hr - 115) * 3.0;
-        _lactateMmolL = 1.0 + (hr - 115) * 0.025;
-      } else if (hr < 155) {
-        _currentZoneName = 'ZÓNA 3: AEROBNÍ TEMPOVÁ (AeT)';
-        _fatCombustionGh = (40.0 - (hr - 140) * 1.5).clamp(5.0, 45.0);
-        _carbCombustionGh = 135.0 + (hr - 140) * 6.5;
-        _lactateMmolL = 1.6 + (hr - 140) * 0.06;
-      } else if (hr < 172) {
-        _currentZoneName = 'ZÓNA 4: ANAEROBNÍ LAKTÁTOVÝ PRÁH (AnT)';
-        _fatCombustionGh = (18.0 - (hr - 155) * 1.0).clamp(0.0, 20.0);
-        _carbCombustionGh = 230.0 + (hr - 155) * 12.0;
-        _lactateMmolL = 2.5 + math.pow((hr - 155) * 0.45, 1.8);
-      } else {
-        _currentZoneName = 'ZÓNA 5: VO2MAX SPRINT / NEUROMUSKULÁRNÍ';
-        _fatCombustionGh = 0.0;
-        _carbCombustionGh = 434.0 + (hr - 172) * 18.0;
-        _lactateMmolL = 6.4 + (hr - 172) * 0.45;
-      }
-
-      _oxygenVentilationLmin = 1.0 + (hr - 90) * 0.042;
-    });
   }
 
   Future<void> _startRampTest() async {
@@ -476,259 +482,262 @@ class _MetabolicZonesScreenState extends State<MetabolicZonesScreen> {
   // --- TAB 2: BIOCHEMICAL SIMULATOR ---
 
   Widget _buildBiochemicalSimulatorView() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // Heart Rate Control Slider
-        _buildGlassmorphicCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return ValueListenableBuilder<int>(
+      valueListenable: _simTick,
+      builder: (context, _, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Heart Rate Control Slider
+          _buildGlassmorphicCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'TESTOVACÍ TEPOVÁ FREKVENCE (BPM)',
+                          style: TextStyle(
+                            color: _textWhite,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          _currentZoneName,
+                          style: TextStyle(
+                            color: _heartRateBpm > 155 ? _neonCoral : _neonCyan,
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Text(
+                      '${_heartRateBpm.toStringAsFixed(0)} BPM',
+                      style: TextStyle(
+                        color: _heartRateBpm > 155 ? _neonCoral : _neonCyan,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
+                        fontFeatures: const [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Slider.adaptive(
+                  activeColor: _heartRateBpm > 155 ? _neonCoral : _neonCyan,
+                  inactiveColor: Colors.white.withValues(alpha: 0.05),
+                  min: 100.0,
+                  max: 190.0,
+                  divisions: 90,
+                  value: _heartRateBpm,
+                  onChanged: (val) {
+                    _heartRateBpm = val;
+                    _computeMetabolicMetrics();
+                    _simTick.value++;
+                  },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Substrates & Lactate Grid
+          Row(
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Column(
+              Expanded(
+                child: _buildGlassmorphicCard(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
-                        'TESTOVACÍ TEPOVÁ FREKVENCE (BPM)',
+                        'SPALOVÁNÍ TUKŮ (LIPIDY)',
                         style: TextStyle(
-                          color: _textWhite,
-                          fontSize: 11,
+                          color: _textMuted,
+                          fontSize: 9,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: 6),
                       Text(
-                        _currentZoneName,
-                        style: TextStyle(
-                          color: _heartRateBpm > 155 ? _neonCoral : _neonCyan,
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w700,
+                        '${_fatCombustionGh.toStringAsFixed(0)} g/h',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          fontFeatures: [ui.FontFeature.tabularFigures()],
                         ),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Ideální pro objem',
+                        style: TextStyle(color: _neonCyan, fontSize: 8),
                       ),
                     ],
                   ),
-                  Text(
-                    '${_heartRateBpm.toStringAsFixed(0)} BPM',
-                    style: TextStyle(
-                      color: _heartRateBpm > 155 ? _neonCoral : _neonCyan,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w900,
-                      fontFeatures: const [ui.FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ],
+                ),
               ),
-              const SizedBox(height: 8),
-              Slider.adaptive(
-                activeColor: _heartRateBpm > 155 ? _neonCoral : _neonCyan,
-                inactiveColor: Colors.white.withValues(alpha: 0.05),
-                min: 100.0,
-                max: 190.0,
-                value: _heartRateBpm,
-                onChanged: (val) {
-                  setState(() {
-                    _heartRateBpm = val;
-                    _recalculateMetabolicMetrics();
-                  });
-                },
+              const SizedBox(width: 12),
+              Expanded(
+                child: _buildGlassmorphicCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'SPALOVÁNÍ CUKRŮ (GLYKOGEN)',
+                        style: TextStyle(
+                          color: _textMuted,
+                          fontSize: 9,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '${_carbCombustionGh.toStringAsFixed(0)} g/h',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          fontFeatures: [ui.FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Glykolytická energie',
+                        style: TextStyle(color: _neonCoral, fontSize: 8),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ],
           ),
-        ),
-        const SizedBox(height: 16),
+          const SizedBox(height: 16),
 
-        // Substrates & Lactate Grid
-        Row(
-          children: [
-            Expanded(
-              child: _buildGlassmorphicCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'SPALOVÁNÍ TUKŮ (LIPIDY)',
-                      style: TextStyle(
-                        color: _textMuted,
-                        fontSize: 9,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '${_fatCombustionGh.toStringAsFixed(0)} g/h',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w900,
-                        fontFeatures: [ui.FontFeature.tabularFigures()],
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Ideální pro objem',
-                      style: TextStyle(color: _neonCyan, fontSize: 8),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _buildGlassmorphicCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'SPALOVÁNÍ CUKRŮ (GLYKOGEN)',
-                      style: TextStyle(
-                        color: _textMuted,
-                        fontSize: 9,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '${_carbCombustionGh.toStringAsFixed(0)} g/h',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w900,
-                        fontFeatures: [ui.FontFeature.tabularFigures()],
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Glykolytická energie',
-                      style: TextStyle(color: _neonCoral, fontSize: 8),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-
-        Row(
-          children: [
-            Expanded(
-              child: _buildGlassmorphicCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'KONCENTRACE LAKTÁTU',
-                      style: TextStyle(
-                        color: _textMuted,
-                        fontSize: 9,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '${_lactateMmolL.toStringAsFixed(1)} mmol/L',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w900,
-                        fontFeatures: [ui.FontFeature.tabularFigures()],
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Laktátový drift',
-                      style: TextStyle(color: _neonGold, fontSize: 8),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _buildGlassmorphicCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'VENTILACE O2 (VO2 EKIV.)',
-                      style: TextStyle(
-                        color: _textMuted,
-                        fontSize: 9,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '${_oxygenVentilationLmin.toStringAsFixed(2)} L/min',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w900,
-                        fontFeatures: [ui.FontFeature.tabularFigures()],
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Plicní výměna plynů',
-                      style: TextStyle(color: _neonCyan, fontSize: 8),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-
-        // Deep Biochemistry Report
-        _buildGlassmorphicCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          Row(
             children: [
-              const Row(
-                children: [
-                  Icon(Icons.science_rounded, color: _neonCyan, size: 20),
-                  SizedBox(width: 8),
-                  Text(
-                    'BIOCHEMICKÝ ANALYTICKÝ POSUDEK (CZ)',
-                    style: TextStyle(
-                      color: _neonCyan,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.8,
-                    ),
+              Expanded(
+                child: _buildGlassmorphicCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'KONCENTRACE LAKTÁTU',
+                        style: TextStyle(
+                          color: _textMuted,
+                          fontSize: 9,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '${_lactateMmolL.toStringAsFixed(1)} mmol/L',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          fontFeatures: [ui.FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Laktátový drift',
+                        style: TextStyle(color: _neonGold, fontSize: 8),
+                      ),
+                    ],
                   ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Mitochondriální biogeneze a energetické krytí:',
-                style: TextStyle(
-                  color: _textWhite,
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
                 ),
               ),
-              const SizedBox(height: 4),
-              Text(
-                _heartRateBpm < 140.0
-                    ? 'Mitochondriální biogeneze aktivována! Běh při tepové frekvenci ${_heartRateBpm.toStringAsFixed(0)} BPM spadá do zóny 2 (Fatmax). V této intenzitě jsou buňky poháněny převážně beta-oxidací mastných kyselin (tuků) v mitochondriích. Dochází k optimální stimulaci enzymu CPT-1 (karnitin-palmitoyltransferáza), novotvorbě kapilár a rozvoji mitochondriální hustoty svalových vláken typu I.'
-                    : (_heartRateBpm >= 155.0
-                          ? 'Glykolytický posun a laktátová akumulace! Tepová frekvence ${_heartRateBpm.toStringAsFixed(0)} BPM překročila Tvůj aerobní práh a blíží se k anaerobnímu prahu (laktát dosahuje ${_lactateMmolL.toStringAsFixed(1)} mmol/L). Svaly vyčerpaly enzymatickou kapacitu pro oxidaci lipidů a přecházejí plně na anaerobní glykolýzu (spalování sacharidů rychlostí ${_carbCombustionGh.toStringAsFixed(0)} g/h).'
-                          : 'Smíšená zóna tempové vytrvalosti. Tělo čerpá energii ze sacharidů i tuků přibližně v rovnováze. Dochází k rozvoji srdečního minutu-objemu (srdeční hypertrofie) a tréninku clearingu laktátu.'),
-                style: const TextStyle(
-                  color: _textMuted,
-                  fontSize: 11,
-                  height: 1.45,
+              const SizedBox(width: 12),
+              Expanded(
+                child: _buildGlassmorphicCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'VENTILACE O2 (VO2 EKIV.)',
+                        style: TextStyle(
+                          color: _textMuted,
+                          fontSize: 9,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '${_oxygenVentilationLmin.toStringAsFixed(2)} L/min',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          fontFeatures: [ui.FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Plicní výměna plynů',
+                        style: TextStyle(color: _neonCyan, fontSize: 8),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
           ),
-        ),
-        const SizedBox(height: 20),
-      ],
+          const SizedBox(height: 16),
+
+          // Deep Biochemistry Report
+          _buildGlassmorphicCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Row(
+                  children: [
+                    Icon(Icons.science_rounded, color: _neonCyan, size: 20),
+                    SizedBox(width: 8),
+                    Text(
+                      'BIOCHEMICKÝ ANALYTICKÝ POSUDEK (CZ)',
+                      style: TextStyle(
+                        color: _neonCyan,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Mitochondriální biogeneze a energetické krytí:',
+                  style: TextStyle(
+                    color: _textWhite,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  _heartRateBpm < 140.0
+                      ? 'Mitochondriální biogeneze aktivována! Běh při tepové frekvenci ${_heartRateBpm.toStringAsFixed(0)} BPM spadá do zóny 2 (Fatmax). V této intenzitě jsou buňky poháněny převážně beta-oxidací mastných kyselin (tuků) v mitochondriích. Dochází k optimální stimulaci enzymu CPT-1 (karnitin-palmitoyltransferáza), novotvorbě kapilár a rozvoji mitochondriální hustoty svalových vláken typu I.'
+                      : (_heartRateBpm >= 155.0
+                            ? 'Glykolytický posun a laktátová akumulace! Tepová frekvence ${_heartRateBpm.toStringAsFixed(0)} BPM překročila Tvůj aerobní práh a blíží se k anaerobnímu prahu (laktát dosahuje ${_lactateMmolL.toStringAsFixed(1)} mmol/L). Svaly vyčerpaly enzymatickou kapacitu pro oxidaci lipidů a přecházejí plně na anaerobní glykolýzu (spalování sacharidů rychlostí ${_carbCombustionGh.toStringAsFixed(0)} g/h).'
+                            : 'Smíšená zóna tempové vytrvalosti. Tělo čerpá energii ze sacharidů i tuků přibližně v rovnováze. Dochází k rozvoji srdečního minutu-objemu (srdeční hypertrofie) a tréninku clearingu laktátu.'),
+                  style: const TextStyle(
+                    color: _textMuted,
+                    fontSize: 11,
+                    height: 1.45,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+        ],
+      ),
     );
   }
 

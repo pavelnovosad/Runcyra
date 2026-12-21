@@ -894,82 +894,90 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
             ],
           ),
           const SizedBox(height: 14),
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: energy.fuelingSchedule.length,
-            separatorBuilder: (_, _) => Divider(
-              color: Colors.white.withValues(alpha: 0.06),
-              height: 16,
-            ),
-            itemBuilder: (context, i) {
-              final station = energy.fuelingSchedule[i];
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: _cardSubtle,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: _brandOrange.withValues(alpha: 0.35),
-                        width: 0.8,
-                      ),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      '${station.km}k',
-                      style: const TextStyle(
-                        color: _brandOrange,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w900,
-                        fontFeatures: [ui.FontFeature.tabularFigures()],
-                      ),
-                    ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (int i = 0; i < energy.fuelingSchedule.length; i++) ...[
+                if (i > 0)
+                  Divider(
+                    color: Colors.white.withValues(alpha: 0.06),
+                    height: 16,
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
+                Builder(
+                  builder: (context) {
+                    final station = energy.fuelingSchedule[i];
+                    return Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              station.gelType,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13,
-                              ),
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: _cardSubtle,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: _brandOrange.withValues(alpha: 0.35),
+                              width: 0.8,
                             ),
-                            Text(
-                              '${station.estimatedTime.inHours > 0 ? '${station.estimatedTime.inHours}h ' : ''}${station.estimatedTime.inMinutes.remainder(60)}m',
-                              style: const TextStyle(
-                                color: _brandOrange,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 12,
-                                fontFeatures: [ui.FontFeature.tabularFigures()],
-                              ),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            '${station.km}k',
+                            style: const TextStyle(
+                              color: _brandOrange,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w900,
+                              fontFeatures: [ui.FontFeature.tabularFigures()],
                             ),
-                          ],
+                          ),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          station.tacticalNote,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.6),
-                            fontSize: 11,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    station.gelType,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${station.estimatedTime.inHours > 0 ? '${station.estimatedTime.inHours}h ' : ''}${station.estimatedTime.inMinutes.remainder(60)}m',
+                                    style: const TextStyle(
+                                      color: _brandOrange,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12,
+                                      fontFeatures: [
+                                        ui.FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                station.tacticalNote,
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.6),
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ],
-                    ),
-                  ),
-                ],
-              );
-            },
+                    );
+                  },
+                ),
+              ],
+            ],
           ),
           const SizedBox(height: 14),
           CyraFocusableTap(
@@ -1063,88 +1071,97 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
           ),
           const SizedBox(height: 12),
           // Splits list
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: plan.splits.length,
-            separatorBuilder: (_, _) => Divider(
-              color: Colors.white.withValues(alpha: 0.06),
-              height: 10,
-            ),
-            itemBuilder: (context, i) {
-              final split = plan.splits[i];
-              final zoneColor = switch (split.targetHeartRateZone) {
-                1 => const Color(0xFF8E8E93),
-                2 => _accentSky,
-                3 => _accentGreen,
-                4 => _accentAmber,
-                _ => _accentRed,
-              };
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (int i = 0; i < plan.splits.length; i++) ...[
+                if (i > 0)
+                  Divider(
+                    color: Colors.white.withValues(alpha: 0.06),
+                    height: 10,
+                  ),
+                Builder(
+                  builder: (context) {
+                    final split = plan.splits[i];
+                    final zoneColor = switch (split.targetHeartRateZone) {
+                      1 => const Color(0xFF8E8E93),
+                      2 => _accentSky,
+                      3 => _accentGreen,
+                      4 => _accentAmber,
+                      _ => _accentRed,
+                    };
 
-              return Row(
-                children: [
-                  SizedBox(
-                    width: 32,
-                    child: Text(
-                      '${split.kmNumber}',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.55),
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
-                        fontFeatures: const [ui.FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: zoneColor.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      'Z${split.targetHeartRateZone}',
-                      style: TextStyle(
-                        color: zoneColor,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 10,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Text(
-                    split.formattedPace,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                      fontFeatures: [ui.FontFeature.tabularFigures()],
-                    ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    '${split.targetPowerWatts} W',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.6),
-                      fontSize: 11,
-                      fontFeatures: const [ui.FontFeature.tabularFigures()],
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Text(
-                    split.formattedCumulativeTime,
-                    style: const TextStyle(
-                      color: _brandOrange,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
-                      fontFeatures: [ui.FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ],
-              );
-            },
+                    return Row(
+                      children: [
+                        SizedBox(
+                          width: 32,
+                          child: Text(
+                            '${split.kmNumber}',
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.55),
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12,
+                              fontFeatures: const [
+                                ui.FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: zoneColor.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            'Z${split.targetHeartRateZone}',
+                            style: TextStyle(
+                              color: zoneColor,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 10,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          split.formattedPace,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                            fontFeatures: [ui.FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        const Spacer(),
+                        Text(
+                          '${split.targetPowerWatts} W',
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.6),
+                            fontSize: 11,
+                            fontFeatures: const [
+                              ui.FontFeature.tabularFigures(),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Text(
+                          split.formattedCumulativeTime,
+                          style: const TextStyle(
+                            color: _brandOrange,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                            fontFeatures: [ui.FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ],
           ),
           const SizedBox(height: 14),
           CyraFocusableTap(

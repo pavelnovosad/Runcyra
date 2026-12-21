@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import '../services/haptic_service.dart';
 import '../theme/app_theme.dart';
@@ -33,22 +31,17 @@ class AppTopChromeVeil extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: tint.withValues(alpha: 0.88),
-            border: Border(
-              bottom: BorderSide(
-                color: Colors.black.withValues(alpha: 0.08),
-                width: 0.5,
-              ),
-            ),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: tint.withValues(alpha: 0.94),
+        border: Border(
+          bottom: BorderSide(
+            color: Colors.black.withValues(alpha: 0.08),
+            width: 0.5,
           ),
-          child: const SizedBox.expand(),
         ),
       ),
+      child: const SizedBox.expand(),
     );
   }
 }

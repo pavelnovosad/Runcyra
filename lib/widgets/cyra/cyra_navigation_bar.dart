@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import '../../theme/app_motion.dart';
 import '../../theme/app_theme.dart';
@@ -82,99 +80,93 @@ class CyraSliverNavigationBar extends StatelessWidget {
           final double largeTitleOpacity = t.clamp(0.0, 1.0);
 
           return ClipRect(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(
-                sigmaX: 18.0 * (1.0 - t * 0.5),
-                sigmaY: 18.0 * (1.0 - t * 0.5),
-              ),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(
-                    alpha: (0.82 + (1.0 - t) * 0.14).clamp(0.0, 0.96),
-                  ),
-                  border: Border(
-                    bottom: BorderSide(
-                      color: Colors.black.withValues(
-                        alpha: ((1.0 - t) * 0.08).clamp(0.0, 0.08),
-                      ),
-                      width: 0.8,
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(
+                  alpha: (0.92 + (1.0 - t) * 0.06).clamp(0.92, 0.98),
+                ),
+                border: Border(
+                  bottom: BorderSide(
+                    color: Colors.black.withValues(
+                      alpha: ((1.0 - t) * 0.08).clamp(0.0, 0.08),
                     ),
+                    width: 0.8,
                   ),
                 ),
-                child: FlexibleSpaceBar(
-                  centerTitle: true,
-                  titlePadding: EdgeInsets.zero,
-                  title: Opacity(
-                    opacity: inlineTitleOpacity,
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Semantics(
-                        header: true,
-                        child: Text(
-                          effectiveTitle,
-                          style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.shellText,
-                            letterSpacing: -0.2,
-                          ),
+              ),
+              child: FlexibleSpaceBar(
+                centerTitle: true,
+                titlePadding: EdgeInsets.zero,
+                title: Opacity(
+                  opacity: inlineTitleOpacity,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        effectiveTitle,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.shellText,
+                          letterSpacing: -0.2,
                         ),
                       ),
                     ),
                   ),
-                  background: SafeArea(
-                    bottom: false,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 36, 20, 12),
-                      child: Align(
-                        alignment: Alignment.bottomLeft,
-                        child: Opacity(
-                          opacity: largeTitleOpacity,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.bottomLeft,
-                            child: ConstrainedBox(
-                              constraints: BoxConstraints(
-                                maxWidth: (constraints.maxWidth - 40).clamp(
-                                  120.0,
-                                  double.infinity,
-                                ),
+                ),
+                background: SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 36, 20, 12),
+                    child: Align(
+                      alignment: Alignment.bottomLeft,
+                      child: Opacity(
+                        opacity: largeTitleOpacity,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.bottomLeft,
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: (constraints.maxWidth - 40).clamp(
+                                120.0,
+                                double.infinity,
                               ),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  if (eyebrow != null) ...[
-                                    Text(
-                                      eyebrow!.toUpperCase(),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppTheme.shellMuted,
-                                        letterSpacing: 0.6,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                  ],
-                                  Semantics(
-                                    header: true,
-                                    child: Text(
-                                      largeTitle,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 34,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppTheme.shellText,
-                                        letterSpacing: -0.8,
-                                        height: 1.1,
-                                      ),
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (eyebrow != null) ...[
+                                  Text(
+                                    eyebrow!.toUpperCase(),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppTheme.shellMuted,
+                                      letterSpacing: 0.6,
                                     ),
                                   ),
+                                  const SizedBox(height: 2),
                                 ],
-                              ),
+                                Semantics(
+                                  header: true,
+                                  child: Text(
+                                    largeTitle,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 34,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppTheme.shellText,
+                                      letterSpacing: -0.8,
+                                      height: 1.1,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),

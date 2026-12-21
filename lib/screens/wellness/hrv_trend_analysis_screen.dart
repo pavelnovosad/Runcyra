@@ -25,6 +25,7 @@ class _HrvTrendAnalysisScreenState extends State<HrvTrendAnalysisScreen>
   double _sdnnMs = 145.0; // overall variability
   double _lfHfRatio = 0.85; // autonomic balance
   double _restingHeartRateBpm = 44.0;
+  final ValueNotifier<int> _recoveryTick = ValueNotifier<int>(0);
 
   // Wave phase for waterfall sweep
   late AnimationController _waterfallController;
@@ -61,26 +62,29 @@ class _HrvTrendAnalysisScreenState extends State<HrvTrendAnalysisScreen>
   @override
   void dispose() {
     _waterfallController.dispose();
+    _recoveryTick.dispose();
     super.dispose();
   }
 
+  void _computeHrvMetrics() {
+    final double r = _recoveryLevel;
+
+    // RMSSD directly correlates with parasympathetic/vagal activity
+    _rmssdMs = (20.0 + r * 75.0).clamp(15.0, 110.0);
+
+    // SDNN indicates overall autonomic variability
+    _sdnnMs = (60.0 + r * 110.0).clamp(50.0, 200.0);
+
+    // LF/HF ratio: lower is better (more vagal / HF dominance).
+    // Stress (low recovery) causes high LF/HF due to sympathetic overdrive.
+    _lfHfRatio = (4.5 - r * 3.8).clamp(0.4, 5.0);
+
+    // Resting HR is inversely proportional to recovery/vagal tone
+    _restingHeartRateBpm = (62.0 - r * 22.0).clamp(38.0, 75.0);
+  }
+
   void _recalculateHrvMetrics() {
-    setState(() {
-      final double r = _recoveryLevel;
-
-      // RMSSD directly correlates with parasympathetic/vagal activity
-      _rmssdMs = (20.0 + r * 75.0).clamp(15.0, 110.0);
-
-      // SDNN indicates overall autonomic variability
-      _sdnnMs = (60.0 + r * 110.0).clamp(50.0, 200.0);
-
-      // LF/HF ratio: lower is better (more vagal / HF dominance).
-      // Stress (low recovery) causes high LF/HF due to sympathetic overdrive.
-      _lfHfRatio = (4.5 - r * 3.8).clamp(0.4, 5.0);
-
-      // Resting HR is inversely proportional to recovery/vagal tone
-      _restingHeartRateBpm = (62.0 - r * 22.0).clamp(38.0, 75.0);
-    });
+    setState(_computeHrvMetrics);
   }
 
   @override
@@ -100,448 +104,463 @@ class _HrvTrendAnalysisScreenState extends State<HrvTrendAnalysisScreen>
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SimulatedLabBanner(),
-              // Header title
-              Text(
-                'AUTONOMIC NERVOUS SYSTEM RECOVERY'.tr(),
-                style: const TextStyle(
-                  color: _neonCyan,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.5,
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Pokročilá spektrální frekvenční analýza nočních vln. Rozlišuje parasympatickou (vysokofrekvenční HF) a sympatickou (nízkofrekvenční LF) modulaci pro posouzení hloubky regenerace nervové soustavy.',
-                style: TextStyle(color: _textMuted, fontSize: 12, height: 1.45),
-              ),
-              const SizedBox(height: 16),
-
-              // Ranní HRV Readiness Diagnostic Banner
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0x2200FFCC), Color(0x110B111D)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+          child: ValueListenableBuilder<int>(
+            valueListenable: _recoveryTick,
+            builder: (context, _, _) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SimulatedLabBanner(),
+                // Header title
+                Text(
+                  'AUTONOMIC NERVOUS SYSTEM RECOVERY'.tr(),
+                  style: const TextStyle(
+                    color: _neonCyan,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.5,
                   ),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: _neonCyan.withValues(alpha: 0.35)),
                 ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: _neonCyan.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Icon(
-                        Icons.monitor_heart_rounded,
-                        color: _neonCyan,
-                        size: 26,
-                      ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Pokročilá spektrální frekvenční analýza nočních vln. Rozlišuje parasympatickou (vysokofrekvenční HF) a sympatickou (nízkofrekvenční LF) modulaci pro posouzení hloubky regenerace nervové soustavy.',
+                  style: TextStyle(
+                    color: _textMuted,
+                    fontSize: 12,
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // Ranní HRV Readiness Diagnostic Banner
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      colors: [Color(0x2200FFCC), Color(0x110B111D)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                     ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Text(
-                                'Ranní HRV Readiness Test',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 5,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: _neonCyan.withValues(alpha: 0.2),
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: const Text(
-                                  'SMART REST',
-                                  style: TextStyle(
-                                    color: _neonCyan,
-                                    fontSize: 8.5,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: _neonCyan.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: _neonCyan.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Icon(
+                          Icons.monitor_heart_rounded,
+                          color: _neonCyan,
+                          size: 26,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Text(
+                                  'Ranní HRV Readiness Test',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 15,
                                     fontWeight: FontWeight.w900,
                                   ),
                                 ),
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 5,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: _neonCyan.withValues(alpha: 0.2),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: const Text(
+                                    'SMART REST',
+                                    style: TextStyle(
+                                      color: _neonCyan,
+                                      fontSize: 8.5,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '60s diagnostika variability, Poincaré plotu a doporučení intenzity pro dnešek.',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.7),
+                                fontSize: 11,
                               ),
-                            ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _neonCyan,
+                          foregroundColor: Colors.black,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '60s diagnostika variability, Poincaré plotu a doporučení intenzity pro dnešek.',
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  const HrvReadinessDiagnosticScreen(),
+                            ),
+                          );
+                        },
+                        child: const Text(
+                          'TEST',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // 1. Spektrogram Visualizer Card
+                _buildGlassmorphicCard(
+                  child: Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'SPEKTRÁLNÍ ANALÝZA NOČNÍHO SPÁNKU',
                             style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.7),
+                              color: _textWhite,
                               fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _recoveryLevel > 0.6
+                                  ? _neonCyan.withValues(alpha: 0.1)
+                                  : _neonPink.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: _recoveryLevel > 0.6
+                                    ? _neonCyan.withValues(alpha: 0.3)
+                                    : _neonPink.withValues(alpha: 0.3),
+                              ),
+                            ),
+                            child: Text(
+                              _recoveryLevel > 0.6
+                                  ? 'VAGÁLNÍ DOMINANCE (HF)'
+                                  : 'SYMPATICKÝ STRES (LF)',
+                              style: TextStyle(
+                                color: _recoveryLevel > 0.6
+                                    ? _neonCyan
+                                    : _neonPink,
+                                fontSize: 8,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
                         ],
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _neonCyan,
-                        foregroundColor: Colors.black,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 10,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                const HrvReadinessDiagnosticScreen(),
-                          ),
-                        );
-                      },
-                      child: const Text(
-                        'TEST',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
+                      const SizedBox(height: 20),
 
-              // 1. Spektrogram Visualizer Card
-              _buildGlassmorphicCard(
-                child: Column(
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'SPEKTRÁLNÍ ANALÝZA NOČNÍHO SPÁNKU',
-                          style: TextStyle(
-                            color: _textWhite,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.8,
-                          ),
+                      // HRV Sleep Waterfall Spectrogram Painter
+                      SizedBox(
+                        height: 180,
+                        width: double.infinity,
+                        child: AnimatedBuilder(
+                          animation: _waterfallController,
+                          builder: (context, child) {
+                            return RepaintBoundary(
+                              child: CustomPaint(
+                                painter: _HrvWaterfallSpectrogramPainter(
+                                  waterfallPhase:
+                                      _waterfallController.value *
+                                      2.0 *
+                                      math.pi,
+                                  recovery: _recoveryLevel,
+                                  colorCyan: _neonCyan,
+                                  colorPurple: _neonPurple,
+                                  colorPink: _neonPink,
+                                ),
+                              ),
+                            );
+                          },
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: _recoveryLevel > 0.6
-                                ? _neonCyan.withValues(alpha: 0.1)
-                                : _neonPink.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                              color: _recoveryLevel > 0.6
-                                  ? _neonCyan.withValues(alpha: 0.3)
-                                  : _neonPink.withValues(alpha: 0.3),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // 2. Recovery level simulation Slider
+                _buildGlassmorphicCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'SIMULOVAT STAV VAGÁLNÍ REGENERACE',
+                            style: TextStyle(
+                              color: _textWhite,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
                             ),
                           ),
-                          child: Text(
-                            _recoveryLevel > 0.6
-                                ? 'VAGÁLNÍ DOMINANCE (HF)'
-                                : 'SYMPATICKÝ STRES (LF)',
+                          Text(
+                            '${(_recoveryLevel * 100).toStringAsFixed(0)} %',
                             style: TextStyle(
                               color: _recoveryLevel > 0.6
                                   ? _neonCyan
                                   : _neonPink,
-                              fontSize: 8,
-                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w900,
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-
-                    // HRV Sleep Waterfall Spectrogram Painter
-                    SizedBox(
-                      height: 180,
-                      width: double.infinity,
-                      child: AnimatedBuilder(
-                        animation: _waterfallController,
-                        builder: (context, child) {
-                          return RepaintBoundary(
-                            child: CustomPaint(
-                              painter: _HrvWaterfallSpectrogramPainter(
-                                waterfallPhase:
-                                    _waterfallController.value * 2.0 * math.pi,
-                                recovery: _recoveryLevel,
-                                colorCyan: _neonCyan,
-                                colorPurple: _neonPurple,
-                                colorPink: _neonPink,
-                              ),
-                            ),
-                          );
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Slider.adaptive(
+                        activeColor: _recoveryLevel > 0.6
+                            ? _neonCyan
+                            : _neonPink,
+                        inactiveColor: Colors.white.withValues(alpha: 0.05),
+                        min: 0.1,
+                        max: 1.0,
+                        divisions: 90,
+                        value: _recoveryLevel,
+                        onChanged: (val) {
+                          _recoveryLevel = val;
+                          _computeHrvMetrics();
+                          _recoveryTick.value++;
                         },
                       ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // 3. HRV Metrics indicators grid
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildGlassmorphicCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'RMSSD (VAGÁLNÍ HRV)',
+                              style: TextStyle(
+                                color: _textMuted,
+                                fontSize: 9,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              '${_rmssdMs.toStringAsFixed(0)} ms',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w900,
+                                fontFeatures: [ui.FontFeature.tabularFigures()],
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            const Text(
+                              'Parasympatická aktivita',
+                              style: TextStyle(color: _neonCyan, fontSize: 8),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _buildGlassmorphicCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'SDNN (VARIABILITA)'.tr(),
+                              style: TextStyle(
+                                color: _textMuted,
+                                fontSize: 9,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              '${_sdnnMs.toStringAsFixed(0)} ms',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w900,
+                                fontFeatures: [ui.FontFeature.tabularFigures()],
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            const Text(
+                              'Celková odolnost ANS',
+                              style: TextStyle(color: _neonPurple, fontSize: 8),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 16),
+                const SizedBox(height: 16),
 
-              // 2. Recovery level simulation Slider
-              _buildGlassmorphicCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                Row(
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'SIMULOVAT STAV VAGÁLNÍ REGENERACE',
-                          style: TextStyle(
-                            color: _textWhite,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                          ),
+                    Expanded(
+                      child: _buildGlassmorphicCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'AUTONOMNÍ BALANCE (LF/HF)',
+                              style: TextStyle(
+                                color: _textMuted,
+                                fontSize: 9,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              _lfHfRatio.toStringAsFixed(2),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w900,
+                                fontFeatures: [ui.FontFeature.tabularFigures()],
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            const Text(
+                              'Poměr stress / klid',
+                              style: TextStyle(color: _neonGold, fontSize: 8),
+                            ),
+                          ],
                         ),
-                        Text(
-                          '${(_recoveryLevel * 100).toStringAsFixed(0)} %',
-                          style: TextStyle(
-                            color: _recoveryLevel > 0.6 ? _neonCyan : _neonPink,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                    const SizedBox(height: 8),
-                    Slider.adaptive(
-                      activeColor: _recoveryLevel > 0.6 ? _neonCyan : _neonPink,
-                      inactiveColor: Colors.white.withValues(alpha: 0.05),
-                      min: 0.1,
-                      max: 1.0,
-                      value: _recoveryLevel,
-                      onChanged: (val) {
-                        setState(() {
-                          _recoveryLevel = val;
-                          _recalculateHrvMetrics();
-                        });
-                      },
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _buildGlassmorphicCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'NOČNÍ TEPOVÝ PRŮMĚR',
+                              style: TextStyle(
+                                color: _textMuted,
+                                fontSize: 9,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              '${_restingHeartRateBpm.toStringAsFixed(0)} BPM',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w900,
+                                fontFeatures: [ui.FontFeature.tabularFigures()],
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            const Text(
+                              'Klidový tep (RHR)',
+                              style: TextStyle(color: _neonCyan, fontSize: 8),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 16),
+                const SizedBox(height: 16),
 
-              // 3. HRV Metrics indicators grid
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildGlassmorphicCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'RMSSD (VAGÁLNÍ HRV)',
-                            style: TextStyle(
-                              color: _textMuted,
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            '${_rmssdMs.toStringAsFixed(0)} ms',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w900,
-                              fontFeatures: [ui.FontFeature.tabularFigures()],
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'Parasympatická aktivita',
-                            style: TextStyle(color: _neonCyan, fontSize: 8),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _buildGlassmorphicCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'SDNN (VARIABILITA)'.tr(),
-                            style: TextStyle(
-                              color: _textMuted,
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            '${_sdnnMs.toStringAsFixed(0)} ms',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w900,
-                              fontFeatures: [ui.FontFeature.tabularFigures()],
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'Celková odolnost ANS',
-                            style: TextStyle(color: _neonPurple, fontSize: 8),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildGlassmorphicCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'AUTONOMNÍ BALANCE (LF/HF)',
-                            style: TextStyle(
-                              color: _textMuted,
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            _lfHfRatio.toStringAsFixed(2),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w900,
-                              fontFeatures: [ui.FontFeature.tabularFigures()],
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'Poměr stress / klid',
-                            style: TextStyle(color: _neonGold, fontSize: 8),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _buildGlassmorphicCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'NOČNÍ TEPOVÝ PRŮMĚR',
-                            style: TextStyle(
-                              color: _textMuted,
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            '${_restingHeartRateBpm.toStringAsFixed(0)} BPM',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w900,
-                              fontFeatures: [ui.FontFeature.tabularFigures()],
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'Klidový tep (RHR)',
-                            style: TextStyle(color: _neonCyan, fontSize: 8),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-
-              // 4. Clinical Neurological review in Czech
-              _buildGlassmorphicCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: const [
-                        Icon(
-                          Icons.psychology_rounded,
-                          color: _neonCyan,
-                          size: 20,
-                        ),
-                        SizedBox(width: 8),
-                        Text(
-                          'NEUROLOGICKÝ ROZBOR SYSTÉMU (CZ)',
-                          style: TextStyle(
+                // 4. Clinical Neurological review in Czech
+                _buildGlassmorphicCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: const [
+                          Icon(
+                            Icons.psychology_rounded,
                             color: _neonCyan,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.8,
+                            size: 20,
                           ),
+                          SizedBox(width: 8),
+                          Text(
+                            'NEUROLOGICKÝ ROZBOR SYSTÉMU (CZ)',
+                            style: TextStyle(
+                              color: _neonCyan,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Měření vagálního tonu a vagového nervu (Nervus Vagus):',
+                        style: TextStyle(
+                          color: _textWhite,
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Měření vagálního tonu a vagového nervu (Nervus Vagus):',
-                      style: TextStyle(
-                        color: _textWhite,
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _recoveryLevel > 0.6
-                          ? 'Vynikající parasympatická dominance! Tvá noční spektrální analýza vykazuje silné zbarvení ve vysokofrekvenčním pásmu HF (0.15 - 0.40 Hz), což značí mohutnou aktivaci vagového nervu (Nervus Vagus). Hodnota RMSSD ${_rmssdMs.toStringAsFixed(0)} ms ukazuje na vysokou časovou variabilitu mezi RR intervaly. Autonomní balance LF/HF ratio je ${_lfHfRatio.toStringAsFixed(2)}, což potvrzuje hlubokou buněčnou regeneraci, snížení systémového zánětu a skvělý stav pro absorbování extrémních silových či intervalových tréninků.'
-                          : 'Autonomní disbalance a sympatický overdrive! Noční spektrogram vykazuje dominantní nízkofrekvenční LF složku (0.04 - 0.15 Hz), což značí přetrvávající aktivaci sympatiku (bojuj nebo uteč) i během hlubokých spánkových fází. Nízká hodnota RMSSD ${_rmssdMs.toStringAsFixed(0)} ms indikuje rigidní srdeční rytmus řízený stresem. Tato disbalance (LF/HF ratio: ${_lfHfRatio.toStringAsFixed(2)}) bývá způsobena přetrénováním, chronickou únavou, pozdní stravou nebo zánětlivým procesem. Doporučujeme zařadit výhradně regenerační klus v Zóně 1 a dechová cvičení.',
-                      style: const TextStyle(
-                        color: _textMuted,
-                        fontSize: 11,
-                        height: 1.45,
+                      const SizedBox(height: 4),
+                      Text(
+                        _recoveryLevel > 0.6
+                            ? 'Vynikající parasympatická dominance! Tvá noční spektrální analýza vykazuje silné zbarvení ve vysokofrekvenčním pásmu HF (0.15 - 0.40 Hz), což značí mohutnou aktivaci vagového nervu (Nervus Vagus). Hodnota RMSSD ${_rmssdMs.toStringAsFixed(0)} ms ukazuje na vysokou časovou variabilitu mezi RR intervaly. Autonomní balance LF/HF ratio je ${_lfHfRatio.toStringAsFixed(2)}, což potvrzuje hlubokou buněčnou regeneraci, snížení systémového zánětu a skvělý stav pro absorbování extrémních silových či intervalových tréninků.'
+                            : 'Autonomní disbalance a sympatický overdrive! Noční spektrogram vykazuje dominantní nízkofrekvenční LF složku (0.04 - 0.15 Hz), což značí přetrvávající aktivaci sympatiku (bojuj nebo uteč) i během hlubokých spánkových fází. Nízká hodnota RMSSD ${_rmssdMs.toStringAsFixed(0)} ms indikuje rigidní srdeční rytmus řízený stresem. Tato disbalance (LF/HF ratio: ${_lfHfRatio.toStringAsFixed(2)}) bývá způsobena přetrénováním, chronickou únavou, pozdní stravou nebo zánětlivým procesem. Doporučujeme zařadit výhradně regenerační klus v Zóně 1 a dechová cvičení.',
+                        style: const TextStyle(
+                          color: _textMuted,
+                          fontSize: 11,
+                          height: 1.45,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 20),
-            ],
+                const SizedBox(height: 20),
+              ],
+            ),
           ),
         ),
       ),

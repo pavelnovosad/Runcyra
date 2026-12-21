@@ -54,197 +54,190 @@ class _MatchedRunHistoryCardState extends State<MatchedRunHistoryCard> {
         // Historical Attempts Summary Table
         ClipRRect(
           borderRadius: BorderRadius.circular(20),
-          child: BackdropFilter(
-            filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-            child: Container(
-              decoration: BoxDecoration(
-                color: const Color(0xFF0C0D10).withValues(alpha: 0.88),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.08),
-                  width: 1,
-                ),
+          child: Container(
+            decoration: BoxDecoration(
+              color: const Color(0xFF0C0D10).withValues(alpha: 0.94),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.08),
+                width: 1,
               ),
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(
-                            widget.cluster.isTrackWorkout
-                                ? Icons.stadium_rounded
-                                : Icons.route_rounded,
-                            color: const Color(0xFF007AFF),
-                            size: 19,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            widget.cluster.isTrackWorkout
-                                ? 'Historie běhů na stadionu'
-                                : 'Historie této trasy (${widget.cluster.runCount}×)',
-                            style: const TextStyle(
-                              fontFamily: 'SF Pro Display',
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                              letterSpacing: -0.2,
-                            ),
-                          ),
-                        ],
-                      ),
-                      CyraFocusableTap(
-                        onTap: () {
-                          HapticService.selection();
-                          setState(() => _isDuelExpanded = !_isDuelExpanded);
-                        },
-                        child: Text(
-                          _isDuelExpanded ? 'Skrýt duel' : 'Zobrazit duel',
+            ),
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          widget.cluster.isTrackWorkout
+                              ? Icons.stadium_rounded
+                              : Icons.route_rounded,
+                          color: const Color(0xFF007AFF),
+                          size: 19,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          widget.cluster.isTrackWorkout
+                              ? 'Historie běhů na stadionu'
+                              : 'Historie této trasy (${widget.cluster.runCount}×)',
                           style: const TextStyle(
-                            fontFamily: 'SF Pro Text',
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF007AFF),
+                            fontFamily: 'SF Pro Display',
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                            letterSpacing: -0.2,
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Table of attempts
-                  ...widget.cluster.effortsList.take(4).map((effort) {
-                    final isBest = effort.activityId == ghostEffort.activityId;
-                    final isToday = effort.activityId == todayEffort.activityId;
-
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isToday
-                            ? const Color(0xFF007AFF).withValues(alpha: 0.12)
-                            : Colors.white.withValues(alpha: 0.03),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: isToday
-                              ? const Color(0xFF007AFF).withValues(alpha: 0.3)
-                              : Colors.white.withValues(alpha: 0.05),
+                      ],
+                    ),
+                    CyraFocusableTap(
+                      onTap: () {
+                        HapticService.selection();
+                        setState(() => _isDuelExpanded = !_isDuelExpanded);
+                      },
+                      child: Text(
+                        _isDuelExpanded ? 'Skrýt duel' : 'Zobrazit duel',
+                        style: const TextStyle(
+                          fontFamily: 'SF Pro Text',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF007AFF),
                         ),
                       ),
-                      child: Row(
-                        children: [
-                          if (isBest)
-                            const Text('👑', style: TextStyle(fontSize: 14))
-                          else if (isToday)
-                            const Text('📍', style: TextStyle(fontSize: 14))
-                          else
-                            Icon(
-                              Icons.history_rounded,
-                              size: 16,
-                              color: Colors.white.withValues(alpha: 0.4),
-                            ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Text(
-                                      isToday
-                                          ? 'Dnešní běh'
-                                          : '${effort.date.day}. ${effort.date.month}. ${effort.date.year}',
-                                      style: TextStyle(
-                                        fontFamily: 'SF Pro Text',
-                                        fontSize: 13,
-                                        fontWeight: isToday || isBest
-                                            ? FontWeight.w700
-                                            : FontWeight.w500,
-                                        color: isToday
-                                            ? const Color(0xFF007AFF)
-                                            : Colors.white,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+
+                // Table of attempts
+                ...widget.cluster.effortsList.take(4).map((effort) {
+                  final isBest = effort.activityId == ghostEffort.activityId;
+                  final isToday = effort.activityId == todayEffort.activityId;
+
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isToday
+                          ? const Color(0xFF007AFF).withValues(alpha: 0.12)
+                          : Colors.white.withValues(alpha: 0.03),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: isToday
+                            ? const Color(0xFF007AFF).withValues(alpha: 0.3)
+                            : Colors.white.withValues(alpha: 0.05),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        if (isBest)
+                          const Text('👑', style: TextStyle(fontSize: 14))
+                        else if (isToday)
+                          const Text('📍', style: TextStyle(fontSize: 14))
+                        else
+                          Icon(
+                            Icons.history_rounded,
+                            size: 16,
+                            color: Colors.white.withValues(alpha: 0.4),
+                          ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Text(
+                                    isToday
+                                        ? 'Dnešní běh'
+                                        : '${effort.date.day}. ${effort.date.month}. ${effort.date.year}',
+                                    style: TextStyle(
+                                      fontFamily: 'SF Pro Text',
+                                      fontSize: 13,
+                                      fontWeight: isToday || isBest
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                      color: isToday
+                                          ? const Color(0xFF007AFF)
+                                          : Colors.white,
+                                    ),
+                                  ),
+                                  if (isBest) ...[
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 5,
+                                        vertical: 1,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(
+                                          0xFFFFD60A,
+                                        ).withValues(alpha: 0.18),
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      child: const Text(
+                                        'Nejlepší čas',
+                                        style: TextStyle(
+                                          fontFamily: 'SF Pro Text',
+                                          fontSize: 9.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFFFFD60A),
+                                        ),
                                       ),
                                     ),
-                                    if (isBest) ...[
-                                      const SizedBox(width: 6),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 5,
-                                          vertical: 1,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: const Color(
-                                            0xFFFFD60A,
-                                          ).withValues(alpha: 0.18),
-                                          borderRadius: BorderRadius.circular(
-                                            4,
-                                          ),
-                                        ),
-                                        child: const Text(
-                                          'Nejlepší čas',
-                                          style: TextStyle(
-                                            fontFamily: 'SF Pro Text',
-                                            fontSize: 9.5,
-                                            fontWeight: FontWeight.w700,
-                                            color: Color(0xFFFFD60A),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
                                   ],
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  effort.weatherSummary,
-                                  style: TextStyle(
-                                    fontFamily: 'SF Pro Text',
-                                    fontSize: 11,
-                                    color: Colors.white.withValues(alpha: 0.4),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                effort.formattedDuration,
-                                style: const TextStyle(
-                                  fontFamily: 'SF Pro Display',
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
-                                  fontFeatures: [
-                                    ui.FontFeature.tabularFigures(),
-                                  ],
-                                ),
+                                ],
                               ),
+                              const SizedBox(height: 2),
                               Text(
-                                effort.formattedPace,
+                                effort.weatherSummary,
                                 style: TextStyle(
                                   fontFamily: 'SF Pro Text',
                                   fontSize: 11,
-                                  color: Colors.white.withValues(alpha: 0.5),
-                                  fontFeatures: const [
-                                    ui.FontFeature.tabularFigures(),
-                                  ],
+                                  color: Colors.white.withValues(alpha: 0.4),
                                 ),
                               ),
                             ],
                           ),
-                        ],
-                      ),
-                    );
-                  }),
-                ],
-              ),
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              effort.formattedDuration,
+                              style: const TextStyle(
+                                fontFamily: 'SF Pro Display',
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                                fontFeatures: [ui.FontFeature.tabularFigures()],
+                              ),
+                            ),
+                            Text(
+                              effort.formattedPace,
+                              style: TextStyle(
+                                fontFamily: 'SF Pro Text',
+                                fontSize: 11,
+                                color: Colors.white.withValues(alpha: 0.5),
+                                fontFeatures: const [
+                                  ui.FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+              ],
             ),
           ),
         ),

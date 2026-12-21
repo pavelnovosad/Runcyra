@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'whoop_colors.dart';
 
@@ -330,15 +331,18 @@ class _WhoopDialPainter extends CustomPainter {
     final sweepAngle = 2 * math.pi * progress.clamp(0.0, 1.0);
     const startAngle = -math.pi / 2;
 
-    // 3. Neon Luminous Glow (under active arc)
+    // 3. Soft Luminous Glow (layered translucent arcs, GPU-friendly)
     if (enableGlow) {
       final glowPaint = Paint()
-        ..color = glowColor.withValues(alpha: 0.28)
+        ..color = glowColor.withValues(alpha: 0.12)
         ..style = PaintingStyle.stroke
         ..strokeCap = StrokeCap.round
-        ..strokeWidth = strokeWidth + 4.0
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5.0);
+        ..strokeWidth = strokeWidth + 6.0;
+      canvas.drawArc(arcRect, startAngle, sweepAngle, false, glowPaint);
 
+      glowPaint
+        ..color = glowColor.withValues(alpha: 0.22)
+        ..strokeWidth = strokeWidth + 2.5;
       canvas.drawArc(arcRect, startAngle, sweepAngle, false, glowPaint);
     }
 
@@ -402,7 +406,7 @@ class _WhoopDialPainter extends CustomPainter {
         oldDelegate.glowColor != glowColor ||
         oldDelegate.enableGlow != enableGlow ||
         oldDelegate.targetRange != targetRange ||
-        oldDelegate.gradientColors != gradientColors;
+        !listEquals(oldDelegate.gradientColors, gradientColors);
   }
 }
 

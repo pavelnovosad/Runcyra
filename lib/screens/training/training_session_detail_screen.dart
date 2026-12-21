@@ -684,51 +684,56 @@ class _TrainingSessionDetailScreenState
                   ),
                   const SizedBox(height: 12),
                   Flexible(
-                    child: ListView.separated(
-                      shrinkWrap: true,
-                      itemCount: candidates.length,
-                      separatorBuilder: (_, _) => Divider(
-                        color: Colors.black.withValues(alpha: 0.08),
-                        height: 10,
+                    child: SizedBox(
+                      height: (candidates.length * 80.0).clamp(
+                        0.0,
+                        MediaQuery.sizeOf(ctx).height * 0.48,
                       ),
-                      itemBuilder: (_, idx) {
-                        final item = candidates[idx];
-                        final pace =
-                            WorkoutComparisonService.effectivePaceSecondsPerKm(
-                              item,
-                            );
-                        return ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: const Icon(
-                            Icons.compare_arrows_rounded,
-                            color: Color(0xFF007AFF),
-                            size: 20,
-                          ),
-                          title: Text(
-                            item.displayTitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Color(0xFF1C1C1E),
-                              fontWeight: FontWeight.w600,
+                      child: ListView.separated(
+                        itemCount: candidates.length,
+                        separatorBuilder: (_, _) => Divider(
+                          color: Colors.black.withValues(alpha: 0.08),
+                          height: 10,
+                        ),
+                        itemBuilder: (_, idx) {
+                          final item = candidates[idx];
+                          final pace =
+                              WorkoutComparisonService.effectivePaceSecondsPerKm(
+                                item,
+                              );
+                          return ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(
+                              Icons.compare_arrows_rounded,
+                              color: Color(0xFF007AFF),
+                              size: 20,
                             ),
-                          ),
-                          subtitle: Text(
-                            '${DateFormat('d. M. yyyy').format(item.dateTime)} • ${UnitPreferencesService.instance.formatDistance(item.distance, decimals: 2)}'
-                            '${pace != null ? ' • ${UnitPreferencesService.instance.isImperial ? Split.formatPace(pace / UnitPreferencesService.kmToMiles) : Split.formatPace(pace)} ${UnitPreferencesService.instance.paceUnit}' : ''}',
-                            style: const TextStyle(
+                            title: Text(
+                              item.displayTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Color(0xFF1C1C1E),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            subtitle: Text(
+                              '${DateFormat('d. M. yyyy').format(item.dateTime)} • ${UnitPreferencesService.instance.formatDistance(item.distance, decimals: 2)}'
+                              '${pace != null ? ' • ${UnitPreferencesService.instance.isImperial ? Split.formatPace(pace / UnitPreferencesService.kmToMiles) : Split.formatPace(pace)} ${UnitPreferencesService.instance.paceUnit}' : ''}',
+                              style: const TextStyle(
+                                color: Color(0xFF8E8E93),
+                                fontSize: 12,
+                                fontFeatures: [ui.FontFeature.tabularFigures()],
+                              ),
+                            ),
+                            trailing: const Icon(
+                              Icons.chevron_right_rounded,
                               color: Color(0xFF8E8E93),
-                              fontSize: 12,
-                              fontFeatures: [ui.FontFeature.tabularFigures()],
                             ),
-                          ),
-                          trailing: const Icon(
-                            Icons.chevron_right_rounded,
-                            color: Color(0xFF8E8E93),
-                          ),
-                          onTap: () => Navigator.of(ctx).pop(item),
-                        );
-                      },
+                            onTap: () => Navigator.of(ctx).pop(item),
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ],

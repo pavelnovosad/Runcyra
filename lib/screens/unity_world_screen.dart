@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -353,21 +352,18 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
   }) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(16),
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-        child: Material(
-          color: Colors.black.withValues(alpha: 0.45),
-          child: InkWell(
-            onTap: onTap,
-            child: Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
-              ),
-              child: Icon(icon, color: Colors.white, size: 20),
+      child: Material(
+        color: Colors.black.withValues(alpha: 0.72),
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
             ),
+            child: Icon(icon, color: Colors.white, size: 20),
           ),
         ),
       ),
@@ -377,64 +373,59 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
   Widget _buildPresetBadge(GraphicsQualityPreset preset) {
     return ClipRRect(
       borderRadius: BorderRadius.circular(16),
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-        child: Material(
-          color: Colors.black.withValues(alpha: 0.45),
-          child: InkWell(
-            onTap: () {
-              HapticService.selection();
-              final next =
-                  GraphicsQualityPreset.values[(preset.index + 1) %
-                      GraphicsQualityPreset.values.length];
-              GraphicsQualityService.instance.setPreset(next);
-            },
-            child: Container(
-              height: 42,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
+      child: Material(
+        color: Colors.black.withValues(alpha: 0.72),
+        child: InkWell(
+          onTap: () {
+            HapticService.selection();
+            final next =
+                GraphicsQualityPreset.values[(preset.index + 1) %
+                    GraphicsQualityPreset.values.length];
+            GraphicsQualityService.instance.setPreset(next);
+          },
+          child: Container(
+            height: 42,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: switch (preset) {
+                  GraphicsQualityPreset.batterySaver => const Color(0xFF00FF66),
+                  GraphicsQualityPreset.balanced => const Color(0xFF38BDF8),
+                  GraphicsQualityPreset.ultra => const Color(0xFFA855F7),
+                }.withValues(alpha: 0.4),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  switch (preset) {
+                    GraphicsQualityPreset.batterySaver =>
+                      Icons.battery_saver_rounded,
+                    GraphicsQualityPreset.balanced => Icons.speed_rounded,
+                    GraphicsQualityPreset.ultra => Icons.bolt_rounded,
+                  },
+                  size: 16,
                   color: switch (preset) {
                     GraphicsQualityPreset.batterySaver => const Color(
                       0xFF00FF66,
                     ),
                     GraphicsQualityPreset.balanced => const Color(0xFF38BDF8),
                     GraphicsQualityPreset.ultra => const Color(0xFFA855F7),
-                  }.withValues(alpha: 0.4),
+                  },
                 ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    switch (preset) {
-                      GraphicsQualityPreset.batterySaver =>
-                        Icons.battery_saver_rounded,
-                      GraphicsQualityPreset.balanced => Icons.speed_rounded,
-                      GraphicsQualityPreset.ultra => Icons.bolt_rounded,
-                    },
-                    size: 16,
-                    color: switch (preset) {
-                      GraphicsQualityPreset.batterySaver => const Color(
-                        0xFF00FF66,
-                      ),
-                      GraphicsQualityPreset.balanced => const Color(0xFF38BDF8),
-                      GraphicsQualityPreset.ultra => const Color(0xFFA855F7),
-                    },
+                const SizedBox(width: 6),
+                Text(
+                  '${preset.targetFps} FPS',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.5,
                   ),
-                  const SizedBox(width: 6),
-                  Text(
-                    '${preset.targetFps} FPS',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
@@ -446,227 +437,218 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
     return Center(
       child: ClipRRect(
         borderRadius: BorderRadius.circular(28),
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.45),
-              borderRadius: BorderRadius.circular(28),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.25),
-                  blurRadius: 16,
-                  spreadRadius: 2,
-                ),
-              ],
-            ),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                // Sci-fi corner brackets
-                Positioned(
-                  top: -2,
-                  left: -2,
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    decoration: const BoxDecoration(
-                      border: Border(
-                        top: BorderSide(color: Color(0xFF38BDF8), width: 1.5),
-                        left: BorderSide(color: Color(0xFF38BDF8), width: 1.5),
-                      ),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.72),
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.15)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.25),
+                blurRadius: 16,
+                spreadRadius: 2,
+              ),
+            ],
+          ),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              // Sci-fi corner brackets
+              Positioned(
+                top: -2,
+                left: -2,
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: const BoxDecoration(
+                    border: Border(
+                      top: BorderSide(color: Color(0xFF38BDF8), width: 1.5),
+                      left: BorderSide(color: Color(0xFF38BDF8), width: 1.5),
                     ),
                   ),
                 ),
-                Positioned(
-                  top: -2,
-                  right: -2,
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    decoration: const BoxDecoration(
-                      border: Border(
-                        top: BorderSide(color: Color(0xFF38BDF8), width: 1.5),
-                        right: BorderSide(color: Color(0xFF38BDF8), width: 1.5),
-                      ),
+              ),
+              Positioned(
+                top: -2,
+                right: -2,
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: const BoxDecoration(
+                    border: Border(
+                      top: BorderSide(color: Color(0xFF38BDF8), width: 1.5),
+                      right: BorderSide(color: Color(0xFF38BDF8), width: 1.5),
                     ),
                   ),
                 ),
-                Positioned(
-                  bottom: -2,
-                  left: -2,
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    decoration: const BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(
-                          color: Color(0xFF38BDF8),
-                          width: 1.5,
-                        ),
-                        left: BorderSide(color: Color(0xFF38BDF8), width: 1.5),
-                      ),
+              ),
+              Positioned(
+                bottom: -2,
+                left: -2,
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: const BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: Color(0xFF38BDF8), width: 1.5),
+                      left: BorderSide(color: Color(0xFF38BDF8), width: 1.5),
                     ),
                   ),
                 ),
-                Positioned(
-                  bottom: -2,
-                  right: -2,
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    decoration: const BoxDecoration(
-                      border: Border(
-                        bottom: BorderSide(
-                          color: Color(0xFF38BDF8),
-                          width: 1.5,
-                        ),
-                        right: BorderSide(color: Color(0xFF38BDF8), width: 1.5),
-                      ),
+              ),
+              Positioned(
+                bottom: -2,
+                right: -2,
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: const BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: Color(0xFF38BDF8), width: 1.5),
+                      right: BorderSide(color: Color(0xFF38BDF8), width: 1.5),
                     ),
                   ),
                 ),
+              ),
 
-                // Content
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: _unlockedActiveSkills.map((skillId) {
-                    final used = _usedSkillsThisRace.contains(skillId);
-                    IconData icon;
-                    Color color;
-                    String name;
+              // Content
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: _unlockedActiveSkills.map((skillId) {
+                  final used = _usedSkillsThisRace.contains(skillId);
+                  IconData icon;
+                  Color color;
+                  String name;
 
-                    switch (skillId) {
-                      case 'adrenaline_overdrive':
-                        icon = Icons.bolt_rounded;
-                        color = const Color(0xFFFF3B30); // Vibrant Red
-                        name = 'Adrenaline';
-                        break;
-                      case 'aerobic_lung_matrix':
-                        icon = Icons.air_rounded;
-                        color = const Color(0xFF34C759); // Vibrant Green
-                        name = 'Lung Matrix';
-                        break;
-                      case 'zone_focus':
-                        icon = Icons.remove_red_eye_rounded;
-                        color = const Color(0xFF00D1FA); // Vibrant Cyan
-                        name = 'Zone Focus';
-                        break;
-                      case 'kinetic_surge':
-                        icon = Icons.flash_on_rounded;
-                        color = const Color(0xFFFFD700); // Gold
-                        name = 'Kinetic Surge';
-                        break;
-                      case 'wind_rider':
-                        icon = Icons.cyclone_rounded;
-                        color = const Color(0xFFBD00FF); // Purple
-                        name = 'Wind Rider';
-                        break;
-                      case 'iron_will':
-                        icon = Icons.shield_rounded;
-                        color = Colors.white;
-                        name = 'Iron Will';
-                        break;
-                      case 'hyperdrive':
-                        icon = Icons.speed_rounded;
-                        color = const Color(0xFF38BDF8); // Electric Blue
-                        name = 'Hyperdrive';
-                        break;
-                      case 'oxygenation_surge':
-                        icon = Icons.bubble_chart_rounded;
-                        color = const Color(0xFF00FFCC); // Teal
-                        name = 'Oxygenation';
-                        break;
-                      case 'zen_transcendence':
-                        icon = Icons.spa_rounded;
-                        color = const Color(0xFFF472B6); // Pink
-                        name = 'Transcendence';
-                        break;
-                      default:
-                        icon = Icons.star_rounded;
-                        color = Colors.amber;
-                        name = 'Skill';
-                    }
+                  switch (skillId) {
+                    case 'adrenaline_overdrive':
+                      icon = Icons.bolt_rounded;
+                      color = const Color(0xFFFF3B30); // Vibrant Red
+                      name = 'Adrenaline';
+                      break;
+                    case 'aerobic_lung_matrix':
+                      icon = Icons.air_rounded;
+                      color = const Color(0xFF34C759); // Vibrant Green
+                      name = 'Lung Matrix';
+                      break;
+                    case 'zone_focus':
+                      icon = Icons.remove_red_eye_rounded;
+                      color = const Color(0xFF00D1FA); // Vibrant Cyan
+                      name = 'Zone Focus';
+                      break;
+                    case 'kinetic_surge':
+                      icon = Icons.flash_on_rounded;
+                      color = const Color(0xFFFFD700); // Gold
+                      name = 'Kinetic Surge';
+                      break;
+                    case 'wind_rider':
+                      icon = Icons.cyclone_rounded;
+                      color = const Color(0xFFBD00FF); // Purple
+                      name = 'Wind Rider';
+                      break;
+                    case 'iron_will':
+                      icon = Icons.shield_rounded;
+                      color = Colors.white;
+                      name = 'Iron Will';
+                      break;
+                    case 'hyperdrive':
+                      icon = Icons.speed_rounded;
+                      color = const Color(0xFF38BDF8); // Electric Blue
+                      name = 'Hyperdrive';
+                      break;
+                    case 'oxygenation_surge':
+                      icon = Icons.bubble_chart_rounded;
+                      color = const Color(0xFF00FFCC); // Teal
+                      name = 'Oxygenation';
+                      break;
+                    case 'zen_transcendence':
+                      icon = Icons.spa_rounded;
+                      color = const Color(0xFFF472B6); // Pink
+                      name = 'Transcendence';
+                      break;
+                    default:
+                      icon = Icons.star_rounded;
+                      color = Colors.amber;
+                      name = 'Skill';
+                  }
 
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      child: GestureDetector(
-                        onTap: used ? null : () => _triggerSkill(skillId),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            AnimatedBuilder(
-                              animation: _hudController,
-                              builder: (context, child) {
-                                final pulse =
-                                    (math.sin(
-                                          _hudController.value * 2 * math.pi,
-                                        ) +
-                                        1) /
-                                    2;
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: GestureDetector(
+                      onTap: used ? null : () => _triggerSkill(skillId),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          AnimatedBuilder(
+                            animation: _hudController,
+                            builder: (context, child) {
+                              final pulse =
+                                  (math.sin(
+                                        _hudController.value * 2 * math.pi,
+                                      ) +
+                                      1) /
+                                  2;
 
-                                return Container(
-                                  width: 58,
-                                  height: 58,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
+                              return Container(
+                                width: 58,
+                                height: 58,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: used
+                                      ? Colors.black.withValues(alpha: 0.4)
+                                      : color.withValues(
+                                          alpha: 0.15 + 0.1 * pulse,
+                                        ),
+                                  border: Border.all(
                                     color: used
-                                        ? Colors.black.withValues(alpha: 0.4)
+                                        ? Colors.white24
                                         : color.withValues(
-                                            alpha: 0.15 + 0.1 * pulse,
+                                            alpha: 0.5 + 0.5 * pulse,
                                           ),
-                                    border: Border.all(
-                                      color: used
-                                          ? Colors.white24
-                                          : color.withValues(
-                                              alpha: 0.5 + 0.5 * pulse,
-                                            ),
-                                      width: used ? 1 : 2.5,
-                                    ),
-                                    boxShadow: used
-                                        ? []
-                                        : [
-                                            BoxShadow(
-                                              color: color.withValues(
-                                                alpha: 0.25 + 0.25 * pulse,
-                                              ),
-                                              blurRadius: 10 + 6 * pulse,
-                                              spreadRadius: 1 + 1.5 * pulse,
-                                            ),
-                                          ],
+                                    width: used ? 1 : 2.5,
                                   ),
-                                  child: Center(
-                                    child: used
-                                        ? const Icon(
-                                            Icons.lock_outline_rounded,
-                                            color: Colors.white24,
-                                            size: 24,
-                                          )
-                                        : Icon(icon, color: color, size: 30),
-                                  ),
-                                );
-                              },
+                                  boxShadow: used
+                                      ? []
+                                      : [
+                                          BoxShadow(
+                                            color: color.withValues(
+                                              alpha: 0.25 + 0.25 * pulse,
+                                            ),
+                                            blurRadius: 10 + 6 * pulse,
+                                            spreadRadius: 1 + 1.5 * pulse,
+                                          ),
+                                        ],
+                                ),
+                                child: Center(
+                                  child: used
+                                      ? const Icon(
+                                          Icons.lock_outline_rounded,
+                                          color: Colors.white24,
+                                          size: 24,
+                                        )
+                                      : Icon(icon, color: color, size: 30),
+                                ),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            name.toUpperCase(),
+                            style: TextStyle(
+                              color: used ? Colors.white24 : Colors.white70,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.8,
                             ),
-                            const SizedBox(height: 6),
-                            Text(
-                              name.toUpperCase(),
-                              style: TextStyle(
-                                color: used ? Colors.white24 : Colors.white70,
-                                fontSize: 9,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 0.8,
-                              ),
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                    );
-                  }).toList(),
-                ),
-              ],
-            ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ],
           ),
         ),
       ),
