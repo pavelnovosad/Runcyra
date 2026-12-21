@@ -57,6 +57,7 @@ class PushNotificationHandler {
     'runcyra_training_reminder': 9,
     'runcyra_plan_adapt': 10,
     'runcyra_weekly_summary': 11,
+    'runcyra_cycle_reminder': 12,
   };
 
   static const Map<String, String> _routeByNotificationId = {
@@ -71,6 +72,7 @@ class PushNotificationHandler {
     'runcyra_training_reminder': AppRoutes.training,
     'runcyra_plan_adapt': AppRoutes.training,
     'runcyra_weekly_summary': AppRoutes.stats,
+    'runcyra_cycle_reminder': AppRoutes.calendar,
   };
 
   static const Set<String> _allowedRoutes = {
@@ -101,6 +103,9 @@ class PushNotificationHandler {
       }
       final notificationId = decoded['notificationId'];
       if (notificationId is String) {
+        if (notificationId.startsWith('runcyra_meet_reminder_')) {
+          return AppRoutes.meetLobby;
+        }
         return _routeByNotificationId[notificationId];
       }
     } catch (_) {

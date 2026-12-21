@@ -919,7 +919,7 @@ class MapyRoutePlannerService {
   /// Asynchronously enriches a planned route with real LIDAR elevation data from Mapy.com API (/v1/elevation).
   /// Runs in background without blocking initial polyline display.
   Future<PlannedRoute> enrichRouteWithMapyElevations(PlannedRoute route) async {
-    if (route.fullPolyline.isEmpty || !MapConfig.hasMapyApiKey) return route;
+    if (route.fullPolyline.isEmpty) return route;
 
     try {
       final realElevations = await fetchMapyElevations(route.fullPolyline);

@@ -2562,16 +2562,15 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                           ),
                         ),
                       ),
-                      if (MapConfig.hasMapyApiKey)
-                        TextButton(
-                          onPressed: () => unawaited(_recalculateRoute()),
-                          style: TextButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            minimumSize: const Size(0, 28),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          child: Text('Retry'.tr(context)),
+                      TextButton(
+                        onPressed: () => unawaited(_recalculateRoute()),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          minimumSize: const Size(0, 28),
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
+                        child: Text('Retry'.tr(context)),
+                      ),
                     ],
                   ),
                 ),

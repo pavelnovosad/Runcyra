@@ -1643,7 +1643,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
 
   void _navigateToCategorySelector({
     MealType? preSelectedMeal,
-    int initialTabIndex = 0,
+    int initialTabIndex = 1,
   }) {
     Navigator.push(
       context,
