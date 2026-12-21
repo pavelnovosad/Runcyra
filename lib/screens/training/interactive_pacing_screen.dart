@@ -24,6 +24,7 @@ class _InteractivePacingScreenState extends State<InteractivePacingScreen>
 
   // Wave motion controller (pauses automatically when obscured)
   late final AnimationController _waveController;
+  final ValueNotifier<int> _controlsTick = ValueNotifier<int>(0);
 
   // Aesthetics
   static const Color _darkBg = Color(0xFF05070B);
@@ -42,7 +43,7 @@ class _InteractivePacingScreenState extends State<InteractivePacingScreen>
       duration: const Duration(milliseconds: 7500),
     );
 
-    _recalculateGAP();
+    _recalculateGAP(notifyRoot: false);
   }
 
   @override
@@ -58,11 +59,12 @@ class _InteractivePacingScreenState extends State<InteractivePacingScreen>
   @override
   void dispose() {
     _waveController.dispose();
+    _controlsTick.dispose();
     super.dispose();
   }
 
-  void _recalculateGAP() {
-    setState(() {
+  void _recalculateGAP({bool notifyRoot = true}) {
+    void updateValues() {
       // Minetti physiological grade metabolic equations
       // C(i) = 155.4 * i^5 - 30.4 * i^4 - 43.3 * i^3 + 46.3 * i^2 + 19.5 * i + 3.6
       // We approximate GAP multiplier where i = slope / 100
@@ -81,7 +83,14 @@ class _InteractivePacingScreenState extends State<InteractivePacingScreen>
       // GAP Pace = Real flat pace / Multiplier
       // i.e. if climbing, multiplier is > 1.0, so GAP is faster (lower seconds)
       _gapPaceSec = _basePaceSec / _relativeEffortMultiplier;
-    });
+    }
+
+    if (notifyRoot && mounted) {
+      setState(updateValues);
+    } else {
+      updateValues();
+    }
+    _controlsTick.value++;
   }
 
   String _formatPace(double seconds) {
@@ -158,33 +167,36 @@ class _InteractivePacingScreenState extends State<InteractivePacingScreen>
                             letterSpacing: 0.8,
                           ),
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: _slopePct >= 0
-                                ? _neonPurple.withValues(alpha: 0.1)
-                                : _neonCyan.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                              color: _slopePct >= 0
-                                  ? _neonPurple.withValues(alpha: 0.3)
-                                  : _neonCyan.withValues(alpha: 0.3),
+                        ValueListenableBuilder<int>(
+                          valueListenable: _controlsTick,
+                          builder: (context, _, _) => Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
                             ),
-                          ),
-                          child: Text(
-                            _slopePct >= 0
-                                ? 'STOUPÁNÍ: ${_slopePct.toStringAsFixed(1)}%'
-                                : 'KLESÁNÍ: ${_slopePct.toStringAsFixed(1)}%',
-                            style: TextStyle(
-                              color: _slopePct >= 0 ? _neonPurple : _neonCyan,
-                              fontSize: 8,
-                              fontWeight: FontWeight.bold,
-                              fontFeatures: const [
-                                ui.FontFeature.tabularFigures(),
-                              ],
+                            decoration: BoxDecoration(
+                              color: _slopePct >= 0
+                                  ? _neonPurple.withValues(alpha: 0.1)
+                                  : _neonCyan.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: _slopePct >= 0
+                                    ? _neonPurple.withValues(alpha: 0.3)
+                                    : _neonCyan.withValues(alpha: 0.3),
+                              ),
+                            ),
+                            child: Text(
+                              _slopePct >= 0
+                                  ? 'STOUPÁNÍ: ${_slopePct.toStringAsFixed(1)}%'
+                                  : 'KLESÁNÍ: ${_slopePct.toStringAsFixed(1)}%',
+                              style: TextStyle(
+                                color: _slopePct >= 0 ? _neonPurple : _neonCyan,
+                                fontSize: 8,
+                                fontWeight: FontWeight.bold,
+                                fontFeatures: const [
+                                  ui.FontFeature.tabularFigures(),
+                                ],
+                              ),
                             ),
                           ),
                         ),
@@ -198,7 +210,10 @@ class _InteractivePacingScreenState extends State<InteractivePacingScreen>
                       width: double.infinity,
                       child: RepaintBoundary(
                         child: AnimatedBuilder(
-                          animation: _waveController,
+                          animation: Listenable.merge([
+                            _waveController,
+                            _controlsTick,
+                          ]),
                           builder: (context, _) => CustomPaint(
                             painter: _Slope3DPainter(
                               slopePct: _slopePct,
@@ -231,91 +246,91 @@ class _InteractivePacingScreenState extends State<InteractivePacingScreen>
                     ),
                     const SizedBox(height: 12),
 
-                    // Slope slider
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Incline / Decline (%)'.tr(),
-                              style: const TextStyle(
-                                color: _textWhite,
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
+                    ValueListenableBuilder<int>(
+                      valueListenable: _controlsTick,
+                      builder: (context, _, _) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Slope slider
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Incline / Decline (%)'.tr(),
+                                style: const TextStyle(
+                                  color: _textWhite,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
-                            ),
-                            Text(
-                              '${_slopePct > 0 ? '+' : ''}${_slopePct.toStringAsFixed(1)} %',
-                              style: TextStyle(
-                                color: _slopePct >= 0 ? _neonPurple : _neonCyan,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                fontFeatures: const [
-                                  ui.FontFeature.tabularFigures(),
-                                ],
+                              Text(
+                                '${_slopePct > 0 ? '+' : ''}${_slopePct.toStringAsFixed(1)} %',
+                                style: TextStyle(
+                                  color: _slopePct >= 0
+                                      ? _neonPurple
+                                      : _neonCyan,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  fontFeatures: const [
+                                    ui.FontFeature.tabularFigures(),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                        Slider.adaptive(
-                          activeColor: _slopePct >= 0 ? _neonPurple : _neonCyan,
-                          inactiveColor: Colors.white.withValues(alpha: 0.05),
-                          min: -15.0,
-                          max: 15.0,
-                          value: _slopePct,
-                          onChanged: (val) {
-                            setState(() {
+                            ],
+                          ),
+                          Slider.adaptive(
+                            activeColor: _slopePct >= 0
+                                ? _neonPurple
+                                : _neonCyan,
+                            inactiveColor: Colors.white.withValues(alpha: 0.05),
+                            min: -15.0,
+                            max: 15.0,
+                            value: _slopePct,
+                            onChanged: (val) {
                               _slopePct = val;
-                              _recalculateGAP();
-                            });
-                          },
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
+                              _recalculateGAP(notifyRoot: false);
+                            },
+                          ),
+                          const SizedBox(height: 12),
 
-                    // Flat pace slider
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Target flat road pace'.tr(),
-                              style: const TextStyle(
-                                color: _textWhite,
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
+                          // Flat pace slider
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Target flat road pace'.tr(),
+                                style: const TextStyle(
+                                  color: _textWhite,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
-                            ),
-                            Text(
-                              _formatPace(_basePaceSec),
-                              style: const TextStyle(
-                                color: _neonGold,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                fontFeatures: [ui.FontFeature.tabularFigures()],
+                              Text(
+                                _formatPace(_basePaceSec),
+                                style: const TextStyle(
+                                  color: _neonGold,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  fontFeatures: [
+                                    ui.FontFeature.tabularFigures(),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                        Slider.adaptive(
-                          activeColor: _neonGold,
-                          inactiveColor: Colors.white.withValues(alpha: 0.05),
-                          min: 210.0, // 3:30 / km
-                          max: 420.0, // 7:00 / km
-                          value: _basePaceSec,
-                          onChanged: (val) {
-                            setState(() {
+                            ],
+                          ),
+                          Slider.adaptive(
+                            activeColor: _neonGold,
+                            inactiveColor: Colors.white.withValues(alpha: 0.05),
+                            min: 210.0, // 3:30 / km
+                            max: 420.0, // 7:00 / km
+                            value: _basePaceSec,
+                            onChanged: (val) {
                               _basePaceSec = val;
-                              _recalculateGAP();
-                            });
-                          },
-                        ),
-                      ],
+                              _recalculateGAP(notifyRoot: false);
+                            },
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -323,80 +338,83 @@ class _InteractivePacingScreenState extends State<InteractivePacingScreen>
               const SizedBox(height: 16),
 
               // 3. Calculated values metrics
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildGlassmorphicCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Equivalent GAP Pace'.tr(),
-                            style: const TextStyle(
-                              color: _textMuted,
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
+              ValueListenableBuilder<int>(
+                valueListenable: _controlsTick,
+                builder: (context, _, _) => Row(
+                  children: [
+                    Expanded(
+                      child: _buildGlassmorphicCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Equivalent GAP Pace'.tr(),
+                              style: const TextStyle(
+                                color: _textMuted,
+                                fontSize: 9,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            _formatPace(_gapPaceSec),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w900,
-                              fontFeatures: [ui.FontFeature.tabularFigures()],
+                            const SizedBox(height: 6),
+                            Text(
+                              _formatPace(_gapPaceSec),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w900,
+                                fontFeatures: [ui.FontFeature.tabularFigures()],
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Pace after grade correction'.tr(),
-                            style: const TextStyle(
-                              color: _neonCyan,
-                              fontSize: 8,
+                            const SizedBox(height: 4),
+                            Text(
+                              'Pace after grade correction'.tr(),
+                              style: const TextStyle(
+                                color: _neonCyan,
+                                fontSize: 8,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _buildGlassmorphicCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Metabolic Cost'.tr(),
-                            style: const TextStyle(
-                              color: _textMuted,
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _buildGlassmorphicCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Metabolic Cost'.tr(),
+                              style: const TextStyle(
+                                color: _textMuted,
+                                fontSize: 9,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            '${(_relativeEffortMultiplier * 100).toStringAsFixed(0)} %',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w900,
-                              fontFeatures: [ui.FontFeature.tabularFigures()],
+                            const SizedBox(height: 6),
+                            Text(
+                              '${(_relativeEffortMultiplier * 100).toStringAsFixed(0)} %',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w900,
+                                fontFeatures: [ui.FontFeature.tabularFigures()],
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Relative to flat'.tr(),
-                            style: const TextStyle(
-                              color: _neonGold,
-                              fontSize: 8,
+                            const SizedBox(height: 4),
+                            Text(
+                              'Relative to flat'.tr(),
+                              style: const TextStyle(
+                                color: _neonGold,
+                                fontSize: 8,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(height: 16),
 
@@ -434,16 +452,19 @@ class _InteractivePacingScreenState extends State<InteractivePacingScreen>
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      _slopePct > 5.0
-                          ? 'Běh do kopce (Sklon ${_slopePct.toStringAsFixed(1)}%): Zkraťte krok a mírně zvyšte kadenci k zachování nízkých brzdných rázů. Došlapujte výhradně přes bříško chodidla (forefoot) a zapojte intenzivní pohyb paží k udržení hybnosti těla. Předkloňte se v bocích, nikoliv v hrudníku, abyste neomezovali plicní ventilaci. Tvůj kardio index ukazuje, že tempo ${_formatPace(_basePaceSec)} v tomto kopci odpovídá zátěži ${_formatPace(_gapPaceSec)} na rovině.'
-                          : (_slopePct < -3.0
-                                ? 'Běh z kopce (Klesání ${_slopePct.toStringAsFixed(1)}%): Pozor na dopady přes patu! Gravitace zrychluje vaše tělo, což svádí k záklonu a "brzdění" patami. To extrémně přetěžuje kvadricepsy a kolena (riziko běžeckého kolene). Udržujte mírný předklon těla ve směru spádu, zvyšte kadenci a dopadejte na celou plochu chodidla pod těžištěm.'
-                                : 'Téměř rovinatý profil. Udržujte své přirozené tempo, stabilní kadenci kolem 178 kroků za minutu a soustřeďte se na zklidněný dechový vzorec. Běh v tomto terénu nevyžaduje výrazné korekce techniky.'),
-                      style: const TextStyle(
-                        color: _textMuted,
-                        fontSize: 11,
-                        height: 1.45,
+                    ValueListenableBuilder<int>(
+                      valueListenable: _controlsTick,
+                      builder: (context, _, _) => Text(
+                        _slopePct > 5.0
+                            ? 'Běh do kopce (Sklon ${_slopePct.toStringAsFixed(1)}%): Zkraťte krok a mírně zvyšte kadenci k zachování nízkých brzdných rázů. Došlapujte výhradně přes bříško chodidla (forefoot) a zapojte intenzivní pohyb paží k udržení hybnosti těla. Předkloňte se v bocích, nikoliv v hrudníku, abyste neomezovali plicní ventilaci. Tvůj kardio index ukazuje, že tempo ${_formatPace(_basePaceSec)} v tomto kopci odpovídá zátěži ${_formatPace(_gapPaceSec)} na rovině.'
+                            : (_slopePct < -3.0
+                                  ? 'Běh z kopce (Klesání ${_slopePct.toStringAsFixed(1)}%): Pozor na dopady přes patu! Gravitace zrychluje vaše tělo, což svádí k záklonu a "brzdění" patami. To extrémně přetěžuje kvadricepsy a kolena (riziko běžeckého kolene). Udržujte mírný předklon těla ve směru spádu, zvyšte kadenci a dopadejte na celou plochu chodidla pod těžištěm.'
+                                  : 'Téměř rovinatý profil. Udržujte své přirozené tempo, stabilní kadenci kolem 178 kroků za minutu a soustřeďte se na zklidněný dechový vzorec. Běh v tomto terénu nevyžaduje výrazné korekce techniky.'),
+                        style: const TextStyle(
+                          color: _textMuted,
+                          fontSize: 11,
+                          height: 1.45,
+                        ),
                       ),
                     ),
                   ],
@@ -553,5 +574,9 @@ class _Slope3DPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _Slope3DPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _Slope3DPainter oldDelegate) =>
+      oldDelegate.slopePct != slopePct ||
+      oldDelegate.animPhase != animPhase ||
+      oldDelegate.colorCyan != colorCyan ||
+      oldDelegate.colorPurple != colorPurple;
 }

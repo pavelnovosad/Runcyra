@@ -19,6 +19,8 @@ class RacePredictorScreen extends StatefulWidget {
 
 class _RacePredictorScreenState extends State<RacePredictorScreen> {
   final RaceBenchmarkService _benchmarkService = RaceBenchmarkService();
+  static final DateFormat _dfBenchmarkDate = DateFormat('d. M. yyyy');
+  final ValueNotifier<int> _controlsTick = ValueNotifier<int>(0);
 
   RaceBenchmark? _resolvedBenchmark;
   bool _isResolvingBenchmark = true;
@@ -59,8 +61,14 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
   @override
   void initState() {
     super.initState();
-    _recalculatePaces();
+    _recalculatePaces(notifyRoot: false);
     _resolveBenchmark();
+  }
+
+  @override
+  void dispose() {
+    _controlsTick.dispose();
+    super.dispose();
   }
 
   Future<void> _resolveBenchmark() async {
@@ -73,8 +81,8 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
         if (benchmark != null && !_benchmarkOverriddenByUser) {
           _benchmark5kMinutes = benchmark.fiveKMinutes.clamp(15.0, 40.0);
         }
+        _recalculatePaces(notifyRoot: false);
       });
-      _recalculatePaces();
     } catch (_) {
       if (!mounted) return;
       setState(() => _isResolvingBenchmark = false);
@@ -91,7 +99,7 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
 
     final dateLabel = benchmark.date == null
         ? null
-        : DateFormat('d. M. yyyy').format(benchmark.date!);
+        : _dfBenchmarkDate.format(benchmark.date!);
 
     final origin = switch (benchmark.source) {
       RaceBenchmarkSource.race => 'z tvého závodu',
@@ -110,8 +118,8 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
     return 'Předvyplněno $origin${dateLabel != null ? ' ($dateLabel)' : ''}: $measuredValue na 5 km.$suffix';
   }
 
-  void _recalculatePaces() {
-    setState(() {
+  void _recalculatePaces({bool notifyRoot = true}) {
+    void updateValues() {
       final double min5k = _benchmark5kMinutes;
       final double temp = _temperatureC;
       final double alt = _altitudeMeters;
@@ -161,7 +169,14 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
       _time10kSec = t5k * math.pow(10.0 / 5.0, 1.06);
       _timeHalfSec = t5k * math.pow(21.0975 / 5.0, 1.06);
       _timeMarathonSec = t5k * math.pow(42.195 / 5.0, 1.06);
-    });
+    }
+
+    if (notifyRoot && mounted) {
+      setState(updateValues);
+    } else {
+      updateValues();
+    }
+    _controlsTick.value++;
   }
 
   String _formatDuration(double totalSeconds) {
@@ -184,8 +199,6 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final double adjustedPenaltyPct = (_climatePenaltyFactor - 1.0) * 100.0;
-
     return AppSectionScaffold(
       variant: AppBackgroundVariant.training,
       title: Column(
@@ -233,36 +246,43 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                             letterSpacing: 0.5,
                           ),
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 9,
-                            vertical: 3.5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: adjustedPenaltyPct < 0.5
-                                ? _accentGreen.withValues(alpha: 0.12)
-                                : _accentCoral.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(7),
-                            border: Border.all(
-                              color: adjustedPenaltyPct < 0.5
-                                  ? _accentGreen.withValues(alpha: 0.25)
-                                  : _accentCoral.withValues(alpha: 0.25),
-                              width: 0.5,
-                            ),
-                          ),
-                          child: Text(
-                            adjustedPenaltyPct < 0.5
-                                ? 'OPTIMÁLNÍ KLIMA'
-                                : '+${adjustedPenaltyPct.toStringAsFixed(1)}% KOREKCE',
-                            style: TextStyle(
-                              color: adjustedPenaltyPct < 0.5
-                                  ? _accentGreen
-                                  : _accentCoral,
-                              fontSize: 9.5,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.3,
-                            ),
-                          ),
+                        ValueListenableBuilder<int>(
+                          valueListenable: _controlsTick,
+                          builder: (context, _, _) {
+                            final double adjustedPenaltyPct =
+                                (_climatePenaltyFactor - 1.0) * 100.0;
+                            return Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 3.5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: adjustedPenaltyPct < 0.5
+                                    ? _accentGreen.withValues(alpha: 0.12)
+                                    : _accentCoral.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(7),
+                                border: Border.all(
+                                  color: adjustedPenaltyPct < 0.5
+                                      ? _accentGreen.withValues(alpha: 0.25)
+                                      : _accentCoral.withValues(alpha: 0.25),
+                                  width: 0.5,
+                                ),
+                              ),
+                              child: Text(
+                                adjustedPenaltyPct < 0.5
+                                    ? 'OPTIMÁLNÍ KLIMA'
+                                    : '+${adjustedPenaltyPct.toStringAsFixed(1)}% KOREKCE',
+                                style: TextStyle(
+                                  color: adjustedPenaltyPct < 0.5
+                                      ? _accentGreen
+                                      : _accentCoral,
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.3,
+                                ),
+                              ),
+                            );
+                          },
                         ),
                       ],
                     ),
@@ -282,11 +302,16 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                       ),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(12),
-                        child: CustomPaint(
-                          painter: _EnvironmentalPaceShiftPainter(
-                            penaltyFactor: _climatePenaltyFactor,
-                            colorBlue: _accentBlue,
-                            colorCoral: _accentCoral,
+                        child: RepaintBoundary(
+                          child: ValueListenableBuilder<int>(
+                            valueListenable: _controlsTick,
+                            builder: (context, _, _) => CustomPaint(
+                              painter: _EnvironmentalPaceShiftPainter(
+                                penaltyFactor: _climatePenaltyFactor,
+                                colorBlue: _accentBlue,
+                                colorCoral: _accentCoral,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -306,150 +331,148 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
 
               // 2. Input sliders
               _buildAppleCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Referenční čas na 5 km',
-                          style: TextStyle(
-                            color: AppTheme.shellText,
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _controlsTick,
+                  builder: (context, _, _) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Referenční čas na 5 km',
+                            style: TextStyle(
+                              color: AppTheme.shellText,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                        ),
-                        Text(
-                          '${_benchmark5kMinutes.floor()}:${((_benchmark5kMinutes - _benchmark5kMinutes.floor()) * 60).toInt().toString().padLeft(2, '0')} min',
-                          style: const TextStyle(
-                            color: _accentBlue,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            fontFeatures: [ui.FontFeature.tabularFigures()],
+                          Text(
+                            '${_benchmark5kMinutes.floor()}:${((_benchmark5kMinutes - _benchmark5kMinutes.floor()) * 60).toInt().toString().padLeft(2, '0')} min',
+                            style: const TextStyle(
+                              color: _accentBlue,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: [ui.FontFeature.tabularFigures()],
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    _buildCustomSlider(
-                      value: _benchmark5kMinutes,
-                      min: 15.0,
-                      max: 40.0,
-                      activeColor: _accentBlue,
-                      onChanged: (val) {
-                        setState(() {
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      _buildCustomSlider(
+                        value: _benchmark5kMinutes,
+                        min: 15.0,
+                        max: 40.0,
+                        activeColor: _accentBlue,
+                        onChanged: (val) {
                           _benchmark5kMinutes = val;
                           _benchmarkOverriddenByUser = true;
-                          _recalculatePaces();
-                        });
-                      },
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Text(
-                        _benchmarkProvenance(),
-                        style: const TextStyle(
-                          color: AppTheme.shellMuted,
-                          fontSize: 11,
-                          height: 1.35,
+                          _recalculatePaces(notifyRoot: false);
+                        },
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Text(
+                          _benchmarkProvenance(),
+                          style: const TextStyle(
+                            color: AppTheme.shellMuted,
+                            fontSize: 11,
+                            height: 1.35,
+                          ),
                         ),
                       ),
-                    ),
-                    if (_resolvedBenchmark != null &&
-                        _benchmarkOverriddenByUser)
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton(
-                          onPressed: () {
-                            HapticService.selection();
-                            setState(() {
+                      if (_resolvedBenchmark != null &&
+                          _benchmarkOverriddenByUser)
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton(
+                            onPressed: () {
+                              HapticService.selection();
                               _benchmarkOverriddenByUser = false;
                               _benchmark5kMinutes = _resolvedBenchmark!
                                   .fiveKMinutes
                                   .clamp(15.0, 40.0);
-                              _recalculatePaces();
-                            });
-                          },
-                          child: const Text(
-                            'Obnovit můj naměřený výkon',
-                            style: TextStyle(color: _accentBlue, fontSize: 11),
+                              _recalculatePaces(notifyRoot: false);
+                            },
+                            child: const Text(
+                              'Obnovit můj naměřený výkon',
+                              style: TextStyle(
+                                color: _accentBlue,
+                                fontSize: 11,
+                              ),
+                            ),
                           ),
                         ),
+                      const Divider(color: AppTheme.hairline, height: 20),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Teplota vzduchu (°C)',
+                            style: TextStyle(
+                              color: AppTheme.shellText,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          Text(
+                            '${_temperatureC.toStringAsFixed(0)} °C',
+                            style: const TextStyle(
+                              color: _accentCoral,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: [ui.FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
                       ),
-                    const Divider(color: AppTheme.hairline, height: 20),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Teplota vzduchu (°C)',
-                          style: TextStyle(
-                            color: AppTheme.shellText,
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        Text(
-                          '${_temperatureC.toStringAsFixed(0)} °C',
-                          style: const TextStyle(
-                            color: _accentCoral,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            fontFeatures: [ui.FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    _buildCustomSlider(
-                      value: _temperatureC,
-                      min: 10.0,
-                      max: 40.0,
-                      activeColor: _accentCoral,
-                      onChanged: (val) {
-                        setState(() {
+                      const SizedBox(height: 6),
+                      _buildCustomSlider(
+                        value: _temperatureC,
+                        min: 10.0,
+                        max: 40.0,
+                        activeColor: _accentCoral,
+                        onChanged: (val) {
                           _temperatureC = val;
-                          _recalculatePaces();
-                        });
-                      },
-                    ),
-                    const Divider(color: AppTheme.hairline, height: 20),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Nadmořská výška (m)',
-                          style: TextStyle(
-                            color: AppTheme.shellText,
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w600,
+                          _recalculatePaces(notifyRoot: false);
+                        },
+                      ),
+                      const Divider(color: AppTheme.hairline, height: 20),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Nadmořská výška (m)',
+                            style: TextStyle(
+                              color: AppTheme.shellText,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                        ),
-                        Text(
-                          '${_altitudeMeters.toStringAsFixed(0)} m',
-                          style: const TextStyle(
-                            color: _accentAmber,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            fontFeatures: [ui.FontFeature.tabularFigures()],
+                          Text(
+                            '${_altitudeMeters.toStringAsFixed(0)} m',
+                            style: const TextStyle(
+                              color: _accentAmber,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: [ui.FontFeature.tabularFigures()],
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    _buildCustomSlider(
-                      value: _altitudeMeters,
-                      min: 0.0,
-                      max: 3000.0,
-                      activeColor: _accentAmber,
-                      onChanged: (val) {
-                        setState(() {
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      _buildCustomSlider(
+                        value: _altitudeMeters,
+                        min: 0.0,
+                        max: 3000.0,
+                        activeColor: _accentAmber,
+                        onChanged: (val) {
                           _altitudeMeters = val;
-                          _recalculatePaces();
-                        });
-                      },
-                    ),
-                  ],
+                          _recalculatePaces(notifyRoot: false);
+                        },
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 12),
@@ -481,14 +504,17 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                         ),
                       ],
                     ),
-                    Text(
-                      _vdot.toStringAsFixed(1),
-                      style: const TextStyle(
-                        color: AppTheme.shellText,
-                        fontSize: 34,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.5,
-                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                    ValueListenableBuilder<int>(
+                      valueListenable: _controlsTick,
+                      builder: (context, _, _) => Text(
+                        _vdot.toStringAsFixed(1),
+                        style: const TextStyle(
+                          color: AppTheme.shellText,
+                          fontSize: 34,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.5,
+                          fontFeatures: [ui.FontFeature.tabularFigures()],
+                        ),
                       ),
                     ),
                   ],
@@ -511,39 +537,46 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    _buildPaceRow(
-                      'Easy Pace (Regenerační běhy)',
-                      _easyPaceSec,
-                      _easyPaceSec * _climatePenaltyFactor,
-                      _accentGreen,
-                    ),
-                    const Divider(color: AppTheme.hairline, height: 16),
-                    _buildPaceRow(
-                      'Marathon Pace (Maratonské tempo)',
-                      _marathonPaceSec,
-                      _marathonPaceSec * _climatePenaltyFactor,
-                      _accentBlue,
-                    ),
-                    const Divider(color: AppTheme.hairline, height: 16),
-                    _buildPaceRow(
-                      'Threshold Pace (Tempový práh)',
-                      _thresholdPaceSec,
-                      _thresholdPaceSec * _climatePenaltyFactor,
-                      _accentAmber,
-                    ),
-                    const Divider(color: AppTheme.hairline, height: 16),
-                    _buildPaceRow(
-                      'Interval Pace (VO2max intervaly)',
-                      _intervalPaceSec,
-                      _intervalPaceSec * _climatePenaltyFactor,
-                      _accentCoral,
-                    ),
-                    const Divider(color: AppTheme.hairline, height: 16),
-                    _buildPaceRow(
-                      'Repetition (Neuromuskulární rychlost)',
-                      _repetitionPaceSec,
-                      _repetitionPaceSec * _climatePenaltyFactor,
-                      AppTheme.shellText,
+                    ValueListenableBuilder<int>(
+                      valueListenable: _controlsTick,
+                      builder: (context, _, _) => Column(
+                        children: [
+                          _buildPaceRow(
+                            'Easy Pace (Regenerační běhy)',
+                            _easyPaceSec,
+                            _easyPaceSec * _climatePenaltyFactor,
+                            _accentGreen,
+                          ),
+                          const Divider(color: AppTheme.hairline, height: 16),
+                          _buildPaceRow(
+                            'Marathon Pace (Maratonské tempo)',
+                            _marathonPaceSec,
+                            _marathonPaceSec * _climatePenaltyFactor,
+                            _accentBlue,
+                          ),
+                          const Divider(color: AppTheme.hairline, height: 16),
+                          _buildPaceRow(
+                            'Threshold Pace (Tempový práh)',
+                            _thresholdPaceSec,
+                            _thresholdPaceSec * _climatePenaltyFactor,
+                            _accentAmber,
+                          ),
+                          const Divider(color: AppTheme.hairline, height: 16),
+                          _buildPaceRow(
+                            'Interval Pace (VO2max intervaly)',
+                            _intervalPaceSec,
+                            _intervalPaceSec * _climatePenaltyFactor,
+                            _accentCoral,
+                          ),
+                          const Divider(color: AppTheme.hairline, height: 16),
+                          _buildPaceRow(
+                            'Repetition (Neuromuskulární rychlost)',
+                            _repetitionPaceSec,
+                            _repetitionPaceSec * _climatePenaltyFactor,
+                            AppTheme.shellText,
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -565,46 +598,53 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    _buildPredictionRow(
-                      '1500 metrů',
-                      1.5,
-                      _time1500mSec,
-                      _time1500mSec * _climatePenaltyFactor,
-                    ),
-                    const Divider(color: AppTheme.hairline, height: 16),
-                    _buildPredictionRow(
-                      '3 000 metrů (3K)',
-                      3.0,
-                      _time3kSec,
-                      _time3kSec * _climatePenaltyFactor,
-                    ),
-                    const Divider(color: AppTheme.hairline, height: 16),
-                    _buildPredictionRow(
-                      '5 000 metrů (5K)',
-                      5.0,
-                      _time5kSec,
-                      _time5kSec * _climatePenaltyFactor,
-                    ),
-                    const Divider(color: AppTheme.hairline, height: 16),
-                    _buildPredictionRow(
-                      '10 kilometrů (10K)',
-                      10.0,
-                      _time10kSec,
-                      _time10kSec * _climatePenaltyFactor,
-                    ),
-                    const Divider(color: AppTheme.hairline, height: 16),
-                    _buildPredictionRow(
-                      'Půlmaraton',
-                      21.0975,
-                      _timeHalfSec,
-                      _timeHalfSec * _climatePenaltyFactor,
-                    ),
-                    const Divider(color: AppTheme.hairline, height: 16),
-                    _buildPredictionRow(
-                      'Maraton',
-                      42.195,
-                      _timeMarathonSec,
-                      _timeMarathonSec * _climatePenaltyFactor,
+                    ValueListenableBuilder<int>(
+                      valueListenable: _controlsTick,
+                      builder: (context, _, _) => Column(
+                        children: [
+                          _buildPredictionRow(
+                            '1500 metrů',
+                            1.5,
+                            _time1500mSec,
+                            _time1500mSec * _climatePenaltyFactor,
+                          ),
+                          const Divider(color: AppTheme.hairline, height: 16),
+                          _buildPredictionRow(
+                            '3 000 metrů (3K)',
+                            3.0,
+                            _time3kSec,
+                            _time3kSec * _climatePenaltyFactor,
+                          ),
+                          const Divider(color: AppTheme.hairline, height: 16),
+                          _buildPredictionRow(
+                            '5 000 metrů (5K)',
+                            5.0,
+                            _time5kSec,
+                            _time5kSec * _climatePenaltyFactor,
+                          ),
+                          const Divider(color: AppTheme.hairline, height: 16),
+                          _buildPredictionRow(
+                            '10 kilometrů (10K)',
+                            10.0,
+                            _time10kSec,
+                            _time10kSec * _climatePenaltyFactor,
+                          ),
+                          const Divider(color: AppTheme.hairline, height: 16),
+                          _buildPredictionRow(
+                            'Půlmaraton',
+                            21.0975,
+                            _timeHalfSec,
+                            _timeHalfSec * _climatePenaltyFactor,
+                          ),
+                          const Divider(color: AppTheme.hairline, height: 16),
+                          _buildPredictionRow(
+                            'Maraton',
+                            42.195,
+                            _timeMarathonSec,
+                            _timeMarathonSec * _climatePenaltyFactor,
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -613,42 +653,49 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
 
               // 5. Climate Recommendation Card
               _buildAppleCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _controlsTick,
+                  builder: (context, _, _) {
+                    final double adjustedPenaltyPct =
+                        (_climatePenaltyFactor - 1.0) * 100.0;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(
-                          Icons.thermostat_rounded,
-                          color: adjustedPenaltyPct < 0.5
-                              ? _accentGreen
-                              : _accentAmber,
-                          size: 18,
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.thermostat_rounded,
+                              color: adjustedPenaltyPct < 0.5
+                                  ? _accentGreen
+                                  : _accentAmber,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 8),
+                            const Text(
+                              'KLIMATICKÉ DOPORUČENÍ KOUČE',
+                              style: TextStyle(
+                                color: AppTheme.shellText,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.4,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 8),
-                        const Text(
-                          'KLIMATICKÉ DOPORUČENÍ KOUČE',
-                          style: TextStyle(
-                            color: AppTheme.shellText,
+                        const SizedBox(height: 10),
+                        Text(
+                          _temperatureC > 25.0 || _altitudeMeters > 800.0
+                              ? 'Pozor na vysoký klimatický stres! Běh v teplotě ${_temperatureC.toStringAsFixed(0)} °C a výšce ${_altitudeMeters.toStringAsFixed(0)} m vyžaduje posun svalových i kardiovaskulárních prahů o +${adjustedPenaltyPct.toStringAsFixed(1)} % (korekční faktor: ${_climatePenaltyFactor.toStringAsFixed(3)}x). Pokud bys v těchto podmínkách běžel své standardní prahové tempo (${_formatPace(_thresholdPaceSec)}), zátěž pro srdce by odpovídala intervalovému VO2max úsilí, což povede k rychlému zakyselení a přetížení. Pro zachování správného tréninkového přínosu uprav své tempové prahy na doporučených ${_formatPace(_thresholdPaceSec * _climatePenaltyFactor)}.'
+                              : 'Optimální klimatické podmínky pro trénink. Teplota ${_temperatureC.toStringAsFixed(0)} °C a minimální nadmořská výška ti umožňují plně využít baseline tempo zón bez penalizace. Užívej si maximální dodávku kyslíku do svalů a plnou oběhovou stabilitu.',
+                          style: const TextStyle(
+                            color: AppTheme.shellMuted,
                             fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.4,
+                            height: 1.45,
                           ),
                         ),
                       ],
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      _temperatureC > 25.0 || _altitudeMeters > 800.0
-                          ? 'Pozor na vysoký klimatický stres! Běh v teplotě ${_temperatureC.toStringAsFixed(0)} °C a výšce ${_altitudeMeters.toStringAsFixed(0)} m vyžaduje posun svalových i kardiovaskulárních prahů o +${adjustedPenaltyPct.toStringAsFixed(1)} % (korekční faktor: ${_climatePenaltyFactor.toStringAsFixed(3)}x). Pokud bys v těchto podmínkách běžel své standardní prahové tempo (${_formatPace(_thresholdPaceSec)}), zátěž pro srdce by odpovídala intervalovému VO2max úsilí, což povede k rychlému zakyselení a přetížení. Pro zachování správného tréninkového přínosu uprav své tempové prahy na doporučených ${_formatPace(_thresholdPaceSec * _climatePenaltyFactor)}.'
-                          : 'Optimální klimatické podmínky pro trénink. Teplota ${_temperatureC.toStringAsFixed(0)} °C a minimální nadmořská výška ti umožňují plně využít baseline tempo zón bez penalizace. Užívej si maximální dodávku kyslíku do svalů a plnou oběhovou stabilitu.',
-                      style: const TextStyle(
-                        color: AppTheme.shellMuted,
-                        fontSize: 12,
-                        height: 1.45,
-                      ),
-                    ),
-                  ],
+                    );
+                  },
                 ),
               ),
               const SizedBox(height: 24),

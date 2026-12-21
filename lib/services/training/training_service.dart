@@ -35,6 +35,29 @@ List<TrainingSession> _decodeTrainingSessionsInBackground(
   return sessions;
 }
 
+({TrainingLoadSnapshot loadSnapshot, Vo2TrendSummary vo2Summary})
+_computeSportsIntelligenceModelsIsolate(
+  ({
+    List<TrainingSession> sessions,
+    UserProfile profile,
+    DateTime referenceDate,
+  })
+  args,
+) {
+  final loadSnapshot = TrainingLoadModel.build(
+    sessions: args.sessions,
+    referenceDate: args.referenceDate,
+    zoneConfig: args.profile.zoneConfig,
+  );
+  final vo2Summary = Vo2MaxEstimationService().buildSummary(
+    activities: args.sessions,
+    referenceDate: args.referenceDate,
+    range: Vo2TrendRange.month,
+    profile: args.profile,
+  );
+  return (loadSnapshot: loadSnapshot, vo2Summary: vo2Summary);
+}
+
 class SportsIntelligenceAnalysis {
   final double acuteLoad;
   final double chronicLoad;
@@ -834,22 +857,27 @@ class TrainingService {
   Future<SportsIntelligenceAnalysis> analyzeSportsIntelligence() async {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final allSessions = await getAllTrainingSessions();
-
     final profileService = UserProfileService();
-    final profile = await profileService.getProfile();
+    final results = await Future.wait<Object>([
+      getAllTrainingSessions(),
+      profileService.getProfile(),
+    ]);
+    final allSessions = results[0] as List<TrainingSession>;
+    final profile = results[1] as UserProfile;
     final zoneConfig = profile.zoneConfig;
 
-    // 1. Calculate acute and chronic training workloads.
+    // 1. Calculate acute/chronic training workloads and VO2max trend off the UI
+    // isolate so quadratic/history scans never stall frames.
     //
     // Shared with the Load Diagnostics and Chronic Load screens through
     // TrainingLoadModel so the athlete sees one set of numbers, not one per
     // surface.
-    final loadSnapshot = TrainingLoadModel.build(
-      sessions: allSessions,
+    final models = await compute(_computeSportsIntelligenceModelsIsolate, (
+      sessions: List<TrainingSession>.unmodifiable(allSessions),
+      profile: profile,
       referenceDate: now,
-      zoneConfig: zoneConfig,
-    );
+    ));
+    final loadSnapshot = models.loadSnapshot;
 
     // Reported as weekly totals, which is how the narrative reports read them.
     final double acuteLoad = loadSnapshot.acuteDailyAverage * 7;
@@ -891,12 +919,7 @@ class TrainingService {
     String stagnationReason = 'Adaptace probíhá optimálně.';
 
     // Try VO2max trend first
-    final vo2Summary = Vo2MaxEstimationService().buildSummary(
-      activities: allSessions,
-      referenceDate: now,
-      range: Vo2TrendRange.month,
-      profile: profile,
-    );
+    final vo2Summary = models.vo2Summary;
 
     if (vo2Summary.points.length >= 2 && isWorkloadHigh) {
       final cutoff21Points = vo2Summary.points

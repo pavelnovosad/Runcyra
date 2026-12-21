@@ -50,6 +50,15 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
   late int _targetMinutes;
   int? _inspectedKm; // Selected km on scrubber
 
+  final ValueNotifier<int> _targetTick = ValueNotifier<int>(0);
+  final ValueNotifier<int> _scrubTick = ValueNotifier<int>(0);
+  RaceRoutePreset? _cachedPlanPreset;
+  RacePacingStrategyType? _cachedPlanStrategy;
+  int? _cachedPlanTargetMinutes;
+  List<double> _cachedElevDeltas = const <double>[];
+  late RacePacingPlan _cachedPlan;
+  late RaceEnergyMatrix _cachedEnergy;
+
   @override
   void initState() {
     super.initState();
@@ -63,6 +72,45 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
       // Half marathon ~ 1h 45m (105 min), Marathon ~ 3h 30m (210 min), 10K ~ 45 min, 5K ~ 21 min
       _targetMinutes = _getDefaultTargetMinutes(_selectedPreset.distanceKm);
     }
+    _ensurePlanComputed();
+  }
+
+  @override
+  void dispose() {
+    _targetTick.dispose();
+    _scrubTick.dispose();
+    super.dispose();
+  }
+
+  void _ensurePlanComputed() {
+    if (_cachedPlanPreset == _selectedPreset &&
+        _cachedPlanStrategy == _strategy &&
+        _cachedPlanTargetMinutes == _targetMinutes) {
+      return;
+    }
+    final targetDuration = Duration(minutes: _targetMinutes);
+    if (_cachedPlanPreset != _selectedPreset) {
+      final profile = _selectedPreset.elevationProfileM;
+      final deltas = <double>[];
+      for (int i = 0; i < profile.length - 1; i++) {
+        deltas.add(profile[i + 1] - profile[i]);
+      }
+      _cachedElevDeltas = deltas;
+    }
+    _cachedPlan = _strategizer.generatePlan(
+      raceDistanceKm: _selectedPreset.distanceKm,
+      targetTime: targetDuration,
+      strategy: _strategy,
+      elevationDeltaPerKm: _cachedElevDeltas,
+    );
+    _cachedEnergy = RaceEnergyMatrix.calculate(
+      raceDistanceKm: _selectedPreset.distanceKm,
+      targetTime: targetDuration,
+      runnerWeightKg: 70.0,
+    );
+    _cachedPlanPreset = _selectedPreset;
+    _cachedPlanStrategy = _strategy;
+    _cachedPlanTargetMinutes = _targetMinutes;
   }
 
   int _getDefaultTargetMinutes(double distanceKm) {
@@ -78,39 +126,14 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
       _selectedPreset = preset;
       _targetMinutes = _getDefaultTargetMinutes(preset.distanceKm);
       _inspectedKm = null;
+      _ensurePlanComputed();
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    final targetDuration = Duration(minutes: _targetMinutes);
-
-    // Compute elevation deltas per km for grade adjustment
+    _ensurePlanComputed();
     final profile = _selectedPreset.elevationProfileM;
-    final elevDeltas = <double>[];
-    for (int i = 0; i < profile.length - 1; i++) {
-      elevDeltas.add(profile[i + 1] - profile[i]);
-    }
-
-    final plan = _strategizer.generatePlan(
-      raceDistanceKm: _selectedPreset.distanceKm,
-      targetTime: targetDuration,
-      strategy: _strategy,
-      elevationDeltaPerKm: elevDeltas,
-    );
-
-    final energy = RaceEnergyMatrix.calculate(
-      raceDistanceKm: _selectedPreset.distanceKm,
-      targetTime: targetDuration,
-      runnerWeightKg: 70.0,
-    );
-
-    final avgPaceMinKm =
-        (_targetMinutes.toDouble()) / _selectedPreset.distanceKm;
-    final inspectedSplit =
-        _inspectedKm != null && _inspectedKm! <= plan.splits.length
-        ? plan.splits[_inspectedKm! - 1]
-        : null;
 
     return Scaffold(
       backgroundColor: _bgDark,
@@ -243,7 +266,12 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
               const SizedBox(height: 16),
 
               // 2. Target Time & Pacing Configuration Card
-              _buildTargetConfigCard(avgPaceMinKm),
+              ValueListenableBuilder<int>(
+                valueListenable: _targetTick,
+                builder: (context, _, _) => _buildTargetConfigCard(
+                  _targetMinutes.toDouble() / _selectedPreset.distanceKm,
+                ),
+              ),
 
               const SizedBox(height: 16),
 
@@ -253,28 +281,57 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
               const SizedBox(height: 16),
 
               // 4. Interactive Elevation Profile with Scrubbing
-              _buildElevationProfileCard(profile, plan, inspectedSplit),
+              AnimatedBuilder(
+                animation: Listenable.merge([_targetTick, _scrubTick]),
+                builder: (context, _) {
+                  _ensurePlanComputed();
+                  final inspectedSplit =
+                      _inspectedKm != null &&
+                          _inspectedKm! <= _cachedPlan.splits.length
+                      ? _cachedPlan.splits[_inspectedKm! - 1]
+                      : null;
+                  return _buildElevationProfileCard(
+                    profile,
+                    _cachedPlan,
+                    inspectedSplit,
+                  );
+                },
+              ),
 
               const SizedBox(height: 16),
 
-              // 5. Energetická Matrice & Glykogenová Křivka
-              _buildEnergyMatrixCard(energy),
+              // 5-8. Energy, Fueling, Splits & Start Button
+              ValueListenableBuilder<int>(
+                valueListenable: _targetTick,
+                builder: (context, _, _) {
+                  _ensurePlanComputed();
+                  final plan = _cachedPlan;
+                  final energy = _cachedEnergy;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // 5. Energetická Matrice & Glykogenová Křivka
+                      _buildEnergyMatrixCard(energy),
 
-              const SizedBox(height: 16),
+                      const SizedBox(height: 16),
 
-              // 6. Fueling Timetable
-              if (energy.fuelingSchedule.isNotEmpty) ...[
-                _buildFuelingScheduleCard(energy),
-                const SizedBox(height: 16),
-              ],
+                      // 6. Fueling Timetable
+                      if (energy.fuelingSchedule.isNotEmpty) ...[
+                        _buildFuelingScheduleCard(energy),
+                        const SizedBox(height: 16),
+                      ],
 
-              // 7. Kilometer Splits Table
-              _buildSplitsTableCard(plan),
+                      // 7. Kilometer Splits Table
+                      _buildSplitsTableCard(plan),
 
-              const SizedBox(height: 24),
+                      const SizedBox(height: 24),
 
-              // 8. Launch Workout with this Pacing Blueprint CTA
-              _buildStartRaceButton(plan),
+                      // 8. Launch Workout with this Pacing Blueprint CTA
+                      _buildStartRaceButton(plan),
+                    ],
+                  );
+                },
+              ),
 
               const SizedBox(height: 32),
             ],
@@ -437,9 +494,11 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
                   .toDouble(),
               divisions: 80,
               onChanged: (val) {
-                setState(() {
-                  _targetMinutes = val.round();
-                });
+                final next = val.round();
+                if (_targetMinutes == next) return;
+                _targetMinutes = next;
+                _ensurePlanComputed();
+                _targetTick.value++;
               },
             ),
           ),
@@ -592,7 +651,8 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
               );
               if (_inspectedKm != km) {
                 HapticService.selection();
-                setState(() => _inspectedKm = km);
+                _inspectedKm = km;
+                _scrubTick.value++;
               }
             },
             onTapDown: (details) {
@@ -608,18 +668,21 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
                 plan.splits.length,
               );
               HapticService.selection();
-              setState(() => _inspectedKm = km);
+              _inspectedKm = km;
+              _scrubTick.value++;
             },
             child: SizedBox(
               height: 110,
               width: double.infinity,
-              child: CustomPaint(
-                painter: _RaceElevationProfilePainter(
-                  elevationPoints: profile,
-                  selectedIndex: _inspectedKm != null
-                      ? _inspectedKm! - 1
-                      : null,
-                  lineColor: _brandOrange,
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: _RaceElevationProfilePainter(
+                    elevationPoints: profile,
+                    selectedIndex: _inspectedKm != null
+                        ? _inspectedKm! - 1
+                        : null,
+                    lineColor: _brandOrange,
+                  ),
                 ),
               ),
             ),

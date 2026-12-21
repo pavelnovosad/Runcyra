@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../models/training_session.dart';
 import '../../models/user_profile.dart';
 import '../../models/user_zones.dart';
 import '../../services/training/training_load_model.dart';
@@ -9,6 +11,17 @@ import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../../services/haptic_service.dart';
 import '../../localization/app_strings.dart';
+
+TrainingLoadSnapshot _buildChronicLoadIsolate(
+  ({List<TrainingSession> sessions, UserZoneConfig zoneConfig, int displayDays})
+  args,
+) {
+  return TrainingLoadModel.build(
+    sessions: args.sessions,
+    zoneConfig: args.zoneConfig,
+    displayDays: args.displayDays,
+  );
+}
 
 /// Fitness (CTL), fatigue (ATL) and form (TSB) built from the athlete's own
 /// logged sessions through [TrainingLoadModel].
@@ -26,6 +39,7 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
   static const int _displayDays = 42;
 
   final TrainingService _trainingService = TrainingService();
+  final ValueNotifier<int> _plannerTick = ValueNotifier<int>(0);
 
   bool _isLoading = true;
   String? _loadError;
@@ -47,6 +61,12 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
     _load();
   }
 
+  @override
+  void dispose() {
+    _plannerTick.dispose();
+    super.dispose();
+  }
+
   Future<void> _load() async {
     setState(() {
       _isLoading = true;
@@ -54,20 +74,23 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
     });
 
     try {
-      final sessions = await _trainingService.getAllTrainingSessions();
-      UserZoneConfig zoneConfig;
-      try {
-        final profile = await UserProfileService().getProfile();
-        zoneConfig = profile.zoneConfig;
-      } catch (_) {
-        zoneConfig = UserZoneConfig.withDefaults();
-      }
+      final sessionsFuture = _trainingService.getAllTrainingSessions();
+      final zoneConfigFuture = UserProfileService()
+          .getProfile()
+          .then((profile) => profile.zoneConfig)
+          .catchError((_) => UserZoneConfig.withDefaults());
+      final results = await Future.wait<Object>([
+        sessionsFuture,
+        zoneConfigFuture,
+      ]);
+      final sessions = results[0] as List<TrainingSession>;
+      final zoneConfig = results[1] as UserZoneConfig;
 
-      final snapshot = TrainingLoadModel.build(
-        sessions: sessions,
+      final snapshot = await compute(_buildChronicLoadIsolate, (
+        sessions: List<TrainingSession>.unmodifiable(sessions),
         zoneConfig: zoneConfig,
         displayDays: _displayDays,
-      );
+      ));
 
       if (!mounted) return;
       setState(() {
@@ -381,7 +404,6 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
   Widget _buildCurvesCard(TrainingLoadSnapshot snapshot) {
     final status = snapshot.status;
     final statusColor = _statusColor(status);
-    final projection = _projection;
 
     return _buildGlassmorphicCard(
       child: Column(
@@ -411,14 +433,22 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
           SizedBox(
             height: 180,
             width: double.infinity,
-            child: CustomPaint(
-              painter: _BanisterCurvesPainter(
-                days: snapshot.days,
-                projectedCtl: projection?.ctl,
-                projectedAtl: projection?.atl,
-                colorCyan: _neonCyan,
-                colorPink: _neonPink,
-                colorGold: _neonGold,
+            child: RepaintBoundary(
+              child: ValueListenableBuilder<int>(
+                valueListenable: _plannerTick,
+                builder: (context, _, _) {
+                  final projection = _projection;
+                  return CustomPaint(
+                    painter: _BanisterCurvesPainter(
+                      days: snapshot.days,
+                      projectedCtl: projection?.ctl,
+                      projectedAtl: projection?.atl,
+                      colorCyan: _neonCyan,
+                      colorPink: _neonPink,
+                      colorGold: _neonGold,
+                    ),
+                  );
+                },
               ),
             ),
           ),
@@ -463,64 +493,72 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
   }
 
   Widget _buildPlannerCard(TrainingLoadSnapshot snapshot) {
-    final projection = _projection;
     return _buildGlassmorphicCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: ValueListenableBuilder<int>(
+        valueListenable: _plannerTick,
+        builder: (context, _, _) {
+          final projection = _projection;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Text(
-                  'PLANNED TOMORROW SESSION (TSS)'.tr(),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      'PLANNED TOMORROW SESSION (TSS)'.tr(),
+                      style: const TextStyle(
+                        color: _textWhite,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '${_plannedFutureTss.toStringAsFixed(0)} TSS',
+                    style: const TextStyle(
+                      color: _neonGold,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w900,
+                      fontFeatures: [ui.FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Slider.adaptive(
+                activeColor: _neonGold,
+                inactiveColor: Colors.white.withValues(alpha: 0.05),
+                min: 0.0,
+                max: 250.0,
+                value: _plannedFutureTss.clamp(0.0, 250.0),
+                onChanged: (val) {
+                  _plannedFutureTss = val;
+                  _plannerTick.value++;
+                },
+              ),
+              if (projection != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  'Zítra by ses dostal na CTL ${projection.ctl.toStringAsFixed(1)}, '
+                  'ATL ${projection.atl.toStringAsFixed(1)}, '
+                  'formu ${projection.tsb >= 0 ? '+' : ''}${projection.tsb.toStringAsFixed(1)}'
+                  '${snapshot.isAcwrReliable ? ' a ACWR ${projection.acwr.toStringAsFixed(2)}' : ''}.',
                   style: const TextStyle(
-                    color: _textWhite,
+                    color: _textMuted,
                     fontSize: 11,
-                    fontWeight: FontWeight.bold,
+                    height: 1.4,
                   ),
                 ),
-              ),
-              Text(
-                '${_plannedFutureTss.toStringAsFixed(0)} TSS',
-                style: const TextStyle(
-                  color: _neonGold,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w900,
-                  fontFeatures: [ui.FontFeature.tabularFigures()],
+                const SizedBox(height: 6),
+                Text(
+                  'Tvůj průměr za posledních 7 dní je ${snapshot.acuteDailyAverage.toStringAsFixed(0)} TSS/den.',
+                  style: const TextStyle(color: _textMuted, fontSize: 10),
                 ),
-              ),
+              ],
             ],
-          ),
-          const SizedBox(height: 8),
-          Slider.adaptive(
-            activeColor: _neonGold,
-            inactiveColor: Colors.white.withValues(alpha: 0.05),
-            min: 0.0,
-            max: 250.0,
-            value: _plannedFutureTss.clamp(0.0, 250.0),
-            onChanged: (val) => setState(() => _plannedFutureTss = val),
-          ),
-          if (projection != null) ...[
-            const SizedBox(height: 4),
-            Text(
-              'Zítra by ses dostal na CTL ${projection.ctl.toStringAsFixed(1)}, '
-              'ATL ${projection.atl.toStringAsFixed(1)}, '
-              'formu ${projection.tsb >= 0 ? '+' : ''}${projection.tsb.toStringAsFixed(1)}'
-              '${snapshot.isAcwrReliable ? ' a ACWR ${projection.acwr.toStringAsFixed(2)}' : ''}.',
-              style: const TextStyle(
-                color: _textMuted,
-                fontSize: 11,
-                height: 1.4,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Tvůj průměr za posledních 7 dní je ${snapshot.acuteDailyAverage.toStringAsFixed(0)} TSS/den.',
-              style: const TextStyle(color: _textMuted, fontSize: 10),
-            ),
-          ],
-        ],
+          );
+        },
       ),
     );
   }
@@ -644,12 +682,15 @@ class _ChronicLoadScreenState extends State<ChronicLoadScreen> {
             ],
           ),
           const SizedBox(height: 12),
-          Text(
-            _assessmentText(snapshot),
-            style: const TextStyle(
-              color: _textMuted,
-              fontSize: 11,
-              height: 1.45,
+          ValueListenableBuilder<int>(
+            valueListenable: _plannerTick,
+            builder: (context, _, _) => Text(
+              _assessmentText(snapshot),
+              style: const TextStyle(
+                color: _textMuted,
+                fontSize: 11,
+                height: 1.45,
+              ),
             ),
           ),
         ],

@@ -49,6 +49,7 @@ class _ZoneCalibrationScreenState extends State<ZoneCalibrationScreen> {
   final TrainingService _trainingService = TrainingService();
   final ZoneAutoCalibrationService _calibrationService =
       const ZoneAutoCalibrationService();
+  final ValueNotifier<int> _slidersTick = ValueNotifier<int>(0);
 
   // Color theme constants
   static const Color _neonCyan = Color(0xFF5AC8FA);
@@ -64,19 +65,35 @@ class _ZoneCalibrationScreenState extends State<ZoneCalibrationScreen> {
     _loadData();
   }
 
+  @override
+  void dispose() {
+    _slidersTick.dispose();
+    super.dispose();
+  }
+
   Future<void> _loadData() async {
     setState(() {
       _isLoading = true;
     });
     try {
-      final profile = widget.profile ?? await _profileService.getProfile();
-      final sessions =
-          widget.sessions ?? await _trainingService.getAllTrainingSessions();
+      final profileFuture = widget.profile != null
+          ? Future<UserProfile>.value(widget.profile!)
+          : _profileService.getProfile();
+      final sessionsFuture = widget.sessions != null
+          ? Future<List<TrainingSession>>.value(widget.sessions!)
+          : _trainingService.getAllTrainingSessions();
+      final results = await Future.wait<Object>([
+        profileFuture,
+        sessionsFuture,
+      ]);
+      final profile = results[0] as UserProfile;
+      final sessions = results[1] as List<TrainingSession>;
       final estimated = _calibrationService.estimateConfigFromHistory(
         sessions: sessions,
         currentConfig: profile.zoneConfig,
       );
 
+      if (!mounted) return;
       setState(() {
         _profile = profile;
         _estimatedConfig = estimated;
@@ -91,6 +108,7 @@ class _ZoneCalibrationScreenState extends State<ZoneCalibrationScreen> {
       });
     } catch (e) {
       debugPrint('Error loading calibration data: $e');
+      if (!mounted) return;
       setState(() {
         _isLoading = false;
       });
@@ -944,58 +962,81 @@ class _ZoneCalibrationScreenState extends State<ZoneCalibrationScreen> {
                 const SizedBox(height: 20),
 
                 // Render dynamic inputs
-                if (_selectedTest == 'KARVONEN') ...[
-                  _buildSliderInput(
-                    label: 'Max Heart Rate (HRmax)'.tr(),
-                    value: _maxHR,
-                    min: 100,
-                    max: 220,
-                    unit: 'bpm',
-                    color: _neonPink,
-                    onChanged: (v) => setState(() => _maxHR = v),
+                ValueListenableBuilder<int>(
+                  valueListenable: _slidersTick,
+                  builder: (context, _, _) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (_selectedTest == 'KARVONEN') ...[
+                        _buildSliderInput(
+                          label: 'Max Heart Rate (HRmax)'.tr(),
+                          value: _maxHR,
+                          min: 100,
+                          max: 220,
+                          unit: 'bpm',
+                          color: _neonPink,
+                          onChanged: (v) {
+                            _maxHR = v;
+                            _slidersTick.value++;
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                        _buildSliderInput(
+                          label: 'Resting Heart Rate (HRrest)'.tr(),
+                          value: _restingHR,
+                          min: 30,
+                          max: 100,
+                          unit: 'bpm',
+                          color: _neonCyan,
+                          onChanged: (v) {
+                            _restingHR = v;
+                            _slidersTick.value++;
+                          },
+                        ),
+                      ] else if (_selectedTest == 'LTHR') ...[
+                        _buildSliderInput(
+                          label: 'Lactate Threshold HR (LTHR)'.tr(),
+                          value: _lthrHR,
+                          min: 100,
+                          max: 200,
+                          unit: 'bpm',
+                          color: _neonPink,
+                          onChanged: (v) {
+                            _lthrHR = v;
+                            _slidersTick.value++;
+                          },
+                        ),
+                      ] else if (_selectedTest == 'COOPER') ...[
+                        _buildSliderInput(
+                          label: '12-Minute Distance'.tr(),
+                          value: _cooperDistance,
+                          min: 1000,
+                          max: 5000,
+                          unit: 'm',
+                          color: _neonCyan,
+                          onChanged: (v) {
+                            _cooperDistance = v;
+                            _slidersTick.value++;
+                          },
+                        ),
+                      ] else ...[
+                        // FTP
+                        _buildSliderInput(
+                          label: 'Functional Threshold Power (FTP)'.tr(),
+                          value: _ftpPower,
+                          min: 50,
+                          max: 500,
+                          unit: 'W',
+                          color: _neonGold,
+                          onChanged: (v) {
+                            _ftpPower = v;
+                            _slidersTick.value++;
+                          },
+                        ),
+                      ],
+                    ],
                   ),
-                  const SizedBox(height: 16),
-                  _buildSliderInput(
-                    label: 'Resting Heart Rate (HRrest)'.tr(),
-                    value: _restingHR,
-                    min: 30,
-                    max: 100,
-                    unit: 'bpm',
-                    color: _neonCyan,
-                    onChanged: (v) => setState(() => _restingHR = v),
-                  ),
-                ] else if (_selectedTest == 'LTHR') ...[
-                  _buildSliderInput(
-                    label: 'Lactate Threshold HR (LTHR)'.tr(),
-                    value: _lthrHR,
-                    min: 100,
-                    max: 200,
-                    unit: 'bpm',
-                    color: _neonPink,
-                    onChanged: (v) => setState(() => _lthrHR = v),
-                  ),
-                ] else if (_selectedTest == 'COOPER') ...[
-                  _buildSliderInput(
-                    label: '12-Minute Distance'.tr(),
-                    value: _cooperDistance,
-                    min: 1000,
-                    max: 5000,
-                    unit: 'm',
-                    color: _neonCyan,
-                    onChanged: (v) => setState(() => _cooperDistance = v),
-                  ),
-                ] else ...[
-                  // FTP
-                  _buildSliderInput(
-                    label: 'Functional Threshold Power (FTP)'.tr(),
-                    value: _ftpPower,
-                    min: 50,
-                    max: 500,
-                    unit: 'W',
-                    color: _neonGold,
-                    onChanged: (v) => setState(() => _ftpPower = v),
-                  ),
-                ],
+                ),
 
                 const SizedBox(height: 20),
                 ElevatedButton(
@@ -1525,12 +1566,14 @@ class _ZoneTachometer extends StatelessWidget {
         duration: const Duration(milliseconds: 350),
         curve: Curves.easeOutCubic,
         builder: (context, animatedZoneIndex, child) {
-          return CustomPaint(
-            size: const Size(size, size),
-            painter: _ZoneTachometerPainter(
-              config: config,
-              metric: metric,
-              animatedZoneIndex: animatedZoneIndex,
+          return RepaintBoundary(
+            child: CustomPaint(
+              size: const Size(size, size),
+              painter: _ZoneTachometerPainter(
+                config: config,
+                metric: metric,
+                animatedZoneIndex: animatedZoneIndex,
+              ),
             ),
           );
         },

@@ -489,36 +489,51 @@ class Vo2MaxEstimationService {
     double? bestHr;
     double elevationGain = 0;
 
-    for (var start = 0; start < splits.length; start++) {
-      double distance = 0;
-      int timeSeconds = 0;
-      double hrWeighted = 0;
-      double hrWeight = 0;
-      double climb = 0;
+    double distance = 0;
+    int timeSeconds = 0;
+    double hrWeighted = 0;
+    double hrWeight = 0;
+    double climb = 0;
+    var start = 0;
 
-      for (var end = start; end < splits.length; end++) {
-        final split = splits[end];
-        distance += split.distance;
-        timeSeconds += split.activeTime?.inSeconds ?? split.time.inSeconds;
+    for (var end = 0; end < splits.length; end++) {
+      final split = splits[end];
+      distance += split.distance;
+      timeSeconds += split.activeTime?.inSeconds ?? split.time.inSeconds;
 
-        if (split.avgHeartRate != null) {
-          hrWeighted += split.avgHeartRate! * split.distance;
-          hrWeight += split.distance;
+      if (split.avgHeartRate != null) {
+        hrWeighted += split.avgHeartRate! * split.distance;
+        hrWeight += split.distance;
+      }
+      if (split.elevationChange != null && split.elevationChange! > 0) {
+        climb += split.elevationChange!;
+      }
+
+      while (distance >= targetDistanceKm && start <= end) {
+        final ratio = targetDistanceKm / distance;
+        final adjustedSeconds = timeSeconds * ratio;
+        if (adjustedSeconds < bestTimeSeconds) {
+          bestTimeSeconds = adjustedSeconds;
+          bestDistance = targetDistanceKm;
+          bestHr = hrWeight > 0 ? hrWeighted / hrWeight : null;
+          elevationGain = climb * ratio;
         }
-        if (split.elevationChange != null && split.elevationChange! > 0) {
-          climb += split.elevationChange!;
+        final drop = splits[start++];
+        distance -= drop.distance;
+        timeSeconds -= drop.activeTime?.inSeconds ?? drop.time.inSeconds;
+        if (drop.avgHeartRate != null) {
+          hrWeighted -= drop.avgHeartRate! * drop.distance;
+          hrWeight -= drop.distance;
         }
-
-        if (distance >= targetDistanceKm) {
-          final ratio = targetDistanceKm / distance;
-          final adjustedSeconds = timeSeconds * ratio;
-          if (adjustedSeconds < bestTimeSeconds) {
-            bestTimeSeconds = adjustedSeconds;
-            bestDistance = targetDistanceKm;
-            bestHr = hrWeight > 0 ? hrWeighted / hrWeight : null;
-            elevationGain = climb * ratio;
-          }
-          break;
+        if (drop.elevationChange != null && drop.elevationChange! > 0) {
+          climb -= drop.elevationChange!;
+        }
+        if (start > end) {
+          distance = 0;
+          timeSeconds = 0;
+          hrWeighted = 0;
+          hrWeight = 0;
+          climb = 0;
         }
       }
     }
@@ -556,56 +571,83 @@ class Vo2MaxEstimationService {
     double bestClimb = 0.0;
     double bestSupport = 0.0;
 
-    for (var start = 0; start < splits.length; start++) {
-      int elapsedSeconds = 0;
-      double distanceKm = 0.0;
-      double hrWeighted = 0.0;
-      double hrWeight = 0.0;
-      double climb = 0.0;
-      double cadenceWeighted = 0.0;
-      double cadenceWeight = 0.0;
-      double powerWeighted = 0.0;
-      double powerWeight = 0.0;
+    int elapsedSeconds = 0;
+    double distanceKm = 0.0;
+    double hrWeighted = 0.0;
+    double hrWeight = 0.0;
+    double climb = 0.0;
+    double cadenceWeighted = 0.0;
+    double cadenceWeight = 0.0;
+    double powerWeighted = 0.0;
+    double powerWeight = 0.0;
+    var start = 0;
 
-      for (var end = start; end < splits.length; end++) {
-        final split = splits[end];
-        elapsedSeconds += split.activeTime?.inSeconds ?? split.time.inSeconds;
-        distanceKm += split.distance;
-        if (split.avgHeartRate != null) {
-          hrWeighted += split.avgHeartRate! * split.distance;
-          hrWeight += split.distance;
-        }
-        if (split.elevationChange != null && split.elevationChange! > 0) {
-          climb += split.elevationChange!;
-        }
-        if (split.cadence != null) {
-          cadenceWeighted += split.cadence! * split.distance;
-          cadenceWeight += split.distance;
-        }
-        if (split.avgPower != null) {
-          powerWeighted += split.avgPower! * split.distance;
-          powerWeight += split.distance;
-        }
+    for (var end = 0; end < splits.length; end++) {
+      final split = splits[end];
+      elapsedSeconds += split.activeTime?.inSeconds ?? split.time.inSeconds;
+      distanceKm += split.distance;
+      if (split.avgHeartRate != null) {
+        hrWeighted += split.avgHeartRate! * split.distance;
+        hrWeight += split.distance;
+      }
+      if (split.elevationChange != null && split.elevationChange! > 0) {
+        climb += split.elevationChange!;
+      }
+      if (split.cadence != null) {
+        cadenceWeighted += split.cadence! * split.distance;
+        cadenceWeight += split.distance;
+      }
+      if (split.avgPower != null) {
+        powerWeighted += split.avgPower! * split.distance;
+        powerWeight += split.distance;
+      }
 
-        if (elapsedSeconds >= targetSeconds) {
-          final ratio = targetSeconds / elapsedSeconds;
-          final adjustedDistance = distanceKm * ratio;
-          final avgCadence = cadenceWeight > 0
-              ? cadenceWeighted / cadenceWeight
-              : null;
-          final avgPower = powerWeight > 0 ? powerWeighted / powerWeight : null;
-          final support = _splitSupportScore(
-            averageCadence: avgCadence,
-            averagePower: avgPower,
-            averageHeartRate: hrWeight > 0 ? hrWeighted / hrWeight : null,
-          );
-          if (adjustedDistance > bestDistanceKm) {
-            bestDistanceKm = adjustedDistance;
-            bestHr = hrWeight > 0 ? hrWeighted / hrWeight : null;
-            bestClimb = climb * ratio;
-            bestSupport = support;
-          }
-          break;
+      while (elapsedSeconds >= targetSeconds && start <= end) {
+        final ratio = targetSeconds / elapsedSeconds;
+        final adjustedDistance = distanceKm * ratio;
+        final avgCadence = cadenceWeight > 0
+            ? cadenceWeighted / cadenceWeight
+            : null;
+        final avgPower = powerWeight > 0 ? powerWeighted / powerWeight : null;
+        final support = _splitSupportScore(
+          averageCadence: avgCadence,
+          averagePower: avgPower,
+          averageHeartRate: hrWeight > 0 ? hrWeighted / hrWeight : null,
+        );
+        if (adjustedDistance > bestDistanceKm) {
+          bestDistanceKm = adjustedDistance;
+          bestHr = hrWeight > 0 ? hrWeighted / hrWeight : null;
+          bestClimb = climb * ratio;
+          bestSupport = support;
+        }
+        final drop = splits[start++];
+        elapsedSeconds -= drop.activeTime?.inSeconds ?? drop.time.inSeconds;
+        distanceKm -= drop.distance;
+        if (drop.avgHeartRate != null) {
+          hrWeighted -= drop.avgHeartRate! * drop.distance;
+          hrWeight -= drop.distance;
+        }
+        if (drop.elevationChange != null && drop.elevationChange! > 0) {
+          climb -= drop.elevationChange!;
+        }
+        if (drop.cadence != null) {
+          cadenceWeighted -= drop.cadence! * drop.distance;
+          cadenceWeight -= drop.distance;
+        }
+        if (drop.avgPower != null) {
+          powerWeighted -= drop.avgPower! * drop.distance;
+          powerWeight -= drop.distance;
+        }
+        if (start > end) {
+          elapsedSeconds = 0;
+          distanceKm = 0.0;
+          hrWeighted = 0.0;
+          hrWeight = 0.0;
+          climb = 0.0;
+          cadenceWeighted = 0.0;
+          cadenceWeight = 0.0;
+          powerWeighted = 0.0;
+          powerWeight = 0.0;
         }
       }
     }

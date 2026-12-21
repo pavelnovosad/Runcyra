@@ -20,6 +20,8 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
   final TrainingService _trainingService = TrainingService();
   static const AerobicDecouplingService _decouplingService =
       AerobicDecouplingService();
+  static final DateFormat _dfMeasuredDate = DateFormat('d. M. yyyy');
+  final ValueNotifier<int> _controlsTick = ValueNotifier<int>(0);
 
   /// Drift actually measured in the athlete's latest usable long session.
   ///
@@ -49,8 +51,14 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
   @override
   void initState() {
     super.initState();
-    _recalculateDriftMetrics();
+    _recalculateDriftMetrics(notifyRoot: false);
     _loadMeasuredDrift();
+  }
+
+  @override
+  void dispose() {
+    _controlsTick.dispose();
+    super.dispose();
   }
 
   Future<void> _loadMeasuredDrift() async {
@@ -63,7 +71,7 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
         _isMeasuring = false;
         if (result != null && !_driftOverriddenByUser) {
           _heartRateDriftBpm = result.heartRateDriftBpm.clamp(0.0, 20.0);
-          _recalculateDriftMetrics();
+          _recalculateDriftMetrics(notifyRoot: false);
         }
       });
     } catch (_) {
@@ -81,7 +89,7 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
       return 'Zatím nemám dlouhý běh (20+ minut) se záznamem tepové frekvence a tempa, ze kterého by šel drift změřit. Posuvník je proto jen modelový.';
     }
 
-    final date = DateFormat('d. M. yyyy').format(measured.session.dateTime);
+    final date = _dfMeasuredDate.format(measured.session.dateTime);
     final minutes = measured.analysedDuration.inMinutes;
     final measuredIndex =
         'změřený decoupling ${measured.decouplingPercent.toStringAsFixed(1)} %';
@@ -93,8 +101,8 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
     return _driftOverriddenByUser ? '$base Posuvník jsi posunul ručně.' : base;
   }
 
-  void _recalculateDriftMetrics() {
-    setState(() {
+  void _recalculateDriftMetrics({bool notifyRoot = true}) {
+    void updateValues() {
       final double drift = _heartRateDriftBpm;
 
       // Decoupling Index PW:HR = (drift / baseline HR) * 100
@@ -113,7 +121,14 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
       } else {
         _efficiencyStatus = 'METABOLIC DECOUPLING (FATIGUE)'.tr();
       }
-    });
+    }
+
+    if (notifyRoot && mounted) {
+      setState(updateValues);
+    } else {
+      updateValues();
+    }
+    _controlsTick.value++;
   }
 
   @override
@@ -154,51 +169,56 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
               const SizedBox(height: 16),
 
               // 1. Decoupling Graph Card
-              CyraCard(
-                elevation: CyraElevation.e2,
-                glow: _decouplingIndex < 5.0
-                    ? _neonCyan.withValues(alpha: 0.15)
-                    : _neonPink.withValues(alpha: 0.15),
-                radius: 24,
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'DECOUPLING HR vs. PACE CURVE'.tr(),
-                          style: const TextStyle(
-                            color: _textWhite,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.8,
+              ValueListenableBuilder<int>(
+                valueListenable: _controlsTick,
+                builder: (context, _, _) => CyraCard(
+                  elevation: CyraElevation.e2,
+                  glow: _decouplingIndex < 5.0
+                      ? _neonCyan.withValues(alpha: 0.15)
+                      : _neonPink.withValues(alpha: 0.15),
+                  radius: 24,
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'DECOUPLING HR vs. PACE CURVE'.tr(),
+                            style: const TextStyle(
+                              color: _textWhite,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                          CyraBadge(
+                            label: _efficiencyStatus,
+                            variant: CyraBadgeVariant.subtle,
+                            accent: _decouplingIndex < 5.0
+                                ? _neonCyan
+                                : _neonPink,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+
+                      // Decoupling Split Curve Painter
+                      SizedBox(
+                        height: 180,
+                        width: double.infinity,
+                        child: RepaintBoundary(
+                          child: CustomPaint(
+                            painter: _DecouplingSplitPainter(
+                              driftBpm: _heartRateDriftBpm,
+                              colorCyan: _neonCyan,
+                              colorPink: _neonPink,
+                            ),
                           ),
                         ),
-                        CyraBadge(
-                          label: _efficiencyStatus,
-                          variant: CyraBadgeVariant.subtle,
-                          accent: _decouplingIndex < 5.0
-                              ? _neonCyan
-                              : _neonPink,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-
-                    // Decoupling Split Curve Painter
-                    SizedBox(
-                      height: 180,
-                      width: double.infinity,
-                      child: CustomPaint(
-                        painter: _DecouplingSplitPainter(
-                          driftBpm: _heartRateDriftBpm,
-                          colorCyan: _neonCyan,
-                          colorPink: _neonPink,
-                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
@@ -208,266 +228,280 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
                 elevation: CyraElevation.e2,
                 radius: 24,
                 padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          _measured != null && !_driftOverriddenByUser
-                              ? 'MEASURED HR DRIFT (BPM)'.tr()
-                              : 'TEST HR DRIFT (BPM)'.tr(),
-                          style: const TextStyle(
-                            color: _textWhite,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.5,
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _controlsTick,
+                  builder: (context, _, _) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            _measured != null && !_driftOverriddenByUser
+                                ? 'MEASURED HR DRIFT (BPM)'.tr()
+                                : 'TEST HR DRIFT (BPM)'.tr(),
+                            style: const TextStyle(
+                              color: _textWhite,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.5,
+                            ),
                           ),
-                        ),
-                        Text(
-                          '+${_heartRateDriftBpm.toStringAsFixed(0)} BPM',
-                          style: TextStyle(
-                            color: _decouplingIndex < 5.0
-                                ? _neonCyan
-                                : _neonPink,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w900,
-                            fontFeatures: const [
-                              ui.FontFeature.tabularFigures(),
-                            ],
+                          Text(
+                            '+${_heartRateDriftBpm.toStringAsFixed(0)} BPM',
+                            style: TextStyle(
+                              color: _decouplingIndex < 5.0
+                                  ? _neonCyan
+                                  : _neonPink,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w900,
+                              fontFeatures: const [
+                                ui.FontFeature.tabularFigures(),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Slider.adaptive(
-                      activeColor: _decouplingIndex < 5.0
-                          ? _neonCyan
-                          : _neonPink,
-                      inactiveColor: Colors.white.withValues(alpha: 0.08),
-                      min: 0.0,
-                      max: 20.0,
-                      value: _heartRateDriftBpm,
-                      onChanged: (val) {
-                        setState(() {
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Slider.adaptive(
+                        activeColor: _decouplingIndex < 5.0
+                            ? _neonCyan
+                            : _neonPink,
+                        inactiveColor: Colors.white.withValues(alpha: 0.08),
+                        min: 0.0,
+                        max: 20.0,
+                        value: _heartRateDriftBpm,
+                        onChanged: (val) {
                           _heartRateDriftBpm = val;
                           _driftOverriddenByUser = true;
-                          _recalculateDriftMetrics();
-                        });
-                      },
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _measurementProvenance(),
-                      style: const TextStyle(
-                        color: _textMuted,
-                        fontSize: 11,
-                        height: 1.4,
+                          _recalculateDriftMetrics(notifyRoot: false);
+                        },
                       ),
-                    ),
-                    if (_measured != null && _driftOverriddenByUser)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: CyraButton(
-                          label: 'Reset to measured value'.tr(),
-                          variant: CyraButtonVariant.ghost,
-                          compact: true,
-                          accent: _neonCyan,
-                          onPressed: () {
-                            HapticService.selection();
-                            final measured = _measured;
-                            if (measured == null) return;
-                            setState(() {
+                      const SizedBox(height: 4),
+                      Text(
+                        _measurementProvenance(),
+                        style: const TextStyle(
+                          color: _textMuted,
+                          fontSize: 11,
+                          height: 1.4,
+                        ),
+                      ),
+                      if (_measured != null && _driftOverriddenByUser)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: CyraButton(
+                            label: 'Reset to measured value'.tr(),
+                            variant: CyraButtonVariant.ghost,
+                            compact: true,
+                            accent: _neonCyan,
+                            onPressed: () {
+                              HapticService.selection();
+                              final measured = _measured;
+                              if (measured == null) return;
                               _driftOverriddenByUser = false;
                               _heartRateDriftBpm = measured.heartRateDriftBpm
                                   .clamp(0.0, 20.0);
-                              _recalculateDriftMetrics();
-                            });
-                          },
+                              _recalculateDriftMetrics(notifyRoot: false);
+                            },
+                          ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
 
               // 3. Calculated Indicators grid
-              Row(
-                children: [
-                  Expanded(
-                    child: CyraCard(
-                      elevation: CyraElevation.e1,
-                      radius: 20,
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'DECOUPLING INDEX (PW:HR)'.tr(),
-                            style: const TextStyle(
-                              color: _textMuted,
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 0.5,
+              ValueListenableBuilder<int>(
+                valueListenable: _controlsTick,
+                builder: (context, _, _) => Column(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: CyraCard(
+                            elevation: CyraElevation.e1,
+                            radius: 20,
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'DECOUPLING INDEX (PW:HR)'.tr(),
+                                  style: const TextStyle(
+                                    color: _textMuted,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 0.5,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  '${_decouplingIndex.toStringAsFixed(1)} %',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w900,
+                                    fontFeatures: [
+                                      ui.FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  _decouplingIndex < 5.0
+                                      ? 'Vazba v normě'
+                                      : 'Aerobní rozpad',
+                                  style: TextStyle(
+                                    color: _decouplingIndex < 5.0
+                                        ? _neonCyan
+                                        : _neonPink,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            '${_decouplingIndex.toStringAsFixed(1)} %',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w900,
-                              fontFeatures: [ui.FontFeature.tabularFigures()],
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: CyraCard(
+                            elevation: CyraElevation.e1,
+                            radius: 20,
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'BLOOD PLASMA'.tr(),
+                                  style: const TextStyle(
+                                    color: _textMuted,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 0.5,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  '${_plasmaVolumePct.toStringAsFixed(0)} %',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w900,
+                                    fontFeatures: [
+                                      ui.FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                const Text(
+                                  'Zahuštění krve dehydratací',
+                                  style: TextStyle(
+                                    color: _neonCyan,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            _decouplingIndex < 5.0
-                                ? 'Vazba v normě'
-                                : 'Aerobní rozpad',
-                            style: TextStyle(
-                              color: _decouplingIndex < 5.0
-                                  ? _neonCyan
-                                  : _neonPink,
-                              fontSize: 9,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: CyraCard(
-                      elevation: CyraElevation.e1,
-                      radius: 20,
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'BLOOD PLASMA'.tr(),
-                            style: const TextStyle(
-                              color: _textMuted,
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            '${_plasmaVolumePct.toStringAsFixed(0)} %',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w900,
-                              fontFeatures: [ui.FontFeature.tabularFigures()],
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'Zahuštění krve dehydratací',
-                            style: TextStyle(
-                              color: _neonCyan,
-                              fontSize: 9,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
+                    const SizedBox(height: 12),
 
-              Row(
-                children: [
-                  Expanded(
-                    child: CyraCard(
-                      elevation: CyraElevation.e1,
-                      radius: 20,
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'GLYCOGEN RESERVE'.tr(),
-                            style: const TextStyle(
-                              color: _textMuted,
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 0.5,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: CyraCard(
+                            elevation: CyraElevation.e1,
+                            radius: 20,
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'GLYCOGEN RESERVE'.tr(),
+                                  style: const TextStyle(
+                                    color: _textMuted,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 0.5,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  '${_glycogenReservePct.toStringAsFixed(0)} %',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w900,
+                                    fontFeatures: [
+                                      ui.FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                const Text(
+                                  'Vyčerpání svalového cukru',
+                                  style: TextStyle(
+                                    color: _neonGold,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: 6),
-                          Text(
-                            '${_glycogenReservePct.toStringAsFixed(0)} %',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w900,
-                              fontFeatures: [ui.FontFeature.tabularFigures()],
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: CyraCard(
+                            elevation: CyraElevation.e1,
+                            radius: 20,
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'CARDIAC STROKE VOLUME'.tr(),
+                                  style: const TextStyle(
+                                    color: _textMuted,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 0.5,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  '${(100.0 - _heartRateDriftBpm * 1.1).toStringAsFixed(0)} %',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w900,
+                                    fontFeatures: [
+                                      ui.FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                const Text(
+                                  'Stroke Volume (srdeční ráz)',
+                                  style: TextStyle(
+                                    color: _neonCyan,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'Vyčerpání svalového cukru',
-                            style: TextStyle(
-                              color: _neonGold,
-                              fontSize: 9,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: CyraCard(
-                      elevation: CyraElevation.e1,
-                      radius: 20,
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'CARDIAC STROKE VOLUME'.tr(),
-                            style: const TextStyle(
-                              color: _textMuted,
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            '${(100.0 - _heartRateDriftBpm * 1.1).toStringAsFixed(0)} %',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w900,
-                              fontFeatures: [ui.FontFeature.tabularFigures()],
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'Stroke Volume (srdeční ráz)',
-                            style: TextStyle(
-                              color: _neonCyan,
-                              fontSize: 9,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(height: 16),
 
@@ -513,14 +547,17 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Text(
-                      _decouplingIndex >= 5.0
-                          ? 'Aerobní decoupling prokázán! Tvůj decoupling index dosáhl ${_decouplingIndex.toStringAsFixed(1)} % (překročena fyziologická hranice 5.0 %). Tepová frekvence stoupla o ${_heartRateDriftBpm.toStringAsFixed(0)} BPM, zatímco tréninkové tempo zůstalo konstantní. Tento jev značí pokles rázového objemu srdce (Stroke Volume) v důsledku termoregulačního přesunu krve do kůže (pocení) a zahuštění krevní plazmy (dehydratace na ${_plasmaVolumePct.toStringAsFixed(0)} %). Aby srdce udrželo minutový oběh krve, musí zvýšit frekvenci stahů. Klesá aerobní efektivita a svaly přecházejí na náhradní glykolytické krytí (svalový glykogen klesl na ${_glycogenReservePct.toStringAsFixed(0)} %).'
-                          : 'Vynikající aerobní efektivita! Decoupling index je na skvělé úrovni ${_decouplingIndex.toStringAsFixed(1)} % (bezpečně pod 5.0 %). Oběhová soustava i srdeční ráz jsou stabilní, což značí špičkovou mitochondriální hustotu, dokonalou hydrataci a adaptaci na tempo. Tělo efektivně spaluje tuky a šetří glykogenové zásoby.',
-                      style: const TextStyle(
-                        color: _textMuted,
-                        fontSize: 12,
-                        height: 1.5,
+                    ValueListenableBuilder<int>(
+                      valueListenable: _controlsTick,
+                      builder: (context, _, _) => Text(
+                        _decouplingIndex >= 5.0
+                            ? 'Aerobní decoupling prokázán! Tvůj decoupling index dosáhl ${_decouplingIndex.toStringAsFixed(1)} % (překročena fyziologická hranice 5.0 %). Tepová frekvence stoupla o ${_heartRateDriftBpm.toStringAsFixed(0)} BPM, zatímco tréninkové tempo zůstalo konstantní. Tento jev značí pokles rázového objemu srdce (Stroke Volume) v důsledku termoregulačního přesunu krve do kůže (pocení) a zahuštění krevní plazmy (dehydratace na ${_plasmaVolumePct.toStringAsFixed(0)} %). Aby srdce udrželo minutový oběh krve, musí zvýšit frekvenci stahů. Klesá aerobní efektivita a svaly přecházejí na náhradní glykolytické krytí (svalový glykogen klesl na ${_glycogenReservePct.toStringAsFixed(0)} %).'
+                            : 'Vynikající aerobní efektivita! Decoupling index je na skvělé úrovni ${_decouplingIndex.toStringAsFixed(1)} % (bezpečně pod 5.0 %). Oběhová soustava i srdeční ráz jsou stabilní, což značí špičkovou mitochondriální hustotu, dokonalou hydrataci a adaptaci na tempo. Tělo efektivně spaluje tuky a šetří glykogenové zásoby.',
+                        style: const TextStyle(
+                          color: _textMuted,
+                          fontSize: 12,
+                          height: 1.5,
+                        ),
                       ),
                     ),
                   ],
@@ -535,8 +572,6 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
   }
 
   Widget _build3DCardioSection() {
-    final effectiveBpm = (142 + _heartRateDriftBpm).round();
-
     return CyraCard(
       elevation: CyraElevation.e2,
       radius: 20,
@@ -601,7 +636,13 @@ class _CardioDriftScreenState extends State<CardioDriftScreen> {
           ),
           if (_show3DCardio) ...[
             const SizedBox(height: 12),
-            Spatial3DCardioMatrix(initialBpm: effectiveBpm, height: 340),
+            ValueListenableBuilder<int>(
+              valueListenable: _controlsTick,
+              builder: (context, _, _) => Spatial3DCardioMatrix(
+                initialBpm: (142 + _heartRateDriftBpm).round(),
+                height: 340,
+              ),
+            ),
           ],
         ],
       ),
@@ -709,5 +750,8 @@ class _DecouplingSplitPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _DecouplingSplitPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _DecouplingSplitPainter oldDelegate) =>
+      oldDelegate.driftBpm != driftBpm ||
+      oldDelegate.colorCyan != colorCyan ||
+      oldDelegate.colorPink != colorPink;
 }

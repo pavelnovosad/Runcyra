@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../models/training_session.dart';
 import '../../models/user_profile.dart';
 import '../../models/user_zones.dart';
 import '../../services/training/training_load_model.dart';
@@ -9,6 +11,15 @@ import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../../services/haptic_service.dart';
 import '../../localization/app_strings.dart';
+
+TrainingLoadSnapshot _buildTaperLoadIsolate(
+  ({List<TrainingSession> sessions, UserZoneConfig zoneConfig}) args,
+) {
+  return TrainingLoadModel.build(
+    sessions: args.sessions,
+    zoneConfig: args.zoneConfig,
+  );
+}
 
 class SupercompensationTaperScreen extends StatefulWidget {
   const SupercompensationTaperScreen({super.key});
@@ -21,6 +32,7 @@ class SupercompensationTaperScreen extends StatefulWidget {
 class _SupercompensationTaperScreenState
     extends State<SupercompensationTaperScreen> {
   final TrainingService _trainingService = TrainingService();
+  final ValueNotifier<int> _controlsTick = ValueNotifier<int>(0);
 
   /// Whether the starting fitness/fatigue came from the athlete's own log.
   ///
@@ -56,25 +68,34 @@ class _SupercompensationTaperScreenState
   @override
   void initState() {
     super.initState();
-    _recalculateTaperMetrics();
+    _recalculateTaperMetrics(notifyRoot: false);
     _loadStartingState();
+  }
+
+  @override
+  void dispose() {
+    _controlsTick.dispose();
+    super.dispose();
   }
 
   Future<void> _loadStartingState() async {
     try {
-      final sessions = await _trainingService.getAllTrainingSessions();
-      UserZoneConfig zoneConfig;
-      try {
-        final profile = await UserProfileService().getProfile();
-        zoneConfig = profile.zoneConfig;
-      } catch (_) {
-        zoneConfig = UserZoneConfig.withDefaults();
-      }
+      final sessionsFuture = _trainingService.getAllTrainingSessions();
+      final zoneConfigFuture = UserProfileService()
+          .getProfile()
+          .then((profile) => profile.zoneConfig)
+          .catchError((_) => UserZoneConfig.withDefaults());
+      final results = await Future.wait<Object>([
+        sessionsFuture,
+        zoneConfigFuture,
+      ]);
+      final sessions = results[0] as List<TrainingSession>;
+      final zoneConfig = results[1] as UserZoneConfig;
 
-      final snapshot = TrainingLoadModel.build(
-        sessions: sessions,
+      final snapshot = await compute(_buildTaperLoadIsolate, (
+        sessions: List<TrainingSession>.unmodifiable(sessions),
         zoneConfig: zoneConfig,
-      );
+      ));
 
       if (!mounted) return;
       setState(() {
@@ -84,8 +105,8 @@ class _SupercompensationTaperScreenState
           _currentCtl = snapshot.ctl.clamp(20.0, 120.0);
           _currentAtl = snapshot.atl.clamp(20.0, 150.0);
         }
+        _recalculateTaperMetrics(notifyRoot: false);
       });
-      _recalculateTaperMetrics();
     } catch (_) {
       if (!mounted) return;
       setState(() => _isLoadingSnapshot = false);
@@ -109,8 +130,8 @@ class _SupercompensationTaperScreenState
     return 'Načteno z tvého tréninkového deníku: CTL ${snapshot.ctl.toStringAsFixed(1)}, ATL ${snapshot.atl.toStringAsFixed(1)}.';
   }
 
-  void _recalculateTaperMetrics() {
-    setState(() {
+  void _recalculateTaperMetrics({bool notifyRoot = true}) {
+    void updateValues() {
       final days = _daysUntilRace.toInt();
 
       // Banister decay coefficients (typical athletic constants: fitness decay tau1=15 days, fatigue decay tau2=7 days)
@@ -180,7 +201,14 @@ class _SupercompensationTaperScreenState
         _aiAdvice =
             'Příliš dlouhý nebo absolutní odpočinek. Vaše kondice (CTL) klesla natolik, že ztrácíte aerobní enzymy a kardiovaskulární efektivitu. V den závodu se sice budete cítit čerství, ale brzy vám dojde dech. Rychle zařaďte lehký tempový běh!';
       }
-    });
+    }
+
+    if (notifyRoot && mounted) {
+      setState(updateValues);
+    } else {
+      updateValues();
+    }
+    _controlsTick.value++;
   }
 
   @override
@@ -220,123 +248,128 @@ class _SupercompensationTaperScreenState
               const SizedBox(height: 16),
 
               // 1. Banister Curves Graphic Card
-              CyraCard(
-                elevation: CyraElevation.e2,
-                glow: _tsbColor.withValues(alpha: 0.12),
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                _tsbZone.toUpperCase(),
-                                style: TextStyle(
-                                  color: _tsbColor,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 0.8,
+              ValueListenableBuilder<int>(
+                valueListenable: _controlsTick,
+                builder: (context, _, _) => CyraCard(
+                  elevation: CyraElevation.e2,
+                  glow: _tsbColor.withValues(alpha: 0.12),
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _tsbZone.toUpperCase(),
+                                  style: TextStyle(
+                                    color: _tsbColor,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 0.8,
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Projektovaná forma v den závodu: TSB ${_projectedTsb.toStringAsFixed(1)}',
-                                style: const TextStyle(
-                                  color: _textWhite,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                  fontFeatures: [
-                                    ui.FontFeature.tabularFigures(),
-                                  ],
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Projektovaná forma v den závodu: TSB ${_projectedTsb.toStringAsFixed(1)}',
+                                  style: const TextStyle(
+                                    color: _textWhite,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                    fontFeatures: [
+                                      ui.FontFeature.tabularFigures(),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        CyraBadge(
-                          label: _selectedStrategy == 0
-                              ? 'EXPONENTIAL TAPER'.tr()
-                              : (_selectedStrategy == 1
-                                    ? 'LINEAR TAPER'.tr()
-                                    : 'STEP TAPER'.tr()),
-                          accent: _tsbColor,
-                          variant: CyraBadgeVariant.subtle,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
+                          const SizedBox(width: 8),
+                          CyraBadge(
+                            label: _selectedStrategy == 0
+                                ? 'EXPONENTIAL TAPER'.tr()
+                                : (_selectedStrategy == 1
+                                      ? 'LINEAR TAPER'.tr()
+                                      : 'STEP TAPER'.tr()),
+                            accent: _tsbColor,
+                            variant: CyraBadgeVariant.subtle,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
 
-                    // Banister Curves Painter
-                    SizedBox(
-                      height: 160,
-                      width: double.infinity,
-                      child: CustomPaint(
-                        painter: _BanisterCurvesPainter(
-                          daysUntilRace: _daysUntilRace,
-                          currentCtl: _currentCtl,
-                          currentAtl: _currentAtl,
-                          strategy: _selectedStrategy,
-                          colorCyan: _neonCyan,
-                          colorPink: _neonPink,
-                          colorGold: _neonGold,
+                      // Banister Curves Painter
+                      SizedBox(
+                        height: 160,
+                        width: double.infinity,
+                        child: RepaintBoundary(
+                          child: CustomPaint(
+                            painter: _BanisterCurvesPainter(
+                              daysUntilRace: _daysUntilRace,
+                              currentCtl: _currentCtl,
+                              currentAtl: _currentAtl,
+                              strategy: _selectedStrategy,
+                              colorCyan: _neonCyan,
+                              colorPink: _neonPink,
+                              colorGold: _neonGold,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
+                      const SizedBox(height: 8),
 
-                    // Horizontal Color Legend
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: const BoxDecoration(
-                            color: _neonCyan,
-                            shape: BoxShape.circle,
+                      // Horizontal Color Legend
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: _neonCyan,
+                              shape: BoxShape.circle,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          'Kondice (CTL)'.tr(),
-                          style: TextStyle(color: _textMuted, fontSize: 9),
-                        ),
-                        const SizedBox(width: 12),
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: const BoxDecoration(
-                            color: _neonPink,
-                            shape: BoxShape.circle,
+                          const SizedBox(width: 4),
+                          Text(
+                            'Kondice (CTL)'.tr(),
+                            style: TextStyle(color: _textMuted, fontSize: 9),
                           ),
-                        ),
-                        const SizedBox(width: 4),
-                        const Text(
-                          'Únava (ATL)',
-                          style: TextStyle(color: _textMuted, fontSize: 9),
-                        ),
-                        const SizedBox(width: 12),
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: const BoxDecoration(
-                            color: _neonGold,
-                            shape: BoxShape.circle,
+                          const SizedBox(width: 12),
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: _neonPink,
+                              shape: BoxShape.circle,
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          'Forma (TSB)'.tr(),
-                          style: TextStyle(color: _textMuted, fontSize: 9),
-                        ),
-                      ],
-                    ),
-                  ],
+                          const SizedBox(width: 4),
+                          const Text(
+                            'Únava (ATL)',
+                            style: TextStyle(color: _textMuted, fontSize: 9),
+                          ),
+                          const SizedBox(width: 12),
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: _neonGold,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Forma (TSB)'.tr(),
+                            style: TextStyle(color: _textMuted, fontSize: 9),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
@@ -384,156 +417,151 @@ class _SupercompensationTaperScreenState
               CyraCard(
                 elevation: CyraElevation.e1,
                 padding: const EdgeInsets.all(18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'DAYS UNTIL RACE'.tr(),
-                          style: const TextStyle(
-                            color: _textWhite,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _controlsTick,
+                  builder: (context, _, _) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'DAYS UNTIL RACE'.tr(),
+                            style: const TextStyle(
+                              color: _textWhite,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
-                        ),
-                        Text(
-                          '${_daysUntilRace.toInt()} dnů',
-                          style: const TextStyle(
-                            color: _neonGold,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w900,
-                            fontFeatures: [ui.FontFeature.tabularFigures()],
+                          Text(
+                            '${_daysUntilRace.toInt()} dnů',
+                            style: const TextStyle(
+                              color: _neonGold,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w900,
+                              fontFeatures: [ui.FontFeature.tabularFigures()],
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                    Slider.adaptive(
-                      activeColor: _neonGold,
-                      inactiveColor: Colors.white.withValues(alpha: 0.05),
-                      min: 1.0,
-                      max: 21.0,
-                      divisions: 20,
-                      value: _daysUntilRace,
-                      onChanged: (val) {
-                        setState(() {
+                        ],
+                      ),
+                      Slider.adaptive(
+                        activeColor: _neonGold,
+                        inactiveColor: Colors.white.withValues(alpha: 0.05),
+                        min: 1.0,
+                        max: 21.0,
+                        divisions: 20,
+                        value: _daysUntilRace,
+                        onChanged: (val) {
                           _daysUntilRace = val;
-                          _recalculateTaperMetrics();
-                        });
-                      },
-                    ),
-                    const Divider(color: Colors.white10),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'CURRENT FITNESS (CTL)'.tr(),
-                          style: const TextStyle(
-                            color: _textWhite,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
+                          _recalculateTaperMetrics(notifyRoot: false);
+                        },
+                      ),
+                      const Divider(color: Colors.white10),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'CURRENT FITNESS (CTL)'.tr(),
+                            style: const TextStyle(
+                              color: _textWhite,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
-                        ),
-                        Text(
-                          '${_currentCtl.toInt()} TSS/d',
-                          style: const TextStyle(
-                            color: _neonCyan,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w900,
-                            fontFeatures: [ui.FontFeature.tabularFigures()],
+                          Text(
+                            '${_currentCtl.toInt()} TSS/d',
+                            style: const TextStyle(
+                              color: _neonCyan,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w900,
+                              fontFeatures: [ui.FontFeature.tabularFigures()],
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                    Slider.adaptive(
-                      activeColor: _neonCyan,
-                      inactiveColor: Colors.white.withValues(alpha: 0.05),
-                      min: 20.0,
-                      max: 120.0,
-                      divisions: 100,
-                      value: _currentCtl,
-                      onChanged: (val) {
-                        setState(() {
+                        ],
+                      ),
+                      Slider.adaptive(
+                        activeColor: _neonCyan,
+                        inactiveColor: Colors.white.withValues(alpha: 0.05),
+                        min: 20.0,
+                        max: 120.0,
+                        divisions: 100,
+                        value: _currentCtl,
+                        onChanged: (val) {
                           _currentCtl = val;
                           _startValuesOverridden = true;
-                          _recalculateTaperMetrics();
-                        });
-                      },
-                    ),
-                    const Divider(color: Colors.white10),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'CURRENT FATIGUE (ATL)'.tr(),
-                          style: const TextStyle(
-                            color: _textWhite,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
+                          _recalculateTaperMetrics(notifyRoot: false);
+                        },
+                      ),
+                      const Divider(color: Colors.white10),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'CURRENT FATIGUE (ATL)'.tr(),
+                            style: const TextStyle(
+                              color: _textWhite,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
-                        ),
-                        Text(
-                          '${_currentAtl.toInt()} TSS/d',
-                          style: const TextStyle(
-                            color: _neonPink,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w900,
-                            fontFeatures: [ui.FontFeature.tabularFigures()],
+                          Text(
+                            '${_currentAtl.toInt()} TSS/d',
+                            style: const TextStyle(
+                              color: _neonPink,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w900,
+                              fontFeatures: [ui.FontFeature.tabularFigures()],
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                    Slider.adaptive(
-                      activeColor: _neonPink,
-                      inactiveColor: Colors.white.withValues(alpha: 0.05),
-                      min: 20.0,
-                      max: 150.0,
-                      divisions: 130,
-                      value: _currentAtl,
-                      onChanged: (val) {
-                        setState(() {
+                        ],
+                      ),
+                      Slider.adaptive(
+                        activeColor: _neonPink,
+                        inactiveColor: Colors.white.withValues(alpha: 0.05),
+                        min: 20.0,
+                        max: 150.0,
+                        divisions: 130,
+                        value: _currentAtl,
+                        onChanged: (val) {
                           _currentAtl = val;
                           _startValuesOverridden = true;
-                          _recalculateTaperMetrics();
-                        });
-                      },
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      _startingStateProvenance(),
-                      style: const TextStyle(
-                        color: _textMuted,
-                        fontSize: 10,
-                        height: 1.4,
+                          _recalculateTaperMetrics(notifyRoot: false);
+                        },
                       ),
-                    ),
-                    if (_startValuesOverridden &&
-                        (_loadSnapshot?.hasAnyData ?? false))
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton(
-                          onPressed: () {
-                            HapticService.selection();
-                            final snapshot = _loadSnapshot;
-                            if (snapshot == null) return;
-                            setState(() {
+                      const SizedBox(height: 8),
+                      Text(
+                        _startingStateProvenance(),
+                        style: const TextStyle(
+                          color: _textMuted,
+                          fontSize: 10,
+                          height: 1.4,
+                        ),
+                      ),
+                      if (_startValuesOverridden &&
+                          (_loadSnapshot?.hasAnyData ?? false))
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton(
+                            onPressed: () {
+                              HapticService.selection();
+                              final snapshot = _loadSnapshot;
+                              if (snapshot == null) return;
                               _startValuesOverridden = false;
                               _currentCtl = snapshot.ctl.clamp(20.0, 120.0);
                               _currentAtl = snapshot.atl.clamp(20.0, 150.0);
-                              _recalculateTaperMetrics();
-                            });
-                          },
-                          child: Text(
-                            'Reset to my actual data'.tr(),
-                            style: const TextStyle(
-                              color: _neonCyan,
-                              fontSize: 11,
+                              _recalculateTaperMetrics(notifyRoot: false);
+                            },
+                            child: Text(
+                              'Reset to my actual data'.tr(),
+                              style: const TextStyle(
+                                color: _neonCyan,
+                                fontSize: 11,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
@@ -552,29 +580,32 @@ class _SupercompensationTaperScreenState
               CyraCard(
                 elevation: CyraElevation.e2,
                 padding: const EdgeInsets.all(18),
-                child: Column(
-                  children: [
-                    _buildMetricRow(
-                      title: 'Projektovaná forma (TSB)',
-                      value: '${_projectedTsb.toStringAsFixed(1)} TSB',
-                      color: _tsbColor,
-                      subtitle: 'Vaše čistá svalová čerstvost',
-                    ),
-                    const Divider(color: Colors.white10),
-                    _buildMetricRow(
-                      title: 'Projektovaná kondice (CTL)',
-                      value: '${_projectedCtl.toStringAsFixed(1)} ctl',
-                      color: _neonCyan,
-                      subtitle: 'Zbývající aerobní kapacita',
-                    ),
-                    const Divider(color: Colors.white10),
-                    _buildMetricRow(
-                      title: 'Projektovaná únava (ATL)',
-                      value: '${_projectedAtl.toStringAsFixed(1)} atl',
-                      color: _neonPink,
-                      subtitle: 'Odbouraný metabolický stres',
-                    ),
-                  ],
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _controlsTick,
+                  builder: (context, _, _) => Column(
+                    children: [
+                      _buildMetricRow(
+                        title: 'Projektovaná forma (TSB)',
+                        value: '${_projectedTsb.toStringAsFixed(1)} TSB',
+                        color: _tsbColor,
+                        subtitle: 'Vaše čistá svalová čerstvost',
+                      ),
+                      const Divider(color: Colors.white10),
+                      _buildMetricRow(
+                        title: 'Projektovaná kondice (CTL)',
+                        value: '${_projectedCtl.toStringAsFixed(1)} ctl',
+                        color: _neonCyan,
+                        subtitle: 'Zbývající aerobní kapacita',
+                      ),
+                      const Divider(color: Colors.white10),
+                      _buildMetricRow(
+                        title: 'Projektovaná únava (ATL)',
+                        value: '${_projectedAtl.toStringAsFixed(1)} atl',
+                        color: _neonPink,
+                        subtitle: 'Odbouraný metabolický stres',
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
@@ -617,12 +648,15 @@ class _SupercompensationTaperScreenState
                       ],
                     ),
                     const SizedBox(height: 12),
-                    Text(
-                      _aiAdvice,
-                      style: const TextStyle(
-                        color: _textWhite,
-                        fontSize: 11,
-                        height: 1.45,
+                    ValueListenableBuilder<int>(
+                      valueListenable: _controlsTick,
+                      builder: (context, _, _) => Text(
+                        _aiAdvice,
+                        style: const TextStyle(
+                          color: _textWhite,
+                          fontSize: 11,
+                          height: 1.45,
+                        ),
                       ),
                     ),
                     const Divider(color: Colors.white10, height: 24),
@@ -662,7 +696,7 @@ class _SupercompensationTaperScreenState
         HapticService.selection();
         setState(() {
           _selectedStrategy = index;
-          _recalculateTaperMetrics();
+          _recalculateTaperMetrics(notifyRoot: false);
         });
       },
       child: Container(
@@ -886,5 +920,12 @@ class _BanisterCurvesPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _BanisterCurvesPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _BanisterCurvesPainter oldDelegate) =>
+      oldDelegate.daysUntilRace != daysUntilRace ||
+      oldDelegate.currentCtl != currentCtl ||
+      oldDelegate.currentAtl != currentAtl ||
+      oldDelegate.strategy != strategy ||
+      oldDelegate.colorCyan != colorCyan ||
+      oldDelegate.colorPink != colorPink ||
+      oldDelegate.colorGold != colorGold;
 }

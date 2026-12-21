@@ -70,8 +70,6 @@ class PerformanceCenterService {
   static Future<PerformanceCenterSnapshot>? _inFlightBuild;
   static int _cacheEpoch = 0;
   static const Duration _cacheTtl = Duration(seconds: 60);
-  static const int _isolateSessionsThreshold = 15;
-  static const int _isolateWellnessDaysThreshold = 30;
 
   static void clearCache() {
     _cacheEpoch++;
@@ -157,8 +155,7 @@ class PerformanceCenterService {
         .toList();
 
     final bool useIsolate =
-        sessions.length >= _isolateSessionsThreshold ||
-        wellnessSnapshot.dailySummaries.length >= _isolateWellnessDaysThreshold;
+        sessions.isNotEmpty || wellnessSnapshot.dailySummaries.isNotEmpty;
     final analytics = useIsolate
         ? await compute(_computePerformanceAnalyticsIsolate, (
             profile: profile,
