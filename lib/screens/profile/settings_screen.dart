@@ -15,11 +15,13 @@ import '../../services/strava/strava_service.dart';
 import '../../services/garmin/garmin_service.dart';
 import '../../services/aws/aws_auth_service.dart';
 import '../../services/aws/aws_backup_service.dart';
+import '../../services/aws/aws_config.dart';
 import '../../services/sync/activity_sync_service.dart';
 import '../../services/wellness/platform_health_reader.dart';
 import '../../services/wellness/wellness_service.dart';
 import '../../services/training/training_service.dart';
 import '../../services/offline/offline_mode_service.dart';
+import '../../services/offline/offline_mutation_queue.dart';
 import '../../services/payment/payment_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/haptic_service.dart';
@@ -1596,7 +1598,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ? 'Stand-alone mobile operation without cloud'.tr(context)
               : (kDebugMode
                         ? 'Local development backend active'
-                        : (ApiConfig.isBackendConfigured
+                        : (ApiConfig.isBackendConfigured ||
+                                  AwsConfig.isConfigured
                               ? 'Online cloud sync enabled'
                               : 'Cloud endpoint not configured'))
                     .tr(context),
@@ -1608,6 +1611,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
               if (mounted) setState(() {});
             },
           ),
+        ),
+        ValueListenableBuilder<QueueStatusSnapshot>(
+          valueListenable: OfflineMutationQueue.instance.statusNotifier,
+          builder: (context, status, _) {
+            final hasIssue = status.hasEscalated;
+            final hasPending = status.pendingCount > 0;
+            final subtitle =
+                status.statusBarMessage ?? 'All changes synced'.tr(context);
+            return Semantics(
+              liveRegion: true,
+              child: CyraGroupedTile(
+                leading: CyraGroupedIcon(
+                  icon: hasIssue
+                      ? Icons.error_outline_rounded
+                      : (hasPending
+                            ? Icons.sync_rounded
+                            : Icons.check_circle_outline_rounded),
+                  backgroundColor: hasIssue
+                      ? const Color(0xFFFF3B30)
+                      : (hasPending
+                            ? const Color(0xFFFF9500)
+                            : const Color(0xFF34C759)),
+                ),
+                title: 'Sync queue'.tr(context),
+                subtitle: subtitle,
+              ),
+            );
+          },
         ),
       ],
     );

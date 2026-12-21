@@ -259,6 +259,8 @@ class AppStrings {
       'Subscription unlocks full biomechanics, 3D stadium, and unlimited AI coach.':
           'Předplatné odemkne kompletní biomechaniku, 3D stadion a neomezeného AI trenéra.',
       'Full Offline Mode': 'Kompletní Offline Režim',
+      'Sync queue': 'Fronta synchronizace',
+      'All changes synced': 'Všechny změny synchronizovány',
       'Cloud & Online Mode': 'Cloud a online režim',
       'Development Online Mode': 'Vývojový Online Režim',
       'Stand-alone mobile operation without cloud':
@@ -9599,6 +9601,8 @@ class AppStrings {
       'Subscription unlocks full biomechanics, 3D stadium, and unlimited AI coach.':
           'Das Abonnement schaltet volle Biomechanik, 3D-Stadion und unbegrenzten KI-Coach frei.',
       'Full Offline Mode': 'Vollständiger Offline-Modus',
+      'Sync queue': 'Synchronisierungswarteschlange',
+      'All changes synced': 'Alle Änderungen synchronisiert',
       'Cloud & Online Mode': 'Cloud- & Online-Modus',
       'Development Online Mode': 'Entwicklungs-Online-Modus',
       'Stand-alone mobile operation without cloud':
@@ -14680,6 +14684,8 @@ class AppStrings {
       'Subscription unlocks full biomechanics, 3D stadium, and unlimited AI coach.':
           'La suscripción desbloquea biomecánica completa, estadio 3D y entrenador IA ilimitado.',
       'Full Offline Mode': 'Modo sin conexión completo',
+      'Sync queue': 'Cola de sincronización',
+      'All changes synced': 'Todos los cambios sincronizados',
       'Cloud & Online Mode': 'Modo nube y en línea',
       'Development Online Mode': 'Modo de desarrollo en línea',
       'Stand-alone mobile operation without cloud':

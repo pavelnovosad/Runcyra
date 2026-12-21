@@ -161,6 +161,8 @@ class CrashReportingService {
     }
   }
 
+  http.Client? _ownedHttpClient;
+
   /// Configures an HTTPS JSON transport for dispatching crash reports.
   ///
   /// Uses `--dart-define=CRASH_REPORT_ENDPOINT=...` and enforces HTTPS
@@ -173,6 +175,8 @@ class CrashReportingService {
     http.Client? client,
   }) {
     _transport = null;
+    _ownedHttpClient?.close();
+    _ownedHttpClient = null;
     final resolvedUrl = (endpointUrl ?? _defaultEndpoint).trim();
     if (resolvedUrl.isEmpty) return;
 
@@ -203,7 +207,14 @@ class CrashReportingService {
         _effectivePort(uri) == _effectivePort(apiUri);
 
     final resolvedKey = (apiKey ?? '').trim();
-    final httpClient = client ?? _createPinnedClient();
+    final http.Client httpClient;
+    if (client != null) {
+      httpClient = client;
+    } else {
+      final created = _createPinnedClient();
+      _ownedHttpClient = created;
+      httpClient = created;
+    }
 
     _transport = (CrashReportEntry entry) async {
       try {

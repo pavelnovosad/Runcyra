@@ -208,6 +208,9 @@ class TeamChallengeService {
   Future<List<ChallengeContribution>> fetchContributions(
     String challengeId,
   ) async {
+    if (OfflineModeService.instance.isOfflineMode || !AwsConfig.isConfigured) {
+      return const [];
+    }
     try {
       final body = jsonEncode({'challenge_id': challengeId});
       final response = await SpkiPinningService.instance.sharedClient

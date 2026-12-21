@@ -17,6 +17,7 @@ import '../../services/map/map_config.dart';
 import '../../services/map/personal_heatmap_service.dart';
 import '../../services/map/territory_capture_service.dart';
 import '../../services/map_service.dart';
+import '../../services/offline/offline_mode_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/map/map_tile_presets.dart';
 import '../../widgets/map/territory_share_card_modal.dart';
@@ -818,8 +819,19 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   static final http.Client _nominatimClient = http.Client();
+  int _placeSearchSeq = 0;
 
   Future<void> _performPlaceSearch(String query) async {
+    final seq = ++_placeSearchSeq;
+    if (OfflineModeService.instance.isOfflineMode) {
+      if (mounted && seq == _placeSearchSeq) {
+        setState(() {
+          _searchResults = const [];
+          _isSearching = false;
+        });
+      }
+      return;
+    }
     try {
       final uri = Uri.https('nominatim.openstreetmap.org', '/search', {
         'q': query,
@@ -834,7 +846,7 @@ class _MapScreenState extends State<MapScreen> {
           )
           .timeout(const Duration(seconds: 6));
 
-      if (!mounted) return;
+      if (!mounted || seq != _placeSearchSeq) return;
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body) as List<dynamic>;
         final results = decoded
@@ -865,7 +877,7 @@ class _MapScreenState extends State<MapScreen> {
       // Ignore transient network errors during place search.
     }
 
-    if (mounted) {
+    if (mounted && seq == _placeSearchSeq) {
       setState(() => _isSearching = false);
     }
   }

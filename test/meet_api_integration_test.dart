@@ -42,11 +42,13 @@ void main() {
     setUp(() async {
       final prefs = await SharedPreferences.getInstance();
       await prefs.clear();
+      MeetCalendarService.clearCache();
       MeetCalendarService.mockApiClient = null;
       await OfflineModeService.instance.setOfflineMode(false);
     });
 
     tearDown(() async {
+      MeetCalendarService.clearCache();
       MeetCalendarService.mockApiClient = null;
       await OfflineModeService.instance.setOfflineMode(true);
     });
