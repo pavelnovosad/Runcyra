@@ -50,6 +50,7 @@ class AppleTodayScreen extends StatefulWidget {
   final VoidCallback? onStartWorkout;
   final VoidCallback? onOpenCommandDeck;
   final VoidCallback? onOpenTraining;
+  final int refreshRevision;
 
   const AppleTodayScreen({
     super.key,
@@ -58,6 +59,7 @@ class AppleTodayScreen extends StatefulWidget {
     this.onStartWorkout,
     this.onOpenCommandDeck,
     this.onOpenTraining,
+    this.refreshRevision = 0,
   });
 
   @override
@@ -87,6 +89,14 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
 
   void _onUnitsChanged() {
     if (mounted) setState(() {});
+  }
+
+  @override
+  void didUpdateWidget(covariant AppleTodayScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshRevision != widget.refreshRevision) {
+      unawaited(_loadDashboardData());
+    }
   }
 
   @override

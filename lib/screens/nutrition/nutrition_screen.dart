@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -34,7 +35,9 @@ import 'race_fueling_strategy_screen.dart';
 import '../../localization/app_strings.dart';
 
 class NutritionScreen extends StatefulWidget {
-  const NutritionScreen({super.key});
+  final int refreshRevision;
+
+  const NutritionScreen({super.key, this.refreshRevision = 0});
 
   @override
   State<NutritionScreen> createState() => _NutritionScreenState();
@@ -42,6 +45,7 @@ class NutritionScreen extends StatefulWidget {
 
 class _NutritionScreenState extends State<NutritionScreen> {
   late NutritionService _nutritionService;
+  bool _serviceInitialized = false;
   final TrainingService _trainingService = TrainingService();
   bool _isLoading = true;
   bool _isPerformanceMode = false;
@@ -70,6 +74,15 @@ class _NutritionScreenState extends State<NutritionScreen> {
     _initService();
   }
 
+  @override
+  void didUpdateWidget(covariant NutritionScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshRevision != widget.refreshRevision &&
+        _serviceInitialized) {
+      unawaited(_loadData());
+    }
+  }
+
   Future<void> _syncChallenges() async {
     final xp = XpService(UserProfileService(), TrainingService());
     await xp.updateGlobalChallenges(includeNutrition: true);
@@ -80,6 +93,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
     final serviceFuture = NutritionService.init();
     final prefs = await prefsFuture;
     _nutritionService = await serviceFuture;
+    _serviceInitialized = true;
     setState(() {
       _isPerformanceMode = prefs.getBool('isPerformanceMode') ?? false;
     });

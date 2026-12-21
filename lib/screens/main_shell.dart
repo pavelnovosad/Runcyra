@@ -126,6 +126,8 @@ class _MainShellState extends State<MainShell> {
   Future<ShellWorkspaceSnapshot>? _workspaceFuture;
   bool _isApplyingWorkspaceCoachCommand = false;
   String? _workspaceCoachSummary;
+  bool _refreshInFlight = false;
+  int? _pendingRefreshRevision;
 
   static const int _screenCount = 5;
   List<AppShellDestination> _getNavDestinations(AthleteAppMode mode) {
@@ -452,11 +454,34 @@ class _MainShellState extends State<MainShell> {
 
   void _handleAppRefresh() {
     final nextRevision = AppRefreshService.instance.revision.value;
-    if (_revision == nextRevision || !mounted) {
+    if (!mounted ||
+        (_revision == nextRevision &&
+            _pendingRefreshRevision == null &&
+            !_refreshInFlight)) {
       return;
     }
+    _pendingRefreshRevision = nextRevision;
+    if (_refreshInFlight) {
+      return;
+    }
+    unawaited(_drainPendingShellRefreshes());
+  }
 
-    unawaited(_refreshShellRevision(nextRevision));
+  Future<void> _drainPendingShellRefreshes() async {
+    _refreshInFlight = true;
+    try {
+      while (mounted) {
+        final targetRevision = _pendingRefreshRevision;
+        if (targetRevision == null || targetRevision == _revision) {
+          _pendingRefreshRevision = null;
+          break;
+        }
+        _pendingRefreshRevision = null;
+        await _refreshShellRevision(targetRevision);
+      }
+    } finally {
+      _refreshInFlight = false;
+    }
   }
 
   Future<void> _refreshShellRevision(int nextRevision) async {
@@ -492,7 +517,7 @@ class _MainShellState extends State<MainShell> {
       case 0:
         screenName = 'Today';
         screen = AppleTodayScreen(
-          key: ValueKey('today_$revision'),
+          refreshRevision: revision,
           scrollController: _todayScrollController,
           onOpenProfile: _openProfileScreen,
           onStartWorkout: () {
@@ -520,16 +545,16 @@ class _MainShellState extends State<MainShell> {
         break;
       case 1:
         screenName = 'Training';
-        screen = TrainingShell(key: ValueKey('training_$revision'));
+        screen = TrainingShell(refreshRevision: revision);
         break;
       case 2:
         screenName = 'Nutrition';
-        screen = NutritionScreen(key: ValueKey('nutrition_$revision'));
+        screen = NutritionScreen(refreshRevision: revision);
         break;
       case 3:
         screenName = 'Game';
         screen = UnityWorldLoader(
-          key: ValueKey('game_$revision'),
+          refreshRevision: revision,
           profile: _profile,
           isTab: true,
         );
@@ -582,7 +607,8 @@ class _MainShellState extends State<MainShell> {
       return const SizedBox.shrink();
     }
 
-    if (_screenCache[index] == null || _screenRevisions[index] != _revision) {
+    if (_screenCache[index] == null ||
+        (index == _currentIndex && _screenRevisions[index] != _revision)) {
       _screenCache[index] = _buildScreen(index, _revision);
       _screenRevisions[index] = _revision;
     }

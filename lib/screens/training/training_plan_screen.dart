@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -45,7 +46,9 @@ class _CoachWorkspaceInputs {
 }
 
 class TrainingPlanScreen extends StatefulWidget {
-  const TrainingPlanScreen({super.key});
+  final int refreshRevision;
+
+  const TrainingPlanScreen({super.key, this.refreshRevision = 0});
 
   @override
   State<TrainingPlanScreen> createState() => _TrainingPlanScreenState();
@@ -167,6 +170,14 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
       _onUnitPreferenceChanged,
     );
     _loadCoachWorkspace();
+  }
+
+  @override
+  void didUpdateWidget(covariant TrainingPlanScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshRevision != widget.refreshRevision) {
+      unawaited(_loadCoachWorkspace());
+    }
   }
 
   void _onUnitPreferenceChanged() {

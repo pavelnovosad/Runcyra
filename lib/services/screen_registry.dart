@@ -1101,7 +1101,13 @@ class _WellnessDetailLoaderState extends State<WellnessDetailLoader> {
 class UnityWorldLoader extends StatefulWidget {
   final UserProfile? profile;
   final bool isTab;
-  const UnityWorldLoader({super.key, this.profile, this.isTab = false});
+  final int refreshRevision;
+  const UnityWorldLoader({
+    super.key,
+    this.profile,
+    this.isTab = false,
+    this.refreshRevision = 0,
+  });
 
   @override
   State<UnityWorldLoader> createState() => _UnityWorldLoaderState();
@@ -1120,7 +1126,8 @@ class _UnityWorldLoaderState extends State<UnityWorldLoader> {
   @override
   void didUpdateWidget(covariant UnityWorldLoader oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.profile?.name != widget.profile?.name) {
+    if (oldWidget.profile?.name != widget.profile?.name ||
+        oldWidget.refreshRevision != widget.refreshRevision) {
       _load();
     }
   }

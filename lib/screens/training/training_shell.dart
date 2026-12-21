@@ -15,7 +15,9 @@ import '../wellness/gym_anatomy_atlas_screen.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 class TrainingShell extends StatefulWidget {
-  const TrainingShell({super.key});
+  final int refreshRevision;
+
+  const TrainingShell({super.key, this.refreshRevision = 0});
 
   @override
   State<TrainingShell> createState() => _TrainingShellState();
@@ -33,12 +35,14 @@ class _TrainingShellState extends State<TrainingShell> {
   int _currentIndex = 0;
   late final List<bool> _loadedScreens;
   late final List<Widget?> _screenCache;
+  late final List<int> _screenRevisions;
 
   @override
   void initState() {
     super.initState();
     _loadedScreens = List<bool>.filled(_tabs.length, false);
     _screenCache = List<Widget?>.filled(_tabs.length, null);
+    _screenRevisions = List<int>.filled(_tabs.length, -1);
     _loadedScreens[_currentIndex] = true;
     if (kDebugMode) {
       debugPreviewNavNotifier.addListener(_handleDebugPreviewNav);
@@ -74,7 +78,12 @@ class _TrainingShellState extends State<TrainingShell> {
     if (!_loadedScreens[index]) {
       return const SizedBox.shrink();
     }
-    _screenCache[index] ??= _buildScreen(index);
+    if (_screenCache[index] == null ||
+        (index == _currentIndex &&
+            _screenRevisions[index] != widget.refreshRevision)) {
+      _screenCache[index] = _buildScreen(index);
+      _screenRevisions[index] = widget.refreshRevision;
+    }
     return TickerMode(
       enabled: index == _currentIndex,
       child: _screenCache[index]!,
@@ -84,11 +93,11 @@ class _TrainingShellState extends State<TrainingShell> {
   Widget _buildScreen(int index) {
     switch (index) {
       case 0:
-        return const TrainingLogScreen();
+        return TrainingLogScreen(refreshRevision: widget.refreshRevision);
       case 1:
-        return const TrainingCalendarScreen();
+        return TrainingCalendarScreen(refreshRevision: widget.refreshRevision);
       case 2:
-        return const TrainingPlanScreen();
+        return TrainingPlanScreen(refreshRevision: widget.refreshRevision);
       case 3:
         return GymAnatomyAtlasScreen(
           isEmbedded: true,

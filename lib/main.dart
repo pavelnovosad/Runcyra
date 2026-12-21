@@ -922,10 +922,7 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
         theme: AppTheme.getTheme(),
         scrollBehavior: const CyraScrollBehavior(),
         onGenerateRoute: AppRoutes.generate,
-        home: ErrorBoundary(
-          screenName: 'MainShell',
-          child: MainShell(key: ValueKey('shell_${locale.languageCode}')),
-        ),
+        home: ErrorBoundary(screenName: 'MainShell', child: const MainShell()),
         builder: (context, child) {
           return Listener(
             behavior: HitTestBehavior.translucent,

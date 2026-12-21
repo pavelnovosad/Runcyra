@@ -24,7 +24,9 @@ import 'add_edit_training_session_screen.dart';
 import '../../services/haptic_service.dart';
 
 class TrainingCalendarScreen extends StatefulWidget {
-  const TrainingCalendarScreen({super.key});
+  final int refreshRevision;
+
+  const TrainingCalendarScreen({super.key, this.refreshRevision = 0});
 
   @override
   State<TrainingCalendarScreen> createState() => _TrainingCalendarScreenState();
@@ -33,6 +35,7 @@ class TrainingCalendarScreen extends StatefulWidget {
 class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
   final TrainingService _trainingService = TrainingService();
   late final NutritionService _nutritionService;
+  bool _nutritionInitialized = false;
   final StreakService _streakService = StreakService();
   late final StravaAuthService _stravaAuthService;
   late final ActivitySyncService _syncService;
@@ -95,6 +98,17 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
   }
 
   @override
+  void didUpdateWidget(covariant TrainingCalendarScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshRevision != widget.refreshRevision &&
+        _nutritionInitialized) {
+      unawaited(
+        _loadData(forceRefreshNutrition: true, skipBackgroundSync: true),
+      );
+    }
+  }
+
+  @override
   void dispose() {
     UnitPreferencesService.instance.isImperialNotifier.removeListener(
       _onUnitPreferenceChanged,
@@ -108,6 +122,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
       NutritionService.init(),
     ]);
     _nutritionService = results[1] as NutritionService;
+    _nutritionInitialized = true;
     await _loadData();
   }
 

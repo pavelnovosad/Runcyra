@@ -39,7 +39,9 @@ import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
 
 class TrainingLogScreen extends StatefulWidget {
-  const TrainingLogScreen({super.key});
+  final int refreshRevision;
+
+  const TrainingLogScreen({super.key, this.refreshRevision = 0});
 
   @override
   State<TrainingLogScreen> createState() => _TrainingLogScreenState();
@@ -93,6 +95,25 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
       _onUnitPreferenceChanged,
     );
     _initialize();
+  }
+
+  @override
+  void didUpdateWidget(covariant TrainingLogScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshRevision != widget.refreshRevision) {
+      unawaited(_refreshOnRevision());
+    }
+  }
+
+  Future<void> _refreshOnRevision() async {
+    unawaited(_loadVolumeGoals());
+    unawaited(_loadSessions(syncVisibleRange: false));
+    final profile = await UserProfileService().getProfile();
+    if (mounted) {
+      setState(() {
+        _profile = profile;
+      });
+    }
   }
 
   void _onUnitPreferenceChanged() {
