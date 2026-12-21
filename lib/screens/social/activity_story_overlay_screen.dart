@@ -223,7 +223,6 @@ class _ActivityStoryOverlayScreenState extends State<ActivityStoryOverlayScreen>
                                                   selectedTheme: _selectedTheme,
                                                   selectedStickerText:
                                                       _stickerTexts[_selectedSticker],
-                                                  blurIntensity: _blurIntensity,
                                                   cardOpacity: _cardOpacity,
                                                   cornerRadius: _cornerRadius,
                                                   accentColor: _accentColor,
@@ -1065,7 +1064,6 @@ class _ActivityStoryOverlayScreenState extends State<ActivityStoryOverlayScreen>
 class _ActivityStoryOverlayPainter extends CustomPainter {
   final int selectedTheme;
   final String selectedStickerText;
-  final double blurIntensity;
   final double cardOpacity;
   final double cornerRadius;
   final Color accentColor;
@@ -1074,12 +1072,49 @@ class _ActivityStoryOverlayPainter extends CustomPainter {
   _ActivityStoryOverlayPainter({
     required this.selectedTheme,
     required this.selectedStickerText,
-    required this.blurIntensity,
     required this.cardOpacity,
     required this.cornerRadius,
     required this.accentColor,
     required this.showReferralWatermark,
   });
+
+  static final Map<int, TextPainter> _textCache = <int, TextPainter>{};
+
+  static TextPainter _cachedText(
+    String text,
+    TextStyle style, {
+    TextAlign textAlign = TextAlign.left,
+    double maxWidth = double.infinity,
+  }) {
+    final key = Object.hash(
+      text,
+      style.color,
+      style.fontSize,
+      style.fontWeight?.value,
+      style.letterSpacing,
+      style.shadows?.length ?? 0,
+      style.shadows != null && style.shadows!.isNotEmpty
+          ? style.shadows!.first.color
+          : null,
+      textAlign,
+      maxWidth.isFinite ? maxWidth.round() : -1,
+    );
+    final existing = _textCache.remove(key);
+    if (existing != null) {
+      _textCache[key] = existing;
+      return existing;
+    }
+    if (_textCache.length >= 128) {
+      _textCache.remove(_textCache.keys.first);
+    }
+    final tp = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textAlign: textAlign,
+      textDirection: TextDirection.ltr,
+    )..layout(maxWidth: maxWidth);
+    _textCache[key] = tp;
+    return tp;
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -1087,51 +1122,42 @@ class _ActivityStoryOverlayPainter extends CustomPainter {
     final height = size.height;
 
     // 1. Draw top brand bar (RunCyra Logo)
-    final logoTextPainter = TextPainter(
-      text: TextSpan(
-        text: 'RUNCYRA OS',
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: 10,
-          fontWeight: FontWeight.w900,
-          letterSpacing: 3.0,
-          shadows: [
-            Shadow(color: accentColor.withValues(alpha: 0.5), blurRadius: 4.0),
-          ],
-        ),
+    final logoTextPainter = _cachedText(
+      'RUNCYRA OS',
+      TextStyle(
+        color: Colors.white,
+        fontSize: 10,
+        fontWeight: FontWeight.w900,
+        letterSpacing: 3.0,
+        shadows: [
+          Shadow(color: accentColor.withValues(alpha: 0.5), blurRadius: 4.0),
+        ],
       ),
-      textDirection: TextDirection.ltr,
-    )..layout();
+    );
     logoTextPainter.paint(canvas, Offset(width * 0.1, 24));
 
-    final brandSubText = TextPainter(
-      text: const TextSpan(
-        text: 'CELLULAR ATHLETICS',
-        style: TextStyle(
-          color: Colors.white60,
-          fontSize: 5,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 1.5,
-        ),
+    final brandSubText = _cachedText(
+      'CELLULAR ATHLETICS',
+      const TextStyle(
+        color: Colors.white60,
+        fontSize: 5,
+        fontWeight: FontWeight.bold,
+        letterSpacing: 1.5,
       ),
-      textDirection: TextDirection.ltr,
-    )..layout();
+    );
     brandSubText.paint(canvas, Offset(width * 0.1, 36));
 
     // 1.1 Draw elegant top right referral watermark if enabled
     if (showReferralWatermark) {
-      final watermarkText = TextPainter(
-        text: TextSpan(
-          text: 'RUNCYRA CELLULAR OS v2.0',
-          style: TextStyle(
-            color: accentColor.withValues(alpha: 0.65),
-            fontSize: 5,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 0.5,
-          ),
+      final watermarkText = _cachedText(
+        'RUNCYRA CELLULAR OS v2.0',
+        TextStyle(
+          color: accentColor.withValues(alpha: 0.65),
+          fontSize: 5,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 0.5,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
       watermarkText.paint(
         canvas,
         Offset(width * 0.9 - watermarkText.width, 24),
@@ -1250,18 +1276,15 @@ class _ActivityStoryOverlayPainter extends CustomPainter {
       );
 
       // Label under QR
-      final qrLabel = TextPainter(
-        text: TextSpan(
-          text: 'SCAN TO JOIN',
-          style: TextStyle(
-            color: accentColor.withValues(alpha: 0.6),
-            fontSize: 3.5,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 0.2,
-          ),
+      final qrLabel = _cachedText(
+        'SCAN TO JOIN',
+        TextStyle(
+          color: accentColor.withValues(alpha: 0.6),
+          fontSize: 3.5,
+          fontWeight: FontWeight.bold,
+          letterSpacing: 0.2,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
       qrLabel.paint(
         canvas,
         Offset(cardRect.right - qrLabel.width - 6, cardRect.bottom - 13),
@@ -1293,19 +1316,17 @@ class _ActivityStoryOverlayPainter extends CustomPainter {
     canvas.drawRRect(stickerRRect, stickerBorderPaint);
 
     // Sticker text
-    final stickerTextPainter = TextPainter(
-      text: TextSpan(
-        text: selectedStickerText,
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: 6,
-          fontWeight: FontWeight.w900,
-          letterSpacing: 0.5,
-        ),
+    final stickerTextPainter = _cachedText(
+      selectedStickerText,
+      const TextStyle(
+        color: Colors.white,
+        fontSize: 6,
+        fontWeight: FontWeight.w900,
+        letterSpacing: 0.5,
       ),
       textAlign: TextAlign.center,
-      textDirection: TextDirection.ltr,
-    )..layout(maxWidth: stickerRect.width - 16);
+      maxWidth: stickerRect.width - 16,
+    );
 
     stickerTextPainter.paint(
       canvas,
@@ -1317,18 +1338,15 @@ class _ActivityStoryOverlayPainter extends CustomPainter {
     );
 
     // 5. Draw swipe up instruction at the very bottom
-    final swipeText = TextPainter(
-      text: TextSpan(
-        text: 'SWIPE UP TO DETECT BIO-LIMITS',
-        style: TextStyle(
-          color: Colors.white.withValues(alpha: 0.5),
-          fontSize: 5,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 2.0,
-        ),
+    final swipeText = _cachedText(
+      'SWIPE UP TO DETECT BIO-LIMITS',
+      TextStyle(
+        color: Colors.white.withValues(alpha: 0.5),
+        fontSize: 5,
+        fontWeight: FontWeight.bold,
+        letterSpacing: 2.0,
       ),
-      textDirection: TextDirection.ltr,
-    )..layout();
+    );
     swipeText.paint(
       canvas,
       Offset((width - swipeText.width) * 0.5, height - 24),
@@ -1439,31 +1457,25 @@ class _ActivityStoryOverlayPainter extends CustomPainter {
       );
 
       // Giant distance display in center
-      final distPainter = TextPainter(
-        text: const TextSpan(
-          text: '21.1',
-          style: TextStyle(
-            color: Colors.black,
-            fontSize: 48,
-            fontWeight: FontWeight.w900,
-            letterSpacing: -1.0,
-          ),
+      final distPainter = _cachedText(
+        '21.1',
+        const TextStyle(
+          color: Colors.black,
+          fontSize: 48,
+          fontWeight: FontWeight.w900,
+          letterSpacing: -1.0,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
       distPainter.paint(canvas, Offset(left + 20, top + 40));
 
-      final unitPainter = TextPainter(
-        text: const TextSpan(
-          text: 'kilometers completed',
-          style: TextStyle(
-            color: Colors.black54,
-            fontSize: 8,
-            fontWeight: FontWeight.bold,
-          ),
+      final unitPainter = _cachedText(
+        'kilometers completed',
+        const TextStyle(
+          color: Colors.black54,
+          fontSize: 8,
+          fontWeight: FontWeight.bold,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
       unitPainter.paint(canvas, Offset(left + 22, top + 88));
 
       // Row of secondary stats
@@ -1656,18 +1668,15 @@ class _ActivityStoryOverlayPainter extends CustomPainter {
     FontWeight fontWeight = FontWeight.normal,
     double letterSpacing = 0.0,
   }) {
-    final tp = TextPainter(
-      text: TextSpan(
-        text: text,
-        style: TextStyle(
-          color: color,
-          fontSize: size,
-          fontWeight: fontWeight,
-          letterSpacing: letterSpacing,
-        ),
+    final tp = _cachedText(
+      text,
+      TextStyle(
+        color: color,
+        fontSize: size,
+        fontWeight: fontWeight,
+        letterSpacing: letterSpacing,
       ),
-      textDirection: TextDirection.ltr,
-    )..layout();
+    );
     tp.paint(canvas, Offset(x, y));
   }
 
@@ -1679,30 +1688,20 @@ class _ActivityStoryOverlayPainter extends CustomPainter {
     double y,
     Color valColor,
   ) {
-    final labelTp = TextPainter(
-      text: TextSpan(
-        text: label,
-        style: const TextStyle(
-          color: Color(0xFF94A3B8),
-          fontSize: 6,
-          fontWeight: FontWeight.bold,
-        ),
+    final labelTp = _cachedText(
+      label,
+      const TextStyle(
+        color: Color(0xFF94A3B8),
+        fontSize: 6,
+        fontWeight: FontWeight.bold,
       ),
-      textDirection: TextDirection.ltr,
-    )..layout();
+    );
     labelTp.paint(canvas, Offset(x, y));
 
-    final valTp = TextPainter(
-      text: TextSpan(
-        text: value,
-        style: TextStyle(
-          color: valColor,
-          fontSize: 13,
-          fontWeight: FontWeight.w900,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
+    final valTp = _cachedText(
+      value,
+      TextStyle(color: valColor, fontSize: 13, fontWeight: FontWeight.w900),
+    );
     valTp.paint(canvas, Offset(x, y + 8));
   }
 
@@ -1710,7 +1709,6 @@ class _ActivityStoryOverlayPainter extends CustomPainter {
   bool shouldRepaint(covariant _ActivityStoryOverlayPainter oldDelegate) =>
       oldDelegate.selectedTheme != selectedTheme ||
       oldDelegate.selectedStickerText != selectedStickerText ||
-      oldDelegate.blurIntensity != blurIntensity ||
       oldDelegate.cardOpacity != cardOpacity ||
       oldDelegate.cornerRadius != cornerRadius ||
       oldDelegate.accentColor != accentColor ||

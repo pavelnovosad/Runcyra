@@ -524,11 +524,15 @@ class _ReflexGridPainter extends CustomPainter {
         ..color = colorCyan
         ..style = PaintingStyle.fill;
 
+      final double glowAlpha = (0.25 - (pulseValue * 0.1)).clamp(0.0, 1.0);
+      final glowOuterPaint = Paint()
+        ..color = colorCyan.withValues(alpha: glowAlpha * 0.45)
+        ..style = PaintingStyle.fill;
       final glowPaint = Paint()
-        ..color = colorCyan.withValues(alpha: 0.25 - (pulseValue * 0.1))
-        ..style = PaintingStyle.fill
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5.0);
+        ..color = colorCyan.withValues(alpha: glowAlpha)
+        ..style = PaintingStyle.fill;
 
+      canvas.drawRect(glowRect.inflate(4.0), glowOuterPaint);
       canvas.drawRect(glowRect, glowPaint);
       canvas.drawRect(rect, targetPaint);
 

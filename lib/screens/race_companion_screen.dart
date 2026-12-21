@@ -56,34 +56,31 @@ class RaceCompanionScreen extends StatelessWidget {
 
   Widget _buildBottomBar(BuildContext context) {
     return ClipRRect(
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-        child: Container(
-          decoration: BoxDecoration(
-            color: const Color(0xFF070B18).withValues(alpha: 0.85),
-            border: Border(
-              top: BorderSide(
-                color: Colors.white.withValues(alpha: 0.08),
-                width: 0.5,
-              ),
+      child: Container(
+        decoration: BoxDecoration(
+          color: const Color(0xFF070B18).withValues(alpha: 0.85),
+          border: Border(
+            top: BorderSide(
+              color: Colors.white.withValues(alpha: 0.08),
+              width: 0.5,
             ),
           ),
-          padding: EdgeInsets.fromLTRB(
-            16,
-            12,
-            16,
-            12 + MediaQuery.paddingOf(context).bottom,
-          ),
-          child: CyraButton(
-            label: companion.primaryLabel,
-            icon: Icons.flag_rounded,
-            expand: true,
-            accent: const Color(0xFF38BDF8),
-            onPressed: () {
-              HapticService.success();
-              onPrimaryAction();
-            },
-          ),
+        ),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          12,
+          16,
+          12 + MediaQuery.paddingOf(context).bottom,
+        ),
+        child: CyraButton(
+          label: companion.primaryLabel,
+          icon: Icons.flag_rounded,
+          expand: true,
+          accent: const Color(0xFF38BDF8),
+          onPressed: () {
+            HapticService.success();
+            onPrimaryAction();
+          },
         ),
       ),
     );

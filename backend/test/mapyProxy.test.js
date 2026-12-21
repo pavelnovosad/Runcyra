@@ -132,3 +132,45 @@ test('mapy proxy validates inputs and never leaks API key on upstream failures',
     assert.equal(bodyText.includes('top-secret-key-xyz'), false);
   });
 });
+
+test('mapy proxy caches responses, emits Cache-Control, and coalesces in-flight calls', async () => {
+  let calls = 0;
+  let nowMs = 1_000_000;
+  const router = mapyRouter.createMapyRouter({
+    skipAuth: true,
+    apiKeyProvider: () => 'cache-test-key',
+    nowProvider: () => nowMs,
+    fetchImpl: async () => {
+      calls += 1;
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ items: [{ name: 'Stromovka' }] }),
+      };
+    },
+  });
+
+  await withServer(router, async (baseUrl) => {
+    const [r1, r2] = await Promise.all([
+      fetch(`${baseUrl}/api/v1/mapy/rgeocode?lat=50.1051&lon=14.4172&lang=cs`),
+      fetch(`${baseUrl}/api/v1/mapy/rgeocode?lat=50.1054&lon=14.4171&lang=cs`),
+    ]);
+    assert.equal(r1.status, 200);
+    assert.equal(r2.status, 200);
+    assert.equal(calls, 1);
+    assert.equal(r1.headers.get('cache-control'), 'private, max-age=3600');
+
+    const r3 = await fetch(`${baseUrl}/api/v1/mapy/rgeocode?lat=50.1052&lon=14.4173&lang=cs`);
+    assert.equal(r3.status, 200);
+    assert.equal(r3.headers.get('x-cache'), 'HIT');
+    assert.equal(calls, 1);
+
+    // Advance past 60m TTL -> fresh upstream call
+    nowMs += 61 * 60 * 1000;
+    const r4 = await fetch(`${baseUrl}/api/v1/mapy/rgeocode?lat=50.1052&lon=14.4173&lang=cs`);
+    assert.equal(r4.status, 200);
+    assert.equal(r4.headers.get('x-cache'), 'MISS');
+    assert.equal(calls, 2);
+  });
+});

@@ -12,6 +12,7 @@ void main() {
 
     setUp(() {
       SharedPreferences.setMockInitialValues({});
+      MeetCalendarService.clearCache();
       service = const MeetCalendarService();
     });
 

@@ -851,7 +851,7 @@ class _Special3DEffectsShowcaseScreenState
               width: 310.0,
               height: 200.0,
               elevation: 24.0,
-              enableHolographicShine: true,
+              enableHolographicShine: false,
               shadowColor: const Color(0xFF00D1FA).withValues(alpha: 0.35),
               layers: [
                 // Floating badge layer in depth Z: +30
@@ -926,8 +926,8 @@ class _Special3DEffectsShowcaseScreenState
                     end: Alignment.bottomRight,
                     colors: [
                       Color(0xFF1E1B4B),
-                      AppTheme.primaryLightGray,
-                      Color(0xFF030712),
+                      Color(0xFF1C1C1E),
+                      Color(0xFF141416),
                     ],
                   ),
                 ),

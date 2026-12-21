@@ -64,6 +64,16 @@ class RouteFingerprintMatcher {
   static const double corridorToleranceMeters = 50.0;
   static const double corridorMinOverlapRatio = 0.85; // 85% overlap
 
+  static List<MatchedRouteCluster>? _cachedClusters;
+  static Future<List<MatchedRouteCluster>>? _inFlightLoad;
+  static int _cacheEpoch = 0;
+
+  static void clearCache() {
+    _cacheEpoch++;
+    _cachedClusters = null;
+    _inFlightLoad = null;
+  }
+
   // --------------------------------------------------------------------------
   // MODULE 3.1: Automatické rozpoznání stadionu (Track Detection)
   // --------------------------------------------------------------------------
@@ -170,17 +180,48 @@ class RouteFingerprintMatcher {
     String? weatherCondition,
     bool persist = true,
   }) async {
-    final clusters = await getClusters();
-    final result = await Isolate.run(
-      () => _matchOrClusterCompute(
-        session: session,
-        clusters: clusters,
-        temperatureCelsius: temperatureCelsius ?? 14.0,
-        weatherCondition: weatherCondition ?? 'ideální',
-      ),
-    );
+    final epoch = _cacheEpoch;
+    final temp = temperatureCelsius ?? 14.0;
+    final weather = weatherCondition ?? 'ideální';
+    final cached = _cachedClusters;
+
+    ({MatchedRouteCluster matched, List<MatchedRouteCluster> clusters}) result;
+    if (cached != null) {
+      result = await Isolate.run(
+        () => _matchOrClusterCompute(
+          session: session,
+          clusters: cached,
+          temperatureCelsius: temp,
+          weatherCondition: weather,
+        ),
+      );
+    } else {
+      final raw = await SecureStorageService.instance.getStringMigrated(
+        _prefClustersKey,
+      );
+      final combined = await Isolate.run(() {
+        final decoded = (raw == null || raw.isEmpty)
+            ? const <MatchedRouteCluster>[]
+            : _decodeClustersJson(raw);
+        final computed = _matchOrClusterCompute(
+          session: session,
+          clusters: decoded,
+          temperatureCelsius: temp,
+          weatherCondition: weather,
+        );
+        return (
+          matched: computed.matched,
+          clusters: computed.clusters,
+          initial: decoded,
+        );
+      });
+      if (epoch == _cacheEpoch && _cachedClusters == null) {
+        _cachedClusters = combined.initial;
+      }
+      result = (matched: combined.matched, clusters: combined.clusters);
+    }
     if (persist) {
-      await _saveClusters(result.clusters);
+      await _saveClusters(result.clusters, epoch: epoch);
     }
     return result.matched;
   }
@@ -592,22 +633,56 @@ class RouteFingerprintMatcher {
   }
 
   static Future<List<MatchedRouteCluster>> getClusters() async {
+    final cached = _cachedClusters;
+    if (cached != null) return cached;
+    final inFlight = _inFlightLoad;
+    if (inFlight != null) return inFlight;
+
+    final epoch = _cacheEpoch;
+    final future = _loadClustersFromStorage(epoch);
+    _inFlightLoad = future;
+    try {
+      return await future;
+    } finally {
+      if (identical(_inFlightLoad, future)) {
+        _inFlightLoad = null;
+      }
+    }
+  }
+
+  static Future<List<MatchedRouteCluster>> _loadClustersFromStorage(
+    int epoch,
+  ) async {
     try {
       final raw = await SecureStorageService.instance.getStringMigrated(
         _prefClustersKey,
       );
       if (raw == null || raw.isEmpty) {
-        return const <MatchedRouteCluster>[];
+        const empty = <MatchedRouteCluster>[];
+        if (epoch == _cacheEpoch) {
+          _cachedClusters = empty;
+        }
+        return empty;
       }
-      return await Isolate.run(() => _decodeClustersJson(raw));
+      final decoded = await Isolate.run(() => _decodeClustersJson(raw));
+      if (epoch == _cacheEpoch) {
+        _cachedClusters = decoded;
+      }
+      return decoded;
     } catch (e) {
       debugPrint('[RouteFingerprintMatcher] Error loading clusters: $e');
       return const <MatchedRouteCluster>[];
     }
   }
 
-  static Future<void> _saveClusters(List<MatchedRouteCluster> clusters) async {
+  static Future<void> _saveClusters(
+    List<MatchedRouteCluster> clusters, {
+    int? epoch,
+  }) async {
     try {
+      if (epoch == null || epoch == _cacheEpoch) {
+        _cachedClusters = clusters;
+      }
       final encoded = await Isolate.run(() => _encodeClustersJson(clusters));
       await SecureStorageService.instance.putAndPurgeLegacy(
         _prefClustersKey,

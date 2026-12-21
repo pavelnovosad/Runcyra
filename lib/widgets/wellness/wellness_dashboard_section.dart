@@ -1187,35 +1187,40 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
                 ),
                 const SizedBox(height: 8),
                 Expanded(
-                  child: LineChart(
-                    LineChartData(
-                      minY: 20,
-                      maxY: 100,
-                      clipData: const FlClipData.all(),
-                      gridData: const FlGridData(show: false),
-                      titlesData: const FlTitlesData(show: false),
-                      borderData: FlBorderData(show: false),
-                      lineTouchData: const LineTouchData(enabled: false),
-                      lineBarsData: [
-                        LineChartBarData(
-                          spots: spots,
-                          isCurved: true,
-                          barWidth: 2.5,
-                          color: palette.accent,
-                          dotData: const FlDotData(show: false),
-                          belowBarData: BarAreaData(
-                            show: true,
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              colors: <Color>[
-                                palette.accent.withValues(alpha: 0.20),
-                                palette.accent.withValues(alpha: 0.0),
-                              ],
+                  child: Semantics(
+                    image: true,
+                    label:
+                        'Readiness sparkline, ${points.length} days, latest score ${points.last.readinessScore}',
+                    child: LineChart(
+                      LineChartData(
+                        minY: 20,
+                        maxY: 100,
+                        clipData: const FlClipData.all(),
+                        gridData: const FlGridData(show: false),
+                        titlesData: const FlTitlesData(show: false),
+                        borderData: FlBorderData(show: false),
+                        lineTouchData: const LineTouchData(enabled: false),
+                        lineBarsData: [
+                          LineChartBarData(
+                            spots: spots,
+                            isCurved: true,
+                            barWidth: 2.5,
+                            color: palette.accent,
+                            dotData: const FlDotData(show: false),
+                            belowBarData: BarAreaData(
+                              show: true,
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: <Color>[
+                                  palette.accent.withValues(alpha: 0.20),
+                                  palette.accent.withValues(alpha: 0.0),
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -2992,113 +2997,138 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
   }
 
   Widget _buildMetricGrid() {
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: widget.snapshot.metrics.length,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        crossAxisSpacing: 10,
-        mainAxisSpacing: 10,
-        childAspectRatio: 0.98,
-      ),
-      itemBuilder: (context, index) {
-        final metric = widget.snapshot.metrics[index];
-        final color = _accent(index);
-        return Container(
-          decoration: BoxDecoration(
-            color: _cardBg,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: _borderColor, width: 0.5),
-          ),
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
+    final metrics = widget.snapshot.metrics;
+    if (metrics.isEmpty) return const SizedBox.shrink();
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final tileWidth = ((constraints.maxWidth - 10) / 2).clamp(0.0, 600.0);
+        final tileHeight = tileWidth / 0.98;
+        final rows = <Widget>[];
+        for (int i = 0; i < metrics.length; i += 2) {
+          if (i > 0) rows.add(const SizedBox(height: 10));
+          rows.add(
+            Row(
+              children: [
+                Expanded(
+                  child: SizedBox(
+                    height: tileHeight,
+                    child: _buildMetricTile(i),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                if (i + 1 < metrics.length)
                   Expanded(
-                    child: Text(
-                      metric.label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: _textSecondary,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    child: SizedBox(
+                      height: tileHeight,
+                      child: _buildMetricTile(i + 1),
                     ),
-                  ),
-                  Icon(_trendIcon(metric.trend), color: color, size: 16),
-                ],
-              ),
-              const Spacer(),
-              RichText(
-                text: TextSpan(
-                  children: [
-                    TextSpan(
-                      text: metric.value,
-                      style: TextStyle(
-                        color: color,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.5,
-                        fontFeatures: const [ui.FontFeature.tabularFigures()],
-                      ),
-                    ),
-                    if (metric.unit.isNotEmpty)
-                      TextSpan(
-                        text: ' ${metric.unit}',
-                        style: const TextStyle(
-                          color: _textSecondary,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(6),
-                ),
+                  )
+                else
+                  const Expanded(child: SizedBox.shrink()),
+              ],
+            ),
+          );
+        }
+        return Column(children: rows);
+      },
+    );
+  }
+
+  Widget _buildMetricTile(int index) {
+    final metric = widget.snapshot.metrics[index];
+    final color = _accent(index);
+    return Container(
+      decoration: BoxDecoration(
+        color: _cardBg,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: _borderColor, width: 0.5),
+      ),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
                 child: Text(
-                  metric.status,
-                  style: TextStyle(
-                    color: color,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 10.5,
+                  metric.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: _textSecondary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(999),
-                child: LinearProgressIndicator(
-                  value: metric.progress.clamp(0, 1),
-                  minHeight: 4,
-                  backgroundColor: Colors.white.withValues(alpha: 0.08),
-                  valueColor: AlwaysStoppedAnimation<Color>(color),
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                metric.context,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: _textTertiary,
-                  fontSize: 11,
-                  height: 1.3,
-                ),
-              ),
+              Icon(_trendIcon(metric.trend), color: color, size: 16),
             ],
           ),
-        );
-      },
+          const Spacer(),
+          RichText(
+            text: TextSpan(
+              children: [
+                TextSpan(
+                  text: metric.value,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                    fontFeatures: const [ui.FontFeature.tabularFigures()],
+                  ),
+                ),
+                if (metric.unit.isNotEmpty)
+                  TextSpan(
+                    text: ' ${metric.unit}',
+                    style: const TextStyle(
+                      color: _textSecondary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              metric.status,
+              style: TextStyle(
+                color: color,
+                fontWeight: FontWeight.w700,
+                fontSize: 10.5,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: LinearProgressIndicator(
+              value: metric.progress.clamp(0, 1),
+              minHeight: 4,
+              backgroundColor: Colors.white.withValues(alpha: 0.08),
+              valueColor: AlwaysStoppedAnimation<Color>(color),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            metric.context,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: _textTertiary,
+              fontSize: 11,
+              height: 1.3,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -3203,144 +3233,150 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
       subtitle:
           'The color bands show when your system looks open, cautious, or under strain. Tap a point for the exact day.'
               .tr(),
-      child: SizedBox(
-        height: 210,
-        child: LineChart(
-          LineChartData(
-            minY: 20,
-            maxY: maxY.toDouble(),
-            rangeAnnotations: RangeAnnotations(
-              horizontalRangeAnnotations: [
-                HorizontalRangeAnnotation(
-                  y1: 20,
-                  y2: 54,
-                  color: _colorLow.withValues(alpha: 0.06),
-                ),
-                HorizontalRangeAnnotation(
-                  y1: 55,
-                  y2: 74,
-                  color: _colorCaution.withValues(alpha: 0.06),
-                ),
-                HorizontalRangeAnnotation(
-                  y1: 75,
-                  y2: 100,
-                  color: _colorReady.withValues(alpha: 0.06),
-                ),
-              ],
-            ),
-            gridData: FlGridData(
-              show: true,
-              drawVerticalLine: false,
-              horizontalInterval: 20,
-              getDrawingHorizontalLine: (_) => FlLine(
-                color: Colors.white.withValues(alpha: 0.06),
-                strokeWidth: 0.5,
+      child: Semantics(
+        image: true,
+        label:
+            '${widget.visibleDays}-day readiness trend chart, ${points.length} days, latest ${points.isNotEmpty ? points.last.readinessScore : 0} out of 100',
+        child: SizedBox(
+          height: 210,
+          child: LineChart(
+            LineChartData(
+              minY: 20,
+              maxY: maxY.toDouble(),
+              rangeAnnotations: RangeAnnotations(
+                horizontalRangeAnnotations: [
+                  HorizontalRangeAnnotation(
+                    y1: 20,
+                    y2: 54,
+                    color: _colorLow.withValues(alpha: 0.06),
+                  ),
+                  HorizontalRangeAnnotation(
+                    y1: 55,
+                    y2: 74,
+                    color: _colorCaution.withValues(alpha: 0.06),
+                  ),
+                  HorizontalRangeAnnotation(
+                    y1: 75,
+                    y2: 100,
+                    color: _colorReady.withValues(alpha: 0.06),
+                  ),
+                ],
               ),
-            ),
-            lineTouchData: LineTouchData(
-              enabled: true,
-              touchTooltipData: LineTouchTooltipData(
-                fitInsideHorizontally: true,
-                fitInsideVertically: true,
-                getTooltipColor: (_) => _cardElevated,
-                getTooltipItems: (spots) {
-                  return spots.map((spot) {
-                    final point = points[spot.x.toInt()];
-                    final palette = _readinessPalette(point.readinessScore);
-                    return LineTooltipItem(
-                      '${_safeFormatDate(point.date, 'd MMM')}\n',
-                      const TextStyle(
-                        color: _textSecondary,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 11,
-                      ),
-                      children: [
-                        TextSpan(
-                          text: '${point.readinessScore} ${palette.label}',
-                          style: TextStyle(
-                            color: palette.accent,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 13,
-                          ),
+              gridData: FlGridData(
+                show: true,
+                drawVerticalLine: false,
+                horizontalInterval: 20,
+                getDrawingHorizontalLine: (_) => FlLine(
+                  color: Colors.white.withValues(alpha: 0.06),
+                  strokeWidth: 0.5,
+                ),
+              ),
+              lineTouchData: LineTouchData(
+                enabled: true,
+                touchTooltipData: LineTouchTooltipData(
+                  fitInsideHorizontally: true,
+                  fitInsideVertically: true,
+                  getTooltipColor: (_) => _cardElevated,
+                  getTooltipItems: (spots) {
+                    return spots.map((spot) {
+                      final point = points[spot.x.toInt()];
+                      final palette = _readinessPalette(point.readinessScore);
+                      return LineTooltipItem(
+                        '${_safeFormatDate(point.date, 'd MMM')}\n',
+                        const TextStyle(
+                          color: _textSecondary,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 11,
                         ),
-                      ],
-                    );
-                  }).toList();
-                },
+                        children: [
+                          TextSpan(
+                            text: '${point.readinessScore} ${palette.label}',
+                            style: TextStyle(
+                              color: palette.accent,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
+                      );
+                    }).toList();
+                  },
+                ),
               ),
-            ),
-            titlesData: FlTitlesData(
-              topTitles: const AxisTitles(
-                sideTitles: SideTitles(showTitles: false),
-              ),
-              rightTitles: const AxisTitles(
-                sideTitles: SideTitles(showTitles: false),
-              ),
-              leftTitles: AxisTitles(
-                sideTitles: SideTitles(
-                  showTitles: true,
-                  reservedSize: 26,
-                  getTitlesWidget: (value, _) => Text(
-                    value.toInt().toString(),
-                    style: const TextStyle(
-                      color: _textTertiary,
-                      fontSize: 10.5,
-                      fontFeatures: [ui.FontFeature.tabularFigures()],
+              titlesData: FlTitlesData(
+                topTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                rightTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                leftTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 26,
+                    getTitlesWidget: (value, _) => Text(
+                      value.toInt().toString(),
+                      style: const TextStyle(
+                        color: _textTertiary,
+                        fontSize: 10.5,
+                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                ),
+                bottomTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 24,
+                    interval: _xInterval(points.length),
+                    getTitlesWidget: (value, _) => _bottomLabel(
+                      points,
+                      value,
+                      format: widget.visibleDays >= 30 ? 'd/M' : 'd',
                     ),
                   ),
                 ),
               ),
-              bottomTitles: AxisTitles(
-                sideTitles: SideTitles(
-                  showTitles: true,
-                  reservedSize: 24,
-                  interval: _xInterval(points.length),
-                  getTitlesWidget: (value, _) => _bottomLabel(
-                    points,
-                    value,
-                    format: widget.visibleDays >= 30 ? 'd/M' : 'd',
+              borderData: FlBorderData(show: false),
+              lineBarsData: [
+                LineChartBarData(
+                  isCurved: true,
+                  barWidth: 2.5,
+                  color: _colorSky,
+                  belowBarData: BarAreaData(
+                    show: true,
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        _colorSky.withValues(alpha: 0.18),
+                        _colorSky.withValues(alpha: 0.0),
+                      ],
+                    ),
                   ),
+                  dotData: FlDotData(
+                    show: points.length <= 14,
+                    getDotPainter: (spot, bar, data, index) =>
+                        FlDotCirclePainter(
+                          radius: 3,
+                          color: _colorSky,
+                          strokeColor: Colors.black,
+                          strokeWidth: 1.5,
+                        ),
+                  ),
+                  spots: points
+                      .asMap()
+                      .entries
+                      .map(
+                        (entry) => FlSpot(
+                          entry.key.toDouble(),
+                          entry.value.readinessScore.toDouble(),
+                        ),
+                      )
+                      .toList(),
                 ),
-              ),
+              ],
             ),
-            borderData: FlBorderData(show: false),
-            lineBarsData: [
-              LineChartBarData(
-                isCurved: true,
-                barWidth: 2.5,
-                color: _colorSky,
-                belowBarData: BarAreaData(
-                  show: true,
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      _colorSky.withValues(alpha: 0.18),
-                      _colorSky.withValues(alpha: 0.0),
-                    ],
-                  ),
-                ),
-                dotData: FlDotData(
-                  show: points.length <= 14,
-                  getDotPainter: (spot, bar, data, index) => FlDotCirclePainter(
-                    radius: 3,
-                    color: _colorSky,
-                    strokeColor: Colors.black,
-                    strokeWidth: 1.5,
-                  ),
-                ),
-                spots: points
-                    .asMap()
-                    .entries
-                    .map(
-                      (entry) => FlSpot(
-                        entry.key.toDouble(),
-                        entry.value.readinessScore.toDouble(),
-                      ),
-                    )
-                    .toList(),
-              ),
-            ],
           ),
         ),
       ),
@@ -3371,89 +3407,93 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
       subtitle:
           'Bars keep short nights obvious. Tap one to see the exact duration for that sleep window.'
               .tr(),
-      child: SizedBox(
-        height: 210,
-        child: BarChart(
-          BarChartData(
-            minY: 0,
-            maxY: 10,
-            barGroups: bars,
-            alignment: BarChartAlignment.spaceBetween,
-            barTouchData: BarTouchData(
-              enabled: true,
-              touchTooltipData: BarTouchTooltipData(
-                fitInsideHorizontally: true,
-                fitInsideVertically: true,
-                getTooltipColor: (_) => _cardElevated,
-                getTooltipItem: (group, groupIndex, rod, rodIndex) {
-                  final point = points[group.x.toInt()];
-                  final sleepHours = rod.toY;
-                  return BarTooltipItem(
-                    '${_safeFormatDate(point.date, 'E d MMM')}\n',
-                    const TextStyle(
-                      color: _textSecondary,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 11,
-                    ),
-                    children: [
-                      TextSpan(
-                        text:
-                            '${sleepHours.toStringAsFixed(1)} h sleep\n${point.readinessScore} readiness',
-                        style: const TextStyle(
-                          color: _textPrimary,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 13,
-                        ),
+      child: Semantics(
+        image: true,
+        label: 'Sleep duration bar chart, ${points.length} nights',
+        child: SizedBox(
+          height: 210,
+          child: BarChart(
+            BarChartData(
+              minY: 0,
+              maxY: 10,
+              barGroups: bars,
+              alignment: BarChartAlignment.spaceBetween,
+              barTouchData: BarTouchData(
+                enabled: true,
+                touchTooltipData: BarTouchTooltipData(
+                  fitInsideHorizontally: true,
+                  fitInsideVertically: true,
+                  getTooltipColor: (_) => _cardElevated,
+                  getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                    final point = points[group.x.toInt()];
+                    final sleepHours = rod.toY;
+                    return BarTooltipItem(
+                      '${_safeFormatDate(point.date, 'E d MMM')}\n',
+                      const TextStyle(
+                        color: _textSecondary,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 11,
                       ),
-                    ],
-                  );
-                },
+                      children: [
+                        TextSpan(
+                          text:
+                              '${sleepHours.toStringAsFixed(1)} h sleep\n${point.readinessScore} readiness',
+                          style: const TextStyle(
+                            color: _textPrimary,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
               ),
-            ),
-            gridData: FlGridData(
-              show: true,
-              drawVerticalLine: false,
-              horizontalInterval: 2,
-              getDrawingHorizontalLine: (_) => FlLine(
-                color: Colors.white.withValues(alpha: 0.06),
-                strokeWidth: 0.5,
+              gridData: FlGridData(
+                show: true,
+                drawVerticalLine: false,
+                horizontalInterval: 2,
+                getDrawingHorizontalLine: (_) => FlLine(
+                  color: Colors.white.withValues(alpha: 0.06),
+                  strokeWidth: 0.5,
+                ),
               ),
-            ),
-            titlesData: FlTitlesData(
-              topTitles: const AxisTitles(
-                sideTitles: SideTitles(showTitles: false),
-              ),
-              rightTitles: const AxisTitles(
-                sideTitles: SideTitles(showTitles: false),
-              ),
-              leftTitles: AxisTitles(
-                sideTitles: SideTitles(
-                  showTitles: true,
-                  reservedSize: 26,
-                  getTitlesWidget: (value, _) => Text(
-                    '${value.toInt()}h',
-                    style: const TextStyle(
-                      color: _textTertiary,
-                      fontSize: 10.5,
-                      fontFeatures: [ui.FontFeature.tabularFigures()],
+              titlesData: FlTitlesData(
+                topTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                rightTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                leftTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 26,
+                    getTitlesWidget: (value, _) => Text(
+                      '${value.toInt()}h',
+                      style: const TextStyle(
+                        color: _textTertiary,
+                        fontSize: 10.5,
+                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
+                ),
+                bottomTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 24,
+                    interval: _xInterval(points.length),
+                    getTitlesWidget: (value, _) => _bottomLabel(
+                      points,
+                      value,
+                      format: widget.visibleDays >= 30 ? 'd/M' : 'd',
                     ),
                   ),
                 ),
               ),
-              bottomTitles: AxisTitles(
-                sideTitles: SideTitles(
-                  showTitles: true,
-                  reservedSize: 24,
-                  interval: _xInterval(points.length),
-                  getTitlesWidget: (value, _) => _bottomLabel(
-                    points,
-                    value,
-                    format: widget.visibleDays >= 30 ? 'd/M' : 'd',
-                  ),
-                ),
-              ),
+              borderData: FlBorderData(show: false),
             ),
-            borderData: FlBorderData(show: false),
           ),
         ),
       ),
@@ -3501,95 +3541,100 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
           _legendDot(_colorLow, 'Resting HR'.tr()),
         ],
       ),
-      child: SizedBox(
-        height: 210,
-        child: LineChart(
-          LineChartData(
-            minY: 0,
-            maxY: 100,
-            gridData: FlGridData(
-              show: true,
-              drawVerticalLine: false,
-              horizontalInterval: 25,
-              getDrawingHorizontalLine: (_) => FlLine(
-                color: Colors.white.withValues(alpha: 0.06),
-                strokeWidth: 0.5,
+      child: Semantics(
+        image: true,
+        label:
+            'Normalized HRV and resting heart rate chart, ${points.length} days',
+        child: SizedBox(
+          height: 210,
+          child: LineChart(
+            LineChartData(
+              minY: 0,
+              maxY: 100,
+              gridData: FlGridData(
+                show: true,
+                drawVerticalLine: false,
+                horizontalInterval: 25,
+                getDrawingHorizontalLine: (_) => FlLine(
+                  color: Colors.white.withValues(alpha: 0.06),
+                  strokeWidth: 0.5,
+                ),
               ),
-            ),
-            lineTouchData: LineTouchData(
-              enabled: true,
-              touchTooltipData: LineTouchTooltipData(
-                fitInsideHorizontally: true,
-                fitInsideVertically: true,
-                getTooltipColor: (_) => _cardElevated,
-                getTooltipItems: (spots) {
-                  return spots.map((spot) {
-                    final point = points[spot.x.toInt()];
-                    final isHrv = spot.barIndex == 0;
-                    return LineTooltipItem(
-                      '${_safeFormatDate(point.date, 'E d MMM')}\n',
-                      const TextStyle(
-                        color: _textSecondary,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 11,
-                      ),
-                      children: [
-                        TextSpan(
-                          text: isHrv
-                              ? '${point.hrv?.round() ?? '--'} ms HRV'
-                              : '${point.restingHr?.round() ?? '--'} bpm RHR',
-                          style: TextStyle(
-                            color: isHrv ? _colorPurple : _colorLow,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 13,
-                          ),
+              lineTouchData: LineTouchData(
+                enabled: true,
+                touchTooltipData: LineTouchTooltipData(
+                  fitInsideHorizontally: true,
+                  fitInsideVertically: true,
+                  getTooltipColor: (_) => _cardElevated,
+                  getTooltipItems: (spots) {
+                    return spots.map((spot) {
+                      final point = points[spot.x.toInt()];
+                      final isHrv = spot.barIndex == 0;
+                      return LineTooltipItem(
+                        '${_safeFormatDate(point.date, 'E d MMM')}\n',
+                        const TextStyle(
+                          color: _textSecondary,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 11,
                         ),
-                      ],
-                    );
-                  }).toList();
-                },
+                        children: [
+                          TextSpan(
+                            text: isHrv
+                                ? '${point.hrv?.round() ?? '--'} ms HRV'
+                                : '${point.restingHr?.round() ?? '--'} bpm RHR',
+                            style: TextStyle(
+                              color: isHrv ? _colorPurple : _colorLow,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
+                      );
+                    }).toList();
+                  },
+                ),
               ),
-            ),
-            titlesData: FlTitlesData(
-              topTitles: const AxisTitles(
-                sideTitles: SideTitles(showTitles: false),
-              ),
-              rightTitles: const AxisTitles(
-                sideTitles: SideTitles(showTitles: false),
-              ),
-              leftTitles: const AxisTitles(
-                sideTitles: SideTitles(showTitles: false),
-              ),
-              bottomTitles: AxisTitles(
-                sideTitles: SideTitles(
-                  showTitles: true,
-                  reservedSize: 24,
-                  interval: _xInterval(points.length),
-                  getTitlesWidget: (value, _) => _bottomLabel(
-                    points,
-                    value,
-                    format: widget.visibleDays >= 30 ? 'd/M' : 'd',
+              titlesData: FlTitlesData(
+                topTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                rightTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                leftTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                bottomTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 24,
+                    interval: _xInterval(points.length),
+                    getTitlesWidget: (value, _) => _bottomLabel(
+                      points,
+                      value,
+                      format: widget.visibleDays >= 30 ? 'd/M' : 'd',
+                    ),
                   ),
                 ),
               ),
+              borderData: FlBorderData(show: false),
+              lineBarsData: [
+                LineChartBarData(
+                  spots: hrvSpots,
+                  isCurved: true,
+                  barWidth: 2.5,
+                  color: _colorPurple,
+                  dotData: const FlDotData(show: false),
+                ),
+                LineChartBarData(
+                  spots: hrSpots,
+                  isCurved: true,
+                  barWidth: 2.5,
+                  color: _colorLow,
+                  dotData: const FlDotData(show: false),
+                ),
+              ],
             ),
-            borderData: FlBorderData(show: false),
-            lineBarsData: [
-              LineChartBarData(
-                spots: hrvSpots,
-                isCurved: true,
-                barWidth: 2.5,
-                color: _colorPurple,
-                dotData: const FlDotData(show: false),
-              ),
-              LineChartBarData(
-                spots: hrSpots,
-                isCurved: true,
-                barWidth: 2.5,
-                color: _colorLow,
-                dotData: const FlDotData(show: false),
-              ),
-            ],
           ),
         ),
       ),
@@ -3628,105 +3673,109 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
           _legendDot(_colorCaution, 'Exercise (x10m)'.tr()),
         ],
       ),
-      child: SizedBox(
-        height: 210,
-        child: LineChart(
-          LineChartData(
-            minY: 0,
-            maxY: math.max(
-              16,
-              points
-                  .map(
-                    (point) => math.max(
-                      point.steps / 1000,
-                      point.exerciseMinutes / 10,
-                    ),
-                  )
-                  .fold<double>(0, math.max),
-            ),
-            gridData: FlGridData(
-              show: true,
-              drawVerticalLine: false,
-              horizontalInterval: 4,
-              getDrawingHorizontalLine: (_) => FlLine(
-                color: Colors.white.withValues(alpha: 0.06),
-                strokeWidth: 0.5,
-              ),
-            ),
-            lineTouchData: LineTouchData(
-              enabled: true,
-              touchTooltipData: LineTouchTooltipData(
-                fitInsideHorizontally: true,
-                fitInsideVertically: true,
-                getTooltipColor: (_) => _cardElevated,
-                getTooltipItems: (spots) {
-                  return spots.map((spot) {
-                    final point = points[spot.x.toInt()];
-                    final isSteps = spot.barIndex == 0;
-                    return LineTooltipItem(
-                      '${_safeFormatDate(point.date, 'E d MMM')}\n',
-                      const TextStyle(
-                        color: _textSecondary,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 11,
+      child: Semantics(
+        image: true,
+        label: 'Daily steps and exercise minutes chart, ${points.length} days',
+        child: SizedBox(
+          height: 210,
+          child: LineChart(
+            LineChartData(
+              minY: 0,
+              maxY: math.max(
+                16,
+                points
+                    .map(
+                      (point) => math.max(
+                        point.steps / 1000,
+                        point.exerciseMinutes / 10,
                       ),
-                      children: [
-                        TextSpan(
-                          text: isSteps
-                              ? '${point.steps} steps'
-                              : '${point.exerciseMinutes.toStringAsFixed(0)} min exercise',
-                          style: TextStyle(
-                            color: isSteps ? _colorReady : _colorCaution,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 13,
-                          ),
+                    )
+                    .fold<double>(0, math.max),
+              ),
+              gridData: FlGridData(
+                show: true,
+                drawVerticalLine: false,
+                horizontalInterval: 4,
+                getDrawingHorizontalLine: (_) => FlLine(
+                  color: Colors.white.withValues(alpha: 0.06),
+                  strokeWidth: 0.5,
+                ),
+              ),
+              lineTouchData: LineTouchData(
+                enabled: true,
+                touchTooltipData: LineTouchTooltipData(
+                  fitInsideHorizontally: true,
+                  fitInsideVertically: true,
+                  getTooltipColor: (_) => _cardElevated,
+                  getTooltipItems: (spots) {
+                    return spots.map((spot) {
+                      final point = points[spot.x.toInt()];
+                      final isSteps = spot.barIndex == 0;
+                      return LineTooltipItem(
+                        '${_safeFormatDate(point.date, 'E d MMM')}\n',
+                        const TextStyle(
+                          color: _textSecondary,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 11,
                         ),
-                      ],
-                    );
-                  }).toList();
-                },
+                        children: [
+                          TextSpan(
+                            text: isSteps
+                                ? '${point.steps} steps'
+                                : '${point.exerciseMinutes.toStringAsFixed(0)} min exercise',
+                            style: TextStyle(
+                              color: isSteps ? _colorReady : _colorCaution,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
+                      );
+                    }).toList();
+                  },
+                ),
               ),
-            ),
-            titlesData: FlTitlesData(
-              topTitles: const AxisTitles(
-                sideTitles: SideTitles(showTitles: false),
-              ),
-              rightTitles: const AxisTitles(
-                sideTitles: SideTitles(showTitles: false),
-              ),
-              leftTitles: const AxisTitles(
-                sideTitles: SideTitles(showTitles: false),
-              ),
-              bottomTitles: AxisTitles(
-                sideTitles: SideTitles(
-                  showTitles: true,
-                  reservedSize: 24,
-                  interval: _xInterval(points.length),
-                  getTitlesWidget: (value, _) => _bottomLabel(
-                    points,
-                    value,
-                    format: widget.visibleDays >= 30 ? 'd/M' : 'd',
+              titlesData: FlTitlesData(
+                topTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                rightTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                leftTitles: const AxisTitles(
+                  sideTitles: SideTitles(showTitles: false),
+                ),
+                bottomTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 24,
+                    interval: _xInterval(points.length),
+                    getTitlesWidget: (value, _) => _bottomLabel(
+                      points,
+                      value,
+                      format: widget.visibleDays >= 30 ? 'd/M' : 'd',
+                    ),
                   ),
                 ),
               ),
+              borderData: FlBorderData(show: false),
+              lineBarsData: [
+                LineChartBarData(
+                  spots: stepSpots,
+                  isCurved: true,
+                  barWidth: 2.5,
+                  color: _colorReady,
+                  dotData: const FlDotData(show: false),
+                ),
+                LineChartBarData(
+                  spots: exerciseSpots,
+                  isCurved: true,
+                  barWidth: 2.5,
+                  color: _colorCaution,
+                  dotData: const FlDotData(show: false),
+                ),
+              ],
             ),
-            borderData: FlBorderData(show: false),
-            lineBarsData: [
-              LineChartBarData(
-                spots: stepSpots,
-                isCurved: true,
-                barWidth: 2.5,
-                color: _colorReady,
-                dotData: const FlDotData(show: false),
-              ),
-              LineChartBarData(
-                spots: exerciseSpots,
-                isCurved: true,
-                barWidth: 2.5,
-                color: _colorCaution,
-                dotData: const FlDotData(show: false),
-              ),
-            ],
           ),
         ),
       ),

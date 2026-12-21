@@ -10,6 +10,7 @@ TextPainter _cachedAnatomyTextPainter(String text, TextStyle style) {
     style.fontWeight?.value,
     style.fontFamily,
     style.letterSpacing,
+    style.height,
     style.shadows?.length ?? 0,
     style.shadows != null && style.shadows!.isNotEmpty
         ? style.shadows!.first.color
@@ -4483,8 +4484,6 @@ class _AnatomicalBodyPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 0.5;
 
-      final textPainter = TextPainter(textDirection: TextDirection.ltr);
-
       void drawSkeletonLabel(
         String jointName,
         String czechName,
@@ -4515,9 +4514,9 @@ class _AnatomicalBodyPainter extends CustomPainter {
           );
 
           // Draw small backing frame
-          textPainter.text = TextSpan(
-            text: '$czechName\n($latinName)',
-            style: TextStyle(
+          final textPainter = _cachedAnatomyTextPainter(
+            '$czechName\n($latinName)',
+            TextStyle(
               color: const Color(
                 0xFF5AC8FA,
               ).withValues(alpha: labelOpacity * 0.95),
@@ -4527,7 +4526,6 @@ class _AnatomicalBodyPainter extends CustomPainter {
               height: 1.25,
             ),
           );
-          textPainter.layout();
 
           // Draw a small high-tech corner tick border around text
           final double textW = textPainter.width;
@@ -4976,7 +4974,6 @@ class _EmgWavePainter extends CustomPainter {
     canvas.drawPath(path, wavePaint);
 
     // Render signal stats in top corner
-    final textPainter = TextPainter(textDirection: TextDirection.ltr);
     final int frequency = contraction > 0.5
         ? (activeLevel * 140 + math.sin(animationValue * 10) * 5).round()
         : (12 + fatigue * 0.2 + math.sin(animationValue * 15) * 2).round();
@@ -4985,16 +4982,15 @@ class _EmgWavePainter extends CustomPainter {
         ? 'EMG: MAX REKRUTACE ($frequency Hz)'
         : 'EMG: TONUS / KLID ($frequency Hz)';
 
-    textPainter.text = TextSpan(
-      text: status,
-      style: const TextStyle(
+    final textPainter = _cachedAnatomyTextPainter(
+      status,
+      const TextStyle(
         color: Color(0xFF5AC8FA),
         fontSize: 7.5,
         fontWeight: FontWeight.bold,
         letterSpacing: 0.6,
       ),
     );
-    textPainter.layout();
     textPainter.paint(canvas, const Offset(6, 4));
   }
 
@@ -5474,18 +5470,16 @@ class _BiochemicalChartPainter extends CustomPainter {
     }
 
     // Draw Threshold text label
-    final textPainter = TextPainter(textDirection: TextDirection.ltr);
-    textPainter.text = const TextSpan(
-      text: 'ANEROBNÍ PRÁH (4.0 mmol/L)',
-      style: TextStyle(
+    final threshPainter = _cachedAnatomyTextPainter(
+      'ANEROBNÍ PRÁH (4.0 mmol/L)',
+      const TextStyle(
         color: Color(0xFFFF2A85),
         fontSize: 6,
         fontWeight: FontWeight.bold,
         letterSpacing: 0.5,
       ),
     );
-    textPainter.layout();
-    textPainter.paint(canvas, Offset(6, threshY - 8));
+    threshPainter.paint(canvas, Offset(6, threshY - 8));
 
     // Paths for curves
     final atpPath = Path();
@@ -5666,16 +5660,15 @@ class _BiochemicalChartPainter extends CustomPainter {
         ),
         Paint()..color = color,
       );
-      textPainter.text = TextSpan(
-        text: label,
-        style: TextStyle(
+      final legendPainter = _cachedAnatomyTextPainter(
+        label,
+        TextStyle(
           color: Colors.white.withValues(alpha: 0.8),
           fontSize: 6.5,
           fontWeight: FontWeight.bold,
         ),
       );
-      textPainter.layout();
-      textPainter.paint(canvas, Offset(offset.dx + 8, offset.dy - 2));
+      legendPainter.paint(canvas, Offset(offset.dx + 8, offset.dy - 2));
     }
 
     drawLegendItem(Offset(width - 150, 6), 'ATP', const Color(0xFF39FF14));
@@ -5831,8 +5824,6 @@ class _ExerciseMovementPainter extends CustomPainter {
       ..color = const Color(0xFF5AC8FA)
       ..style = PaintingStyle.fill;
 
-    final textPainter = TextPainter(textDirection: TextDirection.ltr);
-
     // Determine the type of exercise to draw
     final String nameLower = exerciseName.toLowerCase();
 
@@ -5900,16 +5891,14 @@ class _ExerciseMovementPainter extends CustomPainter {
           12.0,
           muscleGlowPaint,
         );
-        textPainter.text = const TextSpan(
-          text: 'KONTRAKCE KVADRICEPSŮ',
-          style: TextStyle(
+        _cachedAnatomyTextPainter(
+          'KONTRAKCE KVADRICEPSŮ',
+          const TextStyle(
             color: Color(0xFFFFD700),
             fontSize: 6.5,
             fontWeight: FontWeight.bold,
           ),
-        );
-        textPainter.layout();
-        textPainter.paint(canvas, Offset(width * 0.08, height * 0.15));
+        ).paint(canvas, Offset(width * 0.08, height * 0.15));
       }
 
       // Biomechanical Angle Arc on knee
@@ -5920,29 +5909,25 @@ class _ExerciseMovementPainter extends CustomPainter {
       canvas.drawCircle(knee, 8, kneeArcPaint);
 
       final int angleVal = (180 - squatFactor * 90).round();
-      textPainter.text = TextSpan(
-        text: 'ÚHEL: $angleVal°',
-        style: const TextStyle(
+      _cachedAnatomyTextPainter(
+        'ÚHEL: $angleVal°',
+        const TextStyle(
           color: Color(0xFF5AC8FA),
           fontSize: 6,
           fontWeight: FontWeight.bold,
           fontFamily: 'monospace',
         ),
-      );
-      textPainter.layout();
-      textPainter.paint(canvas, Offset(knee.dx - 10, knee.dy + 12));
+      ).paint(canvas, Offset(knee.dx - 10, knee.dy + 12));
 
       // Coaching label
-      textPainter.text = const TextSpan(
-        text: 'PÁTEŘ: BEZPEČNÁ (ROVNÁ)',
-        style: TextStyle(
+      _cachedAnatomyTextPainter(
+        'PÁTEŘ: BEZPEČNÁ (ROVNÁ)',
+        const TextStyle(
           color: Color(0xFF39FF14),
           fontSize: 7,
           fontWeight: FontWeight.bold,
         ),
-      );
-      textPainter.layout();
-      textPainter.paint(canvas, Offset(shoulder.dx - 45, shoulder.dy - 22));
+      ).paint(canvas, Offset(shoulder.dx - 45, shoulder.dy - 22));
     } else if (nameLower.contains('tah') || nameLower.contains('deadlift')) {
       // DEADLIFT animation (Side view)
       final double hingeFactor = cycle; // 0.0 (standing) to 1.0 (bar on floor)
@@ -6014,16 +5999,14 @@ class _ExerciseMovementPainter extends CustomPainter {
           12.0,
           muscleGlowPaint,
         );
-        textPainter.text = const TextSpan(
-          text: 'TAH ZADNÍHO ŘETĚZCE',
-          style: TextStyle(
+        _cachedAnatomyTextPainter(
+          'TAH ZADNÍHO ŘETĚZCE',
+          const TextStyle(
             color: Color(0xFFFFD700),
             fontSize: 6.5,
             fontWeight: FontWeight.bold,
           ),
-        );
-        textPainter.layout();
-        textPainter.paint(canvas, Offset(width * 0.08, height * 0.15));
+        ).paint(canvas, Offset(width * 0.08, height * 0.15));
       }
 
       // Straight back indicator line overlay
@@ -6037,16 +6020,14 @@ class _ExerciseMovementPainter extends CustomPainter {
         backLinePaint,
       );
 
-      textPainter.text = const TextSpan(
-        text: 'PLOCHÁ ZÁDA (OK)',
-        style: TextStyle(
+      _cachedAnatomyTextPainter(
+        'PLOCHÁ ZÁDA (OK)',
+        const TextStyle(
           color: Color(0xFF39FF14),
           fontSize: 6.5,
           fontWeight: FontWeight.bold,
         ),
-      );
-      textPainter.layout();
-      textPainter.paint(canvas, Offset(shoulder.dx - 45, shoulder.dy - 12));
+      ).paint(canvas, Offset(shoulder.dx - 45, shoulder.dy - 12));
     } else if (nameLower.contains('klik') ||
         nameLower.contains('pushup') ||
         nameLower.contains('plank')) {
@@ -6110,39 +6091,33 @@ class _ExerciseMovementPainter extends CustomPainter {
           ..style = PaintingStyle.fill;
         canvas.drawCircle(hip, 20 + 4 * math.sin(phase), shieldPaint);
 
-        textPainter.text = const TextSpan(
-          text: 'STABILIZACE JÁDRA',
-          style: TextStyle(
+        _cachedAnatomyTextPainter(
+          'STABILIZACE JÁDRA',
+          const TextStyle(
             color: Color(0xFF5AC8FA),
             fontSize: 7,
             fontWeight: FontWeight.bold,
           ),
-        );
-        textPainter.layout();
-        textPainter.paint(canvas, Offset(width * 0.08, height * 0.15));
+        ).paint(canvas, Offset(width * 0.08, height * 0.15));
       } else {
-        textPainter.text = const TextSpan(
-          text: 'PRÁCE PRSŮ A TRICEPSŮ',
-          style: TextStyle(
+        _cachedAnatomyTextPainter(
+          'PRÁCE PRSŮ A TRICEPSŮ',
+          const TextStyle(
             color: Color(0xFFFFD700),
             fontSize: 6.5,
             fontWeight: FontWeight.bold,
           ),
-        );
-        textPainter.layout();
-        textPainter.paint(canvas, Offset(width * 0.08, height * 0.15));
+        ).paint(canvas, Offset(width * 0.08, height * 0.15));
       }
 
-      textPainter.text = const TextSpan(
-        text: '100% ZPEVNĚNÝ TRUP',
-        style: TextStyle(
+      _cachedAnatomyTextPainter(
+        '100% ZPEVNĚNÝ TRUP',
+        const TextStyle(
           color: Color(0xFF39FF14),
           fontSize: 6.5,
           fontWeight: FontWeight.bold,
         ),
-      );
-      textPainter.layout();
-      textPainter.paint(canvas, Offset(width * 0.4, height * 0.6));
+      ).paint(canvas, Offset(width * 0.4, height * 0.6));
     } else if (nameLower.contains('shyb') ||
         nameLower.contains('pullup') ||
         nameLower.contains('přítah')) {
@@ -6228,29 +6203,25 @@ class _ExerciseMovementPainter extends CustomPainter {
           14.0,
           muscleGlowPaint,
         );
-        textPainter.text = const TextSpan(
-          text: 'KONTRAKCE ŠIROKÉHO ZÁDOVÉHO SVALU',
-          style: TextStyle(
+        _cachedAnatomyTextPainter(
+          'KONTRAKCE ŠIROKÉHO ZÁDOVÉHO SVALU',
+          const TextStyle(
             color: Color(0xFFFFD700),
             fontSize: 6.5,
             fontWeight: FontWeight.bold,
           ),
-        );
-        textPainter.layout();
-        textPainter.paint(canvas, Offset(width * 0.08, height * 0.15));
+        ).paint(canvas, Offset(width * 0.08, height * 0.15));
       }
 
       if (pullFactor > 0.8) {
-        textPainter.text = const TextSpan(
-          text: 'BRADA NAD HRAZDU (OK)',
-          style: TextStyle(
+        _cachedAnatomyTextPainter(
+          'BRADA NAD HRAZDU (OK)',
+          const TextStyle(
             color: Color(0xFF39FF14),
             fontSize: 7,
             fontWeight: FontWeight.bold,
           ),
-        );
-        textPainter.layout();
-        textPainter.paint(canvas, Offset(width * 0.5 - 45, head.dy - 16));
+        ).paint(canvas, Offset(width * 0.5 - 45, head.dy - 16));
       }
     } else if (nameLower.contains('výpon') || nameLower.contains('calf')) {
       // CALF RAISES animation (Close up of foot/ankle)
@@ -6302,27 +6273,23 @@ class _ExerciseMovementPainter extends CustomPainter {
         10.0,
         muscleGlowPaint,
       );
-      textPainter.text = const TextSpan(
-        text: 'TAH ACHILLOVY ŠLACHY',
-        style: TextStyle(
+      _cachedAnatomyTextPainter(
+        'TAH ACHILLOVY ŠLACHY',
+        const TextStyle(
           color: Color(0xFFFF8C00),
           fontSize: 6.5,
           fontWeight: FontWeight.bold,
         ),
-      );
-      textPainter.layout();
-      textPainter.paint(canvas, Offset(width * 0.08, height * 0.15));
+      ).paint(canvas, Offset(width * 0.08, height * 0.15));
 
-      textPainter.text = const TextSpan(
-        text: 'ROZSAH POHYBU (STREČINK)',
-        style: TextStyle(
+      _cachedAnatomyTextPainter(
+        'ROZSAH POHYBU (STREČINK)',
+        const TextStyle(
           color: Color(0xFF5AC8FA),
           fontSize: 6.5,
           fontWeight: FontWeight.bold,
         ),
-      );
-      textPainter.layout();
-      textPainter.paint(canvas, Offset(width * 0.45, height * 0.85));
+      ).paint(canvas, Offset(width * 0.45, height * 0.85));
     } else {
       // DEFAULT fallback animation (Generic Standing Bicep Curl / Joint motion)
       final Offset feet = Offset(width * 0.5, height * 0.85);
@@ -6362,16 +6329,14 @@ class _ExerciseMovementPainter extends CustomPainter {
           ..strokeWidth = 1.0,
       );
 
-      textPainter.text = const TextSpan(
-        text: 'DYNAMICKÁ KOORDINACE POHYBU',
-        style: TextStyle(
+      _cachedAnatomyTextPainter(
+        'DYNAMICKÁ KOORDINACE POHYBU',
+        const TextStyle(
           color: Color(0xFF5AC8FA),
           fontSize: 7,
           fontWeight: FontWeight.bold,
         ),
-      );
-      textPainter.layout();
-      textPainter.paint(canvas, Offset(width * 0.08, height * 0.15));
+      ).paint(canvas, Offset(width * 0.08, height * 0.15));
     }
   }
 

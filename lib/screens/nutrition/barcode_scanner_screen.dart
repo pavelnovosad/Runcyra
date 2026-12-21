@@ -715,8 +715,6 @@ class _ScanFramePainter extends CustomPainter {
     ..style = PaintingStyle.stroke
     ..strokeWidth = 1
     ..color = Colors.white.withValues(alpha: 0.18);
-  static const MaskFilter _bracketBlur = MaskFilter.blur(BlurStyle.normal, 3);
-  static const MaskFilter _scanLineBlur = MaskFilter.blur(BlurStyle.normal, 4);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -728,16 +726,24 @@ class _ScanFramePainter extends CustomPainter {
     // Faint full outline.
     canvas.drawRRect(rrect, _outlinePaint);
 
+    // Layered non-blurred strokes replace per-frame MaskFilter.blur passes.
+    final bracketHalo = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 8
+      ..strokeCap = StrokeCap.round
+      ..color = accent.withValues(alpha: 0.22);
     final bracket = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 4
+      ..strokeWidth = 3.5
       ..strokeCap = StrokeCap.round
-      ..color = accent
-      ..maskFilter = _bracketBlur;
+      ..color = accent;
 
     final double w = size.width;
     final double h = size.height;
-    void line(Offset a, Offset b) => canvas.drawLine(a, b, bracket);
+    void line(Offset a, Offset b) {
+      canvas.drawLine(a, b, bracketHalo);
+      canvas.drawLine(a, b, bracket);
+    }
 
     // Top-left.
     line(Offset(r, 0), Offset(r + corner, 0));
@@ -754,30 +760,54 @@ class _ScanFramePainter extends CustomPainter {
 
     if (!active) return;
 
-    // Sweeping scan line with a soft glow gradient.
+    // Sweeping scan line with a cached vertical glow shader (no MaskFilter.blur).
     final y = (size.height - 16) * progress + 8;
-    final lineRect = Rect.fromLTWH(10, y - 14, size.width - 20, 28);
-    canvas.drawRect(
-      lineRect,
+    final double bandW = size.width - 20;
+    final Paint bandPaint = _scanBandPaintFor(bandW, accent);
+    canvas.save();
+    canvas.translate(10, y - 14);
+    canvas.drawRect(Rect.fromLTWH(0, 0, bandW, 28), bandPaint);
+    canvas.restore();
+    canvas.drawLine(
+      Offset(10, y),
+      Offset(size.width - 10, y),
       Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: <Color>[
-            accent.withValues(alpha: 0.0),
-            accent.withValues(alpha: 0.28),
-            accent.withValues(alpha: 0.0),
-          ],
-        ).createShader(lineRect),
+        ..strokeWidth = 6
+        ..color = accent.withValues(alpha: 0.22),
     );
     canvas.drawLine(
       Offset(10, y),
       Offset(size.width - 10, y),
       Paint()
         ..strokeWidth = 2
-        ..color = accent
-        ..maskFilter = _scanLineBlur,
+        ..color = accent,
     );
+  }
+
+  static double? _cachedBandWidth;
+  static Color? _cachedBandAccent;
+  static Paint? _cachedBandPaint;
+
+  static Paint _scanBandPaintFor(double width, Color accent) {
+    if (_cachedBandPaint != null &&
+        _cachedBandWidth == width &&
+        _cachedBandAccent == accent) {
+      return _cachedBandPaint!;
+    }
+    final paint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: <Color>[
+          accent.withValues(alpha: 0.0),
+          accent.withValues(alpha: 0.28),
+          accent.withValues(alpha: 0.0),
+        ],
+      ).createShader(Rect.fromLTWH(0, 0, width, 28));
+    _cachedBandWidth = width;
+    _cachedBandAccent = accent;
+    _cachedBandPaint = paint;
+    return paint;
   }
 
   @override

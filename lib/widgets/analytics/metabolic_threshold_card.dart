@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../services/analytics/ventilatory_threshold_engine_service.dart';
 
@@ -46,23 +45,20 @@ class MetabolicThresholdCard extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(28),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: Padding(
-            padding: const EdgeInsets.all(22.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _buildHeader(context),
-                const SizedBox(height: 20),
-                _buildTwinThresholdPillars(context),
-                const SizedBox(height: 18),
-                _buildFatMaxBanner(context),
-                const SizedBox(height: 16),
-                _buildActionableRecommendation(context),
-              ],
-            ),
+        child: Padding(
+          padding: const EdgeInsets.all(22.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildHeader(context),
+              const SizedBox(height: 20),
+              _buildTwinThresholdPillars(context),
+              const SizedBox(height: 18),
+              _buildFatMaxBanner(context),
+              const SizedBox(height: 16),
+              _buildActionableRecommendation(context),
+            ],
           ),
         ),
       ),

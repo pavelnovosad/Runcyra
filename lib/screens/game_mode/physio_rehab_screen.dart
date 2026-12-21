@@ -41,7 +41,7 @@ class PhysioRehabScreen extends StatefulWidget {
 }
 
 class _PhysioRehabScreenState extends State<PhysioRehabScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late GameModeAthlete _currentAthlete = widget.athlete;
   // Local muscle sectors
   final List<MuscleZone> _muscles = [
@@ -93,11 +93,14 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
         isInhaling: true,
       ));
   Timer? _breathTimer;
+  bool _isAppResumed = true;
+  bool _isRouteCurrent = true;
   int _rehabProgress = 0; // 0 to 100% completed massage
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     // Risk baseline calculated from athlete training counts
     _injuryRisk = (35.0 + (widget.athlete.trainingSessions * 1.5)).clamp(
       10.0,
@@ -106,7 +109,19 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _isRouteCurrent = ModalRoute.of(context)?.isCurrent ?? true;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _isAppResumed = state == AppLifecycleState.resumed;
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _breathTimer?.cancel();
     _breathNotifier.dispose();
     super.dispose();
@@ -129,6 +144,9 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
     _breathTimer = Timer.periodic(const Duration(milliseconds: 50), (timer) {
       if (!mounted) {
         timer.cancel();
+        return;
+      }
+      if (!_isAppResumed || !_isRouteCurrent) {
         return;
       }
 

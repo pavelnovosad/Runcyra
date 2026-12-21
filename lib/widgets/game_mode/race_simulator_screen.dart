@@ -318,6 +318,14 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
     });
   }
 
+  bool _isRouteCurrent = true;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _isRouteCurrent = ModalRoute.of(context)?.isCurrent ?? true;
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -343,7 +351,7 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
       if (!mounted || !_isActive) {
         return;
       }
-      if (ModalRoute.of(context)?.isCurrent == false) return;
+      if (!_isRouteCurrent) return;
 
       final now = DateTime.now();
       final dt = now.difference(last).inMicroseconds / 1000000.0;
@@ -1837,7 +1845,12 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
       return;
     }
 
+    const maxParticles = 120;
     final count = 10 + _random.nextInt(6);
+    if (_particles.length + count > maxParticles) {
+      final excess = _particles.length + count - maxParticles;
+      _particles.removeRange(0, excess.clamp(0, _particles.length));
+    }
     for (var index = 0; index < count; index++) {
       final angle = _random.nextDouble() * math.pi * 2;
       final speed = 24 + _random.nextDouble() * 90;
@@ -4331,18 +4344,40 @@ class _GameArenaPainter extends CustomPainter {
     _paintParticles(canvas);
   }
 
-  void _paintArena3D(Canvas canvas, Size size) {
-    final camera = _buildCamera(size);
+  static _BirdNestScene? _cachedBirdNestScene;
+  static Size? _cachedBackdropSize;
+  static Color? _cachedBackdropAccent;
+  static Paint? _cachedSkyPaint;
+  static Paint? _cachedGlowPaint;
+  static Paint? _cachedAtmospherePaint;
+  static Paint? _cachedVignettePaint;
+  static final Paint _faceFillPaint = Paint();
+  static final Paint _faceStrokePaint = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1.0
+    ..color = Colors.white.withValues(alpha: 0.06);
+  static final Paint _linePaint = Paint()..strokeCap = StrokeCap.round;
+  static final Paint _dotPaint = Paint();
+  static final Path _facePath = Path();
 
+  void _ensureBackdropPaints(Size size) {
+    if (_cachedBackdropSize == size && _cachedBackdropAccent == spec.accent) {
+      return;
+    }
+    _cachedBackdropSize = size;
+    _cachedBackdropAccent = spec.accent;
     final skyRect = Offset.zero & size;
-    final sky = const LinearGradient(
-      colors: <Color>[Color(0xFF07111E), Color(0xFF0A1A33), Color(0xFF050C18)],
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-    ).createShader(skyRect);
-    canvas.drawRect(skyRect, Paint()..shader = sky);
-
-    final glow = Paint()
+    _cachedSkyPaint = Paint()
+      ..shader = const LinearGradient(
+        colors: <Color>[
+          Color(0xFF07111E),
+          Color(0xFF0A1A33),
+          Color(0xFF050C18),
+        ],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ).createShader(skyRect);
+    _cachedGlowPaint = Paint()
       ..shader =
           RadialGradient(
             colors: <Color>[
@@ -4357,14 +4392,47 @@ class _GameArenaPainter extends CustomPainter {
               radius: size.shortestSide * 0.58,
             ),
           );
+    final atmosphere = Rect.fromLTWH(
+      0,
+      size.height * 0.30,
+      size.width,
+      size.height * 0.70,
+    );
+    _cachedAtmospherePaint = Paint()
+      ..shader = LinearGradient(
+        colors: <Color>[
+          Colors.transparent,
+          Colors.black.withValues(alpha: 0.10),
+          Colors.black.withValues(alpha: 0.28),
+        ],
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+      ).createShader(atmosphere);
+    _cachedVignettePaint = Paint()
+      ..shader = RadialGradient(
+        colors: <Color>[
+          Colors.transparent,
+          Colors.black.withValues(alpha: 0.18),
+          Colors.black.withValues(alpha: 0.42),
+        ],
+        stops: const <double>[0.55, 0.82, 1.0],
+      ).createShader(skyRect);
+  }
+
+  void _paintArena3D(Canvas canvas, Size size) {
+    final camera = _buildCamera(size);
+    _ensureBackdropPaints(size);
+
+    final skyRect = Offset.zero & size;
+    canvas.drawRect(skyRect, _cachedSkyPaint!);
     canvas.drawCircle(
       Offset(size.width * 0.72, size.height * 0.18),
       size.shortestSide * 0.55,
-      glow,
+      _cachedGlowPaint!,
     );
 
-    final scene = _buildBirdNestScene(camera);
-    _drawSceneFaces(canvas, scene.faces, camera, size);
+    final scene = _cachedBirdNestScene ??= _buildBirdNestScene(camera);
+    _drawSceneFaces(canvas, scene, camera, size);
     _drawSceneLines(canvas, scene.lines, camera, size);
     _drawSceneDots(canvas, scene.dots, camera, size);
 
@@ -4384,32 +4452,8 @@ class _GameArenaPainter extends CustomPainter {
       size.width,
       size.height * 0.70,
     );
-    canvas.drawRect(
-      atmosphere,
-      Paint()
-        ..shader = LinearGradient(
-          colors: <Color>[
-            Colors.transparent,
-            Colors.black.withValues(alpha: 0.10),
-            Colors.black.withValues(alpha: 0.28),
-          ],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ).createShader(atmosphere),
-    );
-
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()
-        ..shader = RadialGradient(
-          colors: <Color>[
-            Colors.transparent,
-            Colors.black.withValues(alpha: 0.18),
-            Colors.black.withValues(alpha: 0.42),
-          ],
-          stops: const <double>[0.55, 0.82, 1.0],
-        ).createShader(Offset.zero & size),
-    );
+    canvas.drawRect(atmosphere, _cachedAtmospherePaint!);
+    canvas.drawRect(skyRect, _cachedVignettePaint!);
 
     _drawSceneOverlayText(canvas, size, camera);
   }
@@ -4693,11 +4737,21 @@ class _GameArenaPainter extends CustomPainter {
       );
     }
 
+    final shadedFaceColors = List<Color>.generate(faces.length, (i) {
+      final face = faces[i];
+      final normal = _faceNormal(face.vertices);
+      final light = normal
+          .dot(const _Vec3(-0.35, 0.78, -0.42))
+          .clamp(-1.0, 1.0);
+      final shade = (face.shade + (light * 0.12)).clamp(0.45, 1.08);
+      return _shadeColor(face.color, shade);
+    }, growable: false);
+
     return _BirdNestScene(
       faces: faces,
+      shadedFaceColors: shadedFaceColors,
       lines: lines,
       dots: dots,
-      camera: camera,
     );
   }
 
@@ -4744,12 +4798,16 @@ class _GameArenaPainter extends CustomPainter {
 
   void _drawSceneFaces(
     Canvas canvas,
-    List<_SceneFace> faces,
+    _BirdNestScene scene,
     _Camera3D camera,
     Size size,
   ) {
+    final faces = scene.faces;
+    final shadedColors = scene.shadedFaceColors;
     final projected = <_ProjectedFace>[];
-    for (final face in faces) {
+    final faceIndices = <int, int>{};
+    for (var idx = 0; idx < faces.length; idx++) {
+      final face = faces[idx];
       final pts = <_ProjectedVertex>[];
       var avgDepth = 0.0;
       var valid = true;
@@ -4766,32 +4824,24 @@ class _GameArenaPainter extends CustomPainter {
         continue;
       }
       avgDepth /= pts.length;
-      projected.add(_ProjectedFace(points: pts, face: face, depth: avgDepth));
+      final item = _ProjectedFace(points: pts, face: face, depth: avgDepth);
+      faceIndices[identityHashCode(item)] = idx;
+      projected.add(item);
     }
 
     projected.sort((a, b) => b.depth.compareTo(a.depth));
 
     for (final item in projected) {
-      final path = Path()
-        ..moveTo(item.points.first.point.dx, item.points.first.point.dy);
+      _facePath.reset();
+      _facePath.moveTo(item.points.first.point.dx, item.points.first.point.dy);
       for (var i = 1; i < item.points.length; i++) {
-        path.lineTo(item.points[i].point.dx, item.points[i].point.dy);
+        _facePath.lineTo(item.points[i].point.dx, item.points[i].point.dy);
       }
-      path.close();
-      final normal = _faceNormal(item.face.vertices);
-      final light = normal
-          .dot(const _Vec3(-0.35, 0.78, -0.42))
-          .clamp(-1.0, 1.0);
-      final shade = (item.face.shade + (light * 0.12)).clamp(0.45, 1.08);
-      final fillColor = _shadeColor(item.face.color, shade);
-      canvas.drawPath(path, Paint()..color = fillColor);
-      canvas.drawPath(
-        path,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.0
-          ..color = Colors.white.withValues(alpha: 0.06),
-      );
+      _facePath.close();
+      final idx = faceIndices[identityHashCode(item)]!;
+      _faceFillPaint.color = shadedColors[idx];
+      canvas.drawPath(_facePath, _faceFillPaint);
+      canvas.drawPath(_facePath, _faceStrokePaint);
     }
   }
 
@@ -4814,15 +4864,11 @@ class _GameArenaPainter extends CustomPainter {
     }
     projected.sort((a, b) => b.depth.compareTo(a.depth));
     for (final item in projected) {
-      canvas.drawLine(
-        item.a.point,
-        item.b.point,
-        Paint()
-          ..color = item.line.color
-          ..strokeWidth =
-              item.line.width * (0.7 + (1 / (1 + item.depth * 0.001)))
-          ..strokeCap = StrokeCap.round,
-      );
+      _linePaint
+        ..color = item.line.color
+        ..strokeWidth =
+            item.line.width * (0.7 + (1 / (1 + item.depth * 0.001)));
+      canvas.drawLine(item.a.point, item.b.point, _linePaint);
     }
   }
 
@@ -4843,11 +4889,8 @@ class _GameArenaPainter extends CustomPainter {
     projected.sort((a, b) => b.depth.compareTo(a.depth));
     for (final item in projected) {
       final factor = 0.65 + (1 / (1 + item.depth * 0.002));
-      canvas.drawCircle(
-        item.point.point,
-        item.dot.radius * factor,
-        Paint()..color = item.dot.color,
-      );
+      _dotPaint.color = item.dot.color;
+      canvas.drawCircle(item.point.point, item.dot.radius * factor, _dotPaint);
     }
   }
 
@@ -5956,15 +5999,15 @@ class _Camera3D {
 
 class _BirdNestScene {
   final List<_SceneFace> faces;
+  final List<Color> shadedFaceColors;
   final List<_SceneLine> lines;
   final List<_SceneDot> dots;
-  final _Camera3D camera;
 
   const _BirdNestScene({
     required this.faces,
+    required this.shadedFaceColors,
     required this.lines,
     required this.dots,
-    required this.camera,
   });
 }
 

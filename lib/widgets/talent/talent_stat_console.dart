@@ -272,13 +272,22 @@ class _RadarPainter extends CustomPainter {
       ..color = stroke;
 
     if (!dashed) {
+      // Layered soft strokes avoid GPU MaskFilter.blur during repaint.
       canvas.drawPath(
         path,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = strokeWidth + 3
-          ..color = stroke.withValues(alpha: 0.22)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+          ..strokeWidth = strokeWidth + 8
+          ..strokeJoin = StrokeJoin.round
+          ..color = stroke.withValues(alpha: 0.09),
+      );
+      canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeWidth + 3.5
+          ..strokeJoin = StrokeJoin.round
+          ..color = stroke.withValues(alpha: 0.18),
       );
       canvas.drawPath(path, strokePaint);
       return;
@@ -299,20 +308,20 @@ class _RadarPainter extends CustomPainter {
     for (int i = 0; i < 6; i++) {
       final Color color = TalentStatPalette.color(TalentStats.keys[i]);
       final Offset v = _vertex(c, maxR, i, values[i].clamp(6, 99) / 100.0);
-      canvas.drawCircle(
-        v,
-        7,
-        Paint()
-          ..color = color.withValues(alpha: 0.35)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
-      );
+      canvas.drawCircle(v, 9.5, Paint()..color = color.withValues(alpha: 0.12));
+      canvas.drawCircle(v, 6.5, Paint()..color = color.withValues(alpha: 0.24));
       canvas.drawCircle(v, 3.6, Paint()..color = color);
       canvas.drawCircle(v, 1.4, Paint()..color = Colors.white);
     }
   }
 
+  static final Map<String, TextPainter> _labelCache = <String, TextPainter>{};
+
   void _paintLabels(Canvas canvas, Offset c, double maxR) {
     final List<double> values = stats.values;
+    if (_labelCache.length > 96) {
+      _labelCache.clear();
+    }
     for (int i = 0; i < 6; i++) {
       final double angle = i * math.pi / 3 - math.pi / 2;
       final Offset anchor = Offset(
@@ -320,33 +329,39 @@ class _RadarPainter extends CustomPainter {
         c.dy + (maxR + 22) * math.sin(angle),
       );
       final Color color = TalentStatPalette.color(TalentStats.keys[i]);
-      final TextPainter tp = TextPainter(
-        text: TextSpan(
-          children: <InlineSpan>[
-            TextSpan(
-              text: '${_labels[i]}\n',
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.55),
-                fontSize: 8,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 0.7,
-                height: 1.3,
+      final String label = _labels[i];
+      final String valueText = values[i].round().toString();
+      final String key = '$label#$valueText#${color.toARGB32()}';
+      final TextPainter tp = _labelCache.putIfAbsent(
+        key,
+        () => TextPainter(
+          text: TextSpan(
+            children: <InlineSpan>[
+              TextSpan(
+                text: '$label\n',
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.55),
+                  fontSize: 8,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.7,
+                  height: 1.3,
+                ),
               ),
-            ),
-            TextSpan(
-              text: values[i].round().toString(),
-              style: TextStyle(
-                color: color,
-                fontSize: 12,
-                fontWeight: FontWeight.w900,
-                height: 1.1,
+              TextSpan(
+                text: valueText,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w900,
+                  height: 1.1,
+                ),
               ),
-            ),
-          ],
-        ),
-        textAlign: TextAlign.center,
-        textDirection: TextDirection.ltr,
-      )..layout();
+            ],
+          ),
+          textAlign: TextAlign.center,
+          textDirection: TextDirection.ltr,
+        )..layout(),
+      );
       tp.paint(
         canvas,
         Offset(anchor.dx - tp.width / 2, anchor.dy - tp.height / 2),
@@ -355,11 +370,19 @@ class _RadarPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _RadarPainter old) =>
-      old.sweep != sweep ||
-      old.preview != preview ||
-      old.palette.core != palette.core ||
-      old.stats.values.toString() != stats.values.toString();
+  bool shouldRepaint(covariant _RadarPainter old) {
+    if (old.sweep != sweep ||
+        old.preview != preview ||
+        old.palette.core != palette.core) {
+      return true;
+    }
+    final List<double> a = old.stats.values;
+    final List<double> b = stats.values;
+    for (int i = 0; i < 6; i++) {
+      if (a[i] != b[i]) return true;
+    }
+    return false;
+  }
 }
 
 /// Six attribute rails with inline spend buttons.

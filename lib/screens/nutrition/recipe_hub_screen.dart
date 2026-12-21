@@ -1130,68 +1130,65 @@ class RecipeDetailScreen extends StatelessWidget {
 
   Widget _buildDetailBottomBar(BuildContext context) {
     return ClipRRect(
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-        child: Container(
-          decoration: BoxDecoration(
-            color: AppTheme.shellSurface.withValues(alpha: 0.92),
-            border: const Border(
-              top: BorderSide(color: AppTheme.shellBorder, width: 0.8),
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppTheme.shellSurface.withValues(alpha: 0.92),
+          border: const Border(
+            top: BorderSide(color: AppTheme.shellBorder, width: 0.8),
+          ),
+        ),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          12,
+          16,
+          12 + MediaQuery.paddingOf(context).bottom,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: CyraButton(
+                label: isSaved
+                    ? 'Already in Library'.tr()
+                    : 'Save 1 serving'.tr(),
+                icon: isSaved
+                    ? Icons.check_circle
+                    : Icons.bookmark_add_outlined,
+                variant: CyraButtonVariant.secondary,
+                expand: true,
+                onPressed: isSaved
+                    ? null
+                    : () async {
+                        await onSavePortion();
+                        if (context.mounted) {
+                          Navigator.of(context).pop();
+                        }
+                      },
+              ),
             ),
-          ),
-          padding: EdgeInsets.fromLTRB(
-            16,
-            12,
-            16,
-            12 + MediaQuery.paddingOf(context).bottom,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: CyraButton(
-                  label: isSaved
-                      ? 'Already in Library'.tr()
-                      : 'Save 1 serving'.tr(),
-                  icon: isSaved
-                      ? Icons.check_circle
-                      : Icons.bookmark_add_outlined,
-                  variant: CyraButtonVariant.secondary,
-                  expand: true,
-                  onPressed: isSaved
-                      ? null
-                      : () async {
-                          await onSavePortion();
-                          if (context.mounted) {
-                            Navigator.of(context).pop();
-                          }
-                        },
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: CyraButton(
-                  label: 'Eat now'.tr(),
-                  icon: Icons.add_circle_outline,
-                  variant: CyraButtonVariant.primary,
-                  accent: const Color(0xFFFF9F0A),
-                  expand: true,
-                  onPressed: () async {
-                    await Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => AddFoodScreen(
-                          initialFood: recipe.toFoodPortion(),
-                          initialMealType: recipe.course.defaultMealType,
-                          selectedDate: selectedDate,
-                          category: NutritionCategory.meal,
-                        ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: CyraButton(
+                label: 'Eat now'.tr(),
+                icon: Icons.add_circle_outline,
+                variant: CyraButtonVariant.primary,
+                accent: const Color(0xFFFF9F0A),
+                expand: true,
+                onPressed: () async {
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => AddFoodScreen(
+                        initialFood: recipe.toFoodPortion(),
+                        initialMealType: recipe.course.defaultMealType,
+                        selectedDate: selectedDate,
+                        category: NutritionCategory.meal,
                       ),
-                    );
-                  },
-                ),
+                    ),
+                  );
+                },
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

@@ -53,7 +53,7 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
   bool _waitingForBridgeResponse = false;
 
   // Lobby Config state
-  int _rivalTeams = 3;
+  final ValueNotifier<int> _rivalTeamsNotifier = ValueNotifier<int>(3);
 
   // Minigame UI & Animation State
   late AnimationController _animationController;
@@ -163,6 +163,7 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
 
   @override
   void dispose() {
+    _rivalTeamsNotifier.dispose();
     _bridgeSubscription?.cancel();
     _animationController.dispose();
     super.dispose();
@@ -178,7 +179,7 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
 
     final payload = {
       'seed': math.Random().nextInt(10000),
-      'rivalTeams': _rivalTeams,
+      'rivalTeams': _rivalTeamsNotifier.value,
     };
 
     await UnityBridge.instance.postToGameObject(
@@ -424,81 +425,82 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
                   ),
                 ),
                 const SizedBox(height: 8),
-                Row(
-                  children: [
-                    IconButton(
-                      tooltip: 'Decrease'.tr(context),
-                      constraints: const BoxConstraints(
-                        minWidth: 40,
-                        minHeight: 40,
+                ValueListenableBuilder<int>(
+                  valueListenable: _rivalTeamsNotifier,
+                  builder: (context, rivalTeams, _) => Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Decrease'.tr(context),
+                        constraints: const BoxConstraints(
+                          minWidth: 40,
+                          minHeight: 40,
+                        ),
+                        padding: EdgeInsets.zero,
+                        icon: const Icon(
+                          Icons.remove_circle_outline_rounded,
+                          color: _ink,
+                          size: 22,
+                        ),
+                        onPressed: rivalTeams <= 1
+                            ? null
+                            : () {
+                                HapticService.selection();
+                                _rivalTeamsNotifier.value = rivalTeams - 1;
+                              },
                       ),
-                      padding: EdgeInsets.zero,
-                      icon: const Icon(
-                        Icons.remove_circle_outline_rounded,
-                        color: _ink,
-                        size: 22,
-                      ),
-                      onPressed: _rivalTeams <= 1
-                          ? null
-                          : () {
-                              HapticService.selection();
-                              setState(() => _rivalTeams -= 1);
+                      Expanded(
+                        child: Semantics(
+                          label: 'Rival Teams'.tr(context),
+                          value: '$rivalTeams',
+                          child: Slider.adaptive(
+                            value: rivalTeams.toDouble(),
+                            min: 1,
+                            max: 4,
+                            divisions: 3,
+                            activeColor: _accent,
+                            inactiveColor: Colors.black.withValues(alpha: 0.10),
+                            label: '$rivalTeams',
+                            onChanged: (val) {
+                              final newRivals = val.round();
+                              if (newRivals != rivalTeams) {
+                                HapticService.selection();
+                                _rivalTeamsNotifier.value = newRivals;
+                              }
                             },
-                    ),
-                    Expanded(
-                      child: Semantics(
-                        label: 'Rival Teams'.tr(context),
-                        value: '$_rivalTeams',
-                        child: Slider.adaptive(
-                          value: _rivalTeams.toDouble(),
-                          min: 1,
-                          max: 4,
-                          divisions: 3,
-                          activeColor: _accent,
-                          inactiveColor: Colors.black.withValues(alpha: 0.10),
-                          label: '$_rivalTeams',
-                          onChanged: (val) {
-                            final newRivals = val.round();
-                            if (newRivals != _rivalTeams) {
-                              HapticService.selection();
-                              setState(() {
-                                _rivalTeams = newRivals;
-                              });
-                            }
-                          },
+                          ),
                         ),
                       ),
-                    ),
-                    IconButton(
-                      tooltip: 'Increase'.tr(context),
-                      constraints: const BoxConstraints(
-                        minWidth: 40,
-                        minHeight: 40,
+                      IconButton(
+                        tooltip: 'Increase'.tr(context),
+                        constraints: const BoxConstraints(
+                          minWidth: 40,
+                          minHeight: 40,
+                        ),
+                        padding: EdgeInsets.zero,
+                        icon: const Icon(
+                          Icons.add_circle_outline_rounded,
+                          color: _ink,
+                          size: 22,
+                        ),
+                        onPressed: rivalTeams >= 4
+                            ? null
+                            : () {
+                                HapticService.selection();
+                                _rivalTeamsNotifier.value = rivalTeams + 1;
+                              },
                       ),
-                      padding: EdgeInsets.zero,
-                      icon: const Icon(
-                        Icons.add_circle_outline_rounded,
-                        color: _ink,
-                        size: 22,
+                      const SizedBox(width: 8),
+                      Text(
+                        '$rivalTeams',
+                        style: const TextStyle(
+                          color: _ink,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          fontFeatures: [ui.FontFeature.tabularFigures()],
+                        ),
                       ),
-                      onPressed: _rivalTeams >= 4
-                          ? null
-                          : () {
-                              HapticService.selection();
-                              setState(() => _rivalTeams += 1);
-                            },
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      '$_rivalTeams',
-                      style: const TextStyle(
-                        color: _ink,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        fontFeatures: [ui.FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -1194,9 +1196,9 @@ class _TimingGaugePainter extends CustomPainter {
     ..color = const Color(0xFF5AC8FA).withValues(alpha: 0.45)
     ..strokeWidth = 1.5;
   static final Paint _glowPaint = Paint()
-    ..color = const Color(0xFF39E9FF).withValues(alpha: 0.35)
-    ..strokeWidth = 6.0
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
+    ..color = const Color(0xFF39E9FF).withValues(alpha: 0.22)
+    ..strokeWidth = 9.0
+    ..strokeCap = StrokeCap.round;
   static final Paint _pointerPaint = Paint()
     ..color = const Color(0xFF1C1C1E)
     ..strokeWidth = 2.0;

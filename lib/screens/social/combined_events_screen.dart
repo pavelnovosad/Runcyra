@@ -42,7 +42,7 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
   bool _waitingForBridgeResponse = false;
 
   // Lobby Config state
-  int _rivalCount = 7;
+  final ValueNotifier<int> _rivalCountNotifier = ValueNotifier<int>(7);
   bool _configHeptathlon = false;
 
   // Minigame UI & Animation State
@@ -122,6 +122,7 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
 
   @override
   void dispose() {
+    _rivalCountNotifier.dispose();
     _bridgeSubscription?.cancel();
     _animationController.dispose();
     super.dispose();
@@ -138,7 +139,7 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
     final payload = {
       'seed': math.Random().nextInt(10000),
       'heptathlon': _configHeptathlon,
-      'rivalCount': _rivalCount,
+      'rivalCount': _rivalCountNotifier.value,
       'targetScore': _configHeptathlon ? 6000 : 7500,
     };
 
@@ -564,39 +565,82 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
                   ),
                 ),
                 const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Slider(
-                        value: _rivalCount.toDouble(),
-                        min: 1,
-                        max: 12,
-                        divisions: 11,
-                        activeColor: const Color(0xFFC2410C),
-                        inactiveColor: AppTheme.shellSurfaceAlt,
-                        label: '$_rivalCount',
-                        onChanged: (val) {
-                          final newCount = val.round();
-                          if (newCount != _rivalCount) {
-                            HapticService.selection();
-                            setState(() {
-                              _rivalCount = newCount;
-                            });
-                          }
-                        },
+                ValueListenableBuilder<int>(
+                  valueListenable: _rivalCountNotifier,
+                  builder: (context, rivalCount, _) => Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Decrease'.tr(context),
+                        constraints: const BoxConstraints(
+                          minWidth: 40,
+                          minHeight: 40,
+                        ),
+                        padding: EdgeInsets.zero,
+                        icon: const Icon(
+                          Icons.remove_circle_outline_rounded,
+                          color: AppTheme.shellText,
+                          size: 22,
+                        ),
+                        onPressed: rivalCount <= 1
+                            ? null
+                            : () {
+                                HapticService.selection();
+                                _rivalCountNotifier.value = rivalCount - 1;
+                              },
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Text(
-                      '$_rivalCount',
-                      style: const TextStyle(
-                        color: AppTheme.shellText,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w900,
-                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                      Expanded(
+                        child: Semantics(
+                          label: 'Rivals'.tr(context),
+                          value: '$rivalCount',
+                          child: Slider(
+                            value: rivalCount.toDouble(),
+                            min: 1,
+                            max: 12,
+                            divisions: 11,
+                            activeColor: const Color(0xFFC2410C),
+                            inactiveColor: AppTheme.shellSurfaceAlt,
+                            label: '$rivalCount',
+                            onChanged: (val) {
+                              final newCount = val.round();
+                              if (newCount != rivalCount) {
+                                HapticService.selection();
+                                _rivalCountNotifier.value = newCount;
+                              }
+                            },
+                          ),
+                        ),
                       ),
-                    ),
-                  ],
+                      IconButton(
+                        tooltip: 'Increase'.tr(context),
+                        constraints: const BoxConstraints(
+                          minWidth: 40,
+                          minHeight: 40,
+                        ),
+                        padding: EdgeInsets.zero,
+                        icon: const Icon(
+                          Icons.add_circle_outline_rounded,
+                          color: AppTheme.shellText,
+                          size: 22,
+                        ),
+                        onPressed: rivalCount >= 12
+                            ? null
+                            : () {
+                                HapticService.selection();
+                                _rivalCountNotifier.value = rivalCount + 1;
+                              },
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        '$rivalCount',
+                        style: const TextStyle(
+                          color: AppTheme.shellText,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          fontFeatures: [ui.FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -1053,8 +1097,13 @@ class _CombinedGaugePainter extends CustomPainter {
       centerLinePaint,
     );
 
-    // 5. Draw animated pointer indicator
+    // 5. Draw animated pointer indicator (layered halo avoids MaskFilter.blur)
     final pointerX = width * pointerValue;
+    canvas.drawLine(
+      Offset(pointerX, center.dy - 20),
+      Offset(pointerX, center.dy + 20),
+      _glowOuterPaint,
+    );
     canvas.drawLine(
       Offset(pointerX, center.dy - 20),
       Offset(pointerX, center.dy + 20),
@@ -1070,10 +1119,14 @@ class _CombinedGaugePainter extends CustomPainter {
   static final Paint _pointerPaint = Paint()
     ..color = Colors.white
     ..strokeWidth = 3.5;
+  static final Paint _glowOuterPaint = Paint()
+    ..color = const Color(0xFFFF9E00).withValues(alpha: 0.14)
+    ..strokeWidth = 15.0
+    ..strokeCap = StrokeCap.round;
   static final Paint _glowPaint = Paint()
-    ..color = const Color(0xFFFF9E00).withValues(alpha: 0.45)
+    ..color = const Color(0xFFFF9E00).withValues(alpha: 0.30)
     ..strokeWidth = 9.0
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4);
+    ..strokeCap = StrokeCap.round;
 
   @override
   bool shouldRepaint(covariant _CombinedGaugePainter oldDelegate) {

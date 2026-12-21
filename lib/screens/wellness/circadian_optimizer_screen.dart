@@ -46,6 +46,7 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
   static const Color _textMuted = Color(0xFF8E8E93);
 
   late AnimationController _spectrogramAnimController;
+  final ValueNotifier<int> _metricsTick = ValueNotifier<int>(0);
 
   @override
   void initState() {
@@ -86,6 +87,7 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
   void dispose() {
     _spectrogramAnimController.dispose();
     _hrvScanController.dispose();
+    _metricsTick.dispose();
     super.dispose();
   }
 
@@ -130,45 +132,28 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
   }
 
   void _recalculateCircadianMetrics() {
-    setState(() {
-      // Alignment drops as timezone shift gets larger, but rises slightly if sleep duration is good
-      final double shiftFactor = _timezoneShift.abs() * 7.5;
-      _alignmentScore = (100.0 - shiftFactor + (_sleepDuration - 7.5) * 4.0)
-          .clamp(15.0, 100.0);
+    // Alignment drops as timezone shift gets larger, but rises slightly if sleep duration is good
+    final double shiftFactor = _timezoneShift.abs() * 7.5;
+    _alignmentScore = (100.0 - shiftFactor + (_sleepDuration - 7.5) * 4.0)
+        .clamp(15.0, 100.0);
 
-      if (_alignmentScore < 50.0) {
-        _circadianStress = 'KRITICKÉ NARUŠENÍ (HIGH STRESS)';
-      } else if (_alignmentScore < 80.0) {
-        _circadianStress = 'STŘEDNÍ DESYNCHRONIZACE';
-      } else {
-        _circadianStress = 'VYNIKAJÍCÍ SYNCHRONIZACE';
-      }
+    if (_alignmentScore < 50.0) {
+      _circadianStress = 'KRITICKÉ NARUŠENÍ (HIGH STRESS)';
+    } else if (_alignmentScore < 80.0) {
+      _circadianStress = 'STŘEDNÍ DESYNCHRONIZACE';
+    } else {
+      _circadianStress = 'VYNIKAJÍCÍ SYNCHRONIZACE';
+    }
 
-      // HRV Baseline is lower when desynchronized
-      _hrvSleepBaseline =
-          (68.0 - (_timezoneShift.abs() * 1.8) + (_sleepDuration - 7.5) * 3.0)
-              .clamp(40.0, 95.0);
-    });
+    // HRV Baseline is lower when desynchronized
+    _hrvSleepBaseline =
+        (68.0 - (_timezoneShift.abs() * 1.8) + (_sleepDuration - 7.5) * 3.0)
+            .clamp(40.0, 95.0);
+    _metricsTick.value += 1;
   }
 
   @override
   Widget build(BuildContext context) {
-    // Derived light/sleep zones based on timezone shift and chronotype
-    // Owl sleeps 1.5h later and wakes up 1.5h later than Lark
-    final double chronotypeOffset = _chronotype == 'OWL' ? 1.5 : 0.0;
-
-    final double sleepStart = (23.0 + chronotypeOffset - _timezoneShift) % 24;
-    final double sleepEnd =
-        ((23.0 + chronotypeOffset + _sleepDuration) - _timezoneShift) % 24;
-
-    // Light exposure window (ideally right after waking up)
-    final double lightStart = sleepEnd;
-    final double lightEnd = (sleepEnd + 5.0) % 24;
-
-    // Peak athletic performance window (typically 16:00 - 19:00 local time for Lark, 17:30 - 20:30 for Owl)
-    final double peakStart = (16.0 + chronotypeOffset - _timezoneShift) % 24;
-    final double peakEnd = (19.0 + chronotypeOffset - _timezoneShift) % 24;
-
     return AppSectionScaffold(
       variant: AppBackgroundVariant.recovery,
       hueShift: 0.43,
@@ -219,50 +204,55 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                       ),
                     ),
                     const SizedBox(height: 16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'ČASOVÝ POSUN (JET LAG DIAL)',
-                          style: TextStyle(
-                            color: _textMuted,
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
+                    ValueListenableBuilder<int>(
+                      valueListenable: _metricsTick,
+                      builder: (context, _, _) => Column(
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text(
+                                'ČASOVÝ POSUN (JET LAG DIAL)',
+                                style: TextStyle(
+                                  color: _textMuted,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              Text(
+                                _timezoneShift == 0
+                                    ? 'Bez posunu'
+                                    : (_timezoneShift > 0
+                                          ? '+${_timezoneShift.toStringAsFixed(0)} hod'
+                                          : '${_timezoneShift.toStringAsFixed(0)} hod'),
+                                style: TextStyle(
+                                  color: _timezoneShift == 0
+                                      ? _neonCyan
+                                      : (_timezoneShift > 0
+                                            ? _neonAmber
+                                            : _neonPurple),
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                        Text(
-                          _timezoneShift == 0
-                              ? 'Bez posunu'
-                              : (_timezoneShift > 0
-                                    ? '+${_timezoneShift.toStringAsFixed(0)} hod'
-                                    : '${_timezoneShift.toStringAsFixed(0)} hod'),
-                          style: TextStyle(
-                            color: _timezoneShift == 0
-                                ? _neonCyan
-                                : (_timezoneShift > 0
-                                      ? _neonAmber
-                                      : _neonPurple),
-                            fontSize: 16,
-                            fontWeight: FontWeight.w900,
+                          Slider.adaptive(
+                            value: _timezoneShift,
+                            min: -12.0,
+                            max: 12.0,
+                            divisions: 24,
+                            activeColor: _timezoneShift > 0
+                                ? _neonAmber
+                                : _neonPurple,
+                            inactiveColor: Colors.white.withValues(alpha: 0.05),
+                            onChanged: (val) {
+                              _timezoneShift = val;
+                              _recalculateCircadianMetrics();
+                            },
                           ),
-                        ),
-                      ],
-                    ),
-                    Slider.adaptive(
-                      value: _timezoneShift,
-                      min: -12.0,
-                      max: 12.0,
-                      divisions: 24,
-                      activeColor: _timezoneShift > 0
-                          ? _neonAmber
-                          : _neonPurple,
-                      inactiveColor: Colors.white.withValues(alpha: 0.05),
-                      onChanged: (val) {
-                        setState(() {
-                          _timezoneShift = val;
-                          _recalculateCircadianMetrics();
-                        });
-                      },
+                        ],
+                      ),
                     ),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -513,40 +503,45 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                       ),
                     ],
                     const Divider(color: Colors.white10, height: 24),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'CELKOVÁ DÉLKA SPÁNKU',
-                          style: TextStyle(
-                            color: _textMuted,
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
+                    ValueListenableBuilder<int>(
+                      valueListenable: _metricsTick,
+                      builder: (context, _, _) => Column(
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text(
+                                'CELKOVÁ DÉLKA SPÁNKU',
+                                style: TextStyle(
+                                  color: _textMuted,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              Text(
+                                '${_sleepDuration.toStringAsFixed(1)} hod',
+                                style: const TextStyle(
+                                  color: _neonCyan,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                        Text(
-                          '${_sleepDuration.toStringAsFixed(1)} hod',
-                          style: const TextStyle(
-                            color: _neonCyan,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w900,
+                          Slider.adaptive(
+                            activeColor: _neonCyan,
+                            inactiveColor: Colors.white.withValues(alpha: 0.05),
+                            min: 4.0,
+                            max: 10.0,
+                            divisions: 12,
+                            value: _sleepDuration,
+                            onChanged: (val) {
+                              _sleepDuration = val;
+                              _recalculateCircadianMetrics();
+                            },
                           ),
-                        ),
-                      ],
-                    ),
-                    Slider.adaptive(
-                      activeColor: _neonCyan,
-                      inactiveColor: Colors.white.withValues(alpha: 0.05),
-                      min: 4.0,
-                      max: 10.0,
-                      divisions: 12,
-                      value: _sleepDuration,
-                      onChanged: (val) {
-                        setState(() {
-                          _sleepDuration = val;
-                          _recalculateCircadianMetrics();
-                        });
-                      },
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -564,38 +559,42 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                 ),
               ),
               const SizedBox(height: 8),
-              _buildGlassmorphicCard(
-                child: Column(
-                  children: [
-                    _buildMetricRow(
-                      title: 'Cirkadiánní soulad (Phase Alignment)',
-                      value: '${_alignmentScore.toStringAsFixed(0)} %',
-                      color: _alignmentScore > 80.0
-                          ? _neonCyan
-                          : (_alignmentScore > 50.0 ? _neonAmber : _neonPink),
-                      subtitle: 'Skóre synchronizace vnitřních buněčných hodin',
-                    ),
-                    const Divider(color: Colors.white10),
-                    // Item 39: Circadian Stress Detector
-                    _buildMetricRow(
-                      title: 'Cirkadiánní stres organismu',
-                      value: _circadianStress,
-                      color: _alignmentScore > 80.0
-                          ? _neonCyan
-                          : (_alignmentScore > 50.0 ? _neonAmber : _neonPink),
-                      subtitle:
-                          'Zvýšení tepové frekvence vlivem časového posunu',
-                    ),
-                    const Divider(color: Colors.white10),
-                    // Item 37: Morning Readiness HRV Baseline
-                    _buildMetricRow(
-                      title: 'Spánková HRV baseline',
-                      value: '${_hrvSleepBaseline.toStringAsFixed(0)} ms',
-                      color: _hrvSleepBaseline > 60.0 ? _neonCyan : _neonPink,
-                      subtitle:
-                          'Korekce připravenosti autonomního nervového systému',
-                    ),
-                  ],
+              ValueListenableBuilder<int>(
+                valueListenable: _metricsTick,
+                builder: (context, _, _) => _buildGlassmorphicCard(
+                  child: Column(
+                    children: [
+                      _buildMetricRow(
+                        title: 'Cirkadiánní soulad (Phase Alignment)',
+                        value: '${_alignmentScore.toStringAsFixed(0)} %',
+                        color: _alignmentScore > 80.0
+                            ? _neonCyan
+                            : (_alignmentScore > 50.0 ? _neonAmber : _neonPink),
+                        subtitle:
+                            'Skóre synchronizace vnitřních buněčných hodin',
+                      ),
+                      const Divider(color: Colors.white10),
+                      // Item 39: Circadian Stress Detector
+                      _buildMetricRow(
+                        title: 'Cirkadiánní stres organismu',
+                        value: _circadianStress,
+                        color: _alignmentScore > 80.0
+                            ? _neonCyan
+                            : (_alignmentScore > 50.0 ? _neonAmber : _neonPink),
+                        subtitle:
+                            'Zvýšení tepové frekvence vlivem časového posunu',
+                      ),
+                      const Divider(color: Colors.white10),
+                      // Item 37: Morning Readiness HRV Baseline
+                      _buildMetricRow(
+                        title: 'Spánková HRV baseline',
+                        value: '${_hrvSleepBaseline.toStringAsFixed(0)} ms',
+                        color: _hrvSleepBaseline > 60.0 ? _neonCyan : _neonPink,
+                        subtitle:
+                            'Korekce připravenosti autonomního nervového systému',
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
@@ -691,78 +690,89 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
               const SizedBox(height: 16),
 
               // NEW CARD: Jet Lag Fast-Recovery Planner (Item 32)
-              if (_timezoneShift.abs() > 0) ...[
-                Text(
-                  'JET LAG EXPEDITED RECOVERY SCHEDULE'.tr(),
-                  style: TextStyle(
-                    color: _neonAmber,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.5,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                _buildGlassmorphicCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              ValueListenableBuilder<int>(
+                valueListenable: _metricsTick,
+                builder: (context, _, _) {
+                  if (_timezoneShift.abs() <= 0) {
+                    return const SizedBox.shrink();
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Row(
-                        children: const [
-                          Icon(
-                            Icons.flight_takeoff_rounded,
-                            color: _neonAmber,
-                            size: 18,
-                          ),
-                          SizedBox(width: 8),
-                          Text(
-                            'DENNÍ PROTOKOL OBNOVY (JET LAG)',
-                            style: TextStyle(
-                              color: _textWhite,
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
                       Text(
-                        _timezoneShift > 0
-                            ? '✈️ LET NA VÝCHOD: Fáze buněčných hodin musí být POSUNUTA DOPŘEDU.'
-                            : '✈️ LET NA ZÁPAD: Fáze buněčných hodin musí být ZPOŽDĚNA.',
-                        style: const TextStyle(
+                        'JET LAG EXPEDITED RECOVERY SCHEDULE'.tr(),
+                        style: TextStyle(
                           color: _neonAmber,
-                          fontSize: 9,
-                          fontWeight: FontWeight.bold,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.5,
                         ),
                       ),
                       const SizedBox(height: 8),
-                      _buildJetLagStep(
-                        day: 'DEN 1',
-                        title: 'Světelné okno & lehký běh',
-                        desc: _timezoneShift > 0
-                            ? 'Ranní intenzivní světelná terapie (slunce nebo 10k luxů) od 7:30. Odpoledne lehký 30minutový klus v Zóně 1 k prokrvení svalů po letu.'
-                            : 'Odpolední a večerní vystavení se světlu pro potlačení spánku do 22:00. Běh zařaďte až pozdě odpoledne.',
+                      _buildGlassmorphicCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: const [
+                                Icon(
+                                  Icons.flight_takeoff_rounded,
+                                  color: _neonAmber,
+                                  size: 18,
+                                ),
+                                SizedBox(width: 8),
+                                Text(
+                                  'DENNÍ PROTOKOL OBNOVY (JET LAG)',
+                                  style: TextStyle(
+                                    color: _textWhite,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              _timezoneShift > 0
+                                  ? '✈️ LET NA VÝCHOD: Fáze buněčných hodin musí být POSUNUTA DOPŘEDU.'
+                                  : '✈️ LET NA ZÁPAD: Fáze buněčných hodin musí být ZPOŽDĚNA.',
+                              style: const TextStyle(
+                                color: _neonAmber,
+                                fontSize: 9,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            _buildJetLagStep(
+                              day: 'DEN 1',
+                              title: 'Světelné okno & lehký běh',
+                              desc: _timezoneShift > 0
+                                  ? 'Ranní intenzivní světelná terapie (slunce nebo 10k luxů) od 7:30. Odpoledne lehký 30minutový klus v Zóně 1 k prokrvení svalů po letu.'
+                                  : 'Odpolední a večerní vystavení se světlu pro potlačení spánku do 22:00. Běh zařaďte až pozdě odpoledne.',
+                            ),
+                            const Divider(color: Colors.white10),
+                            _buildJetLagStep(
+                              day: 'DEN 2',
+                              title: 'Hormonální re-sync',
+                              desc: _timezoneShift > 0
+                                  ? 'Užití melatoninu (0.5 mg) v 22:00 místního času. Hlavní trénink zařaďte kolem 16:00 (vnitřní odpolední maximum).'
+                                  : 'Melatonin není nutný, pokud nebudíte příliš brzy ráno. Běh v zóně 2 kolem poledne pro zvýšení tělesné teploty.',
+                            ),
+                            const Divider(color: Colors.white10),
+                            _buildJetLagStep(
+                              day: 'DEN 3',
+                              title: 'Plná synchronizace',
+                              desc:
+                                  'Běžný tréninkový režim s plnou intenzitou. Ranní HRV baseline by se měla vrátit do standardního rozptylu.',
+                            ),
+                          ],
+                        ),
                       ),
-                      const Divider(color: Colors.white10),
-                      _buildJetLagStep(
-                        day: 'DEN 2',
-                        title: 'Hormonální re-sync',
-                        desc: _timezoneShift > 0
-                            ? 'Užití melatoninu (0.5 mg) v 22:00 místního času. Hlavní trénink zařaďte kolem 16:00 (vnitřní odpolední maximum).'
-                            : 'Melatonin není nutný, pokud nebudíte příliš brzy ráno. Běh v zóně 2 kolem poledne pro zvýšení tělesné teploty.',
-                      ),
-                      const Divider(color: Colors.white10),
-                      _buildJetLagStep(
-                        day: 'DEN 3',
-                        title: 'Plná synchronizace',
-                        desc:
-                            'Běžný tréninkový režim s plnou intenzitou. Ranní HRV baseline by se měla vrátit do standardního rozptylu.',
-                      ),
+                      const SizedBox(height: 16),
                     ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-              ],
+                  );
+                },
+              ),
 
               // 2. 24h Chrono Clock Visualization
               _buildGlassmorphicCard(
@@ -800,16 +810,38 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                         ),
                         alignment: Alignment.center,
                         child: RepaintBoundary(
-                          child: CustomPaint(
-                            size: const Size(double.infinity, 60),
-                            painter: _CircadianTimelinePainter(
-                              sleepStart: sleepStart,
-                              sleepEnd: sleepEnd,
-                              lightStart: lightStart,
-                              lightEnd: lightEnd,
-                              peakStart: peakStart,
-                              peakEnd: peakEnd,
-                            ),
+                          child: ValueListenableBuilder<int>(
+                            valueListenable: _metricsTick,
+                            builder: (context, _, _) {
+                              final double chronotypeOffset =
+                                  _chronotype == 'OWL' ? 1.5 : 0.0;
+                              final double sleepStart =
+                                  (23.0 + chronotypeOffset - _timezoneShift) %
+                                  24;
+                              final double sleepEnd =
+                                  ((23.0 + chronotypeOffset + _sleepDuration) -
+                                      _timezoneShift) %
+                                  24;
+                              final double lightStart = sleepEnd;
+                              final double lightEnd = (sleepEnd + 5.0) % 24;
+                              final double peakStart =
+                                  (16.0 + chronotypeOffset - _timezoneShift) %
+                                  24;
+                              final double peakEnd =
+                                  (19.0 + chronotypeOffset - _timezoneShift) %
+                                  24;
+                              return CustomPaint(
+                                size: const Size(double.infinity, 60),
+                                painter: _CircadianTimelinePainter(
+                                  sleepStart: sleepStart,
+                                  sleepEnd: sleepEnd,
+                                  lightStart: lightStart,
+                                  lightEnd: lightEnd,
+                                  peakStart: peakStart,
+                                  peakEnd: peakEnd,
+                                ),
+                              );
+                            },
                           ),
                         ),
                       ),
@@ -936,30 +968,54 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                     ),
                     const SizedBox(height: 14),
 
-                    _buildAdviceTile(
-                      time:
-                          '${_formatHour(lightStart)} - ${_formatHour(lightEnd)}',
-                      title: 'Světelná terapie (Melatonin Shift)',
-                      desc:
-                          'Vystavte se jasnému slunečnímu světlu (min 10 000 luxů). To potlačí produkci melatoninu a urychlí posun hodin o 1.5 hodiny za den.',
-                      color: _neonAmber,
-                    ),
-                    const Divider(color: Colors.white10, height: 24),
-                    _buildAdviceTile(
-                      time:
-                          '${_formatHour(peakStart)} - ${_formatHour(peakEnd)}',
-                      title: 'Tréninkové maximum (Cortisol & Temp)',
-                      desc:
-                          'Doporučený čas pro hlavní trénink. Svalová teplota, reaktivita a hladina kortizolu jsou na maximu. Ideální pro intervalové a VO2 Max zatížení.',
-                      color: _neonCyan,
-                    ),
-                    const Divider(color: Colors.white10, height: 24),
-                    _buildAdviceTile(
-                      time: _formatHour((sleepStart - 1.0) % 24),
-                      title: 'Podání melatoninu (0.5 - 1.0 mg)',
-                      desc:
-                          'Užijte malou dávku melatoninu hodinu před spánkem pro ulehčení usnutí a signalizaci zklidnění organismu do centrálního nervového systému.',
-                      color: _neonPurple,
+                    ValueListenableBuilder<int>(
+                      valueListenable: _metricsTick,
+                      builder: (context, _, _) {
+                        final double chronotypeOffset = _chronotype == 'OWL'
+                            ? 1.5
+                            : 0.0;
+                        final double sleepStart =
+                            (23.0 + chronotypeOffset - _timezoneShift) % 24;
+                        final double sleepEnd =
+                            ((23.0 + chronotypeOffset + _sleepDuration) -
+                                _timezoneShift) %
+                            24;
+                        final double lightStart = sleepEnd;
+                        final double lightEnd = (sleepEnd + 5.0) % 24;
+                        final double peakStart =
+                            (16.0 + chronotypeOffset - _timezoneShift) % 24;
+                        final double peakEnd =
+                            (19.0 + chronotypeOffset - _timezoneShift) % 24;
+                        return Column(
+                          children: [
+                            _buildAdviceTile(
+                              time:
+                                  '${_formatHour(lightStart)} - ${_formatHour(lightEnd)}',
+                              title: 'Světelná terapie (Melatonin Shift)',
+                              desc:
+                                  'Vystavte se jasnému slunečnímu světlu (min 10 000 luxů). To potlačí produkci melatoninu a urychlí posun hodin o 1.5 hodiny za den.',
+                              color: _neonAmber,
+                            ),
+                            const Divider(color: Colors.white10, height: 24),
+                            _buildAdviceTile(
+                              time:
+                                  '${_formatHour(peakStart)} - ${_formatHour(peakEnd)}',
+                              title: 'Tréninkové maximum (Cortisol & Temp)',
+                              desc:
+                                  'Doporučený čas pro hlavní trénink. Svalová teplota, reaktivita a hladina kortizolu jsou na maximu. Ideální pro intervalové a VO2 Max zatížení.',
+                              color: _neonCyan,
+                            ),
+                            const Divider(color: Colors.white10, height: 24),
+                            _buildAdviceTile(
+                              time: _formatHour((sleepStart - 1.0) % 24),
+                              title: 'Podání melatoninu (0.5 - 1.0 mg)',
+                              desc:
+                                  'Užijte malou dávku melatoninu hodinu před spánkem pro ulehčení usnutí a signalizaci zklidnění organismu do centrálního nervového systému.',
+                              color: _neonPurple,
+                            ),
+                          ],
+                        );
+                      },
                     ),
                   ],
                 ),
@@ -1122,6 +1178,11 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                   elevation: 8,
                 ),
                 onPressed: () {
+                  final double chronotypeOffset = _chronotype == 'OWL'
+                      ? 1.5
+                      : 0.0;
+                  final double sleepStart =
+                      (23.0 + chronotypeOffset - _timezoneShift) % 24;
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       backgroundColor: _neonAmber,

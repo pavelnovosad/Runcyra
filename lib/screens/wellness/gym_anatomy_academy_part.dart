@@ -2376,11 +2376,13 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
                       height: 110,
                       width: double.infinity,
                       margin: const EdgeInsets.symmetric(vertical: 4),
-                      child: CustomPaint(
-                        painter: _BiochemicalChartPainter(
-                          scrubMinutes: _biochemScrubMinutes,
-                          totalLoad: totalLoad,
-                          animationValue: _animationController.value,
+                      child: RepaintBoundary(
+                        child: CustomPaint(
+                          painter: _BiochemicalChartPainter(
+                            scrubMinutes: _biochemScrubMinutes,
+                            totalLoad: totalLoad,
+                            animationValue: _animationController.value,
+                          ),
                         ),
                       ),
                     ),

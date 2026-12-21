@@ -109,17 +109,21 @@ class TalentPresetsSheet extends StatelessWidget {
             )
           else
             Flexible(
-              child: ListView.separated(
-                shrinkWrap: true,
-                itemCount: presets.length,
-                separatorBuilder: (BuildContext context, int index) =>
-                    const SizedBox(height: 10),
-                itemBuilder: (BuildContext context, int index) => _PresetTile(
-                  preset: presets[index],
-                  plan: planFor(presets[index]),
-                  palette: palette,
-                  onApply: () => onApply(presets[index]),
-                  onDelete: () => onDelete(presets[index]),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: (presets.length * 88.0).clamp(76.0, 360.0),
+                ),
+                child: ListView.separated(
+                  itemCount: presets.length,
+                  separatorBuilder: (BuildContext context, int index) =>
+                      const SizedBox(height: 10),
+                  itemBuilder: (BuildContext context, int index) => _PresetTile(
+                    preset: presets[index],
+                    plan: planFor(presets[index]),
+                    palette: palette,
+                    onApply: () => onApply(presets[index]),
+                    onDelete: () => onDelete(presets[index]),
+                  ),
                 ),
               ),
             ),

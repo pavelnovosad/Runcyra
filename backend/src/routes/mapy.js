@@ -16,6 +16,13 @@ const MAPY_API_ORIGIN = 'https://api.mapy.com';
 const UPSTREAM_TIMEOUT_MS = 4500;
 const MAX_WAYPOINTS = 20;
 const MAX_ELEVATION_POSITIONS = 40;
+const MAX_CACHE_ENTRIES = 256;
+const CACHE_TTL_MS_BY_PATH = {
+  '/v1/geocode': 15 * 60 * 1000,
+  '/v1/rgeocode': 60 * 60 * 1000,
+  '/v1/routing/route': 10 * 60 * 1000,
+  '/v1/elevation': 60 * 60 * 1000,
+};
 
 function normalizeLang(raw) {
   const value = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
@@ -58,6 +65,9 @@ function createMapyRouter(options = {}) {
   const fetchImpl = options.fetchImpl || globalThis.fetch;
   const apiKeyProvider = options.apiKeyProvider || (() => (process.env.MAPY_API_KEY || '').trim());
   const skipAuth = Boolean(options.skipAuth);
+  const nowProvider = options.nowProvider || (() => Date.now());
+  const cache = new Map();
+  const inFlight = new Map();
   const limiter = rateLimiter({
     scope: 'mapy-proxy',
     max: 60,
@@ -69,6 +79,34 @@ function createMapyRouter(options = {}) {
   }
   router.use(limiter);
 
+  function readCache(key, nowMs) {
+    const entry = cache.get(key);
+    if (!entry) return null;
+    if (entry.expiresAt <= nowMs) {
+      cache.delete(key);
+      return null;
+    }
+    // Promote to most-recently-used.
+    cache.delete(key);
+    cache.set(key, entry);
+    return entry;
+  }
+
+  function writeCache(key, data, ttlMs, nowMs) {
+    if (cache.has(key)) {
+      cache.delete(key);
+    }
+    cache.set(key, {
+      data,
+      expiresAt: nowMs + ttlMs,
+      maxAgeSec: Math.max(1, Math.floor(ttlMs / 1000)),
+    });
+    while (cache.size > MAX_CACHE_ENTRIES) {
+      const oldestKey = cache.keys().next().value;
+      cache.delete(oldestKey);
+    }
+  }
+
   async function forwardToMapy(req, res, upstreamPath, params) {
     const apiKey = apiKeyProvider();
     if (!apiKey) {
@@ -78,26 +116,56 @@ function createMapyRouter(options = {}) {
       });
     }
 
+    const ttlMs = CACHE_TTL_MS_BY_PATH[upstreamPath] || 5 * 60 * 1000;
+    const maxAgeSec = Math.max(1, Math.floor(ttlMs / 1000));
+    const cacheKey = `${upstreamPath}?${params.toString()}`;
+    const nowMs = nowProvider();
+    const cached = readCache(cacheKey, nowMs);
+    if (cached) {
+      res.set('Cache-Control', `private, max-age=${cached.maxAgeSec}`);
+      res.set('X-Cache', 'HIT');
+      return res.status(200).json(cached.data);
+    }
+
     const upstreamUrl = new URL(upstreamPath, MAPY_API_ORIGIN);
-    params.set('apikey', apiKey);
-    upstreamUrl.search = params.toString();
+    const upstreamParams = new URLSearchParams(params);
+    upstreamParams.set('apikey', apiKey);
+    upstreamUrl.search = upstreamParams.toString();
+
+    let requestPromise = inFlight.get(cacheKey);
+    const isOwner = !requestPromise;
+    if (isOwner) {
+      requestPromise = (async () => {
+        const response = await fetchImpl(upstreamUrl.toString(), {
+          method: 'GET',
+          headers: { Accept: 'application/json' },
+          signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+        });
+        if (!response.ok) {
+          throw Object.assign(new Error('Upstream Mapy.com request failed'), {
+            upstreamStatus: response.status,
+          });
+        }
+        const data = await response.json();
+        writeCache(cacheKey, data, ttlMs, nowProvider());
+        return data;
+      })();
+      inFlight.set(cacheKey, requestPromise);
+    }
 
     try {
-      const response = await fetchImpl(upstreamUrl.toString(), {
-        method: 'GET',
-        headers: { Accept: 'application/json' },
-        signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-      });
-      if (!response.ok) {
+      const data = await requestPromise;
+      res.set('Cache-Control', `private, max-age=${maxAgeSec}`);
+      res.set('X-Cache', 'MISS');
+      return res.status(200).json(data);
+    } catch (error) {
+      if (error && typeof error.upstreamStatus === 'number') {
         return res.status(502).json({
           error: 'Upstream Mapy.com request failed',
           code: 'MAPY_UPSTREAM_ERROR',
-          upstreamStatus: response.status,
+          upstreamStatus: error.upstreamStatus,
         });
       }
-      const data = await response.json();
-      return res.status(200).json(data);
-    } catch (error) {
       const isTimeout = error && error.name === 'TimeoutError';
       return res.status(isTimeout ? 504 : 502).json({
         error: isTimeout
@@ -105,6 +173,10 @@ function createMapyRouter(options = {}) {
           : 'Upstream Mapy.com request failed',
         code: isTimeout ? 'MAPY_UPSTREAM_TIMEOUT' : 'MAPY_UPSTREAM_ERROR',
       });
+    } finally {
+      if (isOwner && inFlight.get(cacheKey) === requestPromise) {
+        inFlight.delete(cacheKey);
+      }
     }
   }
 

@@ -26,8 +26,13 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
   // State inputs
   int _selectedAuraType =
       0; // 0 = Aerobic Beast, 1 = Anaerobic Storm, 2 = Mindful Flow, 3 = Territory Sovereign
-  double _rotationSpeed = 1.0; // multiplier: 0.5x to 2.0x
-  double _auraOpacity = 0.25; // 0.15 to 0.40
+  final ValueNotifier<double> _rotationSpeedNotifier = ValueNotifier<double>(
+    1.0,
+  ); // multiplier: 0.5x to 2.0x
+  final ValueNotifier<double> _auraOpacityNotifier = ValueNotifier<double>(
+    0.25,
+  ); // 0.15 to 0.40
+  late final Listenable _auraPaintAnimation;
 
   bool _isExporting = false;
   double _exportProgress = 0.0;
@@ -109,6 +114,13 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
     UnitPreferencesService.instance.isImperialNotifier.addListener(
       _onUnitPreferenceChanged,
     );
+    _auraPaintAnimation = Listenable.merge([
+      _rotationController,
+      _pulseController,
+      _touchPositionNotifier,
+      _rotationSpeedNotifier,
+      _auraOpacityNotifier,
+    ]);
   }
 
   void _onUnitPreferenceChanged() {
@@ -139,6 +151,8 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
     _exportTimer?.cancel();
     _exportProgressNotifier.dispose();
     _touchPositionNotifier.dispose();
+    _rotationSpeedNotifier.dispose();
+    _auraOpacityNotifier.dispose();
     _rotationController.dispose();
     _pulseController.dispose();
     super.dispose();
@@ -334,11 +348,7 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                                             },
                                             child: RepaintBoundary(
                                               child: AnimatedBuilder(
-                                                animation: Listenable.merge([
-                                                  _rotationController,
-                                                  _pulseController,
-                                                  _touchPositionNotifier,
-                                                ]),
+                                                animation: _auraPaintAnimation,
                                                 builder: (context, child) {
                                                   return CustomPaint(
                                                     painter: _WeeklyAuraPainter(
@@ -351,8 +361,11 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                                                       auraType:
                                                           _selectedAuraType,
                                                       rotationSpeed:
-                                                          _rotationSpeed,
-                                                      auraOpacity: _auraOpacity,
+                                                          _rotationSpeedNotifier
+                                                              .value,
+                                                      auraOpacity:
+                                                          _auraOpacityNotifier
+                                                              .value,
                                                       activeColor: activeColor,
                                                       weeklyDistance:
                                                           UnitPreferencesService
@@ -599,90 +612,101 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  const Text(
-                                    'RYCHLOST PULZOVÁNÍ PLAZMY',
-                                    style: TextStyle(
-                                      color: _textWhite,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  Text(
-                                    '${_rotationSpeed.toStringAsFixed(1)}x',
-                                    style: TextStyle(
-                                      color: activeColor,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                      fontFeatures: [
-                                        ui.FontFeature.tabularFigures(),
+                              ValueListenableBuilder<double>(
+                                valueListenable: _rotationSpeedNotifier,
+                                builder: (context, rotationSpeed, _) => Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        const Text(
+                                          'RYCHLOST PULZOVÁNÍ PLAZMY',
+                                          style: TextStyle(
+                                            color: _textWhite,
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                        Text(
+                                          '${rotationSpeed.toStringAsFixed(1)}x',
+                                          style: TextStyle(
+                                            color: activeColor,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.bold,
+                                            fontFeatures: const [
+                                              ui.FontFeature.tabularFigures(),
+                                            ],
+                                          ),
+                                        ),
                                       ],
                                     ),
-                                  ),
-                                ],
-                              ),
-                              Slider.adaptive(
-                                activeColor: activeColor,
-                                inactiveColor: Colors.white.withValues(
-                                  alpha: 0.05,
+                                    Slider.adaptive(
+                                      activeColor: activeColor,
+                                      inactiveColor: Colors.white.withValues(
+                                        alpha: 0.05,
+                                      ),
+                                      min: 0.5,
+                                      max: 2.0,
+                                      divisions: 3,
+                                      value: rotationSpeed,
+                                      onChanged: (val) {
+                                        _rotationSpeedNotifier.value = val;
+                                        _rotationController.duration = Duration(
+                                          milliseconds: (5000 / val).toInt(),
+                                        );
+                                      },
+                                    ),
+                                  ],
                                 ),
-                                min: 0.5,
-                                max: 2.0,
-                                divisions: 3,
-                                value: _rotationSpeed,
-                                onChanged: (val) {
-                                  setState(() {
-                                    _rotationSpeed = val;
-                                    _rotationController.duration = Duration(
-                                      milliseconds: (5000 / _rotationSpeed)
-                                          .toInt(),
-                                    );
-                                  });
-                                },
                               ),
                               const Divider(color: Colors.white10),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  const Text(
-                                    'INTENZITA ZÁŘE AURY',
-                                    style: TextStyle(
-                                      color: _textWhite,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  Text(
-                                    '${(_auraOpacity * 100).toStringAsFixed(0)} %',
-                                    style: TextStyle(
-                                      color: activeColor,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                      fontFeatures: [
-                                        ui.FontFeature.tabularFigures(),
+                              ValueListenableBuilder<double>(
+                                valueListenable: _auraOpacityNotifier,
+                                builder: (context, auraOpacity, _) => Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        const Text(
+                                          'INTENZITA ZÁŘE AURY',
+                                          style: TextStyle(
+                                            color: _textWhite,
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                        Text(
+                                          '${(auraOpacity * 100).toStringAsFixed(0)} %',
+                                          style: TextStyle(
+                                            color: activeColor,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.bold,
+                                            fontFeatures: const [
+                                              ui.FontFeature.tabularFigures(),
+                                            ],
+                                          ),
+                                        ),
                                       ],
                                     ),
-                                  ),
-                                ],
-                              ),
-                              Slider.adaptive(
-                                activeColor: activeColor,
-                                inactiveColor: Colors.white.withValues(
-                                  alpha: 0.05,
+                                    Slider.adaptive(
+                                      activeColor: activeColor,
+                                      inactiveColor: Colors.white.withValues(
+                                        alpha: 0.05,
+                                      ),
+                                      min: 0.15,
+                                      max: 0.40,
+                                      divisions: 5,
+                                      value: auraOpacity,
+                                      onChanged: (val) {
+                                        _auraOpacityNotifier.value = val;
+                                      },
+                                    ),
+                                  ],
                                 ),
-                                min: 0.15,
-                                max: 0.40,
-                                divisions: 5,
-                                value: _auraOpacity,
-                                onChanged: (val) {
-                                  setState(() {
-                                    _auraOpacity = val;
-                                  });
-                                },
                               ),
                               const Divider(color: Colors.white10),
                               Row(

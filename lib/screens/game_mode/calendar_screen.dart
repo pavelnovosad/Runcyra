@@ -350,94 +350,86 @@ class _CalendarScreenState extends State<CalendarScreen> {
       isScrollControlled: true,
       builder: (ctx) => ClipRRect(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-          child: Container(
-            decoration: BoxDecoration(
-              color: const Color(0xFF0C111C),
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(24),
-              ),
-              border: Border(
-                top: BorderSide(
-                  color: tierColor.withValues(alpha: 0.35),
-                  width: 1,
-                ),
+        child: Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFF0C111C),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            border: Border(
+              top: BorderSide(
+                color: tierColor.withValues(alpha: 0.35),
+                width: 1,
               ),
             ),
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 36,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.22),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+          ),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.22),
+                  borderRadius: BorderRadius.circular(2),
                 ),
-                const SizedBox(height: 18),
-                Text(
-                  _meetName(w.meetId),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Color(0xFFE8EDF4),
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.3,
-                  ),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                _meetName(w.meetId),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Color(0xFFE8EDF4),
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.3,
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  'Week {week} · {round} · {event}'.trWith({
-                    'week': w.week,
-                    'round': _roundName(w.round),
-                    'event': w.eventName.toUpperCase(),
-                  }),
-                  style: const TextStyle(
-                    color: Color(0xFF8A9BB5),
-                    fontSize: 12.5,
-                    fontFeatures: [ui.FontFeature.tabularFigures()],
-                  ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Week {week} · {round} · {event}'.trWith({
+                  'week': w.week,
+                  'round': _roundName(w.round),
+                  'event': w.eventName.toUpperCase(),
+                }),
+                style: const TextStyle(
+                  color: Color(0xFF8A9BB5),
+                  fontSize: 12.5,
+                  fontFeatures: [ui.FontFeature.tabularFigures()],
                 ),
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _DetailChip(
-                        label: 'ROUND'.tr(),
-                        value: _roundName(w.round),
-                      ),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: _DetailChip(
+                      label: 'ROUND'.tr(),
+                      value: _roundName(w.round),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _DetailChip(
-                        label: 'EVENT'.tr(),
-                        value: w.eventName.toUpperCase(),
-                      ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _DetailChip(
+                      label: 'EVENT'.tr(),
+                      value: w.eventName.toUpperCase(),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _DetailChip(
-                        label: 'WEEK'.tr(),
-                        value: '${w.week}',
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                CyraButton(
-                  label: 'CLOSE'.tr(),
-                  variant: CyraButtonVariant.secondary,
-                  expand: true,
-                  onPressed: () {
-                    HapticService.selection();
-                    Navigator.of(ctx).pop();
-                  },
-                ),
-              ],
-            ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: _DetailChip(label: 'WEEK'.tr(), value: '${w.week}'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              CyraButton(
+                label: 'CLOSE'.tr(),
+                variant: CyraButtonVariant.secondary,
+                expand: true,
+                onPressed: () {
+                  HapticService.selection();
+                  Navigator.of(ctx).pop();
+                },
+              ),
+            ],
           ),
         ),
       ),

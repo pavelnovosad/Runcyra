@@ -519,43 +519,48 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
             Row(
               children: [
                 // Donut Chart
-                SizedBox(
-                  width: 110,
-                  height: 110,
-                  child: PieChart(
-                    PieChartData(
-                      sectionsSpace: 3,
-                      centerSpaceRadius: 35,
-                      sections: [
-                        if (completed > 0)
-                          PieChartSectionData(
-                            color: _neonGreen,
-                            value: completed.toDouble(),
-                            title: '',
-                            radius: 12,
-                          ),
-                        if (failed > 0)
-                          PieChartSectionData(
-                            color: _neonPink,
-                            value: failed.toDouble(),
-                            title: '',
-                            radius: 12,
-                          ),
-                        if (running > 0)
-                          PieChartSectionData(
-                            color: _neonCyan,
-                            value: running.toDouble(),
-                            title: '',
-                            radius: 12,
-                          ),
-                        if (queued > 0)
-                          PieChartSectionData(
-                            color: _neonGold,
-                            value: queued.toDouble(),
-                            title: '',
-                            radius: 12,
-                          ),
-                      ],
+                Semantics(
+                  image: true,
+                  label:
+                      'Task status chart: $completed completed, $failed failed, $running running, $queued queued',
+                  child: SizedBox(
+                    width: 110,
+                    height: 110,
+                    child: PieChart(
+                      PieChartData(
+                        sectionsSpace: 3,
+                        centerSpaceRadius: 35,
+                        sections: [
+                          if (completed > 0)
+                            PieChartSectionData(
+                              color: _neonGreen,
+                              value: completed.toDouble(),
+                              title: '',
+                              radius: 12,
+                            ),
+                          if (failed > 0)
+                            PieChartSectionData(
+                              color: _neonPink,
+                              value: failed.toDouble(),
+                              title: '',
+                              radius: 12,
+                            ),
+                          if (running > 0)
+                            PieChartSectionData(
+                              color: _neonCyan,
+                              value: running.toDouble(),
+                              title: '',
+                              radius: 12,
+                            ),
+                          if (queued > 0)
+                            PieChartSectionData(
+                              color: _neonGold,
+                              value: queued.toDouble(),
+                              title: '',
+                              radius: 12,
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

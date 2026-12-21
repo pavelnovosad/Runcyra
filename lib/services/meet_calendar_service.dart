@@ -11,21 +11,79 @@ class MeetCalendarService {
   static const String _kMeetsCacheTimestamp = 'athletics_meets_cache_ts';
   static const int _cacheTtlMinutes = 60; // 1 hour cache TTL
   static ApiClient? _apiClientInstance;
+  static List<MeetData>? _memoryCache;
+  static String? _memoryCacheDayKey;
+  static int? _memoryCacheAtMs;
+  static Future<List<MeetData>>? _inFlightFetch;
+  static int _cacheEpoch = 0;
 
   const MeetCalendarService();
+
+  static void clearCache() {
+    _cacheEpoch++;
+    _memoryCache = null;
+    _memoryCacheDayKey = null;
+    _memoryCacheAtMs = null;
+    _inFlightFetch = null;
+  }
+
+  static String _dayKey(DateTime dt) =>
+      '${dt.year.toString().padLeft(4, '0')}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
 
   ApiClient get _apiClient => _apiClientInstance ??= ApiClient.shared;
 
   @visibleForTesting
   static set mockApiClient(ApiClient? client) => _apiClientInstance = client;
 
-  /// Fetch meets dynamically from the remote API, falling back to
-  /// cached data and then to local mock data on error.
-  Future<List<MeetData>> fetchMeets(DateTime now) async {
+  /// Fetch meets dynamically from the remote API (honoring the 60-minute cache
+  /// even when online), falling back to cached data and local mock data.
+  Future<List<MeetData>> fetchMeets(
+    DateTime now, {
+    bool forceRefresh = false,
+  }) async {
+    final dayKey = _dayKey(now);
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+
+    if (!forceRefresh) {
+      if (_memoryCache != null &&
+          _memoryCacheDayKey == dayKey &&
+          _memoryCacheAtMs != null &&
+          (nowMs - _memoryCacheAtMs!) <= _cacheTtlMinutes * 60 * 1000) {
+        return _memoryCache!;
+      }
+      final cached = await _loadCachedMeets(expectedDayKey: dayKey);
+      if (cached != null) {
+        return cached;
+      }
+    }
+
     if (OfflineModeService.instance.isOfflineMode) {
       final cached = await _loadCachedMeets();
       return cached ?? getMeets(now);
     }
+
+    final existing = _inFlightFetch;
+    if (!forceRefresh && existing != null) {
+      return existing;
+    }
+
+    final epoch = _cacheEpoch;
+    final future = _fetchMeetsFromNetwork(now, dayKey: dayKey, epoch: epoch);
+    _inFlightFetch = future;
+    try {
+      return await future;
+    } finally {
+      if (identical(_inFlightFetch, future)) {
+        _inFlightFetch = null;
+      }
+    }
+  }
+
+  Future<List<MeetData>> _fetchMeetsFromNetwork(
+    DateTime now, {
+    required String dayKey,
+    required int epoch,
+  }) async {
     try {
       final response = await _apiClient.get(
         '/api/v1/meets',
@@ -37,8 +95,13 @@ class MeetCalendarService {
         final meets = response
             .map((item) => MeetData.fromJson(item as Map<String, dynamic>))
             .toList();
-        // Cache the successful response
-        await _cacheMeets(response);
+        if (epoch == _cacheEpoch) {
+          _memoryCache = meets;
+          _memoryCacheDayKey = dayKey;
+          _memoryCacheAtMs = DateTime.now().millisecondsSinceEpoch;
+          // Cache the successful response off the UI isolate
+          await _cacheMeets(response, dayKey: dayKey);
+        }
         return meets;
       }
       throw Exception('Invalid remote meet response: $response');
@@ -58,26 +121,36 @@ class MeetCalendarService {
   }
 
   /// Cache API response to SharedPreferences.
-  Future<void> _cacheMeets(List<dynamic> responseData) async {
+  Future<void> _cacheMeets(List<dynamic> responseData, {String? dayKey}) async {
     try {
       final prefs = await _prefs();
-      await prefs.setString(_kMeetsCacheKey, jsonEncode(responseData));
-      await prefs.setInt(
-        _kMeetsCacheTimestamp,
-        DateTime.now().millisecondsSinceEpoch,
-      );
+      final encoded = await compute(jsonEncode, responseData);
+      await prefs.setString(_kMeetsCacheKey, encoded);
+      final ts = DateTime.now().millisecondsSinceEpoch;
+      await prefs.setInt(_kMeetsCacheTimestamp, ts);
+      if (dayKey != null) {
+        await prefs.setString('${_kMeetsCacheKey}_day', dayKey);
+      }
     } catch (e) {
       debugPrint('[MeetCalendarService] Cache write error: $e');
     }
   }
 
   /// Load cached meets if they exist and are within TTL.
-  Future<List<MeetData>?> _loadCachedMeets() async {
+  Future<List<MeetData>?> _loadCachedMeets({String? expectedDayKey}) async {
     try {
+      final epoch = _cacheEpoch;
       final prefs = await _prefs();
       final raw = prefs.getString(_kMeetsCacheKey);
       final ts = prefs.getInt(_kMeetsCacheTimestamp);
       if (raw == null || ts == null) return null;
+
+      if (expectedDayKey != null) {
+        final storedDay = prefs.getString('${_kMeetsCacheKey}_day');
+        if (storedDay != null && storedDay != expectedDayKey) {
+          return null;
+        }
+      }
 
       // Check TTL
       final cacheAge = DateTime.now().millisecondsSinceEpoch - ts;
@@ -87,9 +160,15 @@ class MeetCalendarService {
       }
 
       final List<dynamic> data = jsonDecode(raw) as List<dynamic>;
-      return data
+      final meets = data
           .map((item) => MeetData.fromJson(item as Map<String, dynamic>))
           .toList();
+      if (epoch == _cacheEpoch) {
+        _memoryCache = meets;
+        _memoryCacheDayKey = expectedDayKey ?? _dayKey(DateTime.now());
+        _memoryCacheAtMs = ts;
+      }
+      return meets;
     } catch (e) {
       debugPrint('[MeetCalendarService] Cache read error: $e');
       return null;

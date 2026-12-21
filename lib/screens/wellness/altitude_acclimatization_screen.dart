@@ -1422,12 +1422,15 @@ class _AltitudeHorizonPainter extends CustomPainter {
 
       canvas.drawCircle(Offset(x, y), sizeVal, particlePaint);
 
-      // Draw subtle glow
+      // Draw subtle glow (layered non-blurred fill avoids per-particle blur)
+      final glowOuterPaint = Paint()
+        ..color = colorCyan.withValues(alpha: 0.07 * (y / height))
+        ..style = PaintingStyle.fill;
       final glowPaint = Paint()
         ..color = colorCyan.withValues(alpha: 0.15 * (y / height))
-        ..style = PaintingStyle.fill
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.0);
-      canvas.drawCircle(Offset(x, y), sizeVal * 2.0, glowPaint);
+        ..style = PaintingStyle.fill;
+      canvas.drawCircle(Offset(x, y), sizeVal * 2.5, glowOuterPaint);
+      canvas.drawCircle(Offset(x, y), sizeVal * 1.75, glowPaint);
     }
   }
 

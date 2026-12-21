@@ -1211,10 +1211,12 @@ class _LiquidWavePainter extends CustomPainter {
       ..color = Colors.white
       ..style = PaintingStyle.fill;
 
+    final particleGlowOuter = Paint()
+      ..color = colorCyan.withValues(alpha: 0.18)
+      ..style = PaintingStyle.fill;
     final particleGlow = Paint()
-      ..color = colorCyan
-      ..style = PaintingStyle.fill
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.0);
+      ..color = colorCyan.withValues(alpha: 0.42)
+      ..style = PaintingStyle.fill;
 
     final int particleCount = (20 + (sodiumDensity * 40)).toInt();
     for (int i = 0; i < particleCount; i++) {
@@ -1234,8 +1236,10 @@ class _LiquidWavePainter extends CustomPainter {
       if (dx >= center.dx - radius * 0.85 &&
           dx <= center.dx + radius * 0.85 &&
           dy < height * 0.85) {
-        canvas.drawCircle(Offset(dx, dy), 4.0, particleGlow);
-        canvas.drawCircle(Offset(dx, dy), 2.0, particlePaint);
+        final offset = Offset(dx, dy);
+        canvas.drawCircle(offset, 5.5, particleGlowOuter);
+        canvas.drawCircle(offset, 3.8, particleGlow);
+        canvas.drawCircle(offset, 2.0, particlePaint);
       }
     }
 

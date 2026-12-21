@@ -1461,12 +1461,16 @@ class _ElectrolyteWavePainter extends CustomPainter {
 
       canvas.drawCircle(ionOffset, 3.0, ionPaint);
 
-      // Draw outer glowing halo
-      final glowPaint = Paint()
-        ..color = (isSodium ? colorPink : colorPurple).withValues(alpha: 0.2)
-        ..style = PaintingStyle.fill
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.0);
-      canvas.drawCircle(ionOffset, 7.0, glowPaint);
+      // Draw outer glowing halo (layered non-blurred fills avoid GPU blur)
+      final haloColor = isSodium ? colorPink : colorPurple;
+      final glowOuterPaint = Paint()
+        ..color = haloColor.withValues(alpha: 0.08)
+        ..style = PaintingStyle.fill;
+      final glowInnerPaint = Paint()
+        ..color = haloColor.withValues(alpha: 0.18)
+        ..style = PaintingStyle.fill;
+      canvas.drawCircle(ionOffset, 9.0, glowOuterPaint);
+      canvas.drawCircle(ionOffset, 6.0, glowInnerPaint);
     }
   }
 

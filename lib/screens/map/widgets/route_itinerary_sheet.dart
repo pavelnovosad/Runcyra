@@ -198,128 +198,133 @@ class RouteItinerarySheet extends StatelessWidget {
       child: Column(
         children: [
           // List of Stops with Reorderable Handles and Intermediate Legs
-          ReorderableListView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: stops.length,
-            buildDefaultDragHandles: false,
-            onReorder: (oldIndex, newIndex) {
-              HapticService.selection();
-              if (oldIndex < newIndex) newIndex -= 1;
-              final list = List<PlannerStop>.from(stops);
-              final moved = list.removeAt(oldIndex);
-              list.insert(newIndex, moved);
+          // Bounded viewport avoids shrinkWrap: true inside SingleChildScrollView.
+          SizedBox(
+            height:
+                (stops.length * 64.0 +
+                        (stops.length > 1 ? (stops.length - 1) * 38.0 : 0.0))
+                    .clamp(64.0, 360.0),
+            child: ReorderableListView.builder(
+              itemCount: stops.length,
+              buildDefaultDragHandles: false,
+              onReorder: (oldIndex, newIndex) {
+                HapticService.selection();
+                if (oldIndex < newIndex) newIndex -= 1;
+                final list = List<PlannerStop>.from(stops);
+                final moved = list.removeAt(oldIndex);
+                list.insert(newIndex, moved);
 
-              // Reassign start/destination flags
-              final updated = <PlannerStop>[];
-              for (int i = 0; i < list.length; i++) {
-                final isSt = i == 0;
-                final isDest = i == list.length - 1;
-                final title = isSt
-                    ? 'Start'
-                    : (isDest ? 'Cíl' : 'Bod ${i + 1}');
-                updated.add(
-                  list[i].copyWith(
-                    title: title,
-                    isStart: isSt,
-                    isDestination: isDest,
-                    orderIndex: i,
-                  ),
+                // Reassign start/destination flags
+                final updated = <PlannerStop>[];
+                for (int i = 0; i < list.length; i++) {
+                  final isSt = i == 0;
+                  final isDest = i == list.length - 1;
+                  final title = isSt
+                      ? 'Start'
+                      : (isDest ? 'Cíl' : 'Bod ${i + 1}');
+                  updated.add(
+                    list[i].copyWith(
+                      title: title,
+                      isStart: isSt,
+                      isDestination: isDest,
+                      orderIndex: i,
+                    ),
+                  );
+                }
+                onStopsChanged(updated);
+              },
+              itemBuilder: (context, index) {
+                final stop = stops[index];
+                final isLast = index == stops.length - 1;
+
+                return Column(
+                  key: ValueKey(stop.id),
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Individual Stop Row
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        children: [
+                          // Drag Handle '= '
+                          ReorderableDragStartListener(
+                            index: index,
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              child: const Icon(
+                                Icons.drag_handle_rounded,
+                                color: Colors.black45,
+                                size: 20,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+
+                          // Stop Pin Badge
+                          _buildStopPinBadge(index, stop),
+                          const SizedBox(width: 12),
+
+                          // Title & Place Name
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  stop.title,
+                                  style: const TextStyle(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.black87,
+                                  ),
+                                ),
+                                const SizedBox(height: 1),
+                                Text(
+                                  stop.placeName,
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: Colors.grey.shade600,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          // Delete button (allowed when more than 2 stops)
+                          if (stops.length > 2)
+                            IconButton(
+                              icon: const Icon(
+                                Icons.delete_outline_rounded,
+                                size: 20,
+                                color: Colors.black38,
+                              ),
+                              onPressed: () {
+                                HapticService.selection();
+                                final updated = List<PlannerStop>.from(stops)
+                                  ..removeAt(index);
+                                onStopsChanged(updated);
+                              },
+                              tooltip: 'Smazat zastávku',
+                            ),
+                        ],
+                      ),
+                    ),
+
+                    // Intermediate Leg with '+' Insertion Button (IMG_8081.PNG)
+                    if (!isLast)
+                      _buildIntermediateLegRow(
+                        index: index,
+                        leg: index < legs.length ? legs[index] : null,
+                      ),
+                  ],
                 );
-              }
-              onStopsChanged(updated);
-            },
-            itemBuilder: (context, index) {
-              final stop = stops[index];
-              final isLast = index == stops.length - 1;
-
-              return Column(
-                key: ValueKey(stop.id),
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // Individual Stop Row
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    child: Row(
-                      children: [
-                        // Drag Handle '= '
-                        ReorderableDragStartListener(
-                          index: index,
-                          child: Container(
-                            padding: const EdgeInsets.all(4),
-                            child: const Icon(
-                              Icons.drag_handle_rounded,
-                              color: Colors.black45,
-                              size: 20,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-
-                        // Stop Pin Badge
-                        _buildStopPinBadge(index, stop),
-                        const SizedBox(width: 12),
-
-                        // Title & Place Name
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                stop.title,
-                                style: const TextStyle(
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: Colors.black87,
-                                ),
-                              ),
-                              const SizedBox(height: 1),
-                              Text(
-                                stop.placeName,
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  color: Colors.grey.shade600,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        // Delete button (allowed when more than 2 stops)
-                        if (stops.length > 2)
-                          IconButton(
-                            icon: const Icon(
-                              Icons.delete_outline_rounded,
-                              size: 20,
-                              color: Colors.black38,
-                            ),
-                            onPressed: () {
-                              HapticService.selection();
-                              final updated = List<PlannerStop>.from(stops)
-                                ..removeAt(index);
-                              onStopsChanged(updated);
-                            },
-                            tooltip: 'Smazat zastávku',
-                          ),
-                      ],
-                    ),
-                  ),
-
-                  // Intermediate Leg with '+' Insertion Button (IMG_8081.PNG)
-                  if (!isLast)
-                    _buildIntermediateLegRow(
-                      index: index,
-                      leg: index < legs.length ? legs[index] : null,
-                    ),
-                ],
-              );
-            },
+              },
+            ),
           ),
 
           // Divider before card bottom bar

@@ -71,10 +71,20 @@ class MapyRoutePlannerService {
        _elevationService = elevationService ?? const ElevationDemService();
 
   static const int _maxGeocodeCacheEntries = 256;
+  static const int _maxSearchCacheEntries = 64;
+  static const int _maxElevationCacheEntries = 64;
   static const int _isolateJsonThresholdBytes = 4096;
 
   final LinkedHashMap<String, String> _geocodeCache =
       LinkedHashMap<String, String>();
+  final LinkedHashMap<String, List<Map<String, dynamic>>> _placeSearchCache =
+      LinkedHashMap<String, List<Map<String, dynamic>>>();
+  final Map<String, Future<List<Map<String, dynamic>>>> _inFlightSearches =
+      <String, Future<List<Map<String, dynamic>>>>{};
+  final LinkedHashMap<String, List<double>> _elevationCache =
+      LinkedHashMap<String, List<double>>();
+  final Map<String, Future<List<double>?>> _inFlightElevations =
+      <String, Future<List<double>?>>{};
 
   static final Set<MapyRoutePlannerService> _instances =
       <MapyRoutePlannerService>{};
@@ -82,6 +92,28 @@ class MapyRoutePlannerService {
   static void clearCache() {
     for (final instance in _instances) {
       instance._geocodeCache.clear();
+      instance._placeSearchCache.clear();
+      instance._inFlightSearches.clear();
+      instance._elevationCache.clear();
+      instance._inFlightElevations.clear();
+    }
+  }
+
+  void _cachePlaceSearch(String key, List<Map<String, dynamic>> value) {
+    _instances.add(this);
+    _placeSearchCache.remove(key);
+    _placeSearchCache[key] = value;
+    while (_placeSearchCache.length > _maxSearchCacheEntries) {
+      _placeSearchCache.remove(_placeSearchCache.keys.first);
+    }
+  }
+
+  void _cacheElevations(String key, List<double> value) {
+    _instances.add(this);
+    _elevationCache.remove(key);
+    _elevationCache[key] = value;
+    while (_elevationCache.length > _maxElevationCacheEntries) {
+      _elevationCache.remove(_elevationCache.keys.first);
     }
   }
 
@@ -239,6 +271,15 @@ class MapyRoutePlannerService {
   }) async {
     final trimmed = query.trim();
     if (trimmed.isEmpty) return [];
+    final cacheKey = trimmed.toLowerCase();
+    final cached = _placeSearchCache.remove(cacheKey);
+    if (cached != null) {
+      _placeSearchCache[cacheKey] = cached;
+      return cached;
+    }
+    final existing = _inFlightSearches[cacheKey];
+    if (existing != null) return existing;
+
     final req = _buildMapyRequest(
       directPath: '/v1/geocode',
       proxyPath: '/api/v1/mapy/geocode',
@@ -246,19 +287,31 @@ class MapyRoutePlannerService {
       apiKey: apiKey,
     );
     if (req == null) return [];
-    try {
-      final res = await _client
-          .get(req.uri, headers: req.headers)
-          .timeout(const Duration(seconds: 4));
-      if (res.statusCode == 200) {
-        return res.body.length >= _isolateJsonThresholdBytes
-            ? await compute(_decodePlaceSearchIsolate, res.body)
-            : _decodePlaceSearchIsolate(res.body);
+    final future = () async {
+      try {
+        final res = await _client
+            .get(req.uri, headers: req.headers)
+            .timeout(const Duration(seconds: 4));
+        if (res.statusCode == 200) {
+          final parsed = res.body.length >= _isolateJsonThresholdBytes
+              ? await compute(_decodePlaceSearchIsolate, res.body)
+              : _decodePlaceSearchIsolate(res.body);
+          _cachePlaceSearch(cacheKey, parsed);
+          return parsed;
+        }
+      } catch (e) {
+        debugPrint('Place search error: $e');
       }
-    } catch (e) {
-      debugPrint('Place search error: $e');
+      return <Map<String, dynamic>>[];
+    }();
+    _inFlightSearches[cacheKey] = future;
+    try {
+      return await future;
+    } finally {
+      if (identical(_inFlightSearches[cacheKey], future)) {
+        _inFlightSearches.remove(cacheKey);
+      }
     }
-    return [];
   }
 
   /// Default 35 km / 2:27 h scenic route matching Screenshot 1 to 5 exactly.
@@ -622,13 +675,23 @@ class MapyRoutePlannerService {
         sampledPoints.add(publicPoints.last);
       }
 
+      final quantizedPositions = sampledPoints
+          .map(
+            (p) =>
+                '${p.longitude.toStringAsFixed(3)},${p.latitude.toStringAsFixed(3)}',
+          )
+          .toList(growable: false);
+      final cacheKey = quantizedPositions.join(';');
+      final cached = _elevationCache.remove(cacheKey);
+      if (cached != null) {
+        _elevationCache[cacheKey] = cached;
+        return cached;
+      }
+      final existing = _inFlightElevations[cacheKey];
+      if (existing != null) return existing;
+
       final queryParams = <String, dynamic>{
-        'positions': sampledPoints
-            .map(
-              (p) =>
-                  '${p.longitude.toStringAsFixed(3)},${p.latitude.toStringAsFixed(3)}',
-            )
-            .toList(),
+        'positions': quantizedPositions,
         'lang': 'cs',
       };
 
@@ -639,16 +702,33 @@ class MapyRoutePlannerService {
         apiKey: apiKey,
       );
       if (req == null) return null;
-      final response = await _client
-          .get(req.uri, headers: req.headers)
-          .timeout(const Duration(milliseconds: 1200));
+      final future = () async {
+        try {
+          final response = await _client
+              .get(req.uri, headers: req.headers)
+              .timeout(const Duration(milliseconds: 1200));
 
-      if (response.statusCode == 200) {
-        final elevations = response.body.length >= _isolateJsonThresholdBytes
-            ? await compute(_decodeMapyElevationsIsolate, response.body)
-            : _decodeMapyElevationsIsolate(response.body);
-        if (elevations.isNotEmpty) {
-          return elevations;
+          if (response.statusCode == 200) {
+            final elevations =
+                response.body.length >= _isolateJsonThresholdBytes
+                ? await compute(_decodeMapyElevationsIsolate, response.body)
+                : _decodeMapyElevationsIsolate(response.body);
+            if (elevations.isNotEmpty) {
+              _cacheElevations(cacheKey, elevations);
+              return elevations;
+            }
+          }
+        } catch (e) {
+          debugPrint('Mapy elevation API fallback: $e');
+        }
+        return null;
+      }();
+      _inFlightElevations[cacheKey] = future;
+      try {
+        return await future;
+      } finally {
+        if (identical(_inFlightElevations[cacheKey], future)) {
+          _inFlightElevations.remove(cacheKey);
         }
       }
     } catch (e) {

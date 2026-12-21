@@ -749,14 +749,18 @@ class _RadarPainter extends CustomPainter {
       ..color = Colors.white
       ..style = PaintingStyle.fill;
 
+    final blipGlowOuter = Paint()
+      ..color = glowColor.withValues(alpha: 0.18)
+      ..style = PaintingStyle.fill;
     final blipGlow = Paint()
-      ..color = glowColor
-      ..style = PaintingStyle.fill
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.0);
+      ..color = glowColor.withValues(alpha: 0.36)
+      ..style = PaintingStyle.fill;
 
-    // Draw stationary simulated target blips
-    canvas.drawCircle(Offset(center.dx + 40, center.dy - 35), 6.0, blipGlow);
-    canvas.drawCircle(Offset(center.dx + 40, center.dy - 35), 3.0, blipPaint);
+    // Draw stationary simulated target blips (layered fills avoid blur).
+    final blipCenter = Offset(center.dx + 40, center.dy - 35);
+    canvas.drawCircle(blipCenter, 9.0, blipGlowOuter);
+    canvas.drawCircle(blipCenter, 6.0, blipGlow);
+    canvas.drawCircle(blipCenter, 3.0, blipPaint);
   }
 
   @override

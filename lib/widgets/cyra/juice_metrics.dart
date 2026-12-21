@@ -44,29 +44,25 @@ class _TactileScaleTapState extends State<TactileScaleTap> {
         ? widget.pressedScale
         : 1.0;
 
-    return Semantics(
-      button: true,
-      enabled: widget.onTap != null,
-      label: widget.semanticLabel,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: widget.onTap == null ? null : (_) => _setPressed(true),
-        onTapUp: widget.onTap == null ? null : (_) => _setPressed(false),
-        onTapCancel: widget.onTap == null ? null : () => _setPressed(false),
-        onTap: widget.onTap == null
-            ? null
-            : () {
-                if (widget.enableHaptics) {
-                  HapticFeedback.selectionClick();
-                }
-                widget.onTap!();
-              },
-        child: AnimatedScale(
-          scale: targetScale,
-          duration: AppMotion.adapt(context, const Duration(milliseconds: 120)),
-          curve: Curves.easeOutCubic,
-          child: widget.child,
-        ),
+    return CyraFocusableTap(
+      behavior: HitTestBehavior.opaque,
+      semanticLabel: widget.semanticLabel,
+      onTapDown: widget.onTap == null ? null : (_) => _setPressed(true),
+      onTapUp: widget.onTap == null ? null : (_) => _setPressed(false),
+      onTapCancel: widget.onTap == null ? null : () => _setPressed(false),
+      onTap: widget.onTap == null
+          ? null
+          : () {
+              if (widget.enableHaptics) {
+                HapticFeedback.selectionClick();
+              }
+              widget.onTap!();
+            },
+      child: AnimatedScale(
+        scale: targetScale,
+        duration: AppMotion.adapt(context, const Duration(milliseconds: 120)),
+        curve: Curves.easeOutCubic,
+        child: widget.child,
       ),
     );
   }
@@ -620,24 +616,22 @@ class _CircularUtilityButtonState extends State<CircularUtilityButton> {
       child: Center(child: visual),
     );
 
-    return Semantics(
-      button: true,
-      label: widget.semanticLabel,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: widget.onTap == null
-            ? null
-            : (_) {
-                HapticFeedback.lightImpact();
-                setState(() => _pressed = true);
-              },
-        onTapUp: widget.onTap == null
-            ? null
-            : (_) => setState(() => _pressed = false),
-        onTapCancel: () => setState(() => _pressed = false),
-        onTap: widget.onTap,
-        child: button,
-      ),
+    return CyraFocusableTap(
+      behavior: HitTestBehavior.opaque,
+      semanticLabel: widget.semanticLabel,
+      borderRadius: BorderRadius.circular(24),
+      onTapDown: widget.onTap == null
+          ? null
+          : (_) {
+              HapticFeedback.lightImpact();
+              setState(() => _pressed = true);
+            },
+      onTapUp: widget.onTap == null
+          ? null
+          : (_) => setState(() => _pressed = false),
+      onTapCancel: () => setState(() => _pressed = false),
+      onTap: widget.onTap,
+      child: button,
     );
   }
 }

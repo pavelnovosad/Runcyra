@@ -73,10 +73,10 @@ import 'meet_radar_screen.dart';
 import 'map/map_screen.dart';
 import 'news/news_screen.dart';
 import 'news/news_watchlist_screen.dart';
+import 'nutrition/add_food_screen.dart';
 import 'nutrition/barcode_scanner_screen.dart';
 import 'nutrition/custom_food_screen.dart';
 import 'nutrition/glucose_command_center_screen.dart';
-import 'nutrition/nutrition_category_selector_screen.dart';
 import 'nutrition/nutrition_command_center_screen.dart';
 import 'nutrition/nutrition_screen.dart';
 import 'nutrition/recommendation_screen.dart';
@@ -1688,8 +1688,11 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) =>
-            NutritionCategorySelectorScreen(selectedDate: DateTime.now()),
+        builder: (context) => AddFoodScreen(
+          selectedDate: DateTime.now(),
+          category: NutritionCategory.meal,
+          initialTabIndex: 1,
+        ),
       ),
     );
   }
@@ -3407,8 +3410,9 @@ class _TactileDeckCardState extends State<_TactileDeckCard> {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return CyraFocusableTap(
       behavior: HitTestBehavior.opaque,
+      semanticLabel: widget.title,
       onTapDown: (_) {
         HapticService.selection();
         setState(() => _isPressed = true);

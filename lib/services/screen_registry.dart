@@ -33,9 +33,9 @@ import '../screens/map/mapy_route_planner_screen.dart';
 import '../screens/map/shoewise_route_planner_screen.dart';
 import '../screens/news/news_screen.dart';
 import '../screens/news/news_watchlist_screen.dart';
+import '../screens/nutrition/add_food_screen.dart';
 import '../screens/nutrition/barcode_scanner_screen.dart';
 import '../screens/nutrition/custom_food_screen.dart';
-import '../screens/nutrition/nutrition_category_selector_screen.dart';
 import '../screens/nutrition/nutrition_command_center_screen.dart';
 import '../screens/nutrition/nutrition_screen.dart';
 import '../screens/nutrition/nutrition_tips_screen.dart';
@@ -296,8 +296,11 @@ List<AppScreenItem> getAppScreens() => [
     subtitle: 'Rychlé zadání snídaně, oběda či večeře',
     icon: Icons.add_circle_rounded,
     accent: const Color(0xFFFF9E00),
-    builder: (context, _) =>
-        NutritionCategorySelectorScreen(selectedDate: DateTime.now()),
+    builder: (context, _) => AddFoodScreen(
+      selectedDate: DateTime.now(),
+      category: NutritionCategory.meal,
+      initialTabIndex: 1,
+    ),
     searchTags: [],
     onTapName: '_openNutritionCategorySelector',
   ),

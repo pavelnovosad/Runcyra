@@ -624,162 +624,181 @@ class _GymWorkoutReviewScreenState extends State<GymWorkoutReviewScreen> {
 
           const Divider(color: AppTheme.shellBorder, height: 1),
 
-          // Working Sets List
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
+          // Working Sets List (Column avoids nested shrinkWrap ListView layout)
+          Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            itemCount: exercise.sets.length,
-            separatorBuilder: (ctx, i) => const SizedBox(height: 6),
-            itemBuilder: (context, setIdx) {
-              final setItem = exercise.sets[setIdx];
-              return Row(
-                children: [
-                  // Set #
-                  SizedBox(
-                    width: 32,
-                    child: Text(
-                      '#${setItem.setNumber}',
-                      style: const TextStyle(
-                        color: AppTheme.shellMuted,
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-
-                  // Weight Stepper
-                  Expanded(
-                    flex: 5,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppTheme.shellBackground,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            child: Column(
+              children: [
+                for (
+                  int setIdx = 0;
+                  setIdx < exercise.sets.length;
+                  setIdx++
+                ) ...[
+                  if (setIdx > 0) const SizedBox(height: 6),
+                  Builder(
+                    builder: (context) {
+                      final setItem = exercise.sets[setIdx];
+                      return Row(
                         children: [
-                          Semantics(
-                            button: true,
-                            label: 'Snížit váhu o 2,5 kg',
-                            child: CyraFocusableTap(
-                              onTap: () =>
-                                  _updateSetWeight(exIndex, setIdx, -2.5),
-                              child: const Padding(
-                                padding: EdgeInsets.all(4),
-                                child: Icon(
-                                  Icons.remove,
-                                  size: 16,
-                                  color: AppTheme.cyanAccent,
-                                ),
+                          // Set #
+                          SizedBox(
+                            width: 32,
+                            child: Text(
+                              '#${setItem.setNumber}',
+                              style: const TextStyle(
+                                color: AppTheme.shellMuted,
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
                               ),
                             ),
                           ),
-                          Text(
-                            '${setItem.weight.toStringAsFixed(setItem.weight % 1 == 0 ? 0 : 1)} kg',
-                            style: const TextStyle(
-                              color: AppTheme.shellText,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          Semantics(
-                            button: true,
-                            label: 'Zvýšit váhu o 2,5 kg',
-                            child: CyraFocusableTap(
-                              onTap: () =>
-                                  _updateSetWeight(exIndex, setIdx, 2.5),
-                              child: const Padding(
-                                padding: EdgeInsets.all(4),
-                                child: Icon(
-                                  Icons.add,
-                                  size: 16,
-                                  color: AppTheme.cyanAccent,
-                                ),
+
+                          // Weight Stepper
+                          Expanded(
+                            flex: 5,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppTheme.shellBackground,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Semantics(
+                                    button: true,
+                                    label: 'Snížit váhu o 2,5 kg',
+                                    child: CyraFocusableTap(
+                                      onTap: () => _updateSetWeight(
+                                        exIndex,
+                                        setIdx,
+                                        -2.5,
+                                      ),
+                                      child: const Padding(
+                                        padding: EdgeInsets.all(4),
+                                        child: Icon(
+                                          Icons.remove,
+                                          size: 16,
+                                          color: AppTheme.cyanAccent,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Text(
+                                    '${setItem.weight.toStringAsFixed(setItem.weight % 1 == 0 ? 0 : 1)} kg',
+                                    style: const TextStyle(
+                                      color: AppTheme.shellText,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  Semantics(
+                                    button: true,
+                                    label: 'Zvýšit váhu o 2,5 kg',
+                                    child: CyraFocusableTap(
+                                      onTap: () => _updateSetWeight(
+                                        exIndex,
+                                        setIdx,
+                                        2.5,
+                                      ),
+                                      child: const Padding(
+                                        padding: EdgeInsets.all(4),
+                                        child: Icon(
+                                          Icons.add,
+                                          size: 16,
+                                          color: AppTheme.cyanAccent,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
+                          ),
+                          const SizedBox(width: 8),
+
+                          // Reps Stepper
+                          Expanded(
+                            flex: 4,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppTheme.shellBackground,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Semantics(
+                                    button: true,
+                                    label: 'Snížit počet opakování',
+                                    child: CyraFocusableTap(
+                                      onTap: () =>
+                                          _updateSetReps(exIndex, setIdx, -1),
+                                      child: const Padding(
+                                        padding: EdgeInsets.all(4),
+                                        child: Icon(
+                                          Icons.remove,
+                                          size: 16,
+                                          color: AppTheme.orangeAccent,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Text(
+                                    '${setItem.reps} rep',
+                                    style: const TextStyle(
+                                      color: AppTheme.shellText,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  Semantics(
+                                    button: true,
+                                    label: 'Zvýšit počet opakování',
+                                    child: CyraFocusableTap(
+                                      onTap: () =>
+                                          _updateSetReps(exIndex, setIdx, 1),
+                                      child: const Padding(
+                                        padding: EdgeInsets.all(4),
+                                        child: Icon(
+                                          Icons.add,
+                                          size: 16,
+                                          color: AppTheme.orangeAccent,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+
+                          // Delete Set Button
+                          IconButton(
+                            tooltip: 'Odebrat sérii',
+                            icon: const Icon(
+                              Icons.close_rounded,
+                              size: 16,
+                              color: AppTheme.shellMuted,
+                            ),
+                            onPressed: () => _removeSet(exIndex, setIdx),
                           ),
                         ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-
-                  // Reps Stepper
-                  Expanded(
-                    flex: 4,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppTheme.shellBackground,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Semantics(
-                            button: true,
-                            label: 'Snížit počet opakování',
-                            child: CyraFocusableTap(
-                              onTap: () => _updateSetReps(exIndex, setIdx, -1),
-                              child: const Padding(
-                                padding: EdgeInsets.all(4),
-                                child: Icon(
-                                  Icons.remove,
-                                  size: 16,
-                                  color: AppTheme.orangeAccent,
-                                ),
-                              ),
-                            ),
-                          ),
-                          Text(
-                            '${setItem.reps} rep',
-                            style: const TextStyle(
-                              color: AppTheme.shellText,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          Semantics(
-                            button: true,
-                            label: 'Zvýšit počet opakování',
-                            child: CyraFocusableTap(
-                              onTap: () => _updateSetReps(exIndex, setIdx, 1),
-                              child: const Padding(
-                                padding: EdgeInsets.all(4),
-                                child: Icon(
-                                  Icons.add,
-                                  size: 16,
-                                  color: AppTheme.orangeAccent,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  // Delete Set Button
-                  IconButton(
-                    tooltip: 'Odebrat sérii',
-                    icon: const Icon(
-                      Icons.close_rounded,
-                      size: 16,
-                      color: AppTheme.shellMuted,
-                    ),
-                    onPressed: () => _removeSet(exIndex, setIdx),
+                      );
+                    },
                   ),
                 ],
-              );
-            },
+              ],
+            ),
           ),
 
           // Add Set Button

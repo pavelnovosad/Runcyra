@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' as ui;
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
@@ -76,210 +75,202 @@ class _AthleteConnectionsSheetState extends State<AthleteConnectionsSheet> {
   Widget build(BuildContext context) {
     return ClipRRect(
       borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-        child: Container(
-          height: MediaQuery.of(context).size.height * 0.85,
-          decoration: BoxDecoration(
-            color: const Color(0xF20C0D10),
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.08),
-              width: 1,
-            ),
+      child: Container(
+        height: MediaQuery.of(context).size.height * 0.85,
+        decoration: BoxDecoration(
+          color: const Color(0xF20C0D10),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.08),
+            width: 1,
           ),
-          child: Column(
-            children: [
-              // 1. Grab handle
-              const SizedBox(height: 12),
-              Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(2),
-                ),
+        ),
+        child: Column(
+          children: [
+            // 1. Grab handle
+            const SizedBox(height: 12),
+            Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(2),
               ),
+            ),
 
-              // 2. Segmented Navigation Bar: [ Sleduji | Sledující ]
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Container(
-                        height: 38,
-                        padding: const EdgeInsets.all(3),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.06),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          children: [
-                            _buildTabItem(0, 'Sleduji'),
-                            _buildTabItem(1, 'Sledující'),
-                          ],
-                        ),
+            // 2. Segmented Navigation Bar: [ Sleduji | Sledující ]
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      height: 38,
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.06),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          _buildTabItem(0, 'Sleduji'),
+                          _buildTabItem(1, 'Sledující'),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    // Add Friend button
-                    CyraFocusableTap(
-                      onTap: () {
-                        HapticService.selection();
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => AthleteSearchScreen(
-                              currentUserId: widget.currentUserId,
-                            ),
-                          ),
-                        );
-                      },
-                      child: Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          color: const Color(
-                            0xFFFF5A36,
-                          ).withValues(alpha: 0.15),
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: const Color(
-                              0xFFFF5A36,
-                            ).withValues(alpha: 0.35),
-                            width: 1,
-                          ),
-                        ),
-                        child: const Icon(
-                          Icons.person_add_rounded,
-                          size: 18,
-                          color: Color(0xFFFF5A36),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // 3. Filter Search Bar
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 6,
-                ),
-                child: Container(
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.05),
-                    borderRadius: BorderRadius.circular(12),
                   ),
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  alignment: Alignment.center,
-                  child: TextField(
-                    controller: _filterController,
-                    onChanged: (val) {
-                      final normalized = val.trim().toLowerCase();
-                      _filterDebounce?.cancel();
-                      if (normalized.isEmpty) {
-                        if (_filter.isNotEmpty) {
-                          setState(() => _filter = '');
-                        }
-                        return;
-                      }
-                      _filterDebounce = Timer(
-                        const Duration(milliseconds: 180),
-                        () {
-                          if (!mounted || normalized == _filter) return;
-                          setState(() => _filter = normalized);
-                        },
+                  const SizedBox(width: 12),
+                  // Add Friend button
+                  CyraFocusableTap(
+                    onTap: () {
+                      HapticService.selection();
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => AthleteSearchScreen(
+                            currentUserId: widget.currentUserId,
+                          ),
+                        ),
                       );
                     },
-                    style: const TextStyle(color: Colors.white, fontSize: 13.5),
-                    decoration: InputDecoration(
-                      hintText: 'Filtrovat kamarády...',
-                      hintStyle: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.35),
-                        fontSize: 13,
+                    child: Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFF5A36).withValues(alpha: 0.15),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: const Color(
+                            0xFFFF5A36,
+                          ).withValues(alpha: 0.35),
+                          width: 1,
+                        ),
                       ),
-                      isDense: true,
-                      border: InputBorder.none,
-                      icon: Icon(
-                        Icons.search_rounded,
-                        size: 16,
-                        color: Colors.white.withValues(alpha: 0.4),
+                      child: const Icon(
+                        Icons.person_add_rounded,
+                        size: 18,
+                        color: Color(0xFFFF5A36),
                       ),
                     ),
                   ),
-                ),
+                ],
               ),
+            ),
 
-              const Divider(color: Colors.white10, height: 16),
-
-              // 4. Athletes List with Live Permission Switch
-              Expanded(
-                child: ListenableBuilder(
-                  listenable: AthleteConnectionService.instance,
-                  builder: (context, _) {
-                    final List<AthleteProfileSummary> list;
-                    if (_cachedListVersion == _serviceVersion &&
-                        _cachedListTab == _selectedTab &&
-                        _cachedListFilter == _filter) {
-                      list = _cachedFilteredList;
-                    } else {
-                      final fullList = _selectedTab == 0
-                          ? AthleteConnectionService.instance.getFollowing(
-                              widget.currentUserId,
-                            )
-                          : AthleteConnectionService.instance.getFollowers(
-                              widget.currentUserId,
-                            );
-
-                      list = fullList.where((athlete) {
-                        if (_filter.isEmpty) return true;
-                        return athlete.name.toLowerCase().contains(_filter) ||
-                            athlete.handle.toLowerCase().contains(_filter) ||
-                            (athlete.club?.toLowerCase().contains(_filter) ??
-                                false);
-                      }).toList();
-                      _cachedListVersion = _serviceVersion;
-                      _cachedListTab = _selectedTab;
-                      _cachedListFilter = _filter;
-                      _cachedFilteredList = list;
+            // 3. Filter Search Bar
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+              child: Container(
+                height: 38,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.05),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                alignment: Alignment.center,
+                child: TextField(
+                  controller: _filterController,
+                  onChanged: (val) {
+                    final normalized = val.trim().toLowerCase();
+                    _filterDebounce?.cancel();
+                    if (normalized.isEmpty) {
+                      if (_filter.isNotEmpty) {
+                        setState(() => _filter = '');
+                      }
+                      return;
                     }
-
-                    if (list.isEmpty) {
-                      return Center(
-                        child: Text(
-                          _selectedTab == 0
-                              ? 'Zatím nikoho nesledujete.'
-                              : 'Zatím nemáte žádné sledující.',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.5),
-                            fontSize: 14,
-                          ),
-                        ),
-                      );
-                    }
-
-                    return ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(20, 6, 20, 30),
-                      physics: const BouncingScrollPhysics(),
-                      itemCount: list.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 10),
-                      itemBuilder: (context, index) {
-                        final athlete = list[index];
-                        return _FriendTile(
-                          athlete: athlete,
-                          currentUserId: widget.currentUserId,
-                          isFollowerTab: _selectedTab == 1,
-                        );
+                    _filterDebounce = Timer(
+                      const Duration(milliseconds: 180),
+                      () {
+                        if (!mounted || normalized == _filter) return;
+                        setState(() => _filter = normalized);
                       },
                     );
                   },
+                  style: const TextStyle(color: Colors.white, fontSize: 13.5),
+                  decoration: InputDecoration(
+                    hintText: 'Filtrovat kamarády...',
+                    hintStyle: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.35),
+                      fontSize: 13,
+                    ),
+                    isDense: true,
+                    border: InputBorder.none,
+                    icon: Icon(
+                      Icons.search_rounded,
+                      size: 16,
+                      color: Colors.white.withValues(alpha: 0.4),
+                    ),
+                  ),
                 ),
               ),
-            ],
-          ),
+            ),
+
+            const Divider(color: Colors.white10, height: 16),
+
+            // 4. Athletes List with Live Permission Switch
+            Expanded(
+              child: ListenableBuilder(
+                listenable: AthleteConnectionService.instance,
+                builder: (context, _) {
+                  final List<AthleteProfileSummary> list;
+                  if (_cachedListVersion == _serviceVersion &&
+                      _cachedListTab == _selectedTab &&
+                      _cachedListFilter == _filter) {
+                    list = _cachedFilteredList;
+                  } else {
+                    final fullList = _selectedTab == 0
+                        ? AthleteConnectionService.instance.getFollowing(
+                            widget.currentUserId,
+                          )
+                        : AthleteConnectionService.instance.getFollowers(
+                            widget.currentUserId,
+                          );
+
+                    list = fullList.where((athlete) {
+                      if (_filter.isEmpty) return true;
+                      return athlete.name.toLowerCase().contains(_filter) ||
+                          athlete.handle.toLowerCase().contains(_filter) ||
+                          (athlete.club?.toLowerCase().contains(_filter) ??
+                              false);
+                    }).toList();
+                    _cachedListVersion = _serviceVersion;
+                    _cachedListTab = _selectedTab;
+                    _cachedListFilter = _filter;
+                    _cachedFilteredList = list;
+                  }
+
+                  if (list.isEmpty) {
+                    return Center(
+                      child: Text(
+                        _selectedTab == 0
+                            ? 'Zatím nikoho nesledujete.'
+                            : 'Zatím nemáte žádné sledující.',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.5),
+                          fontSize: 14,
+                        ),
+                      ),
+                    );
+                  }
+
+                  return ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(20, 6, 20, 30),
+                    physics: const BouncingScrollPhysics(),
+                    itemCount: list.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
+                    itemBuilder: (context, index) {
+                      final athlete = list[index];
+                      return _FriendTile(
+                        athlete: athlete,
+                        currentUserId: widget.currentUserId,
+                        isFollowerTab: _selectedTab == 1,
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
     );

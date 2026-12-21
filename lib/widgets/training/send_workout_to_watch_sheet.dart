@@ -362,10 +362,9 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
             ],
           ),
           const SizedBox(height: 10),
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxHeight: 220),
+          SizedBox(
+            height: (widget.workout.steps.length * 56.0).clamp(56.0, 220.0),
             child: ListView.separated(
-              shrinkWrap: true,
               itemCount: widget.workout.steps.length,
               separatorBuilder: (context, index) => Divider(
                 height: 1,

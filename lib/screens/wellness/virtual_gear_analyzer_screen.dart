@@ -2461,10 +2461,10 @@ class _AeroStreamlinesPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round;
 
       final streamGlow = Paint()
-        ..color = streamColor.withValues(alpha: 0.1)
+        ..color = streamColor.withValues(alpha: 0.11)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 6.0
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.0);
+        ..strokeWidth = 6.5
+        ..strokeCap = StrokeCap.round;
 
       canvas.drawPath(path, streamGlow);
       canvas.drawPath(path, streamPaint);

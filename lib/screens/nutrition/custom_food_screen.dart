@@ -185,29 +185,26 @@ class _CustomFoodScreenState extends State<CustomFoodScreen> {
     return CyraScaffold(
       variant: AppBackgroundVariant.nutrition,
       bottomNavigationBar: ClipRect(
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-          child: Container(
-            padding: EdgeInsets.fromLTRB(
-              20,
-              12,
-              20,
-              12 + MediaQuery.paddingOf(context).bottom,
+        child: Container(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            12,
+            20,
+            12 + MediaQuery.paddingOf(context).bottom,
+          ),
+          decoration: BoxDecoration(
+            color: AppTheme.shellSurface.withValues(alpha: 0.94),
+            border: const Border(
+              top: BorderSide(color: AppTheme.shellBorder, width: 1.0),
             ),
-            decoration: BoxDecoration(
-              color: AppTheme.shellSurface.withValues(alpha: 0.94),
-              border: const Border(
-                top: BorderSide(color: AppTheme.shellBorder, width: 1.0),
-              ),
-            ),
-            child: CyraButton(
-              label: 'Save to Personal Library'.tr(),
-              icon: Icons.bookmark_add_rounded,
-              variant: CyraButtonVariant.primary,
-              accent: accent,
-              expand: true,
-              onPressed: _saveFood,
-            ),
+          ),
+          child: CyraButton(
+            label: 'Save to Personal Library'.tr(),
+            icon: Icons.bookmark_add_rounded,
+            variant: CyraButtonVariant.primary,
+            accent: accent,
+            expand: true,
+            onPressed: _saveFood,
           ),
         ),
       ),

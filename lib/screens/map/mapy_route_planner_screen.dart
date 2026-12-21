@@ -2997,6 +2997,7 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
         List<Map<String, dynamic>> searchResults = [];
         bool isSearching = false;
         Timer? debounce;
+        int searchRequestSeq = 0;
 
         final presets = isSelectingStart
             ? [
@@ -3059,16 +3060,22 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
           builder: (modalCtx, setModalState) {
             void performSearch(String q) {
               debounce?.cancel();
+              final requestSeq = ++searchRequestSeq;
               debounce = Timer(const Duration(milliseconds: 250), () async {
                 if (q.trim().isEmpty) {
+                  if (!modalCtx.mounted || requestSeq != searchRequestSeq) {
+                    return;
+                  }
                   setModalState(() {
                     searchResults = [];
                     isSearching = false;
                   });
                   return;
                 }
+                if (!modalCtx.mounted || requestSeq != searchRequestSeq) return;
                 setModalState(() => isSearching = true);
                 final res = await _plannerService.searchPlaces(q);
+                if (!modalCtx.mounted || requestSeq != searchRequestSeq) return;
                 setModalState(() {
                   searchResults = res;
                   isSearching = false;
@@ -3251,8 +3258,14 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                   const SizedBox(height: 12),
 
                   // Results list or Frequent Destinations
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 280),
+                  SizedBox(
+                    height:
+                        (searchResults.isEmpty
+                                ? (searchQuery.isNotEmpty && !isSearching
+                                      ? 72.0
+                                      : presets.length * 64.0)
+                                : searchResults.length * 64.0)
+                            .clamp(72.0, 280.0),
                     child: searchResults.isEmpty
                         ? (searchQuery.isNotEmpty && !isSearching
                               ? Center(
@@ -3267,7 +3280,6 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                                   ),
                                 )
                               : ListView.separated(
-                                  shrinkWrap: true,
                                   itemCount: presets.length,
                                   separatorBuilder: (_, _) => Divider(
                                     height: 1,
@@ -3358,7 +3370,6 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                                   },
                                 ))
                         : ListView.separated(
-                            shrinkWrap: true,
                             itemCount: searchResults.length,
                             separatorBuilder: (_, _) =>
                                 Divider(height: 1, color: Colors.grey.shade200),

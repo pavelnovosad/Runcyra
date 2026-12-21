@@ -1413,18 +1413,13 @@ class _CareerHubScreenState extends State<CareerHubScreen>
       isScrollControlled: true,
       builder: (_) => ClipRRect(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-          child: Container(
-            decoration: BoxDecoration(
-              color: _panel.withValues(alpha: 0.95),
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(28),
-              ),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
-            ),
-            child: const _TrainingSheet(),
+        child: Container(
+          decoration: BoxDecoration(
+            color: _panel.withValues(alpha: 0.95),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
           ),
+          child: const _TrainingSheet(),
         ),
       ),
     );
@@ -1438,18 +1433,13 @@ class _CareerHubScreenState extends State<CareerHubScreen>
       isScrollControlled: true,
       builder: (_) => ClipRRect(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-          child: Container(
-            decoration: BoxDecoration(
-              color: _panel.withValues(alpha: 0.95),
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(28),
-              ),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
-            ),
-            child: _StatsHistorySheet(career: _career),
+        child: Container(
+          decoration: BoxDecoration(
+            color: _panel.withValues(alpha: 0.95),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
           ),
+          child: _StatsHistorySheet(career: _career),
         ),
       ),
     );

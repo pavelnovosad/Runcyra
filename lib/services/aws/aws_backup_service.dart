@@ -48,6 +48,7 @@ import '../map/personal_heatmap_service.dart';
 import '../map/saved_routes_service.dart';
 import '../map/territory_capture_service.dart';
 import '../map_service.dart';
+import '../meet_calendar_service.dart';
 import '../monetization/athlete_wealth_service.dart';
 import '../monetization/monetization_service.dart';
 import '../native_surface_export_service.dart';
@@ -80,6 +81,7 @@ import '../weekly/weekly_os_service.dart';
 import '../wellness/device_signal_command_service.dart';
 import '../wellness/hrv_readiness_diagnostic_service.dart';
 import '../wellness/sleep_command_service.dart';
+import '../training/route_fingerprint_matcher.dart';
 import '../wellness/wellness_service.dart';
 
 class BackupDiagnostics {
@@ -1177,6 +1179,8 @@ class AwsBackupService {
     EquipmentIntelligenceService.clearCache();
     AthleteIdentityService.clearCache();
     MapService.clearCache();
+    MeetCalendarService.clearCache();
+    RouteFingerprintMatcher.clearCache();
     MapyRoutePlannerService.clearCache();
     PersonalHeatmapService.instance.clearCache();
     TerritoryCaptureService.instance.resetCache();

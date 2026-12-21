@@ -90,107 +90,97 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
       builder: (context) {
         return ClipRRect(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          child: BackdropFilter(
-            filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-            child: Container(
-              decoration: BoxDecoration(
-                color: AppTheme.shellSurface,
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(28),
+          child: Container(
+            decoration: BoxDecoration(
+              color: AppTheme.shellSurface,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(28),
+              ),
+              border: Border.all(color: AppTheme.shellBorder, width: 1),
+            ),
+            padding: EdgeInsets.only(
+              left: 20,
+              right: 20,
+              top: 14,
+              bottom: 24 + MediaQuery.of(context).viewInsets.bottom,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 44,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 18),
+                    decoration: BoxDecoration(
+                      color: AppTheme.shellBorder,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
                 ),
-                border: Border.all(color: AppTheme.shellBorder, width: 1),
-              ),
-              padding: EdgeInsets.only(
-                left: 20,
-                right: 20,
-                top: 14,
-                bottom: 24 + MediaQuery.of(context).viewInsets.bottom,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 44,
-                      height: 4,
-                      margin: const EdgeInsets.only(bottom: 18),
-                      decoration: BoxDecoration(
-                        color: AppTheme.shellBorder,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
+                Text(
+                  food.name,
+                  style: const TextStyle(
+                    color: AppTheme.shellText,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.2,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${food.calories.toStringAsFixed(0)} kcal / 100${food.servingUnit ?? _unit}',
+                  style: const TextStyle(
+                    color: AppTheme.shellMuted,
+                    fontSize: 12,
+                    fontFeatures: [ui.FontFeature.tabularFigures()],
+                  ),
+                ),
+                const SizedBox(height: 18),
+                TextField(
+                  controller: controller,
+                  autofocus: true,
+                  style: const TextStyle(
+                    color: AppTheme.shellText,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: [ui.FontFeature.tabularFigures()],
+                  ),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: InputDecoration(
+                    labelText: 'Amount (${food.servingUnit ?? _unit})',
+                    labelStyle: const TextStyle(color: AppTheme.shellMuted),
+                    filled: true,
+                    fillColor: AppTheme.shellBackground,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: const BorderSide(color: AppTheme.shellBorder),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: const BorderSide(color: AppTheme.shellBorder),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: const BorderSide(color: _accent, width: 1.5),
                     ),
                   ),
-                  Text(
-                    food.name,
-                    style: const TextStyle(
-                      color: AppTheme.shellText,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.2,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${food.calories.toStringAsFixed(0)} kcal / 100${food.servingUnit ?? _unit}',
-                    style: const TextStyle(
-                      color: AppTheme.shellMuted,
-                      fontSize: 12,
-                      fontFeatures: [ui.FontFeature.tabularFigures()],
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  TextField(
-                    controller: controller,
-                    autofocus: true,
-                    style: const TextStyle(
-                      color: AppTheme.shellText,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      fontFeatures: [ui.FontFeature.tabularFigures()],
-                    ),
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    decoration: InputDecoration(
-                      labelText: 'Amount (${food.servingUnit ?? _unit})',
-                      labelStyle: const TextStyle(color: AppTheme.shellMuted),
-                      filled: true,
-                      fillColor: AppTheme.shellBackground,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: const BorderSide(
-                          color: AppTheme.shellBorder,
-                        ),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: const BorderSide(
-                          color: AppTheme.shellBorder,
-                        ),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        borderSide: const BorderSide(
-                          color: _accent,
-                          width: 1.5,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  CyraButton(
-                    label: 'Add ingredient'.tr(),
-                    icon: Icons.add_rounded,
-                    accent: _accent,
-                    expand: true,
-                    onPressed: () {
-                      HapticService.selection();
-                      Navigator.pop(context, double.tryParse(controller.text));
-                    },
-                  ),
-                ],
-              ),
+                ),
+                const SizedBox(height: 20),
+                CyraButton(
+                  label: 'Add ingredient'.tr(),
+                  icon: Icons.add_rounded,
+                  accent: _accent,
+                  expand: true,
+                  onPressed: () {
+                    HapticService.selection();
+                    Navigator.pop(context, double.tryParse(controller.text));
+                  },
+                ),
+              ],
             ),
           ),
         );
@@ -489,30 +479,27 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
       bottomNavigationBar: _isLoading
           ? null
           : ClipRRect(
-              child: BackdropFilter(
-                filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: AppTheme.shellSurface.withValues(alpha: 0.94),
-                    border: const Border(
-                      top: BorderSide(color: AppTheme.shellBorder, width: 1),
-                    ),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: AppTheme.shellSurface.withValues(alpha: 0.94),
+                  border: const Border(
+                    top: BorderSide(color: AppTheme.shellBorder, width: 1),
                   ),
-                  padding: EdgeInsets.fromLTRB(
-                    16,
-                    12,
-                    16,
-                    12 + MediaQuery.paddingOf(context).bottom,
-                  ),
-                  child: CyraButton(
-                    label: 'Save recipe'.tr(),
-                    icon: Icons.save_rounded,
-                    variant: CyraButtonVariant.primary,
-                    accent: _accent,
-                    expand: true,
-                    loading: _isSaving,
-                    onPressed: _isSaving ? null : _saveRecipe,
-                  ),
+                ),
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  12,
+                  16,
+                  12 + MediaQuery.paddingOf(context).bottom,
+                ),
+                child: CyraButton(
+                  label: 'Save recipe'.tr(),
+                  icon: Icons.save_rounded,
+                  variant: CyraButtonVariant.primary,
+                  accent: _accent,
+                  expand: true,
+                  loading: _isSaving,
+                  onPressed: _isSaving ? null : _saveRecipe,
                 ),
               ),
             ),

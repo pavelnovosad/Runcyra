@@ -295,30 +295,71 @@ class DealBanner extends StatefulWidget {
   State<DealBanner> createState() => _DealBannerState();
 }
 
-class _DealBannerState extends State<DealBanner> {
+class _DealBannerState extends State<DealBanner> with WidgetsBindingObserver {
   Timer? _ticker;
   Duration _left = Duration.zero;
+  bool _isResumed = true;
+  bool _isRouteCurrent = true;
 
   @override
   void initState() {
     super.initState();
-    _recompute();
-    _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _recompute());
+    WidgetsBinding.instance.addObserver(this);
+    _recompute(notify: false);
   }
 
-  void _recompute() {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _isRouteCurrent = ModalRoute.of(context)?.isCurrent ?? true;
+    _syncTicker();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _isResumed = state == AppLifecycleState.resumed;
+    _syncTicker();
+    if (_isResumed && _isRouteCurrent && mounted) {
+      _recompute();
+    }
+  }
+
+  void _syncTicker() {
+    final shouldRun = _isResumed && _isRouteCurrent;
+    if (shouldRun && _ticker == null) {
+      _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted || !_isResumed || !_isRouteCurrent) {
+          _ticker?.cancel();
+          _ticker = null;
+          return;
+        }
+        _recompute();
+      });
+    } else if (!shouldRun && _ticker != null) {
+      _ticker?.cancel();
+      _ticker = null;
+    }
+  }
+
+  void _recompute({bool notify = true}) {
     final now = DateTime.now();
     final midnight = DateTime(
       now.year,
       now.month,
       now.day,
     ).add(const Duration(days: 1));
+    final next = midnight.difference(now);
+    if (!notify) {
+      _left = next;
+      return;
+    }
     if (!mounted) return;
-    setState(() => _left = midnight.difference(now));
+    setState(() => _left = next);
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _ticker?.cancel();
     super.dispose();
   }

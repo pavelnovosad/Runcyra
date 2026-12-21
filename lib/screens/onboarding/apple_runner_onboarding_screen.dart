@@ -41,7 +41,10 @@ class _AppleRunnerOnboardingScreenState
   // Calibration state
   int _runnerLevelIndex = 1; // 0 = Beginner, 1 = Regular, 2 = Competitive
   QuickPlanGoal _selectedGoal = QuickPlanGoal.tenK;
-  double _weeklyKmTarget = 35.0;
+  final ValueNotifier<double> _weeklyKmTargetNotifier = ValueNotifier<double>(
+    35.0,
+  );
+  double get _weeklyKmTarget => _weeklyKmTargetNotifier.value;
   final int _restingHeartRate = 54;
   bool _healthPaired = false;
   bool _isPairingHealth = false;
@@ -218,6 +221,7 @@ class _AppleRunnerOnboardingScreenState
 
   @override
   void dispose() {
+    _weeklyKmTargetNotifier.dispose();
     UnitPreferencesService.instance.isImperialNotifier.removeListener(
       _onUnitsChanged,
     );
@@ -870,48 +874,57 @@ class _AppleRunnerOnboardingScreenState
             }).toList(),
           ),
           const SizedBox(height: 22),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                'WEEKLY TARGET VOLUME'.tr(context),
-                style: const TextStyle(
-                  color: AppTheme.shellMuted,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.0,
+          ValueListenableBuilder<double>(
+            valueListenable: _weeklyKmTargetNotifier,
+            builder: (context, weeklyKmTarget, _) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      'WEEKLY TARGET VOLUME'.tr(context),
+                      style: const TextStyle(
+                        color: AppTheme.shellMuted,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.0,
+                      ),
+                    ),
+                    DimmedFractionMetric(
+                      integerPart:
+                          '${UnitPreferencesService.instance.distanceInPreferredUnit(weeklyKmTarget).round()}',
+                      fractionOrUnitPart:
+                          UnitPreferencesService.instance.isImperial
+                          ? ' km / week'.tr(context).replaceAll('km', 'mi')
+                          : ' km / week'.tr(context),
+                      primaryColor: _appleBlue,
+                      dimmedColor: AppTheme.shellMuted,
+                      fontSize: 18,
+                    ),
+                  ],
                 ),
-              ),
-              DimmedFractionMetric(
-                integerPart:
-                    '${UnitPreferencesService.instance.distanceInPreferredUnit(_weeklyKmTarget).round()}',
-                fractionOrUnitPart: UnitPreferencesService.instance.isImperial
-                    ? ' km / week'.tr(context).replaceAll('km', 'mi')
-                    : ' km / week'.tr(context),
-                primaryColor: _appleBlue,
-                dimmedColor: AppTheme.shellMuted,
-                fontSize: 18,
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          SliderTheme(
-            data: SliderTheme.of(context).copyWith(
-              activeTrackColor: _appleBlue,
-              inactiveTrackColor: AppTheme.shellSurfaceAlt,
-              thumbColor: Colors.white,
-              overlayColor: _appleBlue.withValues(alpha: 0.14),
-            ),
-            child: Slider(
-              value: _weeklyKmTarget,
-              min: 10.0,
-              max: 100.0,
-              divisions: 18,
-              onChanged: (v) {
-                setState(() => _weeklyKmTarget = v);
-              },
+                const SizedBox(height: 4),
+                SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    activeTrackColor: _appleBlue,
+                    inactiveTrackColor: AppTheme.shellSurfaceAlt,
+                    thumbColor: Colors.white,
+                    overlayColor: _appleBlue.withValues(alpha: 0.14),
+                  ),
+                  child: Slider(
+                    value: weeklyKmTarget,
+                    min: 10.0,
+                    max: 100.0,
+                    divisions: 18,
+                    onChanged: (v) {
+                      _weeklyKmTargetNotifier.value = v;
+                    },
+                  ),
+                ),
+              ],
             ),
           ),
         ],

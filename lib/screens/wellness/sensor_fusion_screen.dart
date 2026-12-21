@@ -1138,12 +1138,18 @@ class _SensorConstellationPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3.0;
 
+    // Radial gradient halo replaces MaskFilter.blur on the pulsing core.
     final coreGlow = Paint()
-      ..color = colorCyan.withValues(alpha: 0.25)
-      ..style = PaintingStyle.fill
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8.0);
+      ..shader = RadialGradient(
+        colors: [
+          colorCyan.withValues(alpha: 0.32),
+          colorCyan.withValues(alpha: 0.12),
+          colorCyan.withValues(alpha: 0.0),
+        ],
+        stops: const [0.0, 0.55, 1.0],
+      ).createShader(Rect.fromCircle(center: coreOffset, radius: 38.0));
 
-    canvas.drawCircle(coreOffset, 26.0, coreGlow);
+    canvas.drawCircle(coreOffset, 38.0, coreGlow);
     canvas.drawCircle(coreOffset, 22.0, corePaint);
     canvas.drawCircle(coreOffset, 22.0, coreBorder);
 

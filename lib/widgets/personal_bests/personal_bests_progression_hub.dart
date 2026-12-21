@@ -785,252 +785,247 @@ class _PersonalBestsProgressionHubState
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(29),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(29),
-            ),
-            child: Stack(
-              children: [
-                Positioned(
-                  top: -40,
-                  right: -20,
-                  child: _buildOrb(
-                    size: 150,
-                    colors: [
-                      heroBand.color.withValues(alpha: 0.12),
-                      Colors.transparent,
-                    ],
-                  ),
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(29),
+          ),
+          child: Stack(
+            children: [
+              Positioned(
+                top: -40,
+                right: -20,
+                child: _buildOrb(
+                  size: 150,
+                  colors: [
+                    heroBand.color.withValues(alpha: 0.12),
+                    Colors.transparent,
+                  ],
                 ),
-                Positioned(
-                  bottom: -60,
-                  left: -10,
-                  child: _buildOrb(
-                    size: 180,
-                    colors: [
-                      const Color(0xFF007AFF).withValues(alpha: 0.08),
-                      Colors.transparent,
-                    ],
-                  ),
+              ),
+              Positioned(
+                bottom: -60,
+                left: -10,
+                child: _buildOrb(
+                  size: 180,
+                  colors: [
+                    const Color(0xFF007AFF).withValues(alpha: 0.08),
+                    Colors.transparent,
+                  ],
                 ),
-                Positioned.fill(child: CustomPaint(painter: _GridPainter())),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+              ),
+              Positioned.fill(child: CustomPaint(painter: _GridPainter())),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: heroBand.color.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
+                                    color: heroBand.color.withValues(
+                                      alpha: 0.24,
+                                    ),
+                                  ),
+                                ),
+                                child: Text(
+                                  'Performance Ladder'.tr(),
+                                  style: TextStyle(
+                                    color: heroBand.color,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 1.1,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              Text(
+                                heroBand.name,
+                                style: const TextStyle(
+                                  color: Color(0xFF1C1C1E),
+                                  fontSize: 34,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: -1.2,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'A premium progression system for PBs, calibrated by event type and current performance banding.'
+                                    .tr(),
+                                style: const TextStyle(
+                                  color: Color(0xFF6C6C70),
+                                  height: 1.5,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF2F2F7),
+                            borderRadius: BorderRadius.circular(22),
+                            border: Border.all(
+                              color: Colors.black.withValues(alpha: 0.06),
+                            ),
+                          ),
+                          child: Column(
+                            children: [
+                              Text(
+                                widget.profile.level.toString(),
+                                style: const TextStyle(
+                                  color: Color(0xFF1C1C1E),
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                              Text(
+                                'profile level'.tr(),
+                                style: const TextStyle(
+                                  color: Color(0xFF6C6C70),
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 22),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _HeroMetricTile(
+                            label: 'Average score',
+                            value: summary.averageScore.toString(),
+                            caption: 'WA-inspired points',
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _HeroMetricTile(
+                            label: 'Breakthroughs',
+                            value: breakthroughs.toString(),
+                            caption: 'record steps logged',
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _HeroMetricTile(
+                            label: 'Strongest event',
+                            value: strongest?.record.discipline ?? '--',
+                            caption:
+                                strongest?.currentBand.name ?? 'No PBs yet',
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _HeroMetricTile(
+                            label: 'Disciplines tracked',
+                            value: snapshots.length.toString(),
+                            caption: widget.profile.birthYear == null
+                                ? widget.profile.gender.label
+                                : '${widget.profile.gender.label} • ${DateTime.now().year - widget.profile.birthYear!}y',
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF2F2F7),
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(
+                          color: Colors.black.withValues(alpha: 0.06),
+                        ),
+                      ),
+                      child: Row(
                         children: [
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              color: heroBand.color.withValues(alpha: 0.14),
+                            ),
+                            child: Icon(
+                              Icons.trending_up_rounded,
+                              color: heroBand.color,
+                            ),
+                          ),
+                          const SizedBox(width: 14),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 6,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: heroBand.color.withValues(
-                                      alpha: 0.12,
-                                    ),
-                                    borderRadius: BorderRadius.circular(999),
-                                    border: Border.all(
-                                      color: heroBand.color.withValues(
-                                        alpha: 0.24,
-                                      ),
-                                    ),
-                                  ),
-                                  child: Text(
-                                    'Performance Ladder'.tr(),
-                                    style: TextStyle(
-                                      color: heroBand.color,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 1.1,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 14),
                                 Text(
-                                  heroBand.name,
+                                  closestUpgrade == null
+                                      ? 'Every visible discipline is maxed for the current ladder.'
+                                      : '${closestUpgrade.record.discipline} is the nearest upgrade.',
                                   style: const TextStyle(
                                     color: Color(0xFF1C1C1E),
-                                    fontSize: 34,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: -1.2,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  'A premium progression system for PBs, calibrated by event type and current performance banding.'
-                                      .tr(),
-                                  style: const TextStyle(
-                                    color: Color(0xFF6C6C70),
-                                    height: 1.5,
+                                    fontWeight: FontWeight.w700,
                                     fontSize: 14,
                                   ),
                                 ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 14,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF2F2F7),
-                              borderRadius: BorderRadius.circular(22),
-                              border: Border.all(
-                                color: Colors.black.withValues(alpha: 0.06),
-                              ),
-                            ),
-                            child: Column(
-                              children: [
+                                const SizedBox(height: 4),
                                 Text(
-                                  widget.profile.level.toString(),
-                                  style: const TextStyle(
-                                    color: Color(0xFF1C1C1E),
-                                    fontSize: 28,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                                Text(
-                                  'profile level'.tr(),
+                                  closestUpgrade == null
+                                      ? 'Log a stronger mark to keep extending the ladder.'
+                                      : 'Needs ${closestUpgrade.formattedNextTarget ?? '--'} to unlock ${closestUpgrade.nextBand?.name ?? 'the next tier'}${closestUpgrade.improvementLabel != null ? ' (${closestUpgrade.improvementLabel})' : ''}.',
                                   style: const TextStyle(
                                     color: Color(0xFF6C6C70),
-                                    fontSize: 11,
+                                    fontSize: 12.5,
+                                    height: 1.4,
                                   ),
                                 ),
+                                if (neglected != null) ...[
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Most neglected right now: {discipline}.'
+                                        .trWith({
+                                          'discipline':
+                                              neglected.record.discipline,
+                                        }),
+                                    style: const TextStyle(
+                                      color: Color(0xFF8E8E93),
+                                      fontSize: 11.5,
+                                    ),
+                                  ),
+                                ],
                               ],
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 22),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _HeroMetricTile(
-                              label: 'Average score',
-                              value: summary.averageScore.toString(),
-                              caption: 'WA-inspired points',
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _HeroMetricTile(
-                              label: 'Breakthroughs',
-                              value: breakthroughs.toString(),
-                              caption: 'record steps logged',
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _HeroMetricTile(
-                              label: 'Strongest event',
-                              value: strongest?.record.discipline ?? '--',
-                              caption:
-                                  strongest?.currentBand.name ?? 'No PBs yet',
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: _HeroMetricTile(
-                              label: 'Disciplines tracked',
-                              value: snapshots.length.toString(),
-                              caption: widget.profile.birthYear == null
-                                  ? widget.profile.gender.label
-                                  : '${widget.profile.gender.label} • ${DateTime.now().year - widget.profile.birthYear!}y',
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF2F2F7),
-                          borderRadius: BorderRadius.circular(22),
-                          border: Border.all(
-                            color: Colors.black.withValues(alpha: 0.06),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 44,
-                              height: 44,
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(14),
-                                color: heroBand.color.withValues(alpha: 0.14),
-                              ),
-                              child: Icon(
-                                Icons.trending_up_rounded,
-                                color: heroBand.color,
-                              ),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    closestUpgrade == null
-                                        ? 'Every visible discipline is maxed for the current ladder.'
-                                        : '${closestUpgrade.record.discipline} is the nearest upgrade.',
-                                    style: const TextStyle(
-                                      color: Color(0xFF1C1C1E),
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    closestUpgrade == null
-                                        ? 'Log a stronger mark to keep extending the ladder.'
-                                        : 'Needs ${closestUpgrade.formattedNextTarget ?? '--'} to unlock ${closestUpgrade.nextBand?.name ?? 'the next tier'}${closestUpgrade.improvementLabel != null ? ' (${closestUpgrade.improvementLabel})' : ''}.',
-                                    style: const TextStyle(
-                                      color: Color(0xFF6C6C70),
-                                      fontSize: 12.5,
-                                      height: 1.4,
-                                    ),
-                                  ),
-                                  if (neglected != null) ...[
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      'Most neglected right now: {discipline}.'
-                                          .trWith({
-                                            'discipline':
-                                                neglected.record.discipline,
-                                          }),
-                                      style: const TextStyle(
-                                        color: Color(0xFF8E8E93),
-                                        fontSize: 11.5,
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

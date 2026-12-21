@@ -685,130 +685,150 @@ class _RivalCard extends StatelessWidget {
       isScrollControlled: true,
       builder: (ctx) => ClipRRect(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-          child: Container(
-            decoration: BoxDecoration(
-              color: const Color(0xE6091426),
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(28),
-              ),
-              border: Border.all(
+        child: Container(
+          decoration: BoxDecoration(
+            color: const Color(0xE6091426),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            border: Border.all(
+              color: (rival.rivalryHeat > 0.6 ? const Color(0xFFFF6B35) : _sub)
+                  .withValues(alpha: 0.35),
+              width: 1,
+            ),
+            boxShadow: [
+              BoxShadow(
                 color:
                     (rival.rivalryHeat > 0.6 ? const Color(0xFFFF6B35) : _sub)
-                        .withValues(alpha: 0.35),
-                width: 1,
+                        .withValues(alpha: 0.15),
+                blurRadius: 32,
+                offset: const Offset(0, -4),
               ),
-              boxShadow: [
-                BoxShadow(
-                  color:
-                      (rival.rivalryHeat > 0.6 ? const Color(0xFFFF6B35) : _sub)
-                          .withValues(alpha: 0.15),
-                  blurRadius: 32,
-                  offset: const Offset(0, -4),
+            ],
+          ),
+          padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 44,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white24,
+                  borderRadius: BorderRadius.circular(2),
                 ),
-              ],
-            ),
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 44,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.white24,
-                    borderRadius: BorderRadius.circular(2),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF131920),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: rival.rivalryHeat > 0.6
+                            ? const Color(0xFFFF6B35)
+                            : const Color(0xFF3A4A60),
+                        width: 2,
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.person,
+                      color: Colors.white70,
+                      size: 28,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    Container(
-                      width: 52,
-                      height: 52,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF131920),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: rival.rivalryHeat > 0.6
-                              ? const Color(0xFFFF6B35)
-                              : const Color(0xFF3A4A60),
-                          width: 2,
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          rival.name,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
-                      ),
-                      child: const Icon(
-                        Icons.person,
-                        color: Colors.white70,
-                        size: 28,
-                      ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Rank #{pos} in division · #{rank} National'.trWith({
+                            'pos': position,
+                            'rank': rival.nationalRank,
+                          }),
+                          style: const TextStyle(
+                            color: _sub,
+                            fontSize: 12,
+                            fontFeatures: [ui.FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            rival.name,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
-                            ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              CyraCard(
+                radius: 18,
+                elevation: CyraElevation.e0,
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'PERSONAL BEST (PB)'.tr(),
+                          style: const TextStyle(
+                            color: _sub,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Rank #{pos} in division · #{rank} National'.trWith(
-                              {'pos': position, 'rank': rival.nationalRank},
-                            ),
-                            style: const TextStyle(
-                              color: _sub,
-                              fontSize: 12,
-                              fontFeatures: [ui.FontFeature.tabularFigures()],
-                            ),
+                        ),
+                        Text(
+                          _fmtTime(rival.personalBest, player.focusEvent),
+                          style: TextStyle(
+                            color: pbColour,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900,
+                            fontFeatures: const [
+                              ui.FontFeature.tabularFigures(),
+                            ],
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                CyraCard(
-                  radius: 18,
-                  elevation: CyraElevation.e0,
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'PERSONAL BEST (PB)'.tr(),
-                            style: const TextStyle(
-                              color: _sub,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                            ),
+                    const Divider(color: Colors.white10, height: 20),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'SEASON WINS'.tr(),
+                          style: const TextStyle(
+                            color: _sub,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
                           ),
-                          Text(
-                            _fmtTime(rival.personalBest, player.focusEvent),
-                            style: TextStyle(
-                              color: pbColour,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w900,
-                              fontFeatures: const [
-                                ui.FontFeature.tabularFigures(),
-                              ],
-                            ),
+                        ),
+                        Text(
+                          '${rival.wins}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            fontFeatures: [ui.FontFeature.tabularFigures()],
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
+                    ),
+                    if (rival.rivalryHeat > 0) ...[
                       const Divider(color: Colors.white10, height: 20),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
-                            'SEASON WINS'.tr(),
+                            'RIVALRY HEAT'.tr(),
                             style: const TextStyle(
                               color: _sub,
                               fontSize: 11,
@@ -816,56 +836,31 @@ class _RivalCard extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            '${rival.wins}',
+                            '${(rival.rivalryHeat * 100).round()}%',
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: Color(0xFFFF6B35),
                               fontSize: 14,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w900,
                               fontFeatures: [ui.FontFeature.tabularFigures()],
                             ),
                           ),
                         ],
                       ),
-                      if (rival.rivalryHeat > 0) ...[
-                        const Divider(color: Colors.white10, height: 20),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'RIVALRY HEAT'.tr(),
-                              style: const TextStyle(
-                                color: _sub,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            Text(
-                              '${(rival.rivalryHeat * 100).round()}%',
-                              style: const TextStyle(
-                                color: Color(0xFFFF6B35),
-                                fontSize: 14,
-                                fontWeight: FontWeight.w900,
-                                fontFeatures: [ui.FontFeature.tabularFigures()],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
                     ],
-                  ),
+                  ],
                 ),
-                const SizedBox(height: 24),
-                CyraButton(
-                  label: 'CLOSE'.tr(),
-                  variant: CyraButtonVariant.secondary,
-                  expand: true,
-                  onPressed: () {
-                    HapticService.selection();
-                    Navigator.of(ctx).pop();
-                  },
-                ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 24),
+              CyraButton(
+                label: 'CLOSE'.tr(),
+                variant: CyraButtonVariant.secondary,
+                expand: true,
+                onPressed: () {
+                  HapticService.selection();
+                  Navigator.of(ctx).pop();
+                },
+              ),
+            ],
           ),
         ),
       ),

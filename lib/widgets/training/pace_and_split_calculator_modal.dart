@@ -560,87 +560,87 @@ class _PaceAndSplitCalculatorModalState
     final basePace = _paceSecondsPerKm;
 
     double cumulativeSeconds = 0;
-    final splitRows = <Widget>[];
-
+    final splitDurations = List<double>.filled(splitsCount, 0.0);
+    final cumulativeByIndex = List<double>.filled(splitsCount, 0.0);
     for (int i = 1; i <= splitsCount; i++) {
       double factor = 1.0;
       if (_strategy == SplitStrategy.negativeSplit) {
-        // Starts 1.5% slower, finishes 1.5% faster
         final progress = (i - 1) / (splitsCount > 1 ? (splitsCount - 1) : 1);
         factor = 1.015 - (0.03 * progress);
       } else if (_strategy == SplitStrategy.conservativeStart) {
-        // First 20% is 3% slower, middle steady, last km push
         if (i <= splitsCount * 0.2) {
           factor = 1.03;
         } else if (i == splitsCount) {
           factor = 0.97;
         }
       }
-
       final splitDurationSec = basePace * factor;
       cumulativeSeconds += splitDurationSec;
-
-      final splitMins = (splitDurationSec / 60).floor();
-      final splitSecs = (splitDurationSec % 60).round();
-      final splitStr = '$splitMins:${splitSecs.toString().padLeft(2, '0')}';
-
-      final cumHours = (cumulativeSeconds / 3600).floor();
-      final cumMins = ((cumulativeSeconds % 3600) / 60).floor();
-      final cumSecs = (cumulativeSeconds % 60).round();
-      final cumStr = cumHours > 0
-          ? '$cumHours:${cumMins.toString().padLeft(2, '0')}:${cumSecs.toString().padLeft(2, '0')}'
-          : '$cumMins:${cumSecs.toString().padLeft(2, '0')}';
-
-      splitRows.add(
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Km $i',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  fontFeatures: [ui.FontFeature.tabularFigures()],
-                ),
-              ),
-              Text(
-                splitStr,
-                style: const TextStyle(
-                  color: _brandOrange,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  fontFeatures: [ui.FontFeature.tabularFigures()],
-                ),
-              ),
-              Text(
-                cumStr,
-                style: const TextStyle(
-                  color: _textSecondary,
-                  fontSize: 12,
-                  fontFeatures: [ui.FontFeature.tabularFigures()],
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
+      splitDurations[i - 1] = splitDurationSec;
+      cumulativeByIndex[i - 1] = cumulativeSeconds;
     }
 
     return Container(
-      constraints: const BoxConstraints(maxHeight: 180),
+      height: (splitsCount * 28.0 + 20.0).clamp(48.0, 180.0),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
         color: const Color(0xFF1C1C1E),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: _borderSubtle, width: 0.8),
       ),
-      child: ListView(
-        shrinkWrap: true,
+      child: ListView.builder(
         physics: const BouncingScrollPhysics(),
-        children: splitRows,
+        itemCount: splitsCount,
+        itemBuilder: (context, index) {
+          final splitDurationSec = splitDurations[index];
+          final cumSec = cumulativeByIndex[index];
+
+          final splitMins = (splitDurationSec / 60).floor();
+          final splitSecs = (splitDurationSec % 60).round();
+          final splitStr = '$splitMins:${splitSecs.toString().padLeft(2, '0')}';
+
+          final cumHours = (cumSec / 3600).floor();
+          final cumMins = ((cumSec % 3600) / 60).floor();
+          final cumSecs = (cumSec % 60).round();
+          final cumStr = cumHours > 0
+              ? '$cumHours:${cumMins.toString().padLeft(2, '0')}:${cumSecs.toString().padLeft(2, '0')}'
+              : '$cumMins:${cumSecs.toString().padLeft(2, '0')}';
+
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Km ${index + 1}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: [ui.FontFeature.tabularFigures()],
+                  ),
+                ),
+                Text(
+                  splitStr,
+                  style: const TextStyle(
+                    color: _brandOrange,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: [ui.FontFeature.tabularFigures()],
+                  ),
+                ),
+                Text(
+                  cumStr,
+                  style: const TextStyle(
+                    color: _textSecondary,
+                    fontSize: 12,
+                    fontFeatures: [ui.FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

@@ -941,57 +941,62 @@ class _LiveGymWorkoutScreenState extends State<LiveGymWorkoutScreen> {
                   ),
                 )
               else
-                SizedBox(
-                  height: 170,
-                  child: LineChart(
-                    LineChartData(
-                      gridData: FlGridData(
-                        show: true,
-                        drawVerticalLine: false,
-                        getDrawingHorizontalLine: (_) => FlLine(
-                          color: Colors.white.withValues(alpha: 0.08),
-                          strokeWidth: 0.8,
-                        ),
-                      ),
-                      titlesData: const FlTitlesData(
-                        leftTitles: AxisTitles(
-                          sideTitles: SideTitles(
-                            showTitles: true,
-                            reservedSize: 38,
+                Semantics(
+                  image: true,
+                  label:
+                      'Estimated 1RM trend chart, ${points.length} workouts, latest ${points.last.bestEstimated1RM.toStringAsFixed(1)} kg',
+                  child: SizedBox(
+                    height: 170,
+                    child: LineChart(
+                      LineChartData(
+                        gridData: FlGridData(
+                          show: true,
+                          drawVerticalLine: false,
+                          getDrawingHorizontalLine: (_) => FlLine(
+                            color: Colors.white.withValues(alpha: 0.08),
+                            strokeWidth: 0.8,
                           ),
                         ),
-                        bottomTitles: AxisTitles(
-                          sideTitles: SideTitles(showTitles: false),
-                        ),
-                        topTitles: AxisTitles(
-                          sideTitles: SideTitles(showTitles: false),
-                        ),
-                        rightTitles: AxisTitles(
-                          sideTitles: SideTitles(showTitles: false),
-                        ),
-                      ),
-                      borderData: FlBorderData(show: false),
-                      lineBarsData: [
-                        LineChartBarData(
-                          spots: List.generate(
-                            points.length,
-                            (i) => FlSpot(
-                              i.toDouble(),
-                              points[i].bestEstimated1RM,
+                        titlesData: const FlTitlesData(
+                          leftTitles: AxisTitles(
+                            sideTitles: SideTitles(
+                              showTitles: true,
+                              reservedSize: 38,
                             ),
                           ),
-                          isCurved: true,
-                          color: const Color(0xFF34D399),
-                          barWidth: 3,
-                          dotData: const FlDotData(show: true),
-                          belowBarData: BarAreaData(
-                            show: true,
-                            color: const Color(
-                              0xFF34D399,
-                            ).withValues(alpha: 0.16),
+                          bottomTitles: AxisTitles(
+                            sideTitles: SideTitles(showTitles: false),
+                          ),
+                          topTitles: AxisTitles(
+                            sideTitles: SideTitles(showTitles: false),
+                          ),
+                          rightTitles: AxisTitles(
+                            sideTitles: SideTitles(showTitles: false),
                           ),
                         ),
-                      ],
+                        borderData: FlBorderData(show: false),
+                        lineBarsData: [
+                          LineChartBarData(
+                            spots: List.generate(
+                              points.length,
+                              (i) => FlSpot(
+                                i.toDouble(),
+                                points[i].bestEstimated1RM,
+                              ),
+                            ),
+                            isCurved: true,
+                            color: const Color(0xFF34D399),
+                            barWidth: 3,
+                            dotData: const FlDotData(show: true),
+                            belowBarData: BarAreaData(
+                              show: true,
+                              color: const Color(
+                                0xFF34D399,
+                              ).withValues(alpha: 0.16),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

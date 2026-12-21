@@ -1112,120 +1112,126 @@ class _PerformanceLabScreenState extends State<PerformanceLabScreen> {
       );
     }
 
-    return LineChart(
-      LineChartData(
-        minY: 0,
-        maxY: 100,
-        gridData: FlGridData(
-          show: true,
-          drawVerticalLine: false,
-          horizontalInterval: 25,
-          getDrawingHorizontalLine: (value) => FlLine(
-            color: Colors.white.withValues(alpha: 0.05),
-            strokeWidth: 1,
+    final latestReadiness = data.last.readinessScore;
+    return Semantics(
+      image: true,
+      label:
+          'Recovery readiness trend line chart, ${data.length} days, latest score $latestReadiness out of 100',
+      child: LineChart(
+        LineChartData(
+          minY: 0,
+          maxY: 100,
+          gridData: FlGridData(
+            show: true,
+            drawVerticalLine: false,
+            horizontalInterval: 25,
+            getDrawingHorizontalLine: (value) => FlLine(
+              color: Colors.white.withValues(alpha: 0.05),
+              strokeWidth: 1,
+            ),
           ),
-        ),
-        titlesData: FlTitlesData(
-          topTitles: const AxisTitles(
-            sideTitles: SideTitles(showTitles: false),
-          ),
-          rightTitles: const AxisTitles(
-            sideTitles: SideTitles(showTitles: false),
-          ),
-          leftTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 32,
-              interval: 25,
-              getTitlesWidget: (value, _) => Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Text(
-                  value.toInt().toString(),
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.30),
-                    fontSize: 9,
-                    fontWeight: FontWeight.w700,
+          titlesData: FlTitlesData(
+            topTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            rightTitles: const AxisTitles(
+              sideTitles: SideTitles(showTitles: false),
+            ),
+            leftTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 32,
+                interval: 25,
+                getTitlesWidget: (value, _) => Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Text(
+                    value.toInt().toString(),
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.30),
+                      fontSize: 9,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          bottomTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 28,
-              interval: data.length <= 4
-                  ? 1
-                  : data.length <= 8
-                  ? 2
-                  : 3,
-              getTitlesWidget: (value, _) {
-                final index = value.toInt();
-                if (index < 0 || index >= data.length) {
-                  return const SizedBox.shrink();
-                }
-                return Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    DateFormat('E').format(data[index].date).toUpperCase(),
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.40),
-                      fontSize: 10,
-                      fontWeight: FontWeight.w900,
+            bottomTitles: AxisTitles(
+              sideTitles: SideTitles(
+                showTitles: true,
+                reservedSize: 28,
+                interval: data.length <= 4
+                    ? 1
+                    : data.length <= 8
+                    ? 2
+                    : 3,
+                getTitlesWidget: (value, _) {
+                  final index = value.toInt();
+                  if (index < 0 || index >= data.length) {
+                    return const SizedBox.shrink();
+                  }
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      DateFormat('E').format(data[index].date).toUpperCase(),
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.40),
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                      ),
                     ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ),
-        borderData: FlBorderData(show: false),
-        lineBarsData: [
-          LineChartBarData(
-            spots: List<FlSpot>.generate(
-              data.length,
-              (index) => FlSpot(
-                index.toDouble(),
-                data[index].readinessScore.toDouble(),
+                  );
+                },
               ),
             ),
-            isCurved: data.length > 1,
-            curveSmoothness: 0.4,
-            barWidth: 4,
-            gradient: LinearGradient(
-              colors: <Color>[palette.accent, const Color(0xFF38BDF8)],
-            ),
-            dotData: FlDotData(
-              show: true,
-              getDotPainter: (spot, percent, barData, index) =>
-                  FlDotCirclePainter(
-                    radius: 4,
-                    color: palette.accent,
-                    strokeWidth: 2,
-                    strokeColor: Colors.white,
-                  ),
-            ),
-            belowBarData: BarAreaData(
-              show: true,
+          ),
+          borderData: FlBorderData(show: false),
+          lineBarsData: [
+            LineChartBarData(
+              spots: List<FlSpot>.generate(
+                data.length,
+                (index) => FlSpot(
+                  index.toDouble(),
+                  data[index].readinessScore.toDouble(),
+                ),
+              ),
+              isCurved: data.length > 1,
+              curveSmoothness: 0.4,
+              barWidth: 4,
               gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: <Color>[
-                  palette.accent.withValues(alpha: 0.20),
-                  palette.accent.withValues(alpha: 0.0),
-                ],
+                colors: <Color>[palette.accent, const Color(0xFF38BDF8)],
               ),
-            ),
-          ),
-        ],
-        rangeAnnotations: RangeAnnotations(
-          horizontalRangeAnnotations: [
-            HorizontalRangeAnnotation(
-              y1: snapshot.strainTarget.optimalLow * 0.8,
-              y2: snapshot.strainTarget.optimalHigh * 0.95,
-              color: const Color(0xFF22C55E).withValues(alpha: 0.04),
+              dotData: FlDotData(
+                show: true,
+                getDotPainter: (spot, percent, barData, index) =>
+                    FlDotCirclePainter(
+                      radius: 4,
+                      color: palette.accent,
+                      strokeWidth: 2,
+                      strokeColor: Colors.white,
+                    ),
+              ),
+              belowBarData: BarAreaData(
+                show: true,
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: <Color>[
+                    palette.accent.withValues(alpha: 0.20),
+                    palette.accent.withValues(alpha: 0.0),
+                  ],
+                ),
+              ),
             ),
           ],
+          rangeAnnotations: RangeAnnotations(
+            horizontalRangeAnnotations: [
+              HorizontalRangeAnnotation(
+                y1: snapshot.strainTarget.optimalLow * 0.8,
+                y2: snapshot.strainTarget.optimalHigh * 0.95,
+                color: const Color(0xFF22C55E).withValues(alpha: 0.04),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -384,199 +384,194 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
       isScrollControlled: true,
       builder: (ctx) => ClipRRect(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-          child: Container(
-            decoration: BoxDecoration(
-              color: const Color(0xF2091426),
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(28),
+        child: Container(
+          decoration: BoxDecoration(
+            color: const Color(0xF2091426),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+            border: Border.all(
+              color: colour.withValues(alpha: 0.4),
+              width: 1.5,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: colour.withValues(alpha: 0.2),
+                blurRadius: 30,
+                spreadRadius: 2,
               ),
-              border: Border.all(
-                color: colour.withValues(alpha: 0.4),
-                width: 1.5,
+            ],
+          ),
+          padding: const EdgeInsets.fromLTRB(24, 14, 24, 32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Drag Handle
+              Container(
+                width: 44,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white24,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: colour.withValues(alpha: 0.2),
-                  blurRadius: 30,
-                  spreadRadius: 2,
+              const SizedBox(height: 20),
+              // Glowing Icon Ring
+              Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: colour.withValues(alpha: a.unlocked ? 0.2 : 0.08),
+                  border: Border.all(
+                    color: colour.withValues(alpha: a.unlocked ? 0.7 : 0.25),
+                    width: 2,
+                  ),
+                  boxShadow: a.unlocked
+                      ? [
+                          BoxShadow(
+                            color: colour.withValues(alpha: 0.35),
+                            blurRadius: 16,
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Icon(
+                  _categoryIcon(a.category),
+                  color: a.unlocked ? colour : AppTheme.shellMuted,
+                  size: 34,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                a.title.tr(),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 18,
+                  letterSpacing: 0.5,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  CyraBadge(
+                    label: _rarityLabel(a.rarity),
+                    accent: colour,
+                    variant: a.unlocked
+                        ? CyraBadgeVariant.solid
+                        : CyraBadgeVariant.subtle,
+                  ),
+                  const SizedBox(width: 8),
+                  CyraBadge(
+                    label: _categoryLabel(a.category),
+                    accent: AppTheme.cyanAccent,
+                    variant: CyraBadgeVariant.subtle,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Text(
+                a.description.tr(),
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.8),
+                  fontSize: 14,
+                  height: 1.4,
+                ),
+              ),
+              if (a.targetValue > 1) ...[
+                const SizedBox(height: 20),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.04),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.08),
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'PROGRESS'.tr(),
+                            style: TextStyle(
+                              color: AppTheme.shellMuted,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            '${a.currentValue} / ${a.targetValue}',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      CyraProgressBar(
+                        progress: (a.currentValue / a.targetValue).clamp(
+                          0.0,
+                          1.0,
+                        ),
+                        accent: colour,
+                        height: 8,
+                      ),
+                    ],
+                  ),
                 ),
               ],
-            ),
-            padding: const EdgeInsets.fromLTRB(24, 14, 24, 32),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Drag Handle
-                Container(
-                  width: 44,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.white24,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                // Glowing Icon Ring
-                Container(
-                  width: 72,
-                  height: 72,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: colour.withValues(alpha: a.unlocked ? 0.2 : 0.08),
-                    border: Border.all(
-                      color: colour.withValues(alpha: a.unlocked ? 0.7 : 0.25),
-                      width: 2,
-                    ),
-                    boxShadow: a.unlocked
-                        ? [
-                            BoxShadow(
-                              color: colour.withValues(alpha: 0.35),
-                              blurRadius: 16,
-                            ),
-                          ]
-                        : null,
-                  ),
-                  child: Icon(
-                    _categoryIcon(a.category),
+              const SizedBox(height: 20),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    a.unlocked
+                        ? Icons.check_circle_rounded
+                        : Icons.lock_outline_rounded,
                     color: a.unlocked ? colour : AppTheme.shellMuted,
-                    size: 34,
+                    size: 16,
                   ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  a.title.tr(),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 18,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    CyraBadge(
-                      label: _rarityLabel(a.rarity),
-                      accent: colour,
-                      variant: a.unlocked
-                          ? CyraBadgeVariant.solid
-                          : CyraBadgeVariant.subtle,
-                    ),
-                    const SizedBox(width: 8),
-                    CyraBadge(
-                      label: _categoryLabel(a.category),
-                      accent: AppTheme.cyanAccent,
-                      variant: CyraBadgeVariant.subtle,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  a.description.tr(),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.8),
-                    fontSize: 14,
-                    height: 1.4,
-                  ),
-                ),
-                if (a.targetValue > 1) ...[
-                  const SizedBox(height: 20),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.04),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.08),
-                      ),
-                    ),
-                    child: Column(
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'PROGRESS'.tr(),
-                              style: TextStyle(
-                                color: AppTheme.shellMuted,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            Text(
-                              '${a.currentValue} / ${a.targetValue}',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w800,
-                                fontFeatures: [FontFeature.tabularFigures()],
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        CyraProgressBar(
-                          progress: (a.currentValue / a.targetValue).clamp(
-                            0.0,
-                            1.0,
-                          ),
-                          accent: colour,
-                          height: 8,
-                        ),
-                      ],
+                  const SizedBox(width: 6),
+                  Text(
+                    a.unlocked
+                        ? (a.unlockedDate.isNotEmpty
+                              ? 'Unlocked: {date}'.trWith({
+                                  'date': a.unlockedDate,
+                                })
+                              : 'COMPLETED'.tr())
+                        : 'NOT YET UNLOCKED'.tr(),
+                    style: TextStyle(
+                      color: a.unlocked ? colour : AppTheme.shellMuted,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ],
-                const SizedBox(height: 20),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      a.unlocked
-                          ? Icons.check_circle_rounded
-                          : Icons.lock_outline_rounded,
-                      color: a.unlocked ? colour : AppTheme.shellMuted,
-                      size: 16,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      a.unlocked
-                          ? (a.unlockedDate.isNotEmpty
-                                ? 'Unlocked: {date}'.trWith({
-                                    'date': a.unlockedDate,
-                                  })
-                                : 'COMPLETED'.tr())
-                          : 'NOT YET UNLOCKED'.tr(),
-                      style: TextStyle(
-                        color: a.unlocked ? colour : AppTheme.shellMuted,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.6,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ],
+              ),
+              const SizedBox(height: 22),
+              SizedBox(
+                width: double.infinity,
+                child: CyraButton(
+                  label: 'Close'.tr(),
+                  variant: CyraButtonVariant.ghost,
+                  accent: colour,
+                  onPressed: () {
+                    HapticService.selection();
+                    Navigator.of(ctx).pop();
+                  },
                 ),
-                const SizedBox(height: 22),
-                SizedBox(
-                  width: double.infinity,
-                  child: CyraButton(
-                    label: 'Close'.tr(),
-                    variant: CyraButtonVariant.ghost,
-                    accent: colour,
-                    onPressed: () {
-                      HapticService.selection();
-                      Navigator.of(ctx).pop();
-                    },
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

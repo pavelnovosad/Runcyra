@@ -4,7 +4,6 @@ import '../../models/athlete_trophy_case_models.dart';
 import '../../services/athlete/athlete_trophy_case_service.dart';
 import '../../services/haptic_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
-import '../../theme/app_theme.dart';
 import '../../widgets/effects/spatial_3d_tilt_card.dart';
 import '../../widgets/effects/spatial_3d_trophy_showcase.dart';
 import '../../widgets/social/cinematic_reel_story_modal.dart';
@@ -222,8 +221,8 @@ class _AthleteHolographicTrophyScreenState
                     radius: 1.2,
                     colors: [
                       Color(0xFF1E1B4B),
-                      AppTheme.primaryLightGray,
-                      Color(0xFF030712),
+                      Color(0xFF1C1C1E),
+                      Color(0xFF141416),
                     ],
                   ),
                 ),
@@ -495,7 +494,7 @@ class _AthleteHolographicTrophyScreenState
             child: Container(
               height: 280,
               width: double.infinity,
-              color: const Color(0xFF030712),
+              color: const Color(0xFF141416),
               child: Spatial3DTrophyShowcase(
                 design: trophy.design,
                 material: _activeMaterial,

@@ -841,119 +841,116 @@ class _GlucoseCommandCenterScreenState
       builder: (context) {
         return ClipRRect(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          child: BackdropFilter(
-            filter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-            child: Container(
-              decoration: BoxDecoration(
-                color: const Color(0xF20F172A),
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(28),
-                ),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+          child: Container(
+            decoration: BoxDecoration(
+              color: const Color(0xF20F172A),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(28),
               ),
-              child: SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Center(
-                        child: Container(
-                          width: 44,
-                          height: 4,
-                          margin: const EdgeInsets.only(bottom: 16),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.25),
-                            borderRadius: BorderRadius.circular(2),
-                          ),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+            ),
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 44,
+                        height: 4,
+                        margin: const EdgeInsets.only(bottom: 16),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.25),
+                          borderRadius: BorderRadius.circular(2),
                         ),
                       ),
-                      Text(
-                        'Connect CGM layer'.tr(),
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w900,
-                        ),
+                    ),
+                    Text(
+                      'Connect CGM layer'.tr(),
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Choose a sensor path. This app uses CGM as a trust multiplier for meal decoding, not just as another raw graph.'
-                            .tr(),
-                        style: Theme.of(
-                          context,
-                        ).textTheme.bodyMedium?.copyWith(color: Colors.white70),
-                      ),
-                      const SizedBox(height: 16),
-                      ...CgmProvider.values.map(
-                        (provider) => CyraCard(
-                          radius: 18,
-                          margin: const EdgeInsets.only(bottom: 10),
-                          padding: const EdgeInsets.all(14),
-                          elevation: CyraElevation.e1,
-                          onTap: () async {
-                            HapticService.success();
-                            final navigator = Navigator.of(context);
-                            await _service.connectCgm(provider);
-                            if (!mounted) {
-                              return;
-                            }
-                            navigator.pop();
-                            await _load();
-                          },
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 42,
-                                height: 42,
-                                decoration: BoxDecoration(
-                                  color: const Color(
-                                    0xFF6366F1,
-                                  ).withValues(alpha: 0.14),
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: const Icon(
-                                  Icons.sensors_rounded,
-                                  color: Color(0xFF6366F1),
-                                ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Choose a sensor path. This app uses CGM as a trust multiplier for meal decoding, not just as another raw graph.'
+                          .tr(),
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodyMedium?.copyWith(color: Colors.white70),
+                    ),
+                    const SizedBox(height: 16),
+                    ...CgmProvider.values.map(
+                      (provider) => CyraCard(
+                        radius: 18,
+                        margin: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.all(14),
+                        elevation: CyraElevation.e1,
+                        onTap: () async {
+                          HapticService.success();
+                          final navigator = Navigator.of(context);
+                          await _service.connectCgm(provider);
+                          if (!mounted) {
+                            return;
+                          }
+                          navigator.pop();
+                          await _load();
+                        },
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 42,
+                              height: 42,
+                              decoration: BoxDecoration(
+                                color: const Color(
+                                  0xFF6366F1,
+                                ).withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(14),
                               ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      provider.label,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 15,
-                                      ),
+                              child: const Icon(
+                                Icons.sensors_rounded,
+                                color: Color(0xFF6366F1),
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    provider.label,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 15,
                                     ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      _providerSubtitle(provider),
-                                      style: TextStyle(
-                                        color: Colors.white.withValues(
-                                          alpha: 0.64,
-                                        ),
-                                        fontSize: 12.5,
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    _providerSubtitle(provider),
+                                    style: TextStyle(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.64,
                                       ),
+                                      fontSize: 12.5,
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                ],
                               ),
-                              const Icon(
-                                Icons.chevron_right_rounded,
-                                color: Colors.white38,
-                                size: 20,
-                              ),
-                            ],
-                          ),
+                            ),
+                            const Icon(
+                              Icons.chevron_right_rounded,
+                              color: Colors.white38,
+                              size: 20,
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ),

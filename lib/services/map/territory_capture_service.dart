@@ -63,6 +63,10 @@ typedef _BatchCaptureComputeOutput = ({
   double totalStolenM2,
 });
 
+Map<String, dynamic> _decodeZoneJsonMapIsolate(String raw) {
+  return jsonDecode(raw) as Map<String, dynamic>;
+}
+
 List<CapturedTerritory> _decodeTerritoryListIsolate(String raw) {
   try {
     final decoded = jsonDecode(raw) as List<dynamic>;
@@ -195,8 +199,11 @@ class TerritoryCaptureService {
   TerritoryColorPreset? _colorCache;
   double? _totalStolenCache;
   Future<void>? _loadFuture;
+  static const int _maxZoneNameCacheEntries = 128;
   int _cacheEpoch = 0;
   final Map<String, String> _zoneNameCache = <String, String>{};
+  final Map<String, Future<String?>> _inFlightZoneLookups =
+      <String, Future<String?>>{};
 
   void resetCache() {
     _cacheEpoch++;
@@ -208,6 +215,7 @@ class TerritoryCaptureService {
     _colorCache = null;
     _totalStolenCache = null;
     _zoneNameCache.clear();
+    _inFlightZoneLookups.clear();
   }
 
   // ── Geometry Utilities ───────────────────────────────────────────────────
@@ -811,62 +819,82 @@ class TerritoryCaptureService {
     }
     final cacheKey =
         '${point.latitude.toStringAsFixed(3)},${point.longitude.toStringAsFixed(3)}';
-    final cached = _zoneNameCache[cacheKey];
-    if (cached != null) return cached;
+    final cached = _zoneNameCache.remove(cacheKey);
+    if (cached != null) {
+      _zoneNameCache[cacheKey] = cached;
+      return cached;
+    }
+    final inFlight = _inFlightZoneLookups[cacheKey];
+    if (inFlight != null) return inFlight;
 
+    final epoch = _cacheEpoch;
     final effectiveClient = client ?? _sharedZoneClient;
-    try {
-      final res = await effectiveClient
-          .get(uri, headers: headers)
-          .timeout(const Duration(milliseconds: 2500));
-      if (res.statusCode == 200) {
-        final data = jsonDecode(res.body) as Map<String, dynamic>;
-        final items = data['items'] as List?;
-        if (items != null && items.isNotEmpty) {
-          final first = Map<String, dynamic>.from(items.first as Map);
-          final rawName = (first['name'] as String?)?.trim() ?? '';
-          final isHouseNumberOnly = RegExp(r'^\d+[a-zA-Z]?$').hasMatch(rawName);
+    final lookup = () async {
+      try {
+        final res = await effectiveClient
+            .get(uri, headers: headers)
+            .timeout(const Duration(milliseconds: 2500));
+        if (res.statusCode == 200) {
+          final data = await compute(_decodeZoneJsonMapIsolate, res.body);
+          final items = data['items'] as List?;
+          if (items != null && items.isNotEmpty) {
+            final first = Map<String, dynamic>.from(items.first as Map);
+            final rawName = (first['name'] as String?)?.trim() ?? '';
+            final isHouseNumberOnly = RegExp(
+              r'^\d+[a-zA-Z]?$',
+            ).hasMatch(rawName);
 
-          String resolved = rawName;
-          if (resolved.isEmpty || isHouseNumberOnly) {
-            final structure = first['regionalStructure'] as List? ?? const [];
-            for (final part in structure) {
-              if (part is! Map) continue;
-              final type = part['type'] as String? ?? '';
-              final partName = (part['name'] as String?)?.trim() ?? '';
-              if (partName.isNotEmpty &&
-                  (type == 'regional.quarter' ||
-                      type == 'regional.municipality_part' ||
-                      type == 'regional.street')) {
-                resolved = partName;
-                break;
+            String resolved = rawName;
+            if (resolved.isEmpty || isHouseNumberOnly) {
+              final structure = first['regionalStructure'] as List? ?? const [];
+              for (final part in structure) {
+                if (part is! Map) continue;
+                final type = part['type'] as String? ?? '';
+                final partName = (part['name'] as String?)?.trim() ?? '';
+                if (partName.isNotEmpty &&
+                    (type == 'regional.quarter' ||
+                        type == 'regional.municipality_part' ||
+                        type == 'regional.street')) {
+                  resolved = partName;
+                  break;
+                }
               }
             }
-          }
 
-          if (resolved.isEmpty) {
-            resolved = (first['location'] as String?)?.trim() ?? '';
-          }
+            if (resolved.isEmpty) {
+              resolved = (first['location'] as String?)?.trim() ?? '';
+            }
 
-          if (resolved.isNotEmpty) {
-            _zoneNameCache[cacheKey] = resolved;
-            return resolved;
+            if (resolved.isNotEmpty) {
+              if (epoch == _cacheEpoch) {
+                _zoneNameCache.remove(cacheKey);
+                if (_zoneNameCache.length >= _maxZoneNameCacheEntries) {
+                  _zoneNameCache.remove(_zoneNameCache.keys.first);
+                }
+                _zoneNameCache[cacheKey] = resolved;
+              }
+              return resolved;
+            }
           }
         }
+      } catch (e, st) {
+        // Gracefully fall back to generated sector names when offline or in tests.
+        unawaited(
+          CrashReportingService.instance.recordError(
+            e,
+            st,
+            reason: 'territory_zone_name_lookup_failed',
+          ),
+        );
+      } finally {
+        if (epoch == _cacheEpoch) {
+          _inFlightZoneLookups.remove(cacheKey);
+        }
       }
-    } catch (e, st) {
-      // Gracefully fall back to generated sector names when offline or in tests.
-      unawaited(
-        CrashReportingService.instance.recordError(
-          e,
-          st,
-          reason: 'territory_zone_name_lookup_failed',
-        ),
-      );
-    } finally {
-      // Shared client is reused across lookups; caller-supplied clients are owned by caller.
-    }
-    return null;
+      return null;
+    }();
+    _inFlightZoneLookups[cacheKey] = lookup;
+    return lookup;
   }
 
   // ── #5 Anti-Cheat Speed Validation ───────────────────────────────────────

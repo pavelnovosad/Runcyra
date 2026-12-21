@@ -118,16 +118,24 @@ class _BurstPainter extends CustomPainter {
       final double eased = Curves.easeOutQuart.transform(local);
       final double radius = 12 + eased * (150 + i * 46);
       final double alpha = (1 - local) * (i == 0 ? 0.85 : 0.45);
+      final double strokeW = (i == 0 ? 3.4 : 2.0) * (1 - local * 0.7);
+      final Color ringColor = i == 0 ? Colors.white : palette.spark;
+      // Layered halo stroke avoids per-frame MaskFilter.blur shader churn.
       canvas.drawCircle(
         origin,
         radius,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = (i == 0 ? 3.4 : 2.0) * (1 - local * 0.7)
-          ..color = (i == 0 ? Colors.white : palette.spark).withValues(
-            alpha: alpha,
-          )
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, 1 + 4 * local),
+          ..strokeWidth = strokeW + 2 + 5 * local
+          ..color = ringColor.withValues(alpha: alpha * 0.28),
+      );
+      canvas.drawCircle(
+        origin,
+        radius,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = strokeW
+          ..color = ringColor.withValues(alpha: alpha),
       );
     }
   }
