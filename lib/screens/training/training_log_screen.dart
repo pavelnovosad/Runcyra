@@ -983,9 +983,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _buildEmbeddedSegmentItem('day', 'Den'.tr()),
-          _buildEmbeddedSegmentItem('week', 'Týden'),
-          _buildEmbeddedSegmentItem('month', 'Měsíc'),
+          _buildEmbeddedSegmentItem('day', 'Day'.tr()),
+          _buildEmbeddedSegmentItem('week', 'Week'.tr()),
+          _buildEmbeddedSegmentItem('month', 'Month'.tr()),
         ],
       ),
     );
@@ -1056,7 +1056,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                     const SizedBox(width: 8),
                     Flexible(
                       child: Text(
-                        'AKTIVITA'.tr(),
+                        'ACTIVITY'.tr(),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(

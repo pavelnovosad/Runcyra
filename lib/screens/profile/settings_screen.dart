@@ -824,7 +824,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           children: [
             const Icon(Icons.warning_amber_rounded, color: Colors.orange),
             const SizedBox(width: 8),
-            Text('Strava autorizace'.tr(context)),
+            Text('Strava authorization'.tr(context)),
           ],
         ),
         content: Column(

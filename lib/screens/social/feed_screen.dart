@@ -9,6 +9,7 @@ import '../../services/social/feed_service.dart';
 import '../../widgets/effects/tactile_spring_card.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/app_typography.dart';
+import '../../utils/formatters.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 /// Signature accent of the social feed — Apple / Strava track orange.
@@ -391,11 +392,11 @@ class _ActivityCard extends StatelessWidget {
 
   String _formatPace(double distanceKm, Duration duration) {
     if (distanceKm <= 0) return '-';
-    final totalSeconds = duration.inSeconds;
-    final paceSeconds = (totalSeconds / distanceKm).round();
-    final minutes = paceSeconds ~/ 60;
-    final seconds = (paceSeconds % 60).toString().padLeft(2, '0');
-    return '$minutes:$seconds /km';
+    return RunCyraFormatters.formatPaceSeconds(
+      duration.inSeconds / distanceKm,
+      fallback: '-',
+      includeUnit: true,
+    );
   }
 
   @override

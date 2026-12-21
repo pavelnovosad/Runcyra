@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
+import '../../utils/formatters.dart';
 
 /// Interactive GPS Route Recording & Elevation Tracker card widget.
 /// Styled following Apple Fitness+ and WHOOP 4.0 telemetry standards:
@@ -132,12 +133,10 @@ class _GpsRouteRecordingCardState extends State<GpsRouteRecordingCard>
   }
 
   String _formatPace() {
-    if (_distanceKm <= 0.001 || _secondsElapsed == 0) return "--:--";
-    final paceSecPerKm = (_secondsElapsed / _distanceKm).round();
-    final paceMin = paceSecPerKm ~/ 60;
-    final paceSec = paceSecPerKm % 60;
-    if (paceMin > 30) return "--:--";
-    return '$paceMin:${paceSec.toString().padLeft(2, '0')}';
+    if (_distanceKm <= 0.001 || _secondsElapsed == 0) return '--:--';
+    final paceSecPerKm = _secondsElapsed / _distanceKm;
+    if (paceSecPerKm > 30 * 60) return '--:--';
+    return RunCyraFormatters.formatPaceSeconds(paceSecPerKm);
   }
 
   @override

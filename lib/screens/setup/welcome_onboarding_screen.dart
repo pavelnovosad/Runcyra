@@ -682,9 +682,8 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
         messenger.showSnackBar(
           SnackBar(
             content: Text(
-              'Účet Google propojen. Vyplňte prosím profil pro pokračování.'.tr(
-                context,
-              ),
+              'Google account connected. Please complete your profile to continue.'
+                  .tr(context),
             ),
             backgroundColor: const Color(0xFF007AFF),
           ),
@@ -743,9 +742,8 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
         messenger.showSnackBar(
           SnackBar(
             content: Text(
-              'Účet Apple propojen. Vyplňte prosím profil pro pokračování.'.tr(
-                context,
-              ),
+              'Apple account connected. Please complete your profile to continue.'
+                  .tr(context),
             ),
             backgroundColor: const Color(0xFF007AFF),
           ),

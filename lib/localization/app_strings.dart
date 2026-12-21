@@ -271,6 +271,72 @@ class AppStrings {
       'Show password': 'Zobrazit heslo',
       'Hide password': 'Skrýt heslo',
       'Clear text': 'Vymazat text',
+      'ACTIVITY': 'AKTIVITA',
+      'Add Session Manually': 'Přidat trénink ručně',
+      'Alert when running ahead or behind target pace':
+          'Upozorní, když běžíš rychleji nebo pomaleji než cílové tempo',
+      'Announce split time and pace delta each km':
+          'Oznámí mezičas a odchylku tempa každý kilometr',
+      'Apple account connected. Please complete your profile to continue.':
+          'Účet Apple propojen. Vyplňte prosím profil pro pokračování.',
+      'Athlete name': 'Jméno atleta',
+      'Choose the app language': 'Vyber jazyk aplikace',
+      'Choose your preferred language': 'Vyber preferovaný jazyk',
+      'Clear route': 'Vymazat trasu',
+      'Day': 'Den',
+      'Delete Training Session?': 'Smazat trénink?',
+      'Discipline': 'Disciplína',
+      'Easy recovery run Z1': 'Lehký regenerační běh Z1',
+      'Edit Session': 'Upravit trénink',
+      'Follow App Language': 'Podle jazyka aplikace',
+      'Garmin sync failed: {error}': 'Synchronizace Garminu selhala: {error}',
+      'Garmin synced: {count} activities':
+          'Garmin synchronizován: {count} aktivit',
+      'Google account connected. Please complete your profile to continue.':
+          'Účet Google propojen. Vyplňte prosím profil pro pokračování.',
+      'Import File (GPX, FIT, TCX)': 'Importovat soubor (GPX, FIT, TCX)',
+      'Intake Calculator': 'Kalkulačka příjmu',
+      'Kilometer Split Cues': 'Hlášení po kilometrech',
+      'LIVE VOICE COACH': 'ŽIVÝ HLASOVÝ TRENÉR',
+      'Last synced {time}': 'Naposledy synchronizováno {time}',
+      'Location (optional)': 'Lokalita (volitelné)',
+      'Maps and loops for today\'s run': 'Mapy a okruhy pro dnešní běh',
+      'Month': 'Měsíc',
+      'Name': 'Jméno',
+      'Not synced yet': 'Zatím nesynchronizováno',
+      'Pace Correction Cues': 'Hlášení korekce tempa',
+      'Post-Session Story': 'Příběh po tréninku',
+      'Record Live GPS Activity': 'Zaznamenat živou GPS aktivitu',
+      'Select a voice language or follow app language':
+          'Vyber jazyk hlasu nebo následuj jazyk aplikace',
+      'Share Story': 'Sdílet příběh',
+      'Speak pacing and interval cues during workouts':
+          'Hlásí tempo a intervaly během tréninků',
+      'Sports Intelligence Reports': 'Sportovní analytické reporty',
+      'Steady endurance run Z2': 'Vytrvalostní běh Z2',
+      'Strava authorization': 'Strava autorizace',
+      'Strava sync failed: {error}': 'Synchronizace Stravy selhala: {error}',
+      'Streaks & Meaning': 'Série a význam',
+      'Sync error — tap sync to retry':
+          'Chyba synchronizace — klepnutím zkus znovu',
+      'Syncing': 'Synchronizace',
+      'Syncing Apple Watch': 'Synchronizuji Apple Watch',
+      'TTS voice and spoken coaching cues': 'TTS hlas a mluvené pokyny trenéra',
+      'Tempo run Z3–Z4': 'Tempový běh Z3–Z4',
+      'Test': 'Test',
+      'Today\'s workout saved as an easy recovery jog.':
+          'Dnešní trénink uložen jako lehký regenerační klus.',
+      'Unable to start recording.': 'Nelze spustit záznam.',
+      'Updating Garmin connection': 'Aktualizuji připojení Garmin',
+      'Updating Health connection': 'Aktualizuji připojení Zdraví',
+      'Updating Strava connection': 'Aktualizuji připojení Strava',
+      'Voice Coach': 'Hlasový trenér',
+      'Voice Coach Language': 'Jazyk hlasového trenéra',
+      'Week': 'Týden',
+      'Workout Details': 'Detail tréninku',
+      '{service} sync failed: {error}':
+          'Synchronizace {service} selhala: {error}',
+      '{service} synced': '{service} synchronizováno',
       'Reduce motion': 'Omezit pohyb',
       'Minimize animations and blinking indicators across the app':
           'Minimalizuje animace a blikající indikátory v celé aplikaci',
@@ -4659,8 +4725,6 @@ class AppStrings {
           'Hydratace s elektrolyty a lehká regenerační strava.',
       "Today's workout saved as an easy recovery jog. Fuel: {hint}":
           'Dnešní trénink uložen jako lehký regenerační klus. Palivo: {hint}',
-      "Today's workout saved as an easy recovery jog.":
-          'Dnešní trénink byl uložen jako lehký regenerační klus.',
       'Morning coach adaptation: Low recovery / fatigue detected':
           'Ranní adaptace trenéra: Nízká regenerace / detekovaná únava',
       'Recovery shield activated! Your streak is protected today.':
@@ -4702,7 +4766,6 @@ class AppStrings {
       'Voice pace and heart-rate zone alerts':
           'Hlasové hlášení tempa a tepových zón',
       'Route planner': 'Plánovač tras',
-      "Maps and loops for today's run": 'Mapy a okruhy pro dnešní běh',
       'RUNNING TOOLS': 'BĚŽECKÉ NÁSTROJE',
       'More metrics & activity': 'Další metriky & aktivita',
       'Pro Lab & Tools': 'Pro Lab & Nástroje',
@@ -9645,6 +9708,75 @@ class AppStrings {
       'Show password': 'Passwort anzeigen',
       'Hide password': 'Passwort verbergen',
       'Clear text': 'Text löschen',
+      'ACTIVITY': 'AKTIVITÄT',
+      'Add Session Manually': 'Einheit manuell hinzufügen',
+      'Alert when running ahead or behind target pace':
+          'Warnung bei Abweichung vom Zieltempo',
+      'Announce split time and pace delta each km':
+          'Zwischenzeit und Tempoabweichung je km ansagen',
+      'Apple account connected. Please complete your profile to continue.':
+          'Apple-Konto verbunden. Bitte vervollständige dein Profil, um fortzufahren.',
+      'Athlete name': 'Athletenname',
+      'Choose the app language': 'App-Sprache wählen',
+      'Choose your preferred language': 'Bevorzugte Sprache wählen',
+      'Clear route': 'Route löschen',
+      'Day': 'Tag',
+      'Delete Training Session?': 'Trainingseinheit löschen?',
+      'Discipline': 'Disziplin',
+      'Easy recovery run Z1': 'Lockerer Regenerationslauf Z1',
+      'Edit Session': 'Einheit bearbeiten',
+      'Follow App Language': 'App-Sprache folgen',
+      'Garmin sync failed: {error}':
+          'Garmin-Synchronisierung fehlgeschlagen: {error}',
+      'Garmin synced: {count} activities':
+          'Garmin synchronisiert: {count} Aktivitäten',
+      'Google account connected. Please complete your profile to continue.':
+          'Google-Konto verbunden. Bitte vervollständige dein Profil, um fortzufahren.',
+      'Import File (GPX, FIT, TCX)': 'Datei importieren (GPX, FIT, TCX)',
+      'Intake Calculator': 'Aufnahme-Rechner',
+      'Kilometer Split Cues': 'Kilometer-Zwischenzeit-Ansagen',
+      'LIVE VOICE COACH': 'LIVE-SPRACHCOACH',
+      'Last synced {time}': 'Zuletzt synchronisiert {time}',
+      'Location (optional)': 'Ort (optional)',
+      'Maps and loops for today\'s run':
+          'Karten und Runden für den heutigen Lauf',
+      'Month': 'Monat',
+      'Name': 'Name',
+      'Not synced yet': 'Noch nicht synchronisiert',
+      'Pace Correction Cues': 'Tempo-Korrektur-Ansagen',
+      'Post-Session Story': 'Story nach der Einheit',
+      'Record Live GPS Activity': 'Live-GPS-Aktivität aufzeichnen',
+      'Select a voice language or follow app language':
+          'Sprache wählen oder App-Sprache folgen',
+      'Share Story': 'Story teilen',
+      'Speak pacing and interval cues during workouts':
+          'Sagt Tempo- und Intervallhinweise während des Trainings an',
+      'Sports Intelligence Reports': 'Sport-Analyseberichte',
+      'Steady endurance run Z2': 'Gleichmäßiger Ausdauerlauf Z2',
+      'Strava authorization': 'Strava-Autorisierung',
+      'Strava sync failed: {error}':
+          'Strava-Synchronisierung fehlgeschlagen: {error}',
+      'Streaks & Meaning': 'Serien & Bedeutung',
+      'Sync error — tap sync to retry': 'Sync-Fehler — zum Wiederholen tippen',
+      'Syncing': 'Synchronisiere',
+      'Syncing Apple Watch': 'Apple Watch wird synchronisiert',
+      'TTS voice and spoken coaching cues':
+          'TTS-Stimme und gesprochene Hinweise',
+      'Tempo run Z3–Z4': 'Tempolauf Z3–Z4',
+      'Test': 'Test',
+      'Today\'s workout saved as an easy recovery jog.':
+          'Heutiges Training als lockerer Regenerationslauf gespeichert.',
+      'Unable to start recording.': 'Aufzeichnung kann nicht gestartet werden.',
+      'Updating Garmin connection': 'Garmin-Verbindung wird aktualisiert',
+      'Updating Health connection': 'Health-Verbindung wird aktualisiert',
+      'Updating Strava connection': 'Strava-Verbindung wird aktualisiert',
+      'Voice Coach': 'Sprachcoach',
+      'Voice Coach Language': 'Sprache des Sprachcoaches',
+      'Week': 'Woche',
+      'Workout Details': 'Trainingsdetails',
+      '{service} sync failed: {error}':
+          '{service}-Synchronisierung fehlgeschlagen: {error}',
+      '{service} synced': '{service} synchronisiert',
       'Reduce motion': 'Bewegung reduzieren',
       'Minimize animations and blinking indicators across the app':
           'Minimiert Animationen und blinkende Indikatoren in der gesamten App',
@@ -9872,8 +10004,6 @@ class AppStrings {
           'Elektrolyt-Hydration und leichte Regenerationskost.',
       "Today's workout saved as an easy recovery jog. Fuel: {hint}":
           'Heutiges Training als lockerer Erholungslauf gespeichert. Energie: {hint}',
-      "Today's workout saved as an easy recovery jog.":
-          'Heutiges Training als lockerer Erholungslauf gespeichert.',
       'Morning coach adaptation: Low recovery / fatigue detected':
           'Morgen-Coach-Anpassung: Niedrige Erholung / Ermüdung erkannt',
       'Recovery shield activated! Your streak is protected today.':
@@ -9914,7 +10044,6 @@ class AppStrings {
       'Voice pace and heart-rate zone alerts':
           'Sprachansagen zu Tempo und Herzfrequenzzonen',
       'Route planner': 'Routenplaner',
-      "Maps and loops for today's run": 'Karten und Runden für heute',
       'RUNNING TOOLS': 'LAUF-WERKZEUGE',
       'More metrics & activity': 'Weitere Metriken & Aktivität',
       'Pro Lab & Tools': 'Pro Lab & Werkzeuge',
@@ -14760,6 +14889,74 @@ class AppStrings {
       'Show password': 'Mostrar contraseña',
       'Hide password': 'Ocultar contraseña',
       'Clear text': 'Borrar texto',
+      'ACTIVITY': 'ACTIVIDAD',
+      'Add Session Manually': 'Añadir sesión manualmente',
+      'Alert when running ahead or behind target pace':
+          'Avisa si vas por delante o detrás del ritmo objetivo',
+      'Announce split time and pace delta each km':
+          'Anuncia el parcial y la diferencia de ritmo cada km',
+      'Apple account connected. Please complete your profile to continue.':
+          'Cuenta de Apple conectada. Completa tu perfil para continuar.',
+      'Athlete name': 'Nombre del atleta',
+      'Choose the app language': 'Elige el idioma de la app',
+      'Choose your preferred language': 'Elige tu idioma preferido',
+      'Clear route': 'Borrar ruta',
+      'Day': 'Día',
+      'Delete Training Session?': '¿Eliminar sesión de entrenamiento?',
+      'Discipline': 'Disciplina',
+      'Easy recovery run Z1': 'Carrera suave de recuperación Z1',
+      'Edit Session': 'Editar sesión',
+      'Follow App Language': 'Seguir idioma de la app',
+      'Garmin sync failed: {error}': 'Error al sincronizar Garmin: {error}',
+      'Garmin synced: {count} activities':
+          'Garmin sincronizado: {count} actividades',
+      'Google account connected. Please complete your profile to continue.':
+          'Cuenta de Google conectada. Completa tu perfil para continuar.',
+      'Import File (GPX, FIT, TCX)': 'Importar archivo (GPX, FIT, TCX)',
+      'Intake Calculator': 'Calculadora de ingesta',
+      'Kilometer Split Cues': 'Avisos de parciales por km',
+      'LIVE VOICE COACH': 'ENTRENADOR DE VOZ EN VIVO',
+      'Last synced {time}': 'Última sincronización {time}',
+      'Location (optional)': 'Ubicación (opcional)',
+      'Maps and loops for today\'s run':
+          'Mapas y circuitos para la carrera de hoy',
+      'Month': 'Mes',
+      'Name': 'Nombre',
+      'Not synced yet': 'Aún no sincronizado',
+      'On today\'s schedule': 'En el plan de hoy',
+      'Pace Correction Cues': 'Avisos de corrección de ritmo',
+      'Post-Session Story': 'Historia post-sesión',
+      'Record Live GPS Activity': 'Grabar actividad GPS en vivo',
+      'Select a voice language or follow app language':
+          'Elige un idioma de voz o sigue el de la app',
+      'Share Story': 'Compartir historia',
+      'Speak pacing and interval cues during workouts':
+          'Indica ritmo e intervalos durante el entrenamiento',
+      'Sports Intelligence Reports': 'Informes de inteligencia deportiva',
+      'Steady endurance run Z2': 'Carrera de resistencia constante Z2',
+      'Strava authorization': 'Autorización de Strava',
+      'Strava sync failed: {error}': 'Error al sincronizar Strava: {error}',
+      'Streaks & Meaning': 'Rachas y propósito',
+      'Sync error — tap sync to retry':
+          'Error de sincronización — toca para reintentar',
+      'Syncing': 'Sincronizando',
+      'Syncing Apple Watch': 'Sincronizando Apple Watch',
+      'TTS voice and spoken coaching cues': 'Voz TTS e indicaciones habladas',
+      'Tempo run Z3–Z4': 'Carrera de tempo Z3–Z4',
+      'Test': 'Probar',
+      'Today\'s workout saved as an easy recovery jog.':
+          'Entrenamiento de hoy guardado como trote suave de recuperación.',
+      'Unable to start recording.': 'No se puede iniciar la grabación.',
+      'Updating Garmin connection': 'Actualizando conexión con Garmin',
+      'Updating Health connection': 'Actualizando conexión con Salud',
+      'Updating Strava connection': 'Actualizando conexión con Strava',
+      'Voice Coach': 'Entrenador de voz',
+      'Voice Coach Language': 'Idioma del entrenador de voz',
+      'Week': 'Semana',
+      'Workout Details': 'Detalles del entrenamiento',
+      '{service} sync failed: {error}':
+          'Error al sincronizar {service}: {error}',
+      '{service} synced': '{service} sincronizado',
       'Reduce motion': 'Reducir movimiento',
       'Minimize animations and blinking indicators across the app':
           'Minimiza animaciones e indicadores parpadeantes en toda la app',
@@ -15122,8 +15319,6 @@ class AppStrings {
           'Hidratación con electrolitos y nutrición ligera.',
       "Today's workout saved as an easy recovery jog. Fuel: {hint}":
           'Entreno de hoy guardado como trote suave. Energía: {hint}',
-      "Today's workout saved as an easy recovery jog.":
-          'Entreno de hoy guardado como trote regenerativo suave.',
       'Morning coach adaptation: Low recovery / fatigue detected':
           'Adaptación matutina: baja recuperación o fatiga detectada',
       'Recovery shield activated! Your streak is protected today.':
@@ -15167,7 +15362,6 @@ class AppStrings {
       'Voice pace and heart-rate zone alerts':
           'Avisos de voz de ritmo y zonas cardíacas',
       'Route planner': 'Planificador de rutas',
-      "Maps and loops for today's run": 'Mapas y circuitos para hoy',
       'RUNNING TOOLS': 'HERRAMIENTAS DE CARRERA',
       'More metrics & activity': 'Más métricas y actividad',
       'Pro Lab & Tools': 'Pro Lab y Herramientas',
@@ -15178,7 +15372,6 @@ class AppStrings {
           'Carga • Predictor • Zapatillas • Reloj',
       'Adjust today': 'Ajustar hoy',
       'Fuel: {hint}': 'Energía: {hint}',
-      "On today's schedule": 'En el plan de hoy',
       'DISTANCE': 'DISTANCIA',
       'TARGET PACE': 'RITMO OBJETIVO',
       'EST. TIME': 'TIEMPO EST.',
