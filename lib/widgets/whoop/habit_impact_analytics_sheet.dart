@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -174,90 +173,87 @@ class _HabitImpactAnalyticsSheetState extends State<HabitImpactAnalyticsSheet> {
 
     return ClipRRect(
       borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-        child: Container(
-          decoration: BoxDecoration(
-            color: const Color(0xFFF2F2F7).withValues(alpha: 0.97),
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-            border: Border.all(
-              color: Colors.black.withValues(alpha: 0.06),
-              width: 0.75,
-            ),
+      child: Container(
+        decoration: BoxDecoration(
+          color: const Color(0xFFF2F2F7).withValues(alpha: 0.97),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+          border: Border.all(
+            color: Colors.black.withValues(alpha: 0.06),
+            width: 0.75,
           ),
-          child: SafeArea(
-            top: false,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
-              physics: const BouncingScrollPhysics(),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Minimalist Drag Handle
-                  Center(
-                    child: Container(
-                      width: 38,
-                      height: 4.5,
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(2.5),
-                      ),
+        ),
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
+            physics: const BouncingScrollPhysics(),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Minimalist Drag Handle
+                Center(
+                  child: Container(
+                    width: 38,
+                    height: 4.5,
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(2.5),
                     ),
                   ),
-                  const SizedBox(height: 18),
+                ),
+                const SizedBox(height: 18),
 
-                  // Header Bar
-                  _buildHeader(context),
-                  const SizedBox(height: 18),
+                // Header Bar
+                _buildHeader(context),
+                const SizedBox(height: 18),
 
-                  // Executive Summary 3-Tile Highlight
-                  _buildExecutiveSummary(),
-                  const SizedBox(height: 18),
+                // Executive Summary 3-Tile Highlight
+                _buildExecutiveSummary(),
+                const SizedBox(height: 18),
 
-                  // Segmented Filter Control
-                  _buildSegmentedFilter(),
-                  const SizedBox(height: 18),
+                // Segmented Filter Control
+                _buildSegmentedFilter(),
+                const SizedBox(height: 18),
 
-                  // Minimalist Bidirectional Bar Chart Card
-                  _buildMinimalistBarChart(list),
-                  const SizedBox(height: 24),
+                // Minimalist Bidirectional Bar Chart Card
+                _buildMinimalistBarChart(list),
+                const SizedBox(height: 24),
 
-                  // Section Title
-                  Row(
-                    children: [
-                      Container(
-                        width: 3,
-                        height: 14,
-                        decoration: BoxDecoration(
-                          color: WhoopColors.iceCyan,
-                          borderRadius: BorderRadius.circular(1.5),
-                        ),
+                // Section Title
+                Row(
+                  children: [
+                    Container(
+                      width: 3,
+                      height: 14,
+                      decoration: BoxDecoration(
+                        color: WhoopColors.iceCyan,
+                        borderRadius: BorderRadius.circular(1.5),
                       ),
-                      const SizedBox(width: 8),
-                      const Text(
-                        'FYZIOLOGICKÝ DETAIL ZÁZNAMŮ',
-                        style: TextStyle(
-                          fontFamily: 'SF Pro Text',
-                          color: Color(0xFF6C6C70),
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.0,
-                        ),
+                    ),
+                    const SizedBox(width: 8),
+                    const Text(
+                      'FYZIOLOGICKÝ DETAIL ZÁZNAMŮ',
+                      style: TextStyle(
+                        fontFamily: 'SF Pro Text',
+                        color: Color(0xFF6C6C70),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.0,
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
 
-                  // Detailed Evidence Cards
-                  ...list.map(_buildHabitDetailCard),
+                // Detailed Evidence Cards
+                ...list.map(_buildHabitDetailCard),
 
-                  const SizedBox(height: 20),
+                const SizedBox(height: 20),
 
-                  // Bottom Action to Log Today
-                  _buildBottomJournalAction(context),
-                ],
-              ),
+                // Bottom Action to Log Today
+                _buildBottomJournalAction(context),
+              ],
             ),
           ),
         ),

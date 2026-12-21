@@ -93,20 +93,22 @@ class _ThreeDProgressRingState extends State<ThreeDProgressRing>
           return Stack(
             alignment: Alignment.center,
             children: [
-              CustomPaint(
-                size: Size(widget.size, widget.size),
-                isComplex: true,
-                willChange: true,
-                painter: _ThreeDProgressRingPainter(
-                  progress: widget.progress.clamp(0.0, 1.0),
-                  accentColor: widget.accentColor,
-                  gradientColors: colors,
-                  strokeWidth: widget.strokeWidth,
-                  showTicks: widget.showTicks,
-                  showLiquid: widget.showLiquid,
-                  pulse: pulse,
-                  shimmerProgress: shimmerProgress,
-                  wavePhase: wavePhase,
+              RepaintBoundary(
+                child: CustomPaint(
+                  size: Size(widget.size, widget.size),
+                  isComplex: true,
+                  willChange: true,
+                  painter: _ThreeDProgressRingPainter(
+                    progress: widget.progress.clamp(0.0, 1.0),
+                    accentColor: widget.accentColor,
+                    gradientColors: colors,
+                    strokeWidth: widget.strokeWidth,
+                    showTicks: widget.showTicks,
+                    showLiquid: widget.showLiquid,
+                    pulse: pulse,
+                    shimmerProgress: shimmerProgress,
+                    wavePhase: wavePhase,
+                  ),
                 ),
               ),
               child ?? const SizedBox.shrink(),
@@ -212,13 +214,11 @@ class _ThreeDProgressRingPainter extends CustomPainter {
     ..strokeCap = StrokeCap.round;
   static final Paint _paintGlow = Paint()
     ..style = PaintingStyle.stroke
-    ..strokeCap = StrokeCap.round
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6);
+    ..strokeCap = StrokeCap.round;
   static final Paint _paintDropShadow = Paint()
     ..style = PaintingStyle.stroke
     ..strokeCap = StrokeCap.round
-    ..color = Colors.black.withValues(alpha: 0.6)
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.5);
+    ..color = Colors.black.withValues(alpha: 0.35);
   static final Paint _paintProgress = Paint()
     ..style = PaintingStyle.stroke
     ..strokeCap = StrokeCap.round;

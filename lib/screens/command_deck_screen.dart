@@ -1485,13 +1485,16 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              _loadError ?? 'Používají se uložená diagnostická data.',
-              style: const TextStyle(
-                color: Color(0xFF1C1C1E),
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                letterSpacing: -0.1,
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                _loadError ?? 'Používají se uložená diagnostická data.',
+                style: const TextStyle(
+                  color: Color(0xFF1C1C1E),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: -0.1,
+                ),
               ),
             ),
           ),

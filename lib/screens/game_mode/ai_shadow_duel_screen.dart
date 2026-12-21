@@ -628,60 +628,46 @@ class _ShadowHudPainter extends CustomPainter {
     final double userAnglePct = (userSpeed - 8.0) / 10.0;
     final double userArcSweep = userAnglePct * math.pi * 0.8;
 
-    final gaugeUserPaint = Paint()
-      ..color = colorCyan
+    final strokePaint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 5.0
       ..strokeCap = StrokeCap.round;
-
-    final gaugeUserGlow = Paint()
-      ..color = colorCyan.withValues(alpha: 0.15)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 12.0
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.0);
 
     // Draw user speed arc on the left side of circular radar
     final userRect = Rect.fromCircle(center: center, radius: radius * 0.85);
-    canvas.drawArc(userRect, math.pi * 0.9, userArcSweep, false, gaugeUserGlow);
-    canvas.drawArc(
-      userRect,
-      math.pi * 0.9,
-      userArcSweep,
-      false,
-      gaugeUserPaint,
-    );
+    strokePaint
+      ..color = colorCyan.withValues(alpha: 0.14)
+      ..strokeWidth = 12.0;
+    canvas.drawArc(userRect, math.pi * 0.9, userArcSweep, false, strokePaint);
+    strokePaint
+      ..color = colorCyan
+      ..strokeWidth = 5.0;
+    canvas.drawArc(userRect, math.pi * 0.9, userArcSweep, false, strokePaint);
 
     // Right gauge (Shadow Speed Indicator)
     final double shadowAnglePct = (shadowSpeed - 8.0) / 10.0;
     final double shadowArcSweep = shadowAnglePct * math.pi * 0.8;
 
-    final gaugeShadowPaint = Paint()
-      ..color = colorPink
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 5.0
-      ..strokeCap = StrokeCap.round;
-
-    final gaugeShadowGlow = Paint()
-      ..color = colorPink.withValues(alpha: 0.15)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 12.0
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.0);
-
     // Draw shadow speed arc on the right side (sweeping downwards clockwise)
     final shadowRect = Rect.fromCircle(center: center, radius: radius * 0.85);
+    strokePaint
+      ..color = colorPink.withValues(alpha: 0.14)
+      ..strokeWidth = 12.0;
     canvas.drawArc(
       shadowRect,
       math.pi * 2.1,
       shadowArcSweep,
       false,
-      gaugeShadowGlow,
+      strokePaint,
     );
+    strokePaint
+      ..color = colorPink
+      ..strokeWidth = 5.0;
     canvas.drawArc(
       shadowRect,
       math.pi * 2.1,
       shadowArcSweep,
       false,
-      gaugeShadowPaint,
+      strokePaint,
     );
 
     // Small rotating holographic crosshair blips
@@ -690,15 +676,10 @@ class _ShadowHudPainter extends CustomPainter {
     final double dotY = center.dy + radius * 0.7 * math.sin(angle);
 
     final dotPaint = Paint()
-      ..color = Colors.white
+      ..color = colorCyan.withValues(alpha: 0.35)
       ..style = PaintingStyle.fill;
-
-    final dotGlow = Paint()
-      ..color = colorCyan
-      ..style = PaintingStyle.fill
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.0);
-
-    canvas.drawCircle(Offset(dotX, dotY), 6.0, dotGlow);
+    canvas.drawCircle(Offset(dotX, dotY), 7.5, dotPaint);
+    dotPaint.color = Colors.white;
     canvas.drawCircle(Offset(dotX, dotY), 3.0, dotPaint);
   }
 

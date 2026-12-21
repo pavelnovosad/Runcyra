@@ -1008,10 +1008,9 @@ class _WeeklyAuraPainter extends CustomPainter {
     final touch = touchPosition;
     if (touch != null) {
       final Paint ripplePaint = Paint()
-        ..color = activeColor.withValues(alpha: 0.3)
+        ..color = activeColor.withValues(alpha: 0.28)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.0
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.0);
+        ..strokeWidth = 2.0;
       canvas.drawCircle(touch, 15.0 + pulseValue * 10.0, ripplePaint);
 
       ripplePaint.strokeWidth = 1.0;
@@ -1112,15 +1111,13 @@ class _WeeklyAuraPainter extends CustomPainter {
     }
     plasmaPath.close();
 
-    // Glow effects (Wide blur)
+    // Glow effects (soft layered fills, GPU-friendly)
     final Paint glowPaint = Paint()
-      ..color = activeColor.withValues(alpha: auraOpacity)
-      ..style = PaintingStyle.fill
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 16.0);
+      ..color = activeColor.withValues(alpha: auraOpacity * 0.55)
+      ..style = PaintingStyle.fill;
     canvas.drawPath(plasmaPath, glowPaint);
 
-    glowPaint.maskFilter = const MaskFilter.blur(BlurStyle.normal, 8.0);
-    glowPaint.color = activeColor.withValues(alpha: auraOpacity * 1.5);
+    glowPaint.color = activeColor.withValues(alpha: auraOpacity * 0.85);
     canvas.drawPath(plasmaPath, glowPaint);
 
     // Sharp glowing foreground border

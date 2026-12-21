@@ -586,16 +586,19 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                           ),
                         ),
                         const SizedBox(width: 5),
-                        Text(
-                          _isBackendConnected == false
-                              ? 'Offline'.tr(context)
-                              : (_isBackendConnected == true
-                                    ? 'Online'.tr(context)
-                                    : 'AI'),
-                          style: const TextStyle(
-                            color: _textMuted,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            _isBackendConnected == false
+                                ? 'Offline'.tr(context)
+                                : (_isBackendConnected == true
+                                      ? 'Online'.tr(context)
+                                      : 'AI'),
+                            style: const TextStyle(
+                              color: _textMuted,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ],
@@ -682,9 +685,14 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
               child: Stack(
                 children: [
                   _isLoadingSessions || _isLoadingMessages
-                      ? const Center(
-                          child: CircularProgressIndicator(
-                            color: AppTheme.blueAccent,
+                      ? Center(
+                          child: Semantics(
+                            liveRegion: true,
+                            label: 'Loading'.tr(context),
+                            child: CircularProgressIndicator(
+                              color: AppTheme.blueAccent,
+                              semanticsLabel: 'Loading'.tr(context),
+                            ),
                           ),
                         )
                       : _messages.isEmpty
@@ -1293,11 +1301,12 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                         : AppTheme.shellSurfaceAlt,
                   ),
                   child: _isSending
-                      ? const Padding(
-                          padding: EdgeInsets.all(10),
+                      ? Padding(
+                          padding: const EdgeInsets.all(10),
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
                             color: Colors.white,
+                            semanticsLabel: 'Sending'.tr(context),
                           ),
                         )
                       : Icon(

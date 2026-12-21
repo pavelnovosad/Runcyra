@@ -115,14 +115,19 @@ class LoadoutSheet extends StatelessWidget {
             )
           else
             Flexible(
-              child: ListView.separated(
-                shrinkWrap: true,
-                padding: const EdgeInsets.only(top: 4),
-                itemCount: items.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 8),
-                itemBuilder: (context, i) => _LoadoutRow(
-                  item: items[i],
-                  onTap: () => onSelect(items[i]),
+              child: SizedBox(
+                height: (items.length * 78.0).clamp(
+                  0.0,
+                  MediaQuery.sizeOf(context).height * 0.45,
+                ),
+                child: ListView.separated(
+                  padding: const EdgeInsets.only(top: 4),
+                  itemCount: items.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 8),
+                  itemBuilder: (context, i) => _LoadoutRow(
+                    item: items[i],
+                    onTap: () => onSelect(items[i]),
+                  ),
                 ),
               ),
             ),

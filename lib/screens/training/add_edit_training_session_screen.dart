@@ -1164,23 +1164,30 @@ class _AddEditTrainingSessionScreenState
                   ),
                   const SizedBox(height: 12),
                   Flexible(
-                    child: ListView(
-                      shrinkWrap: true,
-                      children: [
-                        _buildEquipmentOptionTile(
-                          ctx: ctx,
-                          isSelected: _equipmentId == null,
-                          title: 'No equipment'.tr(),
-                          subtitle: null,
-                          icon: Icons.block_rounded,
-                          onTap: () {
-                            HapticService.selection();
-                            setState(() => _equipmentId = null);
-                            Navigator.pop(ctx);
-                          },
-                        ),
-                        const SizedBox(height: 8),
-                        ..._equipmentList.map((e) {
+                    child: SizedBox(
+                      height: ((_equipmentList.length + 1) * 84.0).clamp(
+                        0.0,
+                        MediaQuery.sizeOf(ctx).height * 0.55,
+                      ),
+                      child: ListView.separated(
+                        itemCount: _equipmentList.length + 1,
+                        separatorBuilder: (_, _) => const SizedBox(height: 8),
+                        itemBuilder: (_, idx) {
+                          if (idx == 0) {
+                            return _buildEquipmentOptionTile(
+                              ctx: ctx,
+                              isSelected: _equipmentId == null,
+                              title: 'No equipment'.tr(),
+                              subtitle: null,
+                              icon: Icons.block_rounded,
+                              onTap: () {
+                                HapticService.selection();
+                                setState(() => _equipmentId = null);
+                                Navigator.pop(ctx);
+                              },
+                            );
+                          }
+                          final e = _equipmentList[idx - 1];
                           final usage =
                               _equipmentSnapshot?.usageByEquipmentId[e.id];
                           final dist =
@@ -1198,25 +1205,22 @@ class _AddEditTrainingSessionScreenState
                                           )) *
                                       100)
                                   .round();
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: _buildEquipmentOptionTile(
-                              ctx: ctx,
-                              isSelected: _equipmentId == e.id,
-                              title: e.name,
-                              subtitle:
-                                  '${RunCyraFormatters.formatDistanceKm(dist, decimals: 0, includeUnit: false)} / ${RunCyraFormatters.formatDistanceKm(maxKm, decimals: 0)} • $integrityPct%',
-                              icon: _getEquipmentIcon(e.category),
-                              isDefault: e.isDefault,
-                              onTap: () {
-                                HapticService.selection();
-                                setState(() => _equipmentId = e.id);
-                                Navigator.pop(ctx);
-                              },
-                            ),
+                          return _buildEquipmentOptionTile(
+                            ctx: ctx,
+                            isSelected: _equipmentId == e.id,
+                            title: e.name,
+                            subtitle:
+                                '${RunCyraFormatters.formatDistanceKm(dist, decimals: 0, includeUnit: false)} / ${RunCyraFormatters.formatDistanceKm(maxKm, decimals: 0)} • $integrityPct%',
+                            icon: _getEquipmentIcon(e.category),
+                            isDefault: e.isDefault,
+                            onTap: () {
+                              HapticService.selection();
+                              setState(() => _equipmentId = e.id);
+                              Navigator.pop(ctx);
+                            },
                           );
-                        }),
-                      ],
+                        },
+                      ),
                     ),
                   ),
                 ],

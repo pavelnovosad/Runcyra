@@ -2118,185 +2118,193 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                                 break;
                             }
 
-                            return IconButton(
-                              icon: Icon(
-                                isOn
-                                    ? Icons.share_location_rounded
-                                    : Icons.location_searching_rounded,
-                                color: iconColor,
-                                size: 22,
-                              ),
-                              tooltip: isOn
-                                  ? 'Live Beacon ({status})'.trWith({
-                                      'status': statusText,
-                                    }, context)
-                                  : 'Enable Live Beacon'.tr(context),
-                              onPressed: () async {
-                                HapticService.selection();
-                                if (isOn) {
-                                  final messenger = ScaffoldMessenger.of(
-                                    context,
-                                  );
-                                  final stoppedMsg = 'Live Beacon stopped.'.tr(
-                                    context,
-                                  );
-                                  await showModalBottomSheet<void>(
-                                    context: context,
-                                    backgroundColor: const Color(0xFFFFFFFF),
-                                    shape: const RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.vertical(
-                                        top: Radius.circular(20),
-                                      ),
-                                    ),
-                                    builder: (sheetCtx) => SafeArea(
-                                      child: Padding(
-                                        padding: const EdgeInsets.fromLTRB(
-                                          20,
-                                          16,
-                                          20,
-                                          20,
+                            return Semantics(
+                              liveRegion: true,
+                              child: IconButton(
+                                icon: Icon(
+                                  isOn
+                                      ? Icons.share_location_rounded
+                                      : Icons.location_searching_rounded,
+                                  color: iconColor,
+                                  size: 22,
+                                ),
+                                tooltip: isOn
+                                    ? 'Live Beacon ({status})'.trWith({
+                                        'status': statusText,
+                                      }, context)
+                                    : 'Enable Live Beacon'.tr(context),
+                                onPressed: () async {
+                                  HapticService.selection();
+                                  if (isOn) {
+                                    final messenger = ScaffoldMessenger.of(
+                                      context,
+                                    );
+                                    final stoppedMsg = 'Live Beacon stopped.'
+                                        .tr(context);
+                                    await showModalBottomSheet<void>(
+                                      context: context,
+                                      backgroundColor: const Color(0xFFFFFFFF),
+                                      shape: const RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.vertical(
+                                          top: Radius.circular(20),
                                         ),
-                                        child: Column(
-                                          mainAxisSize: MainAxisSize.min,
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.stretch,
-                                          children: [
-                                            const Text(
-                                              'Live Safety Beacon',
-                                              style: TextStyle(
-                                                color: Color(0xFF1C1C1E),
-                                                fontSize: 18,
-                                                fontWeight: FontWeight.w700,
-                                              ),
-                                            ),
-                                            const SizedBox(height: 6),
-                                            Semantics(
-                                              liveRegion: true,
-                                              child: Text(
-                                                statusText,
+                                      ),
+                                      builder: (sheetCtx) => SafeArea(
+                                        child: Padding(
+                                          padding: const EdgeInsets.fromLTRB(
+                                            20,
+                                            16,
+                                            20,
+                                            20,
+                                          ),
+                                          child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.stretch,
+                                            children: [
+                                              const Text(
+                                                'Live Safety Beacon',
                                                 style: TextStyle(
-                                                  color: iconColor,
-                                                  fontSize: 14,
-                                                  fontWeight: FontWeight.w600,
+                                                  color: Color(0xFF1C1C1E),
+                                                  fontSize: 18,
+                                                  fontWeight: FontWeight.w700,
                                                 ),
                                               ),
-                                            ),
-                                            const SizedBox(height: 16),
-                                            FilledButton.icon(
-                                              onPressed: () async {
-                                                Navigator.pop(sheetCtx);
-                                                final shared =
-                                                    await LiveBeaconService
-                                                        .instance
-                                                        .shareBeaconLink();
-                                                if (!shared &&
-                                                    context.mounted) {
+                                              const SizedBox(height: 6),
+                                              Semantics(
+                                                liveRegion: true,
+                                                child: Text(
+                                                  statusText,
+                                                  style: TextStyle(
+                                                    color: iconColor,
+                                                    fontSize: 14,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(height: 16),
+                                              FilledButton.icon(
+                                                onPressed: () async {
+                                                  Navigator.pop(sheetCtx);
+                                                  final shared =
+                                                      await LiveBeaconService
+                                                          .instance
+                                                          .shareBeaconLink();
+                                                  if (!shared &&
+                                                      context.mounted) {
+                                                    messenger.showSnackBar(
+                                                      SnackBar(
+                                                        content: Text(
+                                                          LiveBeaconService
+                                                                  .instance
+                                                                  .lastSyncError
+                                                                  .value ??
+                                                              'Failed to publish Live Beacon to server. Link was not shared.'
+                                                                  .tr(context),
+                                                        ),
+                                                        backgroundColor: Color(
+                                                          0xFFB91C1C,
+                                                        ),
+                                                      ),
+                                                    );
+                                                  }
+                                                },
+                                                icon: const Icon(
+                                                  Icons.ios_share_rounded,
+                                                ),
+                                                label: Text(
+                                                  'Share Live Beacon link'.tr(
+                                                    sheetCtx,
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(height: 8),
+                                              OutlinedButton.icon(
+                                                onPressed: () {
+                                                  LiveBeaconService.instance
+                                                      .stopBeacon();
+                                                  Navigator.pop(sheetCtx);
                                                   messenger.showSnackBar(
                                                     SnackBar(
-                                                      content: Text(
-                                                        LiveBeaconService
-                                                                .instance
-                                                                .lastSyncError
-                                                                .value ??
-                                                            'Failed to publish Live Beacon to server. Link was not shared.'
-                                                                .tr(context),
-                                                      ),
-                                                      backgroundColor: Color(
-                                                        0xFFB91C1C,
-                                                      ),
+                                                      content: Text(stoppedMsg),
                                                     ),
                                                   );
-                                                }
-                                              },
-                                              icon: const Icon(
-                                                Icons.ios_share_rounded,
-                                              ),
-                                              label: Text(
-                                                'Share Live Beacon link'.tr(
-                                                  sheetCtx,
-                                                ),
-                                              ),
-                                            ),
-                                            const SizedBox(height: 8),
-                                            OutlinedButton.icon(
-                                              onPressed: () {
-                                                LiveBeaconService.instance
-                                                    .stopBeacon();
-                                                Navigator.pop(sheetCtx);
-                                                messenger.showSnackBar(
-                                                  SnackBar(
-                                                    content: Text(stoppedMsg),
+                                                },
+                                                style: OutlinedButton.styleFrom(
+                                                  foregroundColor: const Color(
+                                                    0xFFFF3B30,
                                                   ),
-                                                );
-                                              },
-                                              style: OutlinedButton.styleFrom(
-                                                foregroundColor: const Color(
-                                                  0xFFFF3B30,
+                                                ),
+                                                icon: const Icon(
+                                                  Icons.stop_circle_outlined,
+                                                ),
+                                                label: Text(
+                                                  'Stop Live Beacon'.tr(
+                                                    sheetCtx,
+                                                  ),
                                                 ),
                                               ),
-                                              icon: const Icon(
-                                                Icons.stop_circle_outlined,
-                                              ),
-                                              label: Text(
-                                                'Stop Live Beacon'.tr(sheetCtx),
-                                              ),
-                                            ),
-                                          ],
+                                            ],
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                  );
-                                } else if (!LiveBeaconService
-                                    .instance
-                                    .isBackendReachable) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text(
-                                        'Live Beacon requires an active backend and internet connection.'
-                                            .tr(context),
-                                      ),
-                                    ),
-                                  );
-                                } else {
-                                  final profile = await UserProfileService()
-                                      .getProfile();
-                                  final rawName = profile.name.trim();
-                                  if (_recordingService.route.isNotEmpty) {
-                                    final start = _recordingService.route.first;
-                                    LiveBeaconService.instance.setHomeGeofence(
-                                      lat: start.latitude,
-                                      lng: start.longitude,
-                                      radiusMeters: 200.0,
                                     );
-                                  }
-                                  LiveBeaconService.instance.startBeacon(
-                                    athleteName: rawName.isNotEmpty
-                                        ? rawName
-                                        : 'RunCyra Athlete',
-                                    activityType: _selectedType.name,
-                                  );
-                                  final shared = await LiveBeaconService
+                                  } else if (!LiveBeaconService
                                       .instance
-                                      .shareBeaconLink();
-                                  if (!shared && context.mounted) {
+                                      .isBackendReachable) {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
                                         content: Text(
-                                          LiveBeaconService
-                                                  .instance
-                                                  .lastSyncError
-                                                  .value ??
-                                              'Failed to publish Live Beacon to server. Link was not shared.'
-                                                  .tr(context),
-                                        ),
-                                        backgroundColor: const Color(
-                                          0xFFB91C1C,
+                                          'Live Beacon requires an active backend and internet connection.'
+                                              .tr(context),
                                         ),
                                       ),
                                     );
+                                  } else {
+                                    final profile = await UserProfileService()
+                                        .getProfile();
+                                    final rawName = profile.name.trim();
+                                    if (_recordingService.route.isNotEmpty) {
+                                      final start =
+                                          _recordingService.route.first;
+                                      LiveBeaconService.instance
+                                          .setHomeGeofence(
+                                            lat: start.latitude,
+                                            lng: start.longitude,
+                                            radiusMeters: 200.0,
+                                          );
+                                    }
+                                    LiveBeaconService.instance.startBeacon(
+                                      athleteName: rawName.isNotEmpty
+                                          ? rawName
+                                          : 'RunCyra Athlete',
+                                      activityType: _selectedType.name,
+                                    );
+                                    final shared = await LiveBeaconService
+                                        .instance
+                                        .shareBeaconLink();
+                                    if (!shared && context.mounted) {
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            LiveBeaconService
+                                                    .instance
+                                                    .lastSyncError
+                                                    .value ??
+                                                'Failed to publish Live Beacon to server. Link was not shared.'
+                                                    .tr(context),
+                                          ),
+                                          backgroundColor: const Color(
+                                            0xFFB91C1C,
+                                          ),
+                                        ),
+                                      );
+                                    }
                                   }
-                                }
-                              },
+                                },
+                              ),
                             );
                           },
                         );
@@ -2606,107 +2614,111 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     final elapsedStr = _formatDuration(
       Duration(seconds: checkpoint.activeElapsedSeconds),
     );
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: const Color(0xFFE86A42).withValues(alpha: 0.45),
-          width: 0.9,
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: const Color(0xFFE86A42).withValues(alpha: 0.45),
+            width: 0.9,
+          ),
         ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.restore_rounded,
-                color: Color(0xFFE86A42),
-                size: 18,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Interrupted run found'.tr(context),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFF1C1C1E),
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                  ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.restore_rounded,
+                  color: Color(0xFFE86A42),
+                  size: 18,
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            '${_localizedActivityTitle(checkpoint.activityType)} • ${checkpoint.distanceKm.toStringAsFixed(2)} km • $elapsedStr',
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Color(0xFF6C6C70),
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-              fontFeatures: [ui.FontFeature.tabularFigures()],
-            ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: _restorePendingCheckpoint,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFE86A42),
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
+                const SizedBox(width: 8),
+                Expanded(
                   child: Text(
-                    'Resume'.tr(context),
+                    'Interrupted run found'.tr(context),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 12.5,
+                      color: Color(0xFF1C1C1E),
+                      fontSize: 13.5,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '${_localizedActivityTitle(checkpoint.activityType)} • ${checkpoint.distanceKm.toStringAsFixed(2)} km • $elapsedStr',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Color(0xFF6C6C70),
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                fontFeatures: [ui.FontFeature.tabularFigures()],
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: _discardPendingCheckpoint,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF48484A),
-                    side: BorderSide(
-                      color: Colors.black.withValues(alpha: 0.14),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: _restorePendingCheckpoint,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFE86A42),
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  child: Text(
-                    'Discard'.tr(context),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
+                    child: Text(
+                      'Resume'.tr(context),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
-          ),
-        ],
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: _discardPendingCheckpoint,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF48484A),
+                      side: BorderSide(
+                        color: Colors.black.withValues(alpha: 0.14),
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    child: Text(
+                      'Discard'.tr(context),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -3268,144 +3280,149 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                         )
                       else
                         Flexible(
-                          child: ListView.separated(
-                            shrinkWrap: true,
-                            itemCount: routes.length,
-                            separatorBuilder: (_, _) => Divider(
-                              color: Colors.black.withValues(alpha: 0.08),
-                              height: 12,
+                          child: SizedBox(
+                            height: (routes.length * 82.0).clamp(
+                              0.0,
+                              MediaQuery.sizeOf(ctx).height * 0.55,
                             ),
-                            itemBuilder: (_, index) {
-                              final item = routes[index];
-                              return ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                leading: MiniRouteSilhouette(
-                                  route: item.points,
-                                  accentColor: const Color(0xFF007AFF),
-                                ),
-                                title: Text(
-                                  item.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Color(0xFF1C1C1E),
-                                    fontWeight: FontWeight.w600,
+                            child: ListView.separated(
+                              itemCount: routes.length,
+                              separatorBuilder: (_, _) => Divider(
+                                color: Colors.black.withValues(alpha: 0.08),
+                                height: 12,
+                              ),
+                              itemBuilder: (_, index) {
+                                final item = routes[index];
+                                return ListTile(
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: MiniRouteSilhouette(
+                                    route: item.points,
+                                    accentColor: const Color(0xFF007AFF),
                                   ),
-                                ),
-                                subtitle: Text(
-                                  '${item.distanceKm.toStringAsFixed(1)} km • +${item.elevationGainMeters.round()} m',
-                                  style: const TextStyle(
-                                    color: Color(0xFF6C6C70),
-                                    fontSize: 12,
-                                    fontFeatures: [
-                                      ui.FontFeature.tabularFigures(),
-                                    ],
+                                  title: Text(
+                                    item.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Color(0xFF1C1C1E),
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
-                                ),
-                                trailing: PopupMenuButton<String>(
-                                  color: Colors.white,
-                                  icon: const Icon(
-                                    Icons.more_horiz_rounded,
-                                    color: Color(0xFF6C6C70),
-                                    size: 20,
+                                  subtitle: Text(
+                                    '${item.distanceKm.toStringAsFixed(1)} km • +${item.elevationGainMeters.round()} m',
+                                    style: const TextStyle(
+                                      color: Color(0xFF6C6C70),
+                                      fontSize: 12,
+                                      fontFeatures: [
+                                        ui.FontFeature.tabularFigures(),
+                                      ],
+                                    ),
                                   ),
-                                  onSelected: (action) async {
-                                    if (action == 'rename') {
-                                      final renamed =
-                                          await _promptRenameSavedRoute(
-                                            service,
-                                            item,
-                                          );
-                                      if (renamed != null) {
+                                  trailing: PopupMenuButton<String>(
+                                    color: Colors.white,
+                                    icon: const Icon(
+                                      Icons.more_horiz_rounded,
+                                      color: Color(0xFF6C6C70),
+                                      size: 20,
+                                    ),
+                                    onSelected: (action) async {
+                                      if (action == 'rename') {
+                                        final renamed =
+                                            await _promptRenameSavedRoute(
+                                              service,
+                                              item,
+                                            );
+                                        if (renamed != null) {
+                                          routes = routes
+                                              .map(
+                                                (r) => r.id == renamed.id
+                                                    ? renamed
+                                                    : r,
+                                              )
+                                              .toList(growable: false);
+                                          if (ctx.mounted) {
+                                            setSheetState(() {});
+                                          }
+                                        }
+                                      } else if (action == 'export_gpx') {
+                                        await _exportSavedRouteGpx(item);
+                                      } else if (action == 'delete') {
+                                        await service.delete(item.id);
                                         routes = routes
-                                            .map(
-                                              (r) => r.id == renamed.id
-                                                  ? renamed
-                                                  : r,
-                                            )
+                                            .where((r) => r.id != item.id)
                                             .toList(growable: false);
                                         if (ctx.mounted) {
                                           setSheetState(() {});
                                         }
                                       }
-                                    } else if (action == 'export_gpx') {
-                                      await _exportSavedRouteGpx(item);
-                                    } else if (action == 'delete') {
-                                      await service.delete(item.id);
-                                      routes = routes
-                                          .where((r) => r.id != item.id)
-                                          .toList(growable: false);
-                                      if (ctx.mounted) {
-                                        setSheetState(() {});
-                                      }
-                                    }
-                                  },
-                                  itemBuilder: (menuCtx) => [
-                                    PopupMenuItem<String>(
-                                      value: 'rename',
-                                      child: Row(
-                                        children: [
-                                          const Icon(
-                                            Icons.edit_outlined,
-                                            size: 18,
-                                            color: Color(0xFF48484A),
-                                          ),
-                                          const SizedBox(width: 10),
-                                          Text(
-                                            'Rename'.tr(menuCtx),
-                                            style: const TextStyle(
-                                              color: Color(0xFF1C1C1E),
+                                    },
+                                    itemBuilder: (menuCtx) => [
+                                      PopupMenuItem<String>(
+                                        value: 'rename',
+                                        child: Row(
+                                          children: [
+                                            const Icon(
+                                              Icons.edit_outlined,
+                                              size: 18,
+                                              color: Color(0xFF48484A),
                                             ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    PopupMenuItem<String>(
-                                      value: 'export_gpx',
-                                      child: Row(
-                                        children: [
-                                          const Icon(
-                                            Icons.ios_share_rounded,
-                                            size: 18,
-                                            color: Color(0xFF007AFF),
-                                          ),
-                                          const SizedBox(width: 10),
-                                          Text(
-                                            'Export GPX'.tr(menuCtx),
-                                            style: const TextStyle(
-                                              color: Color(0xFF1C1C1E),
+                                            const SizedBox(width: 10),
+                                            Text(
+                                              'Rename'.tr(menuCtx),
+                                              style: const TextStyle(
+                                                color: Color(0xFF1C1C1E),
+                                              ),
                                             ),
-                                          ),
-                                        ],
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                    PopupMenuItem<String>(
-                                      value: 'delete',
-                                      child: Row(
-                                        children: [
-                                          const Icon(
-                                            Icons.delete_outline_rounded,
-                                            size: 18,
-                                            color: Color(0xFFFF3B30),
-                                          ),
-                                          const SizedBox(width: 10),
-                                          Text(
-                                            'Delete'.tr(menuCtx),
-                                            style: const TextStyle(
+                                      PopupMenuItem<String>(
+                                        value: 'export_gpx',
+                                        child: Row(
+                                          children: [
+                                            const Icon(
+                                              Icons.ios_share_rounded,
+                                              size: 18,
+                                              color: Color(0xFF007AFF),
+                                            ),
+                                            const SizedBox(width: 10),
+                                            Text(
+                                              'Export GPX'.tr(menuCtx),
+                                              style: const TextStyle(
+                                                color: Color(0xFF1C1C1E),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      PopupMenuItem<String>(
+                                        value: 'delete',
+                                        child: Row(
+                                          children: [
+                                            const Icon(
+                                              Icons.delete_outline_rounded,
+                                              size: 18,
                                               color: Color(0xFFFF3B30),
                                             ),
-                                          ),
-                                        ],
+                                            const SizedBox(width: 10),
+                                            Text(
+                                              'Delete'.tr(menuCtx),
+                                              style: const TextStyle(
+                                                color: Color(0xFFFF3B30),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                  ],
-                                ),
-                                onTap: () {
-                                  Navigator.of(ctx).pop();
-                                  _activateSavedRoute(item);
-                                },
-                              );
-                            },
+                                    ],
+                                  ),
+                                  onTap: () {
+                                    Navigator.of(ctx).pop();
+                                    _activateSavedRoute(item);
+                                  },
+                                );
+                              },
+                            ),
                           ),
                         ),
                     ],

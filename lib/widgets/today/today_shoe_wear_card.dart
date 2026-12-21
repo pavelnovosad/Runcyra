@@ -455,112 +455,118 @@ class _TodayShoeWearCardState extends State<TodayShoeWearCard> {
                 ),
                 const SizedBox(height: 12),
                 Flexible(
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    itemCount: shoes.length,
-                    separatorBuilder: (context, index) =>
-                        const SizedBox(height: 10),
-                    itemBuilder: (context, index) {
-                      final shoe = shoes[index];
-                      final summary = snapshot.usageByEquipmentId[shoe.id];
-                      final dist =
-                          summary?.displayDistanceKm ?? shoe.totalDistance;
-                      final isCarbon =
-                          shoe.isCarbonPlated ??
-                          (summary?.isCarbonPlated ?? false);
-                      final maxDist =
-                          shoe.maxDistanceKm ?? (isCarbon ? 350.0 : 700.0);
-                      final integrity =
-                          summary?.cushioningIntegrity ??
-                          (1.0 - (dist / maxDist)).clamp(0.0, 1.0);
-                      final isDefault =
-                          shoe.isDefault &&
-                          shoe.defaultFor == EquipmentDefaultFor.running;
+                  child: SizedBox(
+                    height: (shoes.length * 86.0).clamp(
+                      0.0,
+                      MediaQuery.sizeOf(ctx).height * 0.5,
+                    ),
+                    child: ListView.separated(
+                      itemCount: shoes.length,
+                      separatorBuilder: (context, index) =>
+                          const SizedBox(height: 10),
+                      itemBuilder: (context, index) {
+                        final shoe = shoes[index];
+                        final summary = snapshot.usageByEquipmentId[shoe.id];
+                        final dist =
+                            summary?.displayDistanceKm ?? shoe.totalDistance;
+                        final isCarbon =
+                            shoe.isCarbonPlated ??
+                            (summary?.isCarbonPlated ?? false);
+                        final maxDist =
+                            shoe.maxDistanceKm ?? (isCarbon ? 350.0 : 700.0);
+                        final integrity =
+                            summary?.cushioningIntegrity ??
+                            (1.0 - (dist / maxDist)).clamp(0.0, 1.0);
+                        final isDefault =
+                            shoe.isDefault &&
+                            shoe.defaultFor == EquipmentDefaultFor.running;
 
-                      return Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF1C1C1E),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: isDefault
-                                ? const Color(0xFFFF5E3A).withValues(alpha: 0.4)
-                                : Colors.white.withValues(alpha: 0.06),
-                            width: 0.8,
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            ShoeCushioningWhoopRing(
-                              cushioningIntegrity: integrity,
-                              effectiveDistanceKm:
-                                  summary?.effectiveDistanceKm ?? dist,
-                              size: 46,
-                              showBadge: false,
+                        return Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF1C1C1E),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: isDefault
+                                  ? const Color(
+                                      0xFFFF5E3A,
+                                    ).withValues(alpha: 0.4)
+                                  : Colors.white.withValues(alpha: 0.06),
+                              width: 0.8,
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          shoe.name,
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                      if (isDefault)
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 6,
-                                            vertical: 2,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: const Color(
-                                              0xFFFF5E3A,
-                                            ).withValues(alpha: 0.15),
-                                            borderRadius: BorderRadius.circular(
-                                              6,
+                          ),
+                          child: Row(
+                            children: [
+                              ShoeCushioningWhoopRing(
+                                cushioningIntegrity: integrity,
+                                effectiveDistanceKm:
+                                    summary?.effectiveDistanceKm ?? dist,
+                                size: 46,
+                                showBadge: false,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            shoe.name,
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w700,
                                             ),
-                                          ),
-                                          child: const Text(
-                                            'VÝCHOZÍ',
-                                            style: TextStyle(
-                                              color: Color(0xFFFF5E3A),
-                                              fontSize: 9,
-                                              fontWeight: FontWeight.w800,
-                                              letterSpacing: 0.4,
-                                            ),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
                                           ),
                                         ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    '${UnitPreferencesService.instance.distanceInPreferredUnit(dist).toStringAsFixed(0)} / ${UnitPreferencesService.instance.formatDistance(maxDist, decimals: 0)} • ${_formatShoeRole(shoe)}',
-                                    style: const TextStyle(
-                                      color: _textSecondary,
-                                      fontSize: 11.5,
-                                      fontFeatures: [
-                                        ui.FontFeature.tabularFigures(),
+                                        if (isDefault)
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 6,
+                                              vertical: 2,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: const Color(
+                                                0xFFFF5E3A,
+                                              ).withValues(alpha: 0.15),
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                            ),
+                                            child: const Text(
+                                              'VÝCHOZÍ',
+                                              style: TextStyle(
+                                                color: Color(0xFFFF5E3A),
+                                                fontSize: 9,
+                                                fontWeight: FontWeight.w800,
+                                                letterSpacing: 0.4,
+                                              ),
+                                            ),
+                                          ),
                                       ],
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      '${UnitPreferencesService.instance.distanceInPreferredUnit(dist).toStringAsFixed(0)} / ${UnitPreferencesService.instance.formatDistance(maxDist, decimals: 0)} • ${_formatShoeRole(shoe)}',
+                                      style: const TextStyle(
+                                        color: _textSecondary,
+                                        fontSize: 11.5,
+                                        fontFeatures: [
+                                          ui.FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
+                            ],
+                          ),
+                        );
+                      },
+                    ),
                   ),
                 ),
               ],

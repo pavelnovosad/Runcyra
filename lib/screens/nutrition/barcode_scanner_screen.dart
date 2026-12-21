@@ -545,12 +545,18 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
                       color: Colors.white70,
                     ),
                     const SizedBox(height: 16),
-                    Text(
-                      'Camera is unavailable or missing permission.'.tr(
-                        context,
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        'Camera is unavailable or missing permission.'.tr(
+                          context,
+                        ),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 15,
+                        ),
                       ),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.white, fontSize: 15),
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton.icon(

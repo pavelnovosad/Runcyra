@@ -9,6 +9,65 @@ import '../sync/wearable_workout_sync_service.dart';
 import 'garmin_auth_service.dart';
 import '../aws/aws_backup_service.dart';
 
+DateTime _garminDateFromEpochSeconds(Object? value, {Object? offsetSeconds}) {
+  final seconds = value is num
+      ? value.toInt()
+      : int.tryParse(value?.toString() ?? '');
+  if (seconds == null || seconds <= 0) return DateTime.now();
+
+  final offset = offsetSeconds is num ? offsetSeconds.toInt() : 0;
+  return DateTime.fromMillisecondsSinceEpoch(
+    (seconds + offset) * 1000,
+    isUtc: true,
+  ).toLocal();
+}
+
+List<TrainingSession> _parseGarminActivitiesIsolate(String body) {
+  final List<dynamic> data = jsonDecode(body) as List<dynamic>;
+  final sessions = <TrainingSession>[];
+  final fallbackMicros = DateTime.now().microsecondsSinceEpoch;
+  for (final act in data) {
+    if (act is Map<String, dynamic>) {
+      sessions.add(
+        TrainingSession(
+          id: 'garmin_${act['activityId'] ?? fallbackMicros}',
+          dateTime: _garminDateFromEpochSeconds(
+            act['startTimeInSeconds'],
+            offsetSeconds: act['startTimeOffsetInSeconds'],
+          ),
+          distance:
+              ((act['distanceInMeters'] as num?)?.toDouble() ?? 0.0) / 1000.0,
+          duration: Duration(
+            seconds: (act['durationInSeconds'] as num?)?.toInt() ?? 0,
+          ),
+          movingTime: Duration(
+            seconds: (act['activeDurationInSeconds'] as num?)?.toInt() ?? 0,
+          ),
+          heartRateZone: 3,
+          paceZone: 3,
+          perceivedExertion: 5,
+          notes: act['activityName'] ?? 'Garmin Connect Běh 🏃',
+          activityType: ActivityType.running,
+          activityTypeLabel: 'Running',
+          averageHeartRate:
+              (act['averageHeartRateInBeatsPerMinute'] as num?)?.toDouble() ??
+              145.0,
+          maxHeartRate:
+              (act['maxHeartRateInBeatsPerMinute'] as num?)?.toDouble() ??
+              170.0,
+          elevationGain:
+              (act['elevationGainInMeters'] as num?)?.toDouble() ?? 0.0,
+          avgSpeed:
+              ((act['averageSpeedInMetersPerSecond'] as num?)?.toDouble() ??
+                  0.0) *
+              3.6,
+        ),
+      );
+    }
+  }
+  return sessions;
+}
+
 class GarminService {
   GarminService._internal();
   static final GarminService instance = GarminService._internal();
@@ -52,54 +111,10 @@ class GarminService {
               .timeout(const Duration(seconds: 5));
 
           if (response.statusCode == 200) {
-            final List<dynamic> data =
-                jsonDecode(response.body) as List<dynamic>;
-            for (final act in data) {
-              if (act is Map<String, dynamic>) {
-                importedSessions.add(
-                  TrainingSession(
-                    id: 'garmin_${act['activityId'] ?? DateTime.now().microsecondsSinceEpoch}',
-                    dateTime: dateFromEpochSeconds(
-                      act['startTimeInSeconds'],
-                      offsetSeconds: act['startTimeOffsetInSeconds'],
-                    ),
-                    distance:
-                        ((act['distanceInMeters'] as num?)?.toDouble() ?? 0.0) /
-                        1000.0,
-                    duration: Duration(
-                      seconds: (act['durationInSeconds'] as num?)?.toInt() ?? 0,
-                    ),
-                    movingTime: Duration(
-                      seconds:
-                          (act['activeDurationInSeconds'] as num?)?.toInt() ??
-                          0,
-                    ),
-                    heartRateZone: 3,
-                    paceZone: 3,
-                    perceivedExertion: 5,
-                    notes: act['activityName'] ?? 'Garmin Connect Běh 🏃',
-                    activityType: ActivityType.running,
-                    activityTypeLabel: 'Running',
-                    averageHeartRate:
-                        (act['averageHeartRateInBeatsPerMinute'] as num?)
-                            ?.toDouble() ??
-                        145.0,
-                    maxHeartRate:
-                        (act['maxHeartRateInBeatsPerMinute'] as num?)
-                            ?.toDouble() ??
-                        170.0,
-                    elevationGain:
-                        (act['elevationGainInMeters'] as num?)?.toDouble() ??
-                        0.0,
-                    avgSpeed:
-                        ((act['averageSpeedInMetersPerSecond'] as num?)
-                                ?.toDouble() ??
-                            0.0) *
-                        3.6,
-                  ),
-                );
-              }
-            }
+            importedSessions = await compute(
+              _parseGarminActivitiesIsolate,
+              response.body,
+            );
           }
         } catch (_) {
           // Fallback if real request fails (e.g. rate-limit or no internet)
@@ -154,10 +169,11 @@ class GarminService {
       }
 
       final payload = workout.toGarminConnectPayload();
+      final encodedPayload = jsonEncode(payload);
 
       if (kDebugMode) {
         debugPrint(
-          '[GarminService] Uploading workout "${workout.title}" to Garmin Connect: ${jsonEncode(payload)}',
+          '[GarminService] Uploading workout "${workout.title}" to Garmin Connect: $encodedPayload',
         );
       }
 
@@ -171,7 +187,7 @@ class GarminService {
               'Content-Type': 'application/json',
               'Accept': 'application/json',
             },
-            body: jsonEncode(payload),
+            body: encodedPayload,
           )
           .timeout(const Duration(seconds: 8));
 
@@ -201,16 +217,7 @@ class GarminService {
   /// queries.
   @visibleForTesting
   DateTime dateFromEpochSeconds(Object? value, {Object? offsetSeconds}) {
-    final seconds = value is num
-        ? value.toInt()
-        : int.tryParse(value?.toString() ?? '');
-    if (seconds == null || seconds <= 0) return DateTime.now();
-
-    final offset = offsetSeconds is num ? offsetSeconds.toInt() : 0;
-    return DateTime.fromMillisecondsSinceEpoch(
-      (seconds + offset) * 1000,
-      isUtc: true,
-    ).toLocal();
+    return _garminDateFromEpochSeconds(value, offsetSeconds: offsetSeconds);
   }
 
   /// Wellness data for WellnessService.

@@ -1119,17 +1119,25 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
             ),
           )
         else
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: filteredExercises.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 12),
-            itemBuilder: (_, index) =>
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (
+                int index = 0;
+                index < filteredExercises.length;
+                index++
+              ) ...[
+                if (index > 0) const SizedBox(height: 12),
                 _buildEnhancedExerciseCard(filteredExercises[index]),
+              ],
+            ],
           ),
       ],
     );
   }
+
+  static final Map<String, List<MapEntry<String, dynamic>>>
+  _sortedInfluenceCache = <String, List<MapEntry<String, dynamic>>>{};
 
   Widget _buildEnhancedExerciseCard(Map<String, dynamic> ex) {
     final fullName = ex['name'] as String;
@@ -1149,17 +1157,18 @@ extension _GymStrengthSectionPart on _GymAnatomyAtlasScreenState {
               ? const Color(0xFFFF9500)
               : const Color(0xFFFF3B30));
 
-    final influenceRaw =
-        (ex['influence'] as Map?)?.cast<String, dynamic>() ?? const {};
-    final influenceEntries =
-        influenceRaw.entries
-            .where((e) => ((e.value as num?)?.toDouble() ?? 0.0) > 0.05)
-            .toList()
-          ..sort(
-            (a, b) => ((b.value as num).toDouble()).compareTo(
-              (a.value as num).toDouble(),
-            ),
-          );
+    final influenceEntries = _sortedInfluenceCache.putIfAbsent(fullName, () {
+      final influenceRaw =
+          (ex['influence'] as Map?)?.cast<String, dynamic>() ?? const {};
+      return influenceRaw.entries
+          .where((e) => ((e.value as num?)?.toDouble() ?? 0.0) > 0.05)
+          .toList()
+        ..sort(
+          (a, b) => ((b.value as num).toDouble()).compareTo(
+            (a.value as num).toDouble(),
+          ),
+        );
+    });
 
     return Container(
       padding: const EdgeInsets.all(16),

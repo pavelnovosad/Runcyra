@@ -131,14 +131,29 @@ class AdaptivePlanCompanionService {
   static const String _lifeModePrefKey = 'runcyra_plan_life_mode_v1';
   static const String _paceAdjustmentPrefKey = 'runcyra_pace_insight_state_v1';
 
+  String? _cachedLifeModeRaw;
+  PlanLifeModeState? _cachedLifeMode;
+  String? _cachedPaceStateRaw;
+  Map<String, dynamic>? _cachedPaceState;
+
   Future<PlanLifeModeState> getLifeMode() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_lifeModePrefKey);
-    if (raw == null || raw.isEmpty) return PlanLifeModeState.normal();
+    if (raw == null || raw.isEmpty) {
+      _cachedLifeModeRaw = null;
+      _cachedLifeMode = null;
+      return PlanLifeModeState.normal();
+    }
+    if (_cachedLifeMode != null && _cachedLifeModeRaw == raw) {
+      return _cachedLifeMode!;
+    }
     try {
-      return PlanLifeModeState.fromJson(
+      final parsed = PlanLifeModeState.fromJson(
         Map<String, dynamic>.from(jsonDecode(raw) as Map),
       );
+      _cachedLifeModeRaw = raw;
+      _cachedLifeMode = parsed;
+      return parsed;
     } catch (_) {
       return PlanLifeModeState.normal();
     }
@@ -146,15 +161,30 @@ class AdaptivePlanCompanionService {
 
   Future<void> setLifeMode(PlanLifeModeState state) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_lifeModePrefKey, jsonEncode(state.toJson()));
+    final encoded = jsonEncode(state.toJson());
+    await prefs.setString(_lifeModePrefKey, encoded);
+    _cachedLifeModeRaw = encoded;
+    _cachedLifeMode = state;
   }
 
-  Future<Map<String, dynamic>> _readPaceInsightState() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_paceAdjustmentPrefKey);
-    if (raw == null || raw.isEmpty) return <String, dynamic>{};
+  Future<Map<String, dynamic>> _readPaceInsightState({
+    SharedPreferences? prefs,
+  }) async {
+    final resolvedPrefs = prefs ?? await SharedPreferences.getInstance();
+    final raw = resolvedPrefs.getString(_paceAdjustmentPrefKey);
+    if (raw == null || raw.isEmpty) {
+      _cachedPaceStateRaw = null;
+      _cachedPaceState = const <String, dynamic>{};
+      return <String, dynamic>{};
+    }
+    if (_cachedPaceState != null && _cachedPaceStateRaw == raw) {
+      return Map<String, dynamic>.from(_cachedPaceState!);
+    }
     try {
-      return Map<String, dynamic>.from(jsonDecode(raw) as Map);
+      final parsed = Map<String, dynamic>.from(jsonDecode(raw) as Map);
+      _cachedPaceStateRaw = raw;
+      _cachedPaceState = Map<String, dynamic>.from(parsed);
+      return parsed;
     } catch (_) {
       return <String, dynamic>{};
     }
@@ -172,19 +202,25 @@ class AdaptivePlanCompanionService {
 
   Future<void> applyPaceInsightDelta(int deltaSecPerKm) async {
     final prefs = await SharedPreferences.getInstance();
-    final state = await _readPaceInsightState();
+    final state = await _readPaceInsightState(prefs: prefs);
     state['appliedDeltaSecPerKm'] = deltaSecPerKm;
     state.remove('dismissedDeltaSecPerKm');
     state['updatedAt'] = DateTime.now().toIso8601String();
-    await prefs.setString(_paceAdjustmentPrefKey, jsonEncode(state));
+    final encoded = jsonEncode(state);
+    await prefs.setString(_paceAdjustmentPrefKey, encoded);
+    _cachedPaceStateRaw = encoded;
+    _cachedPaceState = Map<String, dynamic>.from(state);
   }
 
   Future<void> dismissPaceInsightDelta(int deltaSecPerKm) async {
     final prefs = await SharedPreferences.getInstance();
-    final state = await _readPaceInsightState();
+    final state = await _readPaceInsightState(prefs: prefs);
     state['dismissedDeltaSecPerKm'] = deltaSecPerKm;
     state['updatedAt'] = DateTime.now().toIso8601String();
-    await prefs.setString(_paceAdjustmentPrefKey, jsonEncode(state));
+    final encoded = jsonEncode(state);
+    await prefs.setString(_paceAdjustmentPrefKey, encoded);
+    _cachedPaceStateRaw = encoded;
+    _cachedPaceState = Map<String, dynamic>.from(state);
   }
 
   /// Applies a persisted pace calibration delta (in sec/km) across unfinished

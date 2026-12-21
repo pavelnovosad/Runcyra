@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -139,307 +138,304 @@ class _HabitImpactJournalSheetState extends State<HabitImpactJournalSheet> {
   Widget build(BuildContext context) {
     return ClipRRect(
       borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-        child: Container(
-          decoration: BoxDecoration(
-            color: const Color(0xFFF2F2F7).withValues(alpha: 0.97),
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-            border: Border.all(
-              color: Colors.black.withValues(alpha: 0.06),
-              width: 0.75,
-            ),
+      child: Container(
+        decoration: BoxDecoration(
+          color: const Color(0xFFF2F2F7).withValues(alpha: 0.97),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+          border: Border.all(
+            color: Colors.black.withValues(alpha: 0.06),
+            width: 0.75,
           ),
-          child: SafeArea(
-            top: false,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
-              physics: const BouncingScrollPhysics(),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Minimalist Grab Handle
-                  Center(
-                    child: Container(
-                      width: 38,
-                      height: 4.5,
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(2.5),
+        ),
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
+            physics: const BouncingScrollPhysics(),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Minimalist Grab Handle
+                Center(
+                  child: Container(
+                    width: 38,
+                    height: 4.5,
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(2.5),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+
+                // Header Row
+                _buildHeader(context),
+                const SizedBox(height: 18),
+
+                if (_isLoading)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 48),
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Color(0xFF007AFF),
                       ),
+                    ),
+                  )
+                else ...[
+                  // Rapid 5 Switches Group
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(
+                        color: Colors.black.withValues(alpha: 0.06),
+                        width: 0.7,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.04),
+                          blurRadius: 12,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      children: [
+                        _buildSwitchTile(
+                          icon: Icons.coffee_rounded,
+                          iconColor: WhoopColors.amberGold,
+                          title: 'Kofein po 14:00',
+                          subtitle: 'Káva, energy drink, černý čaj odpoledne',
+                          value: _todayEntry?.caffeineAfter14 ?? false,
+                          onChanged: (v) => _toggleHabit('caffeine', v),
+                        ),
+                        _buildDivider(),
+                        _buildSwitchTile(
+                          icon: Icons.local_bar_rounded,
+                          iconColor: WhoopColors.coralRed,
+                          title: 'Alkohol večer',
+                          subtitle: 'Pivo, víno nebo koktejl před spaním',
+                          value: _todayEntry?.alcoholEvening ?? false,
+                          onChanged: (v) => _toggleHabit('alcohol', v),
+                        ),
+                        _buildDivider(),
+                        _buildSwitchTile(
+                          icon: Icons.medication_liquid_rounded,
+                          iconColor: WhoopColors.emeraldGreen,
+                          title: 'Hořčík / Melatonin',
+                          subtitle: 'Bisglycinát, zinek, elektrolyty na noc',
+                          value: _todayEntry?.magnesiumSupplements ?? false,
+                          onChanged: (v) => _toggleHabit('magnesium', v),
+                        ),
+                        _buildDivider(),
+                        _buildSwitchTile(
+                          icon: Icons.ac_unit_rounded,
+                          iconColor: WhoopColors.iceCyan,
+                          title: 'Studená sprcha / Otužování',
+                          subtitle:
+                              'Ranní nebo večerní chladový stimul na vagus',
+                          value: _todayEntry?.coldShower ?? false,
+                          onChanged: (v) => _toggleHabit('cold_shower', v),
+                        ),
+                        _buildDivider(),
+                        _buildSwitchTile(
+                          icon: Icons.smartphone_rounded,
+                          iconColor: WhoopColors.electricViolet,
+                          title: 'Modré světlo / Mobil v posteli',
+                          subtitle:
+                              'Displej telefonu či notebooku < 30 min před spaním',
+                          value: _todayEntry?.lateScreens ?? false,
+                          onChanged: (v) => _toggleHabit('screens', v),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 18),
 
-                  // Header Row
-                  _buildHeader(context),
-                  const SizedBox(height: 18),
-
-                  if (_isLoading)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 48),
-                      child: Center(
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Color(0xFF007AFF),
+                  // Save Button
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: ElevatedButton(
+                      onPressed: _isSaving ? null : _saveCheckIn,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.transparent,
+                        foregroundColor: Colors.black,
+                        elevation: 0,
+                        padding: EdgeInsets.zero,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
                         ),
                       ),
-                    )
-                  else ...[
-                    // Rapid 5 Switches Group
+                      child: Ink(
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: WhoopColors.habitPositiveGradient,
+                          ),
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: WhoopColors.habitPositive.withValues(
+                                alpha: 0.30,
+                              ),
+                              blurRadius: 10,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: Center(
+                          child: _isSaving
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.black,
+                                  ),
+                                )
+                              : Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: const [
+                                    Icon(
+                                      Icons.check_circle_rounded,
+                                      color: Colors.black,
+                                      size: 19,
+                                    ),
+                                    SizedBox(width: 8),
+                                    Text(
+                                      'Uložit ranní návyky',
+                                      style: TextStyle(
+                                        fontFamily: 'SF Pro Display',
+                                        color: Colors.black,
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                        letterSpacing: -0.2,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+
+                  // Correlation Impact Overview Section Header
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 3,
+                            height: 14,
+                            decoration: BoxDecoration(
+                              color: WhoopColors.iceCyan,
+                              borderRadius: BorderRadius.circular(1.5),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          const Text(
+                            'KORELAČNÍ ANALÝZA VLIVU NÁVYKŮ',
+                            style: TextStyle(
+                              fontFamily: 'SF Pro Text',
+                              color: Color(0xFF6C6C70),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () {
+                            HapticFeedback.lightImpact();
+                            Navigator.pop(context);
+                            HabitImpactAnalyticsSheet.show(context);
+                          },
+                          borderRadius: BorderRadius.circular(8),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 3,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: const [
+                                Text(
+                                  '30denní graf →',
+                                  style: TextStyle(
+                                    fontFamily: 'SF Pro Text',
+                                    color: WhoopColors.iceCyan,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Generated Impact Cards
+                  if (_reports.isEmpty)
                     Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 24,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(22),
+                        borderRadius: BorderRadius.circular(16),
                         border: Border.all(
                           color: Colors.black.withValues(alpha: 0.06),
-                          width: 0.7,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.04),
-                            blurRadius: 12,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        children: [
-                          _buildSwitchTile(
-                            icon: Icons.coffee_rounded,
-                            iconColor: WhoopColors.amberGold,
-                            title: 'Kofein po 14:00',
-                            subtitle: 'Káva, energy drink, černý čaj odpoledne',
-                            value: _todayEntry?.caffeineAfter14 ?? false,
-                            onChanged: (v) => _toggleHabit('caffeine', v),
-                          ),
-                          _buildDivider(),
-                          _buildSwitchTile(
-                            icon: Icons.local_bar_rounded,
-                            iconColor: WhoopColors.coralRed,
-                            title: 'Alkohol večer',
-                            subtitle: 'Pivo, víno nebo koktejl před spaním',
-                            value: _todayEntry?.alcoholEvening ?? false,
-                            onChanged: (v) => _toggleHabit('alcohol', v),
-                          ),
-                          _buildDivider(),
-                          _buildSwitchTile(
-                            icon: Icons.medication_liquid_rounded,
-                            iconColor: WhoopColors.emeraldGreen,
-                            title: 'Hořčík / Melatonin',
-                            subtitle: 'Bisglycinát, zinek, elektrolyty na noc',
-                            value: _todayEntry?.magnesiumSupplements ?? false,
-                            onChanged: (v) => _toggleHabit('magnesium', v),
-                          ),
-                          _buildDivider(),
-                          _buildSwitchTile(
-                            icon: Icons.ac_unit_rounded,
-                            iconColor: WhoopColors.iceCyan,
-                            title: 'Studená sprcha / Otužování',
-                            subtitle:
-                                'Ranní nebo večerní chladový stimul na vagus',
-                            value: _todayEntry?.coldShower ?? false,
-                            onChanged: (v) => _toggleHabit('cold_shower', v),
-                          ),
-                          _buildDivider(),
-                          _buildSwitchTile(
-                            icon: Icons.smartphone_rounded,
-                            iconColor: WhoopColors.electricViolet,
-                            title: 'Modré světlo / Mobil v posteli',
-                            subtitle:
-                                'Displej telefonu či notebooku < 30 min před spaním',
-                            value: _todayEntry?.lateScreens ?? false,
-                            onChanged: (v) => _toggleHabit('screens', v),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-
-                    // Save Button
-                    SizedBox(
-                      width: double.infinity,
-                      height: 50,
-                      child: ElevatedButton(
-                        onPressed: _isSaving ? null : _saveCheckIn,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.transparent,
-                          foregroundColor: Colors.black,
-                          elevation: 0,
-                          padding: EdgeInsets.zero,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                        ),
-                        child: Ink(
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: WhoopColors.habitPositiveGradient,
-                            ),
-                            borderRadius: BorderRadius.circular(16),
-                            boxShadow: [
-                              BoxShadow(
-                                color: WhoopColors.habitPositive.withValues(
-                                  alpha: 0.30,
-                                ),
-                                blurRadius: 10,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
-                          ),
-                          child: Center(
-                            child: _isSaving
-                                ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.black,
-                                    ),
-                                  )
-                                : Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: const [
-                                      Icon(
-                                        Icons.check_circle_rounded,
-                                        color: Colors.black,
-                                        size: 19,
-                                      ),
-                                      SizedBox(width: 8),
-                                      Text(
-                                        'Uložit ranní návyky',
-                                        style: TextStyle(
-                                          fontFamily: 'SF Pro Display',
-                                          color: Colors.black,
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w700,
-                                          letterSpacing: -0.2,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 28),
-
-                    // Correlation Impact Overview Section Header
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
+                      child: Center(
+                        child: Column(
                           children: [
-                            Container(
-                              width: 3,
-                              height: 14,
-                              decoration: BoxDecoration(
-                                color: WhoopColors.iceCyan,
-                                borderRadius: BorderRadius.circular(1.5),
+                            Icon(
+                              Icons.insights_rounded,
+                              size: 32,
+                              color: const Color(
+                                0xFF007AFF,
+                              ).withValues(alpha: 0.6),
+                            ),
+                            const SizedBox(height: 10),
+                            const Text(
+                              'Nedostatek dat pro korelaci',
+                              style: TextStyle(
+                                fontFamily: 'SF Pro Text',
+                                color: Color(0xFF1C1C1E),
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(height: 4),
                             const Text(
-                              'KORELAČNÍ ANALÝZA VLIVU NÁVYKŮ',
+                              'Zaznamenejte alespoň několik dní návyků pro zobrazení reálného vlivu na vaši regeneraci a HRV.',
+                              textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontFamily: 'SF Pro Text',
                                 color: Color(0xFF6C6C70),
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.8,
+                                fontSize: 12,
                               ),
                             ),
                           ],
                         ),
-                        Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            onTap: () {
-                              HapticFeedback.lightImpact();
-                              Navigator.pop(context);
-                              HabitImpactAnalyticsSheet.show(context);
-                            },
-                            borderRadius: BorderRadius.circular(8),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 3,
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: const [
-                                  Text(
-                                    '30denní graf →',
-                                    style: TextStyle(
-                                      fontFamily: 'SF Pro Text',
-                                      color: WhoopColors.iceCyan,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-
-                    // Generated Impact Cards
-                    if (_reports.isEmpty)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 24,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(
-                            color: Colors.black.withValues(alpha: 0.06),
-                          ),
-                        ),
-                        child: Center(
-                          child: Column(
-                            children: [
-                              Icon(
-                                Icons.insights_rounded,
-                                size: 32,
-                                color: const Color(
-                                  0xFF007AFF,
-                                ).withValues(alpha: 0.6),
-                              ),
-                              const SizedBox(height: 10),
-                              const Text(
-                                'Nedostatek dat pro korelaci',
-                                style: TextStyle(
-                                  fontFamily: 'SF Pro Text',
-                                  color: Color(0xFF1C1C1E),
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              const Text(
-                                'Zaznamenejte alespoň několik dní návyků pro zobrazení reálného vlivu na vaši regeneraci a HRV.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontFamily: 'SF Pro Text',
-                                  color: Color(0xFF6C6C70),
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      )
-                    else
-                      ..._reports.map(_buildImpactCard),
-                  ],
+                      ),
+                    )
+                  else
+                    ..._reports.map(_buildImpactCard),
                 ],
-              ),
+              ],
             ),
           ),
         ),

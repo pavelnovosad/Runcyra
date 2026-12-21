@@ -1037,9 +1037,14 @@ class _AddFoodScreenState extends State<AddFoodScreen>
         Expanded(
           child: _isSearching
               ? Center(
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2.5,
-                    valueColor: AlwaysStoppedAnimation<Color>(accent),
+                  child: Semantics(
+                    liveRegion: true,
+                    label: 'Searching food'.tr(context),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      valueColor: AlwaysStoppedAnimation<Color>(accent),
+                      semanticsLabel: 'Searching food'.tr(context),
+                    ),
                   ),
                 )
               : ListView.builder(

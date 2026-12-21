@@ -526,7 +526,7 @@ class _Slope3DPainter extends CustomPainter {
     final double yOffset = slopePct * 5.0; // visual slope exaggeration
 
     path.moveTo(0, center.dy + yOffset);
-    for (double x = 0; x <= width; x++) {
+    for (double x = 0; x <= width; x += 3) {
       final double relativeX = x / width;
       // Synthesize smooth wave elevation profile
       final double wave =
@@ -544,10 +544,9 @@ class _Slope3DPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
 
     final glowPaint = Paint()
-      ..color = accentColor.withValues(alpha: 0.2)
+      ..color = accentColor.withValues(alpha: 0.16)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 10.0
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5.0);
+      ..strokeWidth = 10.0;
 
     canvas.drawPath(path, glowPaint);
     canvas.drawPath(path, linePaint);
@@ -561,15 +560,11 @@ class _Slope3DPainter extends CustomPainter {
         center.dy + yOffset - (relativeRunnerX * yOffset * 2.0) + runnerWave;
 
     final runnerPaint = Paint()
-      ..color = Colors.white
+      ..color = Colors.white.withValues(alpha: 0.28)
       ..style = PaintingStyle.fill;
 
-    final runnerGlow = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.fill
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.0);
-
-    canvas.drawCircle(Offset(runnerX, runnerY), 7.0, runnerGlow);
+    canvas.drawCircle(Offset(runnerX, runnerY), 8.5, runnerPaint);
+    runnerPaint.color = Colors.white;
     canvas.drawCircle(Offset(runnerX, runnerY), 4.0, runnerPaint);
   }
 

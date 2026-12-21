@@ -102,8 +102,7 @@ class _ShoePlatePainter extends CustomPainter {
     ..color = Colors.white
     ..style = PaintingStyle.fill;
 
-  static final Paint _wearGlowPaint = Paint()
-    ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12);
+  static final Paint _wearGlowPaint = Paint();
 
   @override
   void paint(Canvas canvas, Size size) {

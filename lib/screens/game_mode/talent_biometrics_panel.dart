@@ -1,4 +1,3 @@
-import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../../models/talent_ascension.dart';
@@ -114,47 +113,44 @@ Future<void> showTalentBiometricsSheet(
       builder: (BuildContext context, ScrollController scrollController) =>
           ClipRRect(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-            child: BackdropFilter(
-              filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: <Color>[Color(0xFA091426), Color(0xF0040711)],
-                  ),
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(26),
-                  ),
-                  border: Border(
-                    top: BorderSide(
-                      color: palette.core.withValues(alpha: 0.45),
-                      width: 1.5,
-                    ),
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: <Color>[Color(0xFA091426), Color(0xF0040711)],
+                ),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(26),
+                ),
+                border: Border(
+                  top: BorderSide(
+                    color: palette.core.withValues(alpha: 0.45),
+                    width: 1.5,
                   ),
                 ),
-                child: Column(
-                  children: <Widget>[
-                    const SizedBox(height: 10),
-                    Center(
-                      child: Container(
-                        width: 44,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: palette.core.withValues(alpha: 0.5),
-                          borderRadius: BorderRadius.circular(2),
-                        ),
+              ),
+              child: Column(
+                children: <Widget>[
+                  const SizedBox(height: 10),
+                  Center(
+                    child: Container(
+                      width: 44,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: palette.core.withValues(alpha: 0.5),
+                        borderRadius: BorderRadius.circular(2),
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Expanded(
-                      child: SingleChildScrollView(
-                        controller: scrollController,
-                        child: panel,
-                      ),
+                  ),
+                  const SizedBox(height: 6),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      controller: scrollController,
+                      child: panel,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

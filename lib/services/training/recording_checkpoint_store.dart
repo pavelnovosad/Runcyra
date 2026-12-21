@@ -186,8 +186,16 @@ class RecordingCheckpointStore {
   static const String storageKey = 'active_recording_checkpoint_v1';
   static bool _legacyCleared = false;
 
+  static const int _isolateDecodeThresholdBytes = 16384;
+
   static String _encodeCheckpointInIsolate(RecordingCheckpoint checkpoint) {
     return jsonEncode(checkpoint.toJson());
+  }
+
+  static RecordingCheckpoint? _decodeCheckpointInIsolate(String raw) {
+    final decoded = jsonDecode(raw);
+    if (decoded is! Map) return null;
+    return RecordingCheckpoint.tryFromJson(Map<String, dynamic>.from(decoded));
   }
 
   Future<void> _removeLegacyPrefs() async {
@@ -246,17 +254,24 @@ class RecordingCheckpointStore {
       }
       if (raw == null || raw.isEmpty) return null;
 
-      final decoded = jsonDecode(raw);
-      if (decoded is! Map) {
+      final RecordingCheckpoint? checkpoint;
+      if (raw.length >= _isolateDecodeThresholdBytes) {
+        checkpoint = await compute(_decodeCheckpointInIsolate, raw);
+      } else {
+        final decoded = jsonDecode(raw);
+        if (decoded is! Map) {
+          await clear();
+          return null;
+        }
+        checkpoint = RecordingCheckpoint.tryFromJson(
+          Map<String, dynamic>.from(decoded),
+        );
+      }
+      if (checkpoint == null) {
         await clear();
         return null;
       }
-
-      final checkpoint = RecordingCheckpoint.tryFromJson(
-        Map<String, dynamic>.from(decoded),
-      );
-      if (checkpoint == null ||
-          !checkpoint.isFreshAt(now ?? DateTime.now()) ||
+      if (!checkpoint.isFreshAt(now ?? DateTime.now()) ||
           (checkpoint.distanceKm <= 0 &&
               checkpoint.activeElapsedSeconds < 5 &&
               checkpoint.route.isEmpty)) {

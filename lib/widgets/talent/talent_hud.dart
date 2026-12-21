@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
@@ -48,133 +47,130 @@ class TalentHud extends StatelessWidget {
     final bool tight = MediaQuery.sizeOf(context).width < 620;
 
     return ClipRect(
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-        child: Container(
-          padding: EdgeInsets.fromLTRB(
-            12,
-            MediaQuery.paddingOf(context).top + 8,
-            12,
-            12,
+      child: Container(
+        padding: EdgeInsets.fromLTRB(
+          12,
+          MediaQuery.paddingOf(context).top + 8,
+          12,
+          12,
+        ),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: <Color>[
+              Colors.black.withValues(alpha: 0.55),
+              Colors.black.withValues(alpha: 0.12),
+            ],
           ),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: <Color>[
-                Colors.black.withValues(alpha: 0.55),
-                Colors.black.withValues(alpha: 0.12),
-              ],
-            ),
-            border: Border(
-              bottom: BorderSide(color: palette.core.withValues(alpha: 0.16)),
-            ),
+          border: Border(
+            bottom: BorderSide(color: palette.core.withValues(alpha: 0.16)),
           ),
-          child: Column(
-            children: <Widget>[
-              Row(
-                children: <Widget>[
-                  _GlassIconButton(
-                    icon: Icons.arrow_back_ios_new_rounded,
-                    label: 'Back'.tr(),
-                    onTap: onBack,
-                    palette: palette,
+        ),
+        child: Column(
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                _GlassIconButton(
+                  icon: Icons.arrow_back_ios_new_rounded,
+                  label: 'Back'.tr(),
+                  onTap: onBack,
+                  palette: palette,
+                ),
+                const SizedBox(width: 10),
+                _RatingRing(
+                  overall: overall,
+                  palette: palette,
+                  ambient: ambient,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        'TALENTOVÝ NEXUS',
+                        style: TextStyle(
+                          color: palette.spark,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 2.2,
+                        ),
+                      ),
+                      Text(
+                        archetype,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.45),
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 10),
-                  _RatingRing(
-                    overall: overall,
+                ),
+                if (!tight) ...<Widget>[
+                  _PointsCapsule(
+                    points: points,
                     palette: palette,
                     ambient: ambient,
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 8),
+                  _CoinCapsule(coins: coins),
+                  const SizedBox(width: 8),
+                ],
+                _GlassIconButton(
+                  icon: Icons.bookmarks_rounded,
+                  label: 'Presets'.tr(),
+                  onTap: onOpenPresets,
+                  palette: palette,
+                ),
+                const SizedBox(width: 8),
+                _GlassIconButton(
+                  icon: Icons.restart_alt_rounded,
+                  label: 'Reset'.tr(),
+                  onTap: onReset,
+                  palette: palette,
+                  tint: const Color(0xFFF87171),
+                ),
+                const SizedBox(width: 8),
+                _SaveButton(
+                  onTap: onSave,
+                  dirty: dirty,
+                  ambient: ambient,
+                  palette: palette,
+                ),
+              ],
+            ),
+            if (tight) ...<Widget>[
+              const SizedBox(height: 10),
+              Row(
+                children: <Widget>[
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          'TALENTOVÝ NEXUS',
-                          style: TextStyle(
-                            color: palette.spark,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 2.2,
-                          ),
-                        ),
-                        Text(
-                          archetype,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.2,
-                          ),
-                        ),
-                        Text(
-                          subtitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.45),
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (!tight) ...<Widget>[
-                    _PointsCapsule(
+                    child: _PointsCapsule(
                       points: points,
                       palette: palette,
                       ambient: ambient,
                     ),
-                    const SizedBox(width: 8),
-                    _CoinCapsule(coins: coins),
-                    const SizedBox(width: 8),
-                  ],
-                  _GlassIconButton(
-                    icon: Icons.bookmarks_rounded,
-                    label: 'Presets'.tr(),
-                    onTap: onOpenPresets,
-                    palette: palette,
                   ),
                   const SizedBox(width: 8),
-                  _GlassIconButton(
-                    icon: Icons.restart_alt_rounded,
-                    label: 'Reset'.tr(),
-                    onTap: onReset,
-                    palette: palette,
-                    tint: const Color(0xFFF87171),
-                  ),
-                  const SizedBox(width: 8),
-                  _SaveButton(
-                    onTap: onSave,
-                    dirty: dirty,
-                    ambient: ambient,
-                    palette: palette,
-                  ),
+                  _CoinCapsule(coins: coins),
                 ],
               ),
-              if (tight) ...<Widget>[
-                const SizedBox(height: 10),
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: _PointsCapsule(
-                        points: points,
-                        palette: palette,
-                        ambient: ambient,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    _CoinCapsule(coins: coins),
-                  ],
-                ),
-              ],
             ],
-          ),
+          ],
         ),
       ),
     );

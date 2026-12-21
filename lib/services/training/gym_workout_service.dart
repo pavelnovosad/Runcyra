@@ -423,41 +423,76 @@ class GymWorkoutService {
     List<ScannedGymWorkout> priorHistory,
   ) {
     final newPrs = <String>[];
+    if (workout.exercises.isEmpty) return newPrs;
 
-    for (final ex in workout.exercises) {
-      final completedWorkingSets = ex.sets
-          .where((s) => s.isCompleted && !s.isWarmup && s.reps > 0)
-          .toList();
-      if (completedWorkingSets.isEmpty) continue;
+    // Single-pass index over prior history: O(H * E_prev * S) instead of
+    // O(E * H * E_prev * S) with repeated string normalization.
+    final priorBest1RMByKey = <String, double>{};
+    final priorTopWeightByKey = <String, double>{};
+    for (final prev in priorHistory) {
+      for (final prevEx in prev.exercises) {
+        final nameKey = prevEx.name.trim().toLowerCase();
+        final czechKey = (prevEx.czechName ?? '').trim().toLowerCase();
+        if (nameKey.isEmpty && czechKey.isEmpty) continue;
 
-      final currentBest1RM = ex.bestEstimated1RM;
-      final currentTopWeight = completedWorkingSets
-          .map((s) => s.effectiveWeightKg)
-          .fold<double>(0.0, math.max);
-
-      double priorBest1RM = 0.0;
-      double priorTopWeight = 0.0;
-      final target = ex.name.trim().toLowerCase();
-      final targetCzech = (ex.czechName ?? '').trim().toLowerCase();
-
-      for (final prev in priorHistory) {
-        for (final prevEx in prev.exercises) {
-          final m =
-              prevEx.name.trim().toLowerCase() == target ||
-              (prevEx.czechName ?? '').trim().toLowerCase() == target ||
-              (targetCzech.isNotEmpty &&
-                  (prevEx.czechName ?? '').trim().toLowerCase() == targetCzech);
-          if (!m) continue;
-          if (prevEx.bestEstimated1RM > priorBest1RM) {
-            priorBest1RM = prevEx.bestEstimated1RM;
+        double exBest1RM = 0.0;
+        double exTopWeight = 0.0;
+        for (final s in prevEx.sets) {
+          if (s.isWarmup) continue;
+          final w = s.effectiveWeightKg;
+          if (w > exTopWeight) exTopWeight = w;
+          if (s.isCompleted && s.reps > 0) {
+            final est = s.estimated1RM;
+            if (est > exBest1RM) exBest1RM = est;
           }
-          for (final s in prevEx.sets) {
-            if (!s.isWarmup && s.effectiveWeightKg > priorTopWeight) {
-              priorTopWeight = s.effectiveWeightKg;
-            }
+        }
+
+        if (nameKey.isNotEmpty) {
+          if (exBest1RM > (priorBest1RMByKey[nameKey] ?? 0.0)) {
+            priorBest1RMByKey[nameKey] = exBest1RM;
+          }
+          if (exTopWeight > (priorTopWeightByKey[nameKey] ?? 0.0)) {
+            priorTopWeightByKey[nameKey] = exTopWeight;
+          }
+        }
+        if (czechKey.isNotEmpty) {
+          if (exBest1RM > (priorBest1RMByKey[czechKey] ?? 0.0)) {
+            priorBest1RMByKey[czechKey] = exBest1RM;
+          }
+          if (exTopWeight > (priorTopWeightByKey[czechKey] ?? 0.0)) {
+            priorTopWeightByKey[czechKey] = exTopWeight;
           }
         }
       }
+    }
+
+    for (final ex in workout.exercises) {
+      double currentBest1RM = 0.0;
+      double currentTopWeight = 0.0;
+      bool hasCompletedWorkingSet = false;
+      for (final s in ex.sets) {
+        if (!s.isCompleted || s.isWarmup || s.reps <= 0) continue;
+        hasCompletedWorkingSet = true;
+        final w = s.effectiveWeightKg;
+        if (w > currentTopWeight) currentTopWeight = w;
+        final est = s.estimated1RM;
+        if (est > currentBest1RM) currentBest1RM = est;
+      }
+      if (!hasCompletedWorkingSet) continue;
+
+      final target = ex.name.trim().toLowerCase();
+      final targetCzech = (ex.czechName ?? '').trim().toLowerCase();
+
+      final priorBest1RM = math.max(
+        target.isNotEmpty ? (priorBest1RMByKey[target] ?? 0.0) : 0.0,
+        targetCzech.isNotEmpty ? (priorBest1RMByKey[targetCzech] ?? 0.0) : 0.0,
+      );
+      final priorTopWeight = math.max(
+        target.isNotEmpty ? (priorTopWeightByKey[target] ?? 0.0) : 0.0,
+        targetCzech.isNotEmpty
+            ? (priorTopWeightByKey[targetCzech] ?? 0.0)
+            : 0.0,
+      );
 
       if (priorBest1RM > 0 && currentBest1RM > priorBest1RM + 0.5) {
         newPrs.add(

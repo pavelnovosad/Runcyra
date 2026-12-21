@@ -626,10 +626,10 @@ class _LungVentilationPainter extends CustomPainter {
     final double amplitude = isTesting ? 18.0 + (intensity * 35) : 12.0;
     final double frequency = isTesting ? 2.5 + (intensity * 4) : 1.5;
 
-    // First breathing wave (Cyan)
+    // First breathing wave (Cyan) — 3px step avoids 1px overdraw
     final path1 = Path();
     path1.moveTo(0, center.dy);
-    for (double x = 0; x <= width; x++) {
+    for (double x = 0; x <= width; x += 3) {
       final double relativeX = x / width;
       final double sine = math.sin(
         (relativeX * frequency * math.pi * 2) - (waveProgress * math.pi * 2),
@@ -644,10 +644,9 @@ class _LungVentilationPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
 
     final glow1 = Paint()
-      ..color = colorCyan.withValues(alpha: 0.15)
+      ..color = colorCyan.withValues(alpha: 0.14)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 8.0
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4.0);
+      ..strokeWidth = 8.0;
 
     canvas.drawPath(path1, glow1);
     canvas.drawPath(path1, paint1);
@@ -655,7 +654,7 @@ class _LungVentilationPainter extends CustomPainter {
     // Second complementary breathing wave (Purple)
     final path2 = Path();
     path2.moveTo(0, center.dy);
-    for (double x = 0; x <= width; x++) {
+    for (double x = 0; x <= width; x += 3) {
       final double relativeX = x / width;
       final double sine = math.cos(
         (relativeX * frequency * math.pi * 2) -
@@ -674,8 +673,7 @@ class _LungVentilationPainter extends CustomPainter {
     final glow2 = Paint()
       ..color = colorPurple.withValues(alpha: 0.12)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 6.0
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.0);
+      ..strokeWidth = 6.0;
 
     canvas.drawPath(path2, glow2);
     canvas.drawPath(path2, paint2);

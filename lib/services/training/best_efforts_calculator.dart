@@ -33,6 +33,14 @@ class BestEffortsCalculator {
   static const String _prefBestEffortsKey = 'runcyra_all_time_best_efforts_v1';
   static const double downhillCheatThresholdGrade = -1.5; // -1.5% slope
   static const int _isolateTelemetryThreshold = 120;
+  static String? _cachedRawJson;
+  static Map<BestEffortDistance, List<BestEstimatedEffort>>? _cachedPrs;
+
+  @visibleForTesting
+  static void resetCacheForTesting() {
+    _cachedRawJson = null;
+    _cachedPrs = null;
+  }
 
   /// Calculates best estimated efforts for all eligible distances from a training session.
   static Future<List<BestEstimatedEffort>> calculateEffortsForSession(
@@ -50,7 +58,7 @@ class BestEffortsCalculator {
         : _calculateEffortsPure(session, historicalPrs);
 
     if (persist && efforts.isNotEmpty) {
-      await _updateHistoricalRecords(efforts);
+      await _updateHistoricalRecords(efforts, existingMap: historicalPrs);
     }
 
     return efforts;
@@ -307,13 +315,30 @@ class BestEffortsCalculator {
     );
   }
 
+  static Map<BestEffortDistance, List<BestEstimatedEffort>> _clonePrMap(
+    Map<BestEffortDistance, List<BestEstimatedEffort>> source,
+  ) {
+    return {
+      for (final entry in source.entries)
+        entry.key: List<BestEstimatedEffort>.of(entry.value),
+    };
+  }
+
   /// Loads all stored historical best efforts from SharedPreferences.
   static Future<Map<BestEffortDistance, List<BestEstimatedEffort>>>
   getHistoricalBestEfforts() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_prefBestEffortsKey);
-      if (raw == null || raw.isEmpty) return {};
+      if (raw == null || raw.isEmpty) {
+        _cachedRawJson = null;
+        _cachedPrs = const {};
+        return {};
+      }
+
+      if (_cachedPrs != null && _cachedRawJson == raw) {
+        return _clonePrMap(_cachedPrs!);
+      }
 
       final map = jsonDecode(raw) as Map<String, dynamic>;
       final result = <BestEffortDistance, List<BestEstimatedEffort>>{};
@@ -329,6 +354,8 @@ class BestEffortsCalculator {
         result[cat] = list;
       });
 
+      _cachedRawJson = raw;
+      _cachedPrs = _clonePrMap(result);
       return result;
     } catch (e) {
       debugPrint('[BestEffortsCalculator] Error reading PR history: $e');
@@ -338,13 +365,20 @@ class BestEffortsCalculator {
 
   /// Persists newly achieved efforts into athlete's local PR book.
   static Future<void> _updateHistoricalRecords(
-    List<BestEstimatedEffort> newEfforts,
-  ) async {
+    List<BestEstimatedEffort> newEfforts, {
+    Map<BestEffortDistance, List<BestEstimatedEffort>>? existingMap,
+  }) async {
     try {
-      final currentMap = await getHistoricalBestEfforts();
+      final currentMap = existingMap != null
+          ? _clonePrMap(existingMap)
+          : await getHistoricalBestEfforts();
+      bool changed = false;
 
       for (final effort in newEfforts) {
         final list = currentMap.putIfAbsent(effort.distanceCategory, () => []);
+        final prevSignature = list
+            .map((e) => '${e.activityId}:${e.timeSeconds}')
+            .join('|');
         // Avoid duplicate activity entries
         list.removeWhere((e) => e.activityId == effort.activityId);
         list.add(effort);
@@ -353,14 +387,25 @@ class BestEffortsCalculator {
         if (list.length > 10) {
           list.removeRange(10, list.length);
         }
+        final nextSignature = list
+            .map((e) => '${e.activityId}:${e.timeSeconds}')
+            .join('|');
+        if (nextSignature != prevSignature) {
+          changed = true;
+        }
       }
+
+      if (!changed) return;
 
       final prefs = await SharedPreferences.getInstance();
       final serialized = <String, dynamic>{};
       currentMap.forEach((key, list) {
         serialized[key.name] = list.map((e) => e.toJson()).toList();
       });
-      await prefs.setString(_prefBestEffortsKey, jsonEncode(serialized));
+      final encoded = jsonEncode(serialized);
+      await prefs.setString(_prefBestEffortsKey, encoded);
+      _cachedRawJson = encoded;
+      _cachedPrs = _clonePrMap(currentMap);
     } catch (e) {
       debugPrint('[BestEffortsCalculator] Error saving PR records: $e');
     }

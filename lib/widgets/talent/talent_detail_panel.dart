@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
@@ -120,108 +119,105 @@ class _TalentDetailPanelState extends State<TalentDetailPanel>
       behavior: HitTestBehavior.opaque,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(24),
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: <Color>[
-                  Color.lerp(
-                    const Color(0xFF060B16),
-                    p.deep,
-                    0.55,
-                  )!.withValues(alpha: 0.90),
-                  const Color(0xFF04070E).withValues(alpha: 0.88),
-                ],
-              ),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: p.core.withValues(alpha: 0.28)),
-              boxShadow: <BoxShadow>[
-                BoxShadow(
-                  color: p.glow.withValues(alpha: 0.10),
-                  blurRadius: 26,
-                  spreadRadius: 2,
-                ),
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.4),
-                  blurRadius: 30,
-                  offset: const Offset(0, 12),
-                ),
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: <Color>[
+                Color.lerp(
+                  const Color(0xFF060B16),
+                  p.deep,
+                  0.55,
+                )!.withValues(alpha: 0.90),
+                const Color(0xFF04070E).withValues(alpha: 0.88),
               ],
             ),
-            child: Stack(
-              children: <Widget>[
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: AnimatedBuilder(
-                      animation: widget.ambient,
-                      builder: (BuildContext context, Widget? _) => CustomPaint(
-                        painter: _PanelChromePainter(
-                          palette: p,
-                          t: widget.ambient.value,
-                        ),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: p.core.withValues(alpha: 0.28)),
+            boxShadow: <BoxShadow>[
+              BoxShadow(
+                color: p.glow.withValues(alpha: 0.10),
+                blurRadius: 26,
+                spreadRadius: 2,
+              ),
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.4),
+                blurRadius: 30,
+                offset: const Offset(0, 12),
+              ),
+            ],
+          ),
+          child: Stack(
+            children: <Widget>[
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: AnimatedBuilder(
+                    animation: widget.ambient,
+                    builder: (BuildContext context, Widget? _) => CustomPaint(
+                      painter: _PanelChromePainter(
+                        palette: p,
+                        t: widget.ambient.value,
                       ),
                     ),
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      _header(p, node),
-                      const SizedBox(height: 12),
-                      // Header and action stay pinned; only the read-out scrolls,
-                      // so the commit button can never be pushed off a short
-                      // phone screen by a long description or a rank ladder.
-                      Flexible(
-                        child: SingleChildScrollView(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Text(
-                                node.description,
-                                style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.72),
-                                  fontSize: 11.5,
-                                  height: 1.45,
-                                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    _header(p, node),
+                    const SizedBox(height: 12),
+                    // Header and action stay pinned; only the read-out scrolls,
+                    // so the commit button can never be pushed off a short
+                    // phone screen by a long description or a rank ladder.
+                    Flexible(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              node.description,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.72),
+                                fontSize: 11.5,
+                                height: 1.45,
                               ),
+                            ),
+                            const SizedBox(height: 14),
+                            if (node.maxRank > 1) ...<Widget>[
+                              _rankLadder(p, node),
                               const SizedBox(height: 14),
-                              if (node.maxRank > 1) ...<Widget>[
-                                _rankLadder(p, node),
-                                const SizedBox(height: 14),
-                              ],
-                              _statDelta(p, node),
-                              if (!_prereqMet) ...<Widget>[
-                                const SizedBox(height: 12),
-                                _prereqNotice(),
-                                const SizedBox(height: 10),
-                                _pathOffer(p),
-                              ],
                             ],
-                          ),
+                            _statDelta(p, node),
+                            if (!_prereqMet) ...<Widget>[
+                              const SizedBox(height: 12),
+                              _prereqNotice(),
+                              const SizedBox(height: 10),
+                              _pathOffer(p),
+                            ],
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 14),
-                      _action(p, node),
-                      if (widget.isUltimate && node.isUnlocked) ...<Widget>[
-                        const SizedBox(height: 10),
-                        _slotToggle(p),
-                      ],
-                      if (node.isUnlocked) ...<Widget>[
-                        const SizedBox(height: 8),
-                        _refundRow(),
-                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    _action(p, node),
+                    if (widget.isUltimate && node.isUnlocked) ...<Widget>[
+                      const SizedBox(height: 10),
+                      _slotToggle(p),
                     ],
-                  ),
+                    if (node.isUnlocked) ...<Widget>[
+                      const SizedBox(height: 8),
+                      _refundRow(),
+                    ],
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

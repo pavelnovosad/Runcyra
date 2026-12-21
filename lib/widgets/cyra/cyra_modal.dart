@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../services/haptic_service.dart';
@@ -64,133 +63,127 @@ class CyraModal {
                   Flexible(
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(18),
-                      child: BackdropFilter(
-                        filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.96),
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(
-                              color: Colors.black.withValues(alpha: 0.08),
-                              width: 0.6,
-                            ),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.96),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: Colors.black.withValues(alpha: 0.08),
+                            width: 0.6,
                           ),
-                          child: SingleChildScrollView(
-                            physics: const BouncingScrollPhysics(
-                              parent: AlwaysScrollableScrollPhysics(),
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: <Widget>[
-                                if (title != null || message != null)
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 20,
-                                      vertical: 16,
-                                    ),
-                                    child: Column(
-                                      children: <Widget>[
-                                        if (title != null)
-                                          Semantics(
-                                            header: true,
-                                            child: Text(
-                                              title,
-                                              style: const TextStyle(
-                                                fontSize: 13,
-                                                fontWeight: FontWeight.w600,
-                                                color: AppTheme.shellText,
-                                                letterSpacing: -0.1,
-                                              ),
-                                              textAlign: TextAlign.center,
-                                            ),
-                                          ),
-                                        if (message != null) ...<Widget>[
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            message,
+                        ),
+                        child: SingleChildScrollView(
+                          physics: const BouncingScrollPhysics(
+                            parent: AlwaysScrollableScrollPhysics(),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              if (title != null || message != null)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 20,
+                                    vertical: 16,
+                                  ),
+                                  child: Column(
+                                    children: <Widget>[
+                                      if (title != null)
+                                        Semantics(
+                                          header: true,
+                                          child: Text(
+                                            title,
                                             style: const TextStyle(
-                                              fontSize: 12,
-                                              color: AppTheme.shellMuted,
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppTheme.shellText,
+                                              letterSpacing: -0.1,
                                             ),
                                             textAlign: TextAlign.center,
                                           ),
-                                        ],
+                                        ),
+                                      if (message != null) ...<Widget>[
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          message,
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            color: AppTheme.shellMuted,
+                                          ),
+                                          textAlign: TextAlign.center,
+                                        ),
                                       ],
-                                    ),
+                                    ],
                                   ),
-                                if (title != null || message != null)
+                                ),
+                              if (title != null || message != null)
+                                Divider(
+                                  height: 0.5,
+                                  thickness: 0.5,
+                                  color: Colors.black.withValues(alpha: 0.08),
+                                ),
+                              for (
+                                int i = 0;
+                                i < actions.length;
+                                i++
+                              ) ...<Widget>[
+                                if (i > 0)
                                   Divider(
                                     height: 0.5,
                                     thickness: 0.5,
                                     color: Colors.black.withValues(alpha: 0.08),
                                   ),
-                                for (
-                                  int i = 0;
-                                  i < actions.length;
-                                  i++
-                                ) ...<Widget>[
-                                  if (i > 0)
-                                    Divider(
-                                      height: 0.5,
-                                      thickness: 0.5,
-                                      color: Colors.black.withValues(
-                                        alpha: 0.08,
+                                Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    onTap: () {
+                                      HapticService.selection();
+                                      Navigator.of(
+                                        context,
+                                      ).pop(actions[i].value);
+                                    },
+                                    child: Container(
+                                      constraints: const BoxConstraints(
+                                        minHeight: 54,
                                       ),
-                                    ),
-                                  Material(
-                                    color: Colors.transparent,
-                                    child: InkWell(
-                                      onTap: () {
-                                        HapticService.selection();
-                                        Navigator.of(
-                                          context,
-                                        ).pop(actions[i].value);
-                                      },
-                                      child: Container(
-                                        constraints: const BoxConstraints(
-                                          minHeight: 54,
-                                        ),
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 20,
-                                          vertical: 14,
-                                        ),
-                                        child: Row(
-                                          children: <Widget>[
-                                            if (actions[i].icon !=
-                                                null) ...<Widget>[
-                                              Icon(
-                                                actions[i].icon,
-                                                size: 20,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 20,
+                                        vertical: 14,
+                                      ),
+                                      child: Row(
+                                        children: <Widget>[
+                                          if (actions[i].icon !=
+                                              null) ...<Widget>[
+                                            Icon(
+                                              actions[i].icon,
+                                              size: 20,
+                                              color: actions[i].isDestructive
+                                                  ? const Color(0xFFFF3B30)
+                                                  : AppTheme.shellText,
+                                            ),
+                                            const SizedBox(width: 14),
+                                          ],
+                                          Expanded(
+                                            child: Text(
+                                              actions[i].label,
+                                              style: TextStyle(
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.w500,
                                                 color: actions[i].isDestructive
                                                     ? const Color(0xFFFF3B30)
                                                     : AppTheme.shellText,
+                                                letterSpacing: -0.2,
                                               ),
-                                              const SizedBox(width: 14),
-                                            ],
-                                            Expanded(
-                                              child: Text(
-                                                actions[i].label,
-                                                style: TextStyle(
-                                                  fontSize: 16,
-                                                  fontWeight: FontWeight.w500,
-                                                  color:
-                                                      actions[i].isDestructive
-                                                      ? const Color(0xFFFF3B30)
-                                                      : AppTheme.shellText,
-                                                  letterSpacing: -0.2,
-                                                ),
-                                                overflow: TextOverflow.ellipsis,
-                                                maxLines: 2,
-                                              ),
+                                              overflow: TextOverflow.ellipsis,
+                                              maxLines: 2,
                                             ),
-                                          ],
-                                        ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ),
-                                ],
+                                ),
                               ],
-                            ),
+                            ],
                           ),
                         ),
                       ),
@@ -200,31 +193,28 @@ class CyraModal {
                   // Cancel button
                   ClipRRect(
                     borderRadius: BorderRadius.circular(18),
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
-                      child: Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          onTap: () => Navigator.of(context).pop(),
-                          child: Container(
-                            height: 54,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.96),
-                              borderRadius: BorderRadius.circular(18),
-                              border: Border.all(
-                                color: Colors.black.withValues(alpha: 0.08),
-                                width: 0.6,
-                              ),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: () => Navigator.of(context).pop(),
+                        child: Container(
+                          height: 54,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.96),
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: Colors.black.withValues(alpha: 0.08),
+                              width: 0.6,
                             ),
-                            child: Text(
-                              cancelLabel,
-                              style: const TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w600,
-                                color: AppTheme.blueAccent,
-                                letterSpacing: -0.2,
-                              ),
+                          ),
+                          child: Text(
+                            cancelLabel,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.blueAccent,
+                              letterSpacing: -0.2,
                             ),
                           ),
                         ),
@@ -319,69 +309,62 @@ class _CyraBottomSheetContainer extends StatelessWidget {
       label: title ?? 'Sheet',
       child: ClipRRect(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-          child: Container(
-            padding: EdgeInsets.fromLTRB(24, 12, 24, bottomInset + 20),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.96),
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(32),
+        child: Container(
+          padding: EdgeInsets.fromLTRB(24, 12, 24, bottomInset + 20),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.96),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+            border: Border(
+              top: BorderSide(
+                color: Colors.black.withValues(alpha: 0.08),
+                width: 0.8,
               ),
-              border: Border(
-                top: BorderSide(
-                  color: Colors.black.withValues(alpha: 0.08),
-                  width: 0.8,
-                ),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.12),
-                  blurRadius: 28,
-                  offset: const Offset(0, -6),
-                ),
-              ],
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                // Apple HIG Grabber pill
-                Center(
-                  child: Container(
-                    width: 36,
-                    height: 5,
-                    margin: const EdgeInsets.only(bottom: 16),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(2.5),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.12),
+                blurRadius: 28,
+                offset: const Offset(0, -6),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              // Apple HIG Grabber pill
+              Center(
+                child: Container(
+                  width: 36,
+                  height: 5,
+                  margin: const EdgeInsets.only(bottom: 16),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(2.5),
+                  ),
+                ),
+              ),
+              if (title != null) ...<Widget>[
+                Semantics(
+                  header: true,
+                  child: Text(
+                    title!,
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
-                if (title != null) ...<Widget>[
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      title!,
-                      style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(fontWeight: FontWeight.w700),
-                    ),
+                if (subtitle != null) ...<Widget>[
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle!,
+                    style: TextStyle(fontSize: 13, color: AppTheme.shellMuted),
                   ),
-                  if (subtitle != null) ...<Widget>[
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle!,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: AppTheme.shellMuted,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 20),
                 ],
-                child,
+                const SizedBox(height: 20),
               ],
-            ),
+              child,
+            ],
           ),
         ),
       ),
@@ -413,73 +396,70 @@ class _CyraDialog extends StatelessWidget {
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(28),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-          child: Container(
-            padding: const EdgeInsets.all(24),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.96),
-              borderRadius: BorderRadius.circular(28),
-              border: Border.all(
-                color: Colors.black.withValues(alpha: 0.08),
-                width: 0.8,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.14),
-                  blurRadius: 28,
-                  offset: const Offset(0, 10),
-                ),
-              ],
+        child: Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.96),
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(
+              color: Colors.black.withValues(alpha: 0.08),
+              width: 0.8,
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.shellText,
-                  ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.14),
+                blurRadius: 28,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.shellText,
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  message,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: AppTheme.shellMuted,
-                    height: 1.45,
-                  ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                message,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: AppTheme.shellMuted,
+                  height: 1.45,
                 ),
-                const SizedBox(height: 24),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: <Widget>[
-                    TextButton(
-                      onPressed: () => Navigator.of(context).pop(false),
-                      child: Text(
-                        cancelLabel,
-                        style: const TextStyle(
-                          color: AppTheme.shellMuted,
-                          fontWeight: FontWeight.w600,
-                        ),
+              ),
+              const SizedBox(height: 24),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: <Widget>[
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(false),
+                    child: Text(
+                      cancelLabel,
+                      style: const TextStyle(
+                        color: AppTheme.shellMuted,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    CyraButton(
-                      label: confirmLabel,
-                      variant: isDanger
-                          ? CyraButtonVariant.danger
-                          : CyraButtonVariant.primary,
-                      accent: accent,
-                      onPressed: () => Navigator.of(context).pop(true),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+                  ),
+                  const SizedBox(width: 12),
+                  CyraButton(
+                    label: confirmLabel,
+                    variant: isDanger
+                        ? CyraButtonVariant.danger
+                        : CyraButtonVariant.primary,
+                    accent: accent,
+                    onPressed: () => Navigator.of(context).pop(true),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),

@@ -421,6 +421,27 @@ class _HrvBreathingScreenState extends State<HrvBreathingScreen>
 
 // ── LIVE HRV respiratory sinus arrhythmia WAVE PAINTER ────────────────────────
 class _LiveHrvWavePainter extends CustomPainter {
+  static Size? _cachedShaderSize;
+  static Color? _cachedShaderCyan;
+  static Color? _cachedShaderPurple;
+  static Shader? _cachedLineShader;
+
+  static Shader _getLineShader(Size size, Color cyan, Color purple) {
+    if (_cachedLineShader != null &&
+        _cachedShaderSize == size &&
+        _cachedShaderCyan == cyan &&
+        _cachedShaderPurple == purple) {
+      return _cachedLineShader!;
+    }
+    _cachedShaderSize = size;
+    _cachedShaderCyan = cyan;
+    _cachedShaderPurple = purple;
+    _cachedLineShader = LinearGradient(
+      colors: [cyan, purple],
+    ).createShader(Rect.fromLTRB(0, 0, size.width, size.height));
+    return _cachedLineShader!;
+  }
+
   final double animationValue;
   final double bubbleScale;
   final int heartRate;
@@ -466,27 +487,24 @@ class _LiveHrvWavePainter extends CustomPainter {
 
     path.moveTo(0, centerY + baseShift + amplitude * math.sin(-speed));
 
-    for (double x = 1; x < width; x++) {
+    for (double x = 3; x < width; x += 3) {
       final double y =
           centerY + baseShift + amplitude * math.sin(x * frequency - speed);
       path.lineTo(x, y);
     }
 
-    // Glow effect
+    // Soft halo without GPU MaskFilter.blur
     final glowPaint = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 4.0
-      ..color = neonCyan.withValues(alpha: 0.3)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.0);
+      ..strokeWidth = 5.5
+      ..color = neonCyan.withValues(alpha: 0.20);
     canvas.drawPath(path, glowPaint);
 
     // Fine line foreground
     final linePaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.0
-      ..shader = LinearGradient(
-        colors: [neonCyan, neonPurple],
-      ).createShader(Rect.fromLTRB(0, 0, width, height));
+      ..shader = _getLineShader(size, neonCyan, neonPurple);
     canvas.drawPath(path, linePaint);
 
     // Draw a pulsing heartbeat dot on the wave
@@ -494,11 +512,10 @@ class _LiveHrvWavePainter extends CustomPainter {
     final double dotY =
         centerY + baseShift + amplitude * math.sin(dotX * frequency - speed);
 
-    final dotGlow = Paint()
-      ..color = Colors.white
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.0);
-    canvas.drawCircle(Offset(dotX, dotY), 6, Paint()..color = neonCyan);
-    canvas.drawCircle(Offset(dotX, dotY), 3, dotGlow);
+    final dotPaint = Paint()..color = neonCyan;
+    canvas.drawCircle(Offset(dotX, dotY), 6, dotPaint);
+    dotPaint.color = Colors.white;
+    canvas.drawCircle(Offset(dotX, dotY), 3, dotPaint);
   }
 
   @override

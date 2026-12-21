@@ -253,30 +253,34 @@ class _AthleteSearchScreenState extends State<AthleteSearchScreen> {
   }
 
   Widget _buildEmptyState() {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.person_search_rounded,
-            size: 48,
-            color: _inkTertiary.withValues(alpha: 0.5),
-          ),
-          const SizedBox(height: 12),
-          const Text(
-            'Žádný atlet nebyl nalezen',
-            style: TextStyle(
-              color: _inkPrimary,
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.person_search_rounded,
+              size: 48,
+              color: _inkTertiary.withValues(alpha: 0.5),
             ),
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            'Zkuste hledat podle názvu klubu (např. Dukla, Olymp)',
-            style: TextStyle(color: _inkSecondary, fontSize: 12.5),
-          ),
-        ],
+            const SizedBox(height: 12),
+            const Text(
+              'Žádný atlet nebyl nalezen',
+              style: TextStyle(
+                color: _inkPrimary,
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Zkuste hledat podle názvu klubu (např. Dukla, Olymp)',
+              style: TextStyle(color: _inkSecondary, fontSize: 12.5),
+            ),
+          ],
+        ),
       ),
     );
   }
