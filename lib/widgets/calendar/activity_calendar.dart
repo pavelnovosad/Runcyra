@@ -8,7 +8,9 @@ import '../../localization/app_strings.dart';
 import '../../models/nutrition_models.dart';
 import '../../models/training_session.dart';
 import '../../services/haptic_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../utils/calendar_date_utils.dart';
+import '../../utils/formatters.dart';
 import '../cyra/cyra_focusable_tap.dart';
 
 final Map<String, DateFormat> _calendarDateFormatCache = <String, DateFormat>{};
@@ -272,7 +274,7 @@ extension StravaCalendarMetricX on StravaCalendarMetric {
   String get shortUnit {
     switch (this) {
       case StravaCalendarMetric.distance:
-        return 'km';
+        return UnitPreferencesService.instance.isImperial ? 'mi' : 'km';
       case StravaCalendarMetric.duration:
         return 'min';
       case StravaCalendarMetric.elevation:
@@ -298,11 +300,14 @@ extension StravaCalendarMetricX on StravaCalendarMetric {
           final m = session.duration.inMinutes;
           return '${m}m';
         }
+        final displayDistance = UnitPreferencesService.instance.isImperial
+            ? session.distance * UnitPreferencesService.kmToMiles
+            : session.distance;
         return compact
-            ? (session.distance >= 10
-                  ? session.distance.toStringAsFixed(0)
-                  : session.distance.toStringAsFixed(1))
-            : '${session.distance.toStringAsFixed(1)} km';
+            ? (displayDistance >= 10
+                  ? displayDistance.toStringAsFixed(0)
+                  : displayDistance.toStringAsFixed(1))
+            : RunCyraFormatters.formatDistanceKm(session.distance, decimals: 1);
       case StravaCalendarMetric.duration:
         final d = session.duration;
         final h = d.inHours;
@@ -358,7 +363,7 @@ class StravaActivityBubble extends StatelessWidget {
       },
       child: Tooltip(
         message:
-            '${session.displayTitle}\n${session.distance.toStringAsFixed(1)} km · ${session.duration.inMinutes}m',
+            '${session.displayTitle}\n${RunCyraFormatters.formatDistanceKm(session.distance, decimals: 1)} · ${session.duration.inMinutes}m',
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           curve: Curves.easeOutCubic,
@@ -584,7 +589,10 @@ class StravaWeeklyLogView extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        '${weekDistance.toStringAsFixed(1)} km',
+                        RunCyraFormatters.formatDistanceKm(
+                          weekDistance,
+                          decimals: 1,
+                        ),
                         style: const TextStyle(
                           color: StravaSportPalette.runOrange,
                           fontSize: 13,
@@ -1205,7 +1213,7 @@ class ActivityMonthCalendar extends StatelessWidget {
               ),
               if (sessions.isNotEmpty)
                 Text(
-                  '${totalKm.toStringAsFixed(1)} km',
+                  RunCyraFormatters.formatDistanceKm(totalKm, decimals: 1),
                   style: const TextStyle(
                     color: Color(0xFF1C1C1E),
                     fontSize: 13,
@@ -1222,7 +1230,10 @@ class ActivityMonthCalendar extends StatelessWidget {
               final icon = StravaSportPalette.iconFor(s.activityType);
               final avgPaceMin = s.averagePaceMinutesPerKm;
               final paceStr = avgPaceMin != null && avgPaceMin > 0
-                  ? '${(avgPaceMin * 60).round() ~/ 60}:${((avgPaceMin * 60).round() % 60).toString().padLeft(2, '0')}/km'
+                  ? RunCyraFormatters.formatPaceSeconds(
+                      avgPaceMin * 60,
+                      includeUnit: true,
+                    )
                   : '${s.duration.inMinutes} min';
 
               return Padding(
@@ -1252,7 +1263,7 @@ class ActivityMonthCalendar extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            '${s.distance.toStringAsFixed(1)} km • $paceStr${s.elevationGain != null && s.elevationGain! > 0 ? ' • +${s.elevationGain!.round()}m' : ''}',
+                            '${RunCyraFormatters.formatDistanceKm(s.distance, decimals: 1)} • $paceStr${s.elevationGain != null && s.elevationGain! > 0 ? ' • +${s.elevationGain!.round()}m' : ''}',
                             style: const TextStyle(
                               color: Color(0xFF6C6C70),
                               fontSize: 11,
@@ -1610,7 +1621,7 @@ class ActivityMonthCalendar extends StatelessWidget {
           const Spacer(),
           if (hasSessions) ...[
             Text(
-              '${dist.toStringAsFixed(1)} km',
+              RunCyraFormatters.formatDistanceKm(dist, decimals: 1),
               style: const TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w800,
@@ -1960,7 +1971,10 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
                         children: [
                           _DayMetricCell(
                             label: 'Vzdálenost',
-                            value: '${totalDistance.toStringAsFixed(1)} km',
+                            value: RunCyraFormatters.formatDistanceKm(
+                              totalDistance,
+                              decimals: 1,
+                            ),
                             accent: StravaSportPalette.runOrange,
                           ),
                           _Divider(),
@@ -2239,7 +2253,10 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
                   _StravaMetricColumn(
                     label: 'Vzdálenost',
                     value: session.distance > 0
-                        ? '${session.distance.toStringAsFixed(2)} km'
+                        ? RunCyraFormatters.formatDistanceKm(
+                            session.distance,
+                            decimals: 2,
+                          )
                         : '—',
                     accentColor: sportColor,
                   ),
@@ -2340,14 +2357,14 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
     if (session.distance <= 0 || session.duration.inSeconds <= 0) return '—';
     if (session.activityType == ActivityType.cycling ||
         session.activityType == ActivityType.mountainBiking) {
-      final speed = session.distance / (session.duration.inSeconds / 3600.0);
-      return '${speed.toStringAsFixed(1)} km/h';
+      final isImperial = UnitPreferencesService.instance.isImperial;
+      final kmh = session.distance / (session.duration.inSeconds / 3600.0);
+      final speed = isImperial ? kmh * UnitPreferencesService.kmToMiles : kmh;
+      return '${speed.toStringAsFixed(1)} ${isImperial ? 'mph' : 'km/h'}';
     }
     final paceSecPerKm = session.duration.inSeconds / session.distance;
     if (paceSecPerKm > 3600 || paceSecPerKm <= 0) return '—';
-    final m = paceSecPerKm ~/ 60;
-    final s = (paceSecPerKm % 60).round();
-    return '$m:${s.toString().padLeft(2, '0')} /km';
+    return RunCyraFormatters.formatPaceSeconds(paceSecPerKm, includeUnit: true);
   }
 
   Widget _buildNutritionList() {

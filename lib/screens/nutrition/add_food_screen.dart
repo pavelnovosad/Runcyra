@@ -26,6 +26,7 @@ class AddFoodScreen extends StatefulWidget {
   final MealType? initialMealType;
   final DateTime selectedDate;
   final NutritionCategory category;
+  final int initialTabIndex;
 
   const AddFoodScreen({
     super.key,
@@ -33,6 +34,7 @@ class AddFoodScreen extends StatefulWidget {
     this.initialMealType,
     required this.selectedDate,
     this.category = NutritionCategory.meal,
+    this.initialTabIndex = 0,
   });
 
   @override
@@ -65,7 +67,13 @@ class _AddFoodScreenState extends State<AddFoodScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
+    final safeTabIndex = widget.initialTabIndex.clamp(0, 3);
+    _tabIndex = safeTabIndex;
+    _tabController = TabController(
+      length: 4,
+      vsync: this,
+      initialIndex: safeTabIndex,
+    );
     _tabController.addListener(_onTabControllerTick);
     _selectedMealType = widget.initialMealType ?? defaultMealTypeForTime();
     _initServices();

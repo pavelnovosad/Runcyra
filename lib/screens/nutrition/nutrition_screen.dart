@@ -29,7 +29,6 @@ import 'recipe_hub_screen.dart';
 import 'add_food_screen.dart';
 import 'nutrition_tips_screen.dart';
 import 'barcode_scanner_screen.dart';
-import 'nutrition_category_selector_screen.dart';
 import 'nutrition_command_center_screen.dart';
 import 'race_fueling_strategy_screen.dart';
 import '../../localization/app_strings.dart';
@@ -1642,13 +1641,18 @@ class _NutritionScreenState extends State<NutritionScreen> {
     );
   }
 
-  void _navigateToCategorySelector({MealType? preSelectedMeal}) {
+  void _navigateToCategorySelector({
+    MealType? preSelectedMeal,
+    int initialTabIndex = 0,
+  }) {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => NutritionCategorySelectorScreen(
+        builder: (_) => AddFoodScreen(
           selectedDate: _selectedDate,
-          preSelectedMeal: preSelectedMeal,
+          initialMealType: preSelectedMeal,
+          category: NutritionCategory.meal,
+          initialTabIndex: initialTabIndex,
         ),
       ),
     ).then((_) => _loadData());

@@ -12,8 +12,10 @@ import '../../services/streak_service.dart';
 import '../../services/strava/strava_auth_service.dart';
 import '../../services/strava/strava_service.dart';
 import '../../services/sync/activity_sync_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../models/training_session.dart';
 import '../../utils/calendar_date_utils.dart';
+import '../../utils/formatters.dart';
 import '../../widgets/calendar/activity_calendar.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
@@ -82,7 +84,22 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
       stravaService: StravaService(_stravaAuthService),
       trainingService: _trainingService,
     );
+    UnitPreferencesService.instance.isImperialNotifier.addListener(
+      _onUnitPreferenceChanged,
+    );
     _initialize();
+  }
+
+  void _onUnitPreferenceChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    UnitPreferencesService.instance.isImperialNotifier.removeListener(
+      _onUnitPreferenceChanged,
+    );
+    super.dispose();
   }
 
   Future<void> _initialize() async {
@@ -397,7 +414,10 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
           children: [
             _buildSummaryItem(
               label: 'Vzdálenost',
-              value: '${_monthDistance.toStringAsFixed(1)} km',
+              value: RunCyraFormatters.formatDistanceKm(
+                _monthDistance,
+                decimals: 1,
+              ),
               accentColor: StravaSportPalette.runOrange,
             ),
             _buildSummaryDivider(),
@@ -514,7 +534,10 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
                 },
               ),
               const Spacer(),
-              _buildMetricLink('km', StravaCalendarMetric.distance),
+              _buildMetricLink(
+                UnitPreferencesService.instance.isImperial ? 'mi' : 'km',
+                StravaCalendarMetric.distance,
+              ),
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 6),
                 child: Text(
