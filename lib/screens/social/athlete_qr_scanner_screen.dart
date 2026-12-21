@@ -6,6 +6,7 @@ import '../../models/social/athlete_connection_models.dart';
 import '../../services/haptic_service.dart';
 import '../../services/social/athlete_connection_service.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
+import '../../localization/app_strings.dart';
 
 /// Minimalist Apple-style QR scanner for instant trackside athlete connection.
 class AthleteQrScannerScreen extends StatefulWidget {
@@ -274,6 +275,7 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
               children: [
                 _buildCircleButton(
                   icon: Icons.close_rounded,
+                  semanticLabel: 'Back'.tr(context),
                   onTap: () => Navigator.of(context).pop(),
                 ),
                 Text(
@@ -296,6 +298,7 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
                       iconColor: isTorchOn
                           ? const Color(0xFFFFD60A)
                           : Colors.white,
+                      semanticLabel: 'Toggle flashlight'.tr(context),
                       onTap: () => _scannerController.toggleTorch(),
                     );
                   },
@@ -346,9 +349,11 @@ class _AthleteQrScannerScreenState extends State<AthleteQrScannerScreen>
   Widget _buildCircleButton({
     required IconData icon,
     Color iconColor = Colors.white,
+    String? semanticLabel,
     required VoidCallback onTap,
   }) {
     return CyraFocusableTap(
+      semanticLabel: semanticLabel,
       onTap: () {
         HapticService.selection();
         onTap();

@@ -11,6 +11,7 @@ import '../../services/live/live_spectator_service.dart';
 import '../../services/map/map_config.dart';
 import '../../widgets/live/live_telemetry_hud.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
+import '../../localization/app_strings.dart';
 
 /// Fullscreen Apple Minimalist live spectator screen for tracking friends in real time.
 ///
@@ -501,8 +502,9 @@ class _LiveSpectatorScreenState extends State<LiveSpectatorScreen>
                 children: [
                   // Back Button
                   Tooltip(
-                    message: 'Zpět',
+                    message: 'Back'.tr(context),
                     child: CyraFocusableTap(
+                      semanticLabel: 'Back'.tr(context),
                       onTap: () {
                         HapticService.selection();
                         Navigator.of(context).pop();

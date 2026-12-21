@@ -462,6 +462,8 @@ class _TerritoryCommandSheetState extends State<TerritoryCommandSheet> {
               .map((preset) {
                 final isSelected = preset == _activeColor;
                 return CyraFocusableTap(
+                  selected: isSelected,
+                  semanticLabel: preset.label,
                   onTap: () {
                     HapticService.selection();
                     setState(() => _activeColor = preset);

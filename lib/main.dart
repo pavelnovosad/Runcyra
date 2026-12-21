@@ -201,6 +201,7 @@ class _CyraErrorFallback extends StatelessWidget {
                 children: <Widget>[
                   CyraFocusableTap(
                     semanticLabel: 'Retry'.tr(),
+                    excludeSemantics: true,
                     borderRadius: BorderRadius.circular(10),
                     onTap: () {
                       AppRefreshService.instance.bump();
@@ -227,6 +228,7 @@ class _CyraErrorFallback extends StatelessWidget {
                   ),
                   CyraFocusableTap(
                     semanticLabel: 'Contact support'.tr(),
+                    excludeSemantics: true,
                     borderRadius: BorderRadius.circular(10),
                     onTap: () => unawaited(
                       _launchSupportEmail('RunCyra Error Report ($errorCode)'),

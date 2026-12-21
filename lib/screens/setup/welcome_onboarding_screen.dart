@@ -1023,6 +1023,7 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                 ),
                 CyraFocusableTap(
                   semanticLabel: 'Privacy Policy'.tr(context),
+                  excludeSemantics: true,
                   borderRadius: BorderRadius.circular(4),
                   onTap: () {
                     Navigator.push(
@@ -1056,6 +1057,7 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                 ),
                 CyraFocusableTap(
                   semanticLabel: 'Terms of Service'.tr(context),
+                  excludeSemantics: true,
                   borderRadius: BorderRadius.circular(4),
                   onTap: () {
                     Navigator.push(

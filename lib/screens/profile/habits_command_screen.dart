@@ -857,6 +857,8 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
                     final selected =
                         selectedColor.toARGB32() == option.color.toARGB32();
                     return CyraFocusableTap(
+                      selected: selected,
+                      semanticLabel: option.label.tr(context),
                       onTap: () => setModalState(() {
                         selectedColor = option.color;
                         selectedIcon = option.icon;
@@ -958,17 +960,26 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
 }
 
 class _HabitPaletteOption {
-  const _HabitPaletteOption(this.icon, this.color);
+  const _HabitPaletteOption(this.icon, this.color, this.label);
 
   final IconData icon;
   final Color color;
+  final String label;
 }
 
 const List<_HabitPaletteOption> _habitPalette = <_HabitPaletteOption>[
-  _HabitPaletteOption(Icons.bolt_rounded, Color(0xFF38BDF8)),
-  _HabitPaletteOption(Icons.water_drop_rounded, Color(0xFF0EA5E9)),
-  _HabitPaletteOption(Icons.bedtime_rounded, Color(0xFF6366F1)),
-  _HabitPaletteOption(Icons.self_improvement_rounded, Color(0xFF22C55E)),
-  _HabitPaletteOption(Icons.fitness_center_rounded, Color(0xFFF97316)),
-  _HabitPaletteOption(Icons.wb_sunny_rounded, Color(0xFFEAB308)),
+  _HabitPaletteOption(Icons.bolt_rounded, Color(0xFF38BDF8), 'Energy'),
+  _HabitPaletteOption(Icons.water_drop_rounded, Color(0xFF0EA5E9), 'Hydration'),
+  _HabitPaletteOption(Icons.bedtime_rounded, Color(0xFF6366F1), 'Sleep'),
+  _HabitPaletteOption(
+    Icons.self_improvement_rounded,
+    Color(0xFF22C55E),
+    'Recovery',
+  ),
+  _HabitPaletteOption(
+    Icons.fitness_center_rounded,
+    Color(0xFFF97316),
+    'Strength',
+  ),
+  _HabitPaletteOption(Icons.wb_sunny_rounded, Color(0xFFEAB308), 'Morning'),
 ];

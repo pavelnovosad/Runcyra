@@ -475,6 +475,8 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
                     Expanded(
                       child: CyraFocusableTap(
                         semanticLabel: 'Decathlon'.tr(context),
+                        excludeSemantics: true,
+                        selected: !_configHeptathlon,
                         borderRadius: BorderRadius.circular(12),
                         onTap: () {
                           if (_configHeptathlon) {
@@ -516,6 +518,8 @@ class _CombinedEventsScreenState extends State<CombinedEventsScreen>
                     Expanded(
                       child: CyraFocusableTap(
                         semanticLabel: 'Heptathlon'.tr(context),
+                        excludeSemantics: true,
+                        selected: _configHeptathlon,
                         borderRadius: BorderRadius.circular(12),
                         onTap: () {
                           if (!_configHeptathlon) {

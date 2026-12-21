@@ -2495,6 +2495,7 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
                           ),
                           if (widget.onMealDelete != null)
                             CyraFocusableTap(
+                              semanticLabel: 'Delete meal'.tr(context),
                               onTap: () => widget.onMealDelete!(item),
                               child: const Padding(
                                 padding: EdgeInsets.all(4),

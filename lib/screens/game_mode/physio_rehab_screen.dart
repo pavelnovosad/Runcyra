@@ -705,6 +705,7 @@ class _PhysioRehabScreenState extends State<PhysioRehabScreen>
                   const SizedBox(height: 24),
                   // Interactive Breathing Halo
                   CyraFocusableTap(
+                    semanticLabel: 'Breathing massage stroke'.tr(context),
                     onTap: _performMassageStroke,
                     child: Stack(
                       alignment: Alignment.center,

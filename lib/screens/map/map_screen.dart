@@ -25,6 +25,7 @@ import '../../widgets/map/territory_sheets.dart';
 import '../training/activity_recording_screen.dart';
 import 'mapy_route_planner_screen.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
+import '../../localization/app_strings.dart';
 
 enum _MapBaseStyle { outdoor, satellite, terrain }
 
@@ -533,6 +534,8 @@ class _MapScreenState extends State<MapScreen> {
             width: 26,
             height: 26,
             child: CyraFocusableTap(
+              semanticLabel:
+                  '${'Territory details'.tr(context)}: ${t.ownerName}',
               onTap: () => _openTerritoryDetail(t),
               child: Container(
                 decoration: BoxDecoration(
@@ -1240,6 +1243,7 @@ class _MapScreenState extends State<MapScreen> {
     return Tooltip(
       message: tooltip,
       child: CyraFocusableTap(
+        semanticLabel: tooltip,
         onTap: onTap,
         child: _buildGlassSurface(
           width: 44,
@@ -1649,6 +1653,7 @@ class _MapScreenState extends State<MapScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       CyraFocusableTap(
+                        semanticLabel: 'Zoom in'.tr(context),
                         onTap: () => _zoomBy(1.0),
                         child: SizedBox(
                           width: 44,
@@ -1662,6 +1667,7 @@ class _MapScreenState extends State<MapScreen> {
                       ),
                       Divider(color: _chromeDivider, height: 1),
                       CyraFocusableTap(
+                        semanticLabel: 'Zoom out'.tr(context),
                         onTap: () => _zoomBy(-1.0),
                         child: SizedBox(
                           width: 44,

@@ -443,8 +443,9 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
                 children: [
                   if (widget.showBackButton) ...[
                     Tooltip(
-                      message: 'Zpět',
+                      message: 'Back'.tr(context),
                       child: CyraFocusableTap(
+                        semanticLabel: 'Back'.tr(context),
                         onTap: () {
                           HapticService.selection();
                           Navigator.pop(context);
@@ -564,8 +565,9 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
                           return const SizedBox.shrink();
                         }
                         return Tooltip(
-                          message: 'Vymazat vyhledávání',
+                          message: 'Clear search'.tr(context),
                           child: CyraFocusableTap(
+                            semanticLabel: 'Clear search'.tr(context),
                             onTap: () {
                               HapticService.light();
                               _searchDebounce?.cancel();
@@ -1332,6 +1334,9 @@ class _ScientificLabsScreenState extends State<ScientificLabsScreen> {
                       ? '${'Unpin'.tr()}: ${module.title}'
                       : '${'Pin'.tr()}: ${module.title}',
                   child: CyraFocusableTap(
+                    semanticLabel: isPinned
+                        ? '${'Unpin'.tr()}: ${module.title}'
+                        : '${'Pin'.tr()}: ${module.title}',
                     behavior: HitTestBehavior.opaque,
                     onTap: () => _togglePin(module.title),
                     child: Container(

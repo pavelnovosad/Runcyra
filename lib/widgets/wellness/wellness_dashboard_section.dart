@@ -1067,6 +1067,8 @@ class _WellnessDashboardSectionState extends State<WellnessDashboardSection>
 
   Widget _buildReadinessHeroDial(_ReadinessPalette palette) {
     return CyraFocusableTap(
+      semanticLabel:
+          '${'Readiness'.tr()}: ${widget.snapshot.readinessScore}/100',
       onTap: () {
         HapticFeedback.lightImpact();
         _showMetricDetailSheet(

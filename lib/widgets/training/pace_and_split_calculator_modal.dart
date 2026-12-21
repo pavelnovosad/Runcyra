@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../../screens/training/activity_recording_screen.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../cyra/cyra_focusable_tap.dart';
+import '../../localization/app_strings.dart';
 
 enum SplitStrategy { even, negativeSplit, conservativeStart }
 
@@ -334,6 +335,7 @@ class _PaceAndSplitCalculatorModalState
           children: [
             _buildStepperButton(
               icon: Icons.remove,
+              semanticLabel: '${'Decrease'.tr(context)} $label',
               onPressed: () {
                 HapticFeedback.lightImpact();
                 onChanged(value - 1);
@@ -356,6 +358,7 @@ class _PaceAndSplitCalculatorModalState
             const SizedBox(width: 8),
             _buildStepperButton(
               icon: Icons.add,
+              semanticLabel: '${'Increase'.tr(context)} $label',
               onPressed: () {
                 HapticFeedback.lightImpact();
                 onChanged(value + 1);
@@ -378,9 +381,11 @@ class _PaceAndSplitCalculatorModalState
 
   Widget _buildStepperButton({
     required IconData icon,
+    required String semanticLabel,
     required VoidCallback onPressed,
   }) {
     return CyraFocusableTap(
+      semanticLabel: semanticLabel,
       onTap: onPressed,
       child: Container(
         width: 32,

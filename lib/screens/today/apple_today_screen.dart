@@ -684,6 +684,7 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                               if (activeShoes.length > 1)
                                 CyraFocusableTap(
                                   semanticLabel: 'Change shoes'.tr(ctx),
+                                  excludeSemantics: true,
                                   borderRadius: BorderRadius.circular(8),
                                   onTap: () {
                                     HapticFeedback.selectionClick();
@@ -1525,6 +1526,8 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
               return Expanded(
                 child: CyraFocusableTap(
                   semanticLabel: tabs[i],
+                  excludeSemantics: true,
+                  selected: selected,
                   borderRadius: BorderRadius.circular(11),
                   onTap: () {
                     if (selected) return;
@@ -3345,6 +3348,7 @@ class _WeeklyVolumeCardState extends State<_WeeklyVolumeCard> {
                           const SizedBox(width: 10),
                           CyraFocusableTap(
                             semanticLabel: 'Go run'.tr(context),
+                            excludeSemantics: true,
                             borderRadius: BorderRadius.circular(8),
                             onTap: widget.onStartWorkout,
                             child: ConstrainedBox(

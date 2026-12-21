@@ -7,6 +7,7 @@ import '../../services/nutrition/race_fueling_service.dart';
 import '../../widgets/app_cinematic_background.dart';
 import 'recipe_hub_screen.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
+import '../../localization/app_strings.dart';
 
 class RaceFuelingStrategyScreen extends StatefulWidget {
   final double distanceKm;
@@ -72,6 +73,7 @@ class _RaceFuelingStrategyScreenState extends State<RaceFuelingStrategyScreen> {
                 child: Row(
                   children: [
                     CyraFocusableTap(
+                      semanticLabel: 'Back'.tr(context),
                       onTap: () {
                         HapticService.selection();
                         Navigator.pop(context);

@@ -928,6 +928,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Tooltip(
                   message: 'Change profile photo'.tr(context),
                   child: CyraFocusableTap(
+                    semanticLabel: 'Change profile photo'.tr(context),
                     onTap: _pickImage,
                     child: CircleAvatar(
                       radius: 28,

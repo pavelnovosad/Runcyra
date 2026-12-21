@@ -701,7 +701,10 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                         Expanded(
                           child: CyraFocusableTap(
                             onTap: isToday ? null : _goToToday,
-                            semanticLabel: isToday ? null : 'Zpět na dnešek',
+                            semanticLabel: isToday
+                                ? null
+                                : '${_getPeriodTitle()}, ${'Back to today'.tr(context)}',
+                            excludeSemantics: !isToday,
                             borderRadius: BorderRadius.circular(10),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,

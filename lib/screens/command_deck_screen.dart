@@ -836,8 +836,9 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
             builder: (context, value, _) {
               if (value.text.trim().isNotEmpty) {
                 return Tooltip(
-                  message: 'Vymazat vyhledávání',
+                  message: 'Clear search'.tr(context),
                   child: CyraFocusableTap(
+                    semanticLabel: 'Clear search'.tr(context),
                     onTap: () {
                       HapticService.selection();
                       _searchDebounceTimer?.cancel();
@@ -1384,6 +1385,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
         _AppleGlassButton(
           icon: Icons.arrow_back_ios_new_rounded,
           iconSize: 16,
+          semanticLabel: 'Back'.tr(context),
           onTap: () {
             HapticService.selection();
             Navigator.of(context).pop();
@@ -1447,6 +1449,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
         _AppleGlassButton(
           icon: Icons.tune_rounded,
           iconSize: 18,
+          semanticLabel: 'Customize widgets'.tr(context),
           onTap: () {
             HapticService.selection();
             _openWidgetStudio();
@@ -3335,11 +3338,13 @@ class _AppleGlassButton extends StatefulWidget {
     required this.icon,
     required this.onTap,
     this.iconSize = 17,
+    this.semanticLabel,
   });
 
   final IconData icon;
   final VoidCallback onTap;
   final double iconSize;
+  final String? semanticLabel;
 
   @override
   State<_AppleGlassButton> createState() => _AppleGlassButtonState();
@@ -3351,6 +3356,7 @@ class _AppleGlassButtonState extends State<_AppleGlassButton> {
   @override
   Widget build(BuildContext context) {
     return CyraFocusableTap(
+      semanticLabel: widget.semanticLabel,
       behavior: HitTestBehavior.opaque,
       onTapDown: (_) => setState(() => _pressed = true),
       onTapUp: (_) => setState(() => _pressed = false),

@@ -7,6 +7,7 @@ import '../../services/haptic_service.dart';
 import '../../services/social/athlete_connection_service.dart';
 import '../../screens/social/athlete_search_screen.dart';
 import '../cyra/cyra_focusable_tap.dart';
+import '../../localization/app_strings.dart';
 
 /// Modal sheet for managing friends and Live Training permissions (`can_view_live_training`).
 class AthleteConnectionsSheet extends StatefulWidget {
@@ -122,6 +123,7 @@ class _AthleteConnectionsSheetState extends State<AthleteConnectionsSheet> {
                   const SizedBox(width: 12),
                   // Add Friend button
                   CyraFocusableTap(
+                    semanticLabel: 'Add friend'.tr(context),
                     onTap: () {
                       HapticService.selection();
                       Navigator.of(context).push(

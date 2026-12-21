@@ -6412,6 +6412,7 @@ class _HoldToFinishButtonState extends State<_HoldToFinishButton>
 
     return CyraFocusableTap(
       semanticLabel: 'Hold to finish'.tr(context),
+      excludeSemantics: true,
       borderRadius: BorderRadius.circular(16),
       onActivate: () {
         HapticFeedback.heavyImpact();
@@ -6643,6 +6644,7 @@ class _ScreenLockOverlayState extends State<_ScreenLockOverlay>
                     ),
                     CyraFocusableTap(
                       semanticLabel: 'Hold to unlock'.tr(context),
+                      excludeSemantics: true,
                       borderRadius: BorderRadius.circular(24),
                       onActivate: () {
                         HapticFeedback.mediumImpact();
