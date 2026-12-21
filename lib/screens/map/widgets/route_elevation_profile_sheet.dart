@@ -558,13 +558,16 @@ class _RouteElevationProfileSheetState
   }
 
   Widget _buildSectionHeader(String title) {
-    return Text(
-      title,
-      style: const TextStyle(
-        fontSize: 14,
-        fontWeight: FontWeight.w800,
-        color: Colors.black87,
-        letterSpacing: -0.2,
+    return Semantics(
+      header: true,
+      child: Text(
+        title,
+        style: const TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w800,
+          color: Colors.black87,
+          letterSpacing: -0.2,
+        ),
       ),
     );
   }

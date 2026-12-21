@@ -2442,11 +2442,14 @@ class _WidgetStudioScreenState extends State<WidgetStudioScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title.tr(),
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            color: AppTheme.shellText,
-            fontWeight: FontWeight.w900,
+        Semantics(
+          header: true,
+          child: Text(
+            title.tr(),
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              color: AppTheme.shellText,
+              fontWeight: FontWeight.w900,
+            ),
           ),
         ),
         const SizedBox(height: 6),

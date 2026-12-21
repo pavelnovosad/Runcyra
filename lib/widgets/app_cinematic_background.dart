@@ -128,7 +128,9 @@ class AppSectionScaffold extends StatelessWidget {
                       ),
                     )
                   : null,
-              title: title,
+              title: title != null
+                  ? Semantics(header: true, child: title!)
+                  : null,
               actions: actions,
               bottom: appBarBottom,
             ),

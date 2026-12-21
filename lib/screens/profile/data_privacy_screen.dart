@@ -545,13 +545,16 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
 
   Widget _sectionHeader(String title) {
     final cs = Theme.of(context).colorScheme;
-    return Text(
-      title.toUpperCase(),
-      style: TextStyle(
-        color: cs.primary,
-        fontSize: 11,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 2,
+    return Semantics(
+      header: true,
+      child: Text(
+        title.toUpperCase(),
+        style: TextStyle(
+          color: cs.primary,
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 2,
+        ),
       ),
     );
   }

@@ -1885,13 +1885,16 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                               crossAxisAlignment: CrossAxisAlignment.baseline,
                               textBaseline: TextBaseline.alphabetic,
                               children: [
-                                Text(
-                                  'Today'.tr(context),
-                                  style: const TextStyle(
-                                    color: AppTheme.shellText,
-                                    fontSize: 32,
-                                    fontWeight: FontWeight.w700,
-                                    letterSpacing: -0.6,
+                                Semantics(
+                                  header: true,
+                                  child: Text(
+                                    'Today'.tr(context),
+                                    style: const TextStyle(
+                                      color: AppTheme.shellText,
+                                      fontSize: 32,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: -0.6,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(width: 10),

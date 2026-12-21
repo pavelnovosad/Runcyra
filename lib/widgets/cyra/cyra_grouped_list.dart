@@ -93,15 +93,18 @@ class CyraGroupedSection extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: <Widget>[
               Expanded(
-                child: Text(
-                  (header as String).toUpperCase(),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    fontSize: 13.0,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.4,
-                    color: const Color(0xFF6C6C70),
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    (header as String).toUpperCase(),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      fontSize: 13.0,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.4,
+                      color: const Color(0xFF6C6C70),
+                    ),
                   ),
                 ),
               ),
