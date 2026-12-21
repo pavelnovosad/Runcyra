@@ -27,7 +27,9 @@ class AppMotion {
       final prefs = await SharedPreferences.getInstance();
       reduceMotionOverride.value = prefs.getBool(_reduceMotionKey) ?? false;
       pauseLiveUpdates.value = prefs.getBool(_pauseLiveUpdatesKey) ?? false;
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[AppMotion] init failed: $e');
+    }
   }
 
   static Future<void> setReduceMotion(bool value) async {
@@ -35,7 +37,9 @@ class AppMotion {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_reduceMotionKey, value);
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[AppMotion] setReduceMotion failed: $e');
+    }
   }
 
   static Future<void> setPauseLiveUpdates(bool value) async {
@@ -43,7 +47,9 @@ class AppMotion {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_pauseLiveUpdatesKey, value);
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[AppMotion] setPauseLiveUpdates failed: $e');
+    }
   }
 
   // Durations -----------------------------------------------------------------

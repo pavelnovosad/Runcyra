@@ -271,6 +271,76 @@ class AppStrings {
       'Show password': 'Zobrazit heslo',
       'Hide password': 'Skrýt heslo',
       'Clear text': 'Vymazat text',
+      'athlete profile updated': 'profil sportovce aktualizován',
+      'Set your athlete profile, realistic capacity, and exact weekly windows so the coach can build a tailored plan automatically.':
+          'Nastav sportovce, reálnou kapacitu a přesná okna v týdnu. Coach pak z toho postaví smysluplný plán bez zbytečné ruční práce.',
+      'First tell the coach who you are, how much you can handle, and when you can actually train. The rest is calculated for you.':
+          'Nejdřív řekni coachi kdo jsi, kolik zvládneš a kdy opravdu můžeš trénovat. Zbytek dopočítá za tebe.',
+      '{count} active days': '{count} aktivních dnů',
+      'Pick only the essentials. The coach will derive the right planning style from them.':
+          'Vyber jen to podstatné. Coach z toho odvodí správný styl plánování.',
+      'Running is the main focus of the plan': 'Běh je hlavní osa plánu',
+      'Cycling is the main focus of the plan': 'Kolo je hlavní osa plánu',
+      'Combination of running and cycling': 'Kombinace běhu a kola',
+      'Check only what is truly a priority right now. The coach will adapt workout types accordingly.':
+          'Zaklikni jen to, co má být teď opravdu prioritní. Coach tomu přizpůsobí typy tréninků.',
+      'Reality matters most here. The more accurate your input, the better your sessions.':
+          'Tady je nejdůležitější realita. Čím přesněji to nastavíš, tím lepší budou session.',
+      'Set to 0 if you do not want to plan running right now.':
+          'Dej 0, pokud teď běh nechceš vůbec plánovat.',
+      'Set to 0 if you do not want cycling in your plan.':
+          'Dej 0, pokud plán nechceš stavět na kole.',
+      'What you can safely handle right now.': 'Co teď bezpečně uneseš.',
+      'Current safe long ride distance.': 'Aktuální bezpečná dlouhá jízda.',
+      'Select only realistic windows. Each selected window is one specific coach session slot.':
+          'Zaklikej jen reálná okna. Každé vybrané okno je jeden konkrétní coach session slot.',
+      '{count} planned session slots': '{count} plánovaných session slotů',
+      'The coach fills every selected slot with a specific workout for that part of the day.':
+          'Coach vyplní každý vybraný slot konkrétním tréninkem pro tu část dne.',
+      'Configure the factors that most affect safety and quality in the final days before your goal.':
+          'Tady nastavíš věci, které nejvíc mění bezpečnost a kvalitu posledních dnů před cílem.',
+      'The coach will be more conservative with progression, doubles, and workout substitutions.':
+          'Coach bude opatrnější s progresí, doubles i náhradami tréninků.',
+      'No race day set yet.': 'Zatím není nastavený den závodu.',
+      'The coach uses this to dial in your taper, final pre-race days, warm-up, and race-day script.':
+          'Coach podle toho doladí taper, poslední dny před závodem i přesný warm-up a race-day script.',
+      'Plan a route with AI or explore the territory map.':
+          'Naplánuj si trasu s umělou inteligencí nebo se podívej na mapu dobytí.',
+      'Once generated, the coach schedules today and the next 6 days based on your slots, goal, and activity history.':
+          'Po vygenerování coach rozepíše dnešek i dalších 6 dnů přesně podle zadaných slotů, cíle a historických aktivit.',
+      'Easy run': 'Lehký běh',
+      'Recovery run': 'Regenerační běh',
+      'Tempo run': 'Tempový běh',
+      'Long run': 'Dlouhý běh',
+      'Interval training': 'Intervalový trénink',
+      'Strength training': 'Silový trénink',
+      'Endurance ride': 'Vytrvalostní jízda',
+      'Z1–Z2 · Easy endurance': 'Z1–Z2 · Lehká vytrvalost',
+      'Easy endurance': 'Lehká vytrvalost',
+      'Moderate aerobic': 'Střední aerobní',
+      'Threshold pace': 'Prahové tempo',
+      'High intensity': 'Vysoká intenzita',
+      'Recovery phase': 'Obnovná fáze',
+      'Base phase': 'Základní fáze',
+      'Build phase': 'Rozvojová fáze',
+      'Peak phase': 'Vrcholná fáze',
+      'Taper phase': 'Ladění formy',
+      'Race phase': 'Závodní fáze',
+      'Transition phase': 'Přechodná fáze',
+      'Running': 'Běh',
+      'Run + Bike': 'Běh + kolo',
+      'First 5K': 'Prvních 5 km',
+      'Faster 5K': 'Rychlejších 5 km',
+      'Faster 10K': 'Rychlejších 10 km',
+      'Half marathon': 'Půlmaraton',
+      'Ultra distance': 'Ultra vzdálenost',
+      'Cycling base': 'Cyklistický základ',
+      'Climbing block': 'Vrchařský blok',
+      'Return to sport': 'Návrat ke sportu',
+      'Conservative': 'Konzervativní',
+      'Polarized': 'Polarizovaný',
+      'Pyramidal': 'Pyramidový',
+      'Threshold': 'Prahový',
       'ACTIVITY': 'AKTIVITA',
       'Add Session Manually': 'Přidat trénink ručně',
       'Alert when running ahead or behind target pace':
@@ -9708,6 +9778,81 @@ class AppStrings {
       'Show password': 'Passwort anzeigen',
       'Hide password': 'Passwort verbergen',
       'Clear text': 'Text löschen',
+      'athlete profile updated': 'Athletenprofil aktualisiert',
+      'Set your athlete profile, realistic capacity, and exact weekly windows so the coach can build a tailored plan automatically.':
+          'Lege dein Athletenprofil, realistische Kapazität und feste Wochenfenster fest, damit der Coach automatisch einen passenden Plan erstellt.',
+      'First tell the coach who you are, how much you can handle, and when you can actually train. The rest is calculated for you.':
+          'Sag dem Coach zuerst, wer du bist, wie viel du verkraftest und wann du trainieren kannst. Der Rest wird automatisch berechnet.',
+      '{count} active days': '{count} aktive Tage',
+      'Pick only the essentials. The coach will derive the right planning style from them.':
+          'Wähle nur das Wesentliche. Der Coach leitet daraus den passenden Planungsstil ab.',
+      'Running is the main focus of the plan':
+          'Laufen ist der Hauptfokus des Plans',
+      'Cycling is the main focus of the plan':
+          'Radfahren ist der Hauptfokus des Plans',
+      'Combination of running and cycling':
+          'Kombination aus Laufen und Radfahren',
+      'Check only what is truly a priority right now. The coach will adapt workout types accordingly.':
+          'Wähle nur aus, was jetzt wirklich Priorität hat. Der Coach passt die Einheitentypen entsprechend an.',
+      'Reality matters most here. The more accurate your input, the better your sessions.':
+          'Hier zählt Realität am meisten. Je genauer deine Angaben, desto besser die Einheiten.',
+      'Set to 0 if you do not want to plan running right now.':
+          'Auf 0 setzen, wenn du gerade kein Laufen planen möchtest.',
+      'Set to 0 if you do not want cycling in your plan.':
+          'Auf 0 setzen, wenn du kein Radfahren im Plan möchtest.',
+      'What you can safely handle right now.':
+          'Was du derzeit sicher bewältigen kannst.',
+      'Current safe long ride distance.':
+          'Aktuell sichere lange Ausfahrtdistanz.',
+      'Select only realistic windows. Each selected window is one specific coach session slot.':
+          'Wähle nur realistische Zeitfenster. Jedes gewählte Fenster ist ein konkreter Coach-Slot.',
+      '{count} planned session slots': '{count} geplante Trainingsslots',
+      'The coach fills every selected slot with a specific workout for that part of the day.':
+          'Der Coach füllt jeden gewählten Slot mit einer konkreten Einheit für diese Tageszeit.',
+      'Configure the factors that most affect safety and quality in the final days before your goal.':
+          'Lege die Faktoren fest, die Sicherheit und Qualität der letzten Tage vor deinem Ziel am stärksten beeinflussen.',
+      'The coach will be more conservative with progression, doubles, and workout substitutions.':
+          'Der Coach geht vorsichtiger mit Steigerung, Doppeleinheiten und Ersatzeinheiten um.',
+      'No race day set yet.': 'Noch kein Renntag festgelegt.',
+      'The coach uses this to dial in your taper, final pre-race days, warm-up, and race-day script.':
+          'Damit stimmt der Coach Taper, letzte Tage vor dem Rennen, Warm-up und Renntag-Ablauf ab.',
+      'Plan a route with AI or explore the territory map.':
+          'Plane eine Route mit KI oder erkunde die Gebietskarte.',
+      'Once generated, the coach schedules today and the next 6 days based on your slots, goal, and activity history.':
+          'Nach dem Erstellen plant der Coach heute und die nächsten 6 Tage anhand deiner Slots, Ziele und Historie.',
+      'Easy run': 'Lockerer Lauf',
+      'Recovery run': 'Regenerationslauf',
+      'Tempo run': 'Tempolauf',
+      'Long run': 'Langer Lauf',
+      'Interval training': 'Intervalltraining',
+      'Strength training': 'Krafttraining',
+      'Endurance ride': 'Ausdauerausfahrt',
+      'Z1–Z2 · Easy endurance': 'Z1–Z2 · Lockere Ausdauer',
+      'Easy endurance': 'Lockere Ausdauer',
+      'Moderate aerobic': 'Moderater aerober Bereich',
+      'Threshold pace': 'Schwellentempo',
+      'High intensity': 'Hohe Intensität',
+      'Recovery phase': 'Erholungsphase',
+      'Base phase': 'Grundlagenphase',
+      'Build phase': 'Aufbauphase',
+      'Peak phase': 'Spitzenphase',
+      'Taper phase': 'Tapering-Phase',
+      'Race phase': 'Wettkampfphase',
+      'Transition phase': 'Übergangsphase',
+      'Running': 'Laufen',
+      'Run + Bike': 'Laufen + Rad',
+      'First 5K': 'Erste 5 km',
+      'Faster 5K': 'Schnellere 5 km',
+      'Faster 10K': 'Schnellere 10 km',
+      'Half marathon': 'Halbmarathon',
+      'Ultra distance': 'Ultradistanz',
+      'Cycling base': 'Rad-Grundlage',
+      'Climbing block': 'Kletterblock',
+      'Return to sport': 'Wiedereinstieg',
+      'Conservative': 'Konservativ',
+      'Polarized': 'Polarisiert',
+      'Pyramidal': 'Pyramidal',
+      'Threshold': 'Schwelle',
       'ACTIVITY': 'AKTIVITÄT',
       'Add Session Manually': 'Einheit manuell hinzufügen',
       'Alert when running ahead or behind target pace':
@@ -14889,6 +15034,80 @@ class AppStrings {
       'Show password': 'Mostrar contraseña',
       'Hide password': 'Ocultar contraseña',
       'Clear text': 'Borrar texto',
+      'athlete profile updated': 'perfil del atleta actualizado',
+      'Set your athlete profile, realistic capacity, and exact weekly windows so the coach can build a tailored plan automatically.':
+          'Configura tu perfil de atleta, capacidad realista y ventanas semanales para que el entrenador cree un plan a medida.',
+      'First tell the coach who you are, how much you can handle, and when you can actually train. The rest is calculated for you.':
+          'Primero indica al entrenador quién eres, cuánto puedes asumir y cuándo puedes entrenar. El resto se calcula automáticamente.',
+      '{count} active days': '{count} días activos',
+      'Pick only the essentials. The coach will derive the right planning style from them.':
+          'Elige solo lo esencial. El entrenador deducirá el estilo de planificación adecuado.',
+      'Running is the main focus of the plan':
+          'Correr es el eje principal del plan',
+      'Cycling is the main focus of the plan':
+          'El ciclismo es el eje principal del plan',
+      'Combination of running and cycling': 'Combinación de carrera y ciclismo',
+      'Check only what is truly a priority right now. The coach will adapt workout types accordingly.':
+          'Marca solo lo que realmente es prioritario ahora. El entrenador adaptará los tipos de sesión.',
+      'Reality matters most here. The more accurate your input, the better your sessions.':
+          'Aquí lo más importante es el realismo. Cuanto más precisos sean tus datos, mejores serán las sesiones.',
+      'Set to 0 if you do not want to plan running right now.':
+          'Pon 0 si no quieres planificar carrera ahora.',
+      'Set to 0 if you do not want cycling in your plan.':
+          'Pon 0 si no quieres incluir ciclismo en tu plan.',
+      'What you can safely handle right now.':
+          'Lo que puedes asumir con seguridad ahora.',
+      'Current safe long ride distance.':
+          'Distancia segura actual para salida larga.',
+      'Select only realistic windows. Each selected window is one specific coach session slot.':
+          'Selecciona solo ventanas realistas. Cada ventana elegida es un espacio concreto del plan.',
+      '{count} planned session slots': '{count} sesiones planificadas',
+      'The coach fills every selected slot with a specific workout for that part of the day.':
+          'El entrenador llena cada espacio con una sesión específica para ese momento del día.',
+      'Configure the factors that most affect safety and quality in the final days before your goal.':
+          'Configura los factores que más afectan a la seguridad y calidad en los días previos a tu objetivo.',
+      'The coach will be more conservative with progression, doubles, and workout substitutions.':
+          'El entrenador será más conservador con la progresión, dobles sesiones y sustituciones.',
+      'No race day set yet.': 'Aún no hay día de carrera configurado.',
+      'The coach uses this to dial in your taper, final pre-race days, warm-up, and race-day script.':
+          'El entrenador usa esto para ajustar el taper, los días previos, el calentamiento y el guion de carrera.',
+      'Plan a route with AI or explore the territory map.':
+          'Planifica una ruta con IA o explora el mapa de territorios.',
+      'Once generated, the coach schedules today and the next 6 days based on your slots, goal, and activity history.':
+          'Al generarlo, el entrenador programa hoy y los próximos 6 días según tus espacios, objetivo e historial.',
+      'Easy run': 'Carrera suave',
+      'Recovery run': 'Carrera de recuperación',
+      'Tempo run': 'Carrera de tempo',
+      'Long run': 'Tirada larga',
+      'Interval training': 'Entrenamiento por intervalos',
+      'Strength training': 'Entrenamiento de fuerza',
+      'Endurance ride': 'Salida de resistencia',
+      'Z1–Z2 · Easy endurance': 'Z1–Z2 · Resistencia suave',
+      'Easy endurance': 'Resistencia suave',
+      'Moderate aerobic': 'Aeróbico moderado',
+      'Threshold pace': 'Ritmo de umbral',
+      'High intensity': 'Alta intensidad',
+      'Recovery phase': 'Fase de recuperación',
+      'Base phase': 'Fase de base',
+      'Build phase': 'Fase de construcción',
+      'Peak phase': 'Fase pico',
+      'Taper phase': 'Fase de afinamiento',
+      'Race phase': 'Fase de carrera',
+      'Transition phase': 'Fase de transición',
+      'Running': 'Carrera',
+      'Run + Bike': 'Carrera + Bici',
+      'First 5K': 'Primeros 5K',
+      'Faster 5K': '5K más rápido',
+      'Faster 10K': '10K más rápido',
+      'Half marathon': 'Media maratón',
+      'Ultra distance': 'Ultradistancia',
+      'Cycling base': 'Base de ciclismo',
+      'Climbing block': 'Bloque de subida',
+      'Return to sport': 'Vuelta al deporte',
+      'Conservative': 'Conservador',
+      'Polarized': 'Polarizado',
+      'Pyramidal': 'Piramidal',
+      'Threshold': 'Umbral',
       'ACTIVITY': 'ACTIVIDAD',
       'Add Session Manually': 'Añadir sesión manualmente',
       'Alert when running ahead or behind target pace':

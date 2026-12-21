@@ -886,7 +886,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
 
     // Notify that the AI coach adapted the plan
     await PushNotificationHandler.instance.notifyPlanAdapted(
-      'profil sportovce aktualizován',
+      'athlete profile updated'.tr(),
     );
   }
 
@@ -2528,9 +2528,10 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
             ),
           ),
           const SizedBox(height: 6),
-          const Text(
-            'Nastav sportovce, reálnou kapacitu a přesná okna v týdnu. Coach pak z toho postaví smysluplný plán bez zbytečné ruční práce.',
-            style: TextStyle(color: AppTheme.shellMuted, height: 1.4),
+          Text(
+            'Set your athlete profile, realistic capacity, and exact weekly windows so the coach can build a tailored plan automatically.'
+                .tr(),
+            style: const TextStyle(color: AppTheme.shellMuted, height: 1.4),
           ),
           const SizedBox(height: 18),
           Container(
@@ -2569,9 +2570,10 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          const Text(
-                            'Nejdřív řekni coachi kdo jsi, kolik zvládneš a kdy opravdu můžeš trénovat. Zbytek dopočítá za tebe.',
-                            style: TextStyle(
+                          Text(
+                            'First tell the coach who you are, how much you can handle, and when you can actually train. The rest is calculated for you.'
+                                .tr(),
+                            style: const TextStyle(
                               color: AppTheme.shellMuted,
                               height: 1.4,
                             ),
@@ -2628,7 +2630,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                       icon: Icons.stacked_line_chart_rounded,
                     ),
                     _summaryPill(
-                      '$activeDays aktivních dnů',
+                      '{count} active days'.trWith({'count': '$activeDays'}),
                       icon: Icons.calendar_view_week_rounded,
                     ),
                     _summaryPill(raceLabel, icon: Icons.flag_outlined),
@@ -2641,7 +2643,8 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
           _blueprintSection(
             title: 'Athlete setup',
             subtitle:
-                'Vyber jen to podstatné. Coach z toho odvodí správný styl plánování.',
+                'Pick only the essentials. The coach will derive the right planning style from them.'
+                    .tr(),
             icon: Icons.person_outline_rounded,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -2656,10 +2659,11 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                           label: discipline.displayName,
                           subtitle: switch (discipline) {
                             CoachDiscipline.running =>
-                              'Běh je hlavní osa plánu',
+                              'Running is the main focus of the plan'.tr(),
                             CoachDiscipline.cycling =>
-                              'Kolo je hlavní osa plánu',
-                            CoachDiscipline.hybrid => 'Kombinace běhu a kola',
+                              'Cycling is the main focus of the plan'.tr(),
+                            CoachDiscipline.hybrid =>
+                              'Combination of running and cycling'.tr(),
                           },
                           selected: profile.discipline == discipline,
                           accent: const Color(0xFF00A7C2),
@@ -2737,7 +2741,8 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                 const SizedBox(height: 18),
                 _sectionLabel('Focus areas'),
                 Text(
-                  'Zaklikni jen to, co má být teď opravdu prioritní. Coach tomu přizpůsobí typy tréninků.',
+                  'Check only what is truly a priority right now. The coach will adapt workout types accordingly.'
+                      .tr(),
                   style: TextStyle(
                     color: Color(0xFF42626C),
                     fontSize: 12.5,
@@ -2773,7 +2778,8 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
           _blueprintSection(
             title: 'Current capacity',
             subtitle:
-                'Tady je nejdůležitější realita. Čím přesněji to nastavíš, tím lepší budou session.',
+                'Reality matters most here. The more accurate your input, the better your sessions.'
+                    .tr(),
             icon: Icons.tune_rounded,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -2808,7 +2814,9 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                   ),
                   valueFormatter: (v) => UnitPreferencesService.instance
                       .formatDistance(v, decimals: 0),
-                  helper: 'Dej 0, pokud teď běh nechceš vůbec plánovat.',
+                  helper:
+                      'Set to 0 if you do not want to plan running right now.'
+                          .tr(),
                   value: profile.currentWeeklyRunKm,
                   min: 0,
                   max: 120,
@@ -2824,7 +2832,8 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                   valueLabel:
                       '${profile.currentWeeklyRideHours.toStringAsFixed(1)} h',
                   valueFormatter: (v) => '${v.toStringAsFixed(1)} h',
-                  helper: 'Dej 0, pokud plán nechceš stavět na kole.',
+                  helper: 'Set to 0 if you do not want cycling in your plan.'
+                      .tr(),
                   value: profile.currentWeeklyRideHours,
                   min: 0,
                   max: 14,
@@ -2846,7 +2855,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                             .formatDistance(profile.longestRunKm, decimals: 0),
                         valueFormatter: (v) => UnitPreferencesService.instance
                             .formatDistance(v, decimals: 0),
-                        helper: 'Co teď bezpečně uneseš.',
+                        helper: 'What you can safely handle right now.'.tr(),
                         value: profile.longestRunKm,
                         min: 0,
                         max: 40,
@@ -2865,7 +2874,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                         valueLabel:
                             '${profile.longestRideHours.toStringAsFixed(1)} h',
                         valueFormatter: (v) => '${v.toStringAsFixed(1)} h',
-                        helper: 'Aktuální bezpečná dlouhá jízda.',
+                        helper: 'Current safe long ride distance.'.tr(),
                         value: profile.longestRideHours,
                         min: 0,
                         max: 7,
@@ -2928,7 +2937,8 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
           _blueprintSection(
             title: 'Weekly rhythm',
             subtitle:
-                'Zaklikej jen reálná okna. Každé vybrané okno je jeden konkrétní coach session slot.',
+                'Select only realistic windows. Each selected window is one specific coach session slot.'
+                    .tr(),
             icon: Icons.schedule_rounded,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -2947,7 +2957,9 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '$sessionTarget plánovaných session slotů',
+                              '{count} planned session slots'.trWith({
+                                'count': '$sessionTarget',
+                              }),
                               style: const TextStyle(
                                 color: Color(0xFF06364D),
                                 fontWeight: FontWeight.w800,
@@ -2955,7 +2967,8 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              'Coach vyplní každý vybraný slot konkrétním tréninkem pro tu část dne.',
+                              'The coach fills every selected slot with a specific workout for that part of the day.'
+                                  .tr(),
                               style: TextStyle(
                                 color: Color(0xFF42626C),
                                 height: 1.35,
@@ -2975,7 +2988,9 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: Text(
-                          '$activeDays aktivních dnů',
+                          '{count} active days'.trWith({
+                            'count': '$activeDays',
+                          }),
                           style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.w800,
@@ -3005,7 +3020,8 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
           _blueprintSection(
             title: 'Protection and target',
             subtitle:
-                'Tady nastavíš věci, které nejvíc mění bezpečnost a kvalitu posledních dnů před cílem.',
+                'Configure the factors that most affect safety and quality in the final days before your goal.'
+                    .tr(),
             icon: Icons.flag_circle_outlined,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -3025,7 +3041,8 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                     subtitle: Text(
-                      'Coach bude opatrnější s progresí, doubles i náhradami tréninků.',
+                      'The coach will be more conservative with progression, doubles, and workout substitutions.'
+                          .tr(),
                     ),
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 14,
@@ -3079,7 +3096,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                                 const SizedBox(height: 4),
                                 Text(
                                   primaryTarget == null
-                                      ? 'Zatím není nastavený den závodu.'
+                                      ? 'No race day set yet.'.tr()
                                       : 'Priority race: ${_dfWeekdayDayMonthYear.format(primaryTarget.date)}',
                                   style: const TextStyle(
                                     color: Color(0xFF42626C),
@@ -3141,7 +3158,8 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                                 ],
                                 const SizedBox(height: 8),
                                 Text(
-                                  'Coach podle toho doladí taper, poslední dny před závodem i přesný warm-up a race-day script.',
+                                  'The coach uses this to dial in your taper, final pre-race days, warm-up, and race-day script.'
+                                      .tr(),
                                   style: const TextStyle(
                                     color: Color(0xFF42626C),
                                     height: 1.35,
@@ -3210,8 +3228,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
           const SizedBox(height: 16),
           _blueprintSection(
             title: 'Route planning & maps'.tr(),
-            subtitle:
-                'Naplánuj si trasu s umělou inteligencí nebo se podívej na mapu dobytí.',
+            subtitle: 'Plan a route with AI or explore the territory map.'.tr(),
             icon: Icons.map_outlined,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -3340,7 +3357,8 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
           ),
           const SizedBox(height: 10),
           Text(
-            'Po vygenerování coach rozepíše dnešek i dalších 6 dnů přesně podle zadaných slotů, cíle a historických aktivit.',
+            'Once generated, the coach schedules today and the next 6 days based on your slots, goal, and activity history.'
+                .tr(),
             style: TextStyle(
               color: Color(0xFF6C6559),
               fontSize: 12.5,
@@ -5523,22 +5541,22 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
       case 'cadence support spin':
         return 'Kadence na kole';
       case 'easy run':
-        return 'Lehký běh';
+        return 'Easy run'.tr();
       case 'recovery run':
-        return 'Regenerační běh';
+        return 'Recovery run'.tr();
       case 'tempo run':
-        return 'Tempový běh';
+        return 'Tempo run'.tr();
       case 'long run':
-        return 'Dlouhý běh';
+        return 'Long run'.tr();
       case 'intervals':
       case 'interval run':
-        return 'Intervalový trénink';
+        return 'Interval training'.tr();
       case 'strength':
       case 'strength session':
-        return 'Silový trénink';
+        return 'Strength training'.tr();
       case 'easy ride':
       case 'endurance ride':
-        return 'Vytrvalostní jízda';
+        return 'Endurance ride'.tr();
       default:
         return trimmed.tr();
     }
@@ -5548,17 +5566,17 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
     final trimmed = raw.trim();
     switch (trimmed.toLowerCase()) {
       case 'z1-z2 / easy endurance':
-        return 'Z1–Z2 · Lehká vytrvalost';
+        return 'Z1–Z2 · Easy endurance'.tr();
       case 'easy endurance':
-        return 'Lehká vytrvalost';
+        return 'Easy endurance'.tr();
       case 'moderate aerobic':
-        return 'Střední aerobní';
+        return 'Moderate aerobic'.tr();
       case 'threshold':
       case 'tempo':
-        return 'Prahové tempo';
+        return 'Threshold pace'.tr();
       case 'vo2 max':
       case 'high intensity':
-        return 'Vysoká intenzita';
+        return 'High intensity'.tr();
       case 'recovery':
         return 'Regenerace';
       default:
@@ -5569,30 +5587,30 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
   String _czechPhaseLabel(CoachPhase phase) {
     switch (phase) {
       case CoachPhase.reset:
-        return 'Obnovná fáze';
+        return 'Recovery phase'.tr();
       case CoachPhase.base:
-        return 'Základní fáze';
+        return 'Base phase'.tr();
       case CoachPhase.build:
-        return 'Rozvojová fáze';
+        return 'Build phase'.tr();
       case CoachPhase.peak:
-        return 'Vrcholná fáze';
+        return 'Peak phase'.tr();
       case CoachPhase.taper:
-        return 'Ladění formy';
+        return 'Taper phase'.tr();
       case CoachPhase.race:
-        return 'Závodní fáze';
+        return 'Race phase'.tr();
       case CoachPhase.transition:
-        return 'Přechodná fáze';
+        return 'Transition phase'.tr();
     }
   }
 
   String _czechDisciplineLabel(CoachDiscipline discipline) {
     switch (discipline) {
       case CoachDiscipline.running:
-        return 'Běh';
+        return 'Running'.tr();
       case CoachDiscipline.cycling:
         return 'Cyklistika';
       case CoachDiscipline.hybrid:
-        return 'Běh + kolo';
+        return 'Run + Bike'.tr();
     }
   }
 
@@ -5609,40 +5627,40 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
       case CoachGoal.specialist3000m:
         return '3000 m';
       case CoachGoal.first5k:
-        return 'Prvních 5 km';
+        return 'First 5K'.tr();
       case CoachGoal.faster5k:
-        return 'Rychlejších 5 km';
+        return 'Faster 5K'.tr();
       case CoachGoal.faster10k:
-        return 'Rychlejších 10 km';
+        return 'Faster 10K'.tr();
       case CoachGoal.halfMarathon:
-        return 'Půlmaraton';
+        return 'Half marathon'.tr();
       case CoachGoal.marathon:
         return 'Maraton';
       case CoachGoal.ultra:
-        return 'Ultra vzdálenost';
+        return 'Ultra distance'.tr();
       case CoachGoal.bikeBase:
-        return 'Cyklistický základ';
+        return 'Cycling base'.tr();
       case CoachGoal.granFondo:
         return 'Gran Fondo';
       case CoachGoal.climbingBlock:
-        return 'Vrchařský blok';
+        return 'Climbing block'.tr();
       case CoachGoal.duathlon:
         return 'Duatlon';
       case CoachGoal.returnToSport:
-        return 'Návrat ke sportu';
+        return 'Return to sport'.tr();
     }
   }
 
   String _czechModelLabel(CoachIntensityModel model) {
     switch (model) {
       case CoachIntensityModel.conservative:
-        return 'Konzervativní';
+        return 'Conservative'.tr();
       case CoachIntensityModel.polarized:
-        return 'Polarizovaný';
+        return 'Polarized'.tr();
       case CoachIntensityModel.pyramidal:
-        return 'Pyramidový';
+        return 'Pyramidal'.tr();
       case CoachIntensityModel.thresholdFocused:
-        return 'Prahový';
+        return 'Threshold'.tr();
     }
   }
 }
