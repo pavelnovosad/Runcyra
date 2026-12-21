@@ -10,6 +10,7 @@ import '../../models/training_session.dart';
 import '../crash_reporting_service.dart';
 import '../garmin/garmin_fit_encoder.dart';
 import '../garmin/garmin_service.dart';
+import '../../utils/formatters.dart';
 
 enum WearableDeviceType {
   garminConnect,
@@ -103,9 +104,11 @@ class StructuredWorkoutStep {
   }
 
   String _formatPace(int totalSeconds) {
-    final mins = totalSeconds ~/ 60;
-    final secs = totalSeconds % 60;
-    return '$mins:${secs.toString().padLeft(2, '0')}';
+    return RunCyraFormatters.formatPaceSeconds(
+      totalSeconds.toDouble(),
+      fallback: '0:00',
+      respectUnitPreference: false,
+    );
   }
 }
 

@@ -12,6 +12,7 @@ import '../nutrition/nutrition_service.dart';
 import '../aws/aws_backup_service.dart';
 import 'training_service.dart';
 import '../security/secure_storage_service.dart';
+import '../../utils/formatters.dart';
 
 List<String> _encodeWeeklyPlansIsolate(List<Map<String, dynamic>> payloads) =>
     payloads.map(jsonEncode).toList(growable: false);
@@ -11654,10 +11655,12 @@ class TrainingPlanService {
   }
 
   String _formatPace(double seconds) {
-    final totalSeconds = seconds.round();
-    final mins = totalSeconds ~/ 60;
-    final secs = totalSeconds % 60;
-    return '$mins:${secs.toString().padLeft(2, '0')}/km';
+    final formatted = RunCyraFormatters.formatPaceSeconds(
+      seconds,
+      fallback: '0:00',
+      respectUnitPreference: false,
+    );
+    return '$formatted/km';
   }
 
   _CoachRacePrediction? _buildRacePrediction({

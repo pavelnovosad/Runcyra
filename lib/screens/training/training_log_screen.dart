@@ -2194,25 +2194,14 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
   }
 
   String _formatPace(TrainingSession s) {
-    final imperial = UnitPreferencesService.instance.isImperial;
     final avgPaceMin = s.averagePaceMinutesPerKm;
     if (avgPaceMin != null && avgPaceMin > 0) {
-      final adjusted = imperial
-          ? avgPaceMin / UnitPreferencesService.kmToMiles
-          : avgPaceMin;
-      final totalSeconds = (adjusted * 60).round();
-      final m = totalSeconds ~/ 60;
-      final sec = totalSeconds % 60;
-      return '$m:${sec.toString().padLeft(2, '0')}';
+      return RunCyraFormatters.formatPaceSeconds(avgPaceMin * 60.0);
     }
     if (s.distance > 0) {
-      final displayDist = UnitPreferencesService.instance
-          .distanceInPreferredUnit(s.distance);
-      final paceMinutes = s.duration.inSeconds / 60.0 / displayDist;
-      final totalSeconds = (paceMinutes * 60).round();
-      final m = totalSeconds ~/ 60;
-      final sec = totalSeconds % 60;
-      return '$m:${sec.toString().padLeft(2, '0')}';
+      return RunCyraFormatters.formatPaceSeconds(
+        s.duration.inSeconds / s.distance,
+      );
     }
     return '--:--';
   }
