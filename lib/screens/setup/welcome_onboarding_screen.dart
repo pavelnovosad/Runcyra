@@ -169,18 +169,19 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Vytrvalostní a běžecký systém',
-                          style: TextStyle(
+                        Text(
+                          'Endurance & running system'.tr(context),
+                          style: const TextStyle(
                             color: AppTheme.shellText,
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         const SizedBox(height: 4),
-                        const Text(
-                          'Personalizovaný trénink, analýza tepových zón a sledování regenerace organismu.',
-                          style: TextStyle(
+                        Text(
+                          'Personalized training, heart rate zone analysis, and recovery tracking.'
+                              .tr(context),
+                          style: const TextStyle(
                             color: AppTheme.shellMuted,
                             fontSize: 13,
                             height: 1.35,
@@ -259,21 +260,26 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                 children: [
                   _label('Athlete name'),
                   const SizedBox(height: 8),
-                  TextField(
-                    controller: _nameController,
-                    onChanged: (_) => setState(() {}),
-                    maxLength: 60,
-                    style: const TextStyle(color: AppTheme.shellText),
-                    cursorColor: AppTheme.blueAccent,
-                    decoration: InputDecoration(
-                      counterText: '',
-                      hintText: 'Your athlete name',
-                      hintStyle: const TextStyle(color: AppTheme.shellMuted),
-                      filled: true,
-                      fillColor: AppTheme.shellSurfaceAlt,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(18),
-                        borderSide: BorderSide.none,
+                  Semantics(
+                    label: 'Athlete name'.tr(context),
+                    textField: true,
+                    child: TextField(
+                      controller: _nameController,
+                      autofillHints: const [AutofillHints.name],
+                      onChanged: (_) => setState(() {}),
+                      maxLength: 60,
+                      style: const TextStyle(color: AppTheme.shellText),
+                      cursorColor: AppTheme.blueAccent,
+                      decoration: InputDecoration(
+                        counterText: '',
+                        hintText: 'Your athlete name',
+                        hintStyle: const TextStyle(color: AppTheme.shellMuted),
+                        filled: true,
+                        fillColor: AppTheme.shellSurfaceAlt,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(18),
+                          borderSide: BorderSide.none,
+                        ),
                       ),
                     ),
                   ),
@@ -656,9 +662,9 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
       if (!mounted) return;
       if (reconcileResult.restored) {
         messenger.showSnackBar(
-          const SnackBar(
-            content: Text('Záloha byla úspěšně obnovena z cloudu!'),
-            backgroundColor: Color(0xFF34C759),
+          SnackBar(
+            content: Text('Cloud backup restored!'.tr(context)),
+            backgroundColor: const Color(0xFF34C759),
           ),
         );
         if (widget.onRestoreComplete != null) {
@@ -691,7 +697,9 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
       if (!mounted) return;
       messenger.showSnackBar(
         SnackBar(
-          content: Text('Přihlášení se nezdařilo: $e'),
+          content: Text(
+            'Google sign-in failed: {error}'.trWith({'error': '$e'}),
+          ),
           backgroundColor: const Color(0xFFFF3B30),
         ),
       );
@@ -715,9 +723,9 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
       if (!mounted) return;
       if (reconcileResult.restored) {
         messenger.showSnackBar(
-          const SnackBar(
-            content: Text('Záloha byla úspěšně obnovena z cloudu!'),
-            backgroundColor: Color(0xFF34C759),
+          SnackBar(
+            content: Text('Cloud backup restored!'.tr(context)),
+            backgroundColor: const Color(0xFF34C759),
           ),
         );
         if (widget.onRestoreComplete != null) {
@@ -750,7 +758,9 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
       if (!mounted) return;
       messenger.showSnackBar(
         SnackBar(
-          content: Text('Přihlášení přes Apple se nezdařilo: $e'),
+          content: Text(
+            'Apple sign-in failed: {error}'.trWith({'error': '$e'}),
+          ),
           backgroundColor: const Color(0xFFFF3B30),
         ),
       );
@@ -830,7 +840,7 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                           ),
                           const SizedBox(width: 4),
                           Text(
-                            isApple ? 'Apple ID' : 'Google účet',
+                            isApple ? 'Apple ID' : 'Google account'.tr(context),
                             style: const TextStyle(
                               color: AppTheme.shellMuted,
                               fontSize: 11,
@@ -841,7 +851,9 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                       Text(
                         user.userMetadata['full_name'] ??
                             user.email ??
-                            (isApple ? 'Apple Uživatel' : 'Google Uživatel'),
+                            (isApple
+                                ? 'Apple User'.tr(context)
+                                : 'Google User'.tr(context)),
                         style: const TextStyle(
                           color: AppTheme.shellText,
                           fontWeight: FontWeight.bold,
@@ -867,14 +879,14 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                       setState(() => _isGoogleSigningIn = false);
                     }
                   },
-                  tooltip: 'Odhlásit',
+                  tooltip: 'Sign out'.tr(context),
                 ),
               ],
             ),
           ] else ...[
-            const Text(
-              'Již máte účet RUNCYRA?',
-              style: TextStyle(
+            Text(
+              'Already have a RUNCYRA account?'.tr(context),
+              style: const TextStyle(
                 color: AppTheme.shellText,
                 fontWeight: FontWeight.bold,
                 fontSize: 15,
@@ -882,9 +894,10 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
-              'Přihlaste se přes Google nebo Apple pro okamžité obnovení dat nebo pro registraci nového profilu.',
-              style: TextStyle(
+            Text(
+              'Sign in with Google or Apple to restore your data or create a new profile.'
+                  .tr(context),
+              style: const TextStyle(
                 color: AppTheme.shellMuted,
                 fontSize: 12,
                 height: 1.4,
@@ -909,22 +922,32 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                     ),
                   ),
                   child: _isAppleSigningIn
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation(Colors.white),
+                      ? Semantics(
+                          liveRegion: true,
+                          child: SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              semanticsLabel: 'Loading...'.tr(context),
+                              valueColor: const AlwaysStoppedAnimation(
+                                Colors.white,
+                              ),
+                            ),
                           ),
                         )
-                      : const Row(
+                      : Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.apple, size: 20, color: Colors.white),
-                            SizedBox(width: 8),
+                            const Icon(
+                              Icons.apple,
+                              size: 20,
+                              color: Colors.white,
+                            ),
+                            const SizedBox(width: 8),
                             Text(
-                              'Pokračovat s Apple',
-                              style: TextStyle(
+                              'Continue with Apple'.tr(context),
+                              style: const TextStyle(
                                 fontWeight: FontWeight.w600,
                                 color: Colors.white,
                                 fontSize: 14,
@@ -947,29 +970,33 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                 style: OutlinedButton.styleFrom(
                   backgroundColor: AppTheme.shellSurface,
                   foregroundColor: AppTheme.shellText,
-                  side: const BorderSide(color: AppTheme.shellBorder, width: 1),
+                  side: const BorderSide(color: Color(0xFF7A7A80), width: 1),
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
                 ),
                 child: _isGoogleSigningIn
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: AppTheme.blueAccent,
+                    ? Semantics(
+                        liveRegion: true,
+                        child: SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            semanticsLabel: 'Loading...'.tr(context),
+                            color: const Color(0xFF005FC6),
+                          ),
                         ),
                       )
-                    : const Row(
+                    : Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          GoogleBrandIcon(size: 18),
-                          SizedBox(width: 8),
+                          const GoogleBrandIcon(size: 18),
+                          const SizedBox(width: 8),
                           Text(
-                            'Pokračovat přes Google',
-                            style: TextStyle(
+                            'Continue with Google'.tr(context),
+                            style: const TextStyle(
                               fontWeight: FontWeight.w600,
                               color: AppTheme.shellText,
                               fontSize: 14,
@@ -987,12 +1014,15 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
               alignment: WrapAlignment.center,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                const Text(
-                  'Pokračováním souhlasíte se ',
-                  style: TextStyle(color: AppTheme.shellMuted, fontSize: 11),
+                Text(
+                  'By continuing, you agree to the '.tr(context),
+                  style: const TextStyle(
+                    color: AppTheme.shellMuted,
+                    fontSize: 11,
+                  ),
                 ),
                 CyraFocusableTap(
-                  semanticLabel: 'Zásadami ochrany soukromí',
+                  semanticLabel: 'Privacy Policy'.tr(context),
                   borderRadius: BorderRadius.circular(4),
                   onTap: () {
                     Navigator.push(
@@ -1002,11 +1032,14 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                       ),
                     );
                   },
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 2,
+                      vertical: 1,
+                    ),
                     child: Text(
-                      'Zásadami ochrany soukromí',
-                      style: TextStyle(
+                      'Privacy Policy'.tr(context),
+                      style: const TextStyle(
                         color: Color(0xFF0056CC),
                         fontSize: 11,
                         decoration: TextDecoration.underline,
@@ -1014,12 +1047,15 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                     ),
                   ),
                 ),
-                const Text(
-                  ' a ',
-                  style: TextStyle(color: AppTheme.shellMuted, fontSize: 11),
+                Text(
+                  ' and '.tr(context),
+                  style: const TextStyle(
+                    color: AppTheme.shellMuted,
+                    fontSize: 11,
+                  ),
                 ),
                 CyraFocusableTap(
-                  semanticLabel: 'Podmínkami služby',
+                  semanticLabel: 'Terms of Service'.tr(context),
                   borderRadius: BorderRadius.circular(4),
                   onTap: () {
                     Navigator.push(
@@ -1029,11 +1065,14 @@ class _WelcomeOnboardingScreenState extends State<WelcomeOnboardingScreen> {
                       ),
                     );
                   },
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 2, vertical: 1),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 2,
+                      vertical: 1,
+                    ),
                     child: Text(
-                      'Podmínkami služby',
-                      style: TextStyle(
+                      'Terms of Service'.tr(context),
+                      style: const TextStyle(
                         color: Color(0xFF0056CC),
                         fontSize: 11,
                         decoration: TextDecoration.underline,

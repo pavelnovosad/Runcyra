@@ -300,7 +300,10 @@ class Spatial3DRunnerRigState extends State<Spatial3DRunnerRig>
                               ? 'Play animation'
                               : 'Pause animation',
                           padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(),
+                          constraints: const BoxConstraints(
+                            minWidth: 36,
+                            minHeight: 36,
+                          ),
                           icon: Icon(
                             _isManualScrubbing
                                 ? Icons.play_arrow_rounded

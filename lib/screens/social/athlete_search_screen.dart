@@ -110,43 +110,54 @@ class _AthleteSearchScreenState extends State<AthleteSearchScreen> {
                       ),
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       alignment: Alignment.center,
-                      child: TextField(
-                        controller: _searchController,
-                        onChanged: _onSearchChanged,
-                        style: const TextStyle(
-                          color: _inkPrimary,
-                          fontSize: 14.5,
-                        ),
-                        cursorColor: _trackOrange,
-                        decoration: InputDecoration(
-                          hintText: 'Hledat jméno, handle nebo klub...',
-                          hintStyle: const TextStyle(
-                            color: _inkTertiary,
-                            fontSize: 13.5,
+                      child: Semantics(
+                        label: 'Hledat jméno, handle nebo klub...',
+                        textField: true,
+                        child: TextField(
+                          controller: _searchController,
+                          onChanged: _onSearchChanged,
+                          style: const TextStyle(
+                            color: _inkPrimary,
+                            fontSize: 14.5,
                           ),
-                          border: InputBorder.none,
-                          isDense: true,
-                          icon: const Icon(
-                            Icons.search_rounded,
-                            size: 20,
-                            color: _inkSecondary,
-                          ),
-                          suffixIcon: _searchController.text.isNotEmpty
-                              ? Tooltip(
-                                  message: 'Vymazat vyhledávání',
-                                  child: CyraFocusableTap(
-                                    onTap: () {
-                                      _searchController.clear();
-                                      _onSearchChanged('');
-                                    },
-                                    child: const Icon(
-                                      Icons.close_rounded,
-                                      size: 16,
-                                      color: _inkSecondary,
+                          cursorColor: _trackOrange,
+                          decoration: InputDecoration(
+                            hintText: 'Hledat jméno, handle nebo klub...',
+                            hintStyle: const TextStyle(
+                              color: _inkTertiary,
+                              fontSize: 13.5,
+                            ),
+                            border: InputBorder.none,
+                            isDense: true,
+                            icon: const Icon(
+                              Icons.search_rounded,
+                              size: 20,
+                              color: _inkSecondary,
+                            ),
+                            suffixIcon: _searchController.text.isNotEmpty
+                                ? Tooltip(
+                                    message: 'Vymazat vyhledávání',
+                                    child: CyraFocusableTap(
+                                      semanticLabel: 'Vymazat vyhledávání',
+                                      onTap: () {
+                                        _searchController.clear();
+                                        _onSearchChanged('');
+                                      },
+                                      child: const SizedBox(
+                                        width: 36,
+                                        height: 36,
+                                        child: Center(
+                                          child: Icon(
+                                            Icons.close_rounded,
+                                            size: 16,
+                                            color: _inkSecondary,
+                                          ),
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                )
-                              : null,
+                                  )
+                                : null,
+                          ),
                         ),
                       ),
                     ),

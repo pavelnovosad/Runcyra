@@ -196,6 +196,10 @@
       color: #030712;
       border-color: var(--color-cyan);
     }
+    .deck-btn:focus-visible {
+      outline: 2px solid var(--color-cyan);
+      outline-offset: 3px;
+    }
 
     .slide-progress {
       position: fixed;
@@ -211,7 +215,7 @@
 </head>
 <body>
 
-  <div class="deck-viewport">
+  <main class="deck-viewport">
 
     <!-- Slide 1: Cover -->
     <div class="slide active" id="slide-1">
@@ -388,10 +392,10 @@
       </div>
     </div>
 
-  </div>
+  </main>
 
   <!-- Progress Bar -->
-  <div class="slide-progress" id="progress-bar" style="width: 20%;"></div>
+  <div class="slide-progress" id="progress-bar" role="progressbar" aria-label="Presentation progress" aria-valuemin="1" aria-valuemax="5" aria-valuenow="1" style="width: 20%;"></div>
 
   <!-- Deck Navigation Buttons -->
   <div class="deck-controls" role="group" aria-label="Slide navigation">
@@ -420,7 +424,9 @@
         }
       });
 
-      document.getElementById('progress-bar').style.width = (currentSlide / totalSlides * 100) + '%';
+      const progressBar = document.getElementById('progress-bar');
+      progressBar.style.width = (currentSlide / totalSlides * 100) + '%';
+      progressBar.setAttribute('aria-valuenow', String(currentSlide));
       const statusEl = document.getElementById('slideStatus');
       if (statusEl) statusEl.textContent = `Slide ${currentSlide} of ${totalSlides}`;
     }
@@ -429,7 +435,10 @@
     function prevSlide() { showSlide(currentSlide - 1); }
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowRight' || e.key === 'Space') nextSlide();
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Space') {
+        if (e.key === ' ') e.preventDefault();
+        nextSlide();
+      }
       if (e.key === 'ArrowLeft') prevSlide();
     });
 

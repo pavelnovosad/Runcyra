@@ -172,7 +172,10 @@ class _RouteElevationProfileSheetState
                               IconButton(
                                 tooltip: 'Skrýt nápovědu',
                                 padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(),
+                                constraints: const BoxConstraints(
+                                  minWidth: 36,
+                                  minHeight: 36,
+                                ),
                                 icon: const Icon(
                                   Icons.close_rounded,
                                   size: 18,

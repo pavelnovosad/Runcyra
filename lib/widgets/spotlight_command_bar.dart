@@ -349,7 +349,10 @@ class _SpotlightCommandBarState extends State<SpotlightCommandBar> {
                                     _onSearchChanged('');
                                   },
                                   padding: EdgeInsets.zero,
-                                  constraints: const BoxConstraints(),
+                                  constraints: const BoxConstraints(
+                                    minWidth: 36,
+                                    minHeight: 36,
+                                  ),
                                 ),
                               ],
                             ],

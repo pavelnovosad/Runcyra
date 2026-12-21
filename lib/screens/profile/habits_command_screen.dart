@@ -667,8 +667,9 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
             borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: isPrimary
-                  ? _accentBlue.withValues(alpha: 0.28)
-                  : Colors.black.withValues(alpha: 0.06),
+                  ? const Color(0xFF005FC6)
+                  : const Color(0xFF7A7A80),
+              width: 1.0,
             ),
           ),
           child: Row(
@@ -676,7 +677,7 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
             children: [
               Icon(
                 icon,
-                color: isPrimary ? _accentBlue : _inkPrimary,
+                color: isPrimary ? const Color(0xFF005FC6) : _inkPrimary,
                 size: 18,
               ),
               const SizedBox(width: 6),
@@ -741,6 +742,8 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
     double targetCount = 1;
     Color selectedColor = const Color(0xFF38BDF8);
     IconData selectedIcon = Icons.bolt_rounded;
+    String? nameError;
+    String? descriptionError;
 
     final created = await showModalBottomSheet<bool>(
       context: context,
@@ -773,13 +776,29 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
                 TextField(
                   controller: nameController,
                   style: const TextStyle(color: _inkPrimary),
-                  decoration: _inputDecoration('Habit name'),
+                  onChanged: (_) {
+                    if (nameError != null) {
+                      setModalState(() => nameError = null);
+                    }
+                  },
+                  decoration: _inputDecoration(
+                    'Habit name',
+                    errorText: nameError,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: descriptionController,
                   style: const TextStyle(color: _inkPrimary),
-                  decoration: _inputDecoration('Short description'),
+                  onChanged: (_) {
+                    if (descriptionError != null) {
+                      setModalState(() => descriptionError = null);
+                    }
+                  },
+                  decoration: _inputDecoration(
+                    'Short description',
+                    errorText: descriptionError,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<HabitFrequency>(
@@ -870,6 +889,14 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
                       final name = nameController.text.trim();
                       final description = descriptionController.text.trim();
                       if (name.isEmpty || description.isEmpty) {
+                        setModalState(() {
+                          nameError = name.isEmpty
+                              ? 'This field is required.'.tr(context)
+                              : null;
+                          descriptionError = description.isEmpty
+                              ? 'This field is required.'.tr(context)
+                              : null;
+                        });
                         return;
                       }
                       final habit = HabitDefinition(
@@ -907,9 +934,10 @@ class _HabitsCommandScreenState extends State<HabitsCommandScreen> {
     }
   }
 
-  InputDecoration _inputDecoration(String label) {
+  InputDecoration _inputDecoration(String label, {String? errorText}) {
     return InputDecoration(
       labelText: label,
+      errorText: errorText,
       labelStyle: const TextStyle(color: _inkSecondary),
       filled: true,
       fillColor: _bgGrouped,

@@ -747,30 +747,34 @@ class AiPaceAudioCoachService {
   }
 
   String formatRampTestWarningCue(double nextSpeedKmh) {
-    final speed = nextSpeedKmh.toStringAsFixed(1);
+    final units = UnitPreferencesService.instance;
+    final speed = units.speedInPreferredUnit(nextSpeedKmh).toStringAsFixed(1);
+    final unit = units.speedUnit;
     switch (_currentLanguage) {
       case AudioCoachLanguage.cs:
-        return 'Pozor, za 15 sekund zrychlíme na $speed km/h.';
+        return 'Pozor, za 15 sekund zrychlíme na $speed $unit.';
       case AudioCoachLanguage.de:
-        return 'Achtung, in 15 Sekunden steigern wir auf $speed km/h.';
+        return 'Achtung, in 15 Sekunden steigern wir auf $speed $unit.';
       case AudioCoachLanguage.es:
-        return 'Atención, en 15 segundos aceleramos a $speed km/h.';
+        return 'Atención, en 15 segundos aceleramos a $speed $unit.';
       case AudioCoachLanguage.en:
-        return 'Heads up, increasing speed to $speed km/h in 15 seconds.';
+        return 'Heads up, increasing speed to $speed $unit in 15 seconds.';
     }
   }
 
   String formatRampTestStageOneCue(double speedKmh, String paceFormatted) {
-    final speed = speedKmh.toStringAsFixed(1);
+    final units = UnitPreferencesService.instance;
+    final speed = units.speedInPreferredUnit(speedKmh).toStringAsFixed(1);
+    final unit = units.speedUnit;
     switch (_currentLanguage) {
       case AudioCoachLanguage.cs:
-        return 'Stupeň 1! Zrychlujeme na $speed km/h v tempu $paceFormatted. Dýchej zhluboka.';
+        return 'Stupeň 1! Zrychlujeme na $speed $unit v tempu $paceFormatted. Dýchej zhluboka.';
       case AudioCoachLanguage.de:
-        return 'Stufe 1! Beschleunigen auf $speed km/h, Tempo $paceFormatted. Ruhig und tief atmen.';
+        return 'Stufe 1! Beschleunigen auf $speed $unit, Tempo $paceFormatted. Ruhig und tief atmen.';
       case AudioCoachLanguage.es:
-        return '¡Nivel 1! Aceleramos a $speed km/h a ritmo $paceFormatted. Respira profundo.';
+        return '¡Nivel 1! Aceleramos a $speed $unit a ritmo $paceFormatted. Respira profundo.';
       case AudioCoachLanguage.en:
-        return 'Stage 1! Picking up to $speed km/h at $paceFormatted pace. Breathe steadily.';
+        return 'Stage 1! Picking up to $speed $unit at $paceFormatted pace. Breathe steadily.';
     }
   }
 
@@ -779,16 +783,18 @@ class AiPaceAudioCoachService {
     double speedKmh,
     String paceFormatted,
   ) {
-    final speed = speedKmh.toStringAsFixed(1);
+    final units = UnitPreferencesService.instance;
+    final speed = units.speedInPreferredUnit(speedKmh).toStringAsFixed(1);
+    final unit = units.speedUnit;
     switch (_currentLanguage) {
       case AudioCoachLanguage.cs:
-        return 'Stupeň $stageIndex: $speed km/h. Tempo $paceFormatted.';
+        return 'Stupeň $stageIndex: $speed $unit. Tempo $paceFormatted.';
       case AudioCoachLanguage.de:
-        return 'Stufe $stageIndex: $speed km/h. Tempo $paceFormatted.';
+        return 'Stufe $stageIndex: $speed $unit. Tempo $paceFormatted.';
       case AudioCoachLanguage.es:
-        return 'Nivel $stageIndex: $speed km/h. Ritmo $paceFormatted.';
+        return 'Nivel $stageIndex: $speed $unit. Ritmo $paceFormatted.';
       case AudioCoachLanguage.en:
-        return 'Stage $stageIndex: $speed km/h. Pace $paceFormatted.';
+        return 'Stage $stageIndex: $speed $unit. Pace $paceFormatted.';
     }
   }
 

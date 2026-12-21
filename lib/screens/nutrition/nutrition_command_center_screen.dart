@@ -1261,7 +1261,7 @@ class _NutritionCommandCenterScreenState
           decoration: BoxDecoration(
             color: AppTheme.shellSurface,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppTheme.shellBorder, width: 0.8),
+            border: Border.all(color: const Color(0xFF7A7A80), width: 1.0),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,

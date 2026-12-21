@@ -58,6 +58,10 @@ class _CyraButtonState extends State<CyraButton> {
 
     final bool isLightAccent =
         ThemeData.estimateBrightnessForColor(accent) == Brightness.light;
+    final Color primaryFill =
+        isPrimary && !isLightAccent && accent.computeLuminance() > 0.175
+        ? Color.lerp(accent, Colors.black, 0.22)!
+        : accent;
     final Color fg = isPrimary
         ? (isLightAccent ? const Color(0xFF1C1C1E) : Colors.white)
         : (isDanger
@@ -85,7 +89,10 @@ class _CyraButtonState extends State<CyraButton> {
             borderRadius: BorderRadius.circular(radius),
             gradient: isPrimary
                 ? LinearGradient(
-                    colors: <Color>[accent, accent.withValues(alpha: 0.82)],
+                    colors: <Color>[
+                      primaryFill,
+                      primaryFill.withValues(alpha: 0.90),
+                    ],
                   )
                 : null,
             color: isPrimary
@@ -97,10 +104,10 @@ class _CyraButtonState extends State<CyraButton> {
                             : accent.withValues(alpha: 0.05))),
             border: Border.all(
               color: _focused && enabled
-                  ? const Color(0xFF007AFF)
+                  ? const Color(0xFF005FC6)
                   : (isPrimary
                         ? Colors.white.withValues(alpha: 0.18)
-                        : accent.withValues(alpha: isSecondary ? 0.75 : 0.85)),
+                        : accent.withValues(alpha: isSecondary ? 0.85 : 1.0)),
               width: _focused && enabled ? 2.0 : 1.2,
             ),
             boxShadow: isPrimary && enabled

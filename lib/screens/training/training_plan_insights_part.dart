@@ -206,7 +206,10 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
               Expanded(
                 child: _connectedMetric(
                   'Actual distance',
-                  '${summary.actualDistance.toStringAsFixed(1)} km',
+                  UnitPreferencesService.instance.formatDistance(
+                    summary.actualDistance,
+                    decimals: 1,
+                  ),
                   'Logged distance versus the plan',
                 ),
               ),
@@ -4100,7 +4103,10 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
             children: [
               Expanded(
                 child: _architectureStat(
-                  '${currentWeek.runningKmTarget.toStringAsFixed(0)} km',
+                  UnitPreferencesService.instance.formatDistance(
+                    currentWeek.runningKmTarget,
+                    decimals: 0,
+                  ),
                   'Running target',
                 ),
               ),
@@ -4290,7 +4296,7 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
                     runSpacing: 8,
                     children: [
                       _miniTag(
-                        '${week.runningKmTarget.toStringAsFixed(0)} km run',
+                        '${UnitPreferencesService.instance.formatDistance(week.runningKmTarget, decimals: 0)} run',
                       ),
                       _miniTag(
                         '${week.cyclingHoursTarget.toStringAsFixed(1)} h bike',
@@ -5149,7 +5155,12 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
                 ),
               ),
               Text(
-                '${value.toStringAsFixed(suffix == 'km' ? 1 : 0)} $suffix',
+                suffix == 'km'
+                    ? UnitPreferencesService.instance.formatDistance(
+                        value,
+                        decimals: 1,
+                      )
+                    : '${value.toStringAsFixed(0)} $suffix',
                 style: const TextStyle(
                   color: Color(0xFF00A7C2),
                   fontWeight: FontWeight.w800,
@@ -7700,7 +7711,10 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
                     if (workout.distanceKm != null)
                       _sessionStatChip(
                         icon: Icons.route_rounded,
-                        label: '${workout.distanceKm!.toStringAsFixed(1)} km',
+                        label: UnitPreferencesService.instance.formatDistance(
+                          workout.distanceKm!,
+                          decimals: 1,
+                        ),
                       ),
                     _sessionStatChip(
                       icon: Icons.stacked_line_chart_rounded,
@@ -7868,10 +7882,7 @@ extension _TrainingPlanInsightsPart on _TrainingPlanScreenState {
   }
 
   String _formatPace(double seconds) {
-    final totalSeconds = seconds.round();
-    final mins = totalSeconds ~/ 60;
-    final secs = totalSeconds % 60;
-    return '$mins:${secs.toString().padLeft(2, '0')}/km';
+    return UnitPreferencesService.instance.formatPaceSecondsPerKm(seconds);
   }
 
   Color _trainingColor(TrainingType type) {

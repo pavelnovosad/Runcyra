@@ -6,6 +6,7 @@ import '../../models/user_profile.dart';
 import '../../models/user_zones.dart';
 import '../../models/zone_data.dart';
 import '../../models/training_session.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/training/zone_calculation_service.dart';
 import '../../services/training/vo2max_estimation_service.dart';
 import '../../localization/app_strings.dart';
@@ -13,14 +14,26 @@ import '../../widgets/zone_visualizer.dart';
 import '../../widgets/profile_vo2_trend_chart.dart';
 import '../../screens/training/zone_calibration_screen.dart';
 
-String _formatZonePace(double secondsPerKm) {
-  final mins = (secondsPerKm / 60).floor();
-  final secs = (secondsPerKm % 60).round();
+String _formatZonePace(double secondsPerKm, {bool isImperial = false}) {
+  final adjusted = isImperial
+      ? secondsPerKm / UnitPreferencesService.kmToMiles
+      : secondsPerKm;
+  var mins = adjusted ~/ 60;
+  var secs = (adjusted % 60).round();
+  if (secs >= 60) {
+    mins += 1;
+    secs = 0;
+  }
   return '$mins:${secs.toString().padLeft(2, '0')}';
 }
 
-String _formatZonePaceRange(double minPace, double maxPace) {
-  return '${_formatZonePace(minPace)} - ${_formatZonePace(maxPace)} /km';
+String _formatZonePaceRange(
+  double minPace,
+  double maxPace, {
+  bool isImperial = false,
+}) {
+  final unit = isImperial ? '/mi' : '/km';
+  return '${_formatZonePace(minPace, isImperial: isImperial)} - ${_formatZonePace(maxPace, isImperial: isImperial)} $unit';
 }
 
 class _ZoneCacheBundle {
@@ -58,11 +71,13 @@ class _ZoneCacheBundle {
 }
 
 _ZoneCacheBundle _computeZoneCacheBundleIsolate(
-  ({List<TrainingSession> sessions, UserZoneConfig zoneConfig}) args,
+  ({List<TrainingSession> sessions, UserZoneConfig zoneConfig, bool isImperial})
+  args,
 ) {
   final zoneService = ZoneCalculationService();
   final zoneConfig = args.zoneConfig;
   final sessions = args.sessions;
+  final isImperial = args.isImperial;
 
   Map<int, Duration> emptyTotals() => <int, Duration>{
     1: Duration.zero,
@@ -289,14 +304,20 @@ _ZoneCacheBundle _computeZoneCacheBundleIsolate(
                   duration: duration,
                   percentage: duration.inSeconds / paceTotalSeconds * 100,
                   color: zone.color,
-                  rangeLabel: _formatZonePaceRange(zone.minPace, zone.maxPace),
+                  rangeLabel: _formatZonePaceRange(
+                    zone.minPace,
+                    zone.maxPace,
+                    isImperial: isImperial,
+                  ),
                 );
               })
               .whereType<ZoneDistribution>()
               .toList(),
     runningSessionCount: runningSessionCount,
     runningDistanceKm: runningDistanceKm,
-    bestPaceLabel: bestPace == null ? '--' : _formatZonePace(bestPace),
+    bestPaceLabel: bestPace == null
+        ? '--'
+        : _formatZonePace(bestPace, isImperial: isImperial),
     runPowerDistributions: buildPowerDistributions(
       runPowerTotals,
       runPowerTotalSeconds,
@@ -433,10 +454,22 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
   void initState() {
     super.initState();
     _selectedVo2Range.addListener(_onVo2RangeChanged);
+    UnitPreferencesService.instance.isImperialNotifier.addListener(
+      _onUnitPreferenceChanged,
+    );
     if (!widget.isActivityDataLoading) {
       _recomputeZoneCaches();
       _ensureVo2SummaryLoaded(_selectedVo2Range.value);
     }
+  }
+
+  void _onUnitPreferenceChanged() {
+    if (!mounted) return;
+    setState(() {
+      if (!widget.isActivityDataLoading) {
+        _recomputeZoneCaches();
+      }
+    });
   }
 
   @override
@@ -492,11 +525,13 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
       if (sampleEstimate >= 500) break;
     }
 
+    final isImperial = UnitPreferencesService.instance.isImperial;
     if (sampleEstimate < 500 && sessions.length < 15) {
       _applyZoneBundle(
         _computeZoneCacheBundleIsolate((
           sessions: sessions,
           zoneConfig: zoneConfig,
+          isImperial: isImperial,
         )),
       );
       return;
@@ -506,6 +541,7 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
       compute(_computeZoneCacheBundleIsolate, (
         sessions: sessions,
         zoneConfig: zoneConfig,
+        isImperial: isImperial,
       )).then((bundle) {
         if (!mounted || token != _zoneEvalToken) return;
         setState(() => _applyZoneBundle(bundle));
@@ -515,6 +551,9 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
 
   @override
   void dispose() {
+    UnitPreferencesService.instance.isImperialNotifier.removeListener(
+      _onUnitPreferenceChanged,
+    );
     _selectedVo2Range.removeListener(_onVo2RangeChanged);
     _selectedVo2Range.dispose();
     super.dispose();
@@ -582,7 +621,10 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
           ZoneHeaderMetric(label: 'RUNS', value: '$_runningSessionCount'),
           ZoneHeaderMetric(
             label: 'DISTANCE',
-            value: '${_runningDistanceKm.toStringAsFixed(0)} km',
+            value: UnitPreferencesService.instance.formatDistance(
+              _runningDistanceKm,
+              decimals: 0,
+            ),
           ),
           ZoneHeaderMetric(label: 'BEST PACE', value: _bestPaceLabelValue),
         ],
@@ -1156,7 +1198,10 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
     );
   }
 
-  String _formatPace(double secondsPerKm) => _formatZonePace(secondsPerKm);
+  String _formatPace(double secondsPerKm) => _formatZonePace(
+    secondsPerKm,
+    isImperial: UnitPreferencesService.instance.isImperial,
+  );
 
   String _formatVo2Delta(double? delta) {
     if (delta == null) return '--';
@@ -1453,7 +1498,7 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
             }
           },
           padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(),
+          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
         ),
         Expanded(
           child: TextField(
@@ -1494,7 +1539,7 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
             }
           },
           padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(),
+          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
         ),
       ],
     );
@@ -1765,7 +1810,7 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
                 onPressed: () => onUpdate(value - 5),
                 icon: const Icon(Icons.remove, size: 18),
                 padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
               ),
               Expanded(
                 child: TextField(
@@ -1787,7 +1832,7 @@ class _ProfileZonesSectionState extends State<ProfileZonesSection> {
                 onPressed: () => onUpdate(value + 5),
                 icon: const Icon(Icons.add, size: 18),
                 padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
               ),
             ],
           ),

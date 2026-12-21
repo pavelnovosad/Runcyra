@@ -714,37 +714,43 @@ class _UserContextScreenState extends State<UserContextScreen>
             ),
           ),
           const SizedBox(height: 6),
-          TextFormField(
-            initialValue: initialValue,
-            keyboardType: isNumeric ? TextInputType.number : TextInputType.text,
-            style: const TextStyle(color: _inkPrimary, fontSize: 14),
-            decoration: InputDecoration(
-              hintText: hint,
-              hintStyle: const TextStyle(color: _inkTertiary),
-              filled: true,
-              fillColor: _bgGrouped,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 12,
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(
-                  color: Colors.black.withValues(alpha: 0.06),
+          Semantics(
+            label: title,
+            textField: true,
+            child: TextFormField(
+              initialValue: initialValue,
+              keyboardType: isNumeric
+                  ? TextInputType.number
+                  : TextInputType.text,
+              style: const TextStyle(color: _inkPrimary, fontSize: 14),
+              decoration: InputDecoration(
+                hintText: hint,
+                hintStyle: const TextStyle(color: _inkTertiary),
+                filled: true,
+                fillColor: _bgGrouped,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(
+                    color: Colors.black.withValues(alpha: 0.06),
+                  ),
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide(
+                    color: Colors.black.withValues(alpha: 0.06),
+                  ),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: _accentBlue),
                 ),
               ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(
-                  color: Colors.black.withValues(alpha: 0.06),
-                ),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: const BorderSide(color: _accentBlue),
-              ),
+              onChanged: onChanged,
             ),
-            onChanged: onChanged,
           ),
         ],
       ),

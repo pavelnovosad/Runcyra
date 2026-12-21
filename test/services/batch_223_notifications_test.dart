@@ -32,4 +32,31 @@ void main() {
       await PushNotificationHandler.instance.cancelAll();
     },
   );
+
+  test('resolveRouteForPayload maps known IDs and allowlists routes', () {
+    expect(
+      PushNotificationHandler.resolveRouteForPayload(
+        '{"notificationId":"runcyra_meet_reminder"}',
+      ),
+      '/game/meet',
+    );
+    expect(
+      PushNotificationHandler.resolveRouteForPayload(
+        '{"notificationId":"runcyra_training_reminder"}',
+      ),
+      '/game/training',
+    );
+    expect(
+      PushNotificationHandler.resolveRouteForPayload('{"route":"/game/stats"}'),
+      '/game/stats',
+    );
+    expect(
+      PushNotificationHandler.resolveRouteForPayload(
+        '{"route":"/evil/arbitrary"}',
+      ),
+      isNull,
+    );
+    expect(PushNotificationHandler.resolveRouteForPayload('not-json'), isNull);
+    expect(PushNotificationHandler.resolveRouteForPayload(null), isNull);
+  });
 }

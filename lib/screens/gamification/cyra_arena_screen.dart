@@ -9,6 +9,7 @@ import '../../models/gamification/weekly_league_models.dart';
 import '../../models/user_profile.dart';
 import '../../services/gamification/streak_wager_service.dart';
 import '../../services/gamification/weekly_league_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../widgets/gamification/streak_wager_modal.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 import '../../theme/app_theme.dart';
@@ -39,7 +40,22 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
   void initState() {
     super.initState();
     _profile = widget.profile;
+    UnitPreferencesService.instance.isImperialNotifier.addListener(
+      _onUnitPreferenceChanged,
+    );
     _loadData();
+  }
+
+  @override
+  void dispose() {
+    UnitPreferencesService.instance.isImperialNotifier.removeListener(
+      _onUnitPreferenceChanged,
+    );
+    super.dispose();
+  }
+
+  void _onUnitPreferenceChanged() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _loadData() async {
@@ -743,7 +759,10 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
                       children: [
                         const TextSpan(text: 'Už jen '),
                         TextSpan(
-                          text: '${kmToCatch.toStringAsFixed(1)} km',
+                          text: UnitPreferencesService.instance.formatDistance(
+                            kmToCatch,
+                            decimals: 1,
+                          ),
                           style: const TextStyle(
                             color: Color(0xFF30D158),
                             fontWeight: FontWeight.w800,
@@ -932,7 +951,10 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
             borderRadius: BorderRadius.circular(8),
           ),
           child: Text(
-            '${runner.weeklyKm.toStringAsFixed(1)} km',
+            UnitPreferencesService.instance.formatDistance(
+              runner.weeklyKm,
+              decimals: 1,
+            ),
             style: TextStyle(
               color: color,
               fontSize: 11,
@@ -1280,7 +1302,10 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
 
           // Kilometers
           Text(
-            '${runner.weeklyKm.toStringAsFixed(1)} km',
+            UnitPreferencesService.instance.formatDistance(
+              runner.weeklyKm,
+              decimals: 1,
+            ),
             style: TextStyle(
               color: isUser ? Colors.white : const Color(0xFFE5E5EA),
               fontSize: 14,
@@ -1468,7 +1493,10 @@ class _CyraArenaScreenState extends State<CyraArenaScreen> {
 
           // Stats
           Text(
-            '${currentUser.weeklyKm.toStringAsFixed(1)} km',
+            UnitPreferencesService.instance.formatDistance(
+              currentUser.weeklyKm,
+              decimals: 1,
+            ),
             style: const TextStyle(
               color: Colors.white,
               fontSize: 15,

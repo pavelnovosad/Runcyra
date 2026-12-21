@@ -1110,14 +1110,14 @@ class ActivityMonthCalendar extends StatelessWidget {
 
           // ── Weekday Headers ───────────────────────────────────────────
           Row(
-            children: const [
-              _WeekdayCell('Po'),
-              _WeekdayCell('Út'),
-              _WeekdayCell('St'),
-              _WeekdayCell('Čt'),
-              _WeekdayCell('Pá'),
-              _WeekdayCell('So'),
-              _WeekdayCell('Ne'),
+            children: [
+              _WeekdayCell('Mon'.tr(context)),
+              _WeekdayCell('Tue'.tr(context)),
+              _WeekdayCell('Wed'.tr(context)),
+              _WeekdayCell('Thu'.tr(context)),
+              _WeekdayCell('Fri'.tr(context)),
+              _WeekdayCell('Sat'.tr(context)),
+              _WeekdayCell('Sun'.tr(context)),
             ],
           ),
           const SizedBox(height: 8),

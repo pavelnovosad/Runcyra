@@ -99,9 +99,9 @@ class _CyraTextFieldState extends State<CyraTextField> {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: _isFocused
-              ? effectiveAccent.withValues(alpha: 0.65)
-              : Colors.black.withValues(alpha: 0.08),
-          width: _isFocused ? 1.2 : 0.8,
+              ? effectiveAccent.withValues(alpha: 0.85)
+              : const Color(0xFF7A7A80),
+          width: _isFocused ? 1.5 : 1.0,
         ),
         boxShadow: [
           BoxShadow(
@@ -136,10 +136,7 @@ class _CyraTextFieldState extends State<CyraTextField> {
           hintText: widget.hintText,
           labelText: widget.labelText,
           errorText: widget.errorText,
-          hintStyle: TextStyle(
-            color: AppTheme.shellMuted.withValues(alpha: 0.7),
-            fontSize: 14,
-          ),
+          hintStyle: const TextStyle(color: AppTheme.shellMuted, fontSize: 14),
           labelStyle: TextStyle(
             color: _isFocused ? effectiveAccent : AppTheme.shellMuted,
             fontSize: 14,

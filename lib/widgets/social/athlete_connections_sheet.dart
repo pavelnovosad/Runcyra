@@ -413,7 +413,10 @@ class _FriendTile extends StatelessWidget {
                   ),
                   PopupMenuButton<String>(
                     padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
+                    constraints: const BoxConstraints(
+                      minWidth: 36,
+                      minHeight: 36,
+                    ),
                     icon: Icon(
                       Icons.more_vert_rounded,
                       size: 18,

@@ -830,7 +830,10 @@ class _ActivityCard extends StatelessWidget {
                               backgroundColor: AppTheme.shellSurface,
                               padding: const EdgeInsets.all(10),
                             ),
-                            constraints: const BoxConstraints(),
+                            constraints: const BoxConstraints(
+                              minWidth: 44,
+                              minHeight: 44,
+                            ),
                           ),
                         ],
                       ),

@@ -95,7 +95,7 @@ class _ElevationChartState extends State<ElevationChart> {
                 icon: const Icon(Icons.fullscreen, size: 20),
                 onPressed: widget.onFullscreen,
                 padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
               ),
           ],
         ),

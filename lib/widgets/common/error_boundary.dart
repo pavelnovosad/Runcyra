@@ -223,17 +223,17 @@ class _DegradedStateWidgetState extends State<DegradedStateWidget> {
                 width: 64,
                 height: 64,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFF3366).withValues(alpha: 0.12),
+                  color: const Color(0xFFC62828).withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: const Color(0xFFFF3366).withValues(alpha: 0.35),
+                    color: const Color(0xFFC62828).withValues(alpha: 0.45),
                     width: 1.5,
                   ),
                 ),
                 child: const Icon(
                   Icons.warning_amber_rounded,
                   size: 32,
-                  color: Color(0xFFFF3366),
+                  color: Color(0xFFC62828),
                 ),
               ),
               const SizedBox(height: 18),
@@ -295,7 +295,7 @@ class _DegradedStateWidgetState extends State<DegradedStateWidget> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            color: AppTheme.blueAccent,
+                            color: Color(0xFF005FC6),
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
@@ -304,7 +304,7 @@ class _DegradedStateWidgetState extends State<DegradedStateWidget> {
                       Icon(
                         _showDetails ? Icons.expand_less : Icons.expand_more,
                         size: 16,
-                        color: AppTheme.blueAccent,
+                        color: const Color(0xFF005FC6),
                       ),
                     ],
                   ),

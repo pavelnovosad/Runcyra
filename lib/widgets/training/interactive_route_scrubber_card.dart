@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart' as ll;
 import '../../models/training_session.dart';
 import '../../services/haptic_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/training/activity_recording_service.dart';
 
 /// Interactive Elevation & Telemetry Scrubber Card for workout analysis.
@@ -42,6 +43,21 @@ class _InteractiveRouteScrubberCardState
     _downsampledElevations = _downsampleElevations(
       widget.session.elevationBySecond ?? const [],
     );
+    UnitPreferencesService.instance.isImperialNotifier.addListener(
+      _onUnitPreferenceChanged,
+    );
+  }
+
+  @override
+  void dispose() {
+    UnitPreferencesService.instance.isImperialNotifier.removeListener(
+      _onUnitPreferenceChanged,
+    );
+    super.dispose();
+  }
+
+  void _onUnitPreferenceChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
@@ -188,7 +204,10 @@ class _InteractiveRouteScrubberCardState
               children: [
                 _buildMetricCol(
                   label: 'VZDL.',
-                  value: '${telemetry.distanceKm.toStringAsFixed(2)} km',
+                  value: UnitPreferencesService.instance.formatDistance(
+                    telemetry.distanceKm,
+                    decimals: 2,
+                  ),
                 ),
                 _buildDivider(),
                 _buildMetricCol(
@@ -266,9 +285,9 @@ class _InteractiveRouteScrubberCardState
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                '0.0 km (Start)',
-                style: TextStyle(
+              Text(
+                '0.0 ${UnitPreferencesService.instance.distanceUnit} (Start)',
+                style: const TextStyle(
                   color: Color(0xFF8E8E93),
                   fontSize: 10,
                   fontWeight: FontWeight.w600,
@@ -284,7 +303,7 @@ class _InteractiveRouteScrubberCardState
                 ),
               ),
               Text(
-                '${session.distance.toStringAsFixed(1)} km (Cíl)',
+                '${UnitPreferencesService.instance.formatDistance(session.distance, decimals: 1)} (Cíl)',
                 style: const TextStyle(
                   color: Color(0xFF8E8E93),
                   fontSize: 10,
@@ -487,17 +506,17 @@ class _ScrubTelemetry {
   });
 
   String get formattedPace {
-    final s = paceSecondsPerKm.round();
-    final m = s ~/ 60;
-    final rem = s % 60;
-    return '$m:${rem.toString().padLeft(2, '0')}';
+    return UnitPreferencesService.instance
+        .formatPaceSecondsPerKm(paceSecondsPerKm)
+        .split(' ')
+        .first;
   }
 
   String get formattedGap {
-    final s = gapSecondsPerKm.round();
-    final m = s ~/ 60;
-    final rem = s % 60;
-    return '$m:${rem.toString().padLeft(2, '0')}';
+    return UnitPreferencesService.instance
+        .formatPaceSecondsPerKm(gapSecondsPerKm)
+        .split(' ')
+        .first;
   }
 }
 

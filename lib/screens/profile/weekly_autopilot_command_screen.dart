@@ -382,10 +382,7 @@ class _WeeklyAutopilotCommandScreenState
           decoration: BoxDecoration(
             color: const Color(0xFF1C1C1E),
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.08),
-              width: 0.5,
-            ),
+            border: Border.all(color: const Color(0xFF8E8E93), width: 1.0),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,

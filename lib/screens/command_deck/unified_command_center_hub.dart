@@ -744,7 +744,10 @@ class _HubModuleCardState extends State<_HubModuleCard> {
                     widget.onTogglePin();
                   },
                   tooltip: isPinned ? 'Odepnout' : 'Připnout na začátek',
-                  constraints: const BoxConstraints(),
+                  constraints: const BoxConstraints(
+                    minWidth: 32,
+                    minHeight: 32,
+                  ),
                   padding: const EdgeInsets.all(6),
                 ),
               ],

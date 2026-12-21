@@ -866,7 +866,7 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                   color: _neonCyan,
                   size: 18,
                 ),
-                constraints: const BoxConstraints(),
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                 padding: EdgeInsets.zero,
                 onPressed: () {
                   setState(() {

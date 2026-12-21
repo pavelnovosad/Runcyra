@@ -1962,7 +1962,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                         Text(
                           selectedDay.workouts.isNotEmpty
                               ? '${selectedDay.workouts.first.distanceKm != null ? '${UnitPreferencesService.instance.formatDistance(selectedDay.workouts.first.distanceKm!, decimals: 1)} · ' : ''}${selectedDay.workouts.first.duration.inMinutes} min · ${_czechIntensityLabel(selectedDay.workouts.first.intensityLabel)}'
-                              : 'Aktivní odpočinek, spánek a regenerace',
+                              : 'Active rest, sleep, and recovery'.tr(context),
                           style: const TextStyle(
                             color: Color(0xFF6C6C70),
                             fontSize: 12,
@@ -2510,7 +2510,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
         .length;
     final primaryTarget = _primaryTargetEvent(profile);
     final raceLabel = primaryTarget == null
-        ? 'Bez závodu'
+        ? 'No race'.tr(context)
         : _dfDayMonthYear.format(primaryTarget.date);
 
     return _surface(
@@ -3194,7 +3194,9 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                               foregroundColor: Colors.white,
                             ),
                             child: Text(
-                              events.isEmpty ? 'Přidat' : 'Přidat další',
+                              events.isEmpty
+                                  ? 'Add'.tr(context)
+                                  : 'Add another'.tr(context),
                             ),
                           ),
                         ],
@@ -3255,7 +3257,11 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                       Navigator.pop(context); // Dismiss loading
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text('Chyba při načítání profilu: $e'),
+                          content: Text(
+                            'Error loading profile: {error}'.trWith({
+                              'error': '$e',
+                            }),
+                          ),
                         ),
                       );
                     }
@@ -5270,8 +5276,8 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
       SnackBar(
         content: Text(
           mode == PlanLifeMode.normal
-              ? 'Standardní tréninkový plán byl obnoven.'
-              : 'Režim "${mode.czechLabel}" byl aktivován.',
+              ? 'Standard training plan restored.'.tr(context)
+              : 'Mode "{mode}" activated.'.trWith({'mode': mode.czechLabel}),
         ),
         duration: const Duration(seconds: 2),
       ),
@@ -5295,12 +5301,25 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
     if (!mounted) return;
     await _loadCoachWorkspace(silent: true);
     if (!mounted) return;
+    final units = UnitPreferencesService.instance;
+    final deltaDisplay = units.isImperial
+        ? (insight.suggestedDeltaSecPerKm.abs() /
+                  UnitPreferencesService.kmToMiles)
+              .round()
+        : insight.suggestedDeltaSecPerKm.abs();
+    final paceSuffix = 's/${units.distanceUnit}';
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
           insight.suggestedDeltaSecPerKm < 0
-              ? 'Cílová tempa plánu byla zrychlena o ${insight.suggestedDeltaSecPerKm.abs()} s/km.'
-              : 'Cílová tempa plánu byla zpomalena o ${insight.suggestedDeltaSecPerKm} s/km.',
+              ? 'Plan target paces sped up by {delta} {unit}.'.trWith({
+                  'delta': '$deltaDisplay',
+                  'unit': paceSuffix,
+                })
+              : 'Plan target paces slowed down by {delta} {unit}.'.trWith({
+                  'delta': '$deltaDisplay',
+                  'unit': paceSuffix,
+                }),
         ),
         duration: const Duration(seconds: 2),
       ),

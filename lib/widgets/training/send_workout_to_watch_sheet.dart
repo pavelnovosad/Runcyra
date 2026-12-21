@@ -5,6 +5,7 @@ import '../../localization/app_strings.dart';
 import '../../models/training_plan.dart';
 import '../../services/garmin/garmin_auth_service.dart';
 import '../../services/haptic_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/sync/wearable_workout_sync_service.dart';
 import '../../theme/app_theme.dart';
 import '../cyra/cyra_badge.dart';
@@ -48,6 +49,26 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
   bool _isSuccess = false;
   String? _statusMessage;
   bool _showRawJson = false;
+
+  @override
+  void initState() {
+    super.initState();
+    UnitPreferencesService.instance.isImperialNotifier.addListener(
+      _onUnitPreferenceChanged,
+    );
+  }
+
+  @override
+  void dispose() {
+    UnitPreferencesService.instance.isImperialNotifier.removeListener(
+      _onUnitPreferenceChanged,
+    );
+    super.dispose();
+  }
+
+  void _onUnitPreferenceChanged() {
+    if (mounted) setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -152,8 +173,10 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
             children: [
               _buildStatChip(
                 icon: Icons.straighten_rounded,
-                label:
-                    '${widget.workout.totalDistanceKm.toStringAsFixed(1)} km',
+                label: UnitPreferencesService.instance.formatDistance(
+                  widget.workout.totalDistanceKm,
+                  decimals: 1,
+                ),
                 sublabel: 'Vzdálenost',
               ),
               const SizedBox(width: 10),
@@ -904,6 +927,12 @@ class _SendWorkoutToWatchSheetState extends State<SendWorkoutToWatchSheet> {
 
   String _formatDurationOrDistance(StructuredWorkoutStep step) {
     if (step.distanceMeters != null && step.distanceMeters! > 0) {
+      if (UnitPreferencesService.instance.isImperial) {
+        return UnitPreferencesService.instance.formatDistance(
+          step.distanceMeters! / 1000.0,
+          decimals: 2,
+        );
+      }
       if (step.distanceMeters! >= 1000) {
         return '${(step.distanceMeters! / 1000.0).toStringAsFixed(2)} km';
       }

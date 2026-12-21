@@ -5094,6 +5094,30 @@ class AppStrings {
       'Enter a valid numeric EAN/UPC code.':
           'Zadej platný číselný EAN/UPC kód.',
       'Enter barcode manually': 'Zadat čárový kód ručně',
+      'This field is required.': 'Toto pole je povinné.',
+      'Endurance & running system': 'Vytrvalostní a běžecký systém',
+      'Personalized training, heart rate zone analysis, and recovery tracking.':
+          'Personalizovaný trénink, analýza tepových zón a sledování regenerace organismu.',
+      'Cloud backup restored!': 'Záloha byla úspěšně obnovena z cloudu!',
+      'Apple User': 'Apple Uživatel',
+      'Google User': 'Google Uživatel',
+      'Already have a RUNCYRA account?': 'Již máte účet RUNCYRA?',
+      'Sign in with Google or Apple to restore your data or create a new profile.':
+          'Přihlaste se přes Google nebo Apple pro okamžité obnovení dat nebo pro registraci nového profilu.',
+      'By continuing, you agree to the ': 'Pokračováním souhlasíte se ',
+      ' and ': ' a ',
+      'Error loading profile: {error}': 'Chyba při načítání profilu: {error}',
+      'Active rest, sleep, and recovery':
+          'Aktivní odpočinek, spánek a regenerace',
+      'Standard training plan restored.':
+          'Standardní tréninkový plán byl obnoven.',
+      'Mode "{mode}" activated.': 'Režim "{mode}" byl aktivován.',
+      'Plan target paces sped up by {delta} {unit}.':
+          'Cílová tempa plánu byla zrychlena o {delta} {unit}.',
+      'Plan target paces slowed down by {delta} {unit}.':
+          'Cílová tempa plánu byla zpomalena o {delta} {unit}.',
+      'No race': 'Bez závodu',
+      'Add another': 'Přidat další',
       'Fat': 'Tuky',
       'Favorites': 'Oblíbené',
       'Hide technical details': 'Skrýt technické detaily',
@@ -10249,6 +10273,31 @@ class AppStrings {
       'Enter a valid numeric EAN/UPC code.':
           'Gib einen gültigen numerischen EAN/UPC-Code ein.',
       'Enter barcode manually': 'Barcode manuell eingeben',
+      'This field is required.': 'Dieses Feld ist erforderlich.',
+      'Endurance & running system': 'Ausdauer- & Laufsystem',
+      'Personalized training, heart rate zone analysis, and recovery tracking.':
+          'Personalisiertes Training, Herzfrequenzzonen-Analyse und Erholungs-Tracking.',
+      'Cloud backup restored!': 'Cloud-Backup wurde wiederhergestellt!',
+      'Apple User': 'Apple-Nutzer',
+      'Google User': 'Google-Nutzer',
+      'Already have a RUNCYRA account?': 'Hast du bereits ein RUNCYRA-Konto?',
+      'Sign in with Google or Apple to restore your data or create a new profile.':
+          'Melde dich mit Google oder Apple an, um deine Daten wiederherzustellen oder ein neues Profil zu erstellen.',
+      'By continuing, you agree to the ': 'Mit dem Fortfahren stimmst du den ',
+      ' and ': ' und ',
+      'Error loading profile: {error}':
+          'Fehler beim Laden des Profils: {error}',
+      'Active rest, sleep, and recovery':
+          'Aktive Erholung, Schlaf und Regeneration',
+      'Standard training plan restored.':
+          'Standard-Trainingsplan wiederhergestellt.',
+      'Mode "{mode}" activated.': 'Modus „{mode}“ aktiviert.',
+      'Plan target paces sped up by {delta} {unit}.':
+          'Zieltempos im Plan um {delta} {unit} beschleunigt.',
+      'Plan target paces slowed down by {delta} {unit}.':
+          'Zieltempos im Plan um {delta} {unit} verlangsamt.',
+      'No race': 'Kein Wettkampf',
+      'Add another': 'Weiteren hinzufügen',
       'Fat': 'Fett',
       'Favorites': 'Favoriten',
       'Hide technical details': 'Technische Details ausblenden',
@@ -15443,6 +15492,30 @@ class AppStrings {
       'Enter a valid numeric EAN/UPC code.':
           'Introduce un código EAN/UPC numérico válido.',
       'Enter barcode manually': 'Introducir código de barras manualmente',
+      'This field is required.': 'Este campo es obligatorio.',
+      'Endurance & running system': 'Sistema de resistencia y carrera',
+      'Personalized training, heart rate zone analysis, and recovery tracking.':
+          'Entrenamiento personalizado, análisis de zonas cardíacas y seguimiento de recuperación.',
+      'Cloud backup restored!': '¡Copia de seguridad en la nube restaurada!',
+      'Apple User': 'Usuario de Apple',
+      'Google User': 'Usuario de Google',
+      'Already have a RUNCYRA account?': '¿Ya tienes una cuenta de RUNCYRA?',
+      'Sign in with Google or Apple to restore your data or create a new profile.':
+          'Inicia sesión con Google o Apple para restaurar tus datos o crear un nuevo perfil.',
+      'By continuing, you agree to the ': 'Al continuar, aceptas la ',
+      ' and ': ' y los ',
+      'Error loading profile: {error}': 'Error al cargar el perfil: {error}',
+      'Active rest, sleep, and recovery':
+          'Descanso activo, sueño y recuperación',
+      'Standard training plan restored.':
+          'Plan de entrenamiento estándar restaurado.',
+      'Mode "{mode}" activated.': 'Modo "{mode}" activado.',
+      'Plan target paces sped up by {delta} {unit}.':
+          'Ritmos objetivo acelerados en {delta} {unit}.',
+      'Plan target paces slowed down by {delta} {unit}.':
+          'Ritmos objetivo reducidos en {delta} {unit}.',
+      'No race': 'Sin carrera',
+      'Add another': 'Añadir otro',
       'Fat': 'Grasas',
       'Favorites': 'Favoritos',
       'Hide technical details': 'Ocultar detalles técnicos',

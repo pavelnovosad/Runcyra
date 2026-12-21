@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
 import '../../models/race_pacing_fuel_models.dart';
 import '../../services/haptic_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../theme/app_theme.dart';
 import '../../services/training/race_pacing_strategizer_service.dart';
 import '../training/activity_recording_screen.dart';
@@ -72,14 +73,24 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
       // Half marathon ~ 1h 45m (105 min), Marathon ~ 3h 30m (210 min), 10K ~ 45 min, 5K ~ 21 min
       _targetMinutes = _getDefaultTargetMinutes(_selectedPreset.distanceKm);
     }
+    UnitPreferencesService.instance.isImperialNotifier.addListener(
+      _onUnitPreferenceChanged,
+    );
     _ensurePlanComputed();
   }
 
   @override
   void dispose() {
+    UnitPreferencesService.instance.isImperialNotifier.removeListener(
+      _onUnitPreferenceChanged,
+    );
     _targetTick.dispose();
     _scrubTick.dispose();
     super.dispose();
+  }
+
+  void _onUnitPreferenceChanged() {
+    if (mounted) setState(() {});
   }
 
   void _ensurePlanComputed() {
@@ -355,7 +366,7 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
 
           return ChoiceChip(
             label: Text(
-              '${preset.name} (${preset.distanceKm.toStringAsFixed(1)} km)',
+              '${preset.name} (${UnitPreferencesService.instance.formatDistance(preset.distanceKm, decimals: 1)})',
               style: TextStyle(
                 color: isSelected ? Colors.white : Colors.white70,
                 fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
@@ -384,8 +395,6 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
   Widget _buildTargetConfigCard(double avgPaceMinKm) {
     final hours = _targetMinutes ~/ 60;
     final mins = _targetMinutes % 60;
-    final paceMins = avgPaceMinKm.floor();
-    final paceSecs = ((avgPaceMinKm - paceMins) * 60).round();
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -461,7 +470,9 @@ class _TacticalRacePacingScreenState extends State<TacticalRacePacingScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '$paceMins:${paceSecs.toString().padLeft(2, '0')} /km',
+                      UnitPreferencesService.instance.formatPaceSecondsPerKm(
+                        avgPaceMinKm * 60,
+                      ),
                       style: const TextStyle(
                         color: _brandOrange,
                         fontSize: 16,

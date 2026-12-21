@@ -130,7 +130,7 @@ class LiveSegmentDuelHud extends StatelessWidget {
               IconButton(
                 tooltip: segment.isStarred ? 'Unstar segment' : 'Star segment',
                 padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                 icon: Icon(
                   segment.isStarred
                       ? Icons.star_rounded
@@ -147,7 +147,7 @@ class LiveSegmentDuelHud extends StatelessWidget {
               IconButton(
                 tooltip: 'Close',
                 padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                 icon: const Icon(
                   Icons.close_rounded,
                   color: Colors.white54,

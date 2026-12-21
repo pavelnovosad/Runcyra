@@ -1127,7 +1127,10 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                                 size: 16,
                               ),
                               padding: EdgeInsets.zero,
-                              constraints: const BoxConstraints(),
+                              constraints: const BoxConstraints(
+                                minWidth: 32,
+                                minHeight: 32,
+                              ),
                               onPressed: () {
                                 HapticService.selection();
                                 _togglePlayback(msg.id);
@@ -1257,19 +1260,26 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4.0),
-                child: TextField(
-                  controller: _messageController,
-                  maxLines: null,
-                  style: const TextStyle(
-                    color: _textPrimary,
-                    fontSize: 14,
-                    fontFeatures: [ui.FontFeature.tabularFigures()],
-                  ),
-                  decoration: InputDecoration(
-                    hintText: 'Write a message...'.tr(),
-                    hintStyle: const TextStyle(color: _textMuted, fontSize: 14),
-                    border: InputBorder.none,
-                    isDense: true,
+                child: Semantics(
+                  label: 'Write a message...'.tr(),
+                  textField: true,
+                  child: TextField(
+                    controller: _messageController,
+                    maxLines: null,
+                    style: const TextStyle(
+                      color: _textPrimary,
+                      fontSize: 14,
+                      fontFeatures: [ui.FontFeature.tabularFigures()],
+                    ),
+                    decoration: InputDecoration(
+                      hintText: 'Write a message...'.tr(),
+                      hintStyle: const TextStyle(
+                        color: _textMuted,
+                        fontSize: 14,
+                      ),
+                      border: InputBorder.none,
+                      isDense: true,
+                    ),
                   ),
                 ),
               ),
@@ -1301,12 +1311,16 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
                         : AppTheme.shellSurfaceAlt,
                   ),
                   child: _isSending
-                      ? Padding(
-                          padding: const EdgeInsets.all(10),
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                            semanticsLabel: 'Sending'.tr(context),
+                      ? Semantics(
+                          liveRegion: true,
+                          container: true,
+                          child: Padding(
+                            padding: const EdgeInsets.all(10),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                              semanticsLabel: 'Sending'.tr(context),
+                            ),
                           ),
                         )
                       : Icon(

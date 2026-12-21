@@ -9,6 +9,7 @@ import '../../models/user_profile.dart';
 import '../../models/xp_transaction.dart';
 import '../../services/effects/celebration_service.dart';
 import '../../services/haptic_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 
 class WeeklyAuraShareScreen extends StatefulWidget {
   const WeeklyAuraShareScreen({super.key});
@@ -54,7 +55,7 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
     {
       'title': 'AEROBNÍ BESTIE',
       'accent': _neonCyan,
-      'weeklyDistance': '52.4 km',
+      'weeklyDistanceKm': 52.4,
       'hrvRecovery': '84 ms (Vynikající)',
       'cumulativeStrain': '6.4 / 10',
       'clanPoints': '+250 GET',
@@ -64,7 +65,7 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
     {
       'title': 'ANAEROBNÍ BOUŘE',
       'accent': _neonPink,
-      'weeklyDistance': '38.2 km',
+      'weeklyDistanceKm': 38.2,
       'hrvRecovery': '62 ms (Stabilní)',
       'cumulativeStrain': '8.2 / 10',
       'clanPoints': '+380 GET',
@@ -74,7 +75,7 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
     {
       'title': 'DUŠEVNÍ PRŮTOK',
       'accent': _neonGold,
-      'weeklyDistance': '24.8 km',
+      'weeklyDistanceKm': 24.8,
       'hrvRecovery': '92 ms (Špičkové)',
       'cumulativeStrain': '4.1 / 10',
       'clanPoints': '+120 GET',
@@ -84,7 +85,7 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
     {
       'title': 'VLADAŘ ÚZEMÍ',
       'accent': _neonPurple,
-      'weeklyDistance': '45.1 km',
+      'weeklyDistanceKm': 45.1,
       'hrvRecovery': '71 ms (Dobré)',
       'cumulativeStrain': '7.1 / 10',
       'clanPoints': '+520 GET',
@@ -105,6 +106,13 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
       vsync: this,
       duration: const Duration(seconds: 2),
     );
+    UnitPreferencesService.instance.isImperialNotifier.addListener(
+      _onUnitPreferenceChanged,
+    );
+  }
+
+  void _onUnitPreferenceChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
@@ -125,6 +133,9 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
 
   @override
   void dispose() {
+    UnitPreferencesService.instance.isImperialNotifier.removeListener(
+      _onUnitPreferenceChanged,
+    );
     _exportTimer?.cancel();
     _exportProgressNotifier.dispose();
     _touchPositionNotifier.dispose();
@@ -344,8 +355,13 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                                                       auraOpacity: _auraOpacity,
                                                       activeColor: activeColor,
                                                       weeklyDistance:
-                                                          profile['weeklyDistance']
-                                                              as String,
+                                                          UnitPreferencesService
+                                                              .instance
+                                                              .formatDistance(
+                                                                profile['weeklyDistanceKm']
+                                                                    as double,
+                                                                decimals: 1,
+                                                              ),
                                                       hrvRecovery:
                                                           profile['hrvRecovery']
                                                               as String,

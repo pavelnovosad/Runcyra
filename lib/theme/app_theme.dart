@@ -200,7 +200,7 @@ class AppTheme {
 
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: blueAccent,
+          backgroundColor: const Color(0xFF005FC6),
           foregroundColor: primaryWhite,
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
           shape: RoundedRectangleBorder(
@@ -212,10 +212,7 @@ class AppTheme {
 
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          side: BorderSide(
-            color: Colors.black.withValues(alpha: 0.14),
-            width: 0.8,
-          ),
+          side: const BorderSide(color: Color(0xFF7A7A80), width: 1.0),
           foregroundColor: shellText,
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
           shape: RoundedRectangleBorder(
@@ -229,31 +226,22 @@ class AppTheme {
         fillColor: shellSurface,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(
-            color: Colors.black.withValues(alpha: 0.08),
-            width: 0.8,
-          ),
+          borderSide: const BorderSide(color: Color(0xFF7A7A80), width: 1.0),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(
-            color: Colors.black.withValues(alpha: 0.08),
-            width: 0.8,
-          ),
+          borderSide: const BorderSide(color: Color(0xFF7A7A80), width: 1.0),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: blueAccent, width: 1.4),
+          borderSide: const BorderSide(color: Color(0xFF005FC6), width: 1.6),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFFF3B30), width: 0.8),
+          borderSide: const BorderSide(color: Color(0xFFC62828), width: 1.0),
         ),
         labelStyle: const TextStyle(color: shellMuted, fontSize: 13.5),
-        hintStyle: TextStyle(
-          color: shellMuted.withValues(alpha: 0.65),
-          fontSize: 13.5,
-        ),
+        hintStyle: const TextStyle(color: shellMuted, fontSize: 13.5),
         prefixIconColor: shellMuted,
         suffixIconColor: shellMuted,
         contentPadding: const EdgeInsets.symmetric(

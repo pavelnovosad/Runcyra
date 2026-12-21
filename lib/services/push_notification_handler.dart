@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import '../app_routes.dart';
 import 'crash_reporting_service.dart';
 import 'notifications/local_notification_service.dart';
 
@@ -57,6 +58,56 @@ class PushNotificationHandler {
     'runcyra_plan_adapt': 10,
     'runcyra_weekly_summary': 11,
   };
+
+  static const Map<String, String> _routeByNotificationId = {
+    'runcyra_daily_challenge': AppRoutes.dailyChallenges,
+    'runcyra_weekly_challenge': AppRoutes.dailyChallenges,
+    'runcyra_meet_reminder': AppRoutes.meetLobby,
+    'runcyra_energy': AppRoutes.career,
+    'runcyra_fan_milestone': AppRoutes.career,
+    'runcyra_offline': AppRoutes.career,
+    'runcyra_injury_healed': AppRoutes.training,
+    'runcyra_sponsor': AppRoutes.sponsor,
+    'runcyra_training_reminder': AppRoutes.training,
+    'runcyra_plan_adapt': AppRoutes.training,
+    'runcyra_weekly_summary': AppRoutes.stats,
+  };
+
+  static const Set<String> _allowedRoutes = {
+    AppRoutes.career,
+    AppRoutes.shop,
+    AppRoutes.training,
+    AppRoutes.stats,
+    AppRoutes.calendar,
+    AppRoutes.rivals,
+    AppRoutes.sponsor,
+    AppRoutes.dailyChallenges,
+    AppRoutes.achievements,
+    AppRoutes.meetLobby,
+    AppRoutes.lab,
+    AppRoutes.special3DEffects,
+    AppRoutes.gymAnatomy,
+  };
+
+  /// Maps a notification tap [payload] JSON string to an allowlisted [AppRoutes] path.
+  static String? resolveRouteForPayload(String? payload) {
+    if (payload == null || payload.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(payload);
+      if (decoded is! Map) return null;
+      final explicitRoute = decoded['route'];
+      if (explicitRoute is String && _allowedRoutes.contains(explicitRoute)) {
+        return explicitRoute;
+      }
+      final notificationId = decoded['notificationId'];
+      if (notificationId is String) {
+        return _routeByNotificationId[notificationId];
+      }
+    } catch (_) {
+      return null;
+    }
+    return null;
+  }
 
   // ── Init ───────────────────────────────────────────────────────────────────────
   Future<void> init() async {

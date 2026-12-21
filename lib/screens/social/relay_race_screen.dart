@@ -426,27 +426,69 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
                 const SizedBox(height: 8),
                 Row(
                   children: [
+                    IconButton(
+                      tooltip: 'Decrease'.tr(context),
+                      constraints: const BoxConstraints(
+                        minWidth: 40,
+                        minHeight: 40,
+                      ),
+                      padding: EdgeInsets.zero,
+                      icon: const Icon(
+                        Icons.remove_circle_outline_rounded,
+                        color: _ink,
+                        size: 22,
+                      ),
+                      onPressed: _rivalTeams <= 1
+                          ? null
+                          : () {
+                              HapticService.selection();
+                              setState(() => _rivalTeams -= 1);
+                            },
+                    ),
                     Expanded(
-                      child: Slider.adaptive(
-                        value: _rivalTeams.toDouble(),
-                        min: 1,
-                        max: 4,
-                        divisions: 3,
-                        activeColor: _accent,
-                        inactiveColor: Colors.black.withValues(alpha: 0.10),
-                        label: '$_rivalTeams',
-                        onChanged: (val) {
-                          final newRivals = val.round();
-                          if (newRivals != _rivalTeams) {
-                            HapticService.selection();
-                            setState(() {
-                              _rivalTeams = newRivals;
-                            });
-                          }
-                        },
+                      child: Semantics(
+                        label: 'Rival Teams'.tr(context),
+                        value: '$_rivalTeams',
+                        child: Slider.adaptive(
+                          value: _rivalTeams.toDouble(),
+                          min: 1,
+                          max: 4,
+                          divisions: 3,
+                          activeColor: _accent,
+                          inactiveColor: Colors.black.withValues(alpha: 0.10),
+                          label: '$_rivalTeams',
+                          onChanged: (val) {
+                            final newRivals = val.round();
+                            if (newRivals != _rivalTeams) {
+                              HapticService.selection();
+                              setState(() {
+                                _rivalTeams = newRivals;
+                              });
+                            }
+                          },
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    IconButton(
+                      tooltip: 'Increase'.tr(context),
+                      constraints: const BoxConstraints(
+                        minWidth: 40,
+                        minHeight: 40,
+                      ),
+                      padding: EdgeInsets.zero,
+                      icon: const Icon(
+                        Icons.add_circle_outline_rounded,
+                        color: _ink,
+                        size: 22,
+                      ),
+                      onPressed: _rivalTeams >= 4
+                          ? null
+                          : () {
+                              HapticService.selection();
+                              setState(() => _rivalTeams += 1);
+                            },
+                    ),
+                    const SizedBox(width: 8),
                     Text(
                       '$_rivalTeams',
                       style: const TextStyle(

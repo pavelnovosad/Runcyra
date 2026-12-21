@@ -36,6 +36,9 @@ import 'services/performance/graphics_quality_service.dart';
 import 'services/crash_reporting_service.dart';
 import 'services/network/connectivity_service.dart';
 import 'services/notifications/local_notification_service.dart';
+import 'services/push_notification_handler.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart'
+    show NotificationResponse;
 import 'services/privacy/privacy_geofence_service.dart';
 import 'services/privacy/privacy_consent_service.dart';
 import 'services/training/training_service.dart';
@@ -209,7 +212,7 @@ class _CyraErrorFallback extends StatelessWidget {
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        color: AppTheme.blueAccent,
+                        color: const Color(0xFF005FC6),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
@@ -236,7 +239,10 @@ class _CyraErrorFallback extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: AppTheme.shellBackground,
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: AppTheme.shellBorder),
+                        border: Border.all(
+                          color: const Color(0xFF7A7A80),
+                          width: 1.0,
+                        ),
                       ),
                       child: Text(
                         'Contact support'.tr(),
@@ -423,6 +429,9 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _bridgeRouter.attach();
+    LocalNotificationService.instance.setResponseHandler(
+      _handleNotificationResponse,
+    );
     _setupGlobalDeepLinks();
     if (widget.bootstrapApp) {
       _bootstrapApp();
@@ -431,11 +440,20 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    LocalNotificationService.instance.setResponseHandler(null);
     _bridgeRouter.detach();
     _deepLinkSubscription?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _authSubscription?.cancel();
     super.dispose();
+  }
+
+  void _handleNotificationResponse(NotificationResponse response) {
+    final route = PushNotificationHandler.resolveRouteForPayload(
+      response.payload,
+    );
+    if (route == null) return;
+    _navigatorKey.currentState?.pushNamed(route);
   }
 
   void _setupGlobalDeepLinks() {
@@ -836,29 +854,49 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     if (_isDeviceCompromised) {
-      return MaterialApp(
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.getTheme(),
-        home: _DeviceCompromisedScreen(
-          onRetry: () async {
-            final compromised = await AppSecurityService.instance
-                .isDeviceCompromised(
-                  allowOfflineTesting:
-                      !kReleaseMode &&
-                      OfflineModeService.instance.isOfflineMode,
-                );
-            if (!compromised && mounted) {
-              setState(() => _isDeviceCompromised = false);
-            }
-          },
+      return ValueListenableBuilder<Locale>(
+        valueListenable: AppLocaleController.instance,
+        builder: (context, locale, _) => MaterialApp(
+          debugShowCheckedModeBanner: false,
+          locale: locale,
+          supportedLocales: AppLocaleController.supportedLocales,
+          localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          theme: AppTheme.getTheme(),
+          home: _DeviceCompromisedScreen(
+            onRetry: () async {
+              final compromised = await AppSecurityService.instance
+                  .isDeviceCompromised(
+                    allowOfflineTesting:
+                        !kReleaseMode &&
+                        OfflineModeService.instance.isOfflineMode,
+                  );
+              if (!compromised && mounted) {
+                setState(() => _isDeviceCompromised = false);
+              }
+            },
+          ),
         ),
       );
     }
 
     if (_isBootstrapping) {
-      return const MaterialApp(
-        debugShowCheckedModeBanner: false,
-        home: _RuncyraStartupScreen(),
+      return ValueListenableBuilder<Locale>(
+        valueListenable: AppLocaleController.instance,
+        builder: (context, locale, _) => MaterialApp(
+          debugShowCheckedModeBanner: false,
+          locale: locale,
+          supportedLocales: AppLocaleController.supportedLocales,
+          localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: const _RuncyraStartupScreen(),
+        ),
       );
     }
 

@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../models/training_session.dart';
 import '../../models/user_profile.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/training/garmin_race_time_predictor_service.dart';
 import '../../services/haptic_service.dart';
 import '../cyra/cyra_focusable_tap.dart';
@@ -27,197 +28,203 @@ class GarminRacePredictorCard extends StatelessWidget {
       profile: profile,
     );
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: const Color(0xFF141416),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.08),
-          width: 0.8,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.35),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
+    return ValueListenableBuilder<bool>(
+      valueListenable: UnitPreferencesService.instance.isImperialNotifier,
+      builder: (context, _, _) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: const Color(0xFF141416),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.08),
+            width: 0.8,
           ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Header Row
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 28,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: const Color(0xFFFF9F0A).withValues(alpha: 0.12),
-                      border: Border.all(
-                        color: const Color(0xFFFF9F0A).withValues(alpha: 0.3),
-                        width: 0.8,
-                      ),
-                    ),
-                    child: const Center(
-                      child: Icon(
-                        Icons.timer_outlined,
-                        color: Color(0xFFFF9F0A),
-                        size: 16,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  const Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'PŘEDPOVĚĎ ZÁVODNÍCH ČASŮ',
-                        style: TextStyle(
-                          color: Color(0xFF8E8E93),
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.6,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.35),
+              blurRadius: 16,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Header Row
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: const Color(0xFFFF9F0A).withValues(alpha: 0.12),
+                        border: Border.all(
+                          color: const Color(0xFFFF9F0A).withValues(alpha: 0.3),
+                          width: 0.8,
                         ),
                       ),
+                      child: const Center(
+                        child: Icon(
+                          Icons.timer_outlined,
+                          color: Color(0xFFFF9F0A),
+                          size: 16,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'PŘEDPOVĚĎ ZÁVODNÍCH ČASŮ',
+                          style: TextStyle(
+                            color: Color(0xFF8E8E93),
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.6,
+                          ),
+                        ),
+                        Text(
+                          'Garmin Race Predictor (VDOT)',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.2,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                // Calibrated VO2max Pill
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF38BDF8).withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: const Color(0xFF38BDF8).withValues(alpha: 0.3),
+                      width: 0.8,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.speed_rounded,
+                        color: Color(0xFF38BDF8),
+                        size: 12,
+                      ),
+                      const SizedBox(width: 4),
                       Text(
-                        'Garmin Race Predictor (VDOT)',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.2,
+                        'VO2 ${summary.effectiveVo2max.toStringAsFixed(1)}',
+                        style: const TextStyle(
+                          color: Color(0xFF38BDF8),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          fontFeatures: [ui.FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
                   ),
-                ],
-              ),
-              // Calibrated VO2max Pill
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF38BDF8).withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: const Color(0xFF38BDF8).withValues(alpha: 0.3),
-                    width: 0.8,
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+
+            // 2x2 Bento Grid of Predictions
+            Row(
+              children: [
+                Expanded(
+                  child: _buildDistanceTile(
+                    context,
+                    prediction: summary.fiveKm,
+                    accentColor: const Color(0xFF38BDF8),
                   ),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.speed_rounded,
-                      color: Color(0xFF38BDF8),
-                      size: 12,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'VO2 ${summary.effectiveVo2max.toStringAsFixed(1)}',
-                      style: const TextStyle(
-                        color: Color(0xFF38BDF8),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _buildDistanceTile(
+                    context,
+                    prediction: summary.tenKm,
+                    accentColor: const Color(0xFF30D158),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: _buildDistanceTile(
+                    context,
+                    prediction: summary.halfMarathon,
+                    accentColor: const Color(0xFFFF9F0A),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _buildDistanceTile(
+                    context,
+                    prediction: summary.marathon,
+                    accentColor: const Color(0xFFFF453A),
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 12),
+
+            // Footer note on weekly mileage calibration
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Objem: ${UnitPreferencesService.instance.formatDistance(summary.recentWeeklyMileageKm, decimals: 1)} / týden',
+                  style: const TextStyle(
+                    color: Color(0xFF8E8E93),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    fontFeatures: [ui.FontFeature.tabularFigures()],
+                  ),
+                ),
+                CyraFocusableTap(
+                  onTap: () {
+                    HapticService.selection();
+                    _showPredictorExplanationModal(context, summary);
+                  },
+                  child: const Row(
+                    children: [
+                      Text(
+                        'Detaily výpočtu',
+                        style: TextStyle(
+                          color: Color(0xFF38BDF8),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-
-          // 2x2 Bento Grid of Predictions
-          Row(
-            children: [
-              Expanded(
-                child: _buildDistanceTile(
-                  context,
-                  prediction: summary.fiveKm,
-                  accentColor: const Color(0xFF38BDF8),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _buildDistanceTile(
-                  context,
-                  prediction: summary.tenKm,
-                  accentColor: const Color(0xFF30D158),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: _buildDistanceTile(
-                  context,
-                  prediction: summary.halfMarathon,
-                  accentColor: const Color(0xFFFF9F0A),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _buildDistanceTile(
-                  context,
-                  prediction: summary.marathon,
-                  accentColor: const Color(0xFFFF453A),
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 12),
-
-          // Footer note on weekly mileage calibration
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Objem: ${summary.recentWeeklyMileageKm.toStringAsFixed(1)} km / týden',
-                style: const TextStyle(
-                  color: Color(0xFF8E8E93),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                  fontFeatures: [ui.FontFeature.tabularFigures()],
-                ),
-              ),
-              CyraFocusableTap(
-                onTap: () {
-                  HapticService.selection();
-                  _showPredictorExplanationModal(context, summary);
-                },
-                child: const Row(
-                  children: [
-                    Text(
-                      'Detaily výpočtu',
-                      style: TextStyle(
+                      SizedBox(width: 2),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 14,
                         color: Color(0xFF38BDF8),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
                       ),
-                    ),
-                    SizedBox(width: 2),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      size: 14,
-                      color: Color(0xFF38BDF8),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -345,7 +352,7 @@ class GarminRacePredictorCard extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'Predikce časů je počítána kombinací fyziologické rovnice Jacka Danielse (VDOT) a výkonového zákona únavy Peta Riegela, kalibrovaného na váš reálný 4týdenní běžecký objem (${summary.recentWeeklyMileageKm.toStringAsFixed(1)} km/týden).',
+                'Predikce časů je počítána kombinací fyziologické rovnice Jacka Danielse (VDOT) a výkonového zákona únavy Peta Riegela, kalibrovaného na váš reálný 4týdenní běžecký objem (${UnitPreferencesService.instance.formatDistance(summary.recentWeeklyMileageKm, decimals: 1)}/týden).',
                 style: const TextStyle(
                   color: Color(0xFF8E8E93),
                   fontSize: 13,
@@ -360,7 +367,7 @@ class GarminRacePredictorCard extends StatelessWidget {
               const SizedBox(height: 8),
               _buildModalMetricRow(
                 '4týdenní průměr',
-                '${summary.recentWeeklyMileageKm.toStringAsFixed(1)} km / týden',
+                '${UnitPreferencesService.instance.formatDistance(summary.recentWeeklyMileageKm, decimals: 1)} / týden',
               ),
               const SizedBox(height: 8),
               _buildModalMetricRow(

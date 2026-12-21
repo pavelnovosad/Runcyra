@@ -3411,26 +3411,78 @@ class _WeeklyVolumeCardState extends State<_WeeklyVolumeCard> {
                           ),
                         ],
                       ),
-                      Semantics(
-                        label: 'Weekly distance goal'.tr(context),
-                        value: UnitPreferencesService.instance.formatDistance(
-                          clampedTarget,
-                          decimals: 0,
-                        ),
-                        child: Slider.adaptive(
-                          value: clampedTarget,
-                          min: 10.0,
-                          max: 140.0,
-                          divisions: 26,
-                          activeColor: const Color(0xFFFF5E3A),
-                          onChanged: (v) {
-                            setState(() => _draftTargetKm = v);
-                          },
-                          onChangeEnd: (v) {
-                            widget.onTargetKmChanged?.call(v);
-                            widget.onTargetKmChangeEnd?.call(v);
-                          },
-                        ),
+                      Row(
+                        children: [
+                          IconButton(
+                            tooltip: 'Decrease'.tr(context),
+                            constraints: const BoxConstraints(
+                              minWidth: 40,
+                              minHeight: 40,
+                            ),
+                            padding: EdgeInsets.zero,
+                            icon: const Icon(
+                              Icons.remove_circle_outline_rounded,
+                              color: Color(0xFF3A3A3C),
+                              size: 22,
+                            ),
+                            onPressed: clampedTarget <= 10.0
+                                ? null
+                                : () {
+                                    final next = (clampedTarget - 5.0).clamp(
+                                      10.0,
+                                      140.0,
+                                    );
+                                    setState(() => _draftTargetKm = next);
+                                    widget.onTargetKmChanged?.call(next);
+                                    widget.onTargetKmChangeEnd?.call(next);
+                                  },
+                          ),
+                          Expanded(
+                            child: Semantics(
+                              label: 'Weekly distance goal'.tr(context),
+                              value: UnitPreferencesService.instance
+                                  .formatDistance(clampedTarget, decimals: 0),
+                              child: Slider.adaptive(
+                                value: clampedTarget,
+                                min: 10.0,
+                                max: 140.0,
+                                divisions: 26,
+                                activeColor: const Color(0xFFFF5E3A),
+                                onChanged: (v) {
+                                  setState(() => _draftTargetKm = v);
+                                },
+                                onChangeEnd: (v) {
+                                  widget.onTargetKmChanged?.call(v);
+                                  widget.onTargetKmChangeEnd?.call(v);
+                                },
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Increase'.tr(context),
+                            constraints: const BoxConstraints(
+                              minWidth: 40,
+                              minHeight: 40,
+                            ),
+                            padding: EdgeInsets.zero,
+                            icon: const Icon(
+                              Icons.add_circle_outline_rounded,
+                              color: Color(0xFF3A3A3C),
+                              size: 22,
+                            ),
+                            onPressed: clampedTarget >= 140.0
+                                ? null
+                                : () {
+                                    final next = (clampedTarget + 5.0).clamp(
+                                      10.0,
+                                      140.0,
+                                    );
+                                    setState(() => _draftTargetKm = next);
+                                    widget.onTargetKmChanged?.call(next);
+                                    widget.onTargetKmChangeEnd?.call(next);
+                                  },
+                          ),
+                        ],
                       ),
                     ],
                   );

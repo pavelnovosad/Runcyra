@@ -1030,7 +1030,7 @@ class _RaceResultScreenState extends State<RaceResultScreen>
               const Spacer(),
               IconButton(
                 padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                 icon: const Icon(Icons.fullscreen, color: _cyan, size: 20),
                 onPressed: () => _openPhotoFinishFullscreen(r),
                 tooltip: 'Celá obrazovka / Zvětšit',

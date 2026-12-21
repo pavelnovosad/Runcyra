@@ -440,7 +440,10 @@ class _CircadianOptimizerScreenState extends State<CircadianOptimizerScreen>
                                 ),
                                 IconButton(
                                   tooltip: 'Close'.tr(),
-                                  constraints: const BoxConstraints(),
+                                  constraints: const BoxConstraints(
+                                    minWidth: 32,
+                                    minHeight: 32,
+                                  ),
                                   padding: EdgeInsets.zero,
                                   icon: const Icon(
                                     Icons.close_rounded,

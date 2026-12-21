@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../localization/app_locale_controller.dart';
 import '../localization/app_strings.dart';
 import '../services/crash_reporting_service.dart';
 import '../services/haptic_service.dart';
@@ -176,13 +175,6 @@ class _MainShellState extends State<MainShell> {
   }
 
   String _resolveShellTabLabel(BuildContext context, String key) {
-    final controllerCode = AppLocaleController.instance.currentCode;
-    final systemCode =
-        WidgetsBinding.instance.platformDispatcher.locale.languageCode;
-    if (controllerCode == 'cs' ||
-        (controllerCode == 'en' && systemCode == 'cs')) {
-      return AppStrings('cs').text(key);
-    }
     return key.tr(context);
   }
 

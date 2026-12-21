@@ -487,7 +487,10 @@ class _Spatial3DHurdleKinematicsState extends State<Spatial3DHurdleKinematics>
                               : 'Play animation',
                           iconSize: 22.0,
                           padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(),
+                          constraints: const BoxConstraints(
+                            minWidth: 36,
+                            minHeight: 36,
+                          ),
                           icon: Icon(
                             _isPlaying
                                 ? Icons.pause_circle_filled

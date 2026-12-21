@@ -183,6 +183,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
             keyboardType: TextInputType.number,
             autofocus: true,
             decoration: InputDecoration(
+              labelText: 'Enter barcode manually'.tr(ctx),
               hintText: 'e.g. 8594001234567'.tr(ctx),
               errorText: errorText,
             ),
@@ -617,12 +618,13 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const SizedBox(
+                      SizedBox(
                         width: 34,
                         height: 34,
                         child: CircularProgressIndicator(
                           strokeWidth: 3,
                           color: _accent,
+                          semanticsLabel: 'Fetching nutrition data...'.tr(),
                         ),
                       ),
                       const SizedBox(height: 16),

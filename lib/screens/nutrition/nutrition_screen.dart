@@ -1472,7 +1472,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
                 ),
               ),
               Text(
-                'Upravit {food}'.trWith({'food': entry.food.name}),
+                'Edit {food}'.trWith({'food': entry.food.name}),
                 style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,

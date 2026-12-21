@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../models/track_oval_tactics_models.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/track/track_oval_visualizer_painter.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
@@ -55,6 +56,13 @@ class _TrackOvalTacticsScreenState extends State<TrackOvalTacticsScreen>
       vsync: this,
       duration: const Duration(seconds: 8),
     );
+    UnitPreferencesService.instance.isImperialNotifier.addListener(
+      _onUnitPreferenceChanged,
+    );
+  }
+
+  void _onUnitPreferenceChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
@@ -69,6 +77,9 @@ class _TrackOvalTacticsScreenState extends State<TrackOvalTacticsScreen>
 
   @override
   void dispose() {
+    UnitPreferencesService.instance.isImperialNotifier.removeListener(
+      _onUnitPreferenceChanged,
+    );
     _runnerController.dispose();
     super.dispose();
   }
@@ -519,7 +530,7 @@ class _TrackOvalTacticsScreenState extends State<TrackOvalTacticsScreen>
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Při rychlosti ${plan.averageSpeedKmh.toStringAsFixed(1)} km/h působí v Dráze $_selectedLane dostředivé zrychlení ${plan.laneGeometry.centripetalAcceleration(plan.sectors.first.avgSpeedMps).toStringAsFixed(2)} m/s². Vnitřní noha musí absorbovat o ${(_selectedLane == 1 ? 16 : 6)}% vyšší vertikálně-laterální impulz než na rovince.',
+                    'Při rychlosti ${UnitPreferencesService.instance.speedInPreferredUnit(plan.averageSpeedKmh).toStringAsFixed(1)} ${UnitPreferencesService.instance.speedUnit} působí v Dráze $_selectedLane dostředivé zrychlení ${plan.laneGeometry.centripetalAcceleration(plan.sectors.first.avgSpeedMps).toStringAsFixed(2)} m/s². Vnitřní noha musí absorbovat o ${(_selectedLane == 1 ? 16 : 6)}% vyšší vertikálně-laterální impulz než na rovince.',
                     style: TextStyle(
                       fontSize: 11,
                       height: 1.4,
@@ -704,7 +715,7 @@ class _TrackOvalTacticsScreenState extends State<TrackOvalTacticsScreen>
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
-                                  '${sec.avgSpeedKmh.toStringAsFixed(1)} km/h',
+                                  '${UnitPreferencesService.instance.speedInPreferredUnit(sec.avgSpeedKmh).toStringAsFixed(1)} ${UnitPreferencesService.instance.speedUnit}',
                                   style: const TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
