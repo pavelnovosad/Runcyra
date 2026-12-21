@@ -5,7 +5,9 @@ import 'package:intl/intl.dart';
 import '../../services/haptic_service.dart';
 import '../../services/training/race_benchmark_service.dart';
 import '../../services/training/race_pacing_strategizer_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/formatters.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../localization/app_strings.dart';
 import 'activity_recording_screen.dart';
@@ -61,12 +63,22 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
   @override
   void initState() {
     super.initState();
+    UnitPreferencesService.instance.isImperialNotifier.addListener(
+      _onUnitPreferenceChanged,
+    );
     _recalculatePaces(notifyRoot: false);
     _resolveBenchmark();
   }
 
+  void _onUnitPreferenceChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    UnitPreferencesService.instance.isImperialNotifier.removeListener(
+      _onUnitPreferenceChanged,
+    );
     _controlsTick.dispose();
     super.dispose();
   }
@@ -191,11 +203,8 @@ class _RacePredictorScreenState extends State<RacePredictorScreen> {
     }
   }
 
-  String _formatPace(double secondsPerKm) {
-    final int minutes = (secondsPerKm / 60).floor();
-    final int seconds = (secondsPerKm % 60).round();
-    return '$minutes:${seconds.toString().padLeft(2, '0')} /km';
-  }
+  String _formatPace(double secondsPerKm) =>
+      RunCyraFormatters.formatPaceSeconds(secondsPerKm, includeUnit: true);
 
   @override
   Widget build(BuildContext context) {

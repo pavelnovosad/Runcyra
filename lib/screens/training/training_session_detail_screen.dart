@@ -184,6 +184,9 @@ class _TrainingSessionDetailScreenState
   @override
   void initState() {
     super.initState();
+    UnitPreferencesService.instance.isImperialNotifier.addListener(
+      _onUnitPreferenceChanged,
+    );
     _loadMapDarkModePreference();
     _loadProfile();
     _loadSessionVisualsAsync(includeStorytelling: true);
@@ -230,8 +233,15 @@ class _TrainingSessionDetailScreenState
     return _cachedColoredPolylines ?? const [];
   }
 
+  void _onUnitPreferenceChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    UnitPreferencesService.instance.isImperialNotifier.removeListener(
+      _onUnitPreferenceChanged,
+    );
     _scrubbedPosition.dispose();
     _syncedScrubProgress.dispose();
     super.dispose();
@@ -704,8 +714,8 @@ class _TrainingSessionDetailScreenState
                             ),
                           ),
                           subtitle: Text(
-                            '${DateFormat('d. M. yyyy').format(item.dateTime)} • ${item.distance.toStringAsFixed(2)} km'
-                            '${pace != null ? ' • ${Split.formatPace(pace)} /km' : ''}',
+                            '${DateFormat('d. M. yyyy').format(item.dateTime)} • ${UnitPreferencesService.instance.formatDistance(item.distance, decimals: 2)}'
+                            '${pace != null ? ' • ${UnitPreferencesService.instance.isImperial ? Split.formatPace(pace / UnitPreferencesService.kmToMiles) : Split.formatPace(pace)} ${UnitPreferencesService.instance.paceUnit}' : ''}',
                             style: const TextStyle(
                               color: Color(0xFF8E8E93),
                               fontSize: 12,
@@ -1117,7 +1127,7 @@ class _TrainingSessionDetailScreenState
                             _buildOverlayExportCard(
                               title: 'Souhrn aktivity',
                               subtitle:
-                                  '${widget.session.distance.toStringAsFixed(2)} km · ${_formatDuration(widget.session.movingTime)}',
+                                  '${UnitPreferencesService.instance.formatDistance(widget.session.distance, decimals: 2)} · ${_formatDuration(widget.session.movingTime)}',
                               overlayId: 'summary',
                               boundaryKey: _summaryOverlayKey,
                               fileName: _overlayFileName('summary'),
@@ -2604,7 +2614,7 @@ class _TrainingSessionDetailScreenState
                 child: _buildStoryMetricChip(
                   label: 'This route',
                   value:
-                      '${widget.session.distance.toStringAsFixed(1)} km${isClosedLoop ? ' loop' : ''}',
+                      '${UnitPreferencesService.instance.formatDistance(widget.session.distance, decimals: 1)}${isClosedLoop ? ' loop' : ''}',
                   accent: const Color(0xFF007AFF),
                 ),
               ),
@@ -2746,13 +2756,14 @@ class _TrainingSessionDetailScreenState
   }
 
   void _openPostSessionStory() {
-    final distanceLabel = widget.session.distance.toStringAsFixed(
-      widget.session.distance >= 10 ? 0 : 1,
+    final distanceLabel = UnitPreferencesService.instance.formatDistance(
+      widget.session.distance,
+      decimals: widget.session.distance >= 10 ? 0 : 1,
     );
     final metadataLine =
         '${DateFormat.yMMMd().format(widget.session.dateTime)} · '
         '${widget.session.activityType.displayName} · '
-        '$distanceLabel km · '
+        '$distanceLabel · '
         '${widget.session.duration.inMinutes} min';
 
     final story = _storytellingSummary;
@@ -5686,9 +5697,7 @@ class _TrainingSessionDetailScreenState
               ),
             ),
             subtitle: Text(
-              '{distance} km total'.trWith({
-                'distance': equipment.totalDistance.toStringAsFixed(1),
-              }),
+              '${UnitPreferencesService.instance.formatDistance(equipment.totalDistance, decimals: 1)} total',
               style: const TextStyle(color: Color(0xFF6C6C70), fontSize: 12),
             ),
             trailing: equipment.brand?.logoUrl != null

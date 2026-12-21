@@ -18,6 +18,8 @@ import '../../services/weather/weather_service.dart';
 import '../../widgets/training/gps_route_recording_card.dart';
 import '../../widgets/map/map_tile_presets.dart';
 import '../../services/haptic_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
+import '../../utils/formatters.dart';
 import '../../widgets/cyra/cyra.dart';
 
 class AddEditTrainingSessionScreen extends StatefulWidget {
@@ -101,6 +103,9 @@ class _AddEditTrainingSessionScreenState
   @override
   void initState() {
     super.initState();
+    UnitPreferencesService.instance.isImperialNotifier.addListener(
+      _onUnitPreferenceChanged,
+    );
     _loadEquipment();
     _loadWeather();
 
@@ -169,8 +174,15 @@ class _AddEditTrainingSessionScreenState
         '$hours:${minutes.toString().padLeft(2, '0')}';
   }
 
+  void _onUnitPreferenceChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    UnitPreferencesService.instance.isImperialNotifier.removeListener(
+      _onUnitPreferenceChanged,
+    );
     _distanceController.dispose();
     _notesController.dispose();
     _avgHeartRateController.dispose();
@@ -745,9 +757,7 @@ class _AddEditTrainingSessionScreenState
     if (dist == null || dist <= 0 || _duration.inSeconds <= 0) return null;
     final totalSec = _duration.inSeconds;
     final secPerKm = totalSec / dist;
-    final mins = secPerKm ~/ 60;
-    final secs = (secPerKm % 60).round();
-    return '$mins:${secs.toString().padLeft(2, '0')} /km';
+    return RunCyraFormatters.formatPaceSeconds(secPerKm, includeUnit: true);
   }
 
   Widget _buildBorgRpeSelector() {
@@ -1076,7 +1086,7 @@ class _AddEditTrainingSessionScreenState
                 ),
                 if (selected != null) ...[
                   Text(
-                    '${distKm.toStringAsFixed(0)} / ${maxKm.toStringAsFixed(0)} km',
+                    '${RunCyraFormatters.formatDistanceKm(distKm, decimals: 0, includeUnit: false)} / ${RunCyraFormatters.formatDistanceKm(maxKm, decimals: 0)}',
                     style: const TextStyle(
                       color: Color(0xFF8E8E93),
                       fontSize: 11.5,
@@ -1195,7 +1205,7 @@ class _AddEditTrainingSessionScreenState
                               isSelected: _equipmentId == e.id,
                               title: e.name,
                               subtitle:
-                                  '${dist.toStringAsFixed(0)} / ${maxKm.toStringAsFixed(0)} km • $integrityPct%',
+                                  '${RunCyraFormatters.formatDistanceKm(dist, decimals: 0, includeUnit: false)} / ${RunCyraFormatters.formatDistanceKm(maxKm, decimals: 0)} • $integrityPct%',
                               icon: _getEquipmentIcon(e.category),
                               isDefault: e.isDefault,
                               onTap: () {

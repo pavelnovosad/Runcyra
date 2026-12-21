@@ -15,6 +15,7 @@ import '../../services/training/training_log_filter.dart';
 import '../../services/training/training_service.dart';
 import '../../services/training/volume_goal_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
+import '../../utils/formatters.dart';
 import '../../widgets/map/mini_route_silhouette.dart';
 import '../../services/training/activity_import_service.dart';
 import '../../services/strava/strava_auth_service.dart';
@@ -1440,9 +1441,15 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                           minGoal,
                           maxGoal,
                         );
+                        final isImp =
+                            UnitPreferencesService.instance.isImperial;
                         final sliderLabel = isMonthly
-                            ? 'Upravit měsíční cíl v km'
-                            : 'Upravit týdenní cíl v km';
+                            ? (isImp
+                                  ? 'Upravit měsíční cíl v mi'
+                                  : 'Upravit měsíční cíl v km')
+                            : (isImp
+                                  ? 'Upravit týdenní cíl v mi'
+                                  : 'Upravit týdenní cíl v km');
                         return SliderTheme(
                           data: SliderTheme.of(context).copyWith(
                             trackHeight: 4,
@@ -1459,7 +1466,10 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                           ),
                           child: Semantics(
                             label: sliderLabel,
-                            value: '${clampedGoal.round()} km',
+                            value: RunCyraFormatters.formatDistanceKm(
+                              clampedGoal,
+                              decimals: 0,
+                            ),
                             child: Slider(
                               value: clampedGoal,
                               min: minGoal,
@@ -2811,7 +2821,10 @@ class _EditVolumeGoalSheetState extends State<_EditVolumeGoalSheet> {
               spacing: 8,
               runSpacing: 8,
               children: _presets.map((km) {
-                final label = '${km.toStringAsFixed(0)} km';
+                final label = RunCyraFormatters.formatDistanceKm(
+                  km,
+                  decimals: 0,
+                );
                 return ActionChip(
                   backgroundColor: chipBg,
                   side: BorderSide(

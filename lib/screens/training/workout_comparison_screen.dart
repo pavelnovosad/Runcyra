@@ -5,7 +5,9 @@ import 'package:intl/intl.dart';
 
 import '../../models/training_session.dart';
 import '../../services/haptic_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/training/workout_comparison_service.dart';
+import '../../utils/formatters.dart';
 
 class WorkoutComparisonScreen extends StatefulWidget {
   const WorkoutComparisonScreen({
@@ -43,6 +45,21 @@ class _WorkoutComparisonScreenState extends State<WorkoutComparisonScreen> {
     super.initState();
     _sessionA = widget.sessionA;
     _sessionB = widget.initialSessionB;
+    UnitPreferencesService.instance.isImperialNotifier.addListener(
+      _onUnitPreferenceChanged,
+    );
+  }
+
+  void _onUnitPreferenceChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    UnitPreferencesService.instance.isImperialNotifier.removeListener(
+      _onUnitPreferenceChanged,
+    );
+    super.dispose();
   }
 
   void _swapSessions() {
@@ -116,8 +133,8 @@ class _WorkoutComparisonScreenState extends State<WorkoutComparisonScreen> {
                             ),
                           ),
                           subtitle: Text(
-                            '${DateFormat('d. M. yyyy').format(item.dateTime)} • ${item.distance.toStringAsFixed(2)} km'
-                            '${pace != null ? ' • ${_formatPace(pace)} /km' : ''}',
+                            '${DateFormat('d. M. yyyy').format(item.dateTime)} • ${RunCyraFormatters.formatDistanceKm(item.distance, decimals: 2)}'
+                            '${pace != null ? ' • ${RunCyraFormatters.formatPaceSeconds(pace, includeUnit: true)}' : ''}',
                             style: const TextStyle(
                               color: _inkSecondary,
                               fontSize: 12,
@@ -289,11 +306,18 @@ class _WorkoutComparisonScreenState extends State<WorkoutComparisonScreen> {
                 child: _buildDeltaTile(
                   label: 'DELTA TEMPA',
                   primary: _formatSignedDeltaSeconds(
-                    report.avgPaceDeltaSec,
-                    unit: ' s/km',
+                    report.avgPaceDeltaSec == null
+                        ? null
+                        : (UnitPreferencesService.instance.isImperial
+                              ? report.avgPaceDeltaSec! /
+                                    UnitPreferencesService.kmToMiles
+                              : report.avgPaceDeltaSec!),
+                    unit: UnitPreferencesService.instance.isImperial
+                        ? ' s/mi'
+                        : ' s/km',
                   ),
                   subtitle:
-                      '${_formatPace(report.avgPaceASec)} vs ${_formatPace(report.avgPaceBSec)} /km',
+                      '${RunCyraFormatters.formatPaceSeconds(report.avgPaceASec)} vs ${RunCyraFormatters.formatPaceSeconds(report.avgPaceBSec, includeUnit: true)}',
                   accent: report.avgPaceDeltaSec == null
                       ? _inkTertiary
                       : (paceBetter ? _accentGreen : _accentAmber),
@@ -303,8 +327,14 @@ class _WorkoutComparisonScreenState extends State<WorkoutComparisonScreen> {
               Expanded(
                 child: _buildDeltaTile(
                   label: 'VZDÁLENOST & ČAS',
-                  primary:
-                      '${report.distanceDeltaKm >= 0 ? '+' : ''}${report.distanceDeltaKm.toStringAsFixed(2)} km',
+                  primary: () {
+                    final isImp = UnitPreferencesService.instance.isImperial;
+                    final d = isImp
+                        ? report.distanceDeltaKm *
+                              UnitPreferencesService.kmToMiles
+                        : report.distanceDeltaKm;
+                    return '${d >= 0 ? '+' : ''}${d.toStringAsFixed(2)} ${isImp ? 'mi' : 'km'}';
+                  }(),
                   subtitle:
                       'Čas ${_formatSignedDurationDelta(report.durationDelta)}',
                   accent: _accentBlue,
@@ -577,7 +607,7 @@ class _WorkoutComparisonScreenState extends State<WorkoutComparisonScreen> {
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
-              '${session.distance.toStringAsFixed(2)} km • ${_formatPace(paceSec)} /km',
+              '${RunCyraFormatters.formatDistanceKm(session.distance, decimals: 2)} • ${RunCyraFormatters.formatPaceSeconds(paceSec, includeUnit: true)}',
               style: TextStyle(
                 color: accent,
                 fontSize: 12,
