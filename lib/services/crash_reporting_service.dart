@@ -268,11 +268,11 @@ class CrashReportingService {
   );
   static final RegExp _creditCardRegex = RegExp(r'\b(?:\d[ -]*?){13,16}\b');
   static final RegExp _sensitiveKeyValueRegex = RegExp(
-    r'(password|passwd|pwd|secret|api_key|apikey|access_token|refresh_token|private_key|auth_token|token)\s*[:=]\s*["\x27]?([^"\x27,\s]+)["\x27]?',
+    r'(password|passwd|pwd|secret|api_key|apikey|access_token|refresh_token|private_key|auth_token|token)["\x27]?\s*[:=]\s*["\x27]?([^"\x27,\s}\]]+)["\x27]?',
     caseSensitive: false,
   );
   static final RegExp _gpsCoordsRegex = RegExp(
-    r'(latitude|longitude|lat|lng)\s*[:=]\s*(-?\d+\.\d{3,})',
+    r'(latitude|longitude|lat|lng)["\x27]?\s*[:=]\s*(-?\d+\.\d{3,})',
     caseSensitive: false,
   );
 

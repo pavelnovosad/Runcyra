@@ -23,7 +23,9 @@ _decodeGpsRoutesIsolate(List<String> routesJson) {
       routes.add(GpsRoute.fromJson(jsonDecode(jsonStr)));
     } catch (e) {
       corruptCount++;
-      firstError ??= e.toString();
+      firstError ??= e is FormatException
+          ? 'FormatException (redacted payload)'
+          : e.runtimeType.toString();
     }
   }
   return (routes: routes, corruptCount: corruptCount, firstError: firstError);
@@ -39,7 +41,9 @@ _decodeMapAreasIsolate(List<String> areasJson) {
       areas.add(MapArea.fromJson(jsonDecode(jsonStr)));
     } catch (e) {
       corruptCount++;
-      firstError ??= e.toString();
+      firstError ??= e is FormatException
+          ? 'FormatException (redacted payload)'
+          : e.runtimeType.toString();
     }
   }
   return (areas: areas, corruptCount: corruptCount, firstError: firstError);

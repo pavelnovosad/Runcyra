@@ -636,9 +636,16 @@ class AwsAuthService {
       }(),
     ]);
 
-    // 3. Clear AWS session from SecureStorageService, legacy prefs, and keychain in parallel
+    // 3. Revoke cloud session BEFORE deleting the dynamic HMAC signing key.
     final secureStorage = SecureStorageService.instance;
     final logoutUid = _userId;
+    if (logoutUid != null && logoutUid.isNotEmpty) {
+      try {
+        await AwsSyncService.instance.logoutCloudSession(logoutUid);
+      } catch (e) {
+        debugPrint('[AwsAuthService] Cloud logout failed: $e');
+      }
+    }
     await Future.wait([
       secureStorage.removeAll([
         'aws_auth_signed_in',
@@ -674,14 +681,6 @@ class AwsAuthService {
           );
         }
       }(),
-      if (logoutUid != null && logoutUid.isNotEmpty)
-        () async {
-          try {
-            await AwsSyncService.instance.logoutCloudSession(logoutUid);
-          } catch (e) {
-            debugPrint('[AwsAuthService] Cloud logout failed: $e');
-          }
-        }(),
     ]);
     _accessToken = null;
     _backendUserId = null;
@@ -891,9 +890,16 @@ class AwsAuthService {
       }(),
     ]);
 
-    // 4. Clear SecureStorageService, keychain, and cloud session in parallel
+    // 4. Revoke cloud session BEFORE deleting the dynamic HMAC signing key.
     final secureStorage = SecureStorageService.instance;
     final logoutUid = _userId;
+    if (logoutUid != null && logoutUid.isNotEmpty) {
+      try {
+        await AwsSyncService.instance.logoutCloudSession(logoutUid);
+      } catch (e) {
+        debugPrint('[AwsAuthService] Cloud logout failed: $e');
+      }
+    }
     await Future.wait([
       secureStorage.removeAll([
         'aws_auth_signed_in',
@@ -908,14 +914,6 @@ class AwsAuthService {
       ]),
       _secureStorage.delete(key: 'runcyra_dynamic_hmac_key'),
       _secureStorage.delete(key: 'strava_access_token'),
-      if (logoutUid != null && logoutUid.isNotEmpty)
-        () async {
-          try {
-            await AwsSyncService.instance.logoutCloudSession(logoutUid);
-          } catch (e) {
-            debugPrint('[AwsAuthService] Cloud logout failed: $e');
-          }
-        }(),
     ]);
     _accessToken = null;
     _backendUserId = null;

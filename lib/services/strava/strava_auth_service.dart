@@ -985,6 +985,7 @@ class StravaAuthService {
       return newToken;
     } catch (e) {
       debugPrint('[StravaAuth] Direct token refresh failed: $e');
+      if (epoch != _authEpoch) return null;
       return currentToken;
     }
   }

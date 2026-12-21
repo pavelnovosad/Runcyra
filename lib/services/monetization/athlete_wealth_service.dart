@@ -117,6 +117,13 @@ class AthleteWealthService {
 
   bool _initialized = false;
 
+  /// Clears in-memory wealth balances and initialization flag on sign-out so a
+  /// subsequent account never inherits the previous user's balances.
+  void resetInMemoryState() {
+    _initialized = false;
+    stateNotifier.value = AthleteWealthState.initial();
+  }
+
   Future<void> initialize() async {
     if (_initialized) return;
     try {

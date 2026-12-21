@@ -48,6 +48,8 @@ import '../map/personal_heatmap_service.dart';
 import '../map/saved_routes_service.dart';
 import '../map/territory_capture_service.dart';
 import '../map_service.dart';
+import '../monetization/athlete_wealth_service.dart';
+import '../monetization/monetization_service.dart';
 import '../native_surface_export_service.dart';
 import '../news_service.dart';
 import '../nutrition/food_api_service.dart';
@@ -1164,8 +1166,12 @@ class AwsBackupService {
   }
 
   Future<void> clearLocalData() async {
-    // Invalidate in-flight FoodApiService async cache writes before wiping prefs.
+    // Invalidate in-flight caches and reset monetization/wealth entitlements
+    // synchronously BEFORE the first await so subsequent accounts never inherit
+    // the signed-out user's balances or subscription tier.
     FoodApiService.clearCache();
+    AthleteWealthService.instance.resetInMemoryState();
+    MonetizationService.instance.resetInMemoryState();
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();

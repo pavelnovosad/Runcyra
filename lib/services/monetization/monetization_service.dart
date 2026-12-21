@@ -35,6 +35,14 @@ class MonetizationService {
   Future<void>? _inFlightInit;
   Future<void>? _mobileAdsInitFuture;
 
+  /// Resets in-memory subscription tier and initialization flags on sign-out so
+  /// a subsequent account cannot inherit paid entitlements.
+  void resetInMemoryState() {
+    _initialized = false;
+    _inFlightInit = null;
+    subscriptionTierNotifier.value = SubscriptionTier.free;
+  }
+
   Future<void> _initializeMobileAdsOnce() {
     if (kIsWeb ||
         (defaultTargetPlatform != TargetPlatform.android &&
