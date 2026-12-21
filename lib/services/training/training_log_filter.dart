@@ -117,8 +117,9 @@ class TrainingLogFilter {
       TrainingSession? best;
       var bestPace = double.infinity;
       for (final s in group) {
-        final pace = (s.averagePace != null && s.averagePace! > 0)
-            ? s.averagePace!
+        final paceSec = s.averagePaceSecondsPerKm;
+        final pace = (paceSec != null && paceSec > 0)
+            ? paceSec
             : (s.duration.inSeconds / s.distance);
         if (pace > 0 && pace < bestPace) {
           bestPace = pace;

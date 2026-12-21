@@ -7,6 +7,7 @@ import '../../models/training_session.dart';
 import '../../models/user_profile.dart';
 import '../../services/equipment_intelligence_service.dart';
 import '../../services/haptic_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../cyra/cyra.dart';
 import '../whoop/shoe_cushioning_whoop_ring.dart';
 
@@ -266,7 +267,7 @@ class _TodayShoeWearCardState extends State<TodayShoeWearCard> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          '${displayDistanceKm.toStringAsFixed(0)} / ${thresholdKm.toStringAsFixed(0)} km',
+                          '${UnitPreferencesService.instance.distanceInPreferredUnit(displayDistanceKm).toStringAsFixed(0)} / ${UnitPreferencesService.instance.formatDistance(thresholdKm, decimals: 0)}',
                           style: const TextStyle(
                             color: _textSecondary,
                             fontSize: 11.5,
@@ -276,7 +277,7 @@ class _TodayShoeWearCardState extends State<TodayShoeWearCard> {
                         ),
                         Text(
                           remainingKm > 0
-                              ? 'Zbývá ${remainingKm.toStringAsFixed(0)} km'
+                              ? 'Zbývá ${UnitPreferencesService.instance.formatDistance(remainingKm, decimals: 0)}'
                               : statusLabel,
                           style: TextStyle(
                             color: statusColor,
@@ -544,7 +545,7 @@ class _TodayShoeWearCardState extends State<TodayShoeWearCard> {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    '${dist.toStringAsFixed(0)} / ${maxDist.toStringAsFixed(0)} km • ${_formatShoeRole(shoe)}',
+                                    '${UnitPreferencesService.instance.distanceInPreferredUnit(dist).toStringAsFixed(0)} / ${UnitPreferencesService.instance.formatDistance(maxDist, decimals: 0)} • ${_formatShoeRole(shoe)}',
                                     style: const TextStyle(
                                       color: _textSecondary,
                                       fontSize: 11.5,

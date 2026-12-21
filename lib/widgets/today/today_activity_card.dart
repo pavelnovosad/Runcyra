@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../cyra/cyra.dart';
 import '../effects/effects.dart';
 
@@ -94,7 +95,10 @@ class TodayActivityCard extends StatelessWidget {
                   child: _buildMetric(
                     context,
                     'Distance'.tr(),
-                    '${distanceKm.toStringAsFixed(2)} km',
+                    UnitPreferencesService.instance.formatDistance(
+                      distanceKm,
+                      decimals: 2,
+                    ),
                   ),
                 ),
                 Container(

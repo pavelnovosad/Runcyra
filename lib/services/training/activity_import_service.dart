@@ -1596,7 +1596,7 @@ class ActivityImportService {
       averageHeartRate: activity.avgHeartRate,
       maxHeartRate: activity.maxHeartRate,
       averagePace: activity.distanceKm > 0
-          ? activity.movingTime.inSeconds / activity.distanceKm
+          ? (activity.movingTime.inSeconds / 60.0) / activity.distanceKm
           : null,
       bestPace: estimatedBestPace,
       elevationGain: activity.elevationGain,

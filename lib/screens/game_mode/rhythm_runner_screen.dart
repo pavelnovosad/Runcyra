@@ -1051,14 +1051,23 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
         child: Stack(
           children: [
             // Vertical Track Lanes
-            Row(
-              children: [
-                Expanded(child: _buildLaneTrack(0)),
-                const VerticalDivider(color: Colors.white10, width: 1),
-                Expanded(child: _buildLaneTrack(1)),
-                const VerticalDivider(color: Colors.white10, width: 1),
-                Expanded(child: _buildLaneTrack(2)),
-              ],
+            ExcludeFocus(
+              excluding: !_isPlaying,
+              child: ExcludeSemantics(
+                excluding: !_isPlaying,
+                child: IgnorePointer(
+                  ignoring: !_isPlaying,
+                  child: Row(
+                    children: [
+                      Expanded(child: _buildLaneTrack(0)),
+                      const VerticalDivider(color: Colors.white10, width: 1),
+                      Expanded(child: _buildLaneTrack(1)),
+                      const VerticalDivider(color: Colors.white10, width: 1),
+                      Expanded(child: _buildLaneTrack(2)),
+                    ],
+                  ),
+                ),
+              ),
             ),
             // Timing Target Line at 84% height
             Positioned(
@@ -1134,45 +1143,48 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
             // Play overlay if not started
             if (!_isPlaying)
               Positioned.fill(
-                child: Container(
-                  color: Colors.black45,
-                  child: Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: const Color(
-                              0xFF38BDF8,
-                            ).withValues(alpha: 0.12),
+                child: BlockSemantics(
+                  blocking: true,
+                  child: Container(
+                    color: Colors.black45,
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: const Color(
+                                0xFF38BDF8,
+                              ).withValues(alpha: 0.12),
+                            ),
+                            child: const Icon(
+                              Icons.music_note_rounded,
+                              size: 48,
+                              color: Color(0xFF38BDF8),
+                            ),
                           ),
-                          child: const Icon(
-                            Icons.music_note_rounded,
-                            size: 48,
-                            color: Color(0xFF38BDF8),
+                          const SizedBox(height: 14),
+                          Text(
+                            'CADENCE EXERGAMING TRACK'.tr(),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 14),
-                        Text(
-                          'CADENCE EXERGAMING TRACK'.tr(),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w900,
+                          const SizedBox(height: 6),
+                          Text(
+                            'Start the adventure and tap to the rhythm of your strides!'
+                                .tr(),
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.54),
+                              fontSize: 12,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Start the adventure and tap to the rhythm of your strides!'
-                              .tr(),
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.54),
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),

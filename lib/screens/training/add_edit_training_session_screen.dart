@@ -116,7 +116,7 @@ class _AddEditTrainingSessionScreenState
       _route = widget.session!.route;
       _averageHeartRate = widget.session!.averageHeartRate;
       _maxHeartRate = widget.session!.maxHeartRate;
-      _averagePace = widget.session!.averagePace;
+      _averagePace = widget.session!.averagePaceMinutesPerKm;
       _elevationGain = widget.session!.elevationGain;
       _activityType = widget.session!.activityType;
       _trainingTag = widget.session!.resolvedTrainingTag;
@@ -261,9 +261,9 @@ class _AddEditTrainingSessionScreenState
 
     final finalDistance = parsedDistance ?? _distance;
     final finalAvgPace = (parsedAvgPace != null && parsedAvgPace > 0)
-        ? parsedAvgPace
+        ? TrainingSession.normalizeAveragePaceMinutesPerKm(parsedAvgPace)
         : (finalDistance > 0 && _duration.inSeconds > 0
-              ? (_duration.inSeconds / finalDistance)
+              ? (_duration.inSeconds / 60.0) / finalDistance
               : null);
 
     // Preserve all recorded per-second telemetry, splits, zones, and movingTime when editing

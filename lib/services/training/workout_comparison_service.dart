@@ -69,10 +69,9 @@ class WorkoutComparisonService {
   const WorkoutComparisonService._();
 
   static double? effectivePaceSecondsPerKm(TrainingSession session) {
-    if (session.averagePace != null &&
-        session.averagePace!.isFinite &&
-        session.averagePace! > 0) {
-      return session.averagePace!;
+    final paceSec = session.averagePaceSecondsPerKm;
+    if (paceSec != null && paceSec.isFinite && paceSec > 0) {
+      return paceSec;
     }
     if (session.distance > 0 && session.duration.inSeconds > 0) {
       return session.duration.inSeconds / session.distance;

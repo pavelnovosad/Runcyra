@@ -548,9 +548,9 @@ class AdaptivePlanCompanionService {
               (s) =>
                   s.activityType.isRunningLike &&
                   s.distance >= 3.0 &&
-                  s.averagePace != null &&
-                  s.averagePace! > 150 &&
-                  s.averagePace! < 600,
+                  s.averagePaceSecondsPerKm != null &&
+                  s.averagePaceSecondsPerKm! > 150 &&
+                  s.averagePaceSecondsPerKm! < 600,
             )
             .toList()
           ..sort((a, b) => b.dateTime.compareTo(a.dateTime));
@@ -570,10 +570,12 @@ class AdaptivePlanCompanionService {
     final baseline = runs.skip(3).take(4).toList();
 
     final recentAvgPace =
-        recent.map((s) => s.averagePace!).reduce((a, b) => a + b) /
+        recent.map((s) => s.averagePaceSecondsPerKm!).reduce((a, b) => a + b) /
         recent.length;
     final baseAvgPace =
-        baseline.map((s) => s.averagePace!).reduce((a, b) => a + b) /
+        baseline
+            .map((s) => s.averagePaceSecondsPerKm!)
+            .reduce((a, b) => a + b) /
         baseline.length;
 
     final recentHrList = recent

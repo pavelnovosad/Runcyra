@@ -849,10 +849,11 @@ class TrainingPlanService {
       return (session.avgPower! / ftp).clamp(0.55, 1.4);
     }
     final thresholdPace = _estimatePaceFromZones(zoneConfig.paceZones);
-    if (session.averagePace != null &&
+    final paceSec = session.averagePaceSecondsPerKm;
+    if (paceSec != null &&
         thresholdPace != null &&
         session.activityType.isRunningLike) {
-      return (thresholdPace / session.averagePace!).clamp(0.55, 1.35);
+      return (thresholdPace / paceSec).clamp(0.55, 1.35);
     }
     if (session.averageHeartRate != null && zoneConfig.maxHeartRate > 0) {
       return (session.averageHeartRate! / zoneConfig.maxHeartRate).clamp(
@@ -878,7 +879,7 @@ class TrainingPlanService {
     UserZoneConfig zoneConfig,
   ) {
     final thresholdCandidates = runningSessions
-        .where((session) => session.averagePace != null)
+        .where((session) => session.averagePaceSecondsPerKm != null)
         .where(
           (session) =>
               session.distance >= 4 ||
@@ -888,9 +889,11 @@ class TrainingPlanService {
         .toList();
     if (thresholdCandidates.isNotEmpty) {
       thresholdCandidates.sort(
-        (a, b) => (a.averagePace ?? 999).compareTo(b.averagePace ?? 999),
+        (a, b) => (a.averagePaceSecondsPerKm ?? 999).compareTo(
+          b.averagePaceSecondsPerKm ?? 999,
+        ),
       );
-      final fastest = thresholdCandidates.first.averagePace!;
+      final fastest = thresholdCandidates.first.averagePaceSecondsPerKm!;
       return double.parse((fastest * 1.06).toStringAsFixed(0));
     }
     final zoneEstimate = _estimatePaceFromZones(zoneConfig.paceZones);
@@ -11171,13 +11174,13 @@ class TrainingPlanService {
   }
 
   bool _isEasyRunCandidate(TrainingSession session) {
-    return session.averagePace != null &&
+    return session.averagePaceSecondsPerKm != null &&
         session.duration.inMinutes >= 25 &&
         session.paceZone <= 2;
   }
 
   bool _isFastRunCandidate(TrainingSession session) {
-    return session.averagePace != null &&
+    return session.averagePaceSecondsPerKm != null &&
         session.duration.inMinutes >= 12 &&
         session.paceZone >= 4;
   }
@@ -11185,7 +11188,7 @@ class TrainingPlanService {
   double? _medianPaceSeconds(List<TrainingSession> sessions) {
     final paces =
         sessions
-            .map((session) => session.averagePace)
+            .map((session) => session.averagePaceSecondsPerKm)
             .whereType<double>()
             .where((pace) => pace > 0)
             .toList()

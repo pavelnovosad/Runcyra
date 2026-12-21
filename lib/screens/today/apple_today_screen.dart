@@ -3444,9 +3444,10 @@ class _WeeklyVolumeCardState extends State<_WeeklyVolumeCard> {
   }
 
   String _formatPace(TrainingSession s) {
-    if (s.averagePace != null && s.averagePace! > 0) {
+    final avgPaceMin = s.averagePaceMinutesPerKm;
+    if (avgPaceMin != null && avgPaceMin > 0) {
       return RunCyraFormatters.formatPaceSeconds(
-        s.averagePace! * 60,
+        avgPaceMin * 60,
         includeUnit: true,
       );
     }
@@ -3481,8 +3482,9 @@ class _RecentActivityCard extends StatelessWidget {
 
   String _formatPace(TrainingSession s) {
     final units = UnitPreferencesService.instance;
-    if (s.averagePace != null && s.averagePace! > 0) {
-      return units.formatPaceSecondsPerKm(s.averagePace! * 60);
+    final avgPaceMin = s.averagePaceMinutesPerKm;
+    if (avgPaceMin != null && avgPaceMin > 0) {
+      return units.formatPaceSecondsPerKm(avgPaceMin * 60);
     }
     if (s.distance > 0) {
       final paceSeconds = s.duration.inSeconds / s.distance;

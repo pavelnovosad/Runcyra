@@ -94,10 +94,11 @@ class WidgetKitSyncService {
 
     String secondaryMetric = 'Připraveno k běhu';
     if (latest != null &&
-        latest.averagePace != null &&
-        latest.averagePace! > 0 &&
+        latest.averagePaceSecondsPerKm != null &&
+        latest.averagePaceSecondsPerKm! > 0 &&
         !latest.activityType.isCyclingLike) {
-      secondaryMetric = 'Tempo ${_formatPace(latest.averagePace!)} /km';
+      secondaryMetric =
+          'Tempo ${_formatPace(latest.averagePaceSecondsPerKm!)} /km';
     } else if (latest != null && latest.distance > 0) {
       secondaryMetric = 'Naposledy ${latest.distance.toStringAsFixed(1)} km';
     }

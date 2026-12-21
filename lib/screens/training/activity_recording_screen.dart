@@ -1341,8 +1341,9 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                 league: league,
                 duration: session.duration,
                 paceSecPerKm:
-                    session.averagePace != null && session.averagePace! > 0
-                    ? session.averagePace!.toDouble()
+                    session.averagePaceSecondsPerKm != null &&
+                        session.averagePaceSecondsPerKm! > 0
+                    ? session.averagePaceSecondsPerKm!
                     : null,
                 recordedAt: session.dateTime,
               )

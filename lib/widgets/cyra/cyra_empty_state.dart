@@ -59,21 +59,29 @@ class CyraEmptyState extends StatelessWidget {
               child: Icon(icon, size: compact ? 32 : 44, color: accent),
             ),
             SizedBox(height: compact ? 16 : 22),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium,
-            ),
-            if (message != null) ...<Widget>[
-              const SizedBox(height: 8),
-              Text(
-                message!,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: AppTheme.shellMuted,
-                ),
+            Semantics(
+              liveRegion: true,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  if (message != null) ...<Widget>[
+                    const SizedBox(height: 8),
+                    Text(
+                      message!,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: AppTheme.shellMuted,
+                      ),
+                    ),
+                  ],
+                ],
               ),
-            ],
+            ),
             if (actionLabel != null && onAction != null) ...<Widget>[
               const SizedBox(height: 22),
               FilledButton.tonalIcon(

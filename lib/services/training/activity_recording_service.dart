@@ -580,7 +580,9 @@ class ActivityRecordingService extends ChangeNotifier {
       perceivedExertion: _estimatePerceivedExertion(),
       notes: _buildAutoNote(),
       route: _route.isEmpty ? null : List<LatLng>.from(_route),
-      averagePace: averagePaceSecondsPerKm,
+      averagePace: averagePaceSecondsPerKm != null
+          ? averagePaceSecondsPerKm! / 60.0
+          : null,
       bestPace: _bestPace(),
       averageGapPace: averageGapSecondsPerKm != null
           ? averageGapSecondsPerKm! / 60.0
@@ -593,9 +595,13 @@ class ActivityRecordingService extends ChangeNotifier {
       splitsData: allSplits.isNotEmpty
           ? SplitsData.create(
               splits: allSplits,
-              unit: SplitUnit.km,
+              unit: UnitPreferencesService.instance.isImperial
+                  ? SplitUnit.mile
+                  : SplitUnit.km,
               totalTime: elapsed,
-              totalDistance: _distanceKm,
+              totalDistance: UnitPreferencesService.instance.isImperial
+                  ? _distanceKm * UnitPreferencesService.kmToMiles
+                  : _distanceKm,
             )
           : null,
       powerBySecond: _powerBySecond.isEmpty

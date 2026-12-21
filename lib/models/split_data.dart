@@ -316,8 +316,11 @@ class SplitsData {
     final avgPaceMile = pacePerUnit == null
         ? null
         : (unit == SplitUnit.mile ? pacePerUnit : pacePerUnit * 1.60934);
-    final avgSpeedKmh = totalDistance > 0 && activeSeconds > 0
-        ? (totalDistance / activeSeconds) * 3600
+    final totalDistanceKm = unit == SplitUnit.mile
+        ? totalDistance * 1.60934
+        : totalDistance;
+    final avgSpeedKmh = totalDistanceKm > 0 && activeSeconds > 0
+        ? (totalDistanceKm / activeSeconds) * 3600
         : null;
 
     return SplitsData(

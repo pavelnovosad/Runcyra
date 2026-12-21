@@ -957,8 +957,8 @@ class TrainingService {
                 s.activityType.isRunningLike &&
                 s.averageHeartRate != null &&
                 s.averageHeartRate! > 0 &&
-                s.averagePace != null &&
-                s.averagePace! > 0,
+                s.averagePaceMinutesPerKm != null &&
+                s.averagePaceMinutesPerKm! > 0,
           )
           .toList();
 
@@ -969,8 +969,8 @@ class TrainingService {
                 s.activityType.isRunningLike &&
                 s.averageHeartRate != null &&
                 s.averageHeartRate! > 0 &&
-                s.averagePace != null &&
-                s.averagePace! > 0,
+                s.averagePaceMinutesPerKm != null &&
+                s.averagePaceMinutesPerKm! > 0,
           )
           .toList();
 
@@ -978,7 +978,7 @@ class TrainingService {
         double calcAvgEfficiency(List<TrainingSession> runs) {
           double sumEff = 0.0;
           for (final run in runs) {
-            final double speedKmh = 60.0 / run.averagePace!;
+            final double speedKmh = 60.0 / run.averagePaceMinutesPerKm!;
             sumEff += speedKmh / run.averageHeartRate!;
           }
           return sumEff / runs.length;

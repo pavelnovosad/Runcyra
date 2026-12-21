@@ -176,8 +176,8 @@ class _EventHubScreenState extends State<EventHubScreen> {
   Future<void> _toggleMeetAlert(String meetId) async {
     HapticService.selection();
     final isSet = await _meetCalendarService.toggleAlert(meetId);
-    final alertsList = await _meetCalendarService.getAlerts();
     bool scheduled = false;
+    bool effectiveIsSet = isSet;
     if (isSet) {
       final meets = _meetCalendarService.getMeets(DateTime.now());
       for (final meet in meets) {
@@ -187,9 +187,15 @@ class _EventHubScreenState extends State<EventHubScreen> {
           break;
         }
       }
+      if (!scheduled) {
+        // Revert persisted toggle so UI and OS notification state stay consistent
+        await _meetCalendarService.toggleAlert(meetId);
+        effectiveIsSet = false;
+      }
     } else {
       await PushNotificationHandler.instance.cancelMeetReminder(meetId);
     }
+    final alertsList = await _meetCalendarService.getAlerts();
     if (!mounted) {
       return;
     }
@@ -203,7 +209,9 @@ class _EventHubScreenState extends State<EventHubScreen> {
               ? (scheduled
                     ? 'Reminder alert set for this meet'.tr()
                     : '${'Notifications'.tr()}: ${'Unavailable'.tr()}')
-              : 'Removed reminder alert for this meet'.tr(),
+              : (effectiveIsSet
+                    ? 'Reminder alert set for this meet'.tr()
+                    : 'Removed reminder alert for this meet'.tr()),
         ),
       ),
     );

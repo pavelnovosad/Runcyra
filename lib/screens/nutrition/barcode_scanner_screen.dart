@@ -388,11 +388,15 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
                     ),
                     if (errorText != null) ...[
                       const SizedBox(height: 10),
-                      Text(
-                        errorText!,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: sheetError,
-                          fontWeight: FontWeight.w600,
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          errorText!,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: sheetError,
+                                fontWeight: FontWeight.w600,
+                              ),
                         ),
                       ),
                     ],

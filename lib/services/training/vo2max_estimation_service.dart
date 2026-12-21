@@ -455,7 +455,7 @@ class Vo2MaxEstimationService {
   }) {
     final maxHeartRate = profile?.zoneConfig.maxHeartRate.toDouble();
     final avgHeartRate = candidate.averageHeartRate;
-    final avgPace = session.averagePace;
+    final avgPace = session.averagePaceSecondsPerKm;
     final bestPace = session.bestPace;
     final durationMinutes = candidate.duration.inSeconds / 60;
 
@@ -1243,11 +1243,12 @@ class Vo2MaxEstimationService {
     confidence += candidate.progressionScore * 0.08;
     confidence -= candidate.blowupRiskScore * 0.12;
 
+    final avgPaceSec = session.averagePaceSecondsPerKm;
     if (session.bestPace != null &&
-        session.averagePace != null &&
-        session.averagePace! > 0 &&
+        avgPaceSec != null &&
+        avgPaceSec > 0 &&
         candidate.source == 'full activity') {
-      final ratio = session.bestPace! / session.averagePace!;
+      final ratio = session.bestPace! / avgPaceSec;
       if (ratio < 0.86) {
         confidence -= 0.10;
       }

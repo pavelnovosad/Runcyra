@@ -109,8 +109,8 @@ class AthleticDecayService {
     }
 
     // Very fast average pace with shorter distance
-    if (session.averagePace != null &&
-        session.averagePace! < 4.0 &&
+    if (session.averagePaceMinutesPerKm != null &&
+        session.averagePaceMinutesPerKm! < 4.0 &&
         session.distance <= 5.0) {
       return true;
     }
@@ -154,8 +154,8 @@ class AthleticDecayService {
 
     // Sustained 25+ min run with solid pace
     if (session.duration.inMinutes >= 25 &&
-        session.averagePace != null &&
-        session.averagePace! <= 4.5 &&
+        session.averagePaceMinutesPerKm != null &&
+        session.averagePaceMinutesPerKm! <= 4.5 &&
         session.distance >= 5.0) {
       return true;
     }

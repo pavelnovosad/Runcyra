@@ -194,29 +194,32 @@ class _AthleteSearchScreenState extends State<AthleteSearchScreen> {
             // Results count / category title
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    _searchQuery.isEmpty
-                        ? 'Doporučení atleti'
-                        : 'Výsledky hledání',
-                    style: const TextStyle(
-                      color: _inkSecondary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.2,
+              child: Semantics(
+                liveRegion: true,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      _searchQuery.isEmpty
+                          ? 'Doporučení atleti'
+                          : 'Výsledky hledání',
+                      style: const TextStyle(
+                        color: _inkSecondary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.2,
+                      ),
                     ),
-                  ),
-                  Text(
-                    '${_results.length}',
-                    style: const TextStyle(
-                      color: _inkTertiary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                    Text(
+                      '${_results.length}',
+                      style: const TextStyle(
+                        color: _inkTertiary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
 

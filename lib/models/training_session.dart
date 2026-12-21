@@ -245,6 +245,26 @@ class TrainingSession {
     this.groundContactTimeMs,
   }) : movingTime = movingTime ?? duration;
 
+  /// Canonicalizes a raw average pace value to **minutes per kilometer**.
+  ///
+  /// Legacy persisted sessions (and some old sync writers) stored seconds per km
+  /// (e.g. `300.0` for `5:00 /km`). Any finite value above `40.0` is treated as
+  /// legacy seconds/km and divided by `60.0`.
+  static double? normalizeAveragePaceMinutesPerKm(double? raw) {
+    if (raw == null || !raw.isFinite || raw <= 0) return null;
+    return raw > 40.0 ? raw / 60.0 : raw;
+  }
+
+  /// Average pace normalized to **minutes per kilometer** (`min/km`).
+  double? get averagePaceMinutesPerKm =>
+      normalizeAveragePaceMinutesPerKm(averagePace);
+
+  /// Average pace normalized to **seconds per kilometer** (`sec/km`).
+  double? get averagePaceSecondsPerKm {
+    final minPerKm = averagePaceMinutesPerKm;
+    return minPerKm != null ? minPerKm * 60.0 : null;
+  }
+
   TrainingSession copyWith({
     String? id,
     DateTime? dateTime,
@@ -373,9 +393,11 @@ class TrainingSession {
       maxHeartRate: json['maxHeartRate'] != null
           ? (json['maxHeartRate'] as num).toDouble()
           : null,
-      averagePace: json['averagePace'] != null
-          ? (json['averagePace'] as num).toDouble()
-          : null,
+      averagePace: normalizeAveragePaceMinutesPerKm(
+        json['averagePace'] != null
+            ? (json['averagePace'] as num).toDouble()
+            : null,
+      ),
       bestPace: json['bestPace'] != null
           ? (json['bestPace'] as num).toDouble()
           : null,

@@ -65,11 +65,12 @@ class ZoneAutoCalibrationService {
     // Find the fastest average pace of a run >= 3 km
     double fastestPace = 9999.0;
     for (final s in recentSessions.where((s) => s.activityType.isRunningLike)) {
+      final paceSec = s.averagePaceSecondsPerKm;
       if (s.distance >= 3.0 &&
-          s.averagePace != null &&
-          s.averagePace! > 0 &&
-          s.averagePace! < fastestPace) {
-        fastestPace = s.averagePace!;
+          paceSec != null &&
+          paceSec > 0 &&
+          paceSec < fastestPace) {
+        fastestPace = paceSec;
       }
     }
     double estimatedThresholdPace = 300.0; // 5:00/km default

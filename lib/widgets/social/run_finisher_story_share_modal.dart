@@ -267,8 +267,8 @@ class _RunFinisherStoryShareModalState
       final fileName = 'runcyra_run_${widget.session.id}_$suffix.png';
 
       final durationStr = _formatDuration(widget.session.duration);
-      final paceStr = widget.session.averagePace != null
-          ? _formatPace(widget.session.averagePace!)
+      final paceStr = widget.session.averagePaceSecondsPerKm != null
+          ? _formatPace(widget.session.averagePaceSecondsPerKm!)
           : '--:--';
 
       await Share.shareXFiles(
@@ -717,8 +717,8 @@ class _RunFinisherStoryShareModalState
     ).format(session.dateTime).toUpperCase();
     final timeStr = DateFormat('HH:mm').format(session.dateTime);
 
-    final paceStr = session.averagePace != null
-        ? _formatPace(session.averagePace!)
+    final paceStr = session.averagePaceSecondsPerKm != null
+        ? _formatPace(session.averagePaceSecondsPerKm!)
         : '--:--';
     final gapStr = session.averageGapPace != null
         ? _formatPace(session.averageGapPace! * 60.0)

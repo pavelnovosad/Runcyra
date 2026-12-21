@@ -427,9 +427,8 @@ class _InteractiveRouteScrubberCardState
       }
     }
 
-    double paceSeconds = session.averagePace != null
-        ? session.averagePace! * 60.0
-        : 270.0;
+    final avgPaceMin = session.averagePaceMinutesPerKm;
+    double paceSeconds = avgPaceMin != null ? avgPaceMin * 60.0 : 270.0;
     if (paces.isNotEmpty) {
       final idx = ((paces.length - 1) * progress).round().clamp(
         0,

@@ -1167,8 +1167,9 @@ class ActivityMonthCalendar extends StatelessWidget {
             ...sessions.map((s) {
               final color = StravaSportPalette.colorFor(s.activityType);
               final icon = StravaSportPalette.iconFor(s.activityType);
-              final paceStr = s.averagePace != null && s.averagePace! > 0
-                  ? '${(s.averagePace! * 60).round() ~/ 60}:${((s.averagePace! * 60).round() % 60).toString().padLeft(2, '0')}/km'
+              final avgPaceMin = s.averagePaceMinutesPerKm;
+              final paceStr = avgPaceMin != null && avgPaceMin > 0
+                  ? '${(avgPaceMin * 60).round() ~/ 60}:${((avgPaceMin * 60).round() % 60).toString().padLeft(2, '0')}/km'
                   : '${s.duration.inMinutes} min';
 
               return Padding(

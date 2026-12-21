@@ -146,7 +146,9 @@ class SyncedActivity {
       route: routePoints.isNotEmpty ? routePoints : null,
       averageHeartRate: averageHeartRate,
       maxHeartRate: maxHeartRate,
-      averagePace: averagePaceSeconds,
+      averagePace: averagePaceSeconds != null
+          ? averagePaceSeconds! / 60.0
+          : null,
       bestPace: bestPace,
       elevationGain: elevationGain,
       minElevation: minElevation,

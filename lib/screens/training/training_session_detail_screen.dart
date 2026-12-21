@@ -1226,8 +1226,11 @@ class _TrainingSessionDetailScreenState
                           durationLabel: _formatDuration(
                             widget.session.movingTime,
                           ),
-                          paceLabel: widget.session.averagePace != null
-                              ? _formatPace(widget.session.averagePace!)
+                          paceLabel:
+                              widget.session.averagePaceSecondsPerKm != null
+                              ? _formatPace(
+                                  widget.session.averagePaceSecondsPerKm!,
+                                )
                               : null,
                           storyBody: _storytellingSummary?.meaningBody ?? '',
                         ),
@@ -1702,8 +1705,10 @@ class _TrainingSessionDetailScreenState
                     label: isCycling ? 'RYCHLOST' : 'PRŮMĚRNÉ TEMPO',
                     mainValue: isCycling
                         ? '${UnitPreferencesService.instance.speedInPreferredUnit(widget.session.avgSpeed ?? 0).toStringAsFixed(1)} ${UnitPreferencesService.instance.speedUnit}'
-                        : (widget.session.averagePace != null
-                              ? _formatPace(widget.session.averagePace!)
+                        : (widget.session.averagePaceSecondsPerKm != null
+                              ? _formatPace(
+                                  widget.session.averagePaceSecondsPerKm!,
+                                )
                               : '--:--'),
                     subValue: widget.session.bestPace != null
                         ? 'Nejlepší: ${_formatPace(widget.session.bestPace!)}'
@@ -3168,8 +3173,8 @@ class _TrainingSessionDetailScreenState
     final units = UnitPreferencesService.instance;
     final primary = isCycling
         ? '${units.speedInPreferredUnit(widget.session.avgSpeed ?? 0).toStringAsFixed(1)} ${units.speedUnit}'
-        : (widget.session.averagePace != null
-              ? _formatPace(widget.session.averagePace!)
+        : (widget.session.averagePaceSecondsPerKm != null
+              ? _formatPace(widget.session.averagePaceSecondsPerKm!)
               : '--:-- ${units.paceUnit}');
 
     return _buildOverlayShell(
@@ -4082,10 +4087,10 @@ class _TrainingSessionDetailScreenState
             zoneDistributions: paceDistributions,
             userZoneConfig: zoneConfig,
             headerMetrics: [
-              if (!isCycling && widget.session.averagePace != null)
+              if (!isCycling && widget.session.averagePaceSecondsPerKm != null)
                 ZoneHeaderMetric(
                   label: 'AVG PACE',
-                  value: _formatPace(widget.session.averagePace!),
+                  value: _formatPace(widget.session.averagePaceSecondsPerKm!),
                 ),
               if (!isCycling && widget.session.bestPace != null)
                 ZoneHeaderMetric(
@@ -4561,19 +4566,19 @@ class _TrainingSessionDetailScreenState
         type: graphType,
         avgValue: isCycling
             ? widget.session.avgSpeed
-            : widget.session.averagePace,
+            : widget.session.averagePaceSecondsPerKm,
         maxValue: isCycling
             ? widget.session.maxSpeed
-            : (widget.session.averagePace != null
-                  ? widget.session.averagePace! * 0.9
+            : (widget.session.averagePaceSecondsPerKm != null
+                  ? widget.session.averagePaceSecondsPerKm! * 0.9
                   : null),
         minValue: isCycling
             ? (widget.session.speedBySecond != null &&
                       widget.session.speedBySecond!.isNotEmpty
                   ? widget.session.speedBySecond!.reduce(math.min)
                   : null)
-            : (widget.session.averagePace != null
-                  ? widget.session.averagePace! * 1.1
+            : (widget.session.averagePaceSecondsPerKm != null
+                  ? widget.session.averagePaceSecondsPerKm! * 1.1
                   : null),
         zones: paceZones
             .map(
@@ -4982,10 +4987,10 @@ class _TrainingSessionDetailScreenState
               'Avg Speed',
               '${UnitPreferencesService.instance.speedInPreferredUnit(widget.session.avgSpeed ?? 0).toStringAsFixed(1)} ${UnitPreferencesService.instance.speedUnit}',
             ),
-          if (!isCycling && widget.session.averagePace != null)
+          if (!isCycling && widget.session.averagePaceSecondsPerKm != null)
             _buildMetricRow(
               'Avg Pace',
-              _formatPace(widget.session.averagePace!),
+              _formatPace(widget.session.averagePaceSecondsPerKm!),
             ),
           if (isCycling && widget.session.avgPower != null)
             _buildMetricRow('Avg Power', '${widget.session.avgPower} W'),
@@ -5040,7 +5045,7 @@ class _TrainingSessionDetailScreenState
   }
 
   Widget _buildMetabolicProfileAndVentilationSection() {
-    final avgPace = widget.session.averagePace;
+    final avgPace = widget.session.averagePaceSecondsPerKm;
     final avgHr = widget.session.averageHeartRate;
     final movingSeconds = widget.session.movingTime.inSeconds;
 

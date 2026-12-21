@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
 import '../../theme/app_elevation.dart';
 import '../../theme/app_motion.dart';
@@ -99,7 +100,7 @@ class _CyraButtonState extends State<CyraButton> {
                   ? const Color(0xFF007AFF)
                   : (isPrimary
                         ? Colors.white.withValues(alpha: 0.18)
-                        : accent.withValues(alpha: isSecondary ? 0.35 : 0.45)),
+                        : accent.withValues(alpha: isSecondary ? 0.75 : 0.85)),
               width: _focused && enabled ? 2.0 : 1.2,
             ),
             boxShadow: isPrimary && enabled
@@ -111,10 +112,14 @@ class _CyraButtonState extends State<CyraButton> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
               if (widget.loading)
-                SizedBox(
-                  width: iconSize,
-                  height: iconSize,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+                Semantics(
+                  liveRegion: true,
+                  label: 'Loading...'.tr(context),
+                  child: SizedBox(
+                    width: iconSize,
+                    height: iconSize,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+                  ),
                 )
               else if (widget.icon != null) ...<Widget>[
                 Icon(widget.icon, size: iconSize, color: fg),

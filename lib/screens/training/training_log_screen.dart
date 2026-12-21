@@ -2182,10 +2182,11 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
 
   String _formatPace(TrainingSession s) {
     final imperial = UnitPreferencesService.instance.isImperial;
-    if (s.averagePace != null && s.averagePace! > 0) {
+    final avgPaceMin = s.averagePaceMinutesPerKm;
+    if (avgPaceMin != null && avgPaceMin > 0) {
       final adjusted = imperial
-          ? s.averagePace! / UnitPreferencesService.kmToMiles
-          : s.averagePace!;
+          ? avgPaceMin / UnitPreferencesService.kmToMiles
+          : avgPaceMin;
       final totalSeconds = (adjusted * 60).round();
       final m = totalSeconds ~/ 60;
       final sec = totalSeconds % 60;

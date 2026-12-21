@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../models/training_plan.dart';
 import '../../services/haptic_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/sync/wearable_workout_sync_service.dart';
 import '../cyra/cyra.dart';
 import '../training/send_workout_to_watch_sheet.dart';
@@ -162,7 +163,7 @@ class TodayWatchEcosystemCard extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         workout != null
-                            ? '${(workout.plannedDistance ?? 5.0).toStringAsFixed(1)} km • Cíl ${workout.targetPaceSeconds != null ? "${workout.targetPaceSeconds! ~/ 60}:${(workout.targetPaceSeconds! % 60).toString().padLeft(2, '0')}" : "pacing"} /km'
+                            ? '${UnitPreferencesService.instance.formatDistance(workout.plannedDistance ?? 5.0, decimals: 1)} • Cíl ${workout.targetPaceSeconds != null ? UnitPreferencesService.instance.formatPaceSecondsPerKm(workout.targetPaceSeconds!.toDouble()) : "pacing"}'
                             : 'Synchronizovat tempo a zóny do hodinek',
                         style: const TextStyle(
                           color: Color(0xFF8E8E93),

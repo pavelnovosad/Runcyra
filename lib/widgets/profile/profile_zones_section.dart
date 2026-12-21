@@ -141,9 +141,9 @@ _ZoneCacheBundle _computeZoneCacheBundleIsolate(
           paceTotals[zone] = paceTotals[zone]! + const Duration(seconds: 1);
           paceTotalSeconds++;
         }
-      } else if (session.averagePace != null && movingSeconds > 0) {
+      } else if (session.averagePaceSecondsPerKm != null && movingSeconds > 0) {
         final zone = zoneService.getZoneForPace(
-          session.averagePace!,
+          session.averagePaceSecondsPerKm!,
           zoneConfig,
         );
         paceTotals[zone] = paceTotals[zone]! + session.movingTime;

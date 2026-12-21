@@ -149,12 +149,13 @@ class FeedService {
     double? tonnageKg,
   }) async {
     String? paceLabel;
-    if (session.averagePace != null && session.averagePace! > 0) {
-      final mins = session.averagePace!.floor();
-      final secs = ((session.averagePace! - mins) * 60)
-          .round()
-          .toString()
-          .padLeft(2, '0');
+    final avgPaceMin = session.averagePaceMinutesPerKm;
+    if (avgPaceMin != null && avgPaceMin > 0) {
+      final mins = avgPaceMin.floor();
+      final secs = ((avgPaceMin - mins) * 60).round().toString().padLeft(
+        2,
+        '0',
+      );
       paceLabel = '$mins:$secs /km';
     }
 

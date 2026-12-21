@@ -862,7 +862,7 @@ class XpService {
 
     // Pace (best-effort)
     final paces = sessions
-        .map((s) => s.averagePace)
+        .map((s) => s.averagePaceMinutesPerKm)
         .whereType<double>()
         .toList();
     final bestPace = paces.isEmpty
@@ -881,14 +881,14 @@ class XpService {
     await _unlockIf(
       id: AppChallenges.pace_430.id,
       shouldUnlock: sessions.any(
-        (s) => s.distance >= 3.0 && (s.averagePace ?? 99) <= 4.5,
+        (s) => s.distance >= 3.0 && (s.averagePaceMinutesPerKm ?? 99) <= 4.5,
       ),
       xpBonus: 90,
     );
     await _unlockIf(
       id: AppChallenges.pace_m_10.id,
       shouldUnlock: sessions.any(
-        (s) => s.distance >= 10.0 && (s.averagePace ?? 99) <= 4.25,
+        (s) => s.distance >= 10.0 && (s.averagePaceMinutesPerKm ?? 99) <= 4.25,
       ),
       xpBonus: 120,
     );
