@@ -177,6 +177,28 @@ void main() {
 
       expect(splits, isNull);
     });
+
+    test('produces mile splits when isImperial is true', () {
+      // 3.5 km at 300 s/km = 2.17 mi -> 2 full mile splits + 1 partial mile.
+      final session = _session(
+        distanceBySecond: _steadyDistanceStream(
+          kilometres: 3.5,
+          paceSecondsPerKm: 300,
+        ),
+      );
+
+      final splits = service.derive(session, isImperial: true);
+
+      expect(splits, isNotNull);
+      expect(splits!.unit, SplitUnit.mile);
+      expect(splits.splits, hasLength(3));
+      expect(splits.splits.first.label, '1mi');
+      expect(splits.splits.first.distance, closeTo(1.0, 0.01));
+      expect(splits.splits.first.time.inSeconds, closeTo(483, 2));
+      expect(splits.splits.first.paceSecondsPerKm, closeTo(300, 5));
+      expect(splits.splits.last.label, endsWith('mi'));
+      expect(splits.totalDistance, closeTo(3.5 / 1.609344, 0.02));
+    });
   });
 
   group('enrich', () {

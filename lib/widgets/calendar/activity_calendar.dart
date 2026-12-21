@@ -2119,10 +2119,11 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
     final elevation = (session.elevationGain ?? 0).round();
     final isRace = session.isRace;
 
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: widget.onTrainingTap == null
           ? null
           : () => widget.onTrainingTap!(session),
+      borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
@@ -2462,10 +2463,11 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
                       child: Row(
                         children: [
                           Expanded(
-                            child: GestureDetector(
+                            child: CyraFocusableTap(
                               onTap: widget.onMealTap == null
                                   ? null
                                   : () => widget.onMealTap!(item),
+                              borderRadius: BorderRadius.circular(8),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [

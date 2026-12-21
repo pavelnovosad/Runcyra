@@ -7,7 +7,6 @@ import '../../../services/game_mode/shop_preferences.dart';
 import 'athlete_mannequin.dart';
 import 'equipment_item_art.dart';
 import 'shop_cards.dart';
-import '../../../localization/app_strings.dart';
 import '../../cyra/cyra_focusable_tap.dart';
 
 /// Přehled nasazené výbavy: figurína v aktuálním dresu, aktivní bonusy kolekcí,
@@ -442,92 +441,79 @@ class _PresetSlot extends StatelessWidget {
     final saved = candidate == null || candidate.itemIds.isEmpty
         ? null
         : candidate;
-    return Semantics(
-      button: true,
-      excludeSemantics: true,
-      label: saved == null
+    return CyraFocusableTap(
+      semanticLabel: saved == null
           ? 'Uložit současnou výbavu do slotu ${index + 1}'
           : 'Nasadit výbavu ${saved.name}',
-      child: GestureDetector(
-        onTap: saved == null ? onSave : onApply,
-        child: Container(
-          height: 46,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(12),
+      onTap: saved == null ? onSave : onApply,
+      child: Container(
+        height: 46,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        decoration: BoxDecoration(
+          color: saved == null
+              ? Colors.white.withValues(alpha: 0.03)
+              : ShopTokens.cyan.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
             color: saved == null
-                ? Colors.white.withValues(alpha: 0.03)
-                : ShopTokens.cyan.withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: saved == null
-                  ? Colors.white.withValues(alpha: 0.08)
-                  : ShopTokens.cyan.withValues(alpha: 0.45),
-            ),
+                ? Colors.white.withValues(alpha: 0.08)
+                : ShopTokens.cyan.withValues(alpha: 0.45),
           ),
-          child: Row(
-            children: [
-              Icon(
-                saved == null ? Icons.add : Icons.bookmark_added,
-                size: 14,
-                color: saved == null ? ShopTokens.sub : ShopTokens.cyan,
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      saved?.name ?? 'Výbava ${index + 1}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: saved == null ? ShopTokens.sub : ShopTokens.text,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      saved == null
-                          ? 'uložit'
-                          : piecesWord(saved.itemIds.length),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: ShopTokens.sub,
-                        fontSize: 9.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (saved != null)
-                Semantics(
-                  button: true,
-                  label: 'Přepsat výbavu ${saved.name} tou současnou',
-                  child: Semantics(
-                    container: true,
-                    button: true,
-                    label: 'Save'.tr(),
-                    child: CyraFocusableTap(
-                      onTap: onSave,
-                      behavior: HitTestBehavior.opaque,
-                      child: const SizedBox(
-                        // Dotykový cíl musí být sáhnutelný i vedle většího
-                        // tlačítka pro nasazení.
-                        width: 40,
-                        height: 40,
-                        child: Icon(
-                          Icons.save_outlined,
-                          size: 15,
-                          color: ShopTokens.sub,
-                        ),
-                      ),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              saved == null ? Icons.add : Icons.bookmark_added,
+              size: 14,
+              color: saved == null ? ShopTokens.sub : ShopTokens.cyan,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    saved?.name ?? 'Výbava ${index + 1}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: saved == null ? ShopTokens.sub : ShopTokens.text,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
+                  Text(
+                    saved == null ? 'uložit' : piecesWord(saved.itemIds.length),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: ShopTokens.sub,
+                      fontSize: 9.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (saved != null)
+              CyraFocusableTap(
+                semanticLabel: 'Přepsat výbavu ${saved.name} tou současnou',
+                borderRadius: BorderRadius.circular(10),
+                onTap: onSave,
+                child: const SizedBox(
+                  // Dotykový cíl musí být sáhnutelný i vedle většího
+                  // tlačítka pro nasazení.
+                  width: 40,
+                  height: 40,
+                  child: Icon(
+                    Icons.save_outlined,
+                    size: 15,
+                    color: ShopTokens.sub,
+                  ),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );

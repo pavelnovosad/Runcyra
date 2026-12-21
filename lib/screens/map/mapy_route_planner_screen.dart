@@ -18,6 +18,7 @@ import '../../services/haptic_service.dart';
 import '../../services/map/map_config.dart';
 import '../../services/map/mapy_route_planner_service.dart';
 import '../../services/map/saved_routes_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import 'widgets/route_elevation_profile_sheet.dart';
 import 'widgets/route_itinerary_sheet.dart';
 
@@ -435,7 +436,10 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
                         widget.initialShoeName!.isNotEmpty)
                       widget.initialShoeName!,
                     if (widget.initialTargetDistanceKm != null)
-                      '${widget.initialTargetDistanceKm!.toStringAsFixed(1)} km',
+                      UnitPreferencesService.instance.formatDistance(
+                        widget.initialTargetDistanceKm!,
+                        decimals: 1,
+                      ),
                   ].join(' • '),
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -899,7 +903,9 @@ class _MapyRoutePlannerScreenState extends State<MapyRoutePlannerScreen>
       if (_weatherViewType == 'precipitation') {
         weatherText = '0,0 mm';
       } else if (_weatherViewType == 'wind') {
-        weatherText = '${w.windSpeedKmH.round()} km/h';
+        final units = UnitPreferencesService.instance;
+        weatherText =
+            '${units.speedInPreferredUnit(w.windSpeedKmH).round()} ${units.speedUnit}';
       } else {
         weatherText =
             '${w.temperatureC.toStringAsFixed(1).replaceAll('.', ',')}°C';

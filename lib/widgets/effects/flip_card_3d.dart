@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../services/haptic_service.dart';
+import '../cyra/cyra_focusable_tap.dart';
 
 enum FlipDirection { horizontal, vertical }
 
@@ -119,9 +120,8 @@ class _FlipCard3DState extends State<FlipCard3D>
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: widget.flipOnTap ? _toggleFlip : null,
-      behavior: HitTestBehavior.opaque,
       child: AnimatedBuilder(
         animation: _animation,
         builder: (context, _) {

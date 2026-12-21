@@ -90,6 +90,7 @@ class CommandDeckService {
   static DateTime? _cacheTimestamp;
   static Future<CommandDeckSnapshot>? _inFlightBuild;
   static const Duration _cacheTtl = Duration(minutes: 5);
+  static int _cacheEpoch = 0;
 
   static void _clearLeafCaches() {
     HabitService.clearCache();
@@ -122,6 +123,7 @@ class CommandDeckService {
 
   /// Clears in-memory snapshot and shared leaf caches.
   static void clearCache() {
+    _cacheEpoch++;
     _cachedSnapshot = null;
     _cacheTimestamp = null;
     _inFlightBuild = null;
@@ -145,9 +147,13 @@ class CommandDeckService {
       }
     }
 
-    final future = _computeSnapshot(profile: profile).whenComplete(() {
-      _inFlightBuild = null;
-    });
+    final epoch = _cacheEpoch;
+    final future = _computeSnapshot(profile: profile, epoch: epoch)
+        .whenComplete(() {
+          if (epoch == _cacheEpoch) {
+            _inFlightBuild = null;
+          }
+        });
     _inFlightBuild = future;
     return future;
   }
@@ -156,6 +162,7 @@ class CommandDeckService {
 
   Future<CommandDeckSnapshot> _computeSnapshot({
     required UserProfile profile,
+    required int epoch,
   }) async {
     final performanceFuture = _safeValue<PerformanceCenterSnapshot?>(
       () => _performanceService.build(profile: profile).timeout(_branchTimeout),
@@ -382,8 +389,10 @@ class CommandDeckService {
       priorityCards: priorityCards,
     );
 
-    _cachedSnapshot = snapshot;
-    _cacheTimestamp = DateTime.now();
+    if (epoch == _cacheEpoch) {
+      _cachedSnapshot = snapshot;
+      _cacheTimestamp = DateTime.now();
+    }
     return snapshot;
   }
 

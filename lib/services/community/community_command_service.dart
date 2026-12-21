@@ -28,8 +28,10 @@ class CommunityCommandService {
   static String? _cachedProfileKey;
   static Future<CommunityCommandSnapshot>? _inFlightBuild;
   static String? _inFlightProfileKey;
+  static int _cacheEpoch = 0;
 
   static void clearCache() {
+    _cacheEpoch++;
     _cachedSnapshot = null;
     _cacheTimestamp = null;
     _cachedProfileKey = null;
@@ -57,9 +59,14 @@ class CommunityCommandService {
       }
     }
 
-    final future = _computeSnapshot(profile: profile, profileKey: key)
-        .whenComplete(() {
-          if (_inFlightProfileKey == key) {
+    final epoch = _cacheEpoch;
+    final future =
+        _computeSnapshot(
+          profile: profile,
+          profileKey: key,
+          epoch: epoch,
+        ).whenComplete(() {
+          if (_cacheEpoch == epoch && _inFlightProfileKey == key) {
             _inFlightBuild = null;
             _inFlightProfileKey = null;
           }
@@ -72,6 +79,7 @@ class CommunityCommandService {
   Future<CommunityCommandSnapshot> _computeSnapshot({
     required UserProfile profile,
     required String profileKey,
+    required int epoch,
   }) async {
     final results = await Future.wait([
       _habitService.getDashboardSnapshot(),
@@ -174,9 +182,11 @@ class CommunityCommandService {
       feed: feed,
       squads: squads,
     );
-    _cachedSnapshot = snapshot;
-    _cacheTimestamp = DateTime.now();
-    _cachedProfileKey = profileKey;
+    if (_cacheEpoch == epoch) {
+      _cachedSnapshot = snapshot;
+      _cacheTimestamp = DateTime.now();
+      _cachedProfileKey = profileKey;
+    }
     return snapshot;
   }
 

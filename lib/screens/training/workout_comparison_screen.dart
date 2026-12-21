@@ -8,6 +8,7 @@ import '../../services/haptic_service.dart';
 import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/training/workout_comparison_service.dart';
 import '../../utils/formatters.dart';
+import '../../widgets/cyra/cyra_focusable_tap.dart';
 
 class WorkoutComparisonScreen extends StatefulWidget {
   const WorkoutComparisonScreen({
@@ -257,10 +258,11 @@ class _WorkoutComparisonScreenState extends State<WorkoutComparisonScreen> {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: GestureDetector(
+                child: CyraFocusableTap(
                   onTap: widget.candidates.length > 1
                       ? _pickComparisonCandidate
                       : null,
+                  borderRadius: BorderRadius.circular(16),
                   child: _buildSessionHeaderCard(
                     tag: 'B',
                     accent: _accentBlue,

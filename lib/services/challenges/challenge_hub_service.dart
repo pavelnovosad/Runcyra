@@ -32,8 +32,10 @@ class ChallengeHubService {
   static String? _cachedProfileKey;
   static Future<ChallengeHubSnapshot>? _inFlightBuild;
   static String? _inFlightProfileKey;
+  static int _cacheEpoch = 0;
 
   static void clearCache() {
+    _cacheEpoch++;
     _cachedSnapshot = null;
     _cacheTimestamp = null;
     _cachedProfileKey = null;
@@ -61,9 +63,14 @@ class ChallengeHubService {
       }
     }
 
-    final future = _computeSnapshot(profile: profile, profileKey: key)
-        .whenComplete(() {
-          if (_inFlightProfileKey == key) {
+    final epoch = _cacheEpoch;
+    final future =
+        _computeSnapshot(
+          profile: profile,
+          profileKey: key,
+          epoch: epoch,
+        ).whenComplete(() {
+          if (_cacheEpoch == epoch && _inFlightProfileKey == key) {
             _inFlightBuild = null;
             _inFlightProfileKey = null;
           }
@@ -76,6 +83,7 @@ class ChallengeHubService {
   Future<ChallengeHubSnapshot> _computeSnapshot({
     required UserProfile profile,
     required String profileKey,
+    required int epoch,
   }) async {
     final topResults = await Future.wait([
       _habitService.getDashboardSnapshot(),
@@ -272,9 +280,11 @@ class ChallengeHubService {
       forgeCards: forgeCards,
       squadBattles: squadBattles,
     );
-    _cachedSnapshot = snapshot;
-    _cacheTimestamp = DateTime.now();
-    _cachedProfileKey = profileKey;
+    if (_cacheEpoch == epoch) {
+      _cachedSnapshot = snapshot;
+      _cacheTimestamp = DateTime.now();
+      _cachedProfileKey = profileKey;
+    }
     return snapshot;
   }
 

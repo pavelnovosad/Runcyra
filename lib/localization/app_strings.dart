@@ -3391,8 +3391,8 @@ class AppStrings {
       'Sign out of account?': 'Odhlásit se z účtu?',
       'Your data remains safely stored in the cloud and on your device. Cloud sync will pause until you sign in again.':
           'Data zůstanou bezpečně uložena v cloudu i na zařízení. Cloudová synchronizace bude pozastavena do příštího přihlášení.',
-      'Signing out clears local data from this device after syncing your cloud backup. You can restore your data anytime by signing back in.':
-          'Odhlášení vymaže lokální data ze zařízení po synchronizaci cloudové zálohy. Data si můžete kdykoliv obnovit dalším přihlášením.',
+      'Signing out clears local data from this device after syncing your profile, plans, and settings. Device-only encrypted records (raw GPS routes, health/clinical logs, workouts, and nutrition logs) are not uploaded to cloud backup and will be removed.':
+          'Odhlášení vymaže lokální data ze zařízení po synchronizaci profilu, plánů a nastavení. Šifrované záznamy uložené pouze v zařízení (surové GPS trasy, zdravotní záznamy, tréninky a jídelníček) se do cloudové zálohy nenahrávají a budou odstraněny.',
       'Cloud backup incomplete': 'Cloudová záloha nebyla dokončena',
       'Cloud sync could not finish (Offline Mode or unavailable connection). Signing out now will permanently erase unsynced local data on this device.':
           'Cloudovou zálohu se nepodařilo dokončit (Offline režim nebo chybí připojení). Odhlášením nyní trvale smažete nesynchronizovaná lokální data na tomto zařízení.',
@@ -3466,8 +3466,8 @@ class AppStrings {
       'Backup skipped: {reason}': 'Záloha byla přeskočena: {reason}',
       'no changes': 'žádné změny',
       'Restore data from cloud?': 'Obnovit data z cloudu?',
-      'Downloads your saved workouts, personal records, and settings from cloud backup.':
-          'Stáhne vaše uložené aktivity, osobní rekordy a nastavení z cloudové zálohy.',
+      'Downloads your synced profile, training plans, and settings from cloud backup. Device-only encrypted workouts, GPS routes, and health/nutrition logs are not included.':
+          'Stáhne synchronizovaný profil, tréninkové plány a nastavení z cloudové zálohy. Šifrované tréninky, GPS trasy a zdravotní či nutriční záznamy uložené jen v zařízení nejsou součástí zálohy.',
       'Download and restore data': 'Stáhnout a obnovit data',
       'Data successfully restored from cloud.':
           'Data byla úspěšně obnovena z cloudu.',
@@ -8380,8 +8380,8 @@ class AppStrings {
       'Sign out of account?': 'Vom Konto abmelden?',
       'Your data remains safely stored in the cloud and on your device. Cloud sync will pause until you sign in again.':
           'Deine Daten bleiben sicher in der Cloud und auf deinem Gerät gespeichert. Die Synchronisierung pausiert bis zur nächsten Anmeldung.',
-      'Signing out clears local data from this device after syncing your cloud backup. You can restore your data anytime by signing back in.':
-          'Beim Abmelden werden lokale Daten nach der Cloud-Sicherung von diesem Gerät gelöscht. Du kannst sie jederzeit per Anmeldung wiederherstellen.',
+      'Signing out clears local data from this device after syncing your profile, plans, and settings. Device-only encrypted records (raw GPS routes, health/clinical logs, workouts, and nutrition logs) are not uploaded to cloud backup and will be removed.':
+          'Beim Abmelden werden lokale Daten nach der Synchronisierung von Profil, Plänen und Einstellungen gelöscht. Nur lokal verschlüsselte Daten (GPS-Rohrouten, Gesundheitsdaten, Trainings und Ernährung) werden nicht in die Cloud gesichert und entfernt.',
       'Cloud backup incomplete': 'Cloud-Backup unvollständig',
       'Cloud sync could not finish (Offline Mode or unavailable connection). Signing out now will permanently erase unsynced local data on this device.':
           'Die Cloud-Synchronisierung konnte nicht abgeschlossen werden (Offline-Modus oder keine Verbindung). Wenn du dich jetzt abmeldest, gehen nicht gesicherte lokale Daten dauerhaft verloren.',
@@ -8455,8 +8455,8 @@ class AppStrings {
       'Backup skipped: {reason}': 'Backup übersprungen: {reason}',
       'no changes': 'keine Änderungen',
       'Restore data from cloud?': 'Daten aus der Cloud wiederherstellen?',
-      'Downloads your saved workouts, personal records, and settings from cloud backup.':
-          'Lädt deine gespeicherten Trainings, Bestzeiten und Einstellungen aus dem Cloud-Backup.',
+      'Downloads your synced profile, training plans, and settings from cloud backup. Device-only encrypted workouts, GPS routes, and health/nutrition logs are not included.':
+          'Lädt dein synchronisiertes Profil, Trainingspläne und Einstellungen aus dem Cloud-Backup. Nur lokal verschlüsselte Trainings, GPS-Routen sowie Gesundheits- und Ernährungsdaten sind nicht enthalten.',
       'Download and restore data': 'Daten laden und wiederherstellen',
       'Data successfully restored from cloud.':
           'Daten erfolgreich aus der Cloud wiederhergestellt.',
@@ -13424,8 +13424,8 @@ class AppStrings {
       'Sign out of account?': '¿Cerrar sesión?',
       'Your data remains safely stored in the cloud and on your device. Cloud sync will pause until you sign in again.':
           'Tus datos permanecen seguros en la nube y en tu dispositivo. La sincronización se pausará hasta el próximo inicio de sesión.',
-      'Signing out clears local data from this device after syncing your cloud backup. You can restore your data anytime by signing back in.':
-          'Al cerrar sesión se borran los datos locales de este dispositivo tras sincronizar tu copia en la nube. Podrás restaurarlos cuando vuelvas a iniciar sesión.',
+      'Signing out clears local data from this device after syncing your profile, plans, and settings. Device-only encrypted records (raw GPS routes, health/clinical logs, workouts, and nutrition logs) are not uploaded to cloud backup and will be removed.':
+          'Al cerrar sesión se borran los datos locales tras sincronizar tu perfil, planes y ajustes. Los registros cifrados solo en el dispositivo (rutas GPS sin procesar, datos de salud, entrenamientos y nutrición) no se suben a la nube y se eliminarán.',
       'Cloud backup incomplete': 'Copia en la nube incompleta',
       'Cloud sync could not finish (Offline Mode or unavailable connection). Signing out now will permanently erase unsynced local data on this device.':
           'No se pudo completar la sincronización (Modo sin conexión o sin red). Si cierras sesión ahora se borrarán permanentemente los datos locales sin sincronizar.',
@@ -13498,8 +13498,8 @@ class AppStrings {
       'Backup skipped: {reason}': 'Copia omitida: {reason}',
       'no changes': 'sin cambios',
       'Restore data from cloud?': '¿Restaurar datos desde la nube?',
-      'Downloads your saved workouts, personal records, and settings from cloud backup.':
-          'Descarga tus entrenamientos guardados, récords personales y ajustes desde la nube.',
+      'Downloads your synced profile, training plans, and settings from cloud backup. Device-only encrypted workouts, GPS routes, and health/nutrition logs are not included.':
+          'Descarga tu perfil, planes de entrenamiento y ajustes sincronizados desde la nube. Los entrenamientos, rutas GPS y registros de salud o nutrición cifrados solo en el dispositivo no están incluidos.',
       'Download and restore data': 'Descargar y restaurar datos',
       'Data successfully restored from cloud.':
           'Datos restaurados correctamente desde la nube.',

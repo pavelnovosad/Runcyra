@@ -247,7 +247,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
       context: context,
       title: 'Sign out of account?'.tr(context),
       message:
-          'Signing out clears local data from this device after syncing your cloud backup. You can restore your data anytime by signing back in.'
+          'Signing out clears local data from this device after syncing your profile, plans, and settings. Device-only encrypted records (raw GPS routes, health/clinical logs, workouts, and nutrition logs) are not uploaded to cloud backup and will be removed.'
               .tr(context),
       actions: [
         CyraActionSheetItem<bool>(
@@ -342,7 +342,7 @@ class _AppleGoogleSignInCardState extends State<AppleGoogleSignInCard> {
       context: context,
       title: 'Restore data from cloud?'.tr(context),
       message:
-          'Downloads your saved workouts, personal records, and settings from cloud backup.'
+          'Downloads your synced profile, training plans, and settings from cloud backup. Device-only encrypted workouts, GPS routes, and health/nutrition logs are not included.'
               .tr(context),
       actions: [
         CyraActionSheetItem<bool>(

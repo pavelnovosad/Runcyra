@@ -7,6 +7,8 @@ import 'package:latlong2/latlong.dart';
 
 import '../../models/map/route_planning_models.dart';
 import '../../models/user_profile.dart';
+import '../api/api_client.dart';
+import '../api/api_config.dart';
 import '../privacy/privacy_geofence_service.dart';
 import '../training/elevation_dem_service.dart';
 import 'map_config.dart';
@@ -134,10 +136,56 @@ class MapyRoutePlannerService {
     );
   }
 
-  /// Reverse geocodes a coordinate using Mapy.com API to get a human-friendly Czech place/street name.
-  Future<String> reverseGeocode(LatLng point, {String? apiKey}) async {
+  ({Uri uri, Map<String, String> headers})? _buildMapyRequest({
+    required String directPath,
+    required String proxyPath,
+    required Map<String, dynamic> params,
+    String? apiKey,
+  }) {
     final effectiveApiKey = (apiKey ?? MapConfig.mapyApiKey).trim();
-    if (effectiveApiKey.isEmpty) return 'Pozice na mapě';
+    if (effectiveApiKey.isNotEmpty) {
+      return (
+        uri: Uri.https('api.mapy.com', directPath, {
+          ...params,
+          'apikey': effectiveApiKey,
+        }),
+        headers: const <String, String>{},
+      );
+    }
+
+    if (ApiConfig.isOfflineMode) return null;
+    final baseUrl = ApiConfig.resolvedBaseUrl?.trim() ?? '';
+    final bearer = ApiClient.globalAuthToken?.trim() ?? '';
+    if (baseUrl.isEmpty || bearer.isEmpty) return null;
+    final baseUri = Uri.tryParse(baseUrl);
+    if (baseUri == null || !baseUri.hasScheme || baseUri.host.isEmpty) {
+      return null;
+    }
+    final normalizedPath = baseUri.path.endsWith('/')
+        ? '${baseUri.path.substring(0, baseUri.path.length - 1)}$proxyPath'
+        : '${baseUri.path}$proxyPath';
+    return (
+      uri: baseUri.replace(path: normalizedPath, queryParameters: params),
+      headers: <String, String>{
+        'Authorization': 'Bearer $bearer',
+        'Accept': 'application/json',
+      },
+    );
+  }
+
+  /// Reverse geocodes a coordinate using Mapy.com API (or authenticated backend proxy) to get a human-friendly Czech place/street name.
+  Future<String> reverseGeocode(LatLng point, {String? apiKey}) async {
+    final req = _buildMapyRequest(
+      directPath: '/v1/rgeocode',
+      proxyPath: '/api/v1/mapy/rgeocode',
+      params: <String, dynamic>{
+        'lon': point.longitude.toStringAsFixed(3),
+        'lat': point.latitude.toStringAsFixed(3),
+        'lang': 'cs',
+      },
+      apiKey: apiKey,
+    );
+    if (req == null) return 'Pozice na mapě';
     await PrivacyGeofenceService.instance.init();
     if (PrivacyGeofenceService.instance.isPointInsideAnyZone(
       point.latitude,
@@ -154,14 +202,8 @@ class MapyRoutePlannerService {
     }
 
     try {
-      final uri = Uri.https('api.mapy.com', '/v1/rgeocode', {
-        'lon': point.longitude.toStringAsFixed(3),
-        'lat': point.latitude.toStringAsFixed(3),
-        'apikey': effectiveApiKey,
-        'lang': 'cs',
-      });
       final res = await _client
-          .get(uri)
+          .get(req.uri, headers: req.headers)
           .timeout(const Duration(milliseconds: 2500));
       if (res.statusCode == 200) {
         final data = res.body.length >= _isolateJsonThresholdBytes
@@ -190,16 +232,24 @@ class MapyRoutePlannerService {
     return 'Pozice na mapě';
   }
 
-  /// Searches places using Mapy.com forward geocoding API.
-  Future<List<Map<String, dynamic>>> searchPlaces(String query) async {
-    if (query.trim().isEmpty || !MapConfig.hasMapyApiKey) return [];
+  /// Searches places using Mapy.com forward geocoding API (or authenticated backend proxy).
+  Future<List<Map<String, dynamic>>> searchPlaces(
+    String query, {
+    String? apiKey,
+  }) async {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return [];
+    final req = _buildMapyRequest(
+      directPath: '/v1/geocode',
+      proxyPath: '/api/v1/mapy/geocode',
+      params: <String, dynamic>{'query': trimmed, 'lang': 'cs'},
+      apiKey: apiKey,
+    );
+    if (req == null) return [];
     try {
-      final uri = Uri.https('api.mapy.com', '/v1/geocode', {
-        'query': query.trim(),
-        'apikey': MapConfig.mapyApiKey,
-        'lang': 'cs',
-      });
-      final res = await _client.get(uri).timeout(const Duration(seconds: 4));
+      final res = await _client
+          .get(req.uri, headers: req.headers)
+          .timeout(const Duration(seconds: 4));
       if (res.statusCode == 200) {
         return res.body.length >= _isolateJsonThresholdBytes
             ? await compute(_decodePlaceSearchIsolate, res.body)
@@ -431,7 +481,12 @@ class MapyRoutePlannerService {
     }
 
     final effectiveApiKey = (apiKey ?? MapConfig.mapyApiKey).trim();
-    if (effectiveApiKey.isEmpty) {
+    final canUseProxy =
+        effectiveApiKey.isEmpty &&
+        !ApiConfig.isOfflineMode &&
+        (ApiConfig.resolvedBaseUrl?.trim().isNotEmpty ?? false) &&
+        (ApiClient.globalAuthToken?.trim().isNotEmpty ?? false);
+    if (effectiveApiKey.isEmpty && !canUseProxy) {
       return _buildSyntheticRoute(
         stops: stops,
         transportMode: transportMode,
@@ -474,7 +529,6 @@ class MapyRoutePlannerService {
       // Personal route planning must stay road-snapped even when starting or
       // passing inside a PrivacyZone; quantize to ~110 m (3 decimals) instead.
       final queryParams = <String, dynamic>{
-        'apikey': effectiveApiKey,
         'start':
             '${start.longitude.toStringAsFixed(3)},${start.latitude.toStringAsFixed(3)}',
         'end':
@@ -493,9 +547,22 @@ class MapyRoutePlannerService {
             .toList();
       }
 
-      final uri = Uri.https('api.mapy.com', '/v1/routing/route', queryParams);
+      final req = _buildMapyRequest(
+        directPath: '/v1/routing/route',
+        proxyPath: '/api/v1/mapy/route',
+        params: queryParams,
+        apiKey: apiKey,
+      );
+      if (req == null) {
+        return _buildSyntheticRoute(
+          stops: stops,
+          transportMode: transportMode,
+          bikeSubtype: bikeSubtype,
+          profile: profile,
+        );
+      }
       final response = await _client
-          .get(uri)
+          .get(req.uri, headers: req.headers)
           .timeout(const Duration(seconds: 5));
 
       if (response.statusCode == 200) {
@@ -528,8 +595,14 @@ class MapyRoutePlannerService {
     List<LatLng> points, {
     String? apiKey,
   }) async {
-    final effectiveApiKey = (apiKey ?? MapConfig.mapyApiKey).trim();
-    if (points.isEmpty || effectiveApiKey.isEmpty) return null;
+    if (points.isEmpty) return null;
+    final canRequest = _buildMapyRequest(
+      directPath: '/v1/elevation',
+      proxyPath: '/api/v1/mapy/elevation',
+      params: const <String, dynamic>{'lang': 'cs'},
+      apiKey: apiKey,
+    );
+    if (canRequest == null) return null;
     try {
       await PrivacyGeofenceService.instance.init();
       final geofence = PrivacyGeofenceService.instance;
@@ -550,7 +623,6 @@ class MapyRoutePlannerService {
       }
 
       final queryParams = <String, dynamic>{
-        'apikey': effectiveApiKey,
         'positions': sampledPoints
             .map(
               (p) =>
@@ -560,9 +632,15 @@ class MapyRoutePlannerService {
         'lang': 'cs',
       };
 
-      final uri = Uri.https('api.mapy.com', '/v1/elevation', queryParams);
+      final req = _buildMapyRequest(
+        directPath: '/v1/elevation',
+        proxyPath: '/api/v1/mapy/elevation',
+        params: queryParams,
+        apiKey: apiKey,
+      );
+      if (req == null) return null;
       final response = await _client
-          .get(uri)
+          .get(req.uri, headers: req.headers)
           .timeout(const Duration(milliseconds: 1200));
 
       if (response.statusCode == 200) {

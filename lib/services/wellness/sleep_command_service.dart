@@ -28,8 +28,10 @@ class SleepCommandService {
   static DateTime? _cachedAt;
   static Future<SleepCommandSnapshot>? _inFlightBuild;
   static const Duration _cacheTtl = Duration(seconds: 60);
+  static int _cacheEpoch = 0;
 
   static void clearCache() {
+    _cacheEpoch++;
     _cachedSnapshot = null;
     _cachedAt = null;
     _inFlightBuild = null;
@@ -45,14 +47,19 @@ class SleepCommandService {
     if (!forceRefresh && _inFlightBuild != null) {
       return _inFlightBuild!;
     }
+    final epoch = _cacheEpoch;
     final future = _computeBuild()
         .then((snapshot) {
-          _cachedSnapshot = snapshot;
-          _cachedAt = DateTime.now();
+          if (epoch == _cacheEpoch) {
+            _cachedSnapshot = snapshot;
+            _cachedAt = DateTime.now();
+          }
           return snapshot;
         })
         .whenComplete(() {
-          _inFlightBuild = null;
+          if (epoch == _cacheEpoch) {
+            _inFlightBuild = null;
+          }
         });
     _inFlightBuild = future;
     return future;

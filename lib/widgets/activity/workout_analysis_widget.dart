@@ -2,6 +2,7 @@ import 'package:flutter/material.dart' hide Split;
 import '../../models/split_data.dart';
 import '../../models/training_session.dart';
 import '../../localization/app_strings.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../theme/app_theme.dart';
 import '../cyra/cyra_focusable_tap.dart';
 
@@ -27,12 +28,39 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
   SplitsData? get _splitsData => widget.session.splitsData;
   List<Split> get _splits => _splitsData?.splits ?? const [];
 
+  String _formatSplitDistance(Split split, SplitsData splitsData) {
+    final km = splitsData.unit == SplitUnit.mile
+        ? split.distance * UnitPreferencesService.milesToKm
+        : split.distance;
+    return UnitPreferencesService.instance.formatDistance(km, decimals: 2);
+  }
+
+  String _formatSpeed(double speedKmh) {
+    final units = UnitPreferencesService.instance;
+    return '${units.speedInPreferredUnit(speedKmh).toStringAsFixed(1)} ${units.speedUnit}';
+  }
+
+  void _onUnitsChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
+    UnitPreferencesService.instance.isImperialNotifier.addListener(
+      _onUnitsChanged,
+    );
     _selectedMetric = _metricOptions().isNotEmpty
         ? _metricOptions().first
         : null;
+  }
+
+  @override
+  void dispose() {
+    UnitPreferencesService.instance.isImperialNotifier.removeListener(
+      _onUnitsChanged,
+    );
+    super.dispose();
   }
 
   @override
@@ -178,17 +206,37 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
     final trend = _calculateTrend(splitsData);
     final fatigue = _calculateFatigue(splitsData);
     final extras = <Widget>[
-      _buildChip('Avg pace', splitsData.formattedAveragePace, Colors.blue),
+      _buildChip(
+        'Avg pace',
+        splitsData.computedAveragePaceSecondsPerKm != null
+            ? UnitPreferencesService.instance.formatPaceSecondsPerKm(
+                splitsData.computedAveragePaceSecondsPerKm!,
+              )
+            : splitsData.formattedAveragePace,
+        Colors.blue,
+      ),
       _buildChip(
         'Avg speed',
-        '${splitsData.formattedAverageSpeed} km/h',
+        splitsData.computedAverageSpeedKmh != null
+            ? _formatSpeed(splitsData.computedAverageSpeedKmh!)
+            : '--.- ${UnitPreferencesService.instance.speedUnit}',
         Colors.orange,
       ),
-      _buildChip('Fastest', splitsData.formattedFastestPace, Colors.green),
+      _buildChip(
+        'Fastest',
+        splitsData.fastestKmSeconds != null
+            ? UnitPreferencesService.instance.formatPaceSecondsPerKm(
+                splitsData.fastestKmSeconds!,
+              )
+            : splitsData.formattedFastestPace,
+        Colors.green,
+      ),
       if (splitsData.slowestKmSeconds != null)
         _buildChip(
           'Slowest',
-          Split.formatPace(splitsData.slowestKmSeconds!),
+          UnitPreferencesService.instance.formatPaceSecondsPerKm(
+            splitsData.slowestKmSeconds!,
+          ),
           Colors.orange,
         ),
       if (consistency != null)
@@ -480,7 +528,12 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
               Expanded(
                 child: _detailMetric(
                   'Distance',
-                  '${split.distance.toStringAsFixed(2)} km',
+                  _splitsData != null
+                      ? _formatSplitDistance(split, _splitsData!)
+                      : UnitPreferencesService.instance.formatDistance(
+                          split.distance,
+                          decimals: 2,
+                        ),
                 ),
               ),
             ],
@@ -497,10 +550,7 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
               if (split.cadence != null)
                 _miniMetric('Cadence', '${split.cadence!.toInt()} spm'),
               if (split.computedAvgSpeedKmh != null)
-                _miniMetric(
-                  'Speed',
-                  '${split.computedAvgSpeedKmh!.toStringAsFixed(1)} km/h',
-                ),
+                _miniMetric('Speed', _formatSpeed(split.computedAvgSpeedKmh!)),
               if (split.avgPower != null)
                 _miniMetric('Power', '${split.avgPower} W'),
               if (split.elevationChange != null)
@@ -593,7 +643,7 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '${split.distance.toStringAsFixed(2)} km  ·  ${_formatDuration(split.time)}',
+                        '${_splitsData != null ? _formatSplitDistance(split, _splitsData!) : UnitPreferencesService.instance.formatDistance(split.distance, decimals: 2)}  ·  ${_formatDuration(split.time)}',
                         style: const TextStyle(
                           fontSize: 12,
                           color: AppTheme.shellMuted,
@@ -637,7 +687,7 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
                 if (split.computedAvgSpeedKmh != null)
                   _miniMetric(
                     'Speed',
-                    '${split.computedAvgSpeedKmh!.toStringAsFixed(1)} km/h',
+                    _formatSpeed(split.computedAvgSpeedKmh!),
                   ),
                 if (split.avgPower != null)
                   _miniMetric('Power', '${split.avgPower} W'),
@@ -838,7 +888,7 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
       case _AnalysisMetric.heartRate:
         return 'Measured in bpm';
       case _AnalysisMetric.speed:
-        return 'Measured in km/h';
+        return 'Measured in ${UnitPreferencesService.instance.speedUnit}';
       case _AnalysisMetric.elevation:
         return 'Positive and negative changes';
       case _AnalysisMetric.power:
@@ -868,11 +918,11 @@ class _WorkoutAnalysisWidgetState extends State<WorkoutAnalysisWidget> {
   String _formatMetricValue(_AnalysisMetric metric, double value) {
     switch (metric) {
       case _AnalysisMetric.pace:
-        return Split.formatPace(value);
+        return UnitPreferencesService.instance.formatPaceSecondsPerKm(value);
       case _AnalysisMetric.heartRate:
         return '${value.toInt()} bpm';
       case _AnalysisMetric.speed:
-        return '${value.toStringAsFixed(1)} km/h';
+        return _formatSpeed(value);
       case _AnalysisMetric.elevation:
         return '${value >= 0 ? '+' : ''}${value.toStringAsFixed(0)} m';
       case _AnalysisMetric.power:

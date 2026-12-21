@@ -641,8 +641,10 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
 
   Widget _deleteTile() {
     final cs = Theme.of(context).colorScheme;
-    return GestureDetector(
+    return CyraFocusableTap(
       onTap: _deleting ? null : _confirmDeleteAccount,
+      semanticLabel: 'Delete account & all data'.tr(context),
+      borderRadius: BorderRadius.circular(12),
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(

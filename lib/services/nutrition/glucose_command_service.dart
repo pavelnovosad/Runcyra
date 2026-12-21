@@ -25,8 +25,10 @@ class GlucoseCommandService {
   static GlucoseCommandSnapshot? _cachedSnapshot;
   static DateTime? _cachedAt;
   static Future<GlucoseCommandSnapshot>? _inFlightBuild;
+  static int _cacheEpoch = 0;
 
   static void clearCache() {
+    _cacheEpoch++;
     _cachedSnapshot = null;
     _cachedAt = null;
     _inFlightBuild = null;
@@ -44,14 +46,19 @@ class GlucoseCommandService {
     if (!forceRefresh && _inFlightBuild != null) {
       return _inFlightBuild!;
     }
+    final epoch = _cacheEpoch;
     final future = _computeBuild()
         .then((snapshot) {
-          _cachedSnapshot = snapshot;
-          _cachedAt = DateTime.now();
+          if (epoch == _cacheEpoch) {
+            _cachedSnapshot = snapshot;
+            _cachedAt = DateTime.now();
+          }
           return snapshot;
         })
         .whenComplete(() {
-          _inFlightBuild = null;
+          if (epoch == _cacheEpoch) {
+            _inFlightBuild = null;
+          }
         });
     _inFlightBuild = future;
     return future;

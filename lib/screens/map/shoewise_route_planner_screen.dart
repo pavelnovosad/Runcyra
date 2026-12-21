@@ -8,6 +8,7 @@ import '../../theme/app_theme.dart';
 import '../../models/training_session.dart';
 import '../../models/user_profile.dart';
 import '../../services/equipment_intelligence_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/map/ai_shoewise_route_planner_service.dart';
 import '../../services/weather/weather_service.dart';
 import '../../services/equipment/weather_gear_advisor_service.dart';
@@ -91,10 +92,20 @@ class _ShoewiseRoutePlannerScreenState
       _generateRoute();
     }
     _loadWeatherAndGearAdvisor();
+    UnitPreferencesService.instance.isImperialNotifier.addListener(
+      _onUnitsChanged,
+    );
+  }
+
+  void _onUnitsChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    UnitPreferencesService.instance.isImperialNotifier.removeListener(
+      _onUnitsChanged,
+    );
     _distanceDraftNotifier.dispose();
     super.dispose();
   }
@@ -566,16 +577,16 @@ class _ShoewiseRoutePlannerScreenState
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    '0 km (Nová)',
-                    style: TextStyle(color: _textSubtle, fontSize: 9.5),
-                  ),
                   Text(
-                    isCarbon ? '225 km (50%)' : '400 km (50%)',
+                    '0 ${UnitPreferencesService.instance.distanceUnit} (Nová)',
                     style: const TextStyle(color: _textSubtle, fontSize: 9.5),
                   ),
                   Text(
-                    isCarbon ? '450 km (Max)' : '800 km (Limit)',
+                    '${UnitPreferencesService.instance.formatDistance(isCarbon ? 225 : 400, decimals: 0)} (50%)',
+                    style: const TextStyle(color: _textSubtle, fontSize: 9.5),
+                  ),
+                  Text(
+                    '${UnitPreferencesService.instance.formatDistance(isCarbon ? 450 : 800, decimals: 0)} (${isCarbon ? 'Max' : 'Limit'})',
                     style: TextStyle(
                       color: isSevereOveruse ? _appleRed : _textSubtle,
                       fontSize: 9.5,
@@ -616,8 +627,8 @@ class _ShoewiseRoutePlannerScreenState
                           const SizedBox(height: 3),
                           Text(
                             remainingKm <= 0
-                                ? '0 km (Expirováno)'
-                                : '~${remainingKm.toStringAsFixed(0)} km',
+                                ? '0 ${UnitPreferencesService.instance.distanceUnit} (Expirováno)'
+                                : '~${UnitPreferencesService.instance.formatDistance(remainingKm, decimals: 0)}',
                             style: TextStyle(
                               color: remainingKm <= 0 ? _appleRed : _textWhite,
                               fontSize: 13,
@@ -921,11 +932,34 @@ class _ShoewiseRoutePlannerScreenState
             physics: const BouncingScrollPhysics(),
             child: Row(
               children: [
-                _buildDistancePresetChip(5.0, '5 km'),
-                _buildDistancePresetChip(8.0, '8 km'),
-                _buildDistancePresetChip(10.0, '10 km'),
-                _buildDistancePresetChip(15.0, '15 km'),
-                _buildDistancePresetChip(21.1, '21.1 km'),
+                _buildDistancePresetChip(
+                  5.0,
+                  UnitPreferencesService.instance.isImperial
+                      ? '3.1 mi'
+                      : '5 km',
+                ),
+                _buildDistancePresetChip(
+                  8.0,
+                  UnitPreferencesService.instance.isImperial ? '5 mi' : '8 km',
+                ),
+                _buildDistancePresetChip(
+                  10.0,
+                  UnitPreferencesService.instance.isImperial
+                      ? '6.2 mi'
+                      : '10 km',
+                ),
+                _buildDistancePresetChip(
+                  15.0,
+                  UnitPreferencesService.instance.isImperial
+                      ? '9.3 mi'
+                      : '15 km',
+                ),
+                _buildDistancePresetChip(
+                  21.1,
+                  UnitPreferencesService.instance.isImperial
+                      ? '13.1 mi'
+                      : '21.1 km',
+                ),
               ],
             ),
           ),
@@ -1122,7 +1156,7 @@ class _ShoewiseRoutePlannerScreenState
                     const Icon(Icons.air_rounded, color: _appleCyan, size: 12),
                     const SizedBox(width: 4),
                     Text(
-                      '${weather.windSpeed.round()} km/h • AQI ${weather.aqi}',
+                      '${UnitPreferencesService.instance.speedInPreferredUnit(weather.windSpeed).round()} ${UnitPreferencesService.instance.speedUnit} • AQI ${weather.aqi}',
                       style: const TextStyle(
                         color: _textWhite,
                         fontSize: 10.5,
@@ -2121,7 +2155,10 @@ class _ShoewiseRoutePlannerScreenState
                               ),
                             ),
                             Text(
-                              '${wp.kilometer.toStringAsFixed(1)} km',
+                              UnitPreferencesService.instance.formatDistance(
+                                wp.kilometer,
+                                decimals: 1,
+                              ),
                               style: const TextStyle(
                                 color: _textMuted,
                                 fontSize: 10.5,

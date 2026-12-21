@@ -34,11 +34,17 @@ class WidgetKitSyncService {
   static const Duration _minSyncInterval = Duration(seconds: 2);
   DateTime? _lastSyncAt;
   Future<void>? _inFlightSync;
+  int _cacheEpoch = 0;
+
+  void clearCache() {
+    _cacheEpoch++;
+    _lastSyncAt = null;
+    _inFlightSync = null;
+  }
 
   @visibleForTesting
   void resetThrottleForTesting() {
-    _lastSyncAt = null;
-    _inFlightSync = null;
+    clearCache();
   }
 
   static DateTime _startOfIsoWeek(DateTime date) {
@@ -173,6 +179,7 @@ class WidgetKitSyncService {
       return _inFlightSync;
     }
 
+    final epoch = _cacheEpoch;
     final future = _performSync(
       profile: profile,
       sessions: sessions,
@@ -180,12 +187,13 @@ class WidgetKitSyncService {
       weeklyGoalKm: weeklyGoalKm,
       exporter: exporter,
       now: timestamp,
+      epoch: epoch,
     );
     _inFlightSync = future;
     try {
       await future;
     } finally {
-      if (identical(_inFlightSync, future)) {
+      if (epoch == _cacheEpoch && identical(_inFlightSync, future)) {
         _inFlightSync = null;
       }
     }
@@ -215,6 +223,7 @@ class WidgetKitSyncService {
     double? weeklyGoalKm,
     NativeSurfaceExportService? exporter,
     required DateTime now,
+    required int epoch,
   }) async {
     try {
       final profileFuture = profile != null
@@ -230,6 +239,7 @@ class WidgetKitSyncService {
       final resolvedProfile = await profileFuture;
       final resolvedSessions = await sessionsFuture;
       final resolvedWeeklyGoalKm = await goalFuture;
+      if (epoch != _cacheEpoch) return;
       final snapshot = buildSnapshot(
         profile: resolvedProfile,
         sessions: resolvedSessions,
@@ -243,6 +253,7 @@ class WidgetKitSyncService {
         recoveryScore: snapshot.recoveryScore,
         weeklyVolumes: snapshot.weeklyVolumes,
       );
+      if (epoch != _cacheEpoch) return;
       unawaited(
         WatchConnectivityService.instance.syncReadinessSnapshot(
           recoveryScore: snapshot.recoveryScore,

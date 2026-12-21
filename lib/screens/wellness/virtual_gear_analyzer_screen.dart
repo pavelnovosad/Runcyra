@@ -9,6 +9,7 @@ import '../../models/user_profile.dart';
 import '../../models/equipment_intelligence_models.dart';
 import '../../services/training/training_service.dart';
 import '../../services/equipment_intelligence_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../localization/app_strings.dart';
 import '../../widgets/cyra/cyra_focusable_tap.dart';
 
@@ -69,9 +70,16 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
   static const Color _textWhite = Color(0xFFE2E8F0);
   static const Color _textMuted = Color(0xFF94A3B8);
 
+  void _onUnitsChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
+    UnitPreferencesService.instance.isImperialNotifier.addListener(
+      _onUnitsChanged,
+    );
     _windController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 3500),
@@ -93,6 +101,9 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
 
   @override
   void dispose() {
+    UnitPreferencesService.instance.isImperialNotifier.removeListener(
+      _onUnitsChanged,
+    );
     _windController.dispose();
     _controlsTick.dispose();
     super.dispose();
@@ -371,16 +382,16 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
-                              'Rychlost protivětru (km/h)',
-                              style: TextStyle(
+                            Text(
+                              'Rychlost protivětru (${UnitPreferencesService.instance.speedUnit})',
+                              style: const TextStyle(
                                 color: _textWhite,
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
                             Text(
-                              '${_headwindSpeed.toStringAsFixed(0)} km/h',
+                              '${UnitPreferencesService.instance.speedInPreferredUnit(_headwindSpeed).toStringAsFixed(0)} ${UnitPreferencesService.instance.speedUnit}',
                               style: const TextStyle(
                                 color: _neonPink,
                                 fontSize: 12,
@@ -548,7 +559,7 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                     valueListenable: _controlsTick,
                     builder: (context, _, _) => Text(
                       _shoeWeightGrams < 200.0
-                          ? 'Vynikající volba obuvi! Hmotnost boty ${_shoeWeightGrams.toStringAsFixed(0)}g (odpovídající karbonovým závodním speciálům) snižuje Tvou celkovou kyslíkovou spotřebu o ${((300.0 - _shoeWeightGrams) / 100.0 * 1.0).toStringAsFixed(1)}% VO2 max ekvivalentu oproti standardní tréninkové botě. Při protivětru ${_headwindSpeed.toStringAsFixed(0)} km/h a slim-fit oblečení dosahuješ celkového energetického zlepšení o ${_runningEconomyImprovement.toStringAsFixed(2)}%. Tato kombinace maximalizuje tuhost odrazu (Energy Return) a je ideální pro pokusy o osobní rekordy.'
+                          ? 'Vynikající volba obuvi! Hmotnost boty ${_shoeWeightGrams.toStringAsFixed(0)}g (odpovídající karbonovým závodním speciálům) snižuje Tvou celkovou kyslíkovou spotřebu o ${((300.0 - _shoeWeightGrams) / 100.0 * 1.0).toStringAsFixed(1)}% VO2 max ekvivalentu oproti standardní tréninkové botě. Při protivětru ${UnitPreferencesService.instance.speedInPreferredUnit(_headwindSpeed).toStringAsFixed(0)} ${UnitPreferencesService.instance.speedUnit} a slim-fit oblečení dosahuješ celkového energetického zlepšení o ${_runningEconomyImprovement.toStringAsFixed(2)}%. Tato kombinace maximalizuje tuhost odrazu (Energy Return) a je ideální pro pokusy o osobní rekordy.'
                           : 'Standardní hmotnost obuvi. Obuv o hmotnosti ${_shoeWeightGrams.toStringAsFixed(0)}g nabízí výborné tlumení rázů a ochranu kloubů, avšak zvyšuje mechanickou práci dolních končetin o cca ${((_shoeWeightGrams - 200.0) / 100.0 * 1.0).toStringAsFixed(1)}% VO2 max oproti odlehčeným karbonovým modelům. Využijte tuto kombinaci pro dlouhé objemové tréninky na zpevnění šlach a šetřete lehké modely výhradně pro dny závodů.',
                       style: const TextStyle(
                         color: _textMuted,
@@ -657,8 +668,13 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
               childAspectRatio: 2.2,
               children: [
                 _buildStatMiniCard(
-                  label: 'Nalétané km',
-                  value: '${totalTrackedDistance.toStringAsFixed(1)} km',
+                  label: UnitPreferencesService.instance.isImperial
+                      ? 'Nalétané mi'
+                      : 'Nalétané km',
+                  value: UnitPreferencesService.instance.formatDistance(
+                    totalTrackedDistance,
+                    decimals: 1,
+                  ),
                   icon: Icons.straighten_rounded,
                   accent: _neonCyan,
                 ),
@@ -1544,16 +1560,16 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Plánovaný týdenní objem (km)',
-                        style: TextStyle(
+                      Text(
+                        'Plánovaný týdenní objem (${UnitPreferencesService.instance.distanceUnit})',
+                        style: const TextStyle(
                           color: _textWhite,
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                       Text(
-                        '${_simulatedWeeklyMileage.toStringAsFixed(0)} km/týden',
+                        '${UnitPreferencesService.instance.formatDistance(_simulatedWeeklyMileage, decimals: 0)}/týden',
                         style: const TextStyle(
                           color: _neonGold,
                           fontSize: 11,
@@ -1626,7 +1642,7 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
             icon: Icons.add_circle_outline_rounded,
             color: _neonCyan,
             title:
-                '${'Prodloužení celkové životnosti'}: +${totalLifespanExtension.toStringAsFixed(0)} km',
+                '${'Prodloužení celkové životnosti'}: +${UnitPreferencesService.instance.formatDistance(totalLifespanExtension, decimals: 0)}',
             subtitle:
                 'Střídání dává mezipodešvi čas na úplné narovnání a dekompresi pěnových buněk.',
           ),
@@ -1834,7 +1850,7 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              '${item.brand?.displayName ?? "Custom setup"} • ${stats.displayDistanceKm.toStringAsFixed(1)} km',
+                              '${item.brand?.displayName ?? "Custom setup"} • ${UnitPreferencesService.instance.formatDistance(stats.displayDistanceKm, decimals: 1)}',
                               style: const TextStyle(
                                 color: _textMuted,
                                 fontSize: 11,
@@ -1955,9 +1971,12 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                     children: [
                       Expanded(
                         child: _buildDetailMetric(
-                          label: 'Efektivní zátěž (km)',
-                          value:
-                              '${stats.effectiveDistanceKm.toStringAsFixed(1)} km',
+                          label:
+                              'Efektivní zátěž (${UnitPreferencesService.instance.distanceUnit})',
+                          value: UnitPreferencesService.instance.formatDistance(
+                            stats.effectiveDistanceKm,
+                            decimals: 1,
+                          ),
                           color: _neonGold,
                         ),
                       ),
@@ -2049,7 +2068,7 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                             ),
                           ),
                           child: Text(
-                            '${breakdown.label}: ${breakdown.distanceKm.toStringAsFixed(1)} km',
+                            '${breakdown.label}: ${UnitPreferencesService.instance.formatDistance(breakdown.distanceKm, decimals: 1)}',
                             style: const TextStyle(
                               color: _textWhite,
                               fontSize: 9,
@@ -2213,13 +2232,14 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
     final distance = stats.displayDistanceKm;
     final progress = stats.wearPercentage / 100.0;
 
+    final units = UnitPreferencesService.instance;
     if (item.category == EquipmentCategory.bike) {
       if (distance >= threshold) {
         return _LockerHealthMeta(
           label: 'Servisní okno',
           value: 'Prověřit servis',
-          caption: 'Kolem {} km je vhodný čas na revizi řetězu, plášťů a brzd.'
-              .replaceFirst('{}', threshold.toStringAsFixed(0)),
+          caption:
+              'Kolem ${units.formatDistance(threshold, decimals: 0)} je vhodný čas na revizi řetězu, plášťů a brzd.',
           color: const Color(0xFFEF4444),
           icon: Icons.build_circle_outlined,
           progress: progress,
@@ -2227,13 +2247,10 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
       }
       return _LockerHealthMeta(
         label: 'Servisní cyklus',
-        value: '{} km zbývá'.replaceFirst(
-          '{}',
-          (threshold - distance).clamp(0, threshold).toStringAsFixed(0),
-        ),
+        value:
+            '${units.formatDistance((threshold - distance).clamp(0, threshold), decimals: 0)} zbývá',
         caption:
-            'Cílový servisní limit je {} km pro zachování stoprocentní bezpečnosti.'
-                .replaceFirst('{}', threshold.toStringAsFixed(0)),
+            'Cílový servisní limit je ${units.formatDistance(threshold, decimals: 0)} pro zachování stoprocentní bezpečnosti.',
         color: const Color(0xFF10B981),
         icon: Icons.tune,
         progress: progress,
@@ -2245,8 +2262,7 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
         label: 'Limit opotřebení',
         value: 'Zralé na výměnu',
         caption:
-            'Překročili jste doporučený limit {} km. Tlumení je již značně vyčerpané.'
-                .replaceFirst('{}', threshold.toStringAsFixed(0)),
+            'Překročili jste doporučený limit ${units.formatDistance(threshold, decimals: 0)}. Tlumení je již značně vyčerpané.',
         color: const Color(0xFFEF4444),
         icon: Icons.warning_amber_rounded,
         progress: progress,
@@ -2257,8 +2273,7 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
         label: 'Stav tlumení',
         value: 'Blíží se limit',
         caption:
-            'Blížíte se k hranici {} km. Doporučujeme sledovat vlastnosti pěny a začít střídat.'
-                .replaceFirst('{}', threshold.toStringAsFixed(0)),
+            'Blížíte se k hranici ${units.formatDistance(threshold, decimals: 0)}. Doporučujeme sledovat vlastnosti pěny a začít střídat.',
         color: const Color(0xFFF59E0B),
         icon: Icons.timelapse,
         progress: progress,
@@ -2269,8 +2284,7 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
       label: 'Skvělý stav',
       value: 'V pořádku',
       caption:
-          'Struktura a tlumení fungují optimálně v doporučeném limitu {} km.'
-              .replaceFirst('{}', threshold.toStringAsFixed(0)),
+          'Struktura a tlumení fungují optimálně v doporučeném limitu ${units.formatDistance(threshold, decimals: 0)}.',
       color: const Color(0xFF10B981),
       icon: Icons.verified_outlined,
       progress: progress,

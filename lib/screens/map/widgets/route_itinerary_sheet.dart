@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../models/map/route_planning_models.dart';
 import '../../../services/haptic_service.dart';
+import '../../../services/preferences/unit_preferences_service.dart';
 
 /// Sheet displaying Mapy.cz / Mapy.com Itinerary, Stops, Intermediate Legs, and Athletic Tools.
 /// Exactly replicated from authentic screenshots IMG_8081.PNG, IMG_8082.PNG, IMG_8084.PNG.
@@ -793,18 +794,23 @@ class RouteItinerarySheet extends StatelessWidget {
     final String v2Time = alt2Min >= 60
         ? '${alt2Min ~/ 60}:${(alt2Min % 60).round().toString().padLeft(2, '0')} h'
         : '${alt2Min.round()} min';
-    final String v2Dist = alt2Dist >= 10
-        ? '${alt2Dist.round()} km'
-        : '${alt2Dist.toStringAsFixed(1).replaceAll('.', ',')} km';
+    final units = UnitPreferencesService.instance;
+    final String v2Dist = units.isImperial
+        ? units.formatDistance(alt2Dist, decimals: alt2Dist >= 10 ? 0 : 1)
+        : (alt2Dist >= 10
+              ? '${alt2Dist.round()} km'
+              : '${alt2Dist.toStringAsFixed(1).replaceAll('.', ',')} km');
 
     final double alt3Dist = route.totalDistanceKm * 1.25;
     final double alt3Min = route.totalDurationMinutes * 1.30;
     final String v3Time = alt3Min >= 60
         ? '${alt3Min ~/ 60}:${(alt3Min % 60).round().toString().padLeft(2, '0')} h'
         : '${alt3Min.round()} min';
-    final String v3Dist = alt3Dist >= 10
-        ? '${alt3Dist.round()} km'
-        : '${alt3Dist.toStringAsFixed(1).replaceAll('.', ',')} km';
+    final String v3Dist = units.isImperial
+        ? units.formatDistance(alt3Dist, decimals: alt3Dist >= 10 ? 0 : 1)
+        : (alt3Dist >= 10
+              ? '${alt3Dist.round()} km'
+              : '${alt3Dist.toStringAsFixed(1).replaceAll('.', ',')} km');
 
     final variants = [
       {'time': v1Time, 'dist': v1Dist, 'desc': 'Doporučená'},
@@ -1133,7 +1139,7 @@ class RouteItinerarySheet extends StatelessWidget {
           iconColor: const Color(0xFF26A69A),
           title: 'Běžcovo tempo (VDOT & Minetti)',
           subtitle: isAthletePacingEnabled
-              ? 'Tempo upraveno dle sklonů a VDOT: ${route.athletePacing.flatPaceMinPerKm.toStringAsFixed(2)} min/km'
+              ? 'Tempo upraveno dle sklonů a VDOT: ${UnitPreferencesService.instance.formatPaceSecondsPerKm(route.athletePacing.flatPaceMinPerKm * 60)}'
               : 'Použít profilové VDOT místo obecného turistického času',
           trailing: Switch.adaptive(
             value: isAthletePacingEnabled,
@@ -1150,7 +1156,8 @@ class RouteItinerarySheet extends StatelessWidget {
           icon: Icons.download_rounded,
           iconColor: const Color(0xFF5C6BC0),
           title: 'Stáhnout trasu offline',
-          subtitle: 'Uložit dlaždice v koridoru 2 km pro hory bez signálu',
+          subtitle:
+              'Uložit dlaždice v koridoru ${UnitPreferencesService.instance.formatDistance(2, decimals: UnitPreferencesService.instance.isImperial ? 1 : 0)} pro hory bez signálu',
           trailing: const Icon(
             Icons.arrow_forward_ios_rounded,
             size: 14,

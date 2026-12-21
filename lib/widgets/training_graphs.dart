@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../localization/app_strings.dart';
+import '../services/preferences/unit_preferences_service.dart';
 import '../theme/app_typography.dart';
 import '../theme/app_theme.dart';
 
@@ -125,9 +126,16 @@ class _TrainingGraphState extends State<TrainingGraph> {
     _cachedMaxX = _cachedDisplayData.last.x;
   }
 
+  void _onUnitsChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
+    UnitPreferencesService.instance.isImperialNotifier.addListener(
+      _onUnitsChanged,
+    );
     _recomputeDisplayData();
   }
 
@@ -141,6 +149,9 @@ class _TrainingGraphState extends State<TrainingGraph> {
 
   @override
   void dispose() {
+    UnitPreferencesService.instance.isImperialNotifier.removeListener(
+      _onUnitsChanged,
+    );
     _transformController.dispose();
     super.dispose();
   }
@@ -278,11 +289,16 @@ class _TrainingGraphState extends State<TrainingGraph> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '0 km'.tr(),
+                UnitPreferencesService.instance.isImperial
+                    ? '0 mi'
+                    : '0 km'.tr(),
                 style: TextStyle(fontSize: 9, color: Colors.grey[500]),
               ),
               Text(
-                '${maxX.toStringAsFixed(1)} km',
+                UnitPreferencesService.instance.formatDistance(
+                  maxX,
+                  decimals: 1,
+                ),
                 style: TextStyle(fontSize: 9, color: Colors.grey[500]),
               ),
             ],
@@ -337,7 +353,11 @@ class _TrainingGraphState extends State<TrainingGraph> {
   ) {
     if (isPower) return value.toInt().toString();
     if (widget.type == 'hr') return value.toInt().toString();
-    if (isSpeed || widget.isCycling) return value.toStringAsFixed(1);
+    if (isSpeed || widget.isCycling) {
+      return UnitPreferencesService.instance
+          .speedInPreferredUnit(value)
+          .toStringAsFixed(1);
+    }
     if (isElevation) return value.toStringAsFixed(0);
     if (widget.metricUnit != null) {
       return value.toStringAsFixed(widget.metricDecimals);
@@ -348,10 +368,12 @@ class _TrainingGraphState extends State<TrainingGraph> {
   String _formatMetricUnit(bool isSpeed, bool isElevation, bool isPower) {
     if (isPower) return 'W';
     if (widget.type == 'hr') return 'bpm';
-    if (isSpeed || widget.isCycling) return 'km/h';
+    if (isSpeed || widget.isCycling) {
+      return UnitPreferencesService.instance.speedUnit;
+    }
     if (isElevation) return 'm';
     if (widget.metricUnit != null) return widget.metricUnit!;
-    return '/km';
+    return '/${UnitPreferencesService.instance.distanceUnit}';
   }
 
   Widget _buildMetricStat(String label, String value, String unit) {
@@ -460,17 +482,20 @@ class _TrainingGraphState extends State<TrainingGraph> {
     } else if (widget.type == 'power') {
       valueStr = '${point.y.toInt()} W';
     } else if (isSpeed || widget.isCycling) {
-      valueStr = '${point.y.toStringAsFixed(1)} km/h';
+      final units = UnitPreferencesService.instance;
+      valueStr =
+          '${units.speedInPreferredUnit(point.y).toStringAsFixed(1)} ${units.speedUnit}';
     } else if (widget.metricUnit != null) {
       valueStr =
           '${point.y.toStringAsFixed(widget.metricDecimals)} ${widget.metricUnit!}';
     } else {
-      valueStr = '${_formatPace(point.y)} /km';
+      valueStr =
+          '${_formatPace(point.y)} /${UnitPreferencesService.instance.distanceUnit}';
     }
 
     String xLabel = widget.useTimeXAxis && point.timestamp != null
         ? '${point.timestamp!.hour.toString().padLeft(2, '0')}:${point.timestamp!.minute.toString().padLeft(2, '0')}:${point.timestamp!.second.toString().padLeft(2, '0')}'
-        : '${point.x.toStringAsFixed(2)} km';
+        : UnitPreferencesService.instance.formatDistance(point.x, decimals: 2);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -500,8 +525,15 @@ class _TrainingGraphState extends State<TrainingGraph> {
   }
 
   String _formatPace(double secondsPerKm) {
-    final mins = (secondsPerKm / 60).floor();
-    final secs = (secondsPerKm % 60).round();
+    final adjusted = UnitPreferencesService.instance.isImperial
+        ? secondsPerKm / UnitPreferencesService.kmToMiles
+        : secondsPerKm;
+    var mins = (adjusted / 60).floor();
+    var secs = (adjusted % 60).round();
+    if (secs >= 60) {
+      mins += 1;
+      secs = 0;
+    }
     return '$mins:${secs.toString().padLeft(2, '0')}';
   }
 }

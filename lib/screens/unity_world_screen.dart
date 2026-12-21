@@ -20,6 +20,7 @@ import 'game_world_safe_screen.dart';
 import '../services/game_mode/shop_preferences.dart';
 import '../services/haptic_service.dart';
 import '../services/performance/graphics_quality_service.dart';
+import '../widgets/cyra/cyra_focusable_tap.dart';
 import '../widgets/game/stadium_guide_dialog.dart';
 
 class UnityWorldScreen extends StatefulWidget {
@@ -575,8 +576,10 @@ class _UnityWorldScreenState extends State<UnityWorldScreen>
 
                   return Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 10),
-                    child: GestureDetector(
+                    child: CyraFocusableTap(
                       onTap: used ? null : () => _triggerSkill(skillId),
+                      semanticLabel: name,
+                      borderRadius: BorderRadius.circular(32),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [

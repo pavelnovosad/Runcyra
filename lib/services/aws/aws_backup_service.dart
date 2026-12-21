@@ -51,6 +51,7 @@ import '../map_service.dart';
 import '../monetization/athlete_wealth_service.dart';
 import '../monetization/monetization_service.dart';
 import '../native_surface_export_service.dart';
+import '../native/widgetkit_sync_service.dart';
 import '../news_service.dart';
 import '../nutrition/food_api_service.dart';
 import '../nutrition/glucose_command_service.dart';
@@ -1165,65 +1166,11 @@ class AwsBackupService {
     }
   }
 
-  Future<void> clearLocalData() async {
-    // Invalidate in-flight caches and reset monetization/wealth entitlements
-    // synchronously BEFORE the first await so subsequent accounts never inherit
-    // the signed-out user's balances or subscription tier.
-    FoodApiService.clearCache();
+  void _clearAllInMemoryCaches() {
+    // Clear all in-memory singleton/static caches to enforce strict account isolation on sign-out.
     AthleteWealthService.instance.resetInMemoryState();
     MonetizationService.instance.resetInMemoryState();
-
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.clear();
-    await _removeStoredAccountSnapshot();
-
-    // Clear secure encrypted Hive storage
-    await SecureStorageService.instance.init();
-    await SecureStorageService.instance.clear();
-
-    // Clear clinical health vault, third-party OAuth vaults, widget stores, Unity saves, and temp exports concurrently
-    final failedAuthWipes = <String>[];
-    await Future.wait([
-      HealthRecordsService.clearAll(),
-      () async {
-        try {
-          await GarminAuthService.instance.clearAll();
-        } catch (e, st) {
-          failedAuthWipes.add('garmin');
-          await CrashReportingService.instance.recordError(
-            e,
-            st,
-            reason: 'aws_backup_clear_garmin_auth',
-          );
-        }
-      }(),
-      () async {
-        try {
-          await StravaAuthService.instance.clearAll();
-        } catch (e, st) {
-          failedAuthWipes.add('strava');
-          await CrashReportingService.instance.recordError(
-            e,
-            st,
-            reason: 'aws_backup_clear_strava_auth',
-          );
-        }
-      }(),
-      NativeSurfaceExportService().clearAll(),
-      clearUnityLocalSaves(),
-      clearTemporaryExportFiles(),
-    ]);
-    if (failedAuthWipes.isNotEmpty) {
-      await CrashReportingService.instance.recordError(
-        StateError(
-          'AwsBackupService.clearLocalData failed auth wipes: ${failedAuthWipes.join(", ")}',
-        ),
-        StackTrace.current,
-        reason: 'aws_backup_clear_auth_partial_failure',
-      );
-    }
-
-    // Clear all in-memory singleton/static caches to enforce strict account isolation on sign-out.
+    WidgetKitSyncService.instance.clearCache();
     OfflineMutationQueue.instance.resetInMemoryState();
     PrivacyGeofenceService.instance.resetInMemoryState();
     UserProfileService.clearCache();
@@ -1287,6 +1234,65 @@ class AwsBackupService {
     AdaptiveAlertService.clearCache();
     AdaptiveAlertRoutingService.clearCache();
     CrashReportingService.instance.clearInMemoryReports();
+  }
+
+  Future<void> clearLocalData() async {
+    // Invalidate all in-memory caches and reset monetization/wealth entitlements
+    // synchronously BEFORE the first await so in-flight loads cannot repopulate
+    // stale state and subsequent accounts never inherit the signed-out user's data.
+    _clearAllInMemoryCaches();
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await _removeStoredAccountSnapshot();
+
+    // Clear secure encrypted Hive storage
+    await SecureStorageService.instance.init();
+    await SecureStorageService.instance.clear();
+
+    // Clear clinical health vault, third-party OAuth vaults, widget stores, Unity saves, and temp exports concurrently
+    final failedAuthWipes = <String>[];
+    await Future.wait([
+      HealthRecordsService.clearAll(),
+      () async {
+        try {
+          await GarminAuthService.instance.clearAll();
+        } catch (e, st) {
+          failedAuthWipes.add('garmin');
+          await CrashReportingService.instance.recordError(
+            e,
+            st,
+            reason: 'aws_backup_clear_garmin_auth',
+          );
+        }
+      }(),
+      () async {
+        try {
+          await StravaAuthService.instance.clearAll();
+        } catch (e, st) {
+          failedAuthWipes.add('strava');
+          await CrashReportingService.instance.recordError(
+            e,
+            st,
+            reason: 'aws_backup_clear_strava_auth',
+          );
+        }
+      }(),
+      NativeSurfaceExportService().clearAll(),
+      clearUnityLocalSaves(),
+      clearTemporaryExportFiles(),
+    ]);
+    if (failedAuthWipes.isNotEmpty) {
+      await CrashReportingService.instance.recordError(
+        StateError(
+          'AwsBackupService.clearLocalData failed auth wipes: ${failedAuthWipes.join(", ")}',
+        ),
+        StackTrace.current,
+        reason: 'aws_backup_clear_auth_partial_failure',
+      );
+    }
+
+    _clearAllInMemoryCaches();
     await prefs.remove(CrashReportingService.kStorageKey);
   }
 

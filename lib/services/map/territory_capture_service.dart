@@ -9,6 +9,8 @@ import 'package:latlong2/latlong.dart' as ll;
 import '../../models/map/territory_models.dart';
 import '../../models/map_area.dart';
 import '../crash_reporting_service.dart';
+import '../api/api_client.dart';
+import '../api/api_config.dart';
 import '../privacy/privacy_geofence_service.dart';
 import '../security/secure_storage_service.dart';
 import 'map_config.dart';
@@ -765,7 +767,41 @@ class TerritoryCaptureService {
     String? apiKey,
   }) async {
     final effectiveApiKey = (apiKey ?? MapConfig.mapyApiKey).trim();
-    if (effectiveApiKey.isEmpty) return null;
+    final params = <String, String>{
+      'lon': point.longitude.toStringAsFixed(3),
+      'lat': point.latitude.toStringAsFixed(3),
+      'lang': 'cs',
+    };
+    Uri uri;
+    Map<String, String> headers = const <String, String>{};
+    if (effectiveApiKey.isNotEmpty) {
+      uri = Uri.https('api.mapy.com', '/v1/rgeocode', {
+        ...params,
+        'apikey': effectiveApiKey,
+      });
+    } else {
+      if (ApiConfig.isOfflineMode) return null;
+      final baseUrl = ApiConfig.resolvedBaseUrl?.trim() ?? '';
+      final bearer = ApiClient.globalAuthToken?.trim() ?? '';
+      final baseUri = baseUrl.isNotEmpty ? Uri.tryParse(baseUrl) : null;
+      if (baseUri == null ||
+          !baseUri.hasScheme ||
+          baseUri.host.isEmpty ||
+          bearer.isEmpty) {
+        return null;
+      }
+      final basePath = baseUri.path.endsWith('/')
+          ? baseUri.path.substring(0, baseUri.path.length - 1)
+          : baseUri.path;
+      uri = baseUri.replace(
+        path: '$basePath/api/v1/mapy/rgeocode',
+        queryParameters: params,
+      );
+      headers = <String, String>{
+        'Authorization': 'Bearer $bearer',
+        'Accept': 'application/json',
+      };
+    }
     await PrivacyGeofenceService.instance.init();
     if (PrivacyGeofenceService.instance.isPointInsideAnyZone(
       point.latitude,
@@ -780,14 +816,8 @@ class TerritoryCaptureService {
 
     final effectiveClient = client ?? _sharedZoneClient;
     try {
-      final uri = Uri.https('api.mapy.com', '/v1/rgeocode', {
-        'lon': point.longitude.toStringAsFixed(3),
-        'lat': point.latitude.toStringAsFixed(3),
-        'apikey': effectiveApiKey,
-        'lang': 'cs',
-      });
       final res = await effectiveClient
-          .get(uri)
+          .get(uri, headers: headers)
           .timeout(const Duration(milliseconds: 2500));
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body) as Map<String, dynamic>;

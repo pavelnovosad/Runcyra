@@ -699,8 +699,10 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                         ),
                         const SizedBox(width: 4),
                         Expanded(
-                          child: GestureDetector(
+                          child: CyraFocusableTap(
                             onTap: isToday ? null : _goToToday,
+                            semanticLabel: isToday ? null : 'Zpět na dnešek',
+                            borderRadius: BorderRadius.circular(10),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [

@@ -249,6 +249,7 @@ function createApp(dbPool) {
         webhooks: '/webhook/*',
         ai: '/api/ai/*',
         gamification: '/api/gamification/*',
+        mapy: '/api/v1/mapy/*',
         subscription: '/api/gamification/subscription/*',
       },
     });
@@ -267,6 +268,7 @@ function createApp(dbPool) {
   const privacyRoutes = require('./routes/privacy');
   const socialRoutes = require('./routes/social');
   const crashReportsRoutes = require('./routes/crashReports');
+  const mapyRoutes = require('./routes/mapy');
 
   // Mount API v1 routes
   const v1Router = express.Router();
@@ -281,6 +283,7 @@ function createApp(dbPool) {
   v1Router.use('/privacy', privacyRoutes);
   v1Router.use('/social', socialRoutes);
   v1Router.use('/crash-reports', crashReportsRoutes);
+  v1Router.use('/mapy', mapyRoutes);
   v1Router.use('/dev/control', requireDevControl, devRoutes);
   app.use('/api/v1', v1Router);
 
@@ -293,6 +296,7 @@ function createApp(dbPool) {
   app.use('/api/gamification', gamificationRoutes);
   app.use('/api/nutrition', nutritionRoutes);
   app.use('/api/social', socialRoutes);
+  app.use('/api/mapy', mapyRoutes);
   app.use('/meets', meetsRoutes);
   app.use('/privacy', privacyRoutes);
   app.use('/dev/control', requireDevControl, devRoutes);

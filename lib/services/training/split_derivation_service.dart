@@ -1,7 +1,8 @@
 import '../../models/split_data.dart';
 import '../../models/training_session.dart';
+import '../preferences/unit_preferences_service.dart';
 
-/// Rebuilds kilometre splits from a session's per-second streams.
+/// Rebuilds kilometre or mile splits from a session's per-second streams.
 ///
 /// Splits used to arrive only with imported files (GPX/FIT/TCX) and Strava
 /// sync, so a run recorded inside the app — or one typed in manually and later
@@ -23,19 +24,19 @@ class SplitDerivationService {
 
   /// Returns [session] with derived splits, or the original session when the
   /// data does not support it.
-  TrainingSession enrich(TrainingSession session) {
+  TrainingSession enrich(TrainingSession session, {bool? isImperial}) {
     if (session.splitsData?.splits.isNotEmpty ?? false) {
       return session;
     }
 
-    final splits = derive(session);
+    final splits = derive(session, isImperial: isImperial);
     if (splits == null) return session;
 
     return session.copyWith(splitsData: splits);
   }
 
   /// Builds [SplitsData] from the session's distance stream, or null.
-  SplitsData? derive(TrainingSession session) {
+  SplitsData? derive(TrainingSession session, {bool? isImperial}) {
     final distances = session.distanceBySecond;
     if (distances == null || distances.length < _minimumSamples) return null;
 
@@ -53,34 +54,44 @@ class SplitDerivationService {
     // instead, which would stretch or compress every split.
     if (!_isPerSecondStream(session, distances.length)) return null;
 
+    final useImperial =
+        isImperial ?? UnitPreferencesService.instance.isImperial;
+    final stepKm = useImperial ? UnitPreferencesService.milesToKm : 1.0;
+    final unitSuffix = useImperial ? 'mi' : 'km';
+    final splitUnit = useImperial ? SplitUnit.mile : SplitUnit.km;
+
     final splits = <Split>[];
     var splitNumber = 0;
     var startIndex = 0;
-    var startDistance = 0.0;
+    var startDistanceKm = 0.0;
 
-    final wholeKilometres = totalKm.floor();
-    for (var km = 1; km <= wholeKilometres; km++) {
-      final endIndex = _indexAtDistance(distances, km.toDouble(), startIndex);
+    final wholeUnits = (totalKm / stepKm).floor();
+    for (var unitIndex = 1; unitIndex <= wholeUnits; unitIndex++) {
+      final targetKm = unitIndex * stepKm;
+      final endIndex = _indexAtDistance(distances, targetKm, startIndex);
       if (endIndex == null) break;
 
       splitNumber++;
+      final distanceKm = targetKm - startDistanceKm;
       splits.add(
         _buildSplit(
           session: session,
           number: splitNumber,
           startIndex: startIndex,
           endIndex: endIndex,
-          distanceKm: km - startDistance,
-          label: '${km}km',
+          distanceKm: distanceKm,
+          displayDistance: distanceKm / stepKm,
+          label: '$unitIndex$unitSuffix',
         ),
       );
       startIndex = endIndex;
-      startDistance = km.toDouble();
+      startDistanceKm = targetKm;
     }
 
-    final remainder = totalKm - startDistance;
-    if (remainder >= _minimumPartialSplitKm &&
+    final remainderKm = totalKm - startDistanceKm;
+    if (remainderKm >= _minimumPartialSplitKm &&
         startIndex < distances.length - 1) {
+      final remainderDisplay = remainderKm / stepKm;
       splitNumber++;
       splits.add(
         _buildSplit(
@@ -88,8 +99,9 @@ class SplitDerivationService {
           number: splitNumber,
           startIndex: startIndex,
           endIndex: distances.length - 1,
-          distanceKm: remainder,
-          label: '${remainder.toStringAsFixed(2)}km',
+          distanceKm: remainderKm,
+          displayDistance: remainderDisplay,
+          label: '${remainderDisplay.toStringAsFixed(2)}$unitSuffix',
         ),
       );
     }
@@ -98,9 +110,9 @@ class SplitDerivationService {
 
     return SplitsData.create(
       splits: splits,
-      unit: SplitUnit.km,
+      unit: splitUnit,
       totalTime: session.duration,
-      totalDistance: totalKm,
+      totalDistance: totalKm / stepKm,
     );
   }
 
@@ -138,6 +150,7 @@ class SplitDerivationService {
     required int startIndex,
     required int endIndex,
     required double distanceKm,
+    required double displayDistance,
     required String label,
   }) {
     // Stream index equals elapsed seconds, so the index delta is the duration.
@@ -164,7 +177,7 @@ class SplitDerivationService {
     return Split(
       number: number,
       time: time,
-      distance: distanceKm,
+      distance: displayDistance,
       paceSecondsPerKm: distanceKm > 0 ? seconds / distanceKm : null,
       elevationChange: elevationChange,
       avgHeartRate: avgHeartRate,

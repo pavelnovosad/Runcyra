@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../models/map/route_planning_models.dart';
 import '../../../services/haptic_service.dart';
+import '../../../services/preferences/unit_preferences_service.dart';
 
 /// Sheet displaying Mapy.cz Elevation Profile, Terrain Slopes, and Surface breakdown.
 /// Faithful replica of Mapy.com (IMG_8085.PNG & IMG_8086.PNG).
@@ -28,6 +29,26 @@ class _RouteElevationProfileSheetState
   double? _scrubFraction; // 0.0 to 1.0 along route
   RouteElevationPoint? _activeScrubPoint;
   bool _showHelpCard = true;
+
+  void _onUnitsChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    UnitPreferencesService.instance.isImperialNotifier.addListener(
+      _onUnitsChanged,
+    );
+  }
+
+  @override
+  void dispose() {
+    UnitPreferencesService.instance.isImperialNotifier.removeListener(
+      _onUnitsChanged,
+    );
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -420,7 +441,7 @@ class _RouteElevationProfileSheetState
                               ),
                             ),
                             Text(
-                              '${_activeScrubPoint!.distanceKm.toStringAsFixed(1)} km | '
+                              '${UnitPreferencesService.instance.formatDistance(_activeScrubPoint!.distanceKm, decimals: 1)} | '
                               '${_activeScrubPoint!.slopePercent > 0 ? "+" : ""}${_activeScrubPoint!.slopePercent.toStringAsFixed(1)}%',
                               style: TextStyle(
                                 fontSize: 9.5,
@@ -472,11 +493,14 @@ class _RouteElevationProfileSheetState
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              '0 km',
+              '0 ${UnitPreferencesService.instance.distanceUnit}',
               style: TextStyle(fontSize: 10, color: Colors.grey.shade500),
             ),
             Text(
-              '${(route.totalDistanceKm / 2).toStringAsFixed(0)} km',
+              UnitPreferencesService.instance.formatDistance(
+                route.totalDistanceKm / 2,
+                decimals: 0,
+              ),
               style: TextStyle(fontSize: 10, color: Colors.grey.shade500),
             ),
             Text(
@@ -581,16 +605,22 @@ class _RouteElevationProfileSheetState
           ),
           Divider(height: 1, color: Colors.grey.shade200),
           ...stats.map((item) {
-            final isClimbMeters = item.distanceClimbKm < 1.0;
-            final climbStr = isClimbMeters
-                ? '${(item.distanceClimbKm * 1000).round()} m'
-                : '${item.distanceClimbKm.toStringAsFixed(1).replaceAll('.', ',')} km';
+            final units = UnitPreferencesService.instance;
+            final climbStr = units.isImperial
+                ? units.formatDistance(item.distanceClimbKm, decimals: 1)
+                : (item.distanceClimbKm < 1.0
+                      ? '${(item.distanceClimbKm * 1000).round()} m'
+                      : '${item.distanceClimbKm.toStringAsFixed(1).replaceAll('.', ',')} km');
 
-            final isDescentMeters = item.distanceDescentKm < 1.0;
             final descentStr = item.distanceDescentKm > 0
-                ? (isDescentMeters
-                      ? '${(item.distanceDescentKm * 1000).round()} m'
-                      : '${item.distanceDescentKm.toStringAsFixed(1).replaceAll('.', ',')} km')
+                ? (units.isImperial
+                      ? units.formatDistance(
+                          item.distanceDescentKm,
+                          decimals: 1,
+                        )
+                      : (item.distanceDescentKm < 1.0
+                            ? '${(item.distanceDescentKm * 1000).round()} m'
+                            : '${item.distanceDescentKm.toStringAsFixed(1).replaceAll('.', ',')} km'))
                 : '-';
 
             return Container(
@@ -695,7 +725,9 @@ class _RouteElevationProfileSheetState
                   ),
                 ),
                 Text(
-                  '${item.distanceKm.toStringAsFixed(1).replaceAll('.', ',')} km (${item.percentage.round()} %)',
+                  UnitPreferencesService.instance.isImperial
+                      ? '${UnitPreferencesService.instance.formatDistance(item.distanceKm, decimals: 1)} (${item.percentage.round()} %)'
+                      : '${item.distanceKm.toStringAsFixed(1).replaceAll('.', ',')} km (${item.percentage.round()} %)',
                   style: const TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
@@ -719,10 +751,12 @@ class _RouteElevationProfileSheetState
       ),
       child: Column(
         children: items.map((item) {
-          final isMeters = item.distanceKm < 1.0;
-          final distStr = isMeters
-              ? '${(item.distanceKm * 1000).round()} m'
-              : '${item.distanceKm.toStringAsFixed(1).replaceAll('.', ',')} km';
+          final units = UnitPreferencesService.instance;
+          final distStr = units.isImperial
+              ? units.formatDistance(item.distanceKm, decimals: 1)
+              : (item.distanceKm < 1.0
+                    ? '${(item.distanceKm * 1000).round()} m'
+                    : '${item.distanceKm.toStringAsFixed(1).replaceAll('.', ',')} km');
 
           return Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),

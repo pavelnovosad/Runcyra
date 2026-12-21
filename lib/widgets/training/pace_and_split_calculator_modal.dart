@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../screens/training/activity_recording_screen.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../cyra/cyra_focusable_tap.dart';
 
 enum SplitStrategy { even, negativeSplit, conservativeStart }
@@ -55,14 +56,29 @@ class _PaceAndSplitCalculatorModalState
 
   SplitStrategy _strategy = SplitStrategy.negativeSplit;
 
+  void _onUnitsChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
+    UnitPreferencesService.instance.isImperialNotifier.addListener(
+      _onUnitsChanged,
+    );
     _distanceKm = widget.initialDistanceKm;
     final initialDuration = widget.initialTime ?? const Duration(minutes: 50);
     _hours = initialDuration.inHours;
     _minutes = initialDuration.inMinutes.remainder(60);
     _seconds = initialDuration.inSeconds.remainder(60);
+  }
+
+  @override
+  void dispose() {
+    UnitPreferencesService.instance.isImperialNotifier.removeListener(
+      _onUnitsChanged,
+    );
+    super.dispose();
   }
 
   int get _totalSeconds => (_hours * 3600) + (_minutes * 60) + _seconds;
@@ -169,9 +185,10 @@ class _PaceAndSplitCalculatorModalState
   }
 
   Widget _buildDistanceSelector() {
+    final isImp = UnitPreferencesService.instance.isImperial;
     final presets = [
-      {'label': '5 km', 'dist': 5.0},
-      {'label': '10 km', 'dist': 10.0},
+      {'label': isImp ? '3.1 mi' : '5 km', 'dist': 5.0},
+      {'label': isImp ? '6.2 mi' : '10 km', 'dist': 10.0},
       {'label': 'Půlmaraton', 'dist': 21.0975},
       {'label': 'Maraton', 'dist': 42.195},
     ];
@@ -376,14 +393,27 @@ class _PaceAndSplitCalculatorModalState
     );
   }
 
-  Widget _buildPaceTelemetryCard() {
-    final paceMins = (_paceSecondsPerKm / 60).floor();
-    final paceSecs = (_paceSecondsPerKm % 60).round();
-    final paceStr = '$paceMins:${paceSecs.toString().padLeft(2, '0')}';
+  String _formatPaceMmSs(double secondsPerUnit) {
+    var mins = (secondsPerUnit / 60).floor();
+    var secs = (secondsPerUnit % 60).round();
+    if (secs >= 60) {
+      mins += 1;
+      secs = 0;
+    }
+    return '$mins:${secs.toString().padLeft(2, '0')}';
+  }
 
-    final mileMins = (_paceSecondsPerMile / 60).floor();
-    final mileSecs = (_paceSecondsPerMile % 60).round();
-    final milePaceStr = '$mileMins:${mileSecs.toString().padLeft(2, '0')}';
+  Widget _buildPaceTelemetryCard() {
+    final units = UnitPreferencesService.instance;
+    final isImp = units.isImperial;
+    final kmPaceStr = _formatPaceMmSs(_paceSecondsPerKm);
+    final milePaceStr = _formatPaceMmSs(_paceSecondsPerMile);
+    final primaryPaceStr = isImp ? milePaceStr : kmPaceStr;
+    final primaryPaceUnit = isImp ? '/mi' : '/km';
+    final secondaryPaceText = isImp ? '$kmPaceStr /km' : '$milePaceStr /mi';
+    final speedDisplay = units
+        .speedInPreferredUnit(_speedKmh)
+        .toStringAsFixed(1);
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -416,7 +446,7 @@ class _PaceAndSplitCalculatorModalState
                 textBaseline: TextBaseline.alphabetic,
                 children: [
                   Text(
-                    paceStr,
+                    primaryPaceStr,
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 34,
@@ -426,9 +456,9 @@ class _PaceAndSplitCalculatorModalState
                     ),
                   ),
                   const SizedBox(width: 4),
-                  const Text(
-                    '/km',
-                    style: TextStyle(
+                  Text(
+                    primaryPaceUnit,
+                    style: const TextStyle(
                       color: _brandOrange,
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
@@ -442,7 +472,7 @@ class _PaceAndSplitCalculatorModalState
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                '${_speedKmh.toStringAsFixed(1)} km/h',
+                '$speedDisplay ${units.speedUnit}',
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 14,
@@ -452,7 +482,7 @@ class _PaceAndSplitCalculatorModalState
               ),
               const SizedBox(height: 3),
               Text(
-                '$milePaceStr /mi',
+                secondaryPaceText,
                 style: const TextStyle(
                   color: _textSecondary,
                   fontSize: 12,
@@ -620,11 +650,10 @@ class _PaceAndSplitCalculatorModalState
         IconButton(
           onPressed: () {
             HapticFeedback.lightImpact();
-            final paceMins = (_paceSecondsPerKm / 60).floor();
-            final paceSecs = (_paceSecondsPerKm % 60).round();
+            final units = UnitPreferencesService.instance;
             final summary =
-                'Cíl: ${_distanceKm.toStringAsFixed(1)} km za ${_hours > 0 ? '$_hours h ' : ''}$_minutes min $_seconds s\n'
-                'Požadované tempo: $paceMins:${paceSecs.toString().padLeft(2, '0')} /km (${_speedKmh.toStringAsFixed(1)} km/h)';
+                'Cíl: ${units.formatDistance(_distanceKm, decimals: 1)} za ${_hours > 0 ? '$_hours h ' : ''}$_minutes min $_seconds s\n'
+                'Požadované tempo: ${units.formatPaceSecondsPerKm(_paceSecondsPerKm)} (${units.speedInPreferredUnit(_speedKmh).toStringAsFixed(1)} ${units.speedUnit})';
             Clipboard.setData(ClipboardData(text: summary));
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(

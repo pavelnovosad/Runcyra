@@ -632,6 +632,122 @@ class _AppleRunnerOnboardingScreenState
           ),
           const SizedBox(height: 24),
           Text(
+            'Units'.tr(context).toUpperCase(),
+            style: const TextStyle(
+              color: AppTheme.shellMuted,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.0,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: !UnitPreferencesService.instance.isImperial,
+                  child: CyraFocusableTap(
+                    onTap: () {
+                      HapticService.selection();
+                      unawaited(
+                        UnitPreferencesService.instance.setImperial(false),
+                      );
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: !UnitPreferencesService.instance.isImperial
+                            ? _appleBlue.withValues(alpha: 0.12)
+                            : AppTheme.shellSurface,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: !UnitPreferencesService.instance.isImperial
+                              ? _appleBlue
+                              : _hairline,
+                          width: !UnitPreferencesService.instance.isImperial
+                              ? 1.5
+                              : 1.0,
+                        ),
+                      ),
+                      child: Center(
+                        child: Text(
+                          'Metric (km)'.tr(context),
+                          style: TextStyle(
+                            color: !UnitPreferencesService.instance.isImperial
+                                ? _appleBlue
+                                : AppTheme.shellText,
+                            fontSize: 13,
+                            fontWeight:
+                                !UnitPreferencesService.instance.isImperial
+                                ? FontWeight.w700
+                                : FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: UnitPreferencesService.instance.isImperial,
+                  child: CyraFocusableTap(
+                    onTap: () {
+                      HapticService.selection();
+                      unawaited(
+                        UnitPreferencesService.instance.setImperial(true),
+                      );
+                    },
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: UnitPreferencesService.instance.isImperial
+                            ? _appleBlue.withValues(alpha: 0.12)
+                            : AppTheme.shellSurface,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: UnitPreferencesService.instance.isImperial
+                              ? _appleBlue
+                              : _hairline,
+                          width: UnitPreferencesService.instance.isImperial
+                              ? 1.5
+                              : 1.0,
+                        ),
+                      ),
+                      child: Center(
+                        child: Text(
+                          'Imperial (mi)'.tr(context),
+                          style: TextStyle(
+                            color: UnitPreferencesService.instance.isImperial
+                                ? _appleBlue
+                                : AppTheme.shellText,
+                            fontSize: 13,
+                            fontWeight:
+                                UnitPreferencesService.instance.isImperial
+                                ? FontWeight.w700
+                                : FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Text(
             'RUNNING EXPERIENCE'.tr(context),
             style: const TextStyle(
               color: AppTheme.shellMuted,

@@ -2743,79 +2743,76 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
       context,
     );
 
-    return Semantics(
-      button: true,
-      label: isEmpty
+    return CyraFocusableTap(
+      semanticLabel: isEmpty
           ? (isCycling ? 'Add a new bike' : 'Add new running shoes').tr(context)
           : 'Select active shoes or bike for recording'.tr(context),
-      child: GestureDetector(
-        onTap: isEmpty ? _showQuickAddGearSheet : _showGearPickerSheet,
-        behavior: HitTestBehavior.opaque,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: gear != null
-                  ? accentColor.withValues(alpha: 0.35)
-                  : (isEmpty
-                        ? const Color(0xFF007AFF).withValues(alpha: 0.25)
-                        : Colors.black.withValues(alpha: 0.06)),
-              width: 0.8,
-            ),
+      borderRadius: BorderRadius.circular(12),
+      onTap: isEmpty ? _showQuickAddGearSheet : _showGearPickerSheet,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: gear != null
+                ? accentColor.withValues(alpha: 0.35)
+                : (isEmpty
+                      ? const Color(0xFF007AFF).withValues(alpha: 0.25)
+                      : Colors.black.withValues(alpha: 0.06)),
+            width: 0.8,
           ),
-          child: Row(
-            children: [
-              isEmpty
-                  ? const Icon(
-                      Icons.add_circle_outline_rounded,
-                      size: 16,
-                      color: Color(0xFF007AFF),
-                    )
-                  : IconlyIcon(
-                      glyph: isCycling ? IconlyGlyph.route : IconlyGlyph.shoe,
-                      style: IconlyStyle.bulk,
-                      size: 16,
-                      color: accentColor,
-                    ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  isEmpty
-                      ? emptyLabel
-                      : (gear?.name ?? 'No gear selected'.tr(context)),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: isEmpty
-                        ? const Color(0xFF007AFF)
-                        : const Color(0xFF1C1C1E),
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
+        ),
+        child: Row(
+          children: [
+            isEmpty
+                ? const Icon(
+                    Icons.add_circle_outline_rounded,
+                    size: 16,
+                    color: Color(0xFF007AFF),
+                  )
+                : IconlyIcon(
+                    glyph: isCycling ? IconlyGlyph.route : IconlyGlyph.shoe,
+                    style: IconlyStyle.bulk,
+                    size: 16,
+                    color: accentColor,
                   ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                isEmpty
+                    ? emptyLabel
+                    : (gear?.name ?? 'No gear selected'.tr(context)),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: isEmpty
+                      ? const Color(0xFF007AFF)
+                      : const Color(0xFF1C1C1E),
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-              if (gear != null) ...[
-                const SizedBox(width: 8),
-                Text(
-                  '${gear.totalDistance.toStringAsFixed(0)} / ${gear.effectiveMaxDistanceKm.toStringAsFixed(0)} km',
-                  style: TextStyle(
-                    color: accentColor,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: const [ui.FontFeature.tabularFigures()],
-                  ),
+            ),
+            if (gear != null) ...[
+              const SizedBox(width: 8),
+              Text(
+                '${UnitPreferencesService.instance.distanceInPreferredUnit(gear.totalDistance).toStringAsFixed(0)} / ${UnitPreferencesService.instance.formatDistance(gear.effectiveMaxDistanceKm, decimals: 0)}',
+                style: TextStyle(
+                  color: accentColor,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  fontFeatures: const [ui.FontFeature.tabularFigures()],
                 ),
-              ],
-              const SizedBox(width: 4),
-              const Icon(
-                Icons.chevron_right_rounded,
-                size: 16,
-                color: Color(0xFF8E8E93),
               ),
             ],
-          ),
+            const SizedBox(width: 4),
+            const Icon(
+              Icons.chevron_right_rounded,
+              size: 16,
+              color: Color(0xFF8E8E93),
+            ),
+          ],
         ),
       ),
     );
@@ -3012,7 +3009,10 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
               if (hasActiveRoute) ...[
                 const SizedBox(width: 6),
                 Text(
-                  '${activeTracker.totalKm.toStringAsFixed(1)} km',
+                  UnitPreferencesService.instance.formatDistance(
+                    activeTracker.totalKm,
+                    decimals: 1,
+                  ),
                   style: const TextStyle(
                     color: Color(0xFF38BDF8),
                     fontSize: 11,

@@ -23,8 +23,10 @@ class CycleCommandService {
   static CycleCommandSnapshot? _cachedSnapshot;
   static DateTime? _cachedAt;
   static Future<CycleCommandSnapshot>? _inFlightBuild;
+  static int _cacheEpoch = 0;
 
   static void clearCache() {
+    _cacheEpoch++;
     _cachedSnapshot = null;
     _cachedAt = null;
     _inFlightBuild = null;
@@ -46,14 +48,19 @@ class CycleCommandService {
     if (!forceRefresh && _inFlightBuild != null) {
       return _inFlightBuild!;
     }
+    final epoch = _cacheEpoch;
     final future = _computeBuild(settingsOverride: settingsOverride)
         .then((snapshot) {
-          _cachedSnapshot = snapshot;
-          _cachedAt = DateTime.now();
+          if (epoch == _cacheEpoch) {
+            _cachedSnapshot = snapshot;
+            _cachedAt = DateTime.now();
+          }
           return snapshot;
         })
         .whenComplete(() {
-          _inFlightBuild = null;
+          if (epoch == _cacheEpoch) {
+            _inFlightBuild = null;
+          }
         });
     _inFlightBuild = future;
     return future;

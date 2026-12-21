@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../localization/app_strings.dart';
 import '../../models/equipment_intelligence_models.dart';
 import '../../models/user_profile.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../whoop/shoe_cushioning_whoop_ring.dart';
 import '../../screens/wellness/virtual_gear_analyzer_screen.dart';
 import '../../screens/wellness/shoe_insole_telemetry_screen.dart';
@@ -70,8 +71,23 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
   List<EquipmentItem> _cachedRetiredEquipment = const [];
   List<EquipmentItem> _cachedDisplayedList = const [];
 
+  void _onUnitsChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    UnitPreferencesService.instance.isImperialNotifier.addListener(
+      _onUnitsChanged,
+    );
+  }
+
   @override
   void dispose() {
+    UnitPreferencesService.instance.isImperialNotifier.removeListener(
+      _onUnitsChanged,
+    );
     _searchDebounceTimer?.cancel();
     _searchController.dispose();
     super.dispose();
@@ -368,8 +384,13 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
               const SizedBox(width: 10),
               Expanded(
                 child: _buildMetricMiniCard(
-                  label: 'Celkem km',
-                  value: '${totalTrackedDistance.toStringAsFixed(0)} km',
+                  label: UnitPreferencesService.instance.isImperial
+                      ? 'Celkem mi'
+                      : 'Celkem km',
+                  value: UnitPreferencesService.instance.formatDistance(
+                    totalTrackedDistance,
+                    decimals: 0,
+                  ),
                   icon: Icons.straighten_rounded,
                   accentColor: const Color(0xFF34C759),
                 ),
@@ -625,7 +646,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                   icon: Icons.hourglass_empty_rounded,
                   title: 'Dekomprese pěny (regenerace 24–48 h)',
                   detail:
-                      'Pěny PEBAX a EVA potřebují po tréninku čas na dekompresi buněk. Tím botám prodloužíte efektivní životnost až o 150 km.',
+                      'Pěny PEBAX a EVA potřebují po tréninku čas na dekompresi buněk. Tím botám prodloužíte efektivní životnost až o ${UnitPreferencesService.instance.formatDistance(150, decimals: 0)}.',
                 ),
                 const SizedBox(height: 10),
                 _buildGuidelineRow(
@@ -1288,7 +1309,10 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      '${displayKm.toStringAsFixed(1)} km',
+                      UnitPreferencesService.instance.formatDistance(
+                        displayKm,
+                        decimals: 1,
+                      ),
                       style: const TextStyle(
                         color: Color(0xFF1C1C1E),
                         fontSize: 16,
@@ -1299,7 +1323,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                     Text(
                       wearRatio >= 1.0
                           ? 'Doporučeno vyřadit (${(wearRatio * 100).toStringAsFixed(0)} %)'
-                          : 'Zbývá ${remainingKm.toStringAsFixed(0)} km (cca ${(remainingKm / 35.0).clamp(0.5, 52).toStringAsFixed(1)} týdnů)',
+                          : 'Zbývá ${UnitPreferencesService.instance.formatDistance(remainingKm, decimals: 0)} (cca ${(remainingKm / 35.0).clamp(0.5, 52).toStringAsFixed(1)} týdnů)',
                       style: TextStyle(
                         color: wearRatio >= 1.0
                             ? const Color(0xFFFF3B30)
@@ -1500,7 +1524,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            '${e.label}: ${e.distanceKm.toStringAsFixed(1)} km',
+                            '${e.label}: ${UnitPreferencesService.instance.formatDistance(e.distanceKm, decimals: 1)}',
                             style: const TextStyle(
                               color: Color(0xFF1C1C1E),
                               fontSize: 11,
@@ -2410,9 +2434,9 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                                   fontSize: 14,
                                 ),
                               ),
-                              subtitle: const Text(
-                                'Závodní tuhá deska s rychlou odezvou a specifickým limitem životnosti (cca 350 km).',
-                                style: TextStyle(
+                              subtitle: Text(
+                                'Závodní tuhá deska s rychlou odezvou a specifickým limitem životnosti (cca ${UnitPreferencesService.instance.formatDistance(350, decimals: 0)}).',
+                                style: const TextStyle(
                                   color: Color(0xFF6C6C70),
                                   fontSize: 11.5,
                                 ),
@@ -3003,7 +3027,7 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Aktuální stav: ${stats.displayDistanceKm.toStringAsFixed(1)} km',
+                'Aktuální stav: ${UnitPreferencesService.instance.formatDistance(stats.displayDistanceKm, decimals: 1)}',
                 style: const TextStyle(color: Color(0xFF6C6C70), fontSize: 13),
               ),
               const SizedBox(height: 18),
@@ -3014,7 +3038,9 @@ class _ProfileEquipmentSectionState extends State<ProfileEquipmentSection> {
                 runSpacing: 8,
                 children: [5.0, 10.0, 15.0, 21.1, 42.2].map((km) {
                   return ActionChip(
-                    label: Text('+ $km km'),
+                    label: Text(
+                      '+ ${UnitPreferencesService.instance.formatDistance(km, decimals: km == km.roundToDouble() ? 0 : 1)}',
+                    ),
                     backgroundColor: Colors.white,
                     side: BorderSide(
                       color: const Color(0xFF007AFF).withValues(alpha: 0.25),
