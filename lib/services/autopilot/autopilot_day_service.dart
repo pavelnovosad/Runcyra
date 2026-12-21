@@ -27,8 +27,10 @@ class AutopilotDayService {
   static String? _cachedProfileKey;
   static Future<AutopilotDaySnapshot>? _inFlightBuild;
   static String? _inFlightProfileKey;
+  static int _cacheEpoch = 0;
 
   static void clearCache() {
+    _cacheEpoch++;
     _cachedSnapshot = null;
     _cachedAt = null;
     _cachedProfileKey = null;
@@ -54,15 +56,18 @@ class AutopilotDayService {
         _inFlightProfileKey == profileKey) {
       return _inFlightBuild!;
     }
+    final epoch = _cacheEpoch;
     final future = _computeBuild(profile: profile)
         .then((snapshot) {
-          _cachedSnapshot = snapshot;
-          _cachedAt = DateTime.now();
-          _cachedProfileKey = profileKey;
+          if (_cacheEpoch == epoch) {
+            _cachedSnapshot = snapshot;
+            _cachedAt = DateTime.now();
+            _cachedProfileKey = profileKey;
+          }
           return snapshot;
         })
         .whenComplete(() {
-          if (_inFlightProfileKey == profileKey) {
+          if (_cacheEpoch == epoch && _inFlightProfileKey == profileKey) {
             _inFlightBuild = null;
             _inFlightProfileKey = null;
           }

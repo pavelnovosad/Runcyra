@@ -58,15 +58,18 @@ class _CyraButtonState extends State<CyraButton> {
 
     final bool isLightAccent =
         ThemeData.estimateBrightnessForColor(accent) == Brightness.light;
+    final Color aaAccent = accent.computeLuminance() > 0.14
+        ? Color.lerp(accent, Colors.black, 0.36)!
+        : accent;
     final Color primaryFill =
         isPrimary && !isLightAccent && accent.computeLuminance() > 0.175
-        ? Color.lerp(accent, Colors.black, 0.22)!
+        ? Color.lerp(accent, Colors.black, 0.28)!
         : accent;
     final Color fg = isPrimary
         ? (isLightAccent ? const Color(0xFF1C1C1E) : Colors.white)
         : (isDanger
-              ? AppTheme.primaryRed
-              : (isLightAccent ? const Color(0xFF1C1C1E) : accent));
+              ? const Color(0xFFC62828)
+              : (isLightAccent ? const Color(0xFF1C1C1E) : aaAccent));
 
     final EdgeInsetsGeometry effectivePadding =
         widget.padding ??
@@ -88,26 +91,21 @@ class _CyraButtonState extends State<CyraButton> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(radius),
             gradient: isPrimary
-                ? LinearGradient(
-                    colors: <Color>[
-                      primaryFill,
-                      primaryFill.withValues(alpha: 0.90),
-                    ],
-                  )
+                ? LinearGradient(colors: <Color>[primaryFill, primaryFill])
                 : null,
             color: isPrimary
                 ? null
                 : (isSecondary
                       ? accent.withValues(alpha: 0.14)
                       : (isDanger
-                            ? AppTheme.primaryRed.withValues(alpha: 0.12)
+                            ? const Color(0xFFC62828).withValues(alpha: 0.10)
                             : accent.withValues(alpha: 0.05))),
             border: Border.all(
               color: _focused && enabled
                   ? const Color(0xFF005FC6)
                   : (isPrimary
                         ? Colors.white.withValues(alpha: 0.18)
-                        : accent.withValues(alpha: isSecondary ? 0.85 : 1.0)),
+                        : (isDanger ? const Color(0xFFC62828) : aaAccent)),
               width: _focused && enabled ? 2.0 : 1.2,
             ),
             boxShadow: isPrimary && enabled

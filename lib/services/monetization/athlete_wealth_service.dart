@@ -116,18 +116,22 @@ class AthleteWealthService {
   bool get isStarterPackClaimed => state.isStarterPackClaimed;
 
   bool _initialized = false;
+  int _stateEpoch = 0;
 
   /// Clears in-memory wealth balances and initialization flag on sign-out so a
   /// subsequent account never inherits the previous user's balances.
   void resetInMemoryState() {
+    _stateEpoch++;
     _initialized = false;
     stateNotifier.value = AthleteWealthState.initial();
   }
 
   Future<void> initialize() async {
     if (_initialized) return;
+    final epoch = _stateEpoch;
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (epoch != _stateEpoch) return;
       final today = AthleteWealthState._formatDate(DateTime.now());
       final storedResetDate = prefs.getString(_keyResetDate) ?? today;
 
@@ -147,6 +151,7 @@ class AthleteWealthService {
           prefs.setInt(_keyAiQuestions, 0),
           prefs.setInt(_keyAdsWatched, 0),
         ]);
+        if (epoch != _stateEpoch) return;
       }
 
       stateNotifier.value = AthleteWealthState(
@@ -357,8 +362,10 @@ class AthleteWealthService {
     DateTime? now,
   }) async {
     if (!tier.isProOrHigher) return false;
+    final epoch = _stateEpoch;
     final currentTime = now ?? DateTime.now();
     final prefs = await SharedPreferences.getInstance();
+    if (epoch != _stateEpoch) return false;
     final lastMs = prefs.getInt(_lastDividendKey);
     final requiredInterval = tier.isElite
         ? const Duration(days: 30)

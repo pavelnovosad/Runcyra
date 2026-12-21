@@ -813,16 +813,19 @@ class _TrainingScreenState extends State<TrainingScreen> {
                 ),
               ),
               const Spacer(),
-              Semantics(
-                container: true,
-                button: true,
-                label: 'Close'.tr(),
-                child: CyraFocusableTap(
-                  onTap: () {
-                    HapticService.selection();
-                    setState(() => _lastOutcome = null);
-                  },
-                  child: const Icon(Icons.close, color: _sub, size: 18),
+              CyraFocusableTap(
+                semanticLabel: 'Close'.tr(),
+                excludeSemantics: true,
+                onTap: () {
+                  HapticService.selection();
+                  setState(() => _lastOutcome = null);
+                },
+                child: const SizedBox(
+                  width: 28,
+                  height: 28,
+                  child: Center(
+                    child: Icon(Icons.close, color: _sub, size: 18),
+                  ),
                 ),
               ),
             ],

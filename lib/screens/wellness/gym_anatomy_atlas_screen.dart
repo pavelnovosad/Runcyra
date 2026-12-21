@@ -5453,10 +5453,16 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                         _searchQuery = '';
                       });
                     },
-                    child: const Icon(
-                      Icons.close_rounded,
-                      color: _textMuted,
-                      size: 14,
+                    child: const SizedBox(
+                      width: 28,
+                      height: 28,
+                      child: Center(
+                        child: Icon(
+                          Icons.close_rounded,
+                          color: _textMuted,
+                          size: 14,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -5680,10 +5686,16 @@ class _GymAnatomyAtlasScreenState extends State<GymAnatomyAtlasScreen>
                   onTap: () {
                     setState(() => _selectedHotspotId = null);
                   },
-                  child: const Icon(
-                    Icons.close_rounded,
-                    color: _textMuted,
-                    size: 14,
+                  child: const SizedBox(
+                    width: 28,
+                    height: 28,
+                    child: Center(
+                      child: Icon(
+                        Icons.close_rounded,
+                        color: _textMuted,
+                        size: 14,
+                      ),
+                    ),
                   ),
                 ),
               ),

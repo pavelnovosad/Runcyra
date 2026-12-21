@@ -363,11 +363,11 @@ class _DeviceCompromisedScreen extends StatelessWidget {
                       FilledButton.icon(
                         onPressed: onRetry,
                         style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFF007AFF),
+                          backgroundColor: const Color(0xFF005FC6),
                           foregroundColor: Colors.white,
                         ),
                         icon: const Icon(Icons.refresh_rounded, size: 18),
-                        label: const Text('Znovu ověřit zařízení'),
+                        label: Text('Verify device again'.tr()),
                       ),
                     OutlinedButton.icon(
                       onPressed: () => unawaited(
@@ -784,8 +784,8 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
         _isReauthenticating = true;
         final unlocked = await AppSecurityService.instance
             .authenticateWithBiometrics(
-              reason:
-                  'Vaše relace vypršela. Ověřte svoji identitu pro odemčení.',
+              reason: 'Your session expired. Verify your identity to unlock.'
+                  .tr(),
             );
         _isReauthenticating = false;
         if (!unlocked) {
@@ -845,7 +845,7 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
         setState(() {
           _isPrivacyShieldActive = true;
           _privacyShieldError =
-              'Odhlášení se nezdařilo. Zkontrolujte připojení a zkuste to znovu.';
+              'Sign-out failed. Check your connection and try again.'.tr();
         });
       }
     }
@@ -1321,7 +1321,12 @@ class _PrivacyShieldOverlayState extends State<_PrivacyShieldOverlay>
                             if (isLockedOut) ...<Widget>[
                               const SizedBox(height: 12),
                               Text(
-                                'Příliš mnoho neúspěšných pokusů. Zkuste to znovu za $remainingSeconds s.',
+                                'Too many failed attempts. Try again in {seconds} s.'
+                                    .tr()
+                                    .replaceAll(
+                                      '{seconds}',
+                                      '$remainingSeconds',
+                                    ),
                                 textAlign: TextAlign.center,
                                 style: const TextStyle(
                                   color: Colors.white70,
@@ -1362,8 +1367,11 @@ class _PrivacyShieldOverlayState extends State<_PrivacyShieldOverlay>
                                 ),
                                 label: Text(
                                   isLockedOut
-                                      ? 'Zamčeno ($remainingSeconds s)'
-                                      : 'Odemknout aplikaci',
+                                      ? 'Locked ({seconds} s)'.tr().replaceAll(
+                                          '{seconds}',
+                                          '$remainingSeconds',
+                                        )
+                                      : 'Unlock app'.tr(),
                                 ),
                               ),
                             ],
@@ -1378,7 +1386,7 @@ class _PrivacyShieldOverlayState extends State<_PrivacyShieldOverlay>
                                   Icons.logout_rounded,
                                   size: 18,
                                 ),
-                                label: const Text('Odhlásit se'),
+                                label: Text('Sign out'.tr()),
                               ),
                             ],
                           ],

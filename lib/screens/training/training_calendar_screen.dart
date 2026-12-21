@@ -813,7 +813,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
               largeTitle: 'Kalendář',
               eyebrow: cachedCalendarDateFormat(
                 'yMMMM',
-                'cs',
+                Localizations.maybeLocaleOf(context)?.languageCode ?? 'en',
               ).format(_focusedMonth).toUpperCase(),
               actions: [
                 if (_isSyncing)

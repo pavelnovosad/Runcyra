@@ -32,8 +32,10 @@ class ResourceVaultService {
   static String? _cachedProfileKey;
   static Future<ResourceVaultSnapshot>? _inFlightBuild;
   static String? _inFlightProfileKey;
+  static int _cacheEpoch = 0;
 
   static void clearCache() {
+    _cacheEpoch++;
     _cachedSnapshot = null;
     _cacheTimestamp = null;
     _cachedProfileKey = null;
@@ -66,9 +68,14 @@ class ResourceVaultService {
       }
     }
 
-    final future = _computeSnapshot(profile: profile, profileKey: key)
-        .whenComplete(() {
-          if (_inFlightProfileKey == key) {
+    final epoch = _cacheEpoch;
+    final future =
+        _computeSnapshot(
+          profile: profile,
+          profileKey: key,
+          epoch: epoch,
+        ).whenComplete(() {
+          if (_cacheEpoch == epoch && _inFlightProfileKey == key) {
             _inFlightBuild = null;
             _inFlightProfileKey = null;
           }
@@ -81,6 +88,7 @@ class ResourceVaultService {
   Future<ResourceVaultSnapshot> _computeSnapshot({
     required UserProfile profile,
     required String profileKey,
+    required int epoch,
   }) async {
     final results = await Future.wait([
       _wellnessService.getSnapshot(),
@@ -236,9 +244,11 @@ class ResourceVaultService {
       collections: collections,
       recentProgress: progress.take(6).toList(growable: false),
     );
-    _cachedSnapshot = snapshot;
-    _cacheTimestamp = DateTime.now();
-    _cachedProfileKey = profileKey;
+    if (_cacheEpoch == epoch) {
+      _cachedSnapshot = snapshot;
+      _cacheTimestamp = DateTime.now();
+      _cachedProfileKey = profileKey;
+    }
     return snapshot;
   }
 

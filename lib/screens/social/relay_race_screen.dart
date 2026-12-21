@@ -162,6 +162,23 @@ class _RelayRaceScreenState extends State<RelayRaceScreen>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (reduceMotion) {
+      if (_animationController.isAnimating) {
+        _animationController.stop();
+        _animationController.value = 0.5;
+      }
+    } else if (_relayActive &&
+        !_resolved &&
+        _isMinigameInteractive &&
+        !_animationController.isAnimating) {
+      _animationController.repeat(reverse: true);
+    }
+  }
+
+  @override
   void dispose() {
     _rivalTeamsNotifier.dispose();
     _bridgeSubscription?.cancel();

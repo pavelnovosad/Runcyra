@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../services/haptic_service.dart';
 
 /// Available 3D models rendered by the spatial engine.
@@ -699,7 +700,8 @@ class Spatial3DEngineViewState extends State<Spatial3DEngineView>
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    final hasTap = widget.onModelTap != null;
+    final gesture = GestureDetector(
       onScaleStart: (details) {
         if (!widget.interactive) return;
         _isDragging = true;
@@ -779,6 +781,27 @@ class Spatial3DEngineViewState extends State<Spatial3DEngineView>
             ),
           ],
         ),
+      ),
+    );
+    if (!hasTap && !widget.interactive) return gesture;
+    return FocusableActionDetector(
+      enabled: true,
+      shortcuts: const <ShortcutActivator, Intent>{
+        SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+        SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+      },
+      actions: <Type, Action<Intent>>{
+        ActivateIntent: CallbackAction<ActivateIntent>(
+          onInvoke: (_) {
+            widget.onModelTap?.call();
+            return null;
+          },
+        ),
+      },
+      child: Semantics(
+        button: hasTap,
+        label: 'Interactive 3D viewport',
+        child: gesture,
       ),
     );
   }

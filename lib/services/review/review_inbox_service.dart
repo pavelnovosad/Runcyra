@@ -16,8 +16,10 @@ class ReviewInboxService {
   static int? _cachedCommunityScore;
   static Future<ReviewInboxSnapshot>? _inFlightBuild;
   static int? _inFlightCommunityScore;
+  static int _cacheEpoch = 0;
 
   static void clearCache() {
+    _cacheEpoch++;
     _cachedSnapshot = null;
     _cacheTimestamp = null;
     _cachedCommunityScore = null;
@@ -42,9 +44,13 @@ class ReviewInboxService {
       }
     }
 
-    final future = _computeSnapshot(communitySnapshot: communitySnapshot)
-        .whenComplete(() {
-          if (_inFlightCommunityScore == score) {
+    final epoch = _cacheEpoch;
+    final future =
+        _computeSnapshot(
+          communitySnapshot: communitySnapshot,
+          epoch: epoch,
+        ).whenComplete(() {
+          if (_cacheEpoch == epoch && _inFlightCommunityScore == score) {
             _inFlightBuild = null;
             _inFlightCommunityScore = null;
           }
@@ -56,6 +62,7 @@ class ReviewInboxService {
 
   Future<ReviewInboxSnapshot> _computeSnapshot({
     required CommunityCommandSnapshot communitySnapshot,
+    required int epoch,
   }) async {
     final results = await Future.wait([getTemplates(), _loadSubmissions()]);
     final templates = results[0] as List<ReviewQuestionnaireTemplate>;
@@ -158,9 +165,11 @@ class ReviewInboxService {
       pendingSubmissions: pending.take(6).toList(growable: false),
       recentlyReviewed: reviewed.take(4).toList(growable: false),
     );
-    _cachedSnapshot = snapshot;
-    _cacheTimestamp = DateTime.now();
-    _cachedCommunityScore = communitySnapshot.commandScore;
+    if (_cacheEpoch == epoch) {
+      _cachedSnapshot = snapshot;
+      _cacheTimestamp = DateTime.now();
+      _cachedCommunityScore = communitySnapshot.commandScore;
+    }
     return snapshot;
   }
 

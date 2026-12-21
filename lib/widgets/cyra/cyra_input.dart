@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
-import '../../theme/app_elevation.dart';
 import '../../theme/app_motion.dart';
 import '../../theme/app_theme.dart';
 
@@ -89,7 +89,10 @@ class _CyraTextFieldState extends State<CyraTextField> {
 
   @override
   Widget build(BuildContext context) {
-    final effectiveAccent = widget.accent ?? AppElevation.defaultGlow;
+    final rawAccent = widget.accent ?? const Color(0xFF005FC6);
+    final effectiveAccent = rawAccent.computeLuminance() > 0.25
+        ? const Color(0xFF005FC6)
+        : rawAccent;
 
     return AnimatedContainer(
       duration: AppMotion.adapt(context, AppMotion.fast),
@@ -98,9 +101,7 @@ class _CyraTextFieldState extends State<CyraTextField> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: _isFocused
-              ? effectiveAccent.withValues(alpha: 0.85)
-              : const Color(0xFF7A7A80),
+          color: _isFocused ? effectiveAccent : const Color(0xFF7A7A80),
           width: _isFocused ? 1.5 : 1.0,
         ),
         boxShadow: [
@@ -157,7 +158,9 @@ class _CyraTextFieldState extends State<CyraTextField> {
               : null,
           suffixIcon: widget.obscureText
               ? IconButton(
-                  tooltip: _obscureVisible ? 'Skrýt heslo' : 'Zobrazit heslo',
+                  tooltip: _obscureVisible
+                      ? 'Hide password'.tr(context)
+                      : 'Show password'.tr(context),
                   icon: Icon(
                     _obscureVisible
                         ? Icons.visibility_off_rounded
@@ -172,7 +175,7 @@ class _CyraTextFieldState extends State<CyraTextField> {
                 )
               : widget.showClearButton && _hasText
               ? IconButton(
-                  tooltip: 'Vymazat text',
+                  tooltip: 'Clear text'.tr(context),
                   icon: const Icon(Icons.close_rounded, size: 18),
                   color: AppTheme.shellMuted,
                   onPressed: () {

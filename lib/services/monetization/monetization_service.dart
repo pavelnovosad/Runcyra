@@ -32,12 +32,14 @@ class MonetizationService {
   bool get isAdFree => currentTier.isPaid;
 
   bool _initialized = false;
+  int _stateEpoch = 0;
   Future<void>? _inFlightInit;
   Future<void>? _mobileAdsInitFuture;
 
   /// Resets in-memory subscription tier and initialization flags on sign-out so
   /// a subsequent account cannot inherit paid entitlements.
   void resetInMemoryState() {
+    _stateEpoch++;
     _initialized = false;
     _inFlightInit = null;
     subscriptionTierNotifier.value = SubscriptionTier.free;
@@ -71,21 +73,25 @@ class MonetizationService {
   }
 
   Future<void> _doInitialize() async {
+    final epoch = _stateEpoch;
     try {
       // 1. Initialize Wealth & RevenueCat Payments in parallel (never blocked by ATT/AdMob)
       await Future.wait([
         _wealthService.initialize(),
         _paymentService.initialize(),
       ]);
+      if (epoch != _stateEpoch) return;
 
       // 2. Resolve active subscription tier immediately & credit recurring sponsor dividend
       final tier = await _paymentService.checkSubscriptionTier();
+      if (epoch != _stateEpoch) return;
       subscriptionTierNotifier.value = tier;
       unawaited(_wealthService.claimSponsorDividendIfEligible(tier));
 
       // 3. Kick off single deduplicated ATT + AdMob initialization without blocking tier UI
       unawaited(() async {
         await _initializeMobileAdsOnce();
+        if (epoch != _stateEpoch) return;
         if (!isAdFree) {
           unawaited(_rewardedAdService.loadAd());
           unawaited(_interstitialAdService.loadAd());
@@ -99,14 +105,18 @@ class MonetizationService {
     } catch (e) {
       debugPrint('[MonetizationService] Initialization error: $e');
     } finally {
-      _inFlightInit = null;
+      if (epoch == _stateEpoch) {
+        _inFlightInit = null;
+      }
     }
   }
 
   /// Refreshes user subscription entitlement from the payment gateway.
   Future<SubscriptionTier> refreshSubscriptionStatus() async {
+    final epoch = _stateEpoch;
     try {
       final tier = await _paymentService.checkSubscriptionTier();
+      if (epoch != _stateEpoch) return currentTier;
       subscriptionTierNotifier.value = tier;
       unawaited(_wealthService.claimSponsorDividendIfEligible(tier));
       return tier;
@@ -121,8 +131,9 @@ class MonetizationService {
     SubscriptionTier tier, {
     bool yearly = false,
   }) async {
+    final epoch = _stateEpoch;
     final success = await _paymentService.purchaseTier(tier, yearly: yearly);
-    if (success) {
+    if (success && epoch == _stateEpoch) {
       subscriptionTierNotifier.value = tier;
     }
     return success;
@@ -164,9 +175,12 @@ class MonetizationService {
 
   /// Restores past purchases and synchronizes entitlements.
   Future<bool> restorePurchases() async {
+    final epoch = _stateEpoch;
     final success = await _paymentService.restorePurchases();
     final tier = await _paymentService.checkSubscriptionTier();
-    subscriptionTierNotifier.value = tier;
+    if (epoch == _stateEpoch) {
+      subscriptionTierNotifier.value = tier;
+    }
     return success;
   }
 

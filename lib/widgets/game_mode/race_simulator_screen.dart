@@ -6,6 +6,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:model_viewer_plus/model_viewer_plus.dart';
 
 import '../../models/equipment_catalog.dart';
@@ -3006,287 +3007,315 @@ class _RaceSimulatorScreenState extends State<RaceSimulatorScreen>
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(30),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onScaleUpdate: _canOrbitCamera
-              ? (details) {
-                  if (details.scale != 1.0) {
-                    _updateCameraZoom(details.scale);
-                  } else {
-                    _updateCameraOrbit(details.focalPointDelta);
-                  }
+        child: FocusableActionDetector(
+          enabled: true,
+          shortcuts: const <ShortcutActivator, Intent>{
+            SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+            SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+          },
+          actions: <Type, Action<Intent>>{
+            ActivateIntent: CallbackAction<ActivateIntent>(
+              onInvoke: (_) {
+                if (!_running) {
+                  _onPrimaryAction();
+                } else {
+                  _onStrideAction(isLeft: true);
                 }
-              : null,
-          onTapDown: (details) {
-            if (_running) {
-              final box =
-                  _arenaKey.currentContext?.findRenderObject() as RenderBox?;
-              final width =
-                  box?.size.width ?? MediaQuery.of(context).size.width;
-              final isLeft = details.localPosition.dx < (width * 0.5);
-              _onStrideAction(isLeft: isLeft);
-            }
+                return null;
+              },
+            ),
           },
-          onTap: () {
-            if (!_running) {
-              _onPrimaryAction();
-            }
-          },
-          child: Stack(
-            key: _arenaKey,
-            children: <Widget>[
-              Positioned.fill(
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: <Widget>[
-                    if (_supportsNativeStadiumModel)
-                      _buildStadiumModelBackdrop(),
-                    RepaintBoundary(
-                      child: ValueListenableBuilder<int>(
-                        valueListenable: _frameNotifier,
-                        builder: (context, _, _) {
-                          return CustomPaint(
-                            painter: _GameArenaPainter(
-                              spec: _spec,
-                              progress: _progress,
-                              energy: _energy,
-                              speed: _trackSpeed,
-                              elapsed: _elapsed,
-                              trackTempo: _trackTempo,
-                              phaseProgress: _phaseProgress,
-                              flightProgress: _flightProgress,
-                              throwCharge: _throwCharge,
-                              throwSpin: _throwSpin,
-                              runnerLift: _runnerLift,
-                              releaseGlow: _releaseGlow,
-                              markers: _markers,
-                              nextMarkerIndex: _nextMarkerIndex,
-                              particles: _particles,
-                              arenaPulse: _arenaPulse,
-                              phaseIndex: _phaseIndex,
-                              phaseSuccesses: _phaseSuccesses,
-                              phaseFails: _phaseFails,
-                              hurdleClears: _hurdleClears,
-                              hurdleHits: _hurdleHits,
-                              cameraYaw: _cameraYaw,
-                              cameraPitch: _cameraPitch,
-                              cameraDistance: _cameraDistance,
-                              travelProgress: _travelProgress,
-                              followRunner: _running,
-                              event: _selectedEvent,
-                              startStage: _startStage,
-                              runnerColor: _runnerKitColor,
-                              runnerGender: _athlete.runnerGender,
-                              finishCarry: _finishCarry,
-                              finished: _finished,
-                            ),
-                          );
-                        },
+          child: Semantics(
+            button: true,
+            label: _running ? 'Race arena stride control' : 'Start race',
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onScaleUpdate: _canOrbitCamera
+                  ? (details) {
+                      if (details.scale != 1.0) {
+                        _updateCameraZoom(details.scale);
+                      } else {
+                        _updateCameraOrbit(details.focalPointDelta);
+                      }
+                    }
+                  : null,
+              onTapDown: (details) {
+                if (_running) {
+                  final box =
+                      _arenaKey.currentContext?.findRenderObject()
+                          as RenderBox?;
+                  final width =
+                      box?.size.width ?? MediaQuery.of(context).size.width;
+                  final isLeft = details.localPosition.dx < (width * 0.5);
+                  _onStrideAction(isLeft: isLeft);
+                }
+              },
+              onTap: () {
+                if (!_running) {
+                  _onPrimaryAction();
+                }
+              },
+              child: Stack(
+                key: _arenaKey,
+                children: <Widget>[
+                  Positioned.fill(
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: <Widget>[
+                        if (_supportsNativeStadiumModel)
+                          _buildStadiumModelBackdrop(),
+                        RepaintBoundary(
+                          child: ValueListenableBuilder<int>(
+                            valueListenable: _frameNotifier,
+                            builder: (context, _, _) {
+                              return CustomPaint(
+                                painter: _GameArenaPainter(
+                                  spec: _spec,
+                                  progress: _progress,
+                                  energy: _energy,
+                                  speed: _trackSpeed,
+                                  elapsed: _elapsed,
+                                  trackTempo: _trackTempo,
+                                  phaseProgress: _phaseProgress,
+                                  flightProgress: _flightProgress,
+                                  throwCharge: _throwCharge,
+                                  throwSpin: _throwSpin,
+                                  runnerLift: _runnerLift,
+                                  releaseGlow: _releaseGlow,
+                                  markers: _markers,
+                                  nextMarkerIndex: _nextMarkerIndex,
+                                  particles: _particles,
+                                  arenaPulse: _arenaPulse,
+                                  phaseIndex: _phaseIndex,
+                                  phaseSuccesses: _phaseSuccesses,
+                                  phaseFails: _phaseFails,
+                                  hurdleClears: _hurdleClears,
+                                  hurdleHits: _hurdleHits,
+                                  cameraYaw: _cameraYaw,
+                                  cameraPitch: _cameraPitch,
+                                  cameraDistance: _cameraDistance,
+                                  travelProgress: _travelProgress,
+                                  followRunner: _running,
+                                  event: _selectedEvent,
+                                  startStage: _startStage,
+                                  runnerColor: _runnerKitColor,
+                                  runnerGender: _athlete.runnerGender,
+                                  finishCarry: _finishCarry,
+                                  finished: _finished,
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: RepaintBoundary(
+                        child: ValueListenableBuilder<int>(
+                          valueListenable: _frameNotifier,
+                          builder: (context, _, _) {
+                            return CustomPaint(
+                              painter: _AmbientArenaOverlayPainter(
+                                event: _selectedEvent,
+                                mode: _spec.mode,
+                                accent: _spec.accent,
+                                pulse: _arenaPulse,
+                              ),
+                            );
+                          },
+                        ),
                       ),
                     ),
-                  ],
-                ),
-              ),
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: RepaintBoundary(
+                  ),
+                  Positioned(
+                    left: 16,
+                    top: 16,
                     child: ValueListenableBuilder<int>(
                       valueListenable: _frameNotifier,
-                      builder: (context, _, _) {
-                        return CustomPaint(
-                          painter: _AmbientArenaOverlayPainter(
-                            event: _selectedEvent,
-                            mode: _spec.mode,
-                            accent: _spec.accent,
-                            pulse: _arenaPulse,
+                      builder: (context, _, _) => _buildCueChip(),
+                    ),
+                  ),
+                  Positioned(
+                    right: 16,
+                    top: 16,
+                    child: ValueListenableBuilder<int>(
+                      valueListenable: _frameNotifier,
+                      builder: (context, _, _) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          _buildPill('Lane 4', _spec.accent, Icons.lens),
+                          if (_windMps != 0.0) ...[
+                            const SizedBox(height: 6),
+                            _buildPill(
+                              '${_windMps > 0 ? '+' : ''}${_windMps.toStringAsFixed(1)} m/s',
+                              const Color(0xFF38BDF8),
+                              Icons.air,
+                            ),
+                          ],
+                          if (_equippedIds.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            _buildPill(
+                              _loadout.activeSets.isNotEmpty
+                                  ? 'Set ${_loadout.activeSets.first.name}'
+                                  : 'Kit ${_equippedIds.length}',
+                              const Color(0xFFFFD122),
+                              Icons.checkroom,
+                            ),
+                          ],
+                          if (_running && _isTrackMode) ...[
+                            const SizedBox(height: 6),
+                            _buildPill(
+                              '${_bloodLactateMmol.toStringAsFixed(1)} mmol',
+                              _bloodLactateMmol >= 11.0
+                                  ? const Color(0xFFFB923C)
+                                  : const Color(0xFF2ED6FF),
+                              Icons.water_drop_outlined,
+                            ),
+                          ],
+                          if (_running && _halfwaySplitSeconds != null) ...[
+                            const SizedBox(height: 6),
+                            _buildPill(
+                              '50% ${_halfwaySplitSeconds!.toStringAsFixed(2)}s',
+                              const Color(0xFFA7F3D0),
+                              Icons.timer_outlined,
+                            ),
+                          ],
+                          if (_running && _progress > 0.15) ...[
+                            const SizedBox(height: 6),
+                            _buildPill(
+                              'Gap ${_liveRivalGapSeconds >= 0 ? '+' : ''}${_liveRivalGapSeconds.toStringAsFixed(2)}s',
+                              _liveRivalGapSeconds <= 0
+                                  ? const Color(0xFF6EE7B7)
+                                  : const Color(0xFFFDE047),
+                              Icons.compare_arrows_rounded,
+                            ),
+                          ],
+                          if (widget.plan.atmosphereKey.toLowerCase() ==
+                              'rain') ...[
+                            const SizedBox(height: 6),
+                            _buildPill(
+                              'WET TRACK',
+                              const Color(0xFF38BDF8),
+                              Icons.umbrella_rounded,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                  Positioned.fill(
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 260),
+                      switchInCurve: Curves.easeOutCubic,
+                      switchOutCurve: Curves.easeInCubic,
+                      transitionBuilder: (child, animation) {
+                        return FadeTransition(
+                          opacity: animation,
+                          child: ScaleTransition(
+                            scale: Tween<double>(
+                              begin: 0.96,
+                              end: 1.0,
+                            ).animate(animation),
+                            child: child,
                           ),
                         );
                       },
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 16,
-                top: 16,
-                child: ValueListenableBuilder<int>(
-                  valueListenable: _frameNotifier,
-                  builder: (context, _, _) => _buildCueChip(),
-                ),
-              ),
-              Positioned(
-                right: 16,
-                top: 16,
-                child: ValueListenableBuilder<int>(
-                  valueListenable: _frameNotifier,
-                  builder: (context, _, _) => Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      _buildPill('Lane 4', _spec.accent, Icons.lens),
-                      if (_windMps != 0.0) ...[
-                        const SizedBox(height: 6),
-                        _buildPill(
-                          '${_windMps > 0 ? '+' : ''}${_windMps.toStringAsFixed(1)} m/s',
-                          const Color(0xFF38BDF8),
-                          Icons.air,
-                        ),
-                      ],
-                      if (_equippedIds.isNotEmpty) ...[
-                        const SizedBox(height: 6),
-                        _buildPill(
-                          _loadout.activeSets.isNotEmpty
-                              ? 'Set ${_loadout.activeSets.first.name}'
-                              : 'Kit ${_equippedIds.length}',
-                          const Color(0xFFFFD122),
-                          Icons.checkroom,
-                        ),
-                      ],
-                      if (_running && _isTrackMode) ...[
-                        const SizedBox(height: 6),
-                        _buildPill(
-                          '${_bloodLactateMmol.toStringAsFixed(1)} mmol',
-                          _bloodLactateMmol >= 11.0
-                              ? const Color(0xFFFB923C)
-                              : const Color(0xFF2ED6FF),
-                          Icons.water_drop_outlined,
-                        ),
-                      ],
-                      if (_running && _halfwaySplitSeconds != null) ...[
-                        const SizedBox(height: 6),
-                        _buildPill(
-                          '50% ${_halfwaySplitSeconds!.toStringAsFixed(2)}s',
-                          const Color(0xFFA7F3D0),
-                          Icons.timer_outlined,
-                        ),
-                      ],
-                      if (_running && _progress > 0.15) ...[
-                        const SizedBox(height: 6),
-                        _buildPill(
-                          'Gap ${_liveRivalGapSeconds >= 0 ? '+' : ''}${_liveRivalGapSeconds.toStringAsFixed(2)}s',
-                          _liveRivalGapSeconds <= 0
-                              ? const Color(0xFF6EE7B7)
-                              : const Color(0xFFFDE047),
-                          Icons.compare_arrows_rounded,
-                        ),
-                      ],
-                      if (widget.plan.atmosphereKey.toLowerCase() ==
-                          'rain') ...[
-                        const SizedBox(height: 6),
-                        _buildPill(
-                          'WET TRACK',
-                          const Color(0xFF38BDF8),
-                          Icons.umbrella_rounded,
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-              Positioned.fill(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 260),
-                  switchInCurve: Curves.easeOutCubic,
-                  switchOutCurve: Curves.easeInCubic,
-                  transitionBuilder: (child, animation) {
-                    return FadeTransition(
-                      opacity: animation,
-                      child: ScaleTransition(
-                        scale: Tween<double>(
-                          begin: 0.96,
-                          end: 1.0,
-                        ).animate(animation),
-                        child: child,
-                      ),
-                    );
-                  },
-                  child: _startStage == _RaceStartStage.traveling
-                      ? _buildArenaOverlay(
-                          key: const ValueKey<String>('traveling'),
-                          child: Container(
-                            alignment: Alignment.center,
-                            color: Colors.black.withValues(alpha: 0.26),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 24,
-                                vertical: 20,
-                              ),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(24),
-                                color: Colors.black.withValues(alpha: 0.22),
-                                border: Border.all(
-                                  color: _spec.accent.withValues(alpha: 0.18),
+                      child: _startStage == _RaceStartStage.traveling
+                          ? _buildArenaOverlay(
+                              key: const ValueKey<String>('traveling'),
+                              child: Container(
+                                alignment: Alignment.center,
+                                color: Colors.black.withValues(alpha: 0.26),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 24,
+                                    vertical: 20,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(24),
+                                    color: Colors.black.withValues(alpha: 0.22),
+                                    border: Border.all(
+                                      color: _spec.accent.withValues(
+                                        alpha: 0.18,
+                                      ),
+                                    ),
+                                  ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: <Widget>[
+                                      SizedBox(
+                                        width: 54,
+                                        height: 54,
+                                        child: ValueListenableBuilder<int>(
+                                          valueListenable: _frameNotifier,
+                                          builder: (context, _, _) {
+                                            return CircularProgressIndicator(
+                                              strokeWidth: 4,
+                                              valueColor:
+                                                  AlwaysStoppedAnimation<Color>(
+                                                    _spec.accent,
+                                                  ),
+                                              value: _travelProgress.clamp(
+                                                0.0,
+                                                1.0,
+                                              ),
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                      const SizedBox(height: 14),
+                                      Text(
+                                        'Traveling to start'.tr(),
+                                        style: TextStyle(
+                                          color: _spec.accent,
+                                          fontSize: 24,
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        _selectedEvent,
+                                        style: const TextStyle(
+                                          color: Colors.white70,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: <Widget>[
-                                  SizedBox(
-                                    width: 54,
-                                    height: 54,
-                                    child: ValueListenableBuilder<int>(
-                                      valueListenable: _frameNotifier,
-                                      builder: (context, _, _) {
-                                        return CircularProgressIndicator(
-                                          strokeWidth: 4,
-                                          valueColor:
-                                              AlwaysStoppedAnimation<Color>(
-                                                _spec.accent,
-                                              ),
-                                          value: _travelProgress.clamp(
-                                            0.0,
-                                            1.0,
-                                          ),
-                                        );
-                                      },
-                                    ),
-                                  ),
-                                  const SizedBox(height: 14),
-                                  Text(
-                                    'Traveling to start'.tr(),
-                                    style: TextStyle(
-                                      color: _spec.accent,
-                                      fontSize: 24,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    _selectedEvent,
-                                    style: const TextStyle(
-                                      color: Colors.white70,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
+                            )
+                          : !_running && !_finished
+                          ? _buildArenaOverlay(
+                              key: const ValueKey<String>('start'),
+                              child: Container(
+                                alignment: Alignment.center,
+                                color: Colors.black.withValues(alpha: 0.10),
+                                child: _buildStartCard(),
                               ),
+                            )
+                          : _finished && _outcome != null
+                          ? _buildArenaOverlay(
+                              key: ValueKey<String>(
+                                'result-${_outcome!.placement}-${_outcome!.result.performance}',
+                              ),
+                              child: Container(
+                                color: Colors.black.withValues(alpha: 0.42),
+                                alignment: Alignment.center,
+                                child: _buildResultCard(),
+                              ),
+                            )
+                          : const SizedBox.shrink(
+                              key: ValueKey<String>('empty'),
                             ),
-                          ),
-                        )
-                      : !_running && !_finished
-                      ? _buildArenaOverlay(
-                          key: const ValueKey<String>('start'),
-                          child: Container(
-                            alignment: Alignment.center,
-                            color: Colors.black.withValues(alpha: 0.10),
-                            child: _buildStartCard(),
-                          ),
-                        )
-                      : _finished && _outcome != null
-                      ? _buildArenaOverlay(
-                          key: ValueKey<String>(
-                            'result-${_outcome!.placement}-${_outcome!.result.performance}',
-                          ),
-                          child: Container(
-                            color: Colors.black.withValues(alpha: 0.42),
-                            alignment: Alignment.center,
-                            child: _buildResultCard(),
-                          ),
-                        )
-                      : const SizedBox.shrink(key: ValueKey<String>('empty')),
-                ),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

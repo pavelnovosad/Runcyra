@@ -1128,7 +1128,7 @@ class ActivityMonthCalendar extends StatelessWidget {
 
           // ── Selected Day Bento Drawer ────────────────────────────────
           if (selectedDate != null) ...[
-            _buildSelectedDayBentoDrawer(),
+            _buildSelectedDayBentoDrawer(context),
             const SizedBox(height: 14),
           ],
 
@@ -1161,7 +1161,7 @@ class ActivityMonthCalendar extends StatelessWidget {
     );
   }
 
-  Widget _buildSelectedDayBentoDrawer() {
+  Widget _buildSelectedDayBentoDrawer(BuildContext context) {
     final date = calendarDay(selectedDate!);
     final sessions = _filterSessions(trainingSessionsByDate[date] ?? const []);
     final meals = mealEntriesByDate[date] ?? const [];
@@ -1173,7 +1173,7 @@ class ActivityMonthCalendar extends StatelessWidget {
 
     final dateLabel = cachedCalendarDateFormat(
       'EEEE, d. MMMM',
-      'cs',
+      Localizations.maybeLocaleOf(context)?.languageCode ?? 'en',
     ).format(selectedDate!);
 
     return Container(

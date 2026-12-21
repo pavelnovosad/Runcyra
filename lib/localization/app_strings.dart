@@ -259,6 +259,18 @@ class AppStrings {
       'Subscription unlocks full biomechanics, 3D stadium, and unlimited AI coach.':
           'Předplatné odemkne kompletní biomechaniku, 3D stadion a neomezeného AI trenéra.',
       'Full Offline Mode': 'Kompletní Offline Režim',
+      'Verify device again': 'Znovu ověřit zařízení',
+      'Your session expired. Verify your identity to unlock.':
+          'Vaše relace vypršela. Ověřte svoji identitu pro odemčení.',
+      'Sign-out failed. Check your connection and try again.':
+          'Odhlášení se nezdařilo. Zkontrolujte připojení a zkuste to znovu.',
+      'Too many failed attempts. Try again in {seconds} s.':
+          'Příliš mnoho neúspěšných pokusů. Zkuste to znovu za {seconds} s.',
+      'Locked ({seconds} s)': 'Zamčeno ({seconds} s)',
+      'Unlock app': 'Odemknout aplikaci',
+      'Show password': 'Zobrazit heslo',
+      'Hide password': 'Skrýt heslo',
+      'Clear text': 'Vymazat text',
       'Sync queue': 'Fronta synchronizace',
       'All changes synced': 'Všechny změny synchronizovány',
       'Cloud & Online Mode': 'Cloud a online režim',
@@ -9601,6 +9613,18 @@ class AppStrings {
       'Subscription unlocks full biomechanics, 3D stadium, and unlimited AI coach.':
           'Das Abonnement schaltet volle Biomechanik, 3D-Stadion und unbegrenzten KI-Coach frei.',
       'Full Offline Mode': 'Vollständiger Offline-Modus',
+      'Verify device again': 'Gerät erneut prüfen',
+      'Your session expired. Verify your identity to unlock.':
+          'Ihre Sitzung ist abgelaufen. Bestätigen Sie Ihre Identität zum Entsperren.',
+      'Sign-out failed. Check your connection and try again.':
+          'Abmeldung fehlgeschlagen. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.',
+      'Too many failed attempts. Try again in {seconds} s.':
+          'Zu viele Fehlversuche. Versuchen Sie es in {seconds} s erneut.',
+      'Locked ({seconds} s)': 'Gesperrt ({seconds} s)',
+      'Unlock app': 'App entsperren',
+      'Show password': 'Passwort anzeigen',
+      'Hide password': 'Passwort verbergen',
+      'Clear text': 'Text löschen',
       'Sync queue': 'Synchronisierungswarteschlange',
       'All changes synced': 'Alle Änderungen synchronisiert',
       'Cloud & Online Mode': 'Cloud- & Online-Modus',
@@ -14684,6 +14708,18 @@ class AppStrings {
       'Subscription unlocks full biomechanics, 3D stadium, and unlimited AI coach.':
           'La suscripción desbloquea biomecánica completa, estadio 3D y entrenador IA ilimitado.',
       'Full Offline Mode': 'Modo sin conexión completo',
+      'Verify device again': 'Verificar dispositivo de nuevo',
+      'Your session expired. Verify your identity to unlock.':
+          'Tu sesión caducó. Verifica tu identidad para desbloquear.',
+      'Sign-out failed. Check your connection and try again.':
+          'No se pudo cerrar sesión. Comprueba tu conexión e inténtalo de nuevo.',
+      'Too many failed attempts. Try again in {seconds} s.':
+          'Demasiados intentos fallidos. Inténtalo de nuevo en {seconds} s.',
+      'Locked ({seconds} s)': 'Bloqueado ({seconds} s)',
+      'Unlock app': 'Desbloquear app',
+      'Show password': 'Mostrar contraseña',
+      'Hide password': 'Ocultar contraseña',
+      'Clear text': 'Borrar texto',
       'Sync queue': 'Cola de sincronización',
       'All changes synced': 'Todos los cambios sincronizados',
       'Cloud & Online Mode': 'Modo nube y en línea',

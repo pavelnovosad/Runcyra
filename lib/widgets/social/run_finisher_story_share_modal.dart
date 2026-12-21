@@ -711,7 +711,7 @@ class _RunFinisherStoryShareModalState
 
     final dateStr = DateFormat(
       'EEEE, d. MMMM y',
-      'cs',
+      Localizations.maybeLocaleOf(context)?.languageCode ?? 'en',
     ).format(session.dateTime).toUpperCase();
     final timeStr = DateFormat('HH:mm').format(session.dateTime);
 

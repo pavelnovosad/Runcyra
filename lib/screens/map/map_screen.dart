@@ -1525,6 +1525,10 @@ class _MapScreenState extends State<MapScreen> {
                                 ),
                                 const SizedBox(width: 8),
                                 CyraFocusableTap(
+                                  semanticLabel: _showTerritories
+                                      ? 'Hide territories'
+                                      : 'Show territories',
+                                  excludeSemantics: true,
                                   onTap: () {
                                     HapticService.light();
                                     setState(
@@ -1532,12 +1536,18 @@ class _MapScreenState extends State<MapScreen> {
                                           _showTerritories = !_showTerritories,
                                     );
                                   },
-                                  child: Icon(
-                                    _showTerritories
-                                        ? Icons.visibility_rounded
-                                        : Icons.visibility_off_rounded,
-                                    size: 16,
-                                    color: _chromeMuted,
+                                  child: SizedBox(
+                                    width: 28,
+                                    height: 28,
+                                    child: Center(
+                                      child: Icon(
+                                        _showTerritories
+                                            ? Icons.visibility_rounded
+                                            : Icons.visibility_off_rounded,
+                                        size: 16,
+                                        color: _chromeMuted,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ],

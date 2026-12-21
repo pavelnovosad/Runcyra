@@ -4519,39 +4519,47 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                         ],
                       ),
                     ),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _buildZoneMiniChip(
-                          'Z1',
-                          const Color(0xFF38BDF8),
-                          hr > 0 && hr < 120,
-                        ),
-                        const SizedBox(width: 3),
-                        _buildZoneMiniChip(
-                          'Z2',
-                          const Color(0xFF30D158),
-                          hr >= 120 && hr < 140,
-                        ),
-                        const SizedBox(width: 3),
-                        _buildZoneMiniChip(
-                          'Z3',
-                          const Color(0xFFFFD60A),
-                          hr >= 140 && hr < 160,
-                        ),
-                        const SizedBox(width: 3),
-                        _buildZoneMiniChip(
-                          'Z4',
-                          const Color(0xFFFF9F0A),
-                          hr >= 160 && hr < 175,
-                        ),
-                        const SizedBox(width: 3),
-                        _buildZoneMiniChip(
-                          'Z5',
-                          const Color(0xFFFF453A),
-                          hr >= 175,
-                        ),
-                      ],
+                    Semantics(
+                      liveRegion: true,
+                      container: true,
+                      excludeSemantics: true,
+                      label: hr <= 0
+                          ? 'Heart rate zone unavailable'
+                          : 'Heart rate zone ${hr < 120 ? 1 : (hr < 140 ? 2 : (hr < 160 ? 3 : (hr < 175 ? 4 : 5)))}',
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _buildZoneMiniChip(
+                            'Z1',
+                            const Color(0xFF38BDF8),
+                            hr > 0 && hr < 120,
+                          ),
+                          const SizedBox(width: 3),
+                          _buildZoneMiniChip(
+                            'Z2',
+                            const Color(0xFF30D158),
+                            hr >= 120 && hr < 140,
+                          ),
+                          const SizedBox(width: 3),
+                          _buildZoneMiniChip(
+                            'Z3',
+                            const Color(0xFFFFD60A),
+                            hr >= 140 && hr < 160,
+                          ),
+                          const SizedBox(width: 3),
+                          _buildZoneMiniChip(
+                            'Z4',
+                            const Color(0xFFFF9F0A),
+                            hr >= 160 && hr < 175,
+                          ),
+                          const SizedBox(width: 3),
+                          _buildZoneMiniChip(
+                            'Z5',
+                            const Color(0xFFFF453A),
+                            hr >= 175,
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
