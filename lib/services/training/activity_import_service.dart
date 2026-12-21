@@ -58,16 +58,26 @@ class ActivityImportService {
         .toList(growable: false);
   }
 
-  static ParsedActivity? _parseGpxIsolate(String content, String fileName) =>
-      ActivityImportService()._parseGpx(content, fileName);
+  static Future<ParsedActivity?> _parseActivityFileIsolate(
+    ({String? path, List<int>? bytes, String fileName, String extension}) args,
+  ) async {
+    if (args.extension == 'fit') {
+      final bytes = args.bytes ?? await File(args.path!).readAsBytes();
+      return ActivityImportService()._parseFit(bytes, args.fileName);
+    }
 
-  static ParsedActivity? _parseTcxIsolate(String content, String fileName) =>
-      ActivityImportService()._parseTcx(content, fileName);
+    final content = args.bytes != null
+        ? utf8.decode(args.bytes!, allowMalformed: false)
+        : await File(args.path!).readAsString();
 
-  static Future<ParsedActivity?> _parseFitIsolate(
-    List<int> bytes,
-    String fileName,
-  ) => ActivityImportService()._parseFit(bytes, fileName);
+    if (args.extension == 'gpx') {
+      return ActivityImportService()._parseGpx(content, args.fileName);
+    }
+    if (args.extension == 'tcx') {
+      return ActivityImportService()._parseTcx(content, args.fileName);
+    }
+    return null;
+  }
 
   /// Pick and parse an activity file.
   /// Validates extension and file size before parsing.
@@ -81,10 +91,10 @@ class ActivityImportService {
 
       if (result == null || result.files.isEmpty) return [];
 
-      final activities = <ParsedActivity>[];
+      final pending = <Future<ParsedActivity?>>[];
 
       for (final file in result.files) {
-        if (file.path == null) continue;
+        if (file.path == null && file.bytes == null) continue;
 
         // Validate extension (defence-in-depth — FilePicker already filters,
         // but the OS can lie about the type on some platforms)
@@ -99,50 +109,27 @@ class ActivityImportService {
         // Validate file size to prevent zip-bomb / memory exhaustion
         final fileSize = file.size > 0
             ? file.size
-            : (await File(file.path!).length());
+            : (file.bytes?.length ?? await File(file.path!).length());
         if (fileSize > _maxFileSizeBytes) {
           throw Exception(
             'Soubor ${file.name} je příliš velký (${(fileSize / 1024 / 1024).toStringAsFixed(1)} MB). Maximum je 50 MB.',
           );
         }
 
-        ParsedActivity? activity;
-
-        if (extension == 'fit') {
-          final bytes = file.bytes ?? await File(file.path!).readAsBytes();
-          activity = await Isolate.run(
-            () => _parseFitIsolate(bytes, file.name),
-          );
-        } else {
-          final bytes = file.bytes;
-          final content = bytes != null
-              ? utf8.decode(bytes, allowMalformed: false)
-              : await _readFile(file.path!);
-
-          if (extension == 'gpx') {
-            activity = await Isolate.run(
-              () => _parseGpxIsolate(content, file.name),
-            );
-          } else if (extension == 'tcx') {
-            activity = await Isolate.run(
-              () => _parseTcxIsolate(content, file.name),
-            );
-          }
-        }
-
-        if (activity != null) activities.add(activity);
+        final args = (
+          path: file.path,
+          bytes: file.bytes,
+          fileName: file.name,
+          extension: extension,
+        );
+        pending.add(Isolate.run(() => _parseActivityFileIsolate(args)));
       }
 
-      return activities;
+      final parsed = await Future.wait(pending);
+      return parsed.whereType<ParsedActivity>().toList(growable: false);
     } catch (e) {
       throw Exception('Failed to import file: $e');
     }
-  }
-
-  Future<String> _readFile(String path) async {
-    // For mobile platforms, read file directly from disk
-    final file = File(path);
-    return await file.readAsString();
   }
 
   /// Parse GPX format with proper timestamp-based duration calculation

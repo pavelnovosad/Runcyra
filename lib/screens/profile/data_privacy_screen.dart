@@ -25,8 +25,40 @@ import '../../widgets/cyra/cyra_focusable_tap.dart';
 ///  - Export their data (download as a .json file)
 ///  - Restore data from a .json backup
 ///  - Permanently delete their account and all data (right to erasure)
-String _encodePrettyJsonIsolate(Map<String, dynamic> payload) =>
-    const JsonEncoder.withIndent('  ').convert(payload);
+String _decodeUtf8Isolate(Uint8List bytes) =>
+    utf8.decode(bytes, allowMalformed: true);
+
+String _serializeAndEncodeExportIsolate(
+  ({
+    String exportDate,
+    String gdprNotice,
+    Map<String, bool> consents,
+    UserProfile profile,
+    List<dynamic> trainingSessions,
+    List<dynamic> meals,
+    List<dynamic> goals,
+    double? weeklyGoalKm,
+    double? monthlyGoalKm,
+  })
+  args,
+) {
+  final exportPayload = <String, dynamic>{
+    'exportDate': args.exportDate,
+    'gdprNotice': args.gdprNotice,
+    'consents': args.consents,
+    'profile': args.profile.toJson(),
+    'trainingSessions': [
+      for (final s in args.trainingSessions) (s as dynamic).toJson(),
+    ],
+    'nutritionMeals': [for (final m in args.meals) (m as dynamic).toJson()],
+    'nutritionGoals': [for (final g in args.goals) (g as dynamic).toJson()],
+    'volumeGoals': {
+      if (args.weeklyGoalKm != null) 'weeklyGoalKm': args.weeklyGoalKm,
+      if (args.monthlyGoalKm != null) 'monthlyGoalKm': args.monthlyGoalKm,
+    },
+  };
+  return const JsonEncoder.withIndent('  ').convert(exportPayload);
+}
 
 class DataPrivacyScreen extends StatefulWidget {
   const DataPrivacyScreen({super.key});
@@ -211,7 +243,7 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
       final file = picked.files.first;
       final String rawJson;
       if (file.bytes != null) {
-        rawJson = utf8.decode(file.bytes!, allowMalformed: true);
+        rawJson = await compute(_decodeUtf8Isolate, file.bytes!);
       } else if (file.path != null) {
         rawJson = await File(file.path!).readAsString();
       } else {
@@ -361,27 +393,17 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
       final volumeGoals = await volumeGoalsFuture;
 
       final consentMap = consents.map((k, v) => MapEntry(k.name, v));
-      final sessionsJson = trainingSessions.map((s) => s.toJson()).toList();
-      final meals = nutritionData.meals;
-      final goals = nutritionData.goals;
-
-      final exportPayload = {
-        'exportDate': DateTime.now().toUtc().toIso8601String(),
-        'gdprNotice': gdprNotice,
-        'consents': consentMap,
-        'profile': profile.toJson(),
-        'trainingSessions': sessionsJson,
-        'nutritionMeals': meals.map((m) => m.toJson()).toList(),
-        'nutritionGoals': goals.map((g) => g.toJson()).toList(),
-        'volumeGoals': {
-          if (volumeGoals.weeklyGoalKm != null)
-            'weeklyGoalKm': volumeGoals.weeklyGoalKm,
-          if (volumeGoals.monthlyGoalKm != null)
-            'monthlyGoalKm': volumeGoals.monthlyGoalKm,
-        },
-      };
-
-      final jsonStr = await compute(_encodePrettyJsonIsolate, exportPayload);
+      final jsonStr = await compute(_serializeAndEncodeExportIsolate, (
+        exportDate: DateTime.now().toUtc().toIso8601String(),
+        gdprNotice: gdprNotice,
+        consents: consentMap,
+        profile: profile,
+        trainingSessions: trainingSessions,
+        meals: nutritionData.meals,
+        goals: nutritionData.goals,
+        weeklyGoalKm: volumeGoals.weeklyGoalKm,
+        monthlyGoalKm: volumeGoals.monthlyGoalKm,
+      ));
       final tempDir = await getTemporaryDirectory();
       final fileName =
           'RUNCYRA_Data_Export_${DateTime.now().millisecondsSinceEpoch}.json';

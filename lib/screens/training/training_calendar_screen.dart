@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import '../../localization/app_locale_controller.dart';
 import '../../models/nutrition_models.dart';
 import '../../services/crash_reporting_service.dart';
@@ -60,6 +59,19 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
   List<HydrationEntry>? _cachedAllHydrationEntries;
   List<SupplementRoutineEntry>? _cachedAllSupplementEntries;
   bool _streaksComputed = false;
+  double _cachedMaxMetricValue = 10.0;
+  List<CalendarWeekSummary> _cachedWeekSummaries = const [];
+
+  void _rebuildCalendarMetricsCache() {
+    final result = CalendarWeekSummary.computeForMonth(
+      focusedMonth: _focusedMonth,
+      sessionsByDate: _sessionsByDate,
+      metric: _metric,
+      sportFilter: _sportFilter,
+    );
+    _cachedMaxMetricValue = result.maxMetricValue;
+    _cachedWeekSummaries = result.weeks;
+  }
 
   @override
   void initState() {
@@ -206,6 +218,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
       _currentStreak = streakData;
       _longestStreak = longestStreakData;
       _isLoading = false;
+      _rebuildCalendarMetricsCache();
     });
 
     // Fire remote month sync in the background without blocking local calendar rendering.
@@ -608,7 +621,10 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
       behavior: HitTestBehavior.opaque,
       onTap: () {
         HapticService.selection();
-        setState(() => _metric = metric);
+        setState(() {
+          _metric = metric;
+          _rebuildCalendarMetricsCache();
+        });
       },
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
@@ -636,7 +652,10 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
     return CyraFocusableTap(
       onTap: () {
         HapticService.selection();
-        setState(() => _sportFilter = filter);
+        setState(() {
+          _sportFilter = filter;
+          _rebuildCalendarMetricsCache();
+        });
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 140),
@@ -680,11 +699,7 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
 
   String _formatLocaleDate(String pattern, DateTime date) {
     final code = AppLocaleController.instance.currentCode;
-    try {
-      return DateFormat(pattern, code).format(date);
-    } catch (_) {
-      return DateFormat(pattern).format(date);
-    }
+    return cachedCalendarDateFormat(pattern, code).format(date);
   }
 
   Widget _buildMonthNavigationHeader() {
@@ -773,7 +788,8 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
           slivers: [
             CyraSliverNavigationBar(
               largeTitle: 'Kalendář',
-              eyebrow: DateFormat.yMMMM(
+              eyebrow: cachedCalendarDateFormat(
+                'yMMMM',
                 'cs',
               ).format(_focusedMonth).toUpperCase(),
               actions: [
@@ -842,6 +858,8 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
                       supplementEntriesByDate: _supplementEntriesByDate,
                       metric: _metric,
                       sportFilter: _sportFilter,
+                      maxMetricValueOverride: _cachedMaxMetricValue,
+                      precomputedWeeks: _cachedWeekSummaries,
                     )
                   else
                     ActivityMonthCalendar(
@@ -856,6 +874,8 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
                       trainingSessionsByDate: _sessionsByDate,
                       metric: _metric,
                       sportFilter: _sportFilter,
+                      maxMetricValueOverride: _cachedMaxMetricValue,
+                      precomputedWeeks: _cachedWeekSummaries,
                     ),
                 ]),
               ),

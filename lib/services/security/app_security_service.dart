@@ -61,17 +61,15 @@ class AppSecurityService {
       final shouldCheckDebugger =
           !allowOfflineTesting && (enforceDebuggerInDebug || kReleaseMode);
 
-      // Read /system/build.prop once on Android and share between root and emulator checks
-      String? sharedBuildPropRaw;
-      if (Platform.isAndroid) {
-        sharedBuildPropRaw = await _readBuildPropRaw();
-      }
+      // Start /system/build.prop read concurrently with all other checks
+      final buildPropFuture = Platform.isAndroid
+          ? _readBuildPropRaw()
+          : Future<String?>.value(null);
 
       final checks = <Future<bool>>[
         if (Platform.isIOS) isJailbroken(),
-        if (Platform.isAndroid) isRooted(buildPropContent: sharedBuildPropRaw),
-        if (shouldCheckEmulator)
-          isEmulator(buildPropContent: sharedBuildPropRaw),
+        if (Platform.isAndroid) isRooted(buildPropFuture: buildPropFuture),
+        if (shouldCheckEmulator) isEmulator(buildPropFuture: buildPropFuture),
         if (shouldCheckDebugger) isDebuggerAttached(),
         if (!allowOfflineTesting) isDynamicInstrumentationDetected(),
       ];
@@ -135,18 +133,22 @@ class AppSecurityService {
         '/var/jb/.runcyra_jb_probe',
         '/var/mobile/Library/.runcyra_jb_probe',
       ];
-      for (final probe in probePaths) {
-        try {
-          final file = File(probe);
-          await file.writeAsString(
-            'probe_${DateTime.now().millisecondsSinceEpoch}',
-          );
-          await file.delete();
-          return true; // Succeeded writing outside app sandbox — device is jailbroken
-        } catch (_) {
-          // Blocked by sandbox as expected on stock device
-        }
-      }
+      final probeResults = await Future.wait(
+        probePaths.map((probe) async {
+          try {
+            final file = File(probe);
+            await file.writeAsString(
+              'probe_${DateTime.now().millisecondsSinceEpoch}',
+            );
+            await file.delete();
+            return true; // Succeeded writing outside app sandbox — device is jailbroken
+          } catch (_) {
+            // Blocked by sandbox as expected on stock device
+            return false;
+          }
+        }),
+      );
+      if (probeResults.any((hit) => hit)) return true;
     } on FileSystemException catch (e) {
       if (kDebugMode) {
         debugPrint('[Security] Jailbreak probe skipped: $e');
@@ -165,7 +167,10 @@ class AppSecurityService {
   }
 
   /// Evaluates multi-indicator heuristics for Android root detection.
-  Future<bool> isRooted({String? buildPropContent}) async {
+  Future<bool> isRooted({
+    String? buildPropContent,
+    Future<String?>? buildPropFuture,
+  }) async {
     if (kIsWeb) return false;
     try {
       // 1. Standard binaries, busybox paths, and modern root environments (Magisk, KernelSU, APatch)
@@ -204,81 +209,94 @@ class AppSecurityService {
         return true;
       }
 
-      // 2. SELinux enforcement status check
-      try {
-        final selinuxFile = File('/sys/fs/selinux/enforce');
-        if (await selinuxFile.exists()) {
-          final status = (await selinuxFile.readAsString()).trim();
-          if (status == '0') {
-            // SELinux is set to Permissive (0) — indicator of custom kernel or root
-            return true;
-          }
-        }
-      } on FileSystemException catch (e) {
-        if (kDebugMode) {
-          debugPrint('[Security] SELinux check unavailable: $e');
-        }
-      } catch (e, st) {
-        unawaited(
-          CrashReportingService.instance.recordError(
-            e,
-            st,
-            reason: 'app_security_selinux_check_error',
-          ),
-        );
-      }
-
-      // 3. Command execution check: which su / su -c id
-      try {
-        final whichResult = await Process.run('which', ['su']);
-        if (whichResult.exitCode == 0 &&
-            whichResult.stdout.toString().trim().isNotEmpty) {
-          return true;
-        }
-      } on ProcessException catch (e) {
-        if (kDebugMode) {
-          debugPrint('[Security] which su check unavailable: $e');
-        }
-      } catch (e, st) {
-        unawaited(
-          CrashReportingService.instance.recordError(
-            e,
-            st,
-            reason: 'app_security_which_su_error',
-          ),
-        );
-      }
-
-      // 4. Read-only /system filesystem mount test
-      // On non-rooted devices, /system is mounted read-only and write throws FileSystemException.
+      // Run SELinux, `which su`, read-only /system write probes, and build.prop checks concurrently
       const roProbePaths = [
         '/system/.runcyra_ro_probe',
         '/system/bin/.runcyra_ro_probe',
       ];
-      for (final probe in roProbePaths) {
-        try {
-          final file = File(probe);
-          await file.writeAsString(
-            'probe_${DateTime.now().millisecondsSinceEpoch}',
-          );
-          await file.delete();
-          return true; // System partition is writable — root mount manipulation detected
-        } catch (_) {
-          // Expected: read-only partition rejects write
-        }
-      }
-
-      // 5. Test-keys indicator in build properties
-      try {
-        final content = buildPropContent ?? await _readBuildPropRaw();
-        if (content != null && content.contains('ro.build.tags=test-keys')) {
-          return true;
-        }
-      } on FileSystemException catch (e) {
-        if (kDebugMode) {
-          debugPrint('[Security] build.prop check unavailable: $e');
-        }
-      }
+      final secondaryChecks = await Future.wait<bool>([
+        // 2. SELinux enforcement status check
+        () async {
+          try {
+            final selinuxFile = File('/sys/fs/selinux/enforce');
+            if (await selinuxFile.exists()) {
+              final status = (await selinuxFile.readAsString()).trim();
+              if (status == '0') {
+                // SELinux is set to Permissive (0) — indicator of custom kernel or root
+                return true;
+              }
+            }
+          } on FileSystemException catch (e) {
+            if (kDebugMode) {
+              debugPrint('[Security] SELinux check unavailable: $e');
+            }
+          } catch (e, st) {
+            unawaited(
+              CrashReportingService.instance.recordError(
+                e,
+                st,
+                reason: 'app_security_selinux_check_error',
+              ),
+            );
+          }
+          return false;
+        }(),
+        // 3. Command execution check: which su / su -c id
+        () async {
+          try {
+            final whichResult = await Process.run('which', ['su']);
+            if (whichResult.exitCode == 0 &&
+                whichResult.stdout.toString().trim().isNotEmpty) {
+              return true;
+            }
+          } on ProcessException catch (e) {
+            if (kDebugMode) {
+              debugPrint('[Security] which su check unavailable: $e');
+            }
+          } catch (e, st) {
+            unawaited(
+              CrashReportingService.instance.recordError(
+                e,
+                st,
+                reason: 'app_security_which_su_error',
+              ),
+            );
+          }
+          return false;
+        }(),
+        // 4. Read-only /system filesystem mount tests
+        ...roProbePaths.map((probe) async {
+          try {
+            final file = File(probe);
+            await file.writeAsString(
+              'probe_${DateTime.now().millisecondsSinceEpoch}',
+            );
+            await file.delete();
+            return true; // System partition is writable — root mount manipulation detected
+          } catch (_) {
+            // Expected: read-only partition rejects write
+            return false;
+          }
+        }),
+        // 5. Test-keys indicator in build properties
+        () async {
+          try {
+            final content =
+                buildPropContent ??
+                await (buildPropFuture ?? _readBuildPropRaw());
+            if (content != null &&
+                content.contains('ro.build.tags=test-keys')) {
+              return true;
+            }
+          } on FileSystemException catch (e) {
+            if (kDebugMode) {
+              debugPrint('[Security] build.prop check unavailable: $e');
+            }
+          }
+          return false;
+        }(),
+      ]);
+      if (secondaryChecks.any((hit) => hit)) return true;
     } catch (e, st) {
       unawaited(
         CrashReportingService.instance.recordError(
@@ -300,6 +318,7 @@ class AppSecurityService {
     Map<String, String>? testProperties,
     Map<String, String>? testEnvironment,
     String? buildPropContent,
+    Future<String?>? buildPropFuture,
   }) async {
     if (kIsWeb) return false;
 
@@ -341,8 +360,11 @@ class AppSecurityService {
       // Check build properties (via injected test properties or reading /system/build.prop)
       Map<String, String> props = testProperties ?? {};
       if (props.isEmpty) {
-        props = buildPropContent != null
-            ? _parseBuildProperties(buildPropContent)
+        final resolvedRaw =
+            buildPropContent ??
+            (buildPropFuture != null ? await buildPropFuture : null);
+        props = resolvedRaw != null
+            ? _parseBuildProperties(resolvedRaw)
             : await _readBuildProperties();
       }
 

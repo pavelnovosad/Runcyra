@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -24,6 +25,8 @@ import '../models/today_brief_models.dart';
 import '../models/training_session.dart';
 import '../models/user_profile.dart';
 import '../models/shareable_athlete_card_models.dart';
+import '../models/wellness_functional_age.dart';
+import '../models/wellness_snapshot.dart';
 import '../services/athletics_service.dart';
 import '../services/activity/activity_storytelling_service.dart';
 import '../services/command_deck_service.dart';
@@ -128,6 +131,22 @@ import 'command_deck/biofeedback_system_hub.dart';
 import 'command_deck/unified_command_center_hub.dart';
 import 'command_deck/priority_launches_hub.dart';
 
+WellnessFunctionalAgeInsight? _computeFunctionalAgeIsolate(
+  ({
+    UserProfile profile,
+    WellnessSnapshot snapshot,
+    List<TrainingSession> sessions,
+    DateTime referenceDate,
+  })
+  args,
+) => const WellnessFunctionalAgeService().build(
+  profile: args.profile,
+  snapshot: args.snapshot,
+  sessions: args.sessions,
+  referenceDate: args.referenceDate,
+  vo2Service: Vo2MaxEstimationService(),
+);
+
 class CommandDeckScreen extends StatefulWidget {
   const CommandDeckScreen({super.key});
 
@@ -167,9 +186,6 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
       const SocialEngagementService();
   final StreakService _streakService = StreakService();
   final WellnessService _wellnessService = WellnessService.instance;
-  final WellnessFunctionalAgeService _functionalAgeService =
-      const WellnessFunctionalAgeService();
-  final Vo2MaxEstimationService _vo2Service = Vo2MaxEstimationService();
 
   static const String _freqMapPrefsKey = 'command_deck_freq_map_v1';
   static const Map<int, String> _czechDiacriticMap = <int, String>{
@@ -2334,13 +2350,12 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
     final sourcesFuture = _wellnessService.getSources();
     final snapshot = await snapshotFuture;
     final sources = await sourcesFuture;
-    final insight = _functionalAgeService.build(
+    final insight = await compute(_computeFunctionalAgeIsolate, (
       profile: profile,
       snapshot: snapshot,
       sessions: _sessions,
       referenceDate: DateTime.now(),
-      vo2Service: _vo2Service,
-    );
+    ));
     if (!mounted) return;
     await Navigator.push(
       context,

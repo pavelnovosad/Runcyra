@@ -57,11 +57,20 @@ import 'training_session_detail_screen.dart';
 import '../../services/audio/ai_pace_audio_coach_service.dart';
 import '../../services/native/watch_connectivity_service.dart';
 
-SavedRoute? _parseGpxRouteIsolate(
-  ({String xmlContent, String fallbackName, ActivityType activityType}) args,
-) {
+Future<SavedRoute?> _parseGpxRouteIsolate(
+  ({
+    String? path,
+    Uint8List? bytes,
+    String fallbackName,
+    ActivityType activityType,
+  })
+  args,
+) async {
+  final xmlContent = args.bytes != null
+      ? utf8.decode(args.bytes!, allowMalformed: true)
+      : await File(args.path!).readAsString();
   return SavedRoutesService.parseGpxRoute(
-    args.xmlContent,
+    xmlContent,
     fallbackName: args.fallbackName,
     activityType: args.activityType,
   );
@@ -3101,7 +3110,8 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
         return;
       }
 
-      String? xmlContent;
+      String? localPath;
+      Uint8List? bytes;
       if (file.bytes != null) {
         if (file.bytes!.length > SavedRoutesService.maxGpxBytes) {
           if (!mounted) return;
@@ -3113,7 +3123,7 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
           );
           return;
         }
-        xmlContent = utf8.decode(file.bytes!, allowMalformed: true);
+        bytes = file.bytes;
       } else if (!kIsWeb && file.path != null) {
         final localFile = File(file.path!);
         if (await localFile.length() > SavedRoutesService.maxGpxBytes) {
@@ -3126,16 +3136,18 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
           );
           return;
         }
-        xmlContent = await localFile.readAsString();
+        localPath = file.path;
+      } else {
+        return;
       }
-      if (xmlContent == null) return;
 
       final fallbackTitle = file.name.replaceAll(
         RegExp(r'\.gpx$', caseSensitive: false),
         '',
       );
       final parsed = await compute(_parseGpxRouteIsolate, (
-        xmlContent: xmlContent,
+        path: localPath,
+        bytes: bytes,
         fallbackName: fallbackTitle,
         activityType: _selectedType,
       ));

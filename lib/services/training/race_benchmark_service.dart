@@ -1,10 +1,27 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show compute;
+
 import '../../models/training_session.dart';
 import '../../models/user_profile.dart';
 import '../personal_best_level_system.dart';
 import 'training_service.dart';
 import 'vo2max_estimation_service.dart';
+
+Vo2TrendSummary _computeVo2SummaryIsolate(
+  ({
+    List<TrainingSession> activities,
+    DateTime referenceDate,
+    Vo2TrendRange range,
+    UserProfile? profile,
+  })
+  args,
+) => Vo2MaxEstimationService().buildSummary(
+  activities: args.activities,
+  referenceDate: args.referenceDate,
+  range: args.range,
+  profile: args.profile,
+);
 
 /// Where a reference performance came from, so a screen can say so out loud.
 enum RaceBenchmarkSource {
@@ -49,10 +66,12 @@ class RaceBenchmarkService {
     TrainingService? trainingService,
     Vo2MaxEstimationService? vo2Service,
   }) : _trainingService = trainingService ?? TrainingService(),
-       _vo2Service = vo2Service ?? Vo2MaxEstimationService();
+       _vo2Service = vo2Service ?? Vo2MaxEstimationService(),
+       _useDefaultVo2Service = vo2Service == null;
 
   final TrainingService _trainingService;
   final Vo2MaxEstimationService _vo2Service;
+  final bool _useDefaultVo2Service;
 
   static const double _benchmarkDistanceKm = 5.0;
 
@@ -109,12 +128,19 @@ class RaceBenchmarkService {
     final measured = _bestMeasuredFiveK(recent);
     if (measured != null) return measured;
 
-    final summary = _vo2Service.buildSummary(
-      activities: allSessions,
-      referenceDate: now,
-      range: Vo2TrendRange.year,
-      profile: profile,
-    );
+    final summary = _useDefaultVo2Service
+        ? await compute(_computeVo2SummaryIsolate, (
+            activities: allSessions,
+            referenceDate: now,
+            range: Vo2TrendRange.year,
+            profile: profile,
+          ))
+        : _vo2Service.buildSummary(
+            activities: allSessions,
+            referenceDate: now,
+            range: Vo2TrendRange.year,
+            profile: profile,
+          );
     final vo2max = summary.currentVo2max;
     if (vo2max == null) return null;
 

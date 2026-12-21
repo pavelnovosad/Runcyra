@@ -11,6 +11,144 @@ import '../../services/haptic_service.dart';
 import '../../utils/calendar_date_utils.dart';
 import '../cyra/cyra_focusable_tap.dart';
 
+final Map<String, DateFormat> _calendarDateFormatCache = <String, DateFormat>{};
+
+DateFormat cachedCalendarDateFormat(String pattern, [String? locale]) {
+  final key = '$pattern|${locale ?? ''}';
+  final existing = _calendarDateFormatCache[key];
+  if (existing != null) return existing;
+  if (_calendarDateFormatCache.length >= 32) {
+    _calendarDateFormatCache.remove(_calendarDateFormatCache.keys.first);
+  }
+  DateFormat format;
+  try {
+    format = locale == null || locale.isEmpty
+        ? DateFormat(pattern)
+        : DateFormat(pattern, locale);
+  } catch (_) {
+    format = DateFormat(pattern);
+  }
+  _calendarDateFormatCache[key] = format;
+  return format;
+}
+
+bool _matchesCalendarSport(ActivityType type, ActivityType? sportFilter) {
+  if (sportFilter == null) return true;
+  if (sportFilter == ActivityType.running) {
+    return type == ActivityType.running || type == ActivityType.trailRunning;
+  }
+  if (sportFilter == ActivityType.cycling) {
+    return type == ActivityType.cycling || type == ActivityType.mountainBiking;
+  }
+  if (sportFilter == ActivityType.strengthTraining) {
+    return type == ActivityType.strengthTraining ||
+        type == ActivityType.workout ||
+        type == ActivityType.yoga;
+  }
+  if (sportFilter == ActivityType.walking) {
+    return type == ActivityType.walking || type == ActivityType.hiking;
+  }
+  if (sportFilter == ActivityType.swimming) {
+    return type == ActivityType.swimming || type == ActivityType.rowing;
+  }
+  return type == sportFilter;
+}
+
+/// Precomputed per-week rollup data so day taps and unrelated rebuilds avoid
+/// rescanning training sessions inside build().
+class CalendarWeekSummary {
+  final List<DateTime> days;
+  final double distance;
+  final Duration duration;
+  final double elevation;
+  final int workoutCount;
+
+  const CalendarWeekSummary({
+    required this.days,
+    required this.distance,
+    required this.duration,
+    required this.elevation,
+    required this.workoutCount,
+  });
+
+  static List<List<DateTime>> generateWeeksForMonth(DateTime focusedMonth) {
+    final firstDayOfMonth = DateTime(focusedMonth.year, focusedMonth.month, 1);
+    final lastDayOfMonth = DateTime(
+      focusedMonth.year,
+      focusedMonth.month + 1,
+      0,
+    );
+    final firstMonday = firstDayOfMonth.subtract(
+      Duration(days: firstDayOfMonth.weekday - 1),
+    );
+    final weeks = <List<DateTime>>[];
+    var currentMonday = DateTime(
+      firstMonday.year,
+      firstMonday.month,
+      firstMonday.day,
+    );
+    while (currentMonday.isBefore(lastDayOfMonth) ||
+        isSameCalendarDay(currentMonday, lastDayOfMonth)) {
+      weeks.add(
+        List.generate(
+          7,
+          (i) => currentMonday.add(Duration(days: i)),
+          growable: false,
+        ),
+      );
+      currentMonday = currentMonday.add(const Duration(days: 7));
+    }
+    return weeks;
+  }
+
+  static ({List<CalendarWeekSummary> weeks, double maxMetricValue})
+  computeForMonth({
+    required DateTime focusedMonth,
+    required Map<DateTime, List<TrainingSession>> sessionsByDate,
+    required StravaCalendarMetric metric,
+    ActivityType? sportFilter,
+  }) {
+    double maxVal = 10.0;
+    for (final sessions in sessionsByDate.values) {
+      for (final s in sessions) {
+        if (!_matchesCalendarSport(s.activityType, sportFilter)) continue;
+        final val = metric.valueOf(s);
+        if (val > maxVal) maxVal = val;
+      }
+    }
+
+    final weeks = generateWeeksForMonth(focusedMonth);
+    final summaries = <CalendarWeekSummary>[];
+    for (final days in weeks) {
+      double distance = 0;
+      Duration duration = Duration.zero;
+      double elevation = 0;
+      int workoutCount = 0;
+      for (final date in days) {
+        final raw = sessionsByDate[calendarDay(date)];
+        if (raw == null) continue;
+        for (final s in raw) {
+          if (!_matchesCalendarSport(s.activityType, sportFilter)) continue;
+          distance += s.distance;
+          duration += s.duration;
+          elevation += s.elevationGain ?? 0;
+          workoutCount++;
+        }
+      }
+      summaries.add(
+        CalendarWeekSummary(
+          days: days,
+          distance: distance,
+          duration: duration,
+          elevation: elevation,
+          workoutCount: workoutCount,
+        ),
+      );
+    }
+    return (weeks: summaries, maxMetricValue: maxVal);
+  }
+}
+
 // ── Strava Sport Theme & Palettes ──────────────────────────────────────────────
 
 class StravaSportPalette {
@@ -298,6 +436,8 @@ class StravaWeeklyLogView extends StatelessWidget {
   final Map<DateTime, List<SupplementRoutineEntry>> supplementEntriesByDate;
   final StravaCalendarMetric metric;
   final ActivityType? sportFilter;
+  final double? maxMetricValueOverride;
+  final List<CalendarWeekSummary>? precomputedWeeks;
 
   const StravaWeeklyLogView({
     super.key,
@@ -310,85 +450,30 @@ class StravaWeeklyLogView extends StatelessWidget {
     required this.supplementEntriesByDate,
     this.metric = StravaCalendarMetric.distance,
     this.sportFilter,
+    this.maxMetricValueOverride,
+    this.precomputedWeeks,
   });
 
-  bool _matchesSport(ActivityType type) {
-    if (sportFilter == null) return true;
-    if (sportFilter == ActivityType.running) {
-      return type == ActivityType.running || type == ActivityType.trailRunning;
-    }
-    if (sportFilter == ActivityType.cycling) {
-      return type == ActivityType.cycling ||
-          type == ActivityType.mountainBiking;
-    }
-    if (sportFilter == ActivityType.strengthTraining) {
-      return type == ActivityType.strengthTraining ||
-          type == ActivityType.workout ||
-          type == ActivityType.yoga;
-    }
-    if (sportFilter == ActivityType.walking) {
-      return type == ActivityType.walking || type == ActivityType.hiking;
-    }
-    if (sportFilter == ActivityType.swimming) {
-      return type == ActivityType.swimming || type == ActivityType.rowing;
-    }
-    return type == sportFilter;
-  }
+  bool _matchesSport(ActivityType type) =>
+      _matchesCalendarSport(type, sportFilter);
 
   List<TrainingSession> _filterSessions(List<TrainingSession> sessions) {
     if (sportFilter == null) return sessions;
     return sessions.where((s) => _matchesSport(s.activityType)).toList();
   }
 
-  double _calculateMaxMetricValue() {
-    double maxVal = 10.0;
-    for (final sessions in trainingSessionsByDate.values) {
-      for (final s in sessions) {
-        if (!_matchesSport(s.activityType)) continue;
-        final val = metric.valueOf(s);
-        if (val > maxVal) maxVal = val;
-      }
-    }
-    return maxVal;
-  }
-
-  List<List<DateTime>> _generateWeeks() {
-    final firstDayOfMonth = DateTime(focusedMonth.year, focusedMonth.month, 1);
-    final lastDayOfMonth = DateTime(
-      focusedMonth.year,
-      focusedMonth.month + 1,
-      0,
-    );
-
-    // Monday of the first week (ISO 8601: 1 = Mon)
-    final firstMonday = firstDayOfMonth.subtract(
-      Duration(days: firstDayOfMonth.weekday - 1),
-    );
-
-    final weeks = <List<DateTime>>[];
-    var currentMonday = DateTime(
-      firstMonday.year,
-      firstMonday.month,
-      firstMonday.day,
-    );
-
-    while (currentMonday.isBefore(lastDayOfMonth) ||
-        isSameCalendarDay(currentMonday, lastDayOfMonth)) {
-      final weekDays = List.generate(
-        7,
-        (i) => currentMonday.add(Duration(days: i)),
-      );
-      weeks.add(weekDays);
-      currentMonday = currentMonday.add(const Duration(days: 7));
-    }
-
-    return weeks;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final weeks = _generateWeeks();
-    final maxMetricValue = _calculateMaxMetricValue();
+    final computed = precomputedWeeks == null || maxMetricValueOverride == null
+        ? CalendarWeekSummary.computeForMonth(
+            focusedMonth: focusedMonth,
+            sessionsByDate: trainingSessionsByDate,
+            metric: metric,
+            sportFilter: sportFilter,
+          )
+        : null;
+    final weekSummaries = precomputedWeeks ?? computed!.weeks;
+    final maxMetricValue = maxMetricValueOverride ?? computed!.maxMetricValue;
     final now = DateTime.now();
 
     return Padding(
@@ -413,16 +498,14 @@ class StravaWeeklyLogView extends StatelessWidget {
           ),
           const SizedBox(height: 2),
 
-          // Stack of weekly training rows
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: weeks.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 12),
-            itemBuilder: (context, index) {
-              final weekDays = weeks[index];
-              return _buildWeekRow(weekDays, maxMetricValue, now);
-            },
+          // Stack of weekly training rows (no shrinkWrap ListView inside scroll view)
+          Column(
+            children: [
+              for (var i = 0; i < weekSummaries.length; i++) ...[
+                if (i > 0) const SizedBox(height: 12),
+                _buildWeekRow(weekSummaries[i], maxMetricValue, now),
+              ],
+            ],
           ),
           const SizedBox(height: 16),
 
@@ -434,31 +517,15 @@ class StravaWeeklyLogView extends StatelessWidget {
   }
 
   Widget _buildWeekRow(
-    List<DateTime> weekDays,
+    CalendarWeekSummary summary,
     double maxMetricValue,
     DateTime now,
   ) {
-    // Gather all week sessions
-    final allWeekSessions = <TrainingSession>[];
-    for (final date in weekDays) {
-      final normalized = calendarDay(date);
-      final raw = trainingSessionsByDate[normalized] ?? const [];
-      allWeekSessions.addAll(_filterSessions(raw));
-    }
-
-    final weekDistance = allWeekSessions.fold<double>(
-      0,
-      (sum, s) => sum + s.distance,
-    );
-    final weekDuration = allWeekSessions.fold<Duration>(
-      Duration.zero,
-      (sum, s) => sum + s.duration,
-    );
-    final weekElevation = allWeekSessions.fold<double>(
-      0,
-      (sum, s) => sum + (s.elevationGain ?? 0),
-    );
-    final workoutCount = allWeekSessions.length;
+    final weekDays = summary.days;
+    final weekDistance = summary.distance;
+    final weekDuration = summary.duration;
+    final weekElevation = summary.elevation;
+    final workoutCount = summary.workoutCount;
 
     final firstDay = weekDays.first;
     final lastDay = weekDays.last;
@@ -895,6 +962,8 @@ class ActivityMonthCalendar extends StatelessWidget {
   final Map<DateTime, List<TrainingSession>> trainingSessionsByDate;
   final StravaCalendarMetric metric;
   final ActivityType? sportFilter;
+  final double? maxMetricValueOverride;
+  final List<CalendarWeekSummary>? precomputedWeeks;
 
   const ActivityMonthCalendar({
     super.key,
@@ -909,55 +978,36 @@ class ActivityMonthCalendar extends StatelessWidget {
     required this.trainingSessionsByDate,
     this.metric = StravaCalendarMetric.distance,
     this.sportFilter,
+    this.maxMetricValueOverride,
+    this.precomputedWeeks,
   });
 
-  bool _matchesSport(ActivityType type) {
-    if (sportFilter == null) return true;
-    if (sportFilter == ActivityType.running) {
-      return type == ActivityType.running || type == ActivityType.trailRunning;
-    }
-    if (sportFilter == ActivityType.cycling) {
-      return type == ActivityType.cycling ||
-          type == ActivityType.mountainBiking;
-    }
-    if (sportFilter == ActivityType.strengthTraining) {
-      return type == ActivityType.strengthTraining ||
-          type == ActivityType.workout ||
-          type == ActivityType.yoga;
-    }
-    if (sportFilter == ActivityType.walking) {
-      return type == ActivityType.walking || type == ActivityType.hiking;
-    }
-    if (sportFilter == ActivityType.swimming) {
-      return type == ActivityType.swimming || type == ActivityType.rowing;
-    }
-    return type == sportFilter;
-  }
+  bool _matchesSport(ActivityType type) =>
+      _matchesCalendarSport(type, sportFilter);
 
   List<TrainingSession> _filterSessions(List<TrainingSession> sessions) {
     if (sportFilter == null) return sessions;
     return sessions.where((s) => _matchesSport(s.activityType)).toList();
   }
 
-  double _calculateMaxMetricValue() {
-    double maxVal = 10.0;
-    for (final sessions in trainingSessionsByDate.values) {
-      for (final s in sessions) {
-        if (!_matchesSport(s.activityType)) continue;
-        final val = metric.valueOf(s);
-        if (val > maxVal) maxVal = val;
-      }
-    }
-    return maxVal;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final monthLabel = DateFormat('MMMM yyyy').format(focusedMonth);
+    final monthLabel = cachedCalendarDateFormat(
+      'MMMM yyyy',
+    ).format(focusedMonth);
     final now = DateTime.now();
     final isCurrentMonth =
         focusedMonth.year == now.year && focusedMonth.month == now.month;
-    final maxMetricValue = _calculateMaxMetricValue();
+    final computed = precomputedWeeks == null || maxMetricValueOverride == null
+        ? CalendarWeekSummary.computeForMonth(
+            focusedMonth: focusedMonth,
+            sessionsByDate: trainingSessionsByDate,
+            metric: metric,
+            sportFilter: sportFilter,
+          )
+        : null;
+    final maxMetricValue = maxMetricValueOverride ?? computed!.maxMetricValue;
+    final weekSummaries = precomputedWeeks ?? computed!.weeks;
 
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 6, 16, 16),
@@ -1097,7 +1147,7 @@ class ActivityMonthCalendar extends StatelessWidget {
           const SizedBox(height: 14),
 
           // ── Weekly Rollup Breakdown List ──────────────────────────────
-          _buildWeeklyBreakdownCards(),
+          _buildWeeklyBreakdownCards(weekSummaries),
         ],
       ),
     );
@@ -1113,7 +1163,10 @@ class ActivityMonthCalendar extends StatelessWidget {
     final totalMl = hydration.fold<double>(0.0, (sum, h) => sum + h.amountMl);
     final totalCalories = meals.fold<double>(0.0, (sum, m) => sum + m.calories);
 
-    final dateLabel = DateFormat('EEEE, d. MMMM', 'cs').format(selectedDate!);
+    final dateLabel = cachedCalendarDateFormat(
+      'EEEE, d. MMMM',
+      'cs',
+    ).format(selectedDate!);
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -1292,144 +1345,165 @@ class ActivityMonthCalendar extends StatelessWidget {
       0,
     ).day;
     final startWeekday = firstDay.weekday; // 1 = Monday, 7 = Sunday
-    final totalCells = ((startWeekday - 1 + daysInMonth + 6) ~/ 7) * 7;
+    final rowCount = (startWeekday - 1 + daysInMonth + 6) ~/ 7;
 
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: totalCells,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 7,
-        mainAxisExtent: 68,
-        crossAxisSpacing: 4,
-        mainAxisSpacing: 4,
-      ),
-      itemBuilder: (context, index) {
-        final dayOffset = index - (startWeekday - 1) + 1;
-        if (dayOffset < 1 || dayOffset > daysInMonth) {
-          return const SizedBox.shrink();
-        }
-
-        final date = DateTime(focusedMonth.year, focusedMonth.month, dayOffset);
-        final isToday = isSameCalendarDay(date, now);
-        final isSelected =
-            selectedDate != null && isSameCalendarDay(selectedDate!, date);
-
-        final meals = mealEntriesByDate[date] ?? const [];
-        final hydration = hydrationEntriesByDate[date] ?? const [];
-        final supplements = supplementEntriesByDate[date] ?? const [];
-        final rawSessions = trainingSessionsByDate[date] ?? const [];
-        final sessions = _filterSessions(rawSessions);
-
-        final hasTraining = sessions.isNotEmpty;
-        final hasMeals = meals.isNotEmpty;
-        final hasHydration = hydration.isNotEmpty;
-        final hasSupplements = supplements.isNotEmpty;
-        final hasNutrition = hasMeals || hasHydration || hasSupplements;
-
-        final primaryColor = hasTraining
-            ? StravaSportPalette.colorFor(sessions.first.activityType)
-            : null;
-
-        return CyraFocusableTap(
-          onTap: () {
-            HapticService.selection();
-            onDayTap(date);
-          },
-          behavior: HitTestBehavior.opaque,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 140),
-            curve: Curves.easeOut,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              color: isSelected
-                  ? const Color(0xFF007AFF).withValues(alpha: 0.12)
-                  : (isToday
-                        ? StravaSportPalette.runOrange.withValues(alpha: 0.10)
-                        : (primaryColor != null
-                              ? primaryColor.withValues(alpha: 0.08)
-                              : const Color(0xFFF2F2F7))),
-              border: Border.all(
-                color: isSelected
-                    ? const Color(0xFF007AFF)
-                    : (isToday
-                          ? StravaSportPalette.runOrange.withValues(alpha: 0.75)
-                          : (primaryColor != null
-                                ? primaryColor.withValues(alpha: 0.25)
-                                : Colors.black.withValues(alpha: 0.04))),
-                width: isSelected ? 1.5 : (isToday ? 1.2 : 0.6),
-              ),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.start,
+    return Column(
+      children: [
+        for (var row = 0; row < rowCount; row++) ...[
+          if (row > 0) const SizedBox(height: 4),
+          SizedBox(
+            height: 68,
+            child: Row(
               children: [
-                const SizedBox(height: 3),
-                // Day number
-                Text(
-                  '$dayOffset',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: isToday || isSelected
-                        ? FontWeight.w800
-                        : (hasTraining ? FontWeight.w700 : FontWeight.w500),
-                    color: isToday
-                        ? StravaSportPalette.runOrange
-                        : (isSelected || hasTraining
-                              ? const Color(0xFF1C1C1E)
-                              : const Color(0xFF6C6C70)),
-                    fontFeatures: const [ui.FontFeature.tabularFigures()],
+                for (var col = 0; col < 7; col++) ...[
+                  if (col > 0) const SizedBox(width: 4),
+                  Expanded(
+                    child: _buildMonthGridCell(
+                      index: row * 7 + col,
+                      startWeekday: startWeekday,
+                      daysInMonth: daysInMonth,
+                      maxMetricValue: maxMetricValue,
+                      now: now,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 3),
-
-                // Strava Activity Bubble or quiet center
-                Expanded(
-                  child: Center(
-                    child: hasTraining
-                        ? (sessions.length == 1
-                              ? StravaActivityBubble(
-                                  session: sessions.first,
-                                  metric: metric,
-                                  maxMetricValue: maxMetricValue,
-                                  minDiameter: 22.0,
-                                  maxDiameter: 36.0,
-                                  onTap: () => onDayTap(date),
-                                )
-                              : _buildMiniBubbleCluster(sessions))
-                        : Container(
-                            width: 3,
-                            height: 3,
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.14),
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                  ),
-                ),
-
-                // Micro dots for nutrition
-                SizedBox(
-                  height: 4,
-                  child: hasNutrition
-                      ? Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            if (hasMeals)
-                              const _MicroDot(color: Color(0xFFF59E0B)),
-                            if (hasHydration) ...[
-                              if (hasMeals) const SizedBox(width: 2),
-                              const _MicroDot(color: Color(0xFF38BDF8)),
-                            ],
-                          ],
-                        )
-                      : const SizedBox.shrink(),
-                ),
-                const SizedBox(height: 3),
+                ],
               ],
             ),
           ),
-        );
+        ],
+      ],
+    );
+  }
+
+  Widget _buildMonthGridCell({
+    required int index,
+    required int startWeekday,
+    required int daysInMonth,
+    required double maxMetricValue,
+    required DateTime now,
+  }) {
+    final dayOffset = index - (startWeekday - 1) + 1;
+    if (dayOffset < 1 || dayOffset > daysInMonth) {
+      return const SizedBox.shrink();
+    }
+
+    final date = DateTime(focusedMonth.year, focusedMonth.month, dayOffset);
+    final isToday = isSameCalendarDay(date, now);
+    final isSelected =
+        selectedDate != null && isSameCalendarDay(selectedDate!, date);
+
+    final meals = mealEntriesByDate[date] ?? const [];
+    final hydration = hydrationEntriesByDate[date] ?? const [];
+    final supplements = supplementEntriesByDate[date] ?? const [];
+    final rawSessions = trainingSessionsByDate[date] ?? const [];
+    final sessions = _filterSessions(rawSessions);
+
+    final hasTraining = sessions.isNotEmpty;
+    final hasMeals = meals.isNotEmpty;
+    final hasHydration = hydration.isNotEmpty;
+    final hasSupplements = supplements.isNotEmpty;
+    final hasNutrition = hasMeals || hasHydration || hasSupplements;
+
+    final primaryColor = hasTraining
+        ? StravaSportPalette.colorFor(sessions.first.activityType)
+        : null;
+
+    return CyraFocusableTap(
+      onTap: () {
+        HapticService.selection();
+        onDayTap(date);
       },
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        curve: Curves.easeOut,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          color: isSelected
+              ? const Color(0xFF007AFF).withValues(alpha: 0.12)
+              : (isToday
+                    ? StravaSportPalette.runOrange.withValues(alpha: 0.10)
+                    : (primaryColor != null
+                          ? primaryColor.withValues(alpha: 0.08)
+                          : const Color(0xFFF2F2F7))),
+          border: Border.all(
+            color: isSelected
+                ? const Color(0xFF007AFF)
+                : (isToday
+                      ? StravaSportPalette.runOrange.withValues(alpha: 0.75)
+                      : (primaryColor != null
+                            ? primaryColor.withValues(alpha: 0.25)
+                            : Colors.black.withValues(alpha: 0.04))),
+            width: isSelected ? 1.5 : (isToday ? 1.2 : 0.6),
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.start,
+          children: [
+            const SizedBox(height: 3),
+            // Day number
+            Text(
+              '$dayOffset',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: isToday || isSelected
+                    ? FontWeight.w800
+                    : (hasTraining ? FontWeight.w700 : FontWeight.w500),
+                color: isToday
+                    ? StravaSportPalette.runOrange
+                    : (isSelected || hasTraining
+                          ? const Color(0xFF1C1C1E)
+                          : const Color(0xFF6C6C70)),
+                fontFeatures: const [ui.FontFeature.tabularFigures()],
+              ),
+            ),
+            const SizedBox(height: 3),
+
+            // Strava Activity Bubble or quiet center
+            Expanded(
+              child: Center(
+                child: hasTraining
+                    ? (sessions.length == 1
+                          ? StravaActivityBubble(
+                              session: sessions.first,
+                              metric: metric,
+                              maxMetricValue: maxMetricValue,
+                              minDiameter: 22.0,
+                              maxDiameter: 36.0,
+                              onTap: () => onDayTap(date),
+                            )
+                          : _buildMiniBubbleCluster(sessions))
+                    : Container(
+                        width: 3,
+                        height: 3,
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.14),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+              ),
+            ),
+
+            // Micro dots for nutrition
+            SizedBox(
+              height: 4,
+              child: hasNutrition
+                  ? Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (hasMeals) const _MicroDot(color: Color(0xFFF59E0B)),
+                        if (hasHydration) ...[
+                          if (hasMeals) const SizedBox(width: 2),
+                          const _MicroDot(color: Color(0xFF38BDF8)),
+                        ],
+                      ],
+                    )
+                  : const SizedBox.shrink(),
+            ),
+            const SizedBox(height: 3),
+          ],
+        ),
+      ),
     );
   }
 
@@ -1470,30 +1544,7 @@ class ActivityMonthCalendar extends StatelessWidget {
     );
   }
 
-  Widget _buildWeeklyBreakdownCards() {
-    final firstDayOfMonth = DateTime(focusedMonth.year, focusedMonth.month, 1);
-    final lastDayOfMonth = DateTime(
-      focusedMonth.year,
-      focusedMonth.month + 1,
-      0,
-    );
-
-    final firstMonday = firstDayOfMonth.subtract(
-      Duration(days: firstDayOfMonth.weekday - 1),
-    );
-    final weeks = <List<DateTime>>[];
-    var currentMonday = DateTime(
-      firstMonday.year,
-      firstMonday.month,
-      firstMonday.day,
-    );
-
-    while (currentMonday.isBefore(lastDayOfMonth) ||
-        isSameCalendarDay(currentMonday, lastDayOfMonth)) {
-      weeks.add(List.generate(7, (i) => currentMonday.add(Duration(days: i))));
-      currentMonday = currentMonday.add(const Duration(days: 7));
-    }
-
+  Widget _buildWeeklyBreakdownCards(List<CalendarWeekSummary> weekSummaries) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1509,113 +1560,94 @@ class ActivityMonthCalendar extends StatelessWidget {
             ),
           ),
         ),
-        ListView.separated(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: weeks.length,
-          separatorBuilder: (context, index) => const SizedBox(height: 6),
-          itemBuilder: (context, index) {
-            final week = weeks[index];
-            final weekSessions = <TrainingSession>[];
-            for (final d in week) {
-              final raw = trainingSessionsByDate[calendarDay(d)] ?? const [];
-              weekSessions.addAll(_filterSessions(raw));
-            }
-
-            final dist = weekSessions.fold<double>(
-              0,
-              (sum, s) => sum + s.distance,
-            );
-            final dur = weekSessions.fold<Duration>(
-              Duration.zero,
-              (sum, s) => sum + s.duration,
-            );
-            final elev = weekSessions.fold<double>(
-              0,
-              (sum, s) => sum + (s.elevationGain ?? 0),
-            );
-
-            final first = week.first;
-            final last = week.last;
-
-            return Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: Colors.black.withValues(alpha: 0.06),
-                  width: 0.8,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.03),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Row(
-                children: [
-                  Text(
-                    '${first.day}. – ${last.day}. ${StravaWeeklyLogView._czechMonthAbbr(last.month)}',
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFF1C1C1E),
-                    ),
-                  ),
-                  const Spacer(),
-                  if (weekSessions.isNotEmpty) ...[
-                    Text(
-                      '${dist.toStringAsFixed(1)} km',
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w800,
-                        color: StravaSportPalette.runOrange,
-                        fontFeatures: [ui.FontFeature.tabularFigures()],
-                      ),
-                    ),
-                    const Text(
-                      ' · ',
-                      style: TextStyle(color: Color(0xFFAEAEB2)),
-                    ),
-                    Text(
-                      StravaWeeklyLogView._formatShortDuration(dur),
-                      style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF1C1C1E),
-                        fontFeatures: [ui.FontFeature.tabularFigures()],
-                      ),
-                    ),
-                    if (elev > 0) ...[
-                      const Text(
-                        ' · ',
-                        style: TextStyle(color: Color(0xFFAEAEB2)),
-                      ),
-                      Text(
-                        '+${elev.round()}m',
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w500,
-                          color: Color(0xFF6C6C70),
-                          fontFeatures: [ui.FontFeature.tabularFigures()],
-                        ),
-                      ),
-                    ],
-                  ] else ...[
-                    const Text(
-                      'Odpočinek',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF8E8E93)),
-                    ),
-                  ],
-                ],
-              ),
-            );
-          },
+        Column(
+          children: [
+            for (var index = 0; index < weekSummaries.length; index++) ...[
+              if (index > 0) const SizedBox(height: 6),
+              _buildWeeklyBreakdownCard(weekSummaries[index]),
+            ],
+          ],
         ),
       ],
+    );
+  }
+
+  Widget _buildWeeklyBreakdownCard(CalendarWeekSummary summary) {
+    final dist = summary.distance;
+    final dur = summary.duration;
+    final elev = summary.elevation;
+    final hasSessions = summary.workoutCount > 0;
+    final first = summary.days.first;
+    final last = summary.days.last;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: Colors.black.withValues(alpha: 0.06),
+          width: 0.8,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Text(
+            '${first.day}. – ${last.day}. ${StravaWeeklyLogView._czechMonthAbbr(last.month)}',
+            style: const TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF1C1C1E),
+            ),
+          ),
+          const Spacer(),
+          if (hasSessions) ...[
+            Text(
+              '${dist.toStringAsFixed(1)} km',
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+                color: StravaSportPalette.runOrange,
+                fontFeatures: [ui.FontFeature.tabularFigures()],
+              ),
+            ),
+            const Text(' · ', style: TextStyle(color: Color(0xFFAEAEB2))),
+            Text(
+              StravaWeeklyLogView._formatShortDuration(dur),
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF1C1C1E),
+                fontFeatures: [ui.FontFeature.tabularFigures()],
+              ),
+            ),
+            if (elev > 0) ...[
+              const Text(' · ', style: TextStyle(color: Color(0xFFAEAEB2))),
+              Text(
+                '+${elev.round()}m',
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w500,
+                  color: Color(0xFF6C6C70),
+                  fontFeatures: [ui.FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ] else ...[
+            const Text(
+              'Odpočinek',
+              style: TextStyle(fontSize: 12, color: Color(0xFF8E8E93)),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -1865,7 +1897,7 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          DateFormat.EEEE().format(widget.date),
+                          cachedCalendarDateFormat('EEEE').format(widget.date),
                           style: const TextStyle(
                             color: Color(0xFF1C1C1E),
                             fontSize: 20,
@@ -1875,7 +1907,9 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          DateFormat.yMMMMd().format(widget.date),
+                          cachedCalendarDateFormat(
+                            'yMMMMd',
+                          ).format(widget.date),
                           style: const TextStyle(
                             color: Color(0xFF6C6C70),
                             fontSize: 12.5,
@@ -2168,7 +2202,7 @@ class _DayActivitySheetState extends State<DayActivitySheet> {
                 ],
                 const Spacer(),
                 Text(
-                  DateFormat.Hm().format(session.dateTime),
+                  cachedCalendarDateFormat('Hm').format(session.dateTime),
                   style: const TextStyle(
                     color: Color(0xFF6C6C70),
                     fontSize: 12,
