@@ -632,51 +632,46 @@ class _MeetLobbyScreenState extends State<MeetLobbyScreen>
   }
 
   // ── Race docked bottom bar ─────────────────────────────────────────────────
-  Widget _buildBottomBar(BuildContext context, MeetLobbyData d) => ClipRRect(
-    child: BackdropFilter(
-      filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-      child: Container(
-        decoration: BoxDecoration(
-          color: const Color(0xFF070B18).withValues(alpha: 0.85),
-          border: Border(
-            top: BorderSide(
-              color: Colors.white.withValues(alpha: 0.08),
-              width: 0.5,
-            ),
-          ),
-        ),
-        padding: EdgeInsets.fromLTRB(
-          16,
-          12,
-          16,
-          12 + MediaQuery.paddingOf(context).bottom,
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              flex: 1,
-              child: CyraButton(
-                label: 'BACK'.tr(),
-                variant: CyraButtonVariant.secondary,
-                onPressed: () {
-                  HapticService.selection();
-                  Navigator.of(context).pop();
-                },
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              flex: 2,
-              child: CyraButton(
-                label: 'ENTER RACE'.tr(),
-                icon: Icons.flash_on_rounded,
-                variant: CyraButtonVariant.primary,
-                onPressed: () => _startMeet(context, d),
-              ),
-            ),
-          ],
+  Widget _buildBottomBar(BuildContext context, MeetLobbyData d) => Container(
+    decoration: BoxDecoration(
+      color: const Color(0xFF070B18).withValues(alpha: 0.94),
+      border: Border(
+        top: BorderSide(
+          color: Colors.white.withValues(alpha: 0.08),
+          width: 0.5,
         ),
       ),
+    ),
+    padding: EdgeInsets.fromLTRB(
+      16,
+      12,
+      16,
+      12 + MediaQuery.paddingOf(context).bottom,
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          flex: 1,
+          child: CyraButton(
+            label: 'BACK'.tr(),
+            variant: CyraButtonVariant.secondary,
+            onPressed: () {
+              HapticService.selection();
+              Navigator.of(context).pop();
+            },
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          flex: 2,
+          child: CyraButton(
+            label: 'ENTER RACE'.tr(),
+            icon: Icons.flash_on_rounded,
+            variant: CyraButtonVariant.primary,
+            onPressed: () => _startMeet(context, d),
+          ),
+        ),
+      ],
     ),
   );
 

@@ -1289,6 +1289,8 @@ class ActivityRecordingService extends ChangeNotifier {
     return '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
   }
 
+  String? _lastLiveTelemetrySignature;
+
   void _syncLiveActivityTelemetry() {
     if (!_isRecording) return;
     final pace = _formatCurrentPace();
@@ -1304,6 +1306,11 @@ class ActivityRecordingService extends ChangeNotifier {
         latestCheer = '${last.senderName}: ${last.message}';
       }
     }
+
+    final signature =
+        '${_distanceKm.toStringAsFixed(3)}|$pace|$duration|$hr|$zone|$_isPaused|${_activeIntervalLabel ?? ''}|${latestCheer ?? ''}';
+    if (signature == _lastLiveTelemetrySignature) return;
+    _lastLiveTelemetrySignature = signature;
 
     unawaited(
       LiveActivityService.instance.updateRunningActivity(

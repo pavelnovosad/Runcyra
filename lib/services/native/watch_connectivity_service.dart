@@ -187,6 +187,8 @@ class WatchConnectivityService {
     }
   }
 
+  bool _liveTelemetryUnavailable = false;
+
   Future<bool> sendLiveWorkoutTelemetry({
     required double distanceKm,
     required String pace,
@@ -197,6 +199,11 @@ class WatchConnectivityService {
     required String activityType,
     String? currentIntervalLabel,
   }) async {
+    if (kIsWeb ||
+        defaultTargetPlatform != TargetPlatform.iOS ||
+        _liveTelemetryUnavailable) {
+      return false;
+    }
     ensureListening();
     try {
       final result = await _channel
@@ -212,6 +219,7 @@ class WatchConnectivityService {
           });
       return result ?? false;
     } on MissingPluginException {
+      _liveTelemetryUnavailable = true;
       return false;
     } catch (e) {
       debugPrint(

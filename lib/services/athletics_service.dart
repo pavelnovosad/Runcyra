@@ -5,7 +5,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart';
 import '../models/athlete.dart';
 import '../models/top_list_entry.dart';
-import 'aws/aws_backup_service.dart';
 import 'wa_scraper.dart';
 import 'app_refresh_service.dart';
 import 'offline/offline_mode_service.dart';
@@ -18,6 +17,8 @@ class AthleticsService {
       <String, List<TopListEntry>>{};
   static String? _lastSyncCache;
   static final Set<String> _activeBgScrapes = <String>{};
+  static final Map<String, Future<List<TopListEntry>>> _inFlightLiveScrapes =
+      <String, Future<List<TopListEntry>>>{};
 
   final WorldAthleticsScraper _scraper = WorldAthleticsScraper();
 
@@ -187,6 +188,31 @@ class AthleticsService {
     required String ageCategory,
     required String environment,
     required String cacheKey,
+  }) {
+    final existing = _inFlightLiveScrapes[cacheKey];
+    if (existing != null) return existing;
+    final future =
+        _runLiveScrape(
+          discipline: discipline,
+          gender: gender,
+          year: year,
+          ageCategory: ageCategory,
+          environment: environment,
+          cacheKey: cacheKey,
+        ).whenComplete(() {
+          _inFlightLiveScrapes.remove(cacheKey);
+        });
+    _inFlightLiveScrapes[cacheKey] = future;
+    return future;
+  }
+
+  Future<List<TopListEntry>> _runLiveScrape({
+    required String discipline,
+    required String gender,
+    required String year,
+    required String ageCategory,
+    required String environment,
+    required String cacheKey,
   }) async {
     final prefs = await _prefs();
     final now = DateTime.now();
@@ -210,7 +236,6 @@ class AthleticsService {
         jsonEncode(entries.map((e) => e.toJson()).toList()),
       );
       await prefs.setString(_kLastSyncKey, now.toIso8601String());
-      AwsBackupService.instance.scheduleSync();
     }
     return entries;
   }
@@ -251,7 +276,6 @@ class AthleticsService {
           jsonEncode(entries.map((e) => e.toJson()).toList()),
         );
         await prefs.setString(_kLastSyncKey, now.toIso8601String());
-        AwsBackupService.instance.scheduleSync();
 
         // Notify UI to refresh and draw the newly scraped records!
         AppRefreshService.instance.bump();

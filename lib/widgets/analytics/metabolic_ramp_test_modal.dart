@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../services/analytics/metabolic_ramp_test_service.dart';
 import '../../services/analytics/ventilatory_threshold_engine_service.dart';
@@ -105,19 +104,16 @@ class _MetabolicRampTestModalState extends State<MetabolicRampTestModal> {
       ),
       child: ClipRRect(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-          child: Column(
-            children: [
-              _buildTopHandle(),
-              _buildHeader(isDone),
-              Expanded(
-                child: isDone && certificate != null
-                    ? _buildCompletedCertificateView(certificate)
-                    : _buildLiveTestRunnerView(tick),
-              ),
-            ],
-          ),
+        child: Column(
+          children: [
+            _buildTopHandle(),
+            _buildHeader(isDone),
+            Expanded(
+              child: isDone && certificate != null
+                  ? _buildCompletedCertificateView(certificate)
+                  : _buildLiveTestRunnerView(tick),
+            ),
+          ],
         ),
       ),
     );

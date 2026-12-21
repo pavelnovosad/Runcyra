@@ -7105,8 +7105,24 @@ class TrainingPlanService {
     return weeklyPlan;
   }
 
+  static Future<WeeklyPlan?>? _inFlightAutoRefresh;
+
   Future<WeeklyPlan?> autoRefreshCurrentCoachWeek({
     String reason = 'Coach auto-refresh',
+  }) {
+    final existing = _inFlightAutoRefresh;
+    if (existing != null) return existing;
+    final future = _runAutoRefreshCurrentCoachWeek(reason: reason).whenComplete(
+      () {
+        _inFlightAutoRefresh = null;
+      },
+    );
+    _inFlightAutoRefresh = future;
+    return future;
+  }
+
+  Future<WeeklyPlan?> _runAutoRefreshCurrentCoachWeek({
+    required String reason,
   }) async {
     final currentWeekStart = DateTime.now().subtract(
       Duration(days: DateTime.now().weekday - 1),

@@ -47,21 +47,29 @@ class WorldAthleticsScraper {
     String ageCategory = 'senior', // 'senior', 'u20', 'u18'
     String environment = 'outdoor', // 'outdoor', 'indoor'
   }) async {
-    final List<TopListEntry> allEntries = [];
-
-    // Fetch Page 1 (Ranks 1-100) and Page 2 (Ranks 101-200)
-    for (int page = 1; page <= 2; page++) {
-      final entries = await _fetchPage(
+    // Fetch Page 1 (Ranks 1-100) and Page 2 (Ranks 101-200) concurrently.
+    final pages = await Future.wait([
+      _fetchPage(
         discipline: discipline,
         gender: gender,
         year: year,
         ageCategory: ageCategory,
         environment: environment,
-        page: page,
-      );
-      allEntries.addAll(entries);
-      if (entries.isEmpty) break; // If page is empty, don't fetch next
-    }
+        page: 1,
+      ),
+      _fetchPage(
+        discipline: discipline,
+        gender: gender,
+        year: year,
+        ageCategory: ageCategory,
+        environment: environment,
+        page: 2,
+      ),
+    ]);
+    final List<TopListEntry> allEntries = <TopListEntry>[
+      ...pages[0],
+      if (pages[0].isNotEmpty) ...pages[1],
+    ];
 
     return allEntries;
   }

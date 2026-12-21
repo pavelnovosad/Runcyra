@@ -407,12 +407,16 @@ class LiveBeaconService {
   }
 
   /// Polls backend for new spectator cheers on the active Live Beacon.
+  bool _cheerPollInFlight = false;
+
   Future<List<BeaconCheer>> pollCheers({bool speakNewCheers = true}) async {
+    if (_cheerPollInFlight) return const [];
     final current = activeBeacon.value;
     if (current == null || !current.isActive) return const [];
     if (!ApiConfig.isBackendConfigured || ApiConfig.isOfflineMode) {
       return const [];
     }
+    _cheerPollInFlight = true;
     try {
       final queryParams = <String, String>{};
       if (_lastCheerSeenAt != null) {
@@ -431,6 +435,8 @@ class LiveBeaconService {
       }
     } catch (e) {
       debugPrint('[LiveBeaconService] Cheer polling failed: $e');
+    } finally {
+      _cheerPollInFlight = false;
     }
     return const [];
   }

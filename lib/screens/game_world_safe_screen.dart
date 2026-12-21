@@ -285,17 +285,12 @@ class _GameWorldSafeScreenState extends State<GameWorldSafeScreen> {
         centerTitle: false,
         automaticallyImplyLeading:
             !widget.isTab && Navigator.of(context).canPop(),
-        flexibleSpace: ClipRect(
-          child: BackdropFilter(
-            filter: ui.ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-            child: Container(
-              decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(
-                    color: Colors.black.withValues(alpha: 0.06),
-                    width: 0.5,
-                  ),
-                ),
+        flexibleSpace: Container(
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: Colors.black.withValues(alpha: 0.06),
+                width: 0.5,
               ),
             ),
           ),

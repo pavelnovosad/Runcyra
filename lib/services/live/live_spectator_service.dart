@@ -267,6 +267,9 @@ class LiveSpectatorService extends ChangeNotifier {
         timestamp: DateTime.now(),
       );
       breadcrumbs.add(newPoint);
+      if (breadcrumbs.length > 600) {
+        breadcrumbs.removeRange(0, breadcrumbs.length - 600);
+      }
 
       double remainingMeters = math.max(0.0, 420.0 - (tickCount * 24.0));
       if (remainingMeters <= 0 && stepIndex < planSteps.length - 1) {

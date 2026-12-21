@@ -2118,27 +2118,45 @@ class UserProfile {
 class UserProfileService {
   static const String _profileKey = 'user_profile';
   static UserProfile? _profileCache;
+  static Future<UserProfile>? _inFlightProfileLoad;
+  static int _cacheEpoch = 0;
 
   static void clearCache() {
+    _cacheEpoch++;
     _profileCache = null;
+    _inFlightProfileLoad = null;
   }
 
   UserProfile _fallbackProfile() {
     return UserProfile(name: 'Athlete', createdAt: DateTime.now());
   }
 
-  Future<UserProfile> getProfile() async {
+  Future<UserProfile> getProfile() {
     final cached = _profileCache;
     if (cached != null) {
-      return cached;
+      return Future.value(cached);
     }
+    final existing = _inFlightProfileLoad;
+    if (existing != null) {
+      return existing;
+    }
+    final epoch = _cacheEpoch;
+    final future = _loadProfile(epoch).whenComplete(() {
+      if (_cacheEpoch == epoch) {
+        _inFlightProfileLoad = null;
+      }
+    });
+    _inFlightProfileLoad = future;
+    return future;
+  }
 
+  Future<UserProfile> _loadProfile(int epoch) async {
     try {
       await SecureStorageService.instance.init();
       final json = SecureStorageService.instance.getString(_profileKey);
       if (json == null) {
         final fallback = _fallbackProfile();
-        _profileCache = fallback;
+        if (_cacheEpoch == epoch) _profileCache = fallback;
         return fallback;
       }
       final decoded = jsonDecode(json) as Map<String, dynamic>;
@@ -2146,12 +2164,12 @@ class UserProfileService {
       decoded['pinnedChallenges'] ??= <String>[];
       decoded['unlockedChallenges'] ??= <String>[];
       final profile = UserProfile.fromJson(decoded);
-      _profileCache = profile;
+      if (_cacheEpoch == epoch) _profileCache = profile;
       return profile;
     } catch (e) {
       // Return default profile on any error
       final fallback = _fallbackProfile();
-      _profileCache = fallback;
+      if (_cacheEpoch == epoch) _profileCache = fallback;
       return fallback;
     }
   }
