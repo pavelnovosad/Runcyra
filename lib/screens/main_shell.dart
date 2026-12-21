@@ -37,7 +37,10 @@ import '../services/setup/shell_workspace_service.dart';
 import '../services/social/social_engagement_service.dart';
 import '../services/streak_service.dart';
 import '../services/training/coach_action_service.dart';
+import '../services/training/quick_plan_generator_service.dart';
+import '../services/training/training_plan_service.dart';
 import '../services/training/training_service.dart';
+import '../services/training/volume_goal_service.dart';
 import '../services/wellness/wellness_service.dart';
 import 'training/training_shell.dart';
 import 'training/activity_recording_screen.dart';
@@ -1917,6 +1920,59 @@ class _MainShellState extends State<MainShell> {
     await _identityService.save(identity);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(AppleRunnerOnboardingScreen.prefKey, true);
+
+    final isBeginner = experienceLevel == 'New starter';
+    final isAdvanced =
+        experienceLevel.toLowerCase().contains('compet') ||
+        experienceLevel.toLowerCase().contains('advanced') ||
+        experienceLevel.toLowerCase().contains('racer');
+    final startingWeeklyKm = isBeginner ? 18.0 : (isAdvanced ? 48.0 : 32.0);
+    final estimated5kSeconds = isBeginner
+        ? 1800.0
+        : (isAdvanced ? 1200.0 : 1500.0);
+    final cadenceMatch = RegExp(r'[3-6]').firstMatch(cadence);
+    final daysPerWeek = cadenceMatch != null
+        ? int.parse(cadenceMatch.group(0)!)
+        : (isBeginner ? 3 : (isAdvanced ? 5 : 4));
+    final goalLower = goal.toLowerCase();
+    final QuickPlanGoal mappedGoal;
+    if (goalLower.contains('marathon') && goalLower.contains('half')) {
+      mappedGoal = QuickPlanGoal.halfMarathon;
+    } else if (goalLower.contains('marathon') || goalLower.contains('42')) {
+      mappedGoal = QuickPlanGoal.marathon;
+    } else if (goalLower.contains('10k') || goalLower.contains('10 km')) {
+      mappedGoal = QuickPlanGoal.tenK;
+    } else if (goalLower.contains('5k') || goalLower.contains('5 km')) {
+      mappedGoal = QuickPlanGoal.fiveK;
+    } else {
+      mappedGoal = QuickPlanGoal.fitnessSpeed;
+    }
+
+    await prefs.setDouble('runner_weekly_target_km', startingWeeklyKm);
+    await prefs.setString('runner_onboarding_goal', mappedGoal.name);
+    await const VolumeGoalService().saveWeeklyGoal(startingWeeklyKm);
+
+    try {
+      final existingPlans = await TrainingPlanService().getAllWeeklyPlans();
+      if (existingPlans.isEmpty) {
+        await QuickPlanGeneratorService.instance.generateAndSavePlan(
+          goal: mappedGoal,
+          totalWeeks: 8,
+          daysPerWeek: daysPerWeek,
+          current5kTimeSeconds: estimated5kSeconds,
+          startingWeeklyKm: startingWeeklyKm,
+          restingHr: 54.0,
+        );
+      }
+    } catch (e, st) {
+      unawaited(
+        CrashReportingService.instance.recordError(
+          e,
+          st,
+          reason: 'main_shell_onboarding_starter_plan',
+        ),
+      );
+    }
 
     final service = UserProfileService();
     final profile = await service.getProfile();

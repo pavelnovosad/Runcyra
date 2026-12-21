@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/athlete_trophy_case_models.dart';
 import '../../services/athlete/athlete_trophy_case_service.dart';
 import '../../services/haptic_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/effects/spatial_3d_tilt_card.dart';
 import '../../widgets/effects/spatial_3d_trophy_showcase.dart';
@@ -716,7 +717,7 @@ class _AthleteHolographicTrophyScreenState
                 ),
               ),
               Text(
-                'Celkem: ${records.totalKilometersAllTime.round()} km',
+                'Celkem: ${UnitPreferencesService.instance.formatDistance(records.totalKilometersAllTime, decimals: 0)}',
                 style: TextStyle(
                   color: _neonCyan.withValues(alpha: 0.8),
                   fontSize: 11,
@@ -731,12 +732,22 @@ class _AthleteHolographicTrophyScreenState
             children: [
               _buildPrCell('1 000 m', records.formatDuration(records.oneKm)),
               _buildPrCell('5 000 m', records.formatDuration(records.fiveKm)),
-              _buildPrCell('10 km', records.formatDuration(records.tenKm)),
               _buildPrCell(
-                '21,1 km',
+                UnitPreferencesService.instance.isImperial ? '6.2 mi' : '10 km',
+                records.formatDuration(records.tenKm),
+              ),
+              _buildPrCell(
+                UnitPreferencesService.instance.isImperial
+                    ? '13.1 mi'
+                    : '21,1 km',
                 records.formatDuration(records.halfMarathon),
               ),
-              _buildPrCell('42,2 km', records.formatDuration(records.marathon)),
+              _buildPrCell(
+                UnitPreferencesService.instance.isImperial
+                    ? '26.2 mi'
+                    : '42,2 km',
+                records.formatDuration(records.marathon),
+              ),
             ],
           ),
         ],

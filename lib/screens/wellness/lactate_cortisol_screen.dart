@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra.dart';
 import '../../widgets/wellness/simulated_lab_banner.dart';
@@ -272,12 +273,6 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
     setState(() {
       _isBreathingActive = false;
     });
-  }
-
-  String _formatPace(double totalSeconds) {
-    final int minutes = (totalSeconds / 60).floor();
-    final int seconds = (totalSeconds % 60).round();
-    return '$minutes:${seconds.toString().padLeft(2, '0')}';
   }
 
   @override
@@ -610,7 +605,10 @@ class _LactateCortisolScreenState extends State<LactateCortisolScreen>
                                   ),
                                 ),
                                 Text(
-                                  '${_formatPace(_simulatedPaceSecs)} min/km',
+                                  UnitPreferencesService.instance
+                                      .formatPaceSecondsPerKm(
+                                        _simulatedPaceSecs,
+                                      ),
                                   style: const TextStyle(
                                     color: _neonCyan,
                                     fontSize: 12,

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../models/training_session.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/training/aerobic_decoupling_service.dart';
 import '../cyra/cyra_focusable_tap.dart';
 
@@ -231,7 +232,8 @@ class AerobicDecouplingCard extends StatelessWidget {
                       if (pace1 != null) ...[
                         const SizedBox(height: 2),
                         Text(
-                          '${_formatPace(pace1)} /km',
+                          UnitPreferencesService.instance
+                              .formatPaceSecondsPerKm(pace1),
                           style: const TextStyle(
                             color: _textSecondary,
                             fontSize: 11.5,
@@ -297,7 +299,8 @@ class AerobicDecouplingCard extends StatelessWidget {
                       if (pace2 != null) ...[
                         const SizedBox(height: 2),
                         Text(
-                          '${_formatPace(pace2)} /km',
+                          UnitPreferencesService.instance
+                              .formatPaceSecondsPerKm(pace2),
                           style: const TextStyle(
                             color: _textSecondary,
                             fontSize: 11.5,
@@ -427,12 +430,6 @@ class AerobicDecouplingCard extends StatelessWidget {
     }
 
     return null;
-  }
-
-  static String _formatPace(double secondsPerKm) {
-    final mins = (secondsPerKm / 60).floor();
-    final secs = (secondsPerKm % 60).round();
-    return '$mins:${secs.toString().padLeft(2, '0')}';
   }
 
   void _showScienceExplainerModal(BuildContext context) {

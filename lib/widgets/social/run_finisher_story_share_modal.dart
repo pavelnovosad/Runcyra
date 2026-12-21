@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../models/training_session.dart';
 import '../../services/haptic_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../map/pace_route_colorizer.dart';
 import '../cyra/cyra_focusable_tap.dart';
 
@@ -266,15 +267,18 @@ class _RunFinisherStoryShareModalState
           : (_selectedAspect == StoryCardAspect.story9x16 ? 'story' : 'post');
       final fileName = 'runcyra_run_${widget.session.id}_$suffix.png';
 
+      final units = UnitPreferencesService.instance;
       final durationStr = _formatDuration(widget.session.duration);
       final paceStr = widget.session.averagePaceSecondsPerKm != null
-          ? _formatPace(widget.session.averagePaceSecondsPerKm!)
-          : '--:--';
+          ? units.formatPaceSecondsPerKm(
+              widget.session.averagePaceSecondsPerKm!,
+            )
+          : '--:-- ${units.paceUnit}';
 
       await Share.shareXFiles(
         [XFile.fromData(pngBytes, mimeType: 'image/png', name: fileName)],
         text:
-            'Dnešní aktivita v RunCyra: ${widget.session.distance.toStringAsFixed(2)} km za $durationStr (tempo $paceStr /km)',
+            'Dnešní aktivita v RunCyra: ${units.formatDistance(widget.session.distance, decimals: 2)} za $durationStr (tempo $paceStr)',
       );
     } catch (e) {
       if (mounted) {
@@ -300,13 +304,6 @@ class _RunFinisherStoryShareModalState
       return '$h:${m.toString().padLeft(2, '0')}:${s.toString().padLeft(2, '0')}';
     }
     return '$m:${s.toString().padLeft(2, '0')}';
-  }
-
-  String _formatPace(double paceSecondsPerKm) {
-    final totalSec = paceSecondsPerKm.round();
-    final mins = totalSec ~/ 60;
-    final secs = totalSec % 60;
-    return '$mins:${secs.toString().padLeft(2, '0')}';
   }
 
   @override
@@ -718,11 +715,12 @@ class _RunFinisherStoryShareModalState
     ).format(session.dateTime).toUpperCase();
     final timeStr = DateFormat('HH:mm').format(session.dateTime);
 
+    final units = UnitPreferencesService.instance;
     final paceStr = session.averagePaceSecondsPerKm != null
-        ? _formatPace(session.averagePaceSecondsPerKm!)
-        : '--:--';
+        ? units.formatPaceSecondsPerKm(session.averagePaceSecondsPerKm!)
+        : '--:-- ${units.paceUnit}';
     final gapStr = session.averageGapPace != null
-        ? _formatPace(session.averageGapPace! * 60.0)
+        ? units.formatPaceSecondsPerKm(session.averageGapPace! * 60.0)
         : null;
     final cleanShoeName = widget.shoeName?.trim();
     final hasRealShoe = cleanShoeName != null && cleanShoeName.isNotEmpty;
@@ -863,7 +861,9 @@ class _RunFinisherStoryShareModalState
                   textBaseline: TextBaseline.alphabetic,
                   children: [
                     Text(
-                      session.distance.toStringAsFixed(2),
+                      units
+                          .distanceInPreferredUnit(session.distance)
+                          .toStringAsFixed(2),
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 44,
@@ -875,7 +875,7 @@ class _RunFinisherStoryShareModalState
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      'km',
+                      units.distanceUnit,
                       style: TextStyle(
                         color: isSticker || hasPhoto
                             ? Colors.white.withValues(alpha: 0.85)
@@ -904,7 +904,7 @@ class _RunFinisherStoryShareModalState
                   Expanded(
                     child: _buildStoryMetric(
                       'TEMPO',
-                      '$paceStr /km',
+                      paceStr,
                       shadows: textShadows,
                       brightLabel: isSticker || hasPhoto,
                     ),
@@ -920,11 +920,10 @@ class _RunFinisherStoryShareModalState
                   Expanded(
                     child: _buildStoryMetric(
                       gapStr != null ? 'GAP' : 'TEP',
-                      gapStr != null
-                          ? '$gapStr /km'
-                          : (session.averageHeartRate != null
-                                ? '${session.averageHeartRate!.round()} bpm'
-                                : '— bpm'),
+                      gapStr ??
+                          (session.averageHeartRate != null
+                              ? '${session.averageHeartRate!.round()} bpm'
+                              : '— bpm'),
                       shadows: textShadows,
                       brightLabel: isSticker || hasPhoto,
                     ),

@@ -5,6 +5,7 @@ import '../../models/training/structured_interval_models.dart';
 import '../../models/training/training_plan_scan_models.dart';
 import '../../models/training_plan.dart';
 import '../../services/haptic_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/training/export/watch_export_bridge.dart';
 import '../../services/training/parsers/training_plan_parser.dart';
 import '../../services/training/training_plan_service.dart';
@@ -337,7 +338,11 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                                       },
                                     ),
                                     Text(
-                                      '${distanceKm.toStringAsFixed(1)} km',
+                                      UnitPreferencesService.instance
+                                          .formatDistance(
+                                            distanceKm,
+                                            decimals: 1,
+                                          ),
                                       style: const TextStyle(
                                         color: AppTheme.cyanAccent,
                                         fontWeight: FontWeight.bold,
@@ -963,7 +968,10 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
         Expanded(
           child: _buildMetricTile(
             label: 'BĚH CELKEM',
-            value: '${_plan.totalRunningKm.toStringAsFixed(1)} km',
+            value: UnitPreferencesService.instance.formatDistance(
+              _plan.totalRunningKm,
+              decimals: 1,
+            ),
             color: AppTheme.cyanAccent,
           ),
         ),
@@ -1176,7 +1184,7 @@ class _TrainingPlanReviewScreenState extends State<TrainingPlanReviewScreen> {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    'Cíl: ${day.targetDistanceKm!.toStringAsFixed(1)} km',
+                    'Cíl: ${UnitPreferencesService.instance.formatDistance(day.targetDistanceKm!, decimals: 1)}',
                     style: const TextStyle(
                       color: AppTheme.cyanAccent,
                       fontSize: 12,
