@@ -350,88 +350,98 @@ class _AiShadowDuelScreenState extends State<AiShadowDuelScreen>
                     const SizedBox(height: 16),
 
                     // User speed slider
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Your Running Speed'.tr(),
-                              style: const TextStyle(
-                                color: _textWhite,
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
+                    ValueListenableBuilder<int>(
+                      valueListenable: _duelTick,
+                      builder: (context, _, _) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Your Running Speed'.tr(),
+                                style: const TextStyle(
+                                  color: _textWhite,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
-                            ),
-                            Text(
-                              '${_userSpeed.toStringAsFixed(1)} km/h',
-                              style: const TextStyle(
-                                color: _neonCyan,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                fontFeatures: [ui.FontFeature.tabularFigures()],
+                              Text(
+                                '${_userSpeed.toStringAsFixed(1)} km/h',
+                                style: const TextStyle(
+                                  color: _neonCyan,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  fontFeatures: [
+                                    ui.FontFeature.tabularFigures(),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                        Slider.adaptive(
-                          activeColor: _neonCyan,
-                          inactiveColor: Colors.white.withValues(alpha: 0.05),
-                          min: 8.0,
-                          max: 18.0,
-                          value: _userSpeed,
-                          onChangeStart: (_) => HapticService.selection(),
-                          onChanged: (val) {
-                            setState(() {
+                            ],
+                          ),
+                          Slider.adaptive(
+                            activeColor: _neonCyan,
+                            inactiveColor: Colors.white.withValues(alpha: 0.05),
+                            min: 8.0,
+                            max: 18.0,
+                            divisions: 100,
+                            value: _userSpeed,
+                            onChangeStart: (_) => HapticService.selection(),
+                            onChanged: (val) {
                               _userSpeed = val;
-                            });
-                          },
-                        ),
-                      ],
+                              _duelTick.value += 1;
+                            },
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 12),
 
                     // Shadow speed slider
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'AI Shadow Speed (PB)'.tr(),
-                              style: const TextStyle(
-                                color: _textWhite,
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
+                    ValueListenableBuilder<int>(
+                      valueListenable: _duelTick,
+                      builder: (context, _, _) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'AI Shadow Speed (PB)'.tr(),
+                                style: const TextStyle(
+                                  color: _textWhite,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
-                            ),
-                            Text(
-                              '${_shadowSpeed.toStringAsFixed(1)} km/h',
-                              style: const TextStyle(
-                                color: _neonPink,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                fontFeatures: [ui.FontFeature.tabularFigures()],
+                              Text(
+                                '${_shadowSpeed.toStringAsFixed(1)} km/h',
+                                style: const TextStyle(
+                                  color: _neonPink,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                  fontFeatures: [
+                                    ui.FontFeature.tabularFigures(),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                        Slider.adaptive(
-                          activeColor: _neonPink,
-                          inactiveColor: Colors.white.withValues(alpha: 0.05),
-                          min: 8.0,
-                          max: 18.0,
-                          value: _shadowSpeed,
-                          onChangeStart: (_) => HapticService.selection(),
-                          onChanged: (val) {
-                            setState(() {
+                            ],
+                          ),
+                          Slider.adaptive(
+                            activeColor: _neonPink,
+                            inactiveColor: Colors.white.withValues(alpha: 0.05),
+                            min: 8.0,
+                            max: 18.0,
+                            divisions: 100,
+                            value: _shadowSpeed,
+                            onChangeStart: (_) => HapticService.selection(),
+                            onChanged: (val) {
                               _shadowSpeed = val;
-                            });
-                          },
-                        ),
-                      ],
+                              _duelTick.value += 1;
+                            },
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),

@@ -37,8 +37,9 @@ class _MatchedRunGhostSliderState extends State<MatchedRunGhostSlider> {
   late final List<GhostDuelCheckpoint> _checkpoints;
   late final String _narrativeSummary;
 
-  double _scrubProgress = 0.5; // 0.0 to 1.0 along route
+  late final ValueNotifier<int> _checkpointIndexNotifier;
   bool _isMapReady = false;
+  int _lastHapticIdx = -1;
 
   @override
   void initState() {
@@ -51,9 +52,24 @@ class _MatchedRunGhostSliderState extends State<MatchedRunGhostSlider> {
     );
     _checkpoints = duelData.checkpoints;
     _narrativeSummary = duelData.narrativeSummary;
+    final initialIdx = _checkpoints.isEmpty
+        ? 0
+        : ((_checkpoints.length - 1) * 0.5).round().clamp(
+            0,
+            _checkpoints.length - 1,
+          );
+    _checkpointIndexNotifier = ValueNotifier<int>(initialIdx);
+    _lastHapticIdx = initialIdx;
   }
 
-  GhostDuelCheckpoint get _currentCheckpoint {
+  @override
+  void dispose() {
+    _checkpointIndexNotifier.dispose();
+    _mapController.dispose();
+    super.dispose();
+  }
+
+  GhostDuelCheckpoint _checkpointAt(int idx) {
     if (_checkpoints.isEmpty) {
       return GhostDuelCheckpoint(
         distanceMeters: 0,
@@ -68,18 +84,22 @@ class _MatchedRunGhostSliderState extends State<MatchedRunGhostSlider> {
             : const LatLng(50.0755, 14.4378),
       );
     }
-    final idx = ((_checkpoints.length - 1) * _scrubProgress).round();
     return _checkpoints[idx.clamp(0, _checkpoints.length - 1)];
   }
 
   void _onSliderChanged(double value) {
-    if ((value - _scrubProgress).abs() > 0.04) {
+    if (_checkpoints.isEmpty) return;
+    final nextIdx = value.round().clamp(0, _checkpoints.length - 1);
+    if (nextIdx == _checkpointIndexNotifier.value) return;
+
+    if ((nextIdx - _lastHapticIdx).abs() >= 2) {
+      _lastHapticIdx = nextIdx;
       HapticService.light();
     }
-    setState(() => _scrubProgress = value);
+    _checkpointIndexNotifier.value = nextIdx;
 
-    if (_isMapReady && _checkpoints.isNotEmpty) {
-      final cp = _currentCheckpoint;
+    if (_isMapReady) {
+      final cp = _checkpointAt(nextIdx);
       _mapController.move(cp.todayPosition, _mapController.camera.zoom);
     }
   }
@@ -93,9 +113,7 @@ class _MatchedRunGhostSliderState extends State<MatchedRunGhostSlider> {
 
   @override
   Widget build(BuildContext context) {
-    final cp = _currentCheckpoint;
-    final isLeading = cp.isLeading;
-    final distanceKm = (cp.distanceMeters / 1000.0).toStringAsFixed(1);
+    final initialCp = _checkpointAt(_checkpointIndexNotifier.value);
     final totalKm = (widget.cluster.targetDistanceMeters / 1000.0)
         .toStringAsFixed(1);
 
@@ -103,416 +121,426 @@ class _MatchedRunGhostSliderState extends State<MatchedRunGhostSlider> {
     final todayWeather = widget.todayEffort.weatherSummary;
     final ghostWeather = widget.ghostEffort.weatherSummary;
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(24),
-      child: BackdropFilter(
-        filter: ui.ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-        child: Container(
-          decoration: BoxDecoration(
-            color: const Color(0xFF0C0D10).withValues(alpha: 0.92),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.08),
-              width: 1,
-            ),
-          ),
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFF0C0D10).withValues(alpha: 0.94),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.08),
+          width: 1,
+        ),
+      ),
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header Row: Route Name & Badge
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              // Header Row: Route Name & Badge
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          widget.cluster.routeName,
-                          style: const TextStyle(
-                            fontFamily: 'SF Pro Display',
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                            letterSpacing: -0.3,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          'Interaktivní duel s duchem na trase',
-                          style: TextStyle(
-                            fontFamily: 'SF Pro Text',
-                            fontSize: 12,
-                            color: Colors.white.withValues(alpha: 0.5),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF007AFF).withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: const Color(0xFF007AFF).withValues(alpha: 0.35),
-                      ),
-                    ),
-                    child: Text(
-                      widget.cluster.runCountBadge,
-                      style: const TextStyle(
-                        fontFamily: 'SF Pro Text',
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF007AFF),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-
-              // Weather Context Pill
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.04),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.06),
-                  ),
-                ),
-                child: Row(
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
-                      Icons.thermostat_rounded,
-                      color: Color(0xFFFF9F0A),
-                      size: 16,
+                    Text(
+                      widget.cluster.routeName,
+                      style: const TextStyle(
+                        fontFamily: 'SF Pro Display',
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                        letterSpacing: -0.3,
+                      ),
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Dnes $todayWeather vs. Minule $ghostWeather',
-                        style: TextStyle(
-                          fontFamily: 'SF Pro Text',
-                          fontSize: 12,
-                          color: Colors.white.withValues(alpha: 0.8),
-                        ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Interaktivní duel s duchem na trase',
+                      style: TextStyle(
+                        fontFamily: 'SF Pro Text',
+                        fontSize: 12,
+                        color: Colors.white.withValues(alpha: 0.5),
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF007AFF).withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: const Color(0xFF007AFF).withValues(alpha: 0.35),
+                  ),
+                ),
+                child: Text(
+                  widget.cluster.runCountBadge,
+                  style: const TextStyle(
+                    fontFamily: 'SF Pro Text',
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF007AFF),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
 
-              // Interactive Twin-Dot Map
-              ClipRRect(
-                borderRadius: BorderRadius.circular(18),
-                child: Container(
-                  height: 190,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.08),
+          // Weather Context Pill
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.04),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.thermostat_rounded,
+                  color: Color(0xFFFF9F0A),
+                  size: 16,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Dnes $todayWeather vs. Minule $ghostWeather',
+                    style: TextStyle(
+                      fontFamily: 'SF Pro Text',
+                      fontSize: 12,
+                      color: Colors.white.withValues(alpha: 0.8),
                     ),
                   ),
-                  child: Stack(
-                    children: [
-                      FlutterMap(
-                        mapController: _mapController,
-                        options: MapOptions(
-                          initialCenter: cp.todayPosition,
-                          initialZoom: 15.0,
-                          onMapReady: () => _isMapReady = true,
-                          interactionOptions: const InteractionOptions(
-                            flags:
-                                InteractiveFlag.pinchZoom |
-                                InteractiveFlag.drag,
-                          ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          // Interactive Twin-Dot Map
+          ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: Container(
+              height: 190,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+              ),
+              child: Stack(
+                children: [
+                  RepaintBoundary(
+                    child: FlutterMap(
+                      mapController: _mapController,
+                      options: MapOptions(
+                        initialCenter: initialCp.todayPosition,
+                        initialZoom: 15.0,
+                        onMapReady: () => _isMapReady = true,
+                        interactionOptions: const InteractionOptions(
+                          flags:
+                              InteractiveFlag.pinchZoom | InteractiveFlag.drag,
                         ),
-                        children: [
-                          TileLayer(
-                            urlTemplate: MapConfig.mapyTileUrl('outdoor'),
-                            userAgentPackageName:
-                                MapConfig.userAgentPackageName,
-                          ),
-                          // Route path
-                          PolylineLayer(
-                            polylines: [
-                              Polyline(
-                                points: widget.cluster.basePolyline,
-                                color: const Color(
-                                  0xFF007AFF,
-                                ).withValues(alpha: 0.65),
-                                strokeWidth: 4.5,
-                              ),
-                            ],
-                          ),
-                          // Marker Layer: Today (Blue) & Ghost (Purple)
-                          MarkerLayer(
-                            markers: [
-                              // Ghost PR Marker
-                              Marker(
-                                point: cp.ghostPosition,
-                                width: 28,
-                                height: 28,
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFAF52DE),
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: Colors.white,
-                                      width: 2,
-                                    ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: const Color(
-                                          0xFFAF52DE,
-                                        ).withValues(alpha: 0.5),
-                                        blurRadius: 8,
-                                      ),
-                                    ],
-                                  ),
-                                  child: const Center(
-                                    child: Text(
-                                      '👻',
-                                      style: TextStyle(fontSize: 13),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              // Today Runner Marker
-                              Marker(
-                                point: cp.todayPosition,
-                                width: 30,
-                                height: 30,
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF007AFF),
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: Colors.white,
-                                      width: 2.5,
-                                    ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: const Color(
-                                          0xFF007AFF,
-                                        ).withValues(alpha: 0.6),
-                                        blurRadius: 10,
-                                      ),
-                                    ],
-                                  ),
-                                  child: const Icon(
-                                    Icons.directions_run_rounded,
-                                    color: Colors.white,
-                                    size: 16,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
                       ),
-                      // Map Overlay HUD: Live Split Comparison
-                      Positioned(
-                        top: 10,
-                        left: 10,
-                        right: 10,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(12),
-                          child: BackdropFilter(
-                            filter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
+                      children: [
+                        TileLayer(
+                          urlTemplate: MapConfig.mapyTileUrl('outdoor'),
+                          userAgentPackageName: MapConfig.userAgentPackageName,
+                        ),
+                        // Route path
+                        PolylineLayer(
+                          polylines: [
+                            Polyline(
+                              points: widget.cluster.basePolyline,
                               color: const Color(
-                                0xFF0C0D10,
-                              ).withValues(alpha: 0.85),
-                              child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Container(
-                                        width: 10,
-                                        height: 10,
-                                        decoration: const BoxDecoration(
-                                          color: Color(0xFF007AFF),
-                                          shape: BoxShape.circle,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 5),
-                                      Text(
-                                        'Dnes: ${_formatSeconds(cp.todayTimeSeconds)}',
-                                        style: const TextStyle(
-                                          fontFamily: 'SF Pro Text',
-                                          fontSize: 11.5,
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.w600,
-                                          fontFeatures: [
-                                            ui.FontFeature.tabularFigures(),
-                                          ],
-                                        ),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Container(
-                                        width: 10,
-                                        height: 10,
-                                        decoration: const BoxDecoration(
-                                          color: Color(0xFFAF52DE),
-                                          shape: BoxShape.circle,
-                                        ),
-                                      ),
-                                      const SizedBox(width: 5),
-                                      Text(
-                                        'Duch: ${_formatSeconds(cp.ghostTimeSeconds)}',
-                                        style: TextStyle(
-                                          fontFamily: 'SF Pro Text',
-                                          fontSize: 11.5,
-                                          color: Colors.white.withValues(
-                                            alpha: 0.7,
-                                          ),
-                                          fontFeatures: const [
-                                            ui.FontFeature.tabularFigures(),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  // Lead/Lag Badge
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 7,
-                                      vertical: 3,
-                                    ),
+                                0xFF007AFF,
+                              ).withValues(alpha: 0.65),
+                              strokeWidth: 4.5,
+                            ),
+                          ],
+                        ),
+                        // Marker Layer: Today (Blue) & Ghost (Purple)
+                        ValueListenableBuilder<int>(
+                          valueListenable: _checkpointIndexNotifier,
+                          builder: (context, idx, _) {
+                            final cp = _checkpointAt(idx);
+                            return MarkerLayer(
+                              markers: [
+                                // Ghost PR Marker
+                                Marker(
+                                  point: cp.ghostPosition,
+                                  width: 28,
+                                  height: 28,
+                                  child: Container(
                                     decoration: BoxDecoration(
-                                      color: isLeading
-                                          ? const Color(
-                                              0xFF30D158,
-                                            ).withValues(alpha: 0.20)
-                                          : const Color(
-                                              0xFFFF453A,
-                                            ).withValues(alpha: 0.20),
-                                      borderRadius: BorderRadius.circular(6),
+                                      color: const Color(0xFFAF52DE),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: Colors.white,
+                                        width: 2,
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: const Color(
+                                            0xFFAF52DE,
+                                          ).withValues(alpha: 0.5),
+                                          blurRadius: 8,
+                                        ),
+                                      ],
                                     ),
-                                    child: Text(
-                                      isLeading
-                                          ? '${cp.formattedDelta} (Náskok)'
-                                          : '${cp.formattedDelta} (Ztráta)',
+                                    child: const Center(
+                                      child: Text(
+                                        '👻',
+                                        style: TextStyle(fontSize: 13),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                // Today Runner Marker
+                                Marker(
+                                  point: cp.todayPosition,
+                                  width: 30,
+                                  height: 30,
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF007AFF),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: Colors.white,
+                                        width: 2.5,
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: const Color(
+                                            0xFF007AFF,
+                                          ).withValues(alpha: 0.6),
+                                          blurRadius: 10,
+                                        ),
+                                      ],
+                                    ),
+                                    child: const Icon(
+                                      Icons.directions_run_rounded,
+                                      color: Colors.white,
+                                      size: 16,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  // Map Overlay HUD: Live Split Comparison
+                  Positioned(
+                    top: 10,
+                    left: 10,
+                    right: 10,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
+                        color: const Color(0xFF0C0D10).withValues(alpha: 0.88),
+                        child: ValueListenableBuilder<int>(
+                          valueListenable: _checkpointIndexNotifier,
+                          builder: (context, idx, _) {
+                            final cp = _checkpointAt(idx);
+                            final isLeading = cp.isLeading;
+                            return Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  children: [
+                                    Container(
+                                      width: 10,
+                                      height: 10,
+                                      decoration: const BoxDecoration(
+                                        color: Color(0xFF007AFF),
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      'Dnes: ${_formatSeconds(cp.todayTimeSeconds)}',
+                                      style: const TextStyle(
+                                        fontFamily: 'SF Pro Text',
+                                        fontSize: 11.5,
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w600,
+                                        fontFeatures: [
+                                          ui.FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Container(
+                                      width: 10,
+                                      height: 10,
+                                      decoration: const BoxDecoration(
+                                        color: Color(0xFFAF52DE),
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      'Duch: ${_formatSeconds(cp.ghostTimeSeconds)}',
                                       style: TextStyle(
                                         fontFamily: 'SF Pro Text',
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w700,
-                                        color: isLeading
-                                            ? const Color(0xFF30D158)
-                                            : const Color(0xFFFF453A),
+                                        fontSize: 11.5,
+                                        color: Colors.white.withValues(
+                                          alpha: 0.7,
+                                        ),
                                         fontFeatures: const [
                                           ui.FontFeature.tabularFigures(),
                                         ],
                                       ),
                                     ),
+                                  ],
+                                ),
+                                // Lead/Lag Badge
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 3,
                                   ),
-                                ],
-                              ),
-                            ),
-                          ),
+                                  decoration: BoxDecoration(
+                                    color: isLeading
+                                        ? const Color(
+                                            0xFF30D158,
+                                          ).withValues(alpha: 0.20)
+                                        : const Color(
+                                            0xFFFF453A,
+                                          ).withValues(alpha: 0.20),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    isLeading
+                                        ? '${cp.formattedDelta} (Náskok)'
+                                        : '${cp.formattedDelta} (Ztráta)',
+                                    style: TextStyle(
+                                      fontFamily: 'SF Pro Text',
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: isLeading
+                                          ? const Color(0xFF30D158)
+                                          : const Color(0xFFFF453A),
+                                      fontFeatures: const [
+                                        ui.FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
                         ),
                       ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-
-              // Distance Progress & Scrubber Slider
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    '$distanceKm km / $totalKm km',
-                    style: const TextStyle(
-                      fontFamily: 'SF Pro Display',
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                      fontFeatures: [ui.FontFeature.tabularFigures()],
-                    ),
-                  ),
-                  Text(
-                    'Posuňte pro simulaci běhu',
-                    style: TextStyle(
-                      fontFamily: 'SF Pro Text',
-                      fontSize: 11,
-                      color: Colors.white.withValues(alpha: 0.4),
                     ),
                   ),
                 ],
               ),
-              SliderTheme(
-                data: SliderTheme.of(context).copyWith(
-                  activeTrackColor: const Color(0xFF007AFF),
-                  inactiveTrackColor: Colors.white.withValues(alpha: 0.12),
-                  thumbColor: Colors.white,
-                  trackHeight: 4,
-                  thumbShape: const RoundSliderThumbShape(
-                    enabledThumbRadius: 8,
-                  ),
-                  overlayColor: const Color(0xFF007AFF).withValues(alpha: 0.2),
-                ),
-                child: Slider(
-                  value: _scrubProgress,
-                  min: 0.0,
-                  max: 1.0,
-                  onChanged: _onSliderChanged,
-                ),
-              ),
+            ),
+          ),
+          const SizedBox(height: 14),
 
-              // Narrative Insight Box
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 11,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.04),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.06),
-                  ),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('💡', style: TextStyle(fontSize: 16)),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        _narrativeSummary,
-                        style: TextStyle(
-                          fontFamily: 'SF Pro Text',
-                          fontSize: 12.5,
-                          height: 1.35,
-                          color: Colors.white.withValues(alpha: 0.85),
+          // Distance Progress & Scrubber Slider
+          ValueListenableBuilder<int>(
+            valueListenable: _checkpointIndexNotifier,
+            builder: (context, idx, _) {
+              final cp = _checkpointAt(idx);
+              final distanceKm = (cp.distanceMeters / 1000.0).toStringAsFixed(
+                1,
+              );
+              final maxIdx = _checkpoints.length > 1
+                  ? (_checkpoints.length - 1).toDouble()
+                  : 1.0;
+              return Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '$distanceKm km / $totalKm km',
+                        style: const TextStyle(
+                          fontFamily: 'SF Pro Display',
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                          fontFeatures: [ui.FontFeature.tabularFigures()],
                         ),
                       ),
+                      Text(
+                        'Posuňte pro simulaci běhu',
+                        style: TextStyle(
+                          fontFamily: 'SF Pro Text',
+                          fontSize: 11,
+                          color: Colors.white.withValues(alpha: 0.4),
+                        ),
+                      ),
+                    ],
+                  ),
+                  SliderTheme(
+                    data: SliderTheme.of(context).copyWith(
+                      activeTrackColor: const Color(0xFF007AFF),
+                      inactiveTrackColor: Colors.white.withValues(alpha: 0.12),
+                      thumbColor: Colors.white,
+                      trackHeight: 4,
+                      thumbShape: const RoundSliderThumbShape(
+                        enabledThumbRadius: 8,
+                      ),
+                      overlayColor: const Color(
+                        0xFF007AFF,
+                      ).withValues(alpha: 0.2),
                     ),
-                  ],
-                ),
-              ),
-            ],
+                    child: Slider(
+                      value: idx.toDouble().clamp(0.0, maxIdx),
+                      min: 0.0,
+                      max: maxIdx,
+                      divisions: maxIdx.round().clamp(1, 100),
+                      onChanged: _checkpoints.length > 1
+                          ? _onSliderChanged
+                          : null,
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
-        ),
+
+          // Narrative Insight Box
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.04),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('💡', style: TextStyle(fontSize: 16)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    _narrativeSummary,
+                    style: TextStyle(
+                      fontFamily: 'SF Pro Text',
+                      fontSize: 12.5,
+                      height: 1.35,
+                      color: Colors.white.withValues(alpha: 0.85),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

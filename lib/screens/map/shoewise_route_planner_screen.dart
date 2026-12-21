@@ -35,6 +35,9 @@ class _ShoewiseRoutePlannerScreenState
   late List<EquipmentItem> _shoes;
   EquipmentItem? _selectedShoe;
   double _targetDistance = 8.0;
+  final ValueNotifier<double> _distanceDraftNotifier = ValueNotifier<double>(
+    8.0,
+  );
   RouteObjective _selectedObjective = RouteObjective.auto;
   ShoewiseRoute? _plannedRoute;
   bool _isGenerating = false;
@@ -88,6 +91,12 @@ class _ShoewiseRoutePlannerScreenState
       _generateRoute();
     }
     _loadWeatherAndGearAdvisor();
+  }
+
+  @override
+  void dispose() {
+    _distanceDraftNotifier.dispose();
+    super.dispose();
   }
 
   Future<void> _loadWeatherAndGearAdvisor() async {
@@ -832,30 +841,33 @@ class _ShoewiseRoutePlannerScreenState
                   ),
                 ],
               ),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  Text(
-                    _targetDistance.toStringAsFixed(1),
-                    style: const TextStyle(
-                      color: _textWhite,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -0.5,
-                      fontFeatures: [ui.FontFeature.tabularFigures()],
+              ValueListenableBuilder<double>(
+                valueListenable: _distanceDraftNotifier,
+                builder: (context, dist, _) => Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      dist.toStringAsFixed(1),
+                      style: const TextStyle(
+                        color: _textWhite,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.5,
+                        fontFeatures: [ui.FontFeature.tabularFigures()],
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 3),
-                  const Text(
-                    'km',
-                    style: TextStyle(
-                      color: _textMuted,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                    const SizedBox(width: 3),
+                    const Text(
+                      'km',
+                      style: TextStyle(
+                        color: _textMuted,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
@@ -874,27 +886,31 @@ class _ShoewiseRoutePlannerScreenState
                 elevation: 2,
               ),
             ),
-            child: Slider(
-              min: 3.0,
-              max: 25.0,
-              divisions: 44,
-              value: _targetDistance,
-              onChanged: (val) {
-                setState(() {
-                  _targetDistance = val;
-                  if (_currentWeather != null && _selectedShoe != null) {
-                    _gearPlan = WeatherGearAdvisorService.instance.buildPlan(
-                      weather: _currentWeather!,
-                      shoe: _selectedShoe!,
-                      targetDistanceKm: val,
-                    );
-                  }
-                });
-              },
-              onChangeEnd: (val) {
-                HapticService.selection();
-                _generateRoute();
-              },
+            child: ValueListenableBuilder<double>(
+              valueListenable: _distanceDraftNotifier,
+              builder: (context, dist, _) => Slider(
+                min: 3.0,
+                max: 25.0,
+                divisions: 44,
+                value: dist,
+                onChanged: (val) {
+                  _distanceDraftNotifier.value = val;
+                },
+                onChangeEnd: (val) {
+                  HapticService.selection();
+                  setState(() {
+                    _targetDistance = val;
+                    if (_currentWeather != null && _selectedShoe != null) {
+                      _gearPlan = WeatherGearAdvisorService.instance.buildPlan(
+                        weather: _currentWeather!,
+                        shoe: _selectedShoe!,
+                        targetDistanceKm: val,
+                      );
+                    }
+                  });
+                  _generateRoute();
+                },
+              ),
             ),
           ),
           const SizedBox(height: 6),
@@ -1621,22 +1637,27 @@ class _ShoewiseRoutePlannerScreenState
                     children: [
                       // Vector Athletic Track & Street Map Painter
                       Positioned.fill(
-                        child: CustomPaint(
-                          painter: _MinimalistRoutePainter(
-                            isCarbon:
-                                _selectedShoe != null &&
-                                (_getShoeUsage(
-                                      _selectedShoe!,
-                                    )?.isCarbonPlated ??
-                                    false),
-                            wearFactor: _selectedShoe != null
-                                ? ((_getShoeUsage(
-                                            _selectedShoe!,
-                                          )?.wearPercentage ??
-                                          0.0) /
-                                      100.0)
-                                : 0.5,
-                            targetDistanceKm: _targetDistance,
+                        child: RepaintBoundary(
+                          child: ValueListenableBuilder<double>(
+                            valueListenable: _distanceDraftNotifier,
+                            builder: (context, dist, _) => CustomPaint(
+                              painter: _MinimalistRoutePainter(
+                                isCarbon:
+                                    _selectedShoe != null &&
+                                    (_getShoeUsage(
+                                          _selectedShoe!,
+                                        )?.isCarbonPlated ??
+                                        false),
+                                wearFactor: _selectedShoe != null
+                                    ? ((_getShoeUsage(
+                                                _selectedShoe!,
+                                              )?.wearPercentage ??
+                                              0.0) /
+                                          100.0)
+                                    : 0.5,
+                                targetDistanceKm: dist,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -2014,11 +2035,13 @@ class _ShoewiseRoutePlannerScreenState
             height: 48,
             width: double.infinity,
             color: const Color(0xFF0F1014),
-            child: CustomPaint(
-              painter: _ElevationChartPainter(
-                elevationProfile: route.elevationProfile,
-                minElevation: route.minElevationMeters,
-                maxElevation: route.maxElevationMeters,
+            child: RepaintBoundary(
+              child: CustomPaint(
+                painter: _ElevationChartPainter(
+                  elevationProfile: route.elevationProfile,
+                  minElevation: route.minElevationMeters,
+                  maxElevation: route.maxElevationMeters,
+                ),
               ),
             ),
           ),

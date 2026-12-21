@@ -30,6 +30,7 @@ class _ActivityStoryOverlayScreenState extends State<ActivityStoryOverlayScreen>
   double _blurIntensity = 15.0; // 0 to 25
   double _cardOpacity = 0.16; // 0.05 to 0.50
   double _cornerRadius = 24.0; // 0 to 30
+  final ValueNotifier<int> _styleTick = ValueNotifier<int>(0);
   Color _accentColor = _neonCyan;
 
   bool _isExporting = false;
@@ -62,6 +63,7 @@ class _ActivityStoryOverlayScreenState extends State<ActivityStoryOverlayScreen>
   void dispose() {
     _exportTimer?.cancel();
     _exportProgressNotifier.dispose();
+    _styleTick.dispose();
     super.dispose();
   }
 
@@ -213,17 +215,22 @@ class _ActivityStoryOverlayScreenState extends State<ActivityStoryOverlayScreen>
 
                                         // Interactive CustomPainter for Story Overlay
                                         Positioned.fill(
-                                          child: CustomPaint(
-                                            painter: _ActivityStoryOverlayPainter(
-                                              selectedTheme: _selectedTheme,
-                                              selectedStickerText:
-                                                  _stickerTexts[_selectedSticker],
-                                              blurIntensity: _blurIntensity,
-                                              cardOpacity: _cardOpacity,
-                                              cornerRadius: _cornerRadius,
-                                              accentColor: _accentColor,
-                                              showReferralWatermark:
-                                                  _showReferralWatermark,
+                                          child: RepaintBoundary(
+                                            child: ValueListenableBuilder<int>(
+                                              valueListenable: _styleTick,
+                                              builder: (context, _, _) => CustomPaint(
+                                                painter: _ActivityStoryOverlayPainter(
+                                                  selectedTheme: _selectedTheme,
+                                                  selectedStickerText:
+                                                      _stickerTexts[_selectedSticker],
+                                                  blurIntensity: _blurIntensity,
+                                                  cardOpacity: _cardOpacity,
+                                                  cornerRadius: _cornerRadius,
+                                                  accentColor: _accentColor,
+                                                  showReferralWatermark:
+                                                      _showReferralWatermark,
+                                                ),
+                                              ),
                                             ),
                                           ),
                                         ),
@@ -505,185 +512,184 @@ class _ActivityStoryOverlayScreenState extends State<ActivityStoryOverlayScreen>
                         CyraCard(
                           radius: 24,
                           padding: const EdgeInsets.all(18),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  const Text(
-                                    'ROZOSTŘENÍ POZADÍ (BLUR)',
-                                    style: TextStyle(
-                                      color: _textWhite,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
+                          child: ValueListenableBuilder<int>(
+                            valueListenable: _styleTick,
+                            builder: (context, _, _) => Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    const Text(
+                                      'ROZOSTŘENÍ POZADÍ (BLUR)',
+                                      style: TextStyle(
+                                        color: _textWhite,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
-                                  ),
-                                  Text(
-                                    '${_blurIntensity.toInt()} px',
-                                    style: TextStyle(
-                                      color: _accentColor,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                      fontFeatures: [
-                                        ui.FontFeature.tabularFigures(),
-                                      ],
+                                    Text(
+                                      '${_blurIntensity.toInt()} px',
+                                      style: TextStyle(
+                                        color: _accentColor,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        fontFeatures: [
+                                          ui.FontFeature.tabularFigures(),
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                ],
-                              ),
-                              Slider.adaptive(
-                                activeColor: _accentColor,
-                                inactiveColor: Colors.white.withValues(
-                                  alpha: 0.05,
+                                  ],
                                 ),
-                                min: 0.0,
-                                max: 25.0,
-                                divisions: 25,
-                                value: _blurIntensity,
-                                onChanged: (val) {
-                                  setState(() {
+                                Slider.adaptive(
+                                  activeColor: _accentColor,
+                                  inactiveColor: Colors.white.withValues(
+                                    alpha: 0.05,
+                                  ),
+                                  min: 0.0,
+                                  max: 25.0,
+                                  divisions: 25,
+                                  value: _blurIntensity,
+                                  onChanged: (val) {
                                     _blurIntensity = val;
-                                  });
-                                },
-                              ),
-                              const Divider(color: Colors.white10),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  const Text(
-                                    'PRŮHLEDNOST SKLENĚNÉ KARTY',
-                                    style: TextStyle(
-                                      color: _textWhite,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  Text(
-                                    '${(_cardOpacity * 100).toStringAsFixed(0)} %',
-                                    style: TextStyle(
-                                      color: _accentColor,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                      fontFeatures: [
-                                        ui.FontFeature.tabularFigures(),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              Slider.adaptive(
-                                activeColor: _accentColor,
-                                inactiveColor: Colors.white.withValues(
-                                  alpha: 0.05,
+                                    _styleTick.value += 1;
+                                  },
                                 ),
-                                min: 0.05,
-                                max: 0.50,
-                                divisions: 9,
-                                value: _cardOpacity,
-                                onChanged: (val) {
-                                  setState(() {
+                                const Divider(color: Colors.white10),
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    const Text(
+                                      'PRŮHLEDNOST SKLENĚNÉ KARTY',
+                                      style: TextStyle(
+                                        color: _textWhite,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    Text(
+                                      '${(_cardOpacity * 100).toStringAsFixed(0)} %',
+                                      style: TextStyle(
+                                        color: _accentColor,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        fontFeatures: [
+                                          ui.FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                Slider.adaptive(
+                                  activeColor: _accentColor,
+                                  inactiveColor: Colors.white.withValues(
+                                    alpha: 0.05,
+                                  ),
+                                  min: 0.05,
+                                  max: 0.50,
+                                  divisions: 9,
+                                  value: _cardOpacity,
+                                  onChanged: (val) {
                                     _cardOpacity = val;
-                                  });
-                                },
-                              ),
-                              const Divider(color: Colors.white10),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  const Text(
-                                    'ZAOBLENÍ ROHŮ KARTY',
-                                    style: TextStyle(
-                                      color: _textWhite,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  Text(
-                                    '${_cornerRadius.toInt()} px',
-                                    style: TextStyle(
-                                      color: _accentColor,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.bold,
-                                      fontFeatures: [
-                                        ui.FontFeature.tabularFigures(),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              Slider.adaptive(
-                                activeColor: _accentColor,
-                                inactiveColor: Colors.white.withValues(
-                                  alpha: 0.05,
+                                    _styleTick.value += 1;
+                                  },
                                 ),
-                                min: 0.0,
-                                max: 30.0,
-                                divisions: 15,
-                                value: _cornerRadius,
-                                onChanged: (val) {
-                                  setState(() {
+                                const Divider(color: Colors.white10),
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    const Text(
+                                      'ZAOBLENÍ ROHŮ KARTY',
+                                      style: TextStyle(
+                                        color: _textWhite,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    Text(
+                                      '${_cornerRadius.toInt()} px',
+                                      style: TextStyle(
+                                        color: _accentColor,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.bold,
+                                        fontFeatures: [
+                                          ui.FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                Slider.adaptive(
+                                  activeColor: _accentColor,
+                                  inactiveColor: Colors.white.withValues(
+                                    alpha: 0.05,
+                                  ),
+                                  min: 0.0,
+                                  max: 30.0,
+                                  divisions: 15,
+                                  value: _cornerRadius,
+                                  onChanged: (val) {
                                     _cornerRadius = val;
-                                  });
-                                },
-                              ),
-                              const Divider(color: Colors.white10),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  const Text(
-                                    'VIROVÝ VODOZNAK A REFERRAL QR',
-                                    style: TextStyle(
-                                      color: _textWhite,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  Switch.adaptive(
-                                    value: _showReferralWatermark,
-                                    activeThumbColor: _accentColor,
-                                    activeTrackColor: _accentColor.withValues(
-                                      alpha: 0.5,
-                                    ),
-                                    inactiveThumbColor: _textMuted,
-                                    inactiveTrackColor: Colors.white.withValues(
-                                      alpha: 0.05,
-                                    ),
-                                    onChanged: (val) {
-                                      setState(() {
-                                        _showReferralWatermark = val;
-                                      });
-                                    },
-                                  ),
-                                ],
-                              ),
-                              const Divider(color: Colors.white10),
-
-                              // Color Accent Picker
-                              const Text(
-                                'BLESKOVÁ BARVA BODŮ (ACCENT):',
-                                style: TextStyle(
-                                  color: _textWhite,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
+                                    _styleTick.value += 1;
+                                  },
                                 ),
-                              ),
-                              const SizedBox(height: 10),
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceAround,
-                                children: [
-                                  _buildColorDot(_neonCyan, 'Cyan'),
-                                  _buildColorDot(_neonGold, 'Gold'),
-                                  _buildColorDot(_neonPink, 'Pink'),
-                                  _buildColorDot(_neonPurple, 'Purple'),
-                                ],
-                              ),
-                            ],
+                                const Divider(color: Colors.white10),
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    const Text(
+                                      'VIROVÝ VODOZNAK A REFERRAL QR',
+                                      style: TextStyle(
+                                        color: _textWhite,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    Switch.adaptive(
+                                      value: _showReferralWatermark,
+                                      activeThumbColor: _accentColor,
+                                      activeTrackColor: _accentColor.withValues(
+                                        alpha: 0.5,
+                                      ),
+                                      inactiveThumbColor: _textMuted,
+                                      inactiveTrackColor: Colors.white
+                                          .withValues(alpha: 0.05),
+                                      onChanged: (val) {
+                                        setState(() {
+                                          _showReferralWatermark = val;
+                                        });
+                                      },
+                                    ),
+                                  ],
+                                ),
+                                const Divider(color: Colors.white10),
+
+                                // Color Accent Picker
+                                const Text(
+                                  'BLESKOVÁ BARVA BODŮ (ACCENT):',
+                                  style: TextStyle(
+                                    color: _textWhite,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceAround,
+                                  children: [
+                                    _buildColorDot(_neonCyan, 'Cyan'),
+                                    _buildColorDot(_neonGold, 'Gold'),
+                                    _buildColorDot(_neonPink, 'Pink'),
+                                    _buildColorDot(_neonPurple, 'Purple'),
+                                  ],
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                         const SizedBox(height: 24),
@@ -1702,5 +1708,11 @@ class _ActivityStoryOverlayPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _ActivityStoryOverlayPainter oldDelegate) =>
-      true;
+      oldDelegate.selectedTheme != selectedTheme ||
+      oldDelegate.selectedStickerText != selectedStickerText ||
+      oldDelegate.blurIntensity != blurIntensity ||
+      oldDelegate.cardOpacity != cardOpacity ||
+      oldDelegate.cornerRadius != cornerRadius ||
+      oldDelegate.accentColor != accentColor ||
+      oldDelegate.showReferralWatermark != showReferralWatermark;
 }

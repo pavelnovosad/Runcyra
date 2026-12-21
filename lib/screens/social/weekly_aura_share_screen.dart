@@ -36,7 +36,9 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
   Timer? _exportTimer;
   bool _exportCelebration = false;
 
-  Offset? _touchPosition;
+  final ValueNotifier<Offset?> _touchPositionNotifier = ValueNotifier<Offset?>(
+    null,
+  );
   bool _showReferralWatermark = true;
   bool _showSuccessDialog = false;
 
@@ -125,6 +127,7 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
   void dispose() {
     _exportTimer?.cancel();
     _exportProgressNotifier.dispose();
+    _touchPositionNotifier.dispose();
     _rotationController.dispose();
     _pulseController.dispose();
     super.dispose();
@@ -285,10 +288,8 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                                         Positioned.fill(
                                           child: GestureDetector(
                                             onPanUpdate: (details) {
-                                              setState(() {
-                                                _touchPosition =
-                                                    details.localPosition;
-                                              });
+                                              _touchPositionNotifier.value =
+                                                  details.localPosition;
                                             },
                                             onPanEnd: (_) {
                                               Future.delayed(
@@ -297,27 +298,25 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                                                 ),
                                                 () {
                                                   if (mounted) {
-                                                    setState(() {
-                                                      _touchPosition = null;
-                                                    });
+                                                    _touchPositionNotifier
+                                                            .value =
+                                                        null;
                                                   }
                                                 },
                                               );
                                             },
                                             onTapDown: (details) {
-                                              setState(() {
-                                                _touchPosition =
-                                                    details.localPosition;
-                                              });
+                                              _touchPositionNotifier.value =
+                                                  details.localPosition;
                                               Future.delayed(
                                                 const Duration(
                                                   milliseconds: 800,
                                                 ),
                                                 () {
                                                   if (mounted) {
-                                                    setState(() {
-                                                      _touchPosition = null;
-                                                    });
+                                                    _touchPositionNotifier
+                                                            .value =
+                                                        null;
                                                   }
                                                 },
                                               );
@@ -327,6 +326,7 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                                                 animation: Listenable.merge([
                                                   _rotationController,
                                                   _pulseController,
+                                                  _touchPositionNotifier,
                                                 ]),
                                                 builder: (context, child) {
                                                   return CustomPaint(
@@ -356,7 +356,8 @@ class _WeeklyAuraShareScreenState extends State<WeeklyAuraShareScreen>
                                                           profile['clanPoints']
                                                               as String,
                                                       touchPosition:
-                                                          _touchPosition,
+                                                          _touchPositionNotifier
+                                                              .value,
                                                       showReferralWatermark:
                                                           _showReferralWatermark,
                                                     ),
@@ -975,6 +976,28 @@ class _WeeklyAuraPainter extends CustomPainter {
     required this.showReferralWatermark,
   });
 
+  static final Map<String, TextPainter> _textCache = <String, TextPainter>{};
+
+  static TextPainter _cachedTextPainter({
+    required String text,
+    required TextStyle style,
+    String keyExtra = '',
+  }) {
+    final key =
+        '$text|${style.fontSize}|${style.color?.toARGB32()}|${style.letterSpacing}|${style.fontWeight?.value}|$keyExtra';
+    final cached = _textCache[key];
+    if (cached != null) return cached;
+    if (_textCache.length >= 64) {
+      _textCache.remove(_textCache.keys.first);
+    }
+    final tp = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    _textCache[key] = tp;
+    return tp;
+  }
+
   @override
   void paint(Canvas canvas, Size size) {
     final width = size.width;
@@ -1007,18 +1030,15 @@ class _WeeklyAuraPainter extends CustomPainter {
 
     // 0.1 Draw elegant referral watermark at the top right if enabled
     if (showReferralWatermark) {
-      final watermarkText = TextPainter(
-        text: TextSpan(
-          text: 'RUNCYRA CELLULAR OS v2.0',
-          style: TextStyle(
-            color: activeColor.withValues(alpha: 0.65),
-            fontSize: 5,
-            fontWeight: FontWeight.w900,
-            letterSpacing: 0.5,
-          ),
+      final watermarkText = _cachedTextPainter(
+        text: 'RUNCYRA CELLULAR OS v2.0',
+        style: TextStyle(
+          color: activeColor.withValues(alpha: 0.65),
+          fontSize: 5,
+          fontWeight: FontWeight.w900,
+          letterSpacing: 0.5,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
       watermarkText.paint(canvas, Offset(width - watermarkText.width - 16, 24));
 
       // Small futuristic HUD indicator icons (tiny battery/signal bars)
@@ -1036,35 +1056,30 @@ class _WeeklyAuraPainter extends CustomPainter {
     }
 
     // 1. Draw Spotify-Wrapped HUD logo top
-    final logoText = TextPainter(
-      text: TextSpan(
-        text: 'RUNCYRA WRAPPED',
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: 10,
-          fontWeight: FontWeight.w900,
-          letterSpacing: 2.0,
-          shadows: [
-            Shadow(color: activeColor.withValues(alpha: 0.5), blurRadius: 4.0),
-          ],
-        ),
+    final logoText = _cachedTextPainter(
+      text: 'RUNCYRA WRAPPED',
+      style: TextStyle(
+        color: Colors.white,
+        fontSize: 10,
+        fontWeight: FontWeight.w900,
+        letterSpacing: 2.0,
+        shadows: [
+          Shadow(color: activeColor.withValues(alpha: 0.5), blurRadius: 4.0),
+        ],
       ),
-      textDirection: TextDirection.ltr,
-    )..layout();
+      keyExtra: 'shadow_${activeColor.toARGB32()}_4',
+    );
     logoText.paint(canvas, Offset((width - logoText.width) * 0.5, 24));
 
-    final weekText = TextPainter(
-      text: const TextSpan(
-        text: 'WEEKLY BIOMETRICAL PROFILE',
-        style: TextStyle(
-          color: Colors.white54,
-          fontSize: 5,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 1.5,
-        ),
+    final weekText = _cachedTextPainter(
+      text: 'WEEKLY BIOMETRICAL PROFILE',
+      style: const TextStyle(
+        color: Colors.white54,
+        fontSize: 5,
+        fontWeight: FontWeight.bold,
+        letterSpacing: 1.5,
       ),
-      textDirection: TextDirection.ltr,
-    )..layout();
+    );
     weekText.paint(canvas, Offset((width - weekText.width) * 0.5, 36));
 
     // 2. Vykreslení pulzující tekuté Bio-Aury (Fluid Plasma Sphere)
@@ -1120,6 +1135,12 @@ class _WeeklyAuraPainter extends CustomPainter {
       ..color = Colors.white.withValues(alpha: 0.25)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.0;
+    final Paint dotActivePaint = Paint()
+      ..color = activeColor
+      ..style = PaintingStyle.fill;
+    final Paint dotWhitePaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.fill;
 
     final double dnaWidth = baseRadius * 0.7;
     for (double dx = -dnaWidth; dx <= dnaWidth; dx += 8.0) {
@@ -1132,20 +1153,8 @@ class _WeeklyAuraPainter extends CustomPainter {
         Offset(center.dx + dx, dy2),
         dnaPaint,
       );
-      canvas.drawCircle(
-        Offset(center.dx + dx, dy1),
-        2.0,
-        Paint()
-          ..color = activeColor
-          ..style = PaintingStyle.fill,
-      );
-      canvas.drawCircle(
-        Offset(center.dx + dx, dy2),
-        2.0,
-        Paint()
-          ..color = Colors.white
-          ..style = PaintingStyle.fill,
-      );
+      canvas.drawCircle(Offset(center.dx + dx, dy1), 2.0, dotActivePaint);
+      canvas.drawCircle(Offset(center.dx + dx, dy2), 2.0, dotWhitePaint);
     }
 
     // 3. Spotify-Wrapped diagnostic cards underneath
@@ -1264,18 +1273,15 @@ class _WeeklyAuraPainter extends CustomPainter {
       );
 
       // Label under QR
-      final qrLabel = TextPainter(
-        text: TextSpan(
-          text: 'SCAN TO JOIN',
-          style: TextStyle(
-            color: activeColor.withValues(alpha: 0.6),
-            fontSize: 3.5,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 0.2,
-          ),
+      final qrLabel = _cachedTextPainter(
+        text: 'SCAN TO JOIN',
+        style: TextStyle(
+          color: activeColor.withValues(alpha: 0.6),
+          fontSize: 3.5,
+          fontWeight: FontWeight.bold,
+          letterSpacing: 0.2,
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+      );
       qrLabel.paint(
         canvas,
         Offset(cardRect.right - qrLabel.width - 6, cardRect.bottom - 13),
@@ -1284,53 +1290,45 @@ class _WeeklyAuraPainter extends CustomPainter {
 
     // 4. Personalized Title Overlay
     final profileName = _auraTitleText(auraType);
-    final profilePainter = TextPainter(
-      text: TextSpan(
-        text: profileName,
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: 13,
-          fontWeight: FontWeight.w900,
-          letterSpacing: 0.5,
-          shadows: [
-            Shadow(color: activeColor.withValues(alpha: 0.6), blurRadius: 6.0),
-          ],
-        ),
+    final profilePainter = _cachedTextPainter(
+      text: profileName,
+      style: TextStyle(
+        color: Colors.white,
+        fontSize: 13,
+        fontWeight: FontWeight.w900,
+        letterSpacing: 0.5,
+        shadows: [
+          Shadow(color: activeColor.withValues(alpha: 0.6), blurRadius: 6.0),
+        ],
       ),
-      textDirection: TextDirection.ltr,
-    )..layout();
+      keyExtra: 'shadow_${activeColor.toARGB32()}_6',
+    );
     profilePainter.paint(
       canvas,
       Offset((width - profilePainter.width) * 0.5, height * 0.16),
     );
 
-    final bioText = TextPainter(
-      text: TextSpan(
-        text: _auraSubTitleText(auraType),
-        style: const TextStyle(
-          color: Colors.white70,
-          fontSize: 6,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 0.8,
-        ),
+    final bioText = _cachedTextPainter(
+      text: _auraSubTitleText(auraType),
+      style: const TextStyle(
+        color: Colors.white70,
+        fontSize: 6,
+        fontWeight: FontWeight.bold,
+        letterSpacing: 0.8,
       ),
-      textDirection: TextDirection.ltr,
-    )..layout();
+    );
     bioText.paint(canvas, Offset((width - bioText.width) * 0.5, height * 0.20));
 
     // 5. Swipe up instructions
-    final swipeText = TextPainter(
-      text: TextSpan(
-        text: 'SWIPE UP TO DECODE CELLULAR ENERGY',
-        style: TextStyle(
-          color: Colors.white.withValues(alpha: 0.4),
-          fontSize: 5,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 1.5,
-        ),
+    final swipeText = _cachedTextPainter(
+      text: 'SWIPE UP TO DECODE CELLULAR ENERGY',
+      style: TextStyle(
+        color: Colors.white.withValues(alpha: 0.4),
+        fontSize: 5,
+        fontWeight: FontWeight.bold,
+        letterSpacing: 1.5,
       ),
-      textDirection: TextDirection.ltr,
-    )..layout();
+    );
     swipeText.paint(
       canvas,
       Offset((width - swipeText.width) * 0.5, height - 24),
@@ -1349,31 +1347,25 @@ class _WeeklyAuraPainter extends CustomPainter {
     double x,
     Color valColor,
   ) {
-    final labelTp = TextPainter(
-      text: TextSpan(
-        text: label,
-        style: const TextStyle(
-          color: Color(0xFF94A3B8),
-          fontSize: 6,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 0.5,
-        ),
+    final labelTp = _cachedTextPainter(
+      text: label,
+      style: const TextStyle(
+        color: Color(0xFF94A3B8),
+        fontSize: 6,
+        fontWeight: FontWeight.bold,
+        letterSpacing: 0.5,
       ),
-      textDirection: TextDirection.ltr,
-    )..layout();
+    );
     labelTp.paint(canvas, Offset(x, y));
 
-    final valTp = TextPainter(
-      text: TextSpan(
-        text: value,
-        style: TextStyle(
-          color: valColor,
-          fontSize: 7,
-          fontWeight: FontWeight.w900,
-        ),
+    final valTp = _cachedTextPainter(
+      text: value,
+      style: TextStyle(
+        color: valColor,
+        fontSize: 7,
+        fontWeight: FontWeight.w900,
       ),
-      textDirection: TextDirection.ltr,
-    )..layout();
+    );
     valTp.paint(canvas, Offset(x + 120, y));
   }
 

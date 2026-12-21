@@ -19,7 +19,14 @@ class _SleepCommandCenterScreenState extends State<SleepCommandCenterScreen> {
 
   SleepCommandSnapshot? _snapshot;
   SleepCommandSettings? _settings;
+  final ValueNotifier<int> _anchorTick = ValueNotifier<int>(0);
   bool _isLoading = true;
+
+  @override
+  void dispose() {
+    _anchorTick.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -270,100 +277,116 @@ class _SleepCommandCenterScreenState extends State<SleepCommandCenterScreen> {
                 width: double.infinity,
                 height: 110,
                 padding: const EdgeInsets.only(bottom: 8),
-                child: CustomPaint(
-                  painter: CircadianTimelinePainter(
-                    targetWakeMinutes: settings.targetWakeMinutes,
-                    flexibilityMinutes: settings.flexibilityMinutes,
+                child: RepaintBoundary(
+                  child: ValueListenableBuilder<int>(
+                    valueListenable: _anchorTick,
+                    builder: (context, _, _) {
+                      final active = _settings ?? settings;
+                      return CustomPaint(
+                        painter: CircadianTimelinePainter(
+                          targetWakeMinutes: active.targetWakeMinutes,
+                          flexibilityMinutes: active.flexibilityMinutes,
+                        ),
+                      );
+                    },
                   ),
                 ),
               ),
               const SizedBox(height: 20),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Wake Anchor Time'.tr(),
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.9),
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Text(
-                    _formatMinutes(settings.targetWakeMinutes),
-                    style: const TextStyle(
-                      color: Color(0xFFF59E0B),
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ),
-              Slider(
-                value: settings.targetWakeMinutes.toDouble(),
-                min: 300.0,
-                max: 540.0,
-                divisions: 48,
-                activeColor: const Color(0xFFF59E0B),
-                inactiveColor: Colors.white.withValues(alpha: 0.12),
-                onChanged: (value) {
-                  setState(() {
-                    _settings = SleepCommandSettings(
-                      targetWakeMinutes: value.toInt(),
-                      flexibilityMinutes: settings.flexibilityMinutes,
-                    );
-                  });
-                },
-                onChangeEnd: (value) {
-                  _saveSettings(
-                    SleepCommandSettings(
-                      targetWakeMinutes: value.toInt(),
-                      flexibilityMinutes: settings.flexibilityMinutes,
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Smart Wake Flexibility'.tr(),
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.9),
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Text(
-                    '{n} min|{n} mins|{n} mins'.trPlural(
-                      settings.flexibilityMinutes,
-                    ),
-                    style: const TextStyle(
-                      color: Color(0xFFEF4444),
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ),
-              Slider(
-                value: settings.flexibilityMinutes.toDouble(),
-                min: 10.0,
-                max: 60.0,
-                divisions: 10,
-                activeColor: const Color(0xFFEF4444),
-                inactiveColor: Colors.white.withValues(alpha: 0.12),
-                onChanged: (value) {
-                  setState(() {
-                    _settings = SleepCommandSettings(
-                      targetWakeMinutes: settings.targetWakeMinutes,
-                      flexibilityMinutes: value.toInt(),
-                    );
-                  });
-                },
-                onChangeEnd: (value) {
-                  _saveSettings(
-                    SleepCommandSettings(
-                      targetWakeMinutes: settings.targetWakeMinutes,
-                      flexibilityMinutes: value.toInt(),
-                    ),
+              ValueListenableBuilder<int>(
+                valueListenable: _anchorTick,
+                builder: (context, _, _) {
+                  final active = _settings ?? settings;
+                  return Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Wake Anchor Time'.tr(),
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.9),
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            _formatMinutes(active.targetWakeMinutes),
+                            style: const TextStyle(
+                              color: Color(0xFFF59E0B),
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Slider(
+                        value: active.targetWakeMinutes.toDouble(),
+                        min: 300.0,
+                        max: 540.0,
+                        divisions: 48,
+                        activeColor: const Color(0xFFF59E0B),
+                        inactiveColor: Colors.white.withValues(alpha: 0.12),
+                        onChanged: (value) {
+                          _settings = SleepCommandSettings(
+                            targetWakeMinutes: value.toInt(),
+                            flexibilityMinutes: active.flexibilityMinutes,
+                          );
+                          _anchorTick.value += 1;
+                        },
+                        onChangeEnd: (value) {
+                          _saveSettings(
+                            SleepCommandSettings(
+                              targetWakeMinutes: value.toInt(),
+                              flexibilityMinutes: active.flexibilityMinutes,
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Smart Wake Flexibility'.tr(),
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.9),
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            '{n} min|{n} mins|{n} mins'.trPlural(
+                              active.flexibilityMinutes,
+                            ),
+                            style: const TextStyle(
+                              color: Color(0xFFEF4444),
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Slider(
+                        value: active.flexibilityMinutes.toDouble(),
+                        min: 10.0,
+                        max: 60.0,
+                        divisions: 10,
+                        activeColor: const Color(0xFFEF4444),
+                        inactiveColor: Colors.white.withValues(alpha: 0.12),
+                        onChanged: (value) {
+                          _settings = SleepCommandSettings(
+                            targetWakeMinutes: active.targetWakeMinutes,
+                            flexibilityMinutes: value.toInt(),
+                          );
+                          _anchorTick.value += 1;
+                        },
+                        onChangeEnd: (value) {
+                          _saveSettings(
+                            SleepCommandSettings(
+                              targetWakeMinutes: active.targetWakeMinutes,
+                              flexibilityMinutes: value.toInt(),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
                   );
                 },
               ),

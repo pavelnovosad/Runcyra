@@ -76,6 +76,8 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
   List<TrainingSession> _cachedFilteredSessions = const <TrainingSession>[];
   Set<String> _pbSessionIds = const <String>{};
   VolumeGoalSettings _volumeGoals = const VolumeGoalSettings();
+  final ValueNotifier<double?> _volumeGoalDraftNotifier =
+      ValueNotifier<double?>(null);
 
   @override
   void initState() {
@@ -312,6 +314,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     );
     _searchDebounce?.cancel();
     _searchController.dispose();
+    _volumeGoalDraftNotifier.dispose();
     super.dispose();
   }
 
@@ -345,13 +348,21 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     'Prosinec',
   ];
 
+  static final Map<String, DateFormat> _monthFormatCache = {};
+
   String _formatMonthPattern(String pattern, DateTime date) {
     final code = AppLocaleController.instance.currentCode;
-    try {
-      return DateFormat(pattern, code).format(date);
-    } catch (_) {
-      return DateFormat(pattern).format(date);
+    final key = '$pattern|$code';
+    var fmt = _monthFormatCache[key];
+    if (fmt == null) {
+      try {
+        fmt = DateFormat(pattern, code);
+      } catch (_) {
+        fmt = DateFormat(pattern);
+      }
+      _monthFormatCache[key] = fmt;
     }
+    return fmt.format(date);
   }
 
   String _getPeriodTitle() {
@@ -1267,219 +1278,239 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
       );
     }
 
-    final progress = VolumeGoalService.evaluateProgress(
-      completedKm: _totalDistance,
-      goalKm: goalKm,
-      isMonthly: isMonthly,
-    );
     final isCurrent = _isViewingCurrentPeriod();
-
     final units = UnitPreferencesService.instance;
-    final String paceText;
-    final Color paceColor;
-    if (progress.remainingKm <= 0) {
-      paceText = 'Cíl splněn!';
-      paceColor = const Color(0xFF15803D);
-    } else if (isCurrent) {
-      if (progress.deltaVsExpectedKm >= 1.0) {
-        paceText =
-            'Napřed +${units.formatDistance(progress.deltaVsExpectedKm, decimals: 1)}';
-        paceColor = const Color(0xFF15803D);
-      } else if (progress.deltaVsExpectedKm <= -1.0) {
-        paceText =
-            'Ztráta ${units.formatDistance(progress.deltaVsExpectedKm.abs(), decimals: 1)}';
-        paceColor = const Color(0xFFB45309);
-      } else {
-        paceText = 'V tempu cíle';
-        paceColor = const Color(0xFF0056CC);
-      }
-    } else {
-      paceText =
-          'Zbývá ${units.formatDistance(progress.remainingKm, decimals: 1)}';
-      paceColor = AppTheme.shellMuted;
-    }
 
-    final barColor = progress.remainingKm <= 0
-        ? const Color(0xFF15803D)
-        : (isCurrent && progress.deltaVsExpectedKm <= -1.0
-              ? const Color(0xFFB45309)
-              : AppTheme.blueAccent);
+    return ValueListenableBuilder<double?>(
+      valueListenable: _volumeGoalDraftNotifier,
+      builder: (context, draftGoalKm, _) {
+        final activeGoalKm = draftGoalKm ?? goalKm;
+        final progress = VolumeGoalService.evaluateProgress(
+          completedKm: _totalDistance,
+          goalKm: activeGoalKm,
+          isMonthly: isMonthly,
+        );
+        final String paceText;
+        final Color paceColor;
+        if (progress.remainingKm <= 0) {
+          paceText = 'Cíl splněn!';
+          paceColor = const Color(0xFF15803D);
+        } else if (isCurrent) {
+          if (progress.deltaVsExpectedKm >= 1.0) {
+            paceText =
+                'Napřed +${units.formatDistance(progress.deltaVsExpectedKm, decimals: 1)}';
+            paceColor = const Color(0xFF15803D);
+          } else if (progress.deltaVsExpectedKm <= -1.0) {
+            paceText =
+                'Ztráta ${units.formatDistance(progress.deltaVsExpectedKm.abs(), decimals: 1)}';
+            paceColor = const Color(0xFFB45309);
+          } else {
+            paceText = 'V tempu cíle';
+            paceColor = const Color(0xFF0056CC);
+          }
+        } else {
+          paceText =
+              'Zbývá ${units.formatDistance(progress.remainingKm, decimals: 1)}';
+          paceColor = AppTheme.shellMuted;
+        }
 
-    return Semantics(
-      button: true,
-      label:
-          '${isMonthly ? 'Měsíční cíl' : 'Týdenní cíl'} ${units.formatDistance(goalKm, decimals: 0)}, klepnutím upravíte',
-      child: Material(
-        color: AppTheme.shellBackground,
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          onTap: () => _showEditVolumeGoalSheet(isMonthly: isMonthly),
-          borderRadius: BorderRadius.circular(14),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.flag_rounded, size: 15, color: barColor),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        isMonthly ? 'Měsíční cíl' : 'Týdenní cíl',
-                        style: const TextStyle(
-                          color: AppTheme.shellMuted,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    Text(
-                      '${units.distanceInPreferredUnit(_totalDistance).toStringAsFixed(1)} / ${units.formatDistance(goalKm, decimals: 0)}',
-                      style: const TextStyle(
-                        color: AppTheme.shellText,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        fontFeatures: [ui.FontFeature.tabularFigures()],
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    const Icon(
-                      Icons.edit_outlined,
-                      size: 14,
-                      color: AppTheme.shellMuted,
-                    ),
-                  ],
+        final barColor = progress.remainingKm <= 0
+            ? const Color(0xFF15803D)
+            : (isCurrent && progress.deltaVsExpectedKm <= -1.0
+                  ? const Color(0xFFB45309)
+                  : AppTheme.blueAccent);
+
+        return Semantics(
+          button: true,
+          label:
+              '${isMonthly ? 'Měsíční cíl' : 'Týdenní cíl'} ${units.formatDistance(activeGoalKm, decimals: 0)}, klepnutím upravíte',
+          child: Material(
+            color: AppTheme.shellBackground,
+            borderRadius: BorderRadius.circular(14),
+            child: InkWell(
+              onTap: () => _showEditVolumeGoalSheet(isMonthly: isMonthly),
+              borderRadius: BorderRadius.circular(14),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
                 ),
-                const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: SizedBox(
-                    height: 6,
-                    width: double.infinity,
-                    child: Stack(
-                      fit: StackFit.expand,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
                       children: [
-                        Container(color: AppTheme.shellSurfaceAlt),
-                        FractionallySizedBox(
-                          alignment: Alignment.centerLeft,
-                          widthFactor: progress.progressFraction,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: barColor,
-                              borderRadius: BorderRadius.circular(4),
+                        Icon(Icons.flag_rounded, size: 15, color: barColor),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            isMonthly ? 'Měsíční cíl' : 'Týdenní cíl',
+                            style: const TextStyle(
+                              color: AppTheme.shellMuted,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
                             ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        Text(
+                          '${units.distanceInPreferredUnit(_totalDistance).toStringAsFixed(1)} / ${units.formatDistance(activeGoalKm, decimals: 0)}',
+                          style: const TextStyle(
+                            color: AppTheme.shellText,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: [ui.FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(
+                          Icons.edit_outlined,
+                          size: 14,
+                          color: AppTheme.shellMuted,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: SizedBox(
+                        height: 6,
+                        width: double.infinity,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Container(color: AppTheme.shellSurfaceAlt),
+                            FractionallySizedBox(
+                              alignment: Alignment.centerLeft,
+                              widthFactor: progress.progressFraction,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: barColor,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${progress.percentInt} % splněno',
+                            style: const TextStyle(
+                              color: AppTheme.shellMuted,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w500,
+                              fontFeatures: [ui.FontFeature.tabularFigures()],
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        Flexible(
+                          child: Text(
+                            paceText,
+                            style: TextStyle(
+                              color: paceColor,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: const [
+                                ui.FontFeature.tabularFigures(),
+                              ],
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
                     ),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '${progress.percentInt} % splněno',
-                        style: const TextStyle(
-                          color: AppTheme.shellMuted,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w500,
-                          fontFeatures: [ui.FontFeature.tabularFigures()],
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    Flexible(
-                      child: Text(
-                        paceText,
-                        style: TextStyle(
-                          color: paceColor,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          fontFeatures: const [ui.FontFeature.tabularFigures()],
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                    const SizedBox(height: 6),
+                    Builder(
+                      builder: (context) {
+                        final minGoal = isMonthly ? 20.0 : 5.0;
+                        final baseMax = isMonthly ? 800.0 : 250.0;
+                        final maxGoal = activeGoalKm > baseMax
+                            ? activeGoalKm
+                            : baseMax;
+                        final clampedGoal = activeGoalKm.clamp(
+                          minGoal,
+                          maxGoal,
+                        );
+                        final sliderLabel = isMonthly
+                            ? 'Upravit měsíční cíl v km'
+                            : 'Upravit týdenní cíl v km';
+                        return SliderTheme(
+                          data: SliderTheme.of(context).copyWith(
+                            trackHeight: 4,
+                            activeTrackColor: barColor,
+                            inactiveTrackColor: AppTheme.shellSurfaceAlt,
+                            thumbColor: barColor,
+                            overlayColor: barColor.withValues(alpha: 0.14),
+                            thumbShape: const RoundSliderThumbShape(
+                              enabledThumbRadius: 7,
+                            ),
+                            overlayShape: const RoundSliderOverlayShape(
+                              overlayRadius: 15,
+                            ),
+                          ),
+                          child: Semantics(
+                            label: sliderLabel,
+                            value: '${clampedGoal.round()} km',
+                            child: Slider(
+                              value: clampedGoal,
+                              min: minGoal,
+                              max: maxGoal,
+                              divisions: ((maxGoal - minGoal) / 5)
+                                  .round()
+                                  .clamp(1, 200),
+                              onChanged: (value) {
+                                final nextKm = (value / 5).round() * 5.0;
+                                if (_volumeGoalDraftNotifier.value != nextKm) {
+                                  _volumeGoalDraftNotifier.value = nextKm;
+                                }
+                              },
+                              onChangeEnd: (value) async {
+                                final nextKm = (value / 5).round() * 5.0;
+                                _volumeGoalDraftNotifier.value = null;
+                                if (mounted) {
+                                  setState(() {
+                                    _volumeGoals = VolumeGoalSettings(
+                                      weeklyGoalKm: isMonthly
+                                          ? _volumeGoals.weeklyGoalKm
+                                          : nextKm,
+                                      monthlyGoalKm: isMonthly
+                                          ? nextKm
+                                          : _volumeGoals.monthlyGoalKm,
+                                    );
+                                  });
+                                }
+                                const service = VolumeGoalService();
+                                if (isMonthly) {
+                                  await service.saveMonthlyGoal(nextKm);
+                                } else {
+                                  await service.saveWeeklyGoal(nextKm);
+                                }
+                                unawaited(
+                                  WidgetKitSyncService.instance
+                                      .syncFromLiveData(force: true),
+                                );
+                              },
+                            ),
+                          ),
+                        );
+                      },
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
-                Builder(
-                  builder: (context) {
-                    final minGoal = isMonthly ? 20.0 : 5.0;
-                    final baseMax = isMonthly ? 800.0 : 250.0;
-                    final maxGoal = goalKm > baseMax ? goalKm : baseMax;
-                    final clampedGoal = goalKm.clamp(minGoal, maxGoal);
-                    final sliderLabel = isMonthly
-                        ? 'Upravit měsíční cíl v km'
-                        : 'Upravit týdenní cíl v km';
-                    return SliderTheme(
-                      data: SliderTheme.of(context).copyWith(
-                        trackHeight: 4,
-                        activeTrackColor: barColor,
-                        inactiveTrackColor: AppTheme.shellSurfaceAlt,
-                        thumbColor: barColor,
-                        overlayColor: barColor.withValues(alpha: 0.14),
-                        thumbShape: const RoundSliderThumbShape(
-                          enabledThumbRadius: 7,
-                        ),
-                        overlayShape: const RoundSliderOverlayShape(
-                          overlayRadius: 15,
-                        ),
-                      ),
-                      child: Semantics(
-                        label: sliderLabel,
-                        value: '${clampedGoal.round()} km',
-                        child: Slider(
-                          value: clampedGoal,
-                          min: minGoal,
-                          max: maxGoal,
-                          divisions: ((maxGoal - minGoal) / 5).round().clamp(
-                            1,
-                            200,
-                          ),
-                          onChanged: (value) {
-                            final nextKm = (value / 5).round() * 5.0;
-                            setState(() {
-                              _volumeGoals = VolumeGoalSettings(
-                                weeklyGoalKm: isMonthly
-                                    ? _volumeGoals.weeklyGoalKm
-                                    : nextKm,
-                                monthlyGoalKm: isMonthly
-                                    ? nextKm
-                                    : _volumeGoals.monthlyGoalKm,
-                              );
-                            });
-                          },
-                          onChangeEnd: (value) async {
-                            final nextKm = (value / 5).round() * 5.0;
-                            const service = VolumeGoalService();
-                            if (isMonthly) {
-                              await service.saveMonthlyGoal(nextKm);
-                            } else {
-                              await service.saveWeeklyGoal(nextKm);
-                            }
-                            unawaited(
-                              WidgetKitSyncService.instance.syncFromLiveData(
-                                force: true,
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 

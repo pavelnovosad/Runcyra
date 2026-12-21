@@ -19,10 +19,18 @@ class ShoeLabScreen extends StatefulWidget {
 
 class _ShoeLabScreenState extends State<ShoeLabScreen> {
   final String _shoeName = "Apex Carbon Prototype";
-  double _carbonRigidity = 0.85;
+  final ValueNotifier<double> _carbonRigidityNotifier = ValueNotifier<double>(
+    0.85,
+  );
   String _selectedPin = "Steel Needle (9mm Wet)";
   bool _show3DBiomechanics = false;
   int _selected3DMode = 0; // 0: Foot Strike, 1: Exploded Spike
+
+  @override
+  void dispose() {
+    _carbonRigidityNotifier.dispose();
+    super.dispose();
+  }
 
   SpikePinType get _currentSpikePinType {
     if (_selectedPin.contains("Ceramic")) {
@@ -46,9 +54,6 @@ class _ShoeLabScreenState extends State<ShoeLabScreen> {
 
   @override
   Widget build(BuildContext context) {
-    double energyReturn = 1.02 + (_carbonRigidity * 0.065);
-    double weightGrams = 120.0 + (_carbonRigidity * 15.0) + 12.0;
-
     return Scaffold(
       backgroundColor: AppTheme.shellBackground,
       appBar: AppBar(
@@ -85,53 +90,62 @@ class _ShoeLabScreenState extends State<ShoeLabScreen> {
                   ),
                 ],
               ),
-              child: Column(
-                children: [
-                  // Animated Carbon Plate Visualizer
-                  ShoePlateFatigueVisualizer(
-                    rigidity: _carbonRigidity,
-                    mileageKm: 340.0,
-                    maxMileageKm: 600.0,
-                    accentColor: _primaryColor,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _shoeName,
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.shellText,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Carbon plate rigidity: {pct}%'.trWith({
-                      'pct': (_carbonRigidity * 100).toStringAsFixed(0),
-                    }),
-                    style: const TextStyle(color: AppTheme.shellMuted),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+              child: ValueListenableBuilder<double>(
+                valueListenable: _carbonRigidityNotifier,
+                builder: (context, rigidity, _) {
+                  final energyReturn = 1.02 + (rigidity * 0.065);
+                  final weightGrams = 120.0 + (rigidity * 15.0) + 12.0;
+                  return Column(
                     children: [
-                      _buildMetric(
-                        'ENERGY RETURN'.tr(),
-                        "+${((energyReturn - 1.0) * 100).toStringAsFixed(1)}%",
-                        _accentColor,
+                      // Animated Carbon Plate Visualizer
+                      RepaintBoundary(
+                        child: ShoePlateFatigueVisualizer(
+                          rigidity: rigidity,
+                          mileageKm: 340.0,
+                          maxMileageKm: 600.0,
+                          accentColor: _primaryColor,
+                        ),
                       ),
-                      _buildMetric(
-                        'WEIGHT'.tr(),
-                        "${weightGrams.toStringAsFixed(0)}g",
-                        AppTheme.shellText,
+                      const SizedBox(height: 8),
+                      Text(
+                        _shoeName,
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.shellText,
+                        ),
                       ),
-                      _buildMetric(
-                        'SPIKE PINS'.tr(),
-                        _selectedPin.tr().split(' ')[0],
-                        _primaryColor,
+                      const SizedBox(height: 6),
+                      Text(
+                        'Carbon plate rigidity: {pct}%'.trWith({
+                          'pct': (rigidity * 100).toStringAsFixed(0),
+                        }),
+                        style: const TextStyle(color: AppTheme.shellMuted),
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children: [
+                          _buildMetric(
+                            'ENERGY RETURN'.tr(),
+                            "+${((energyReturn - 1.0) * 100).toStringAsFixed(1)}%",
+                            _accentColor,
+                          ),
+                          _buildMetric(
+                            'WEIGHT'.tr(),
+                            "${weightGrams.toStringAsFixed(0)}g",
+                            AppTheme.shellText,
+                          ),
+                          _buildMetric(
+                            'SPIKE PINS'.tr(),
+                            _selectedPin.tr().split(' ')[0],
+                            _primaryColor,
+                          ),
+                        ],
                       ),
                     ],
-                  ),
-                ],
+                  );
+                },
               ),
             ),
             const SizedBox(height: 24),
@@ -145,15 +159,22 @@ class _ShoeLabScreenState extends State<ShoeLabScreen> {
                 color: AppTheme.shellText,
               ),
             ),
-            Slider(
-              value: _carbonRigidity,
-              min: 0.1,
-              max: 1.0,
-              divisions: 18,
-              activeColor: _primaryColor,
-              inactiveColor: AppTheme.shellSurfaceAlt,
-              onChangeStart: (_) => HapticService.selection(),
-              onChanged: (v) => setState(() => _carbonRigidity = v),
+            ValueListenableBuilder<double>(
+              valueListenable: _carbonRigidityNotifier,
+              builder: (context, rigidity, _) {
+                return Slider(
+                  value: rigidity,
+                  min: 0.1,
+                  max: 1.0,
+                  divisions: 18,
+                  activeColor: _primaryColor,
+                  inactiveColor: AppTheme.shellSurfaceAlt,
+                  onChangeStart: (_) => HapticService.selection(),
+                  onChanged: (v) {
+                    _carbonRigidityNotifier.value = v;
+                  },
+                );
+              },
             ),
             const SizedBox(height: 16),
 
@@ -320,10 +341,15 @@ class _ShoeLabScreenState extends State<ShoeLabScreen> {
                   strikeType: FootStrikeType.midfootStrike,
                 )
               else
-                Spatial3DExplodedShoe(
-                  height: 380,
-                  carbonRigidity: _carbonRigidity,
-                  pinType: _currentSpikePinType,
+                ValueListenableBuilder<double>(
+                  valueListenable: _carbonRigidityNotifier,
+                  builder: (context, rigidity, _) {
+                    return Spatial3DExplodedShoe(
+                      height: 380,
+                      carbonRigidity: rigidity,
+                      pinType: _currentSpikePinType,
+                    );
+                  },
                 ),
             ],
             const SizedBox(height: 24),

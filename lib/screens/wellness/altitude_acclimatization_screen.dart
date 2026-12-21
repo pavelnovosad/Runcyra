@@ -42,6 +42,7 @@ class _AltitudeAcclimatizationScreenState
   bool _breathingGuideActive = false; // Hypoxic breathing guide state
   int _breathCounter = 0; // Breathing breath countdown / timer
   final ValueNotifier<int> _breathTick = ValueNotifier<int>(0);
+  final ValueNotifier<int> _controlsTick = ValueNotifier<int>(0);
 
   // Respiration rate & Hyperventilation (Item 19)
   double _respirationRateBpm = 16.0; // breaths per minute (10.0 to 45.0)
@@ -92,79 +93,77 @@ class _AltitudeAcclimatizationScreenState
     _particleController.dispose();
     _breathingTimer?.cancel();
     _breathTick.dispose();
+    _controlsTick.dispose();
     super.dispose();
   }
 
   void _recalculateAltitudeMetrics() {
-    setState(() {
-      final double alt = _altitudeMeters;
-      final double days = _acclimatizationDays;
+    final double alt = _altitudeMeters;
+    final double days = _acclimatizationDays;
 
-      // 1. Partial pressure of oxygen PO2 drops with altitude
-      _partialPressureO2 = 159.0 * math.exp(-alt / 7400.0);
+    // 1. Partial pressure of oxygen PO2 drops with altitude
+    _partialPressureO2 = 159.0 * math.exp(-alt / 7400.0);
 
-      // 2. SpO2 blood saturation drops with altitude, but recovers with days
-      final double unacclimatizedSpo2 = 99.0 - (alt / 100.0) * 0.38;
-      final double adaptationFactor = 1.0 - math.exp(-days / 5.0);
-      _spo2Percent =
-          (unacclimatizedSpo2 +
-                  (99.0 - unacclimatizedSpo2) * 0.7 * adaptationFactor)
-              .clamp(70.0, 99.0);
+    // 2. SpO2 blood saturation drops with altitude, but recovers with days
+    final double unacclimatizedSpo2 = 99.0 - (alt / 100.0) * 0.38;
+    final double adaptationFactor = 1.0 - math.exp(-days / 5.0);
+    _spo2Percent =
+        (unacclimatizedSpo2 +
+                (99.0 - unacclimatizedSpo2) * 0.7 * adaptationFactor)
+            .clamp(70.0, 99.0);
 
-      // 3. EPO (Erythropoietin) production is stimulated by hypoxia. Peaks around day 3, then stabilizes
-      final double rawEpo =
-          1.0 +
-          (alt / 1000.0) * 1.8 * math.exp(-math.pow(days - 3.0, 2) / 18.0);
-      _epoStimulusIndex = rawEpo.clamp(1.0, 8.5);
+    // 3. EPO (Erythropoietin) production is stimulated by hypoxia. Peaks around day 3, then stabilizes
+    final double rawEpo =
+        1.0 + (alt / 1000.0) * 1.8 * math.exp(-math.pow(days - 3.0, 2) / 18.0);
+    _epoStimulusIndex = rawEpo.clamp(1.0, 8.5);
 
-      // 4. VO2 max penalty: drops ~1% per 100m above 1500m unacclimatized.
-      if (alt <= 1500.0) {
-        _vo2MaxPenaltyPct = 0.0;
-      } else {
-        final double basePenalty = ((alt - 1500.0) / 100.0) * 1.0;
-        _vo2MaxPenaltyPct = basePenalty * (1.0 - 0.45 * adaptationFactor);
-      }
+    // 4. VO2 max penalty: drops ~1% per 100m above 1500m unacclimatized.
+    if (alt <= 1500.0) {
+      _vo2MaxPenaltyPct = 0.0;
+    } else {
+      final double basePenalty = ((alt - 1500.0) / 100.0) * 1.0;
+      _vo2MaxPenaltyPct = basePenalty * (1.0 - 0.45 * adaptationFactor);
+    }
 
-      // 5. Overall Acclimatization Index
-      _acclimatizationIndex = (days / 14.0 * 100.0).clamp(0.0, 100.0);
+    // 5. Overall Acclimatization Index
+    _acclimatizationIndex = (days / 14.0 * 100.0).clamp(0.0, 100.0);
 
-      // 6. Mitochondrial altitude index (Item 16)
-      _mitochondrialAltIndex = (100.0 - (alt / 120.0) + (days * 1.8)).clamp(
-        50.0,
-        100.0,
+    // 6. Mitochondrial altitude index (Item 16)
+    _mitochondrialAltIndex = (100.0 - (alt / 120.0) + (days * 1.8)).clamp(
+      50.0,
+      100.0,
+    );
+
+    // 7. AMS Risk Score (Item 15)
+    // Risk is high above 2200m, especially in the first few days
+    if (alt < 2000.0) {
+      _amsRiskScore = 5.0;
+    } else {
+      final double altitudeStress = (alt - 2000.0) / 30.0;
+      _amsRiskScore = (altitudeStress * math.exp(-days / 4.0)).clamp(
+        10.0,
+        95.0,
       );
+    }
 
-      // 7. AMS Risk Score (Item 15)
-      // Risk is high above 2200m, especially in the first few days
-      if (alt < 2000.0) {
-        _amsRiskScore = 5.0;
-      } else {
-        final double altitudeStress = (alt - 2000.0) / 30.0;
-        _amsRiskScore = (altitudeStress * math.exp(-days / 4.0)).clamp(
-          10.0,
-          95.0,
-        );
-      }
+    // 8. Pace-to-Altitude Converter (Item 13)
+    final double totalSeconds = (_targetPaceMin * 60) + _targetPaceSec;
+    // Pace gets slower with altitude and drops again as you adapt
+    double pacePaceMultiplier = 1.0;
+    if (alt > 1000.0) {
+      pacePaceMultiplier +=
+          ((alt - 1000.0) / 1000.0) * 0.045 * (1.0 - 0.45 * adaptationFactor);
+    }
+    final double adjustedSeconds = totalSeconds * pacePaceMultiplier;
+    final int adjustedMin = adjustedSeconds ~/ 60;
+    final int adjustedSec = (adjustedSeconds % 60).round();
+    _adjustedPaceString =
+        '$adjustedMin:${adjustedSec.toString().padLeft(2, '0')} min/km';
 
-      // 8. Pace-to-Altitude Converter (Item 13)
-      final double totalSeconds = (_targetPaceMin * 60) + _targetPaceSec;
-      // Pace gets slower with altitude and drops again as you adapt
-      double pacePaceMultiplier = 1.0;
-      if (alt > 1000.0) {
-        pacePaceMultiplier +=
-            ((alt - 1000.0) / 1000.0) * 0.045 * (1.0 - 0.45 * adaptationFactor);
-      }
-      final double adjustedSeconds = totalSeconds * pacePaceMultiplier;
-      final int adjustedMin = adjustedSeconds ~/ 60;
-      final int adjustedSec = (adjustedSeconds % 60).round();
-      _adjustedPaceString =
-          '$adjustedMin:${adjustedSec.toString().padLeft(2, '0')} min/km';
-
-      // 9. Detekce hyperventilace (Item 19)
-      final double safeRespirationLimit =
-          22.0 + (alt > 2000.0 ? (alt - 2000.0) / 400.0 : 0.0) - (days * 0.3);
-      _hyperventilationDetected = _respirationRateBpm > safeRespirationLimit;
-    });
+    // 9. Detekce hyperventilace (Item 19)
+    final double safeRespirationLimit =
+        22.0 + (alt > 2000.0 ? (alt - 2000.0) / 400.0 : 0.0) - (days * 0.3);
+    _hyperventilationDetected = _respirationRateBpm > safeRespirationLimit;
   }
 
   void _addSimulatedAltitudeRun() {
@@ -270,28 +269,33 @@ class _AltitudeAcclimatizationScreenState
                             letterSpacing: 0.8,
                           ),
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: _spo2Percent > 92
-                                ? _neonCyan.withValues(alpha: 0.1)
-                                : _neonPink.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                              color: _spo2Percent > 92
-                                  ? _neonCyan.withValues(alpha: 0.3)
-                                  : _neonPink.withValues(alpha: 0.3),
+                        ValueListenableBuilder<int>(
+                          valueListenable: _controlsTick,
+                          builder: (context, _, _) => Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
                             ),
-                          ),
-                          child: Text(
-                            'SPO2: ${_spo2Percent.toStringAsFixed(0)}%',
-                            style: TextStyle(
-                              color: _spo2Percent > 92 ? _neonCyan : _neonPink,
-                              fontSize: 8,
-                              fontWeight: FontWeight.bold,
+                            decoration: BoxDecoration(
+                              color: _spo2Percent > 92
+                                  ? _neonCyan.withValues(alpha: 0.1)
+                                  : _neonPink.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: _spo2Percent > 92
+                                    ? _neonCyan.withValues(alpha: 0.3)
+                                    : _neonPink.withValues(alpha: 0.3),
+                              ),
+                            ),
+                            child: Text(
+                              'SPO2: ${_spo2Percent.toStringAsFixed(0)}%',
+                              style: TextStyle(
+                                color: _spo2Percent > 92
+                                    ? _neonCyan
+                                    : _neonPink,
+                                fontSize: 8,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
                         ),
@@ -305,7 +309,10 @@ class _AltitudeAcclimatizationScreenState
                       width: double.infinity,
                       child: RepaintBoundary(
                         child: AnimatedBuilder(
-                          animation: _particleController,
+                          animation: Listenable.merge([
+                            _particleController,
+                            _controlsTick,
+                          ]),
                           builder: (context, child) {
                             return CustomPaint(
                               painter: _AltitudeHorizonPainter(
@@ -328,79 +335,82 @@ class _AltitudeAcclimatizationScreenState
 
               // 2. Altitude & Acclimatization Days Sliders
               _buildGlassmorphicCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'NADMOŘSKÁ VÝŠKA (M.N.M.)',
-                          style: TextStyle(
-                            color: _textWhite,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _controlsTick,
+                  builder: (context, _, _) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'NADMOŘSKÁ VÝŠKA (M.N.M.)',
+                            style: TextStyle(
+                              color: _textWhite,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
-                        ),
-                        Text(
-                          '${_altitudeMeters.toStringAsFixed(0)} m',
-                          style: const TextStyle(
-                            color: _neonGold,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w900,
+                          Text(
+                            '${_altitudeMeters.toStringAsFixed(0)} m',
+                            style: const TextStyle(
+                              color: _neonGold,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w900,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                    Slider.adaptive(
-                      activeColor: _neonGold,
-                      inactiveColor: Colors.white.withValues(alpha: 0.05),
-                      min: 0.0,
-                      max: 5000.0,
-                      value: _altitudeMeters,
-                      onChanged: (val) {
-                        setState(() {
+                        ],
+                      ),
+                      Slider.adaptive(
+                        activeColor: _neonGold,
+                        inactiveColor: Colors.white.withValues(alpha: 0.05),
+                        min: 0.0,
+                        max: 5000.0,
+                        divisions: 100,
+                        value: _altitudeMeters,
+                        onChanged: (val) {
                           _altitudeMeters = val;
                           _recalculateAltitudeMetrics();
-                        });
-                      },
-                    ),
-                    const Divider(color: Colors.white10),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'DNY STRÁVENÉ VE VÝŠCE (AKLIMATIZACE)',
-                          style: TextStyle(
-                            color: _textWhite,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
+                          _controlsTick.value += 1;
+                        },
+                      ),
+                      const Divider(color: Colors.white10),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'DNY STRÁVENÉ VE VÝŠCE (AKLIMATIZACE)',
+                            style: TextStyle(
+                              color: _textWhite,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
-                        ),
-                        Text(
-                          '${_acclimatizationDays.toStringAsFixed(0)} dní',
-                          style: const TextStyle(
-                            color: _neonCyan,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w900,
+                          Text(
+                            '${_acclimatizationDays.toStringAsFixed(0)} dní',
+                            style: const TextStyle(
+                              color: _neonCyan,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w900,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                    Slider.adaptive(
-                      activeColor: _neonCyan,
-                      inactiveColor: Colors.white.withValues(alpha: 0.05),
-                      min: 1.0,
-                      max: 21.0,
-                      value: _acclimatizationDays,
-                      onChanged: (val) {
-                        setState(() {
+                        ],
+                      ),
+                      Slider.adaptive(
+                        activeColor: _neonCyan,
+                        inactiveColor: Colors.white.withValues(alpha: 0.05),
+                        min: 1.0,
+                        max: 21.0,
+                        divisions: 20,
+                        value: _acclimatizationDays,
+                        onChanged: (val) {
                           _acclimatizationDays = val;
                           _recalculateAltitudeMetrics();
-                        });
-                      },
-                    ),
-                  ],
+                          _controlsTick.value += 1;
+                        },
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
@@ -417,100 +427,105 @@ class _AltitudeAcclimatizationScreenState
               ),
               const SizedBox(height: 8),
               _buildGlassmorphicCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'NÍŽINNÉ CÍLOVÉ TEMPO',
-                          style: TextStyle(
-                            color: _textWhite,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _controlsTick,
+                  builder: (context, _, _) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'NÍŽINNÉ CÍLOVÉ TEMPO',
+                            style: TextStyle(
+                              color: _textWhite,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
-                        ),
-                        Text(
-                          '${_targetPaceMin.toInt()}:${_targetPaceSec.toInt().toString().padLeft(2, '0')} min/km',
-                          style: const TextStyle(
-                            color: _neonCyan,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w900,
+                          Text(
+                            '${_targetPaceMin.toInt()}:${_targetPaceSec.toInt().toString().padLeft(2, '0')} min/km',
+                            style: const TextStyle(
+                              color: _neonCyan,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w900,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Slider.adaptive(
-                            activeColor: _neonCyan,
-                            inactiveColor: Colors.white.withValues(alpha: 0.05),
-                            min: 3.0,
-                            max: 8.0,
-                            divisions: 5,
-                            value: _targetPaceMin,
-                            onChanged: (val) {
-                              setState(() {
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Slider.adaptive(
+                              activeColor: _neonCyan,
+                              inactiveColor: Colors.white.withValues(
+                                alpha: 0.05,
+                              ),
+                              min: 3.0,
+                              max: 8.0,
+                              divisions: 5,
+                              value: _targetPaceMin,
+                              onChanged: (val) {
                                 _targetPaceMin = val;
                                 _recalculateAltitudeMetrics();
-                              });
-                            },
+                                _controlsTick.value += 1;
+                              },
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Slider.adaptive(
-                            activeColor: _neonCyan,
-                            inactiveColor: Colors.white.withValues(alpha: 0.05),
-                            min: 0.0,
-                            max: 55.0,
-                            divisions: 11,
-                            value: _targetPaceSec,
-                            onChanged: (val) {
-                              setState(() {
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Slider.adaptive(
+                              activeColor: _neonCyan,
+                              inactiveColor: Colors.white.withValues(
+                                alpha: 0.05,
+                              ),
+                              min: 0.0,
+                              max: 55.0,
+                              divisions: 11,
+                              value: _targetPaceSec,
+                              onChanged: (val) {
                                 _targetPaceSec = val;
                                 _recalculateAltitudeMetrics();
-                              });
-                            },
+                                _controlsTick.value += 1;
+                              },
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const Divider(color: Colors.white10),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'KOMPENZAČNÍ VÝŠKOVÉ TEMPO',
-                          style: TextStyle(
-                            color: _textMuted,
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        Text(
-                          _adjustedPaceString,
-                          style: const TextStyle(
-                            color: _neonGold,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Korekce tempa zamezuje předčasné svalové acidóze a akumulaci laktátu v hypoxickém prostředí.',
-                      style: TextStyle(
-                        color: _textMuted,
-                        fontSize: 8,
-                        height: 1.3,
+                        ],
                       ),
-                    ),
-                  ],
+                      const Divider(color: Colors.white10),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'KOMPENZAČNÍ VÝŠKOVÉ TEMPO',
+                            style: TextStyle(
+                              color: _textMuted,
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          Text(
+                            _adjustedPaceString,
+                            style: const TextStyle(
+                              color: _neonGold,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Korekce tempa zamezuje předčasné svalové acidóze a akumulaci laktátu v hypoxickém prostředí.',
+                        style: TextStyle(
+                          color: _textMuted,
+                          fontSize: 8,
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
@@ -527,35 +542,39 @@ class _AltitudeAcclimatizationScreenState
               ),
               const SizedBox(height: 8),
               _buildGlassmorphicCard(
-                child: Column(
-                  children: [
-                    _buildMetricRow(
-                      title: 'Mitochondriální výškový index',
-                      value: '${_mitochondrialAltIndex.toStringAsFixed(0)} %',
-                      color: _mitochondrialAltIndex > 80.0
-                          ? _neonCyan
-                          : _neonPink,
-                      subtitle: 'Buněčná efektivita přenosu kyslíku v hypoxii',
-                    ),
-                    const Divider(color: Colors.white10),
-                    // Item 15: AMS Alarm
-                    _buildMetricRow(
-                      title: 'Riziko akutní horské nemoci (AMS)',
-                      value: _altitudeMeters < 2000.0
-                          ? 'BEZPEČNÉ (NÍZKÉ)'
-                          : '${_amsRiskScore.toStringAsFixed(0)}% (${_amsRiskScore > 40.0 ? "POZOR" : "OPTIMÁLNÍ"})',
-                      color: _amsRiskScore > 40.0 ? _neonPink : _neonCyan,
-                      subtitle:
-                          'Varování před horskou nemocí na základě SpO2 a HRV',
-                    ),
-                    const Divider(color: Colors.white10),
-                    _buildMetricRow(
-                      title: 'Saturace kyslíku (SpO2)',
-                      value: '${_spo2Percent.toStringAsFixed(0)} %',
-                      color: _spo2Percent > 92.0 ? _neonCyan : _neonPink,
-                      subtitle: 'Aktuální nasycení krevního hemoglobinu',
-                    ),
-                  ],
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _controlsTick,
+                  builder: (context, _, _) => Column(
+                    children: [
+                      _buildMetricRow(
+                        title: 'Mitochondriální výškový index',
+                        value: '${_mitochondrialAltIndex.toStringAsFixed(0)} %',
+                        color: _mitochondrialAltIndex > 80.0
+                            ? _neonCyan
+                            : _neonPink,
+                        subtitle:
+                            'Buněčná efektivita přenosu kyslíku v hypoxii',
+                      ),
+                      const Divider(color: Colors.white10),
+                      // Item 15: AMS Alarm
+                      _buildMetricRow(
+                        title: 'Riziko akutní horské nemoci (AMS)',
+                        value: _altitudeMeters < 2000.0
+                            ? 'BEZPEČNÉ (NÍZKÉ)'
+                            : '${_amsRiskScore.toStringAsFixed(0)}% (${_amsRiskScore > 40.0 ? "POZOR" : "OPTIMÁLNÍ"})',
+                        color: _amsRiskScore > 40.0 ? _neonPink : _neonCyan,
+                        subtitle:
+                            'Varování před horskou nemocí na základě SpO2 a HRV',
+                      ),
+                      const Divider(color: Colors.white10),
+                      _buildMetricRow(
+                        title: 'Saturace kyslíku (SpO2)',
+                        value: '${_spo2Percent.toStringAsFixed(0)} %',
+                        color: _spo2Percent > 92.0 ? _neonCyan : _neonPink,
+                        subtitle: 'Aktuální nasycení krevního hemoglobinu',
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
@@ -714,55 +733,62 @@ class _AltitudeAcclimatizationScreenState
                         height: 1.4,
                       ),
                     ),
-                    Slider.adaptive(
-                      activeColor: _hyperventilationDetected
-                          ? _neonPink
-                          : _neonCyan,
-                      inactiveColor: Colors.white.withValues(alpha: 0.05),
-                      min: 10.0,
-                      max: 45.0,
-                      divisions: 35,
-                      value: _respirationRateBpm,
-                      onChanged: (val) {
-                        setState(() {
-                          _respirationRateBpm = val;
-                          _recalculateAltitudeMetrics();
-                        });
-                      },
-                    ),
-                    if (_hyperventilationDetected) ...[
-                      const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: _neonPink.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: _neonPink.withValues(alpha: 0.35),
+                    ValueListenableBuilder<int>(
+                      valueListenable: _controlsTick,
+                      builder: (context, _, _) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Slider.adaptive(
+                            activeColor: _hyperventilationDetected
+                                ? _neonPink
+                                : _neonCyan,
+                            inactiveColor: Colors.white.withValues(alpha: 0.05),
+                            min: 10.0,
+                            max: 45.0,
+                            divisions: 35,
+                            value: _respirationRateBpm,
+                            onChanged: (val) {
+                              _respirationRateBpm = val;
+                              _recalculateAltitudeMetrics();
+                              _controlsTick.value += 1;
+                            },
                           ),
-                        ),
-                        child: Row(
-                          children: const [
-                            Icon(
-                              Icons.warning_amber_rounded,
-                              color: _neonPink,
-                              size: 18,
-                            ),
-                            SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                '⚠️ ALARM HYPERVENTILACE! Vaše dechová frekvence je kritická. Svaly nedostávají dostatek CO2 pro uvolnění kyslíku z hemoglobinu (Bohrův efekt). Okamžitě zkraťte krok a dýchejte zhluboka do břicha!',
-                                style: TextStyle(
-                                  color: _textWhite,
-                                  fontSize: 8.5,
-                                  height: 1.3,
+                          if (_hyperventilationDetected) ...[
+                            const SizedBox(height: 8),
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: _neonPink.withValues(alpha: 0.08),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: _neonPink.withValues(alpha: 0.35),
                                 ),
+                              ),
+                              child: Row(
+                                children: const [
+                                  Icon(
+                                    Icons.warning_amber_rounded,
+                                    color: _neonPink,
+                                    size: 18,
+                                  ),
+                                  SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      '⚠️ ALARM HYPERVENTILACE! Vaše dechová frekvence je kritická. Svaly nedostávají dostatek CO2 pro uvolnění kyslíku z hemoglobinu (Bohrův efekt). Okamžitě zkraťte krok a dýchejte zhluboka do břicha!',
+                                      style: TextStyle(
+                                        color: _textWhite,
+                                        fontSize: 8.5,
+                                        height: 1.3,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
-                        ),
+                        ],
                       ),
-                    ],
+                    ),
                   ],
                 ),
               ),
