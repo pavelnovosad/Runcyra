@@ -8,6 +8,7 @@ import '../../models/widget_studio_models.dart';
 import '../native_surface_export_service.dart';
 import '../training/training_service.dart';
 import '../training/volume_goal_service.dart';
+import '../../utils/formatters.dart';
 import 'watch_connectivity_service.dart';
 
 @immutable
@@ -53,10 +54,11 @@ class WidgetKitSyncService {
   }
 
   static String _formatPace(double paceSecondsPerKm) {
-    final totalSeconds = paceSecondsPerKm.round();
-    final mins = totalSeconds ~/ 60;
-    final secs = totalSeconds % 60;
-    return '$mins:${secs.toString().padLeft(2, '0')}';
+    return RunCyraFormatters.formatPaceSeconds(
+      paceSecondsPerKm,
+      fallback: '0:00',
+      respectUnitPreference: false,
+    );
   }
 
   static WidgetKitSnapshot buildSnapshot({

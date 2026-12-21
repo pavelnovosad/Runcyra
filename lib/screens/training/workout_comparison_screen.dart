@@ -172,13 +172,10 @@ class _WorkoutComparisonScreenState extends State<WorkoutComparisonScreen> {
   }
 
   static String _formatPace(double? secondsPerKm) {
-    if (secondsPerKm == null || !secondsPerKm.isFinite || secondsPerKm <= 0) {
-      return '--:--';
-    }
-    final total = secondsPerKm.round();
-    final mins = total ~/ 60;
-    final secs = total % 60;
-    return '$mins:${secs.toString().padLeft(2, '0')}';
+    return RunCyraFormatters.formatPaceSeconds(
+      secondsPerKm,
+      respectUnitPreference: false,
+    );
   }
 
   static String _formatSignedDeltaSeconds(

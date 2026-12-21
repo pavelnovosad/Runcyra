@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../localization/app_strings.dart';
 import '../../services/haptic_service.dart';
+import '../../utils/formatters.dart';
 
 class InteractivePacingScreen extends StatefulWidget {
   const InteractivePacingScreen({super.key});
@@ -94,9 +95,12 @@ class _InteractivePacingScreenState extends State<InteractivePacingScreen>
   }
 
   String _formatPace(double seconds) {
-    final int mins = seconds ~/ 60;
-    final int secs = (seconds % 60).toInt();
-    return '$mins:${secs.toString().padLeft(2, '0')} / km';
+    final formatted = RunCyraFormatters.formatPaceSeconds(
+      seconds,
+      fallback: '0:00',
+      respectUnitPreference: false,
+    );
+    return '$formatted / km';
   }
 
   @override

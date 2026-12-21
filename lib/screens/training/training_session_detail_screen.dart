@@ -16,6 +16,7 @@ import '../../models/map_area.dart';
 import '../../models/map_conquest_season_models.dart';
 import '../../models/nutrition_models.dart';
 import '../../models/split_data.dart';
+import '../../utils/formatters.dart';
 import '../../models/training_session.dart';
 import '../../models/user_profile.dart';
 import '../../models/user_zones.dart';
@@ -484,12 +485,13 @@ class _TrainingSessionDetailScreenState
   }
 
   String _formatPace(double paceSecondsPerKm) {
-    double factor = _useMetricPace ? 1.0 : 1.60934;
-    double adjPace = paceSecondsPerKm * factor;
-    final minutes = (adjPace / 60).floor();
-    final seconds = (adjPace % 60).round();
-    final secondsStr = seconds.toString().padLeft(2, '0');
-    return '$minutes:$secondsStr ${_useMetricPace ? 'min/km' : 'min/mile'}';
+    final factor = _useMetricPace ? 1.0 : 1.60934;
+    final formatted = RunCyraFormatters.formatPaceSeconds(
+      paceSecondsPerKm * factor,
+      fallback: '0:00',
+      respectUnitPreference: false,
+    );
+    return '$formatted ${_useMetricPace ? 'min/km' : 'min/mile'}';
   }
 
   String _formatDate(DateTime date) {

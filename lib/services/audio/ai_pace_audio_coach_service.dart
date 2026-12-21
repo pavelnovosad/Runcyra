@@ -5,6 +5,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../haptic_service.dart';
 import '../preferences/unit_preferences_service.dart';
+import '../../utils/formatters.dart';
 
 enum AudioCoachLanguage { cs, en, de, es }
 
@@ -907,9 +908,11 @@ class AiPaceAudioCoachService {
   }
 
   String _formatPace(int totalSeconds) {
-    final mins = totalSeconds ~/ 60;
-    final secs = totalSeconds % 60;
-    return '$mins:${secs.toString().padLeft(2, '0')}';
+    return RunCyraFormatters.formatPaceSeconds(
+      totalSeconds.toDouble(),
+      fallback: '0:00',
+      respectUnitPreference: false,
+    );
   }
 
   String _formatDistanceCz(double meters) {

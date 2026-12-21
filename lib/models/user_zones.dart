@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/formatters.dart';
 
 /// User's custom zone configuration
 class UserZoneConfig {
@@ -273,9 +274,11 @@ class PaceZone {
   }
 
   String _formatPace(double secondsPerKm) {
-    final mins = (secondsPerKm / 60).floor();
-    final secs = (secondsPerKm % 60).round();
-    return '$mins:${secs.toString().padLeft(2, '0')}';
+    return RunCyraFormatters.formatPaceSeconds(
+      secondsPerKm,
+      fallback: '0:00',
+      respectUnitPreference: false,
+    );
   }
 
   Map<String, dynamic> toJson() => {

@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import '../../utils/formatters.dart';
 
 /// Target intensity types for workout intervals.
 enum StepTargetType {
@@ -117,9 +118,11 @@ class StepTarget {
   }
 
   static String _formatPace(int secPerKm) {
-    final mins = secPerKm ~/ 60;
-    final secs = secPerKm % 60;
-    return '$mins:${secs.toString().padLeft(2, '0')}';
+    return RunCyraFormatters.formatPaceSeconds(
+      secPerKm.toDouble(),
+      fallback: '0:00',
+      respectUnitPreference: false,
+    );
   }
 
   Map<String, dynamic> toJson() => {

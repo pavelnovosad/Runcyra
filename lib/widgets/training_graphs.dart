@@ -3,6 +3,7 @@ import '../localization/app_strings.dart';
 import '../services/preferences/unit_preferences_service.dart';
 import '../theme/app_typography.dart';
 import '../theme/app_theme.dart';
+import '../utils/formatters.dart';
 
 List<GraphDataPoint> downsampleGraphPoints(
   List<GraphDataPoint> data, {
@@ -525,16 +526,7 @@ class _TrainingGraphState extends State<TrainingGraph> {
   }
 
   String _formatPace(double secondsPerKm) {
-    final adjusted = UnitPreferencesService.instance.isImperial
-        ? secondsPerKm / UnitPreferencesService.kmToMiles
-        : secondsPerKm;
-    var mins = (adjusted / 60).floor();
-    var secs = (adjusted % 60).round();
-    if (secs >= 60) {
-      mins += 1;
-      secs = 0;
-    }
-    return '$mins:${secs.toString().padLeft(2, '0')}';
+    return RunCyraFormatters.formatPaceSeconds(secondsPerKm, fallback: '0:00');
   }
 }
 

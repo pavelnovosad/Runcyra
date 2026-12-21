@@ -1,5 +1,6 @@
 import '../../models/synced_activity.dart';
 import '../../models/training_session.dart';
+import '../../utils/formatters.dart';
 
 class RaceAnalysisService {
   static const List<double> _standardRaceDistancesMeters = <double>[
@@ -531,10 +532,11 @@ class RaceAnalysisService {
   }
 
   static String _formatPace(double secondsPerKm) {
-    final total = secondsPerKm.round();
-    final minutes = total ~/ 60;
-    final seconds = total % 60;
-    return '$minutes:${seconds.toString().padLeft(2, '0')}';
+    return RunCyraFormatters.formatPaceSeconds(
+      secondsPerKm,
+      fallback: '0:00',
+      respectUnitPreference: false,
+    );
   }
 
   static String _formatSplitDuration(double seconds) {

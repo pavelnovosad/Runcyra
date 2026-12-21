@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../models/user_zones.dart';
 import '../../models/zone_data.dart';
+import '../../utils/formatters.dart';
 
 /// Service for calculating zone distributions from time-series data
 class ZoneCalculationService {
@@ -300,8 +301,10 @@ class ZoneCalculationService {
   }
 
   String _formatPace(double secondsPerKm) {
-    final mins = (secondsPerKm / 60).floor();
-    final secs = (secondsPerKm % 60).round();
-    return '$mins:${secs.toString().padLeft(2, '0')}';
+    return RunCyraFormatters.formatPaceSeconds(
+      secondsPerKm,
+      fallback: '0:00',
+      respectUnitPreference: false,
+    );
   }
 }
