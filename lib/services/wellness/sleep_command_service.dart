@@ -9,6 +9,7 @@ import '../../models/sleep_command_models.dart';
 import '../../models/wellness_snapshot.dart';
 import '../habits/habit_service.dart';
 import '../aws/aws_backup_service.dart';
+import '../app_refresh_service.dart';
 import 'wellness_service.dart';
 
 class SleepCommandService {
@@ -245,6 +246,8 @@ class SleepCommandService {
         'flexibilityMinutes': settings.flexibilityMinutes,
       }),
     );
+    clearCache();
+    AppRefreshService.instance.bump();
     AwsBackupService.instance.scheduleSync();
   }
 

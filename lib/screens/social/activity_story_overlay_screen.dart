@@ -139,677 +139,747 @@ class _ActivityStoryOverlayScreenState extends State<ActivityStoryOverlayScreen>
       body: SafeArea(
         child: Stack(
           children: [
-            SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16.0,
-                vertical: 8.0,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Description
-                  Text(
-                    'ACTIVITY PHOTO OVERLAY & BRAND PROMO STUDIO'.tr(),
-                    style: TextStyle(
-                      color: _neonCyan,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.5,
+            ExcludeFocus(
+              excluding: _showSuccessDialog,
+              child: ExcludeSemantics(
+                excluding: _showSuccessDialog,
+                child: IgnorePointer(
+                  ignoring: _showSuccessDialog,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16.0,
+                      vertical: 8.0,
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Generujte dechberoucí 9:16 fotokarty z vašich tréninků určené pro Instagram Stories. Organické promo, kterým se běžci chtějí chlubit sami.',
-                    style: TextStyle(
-                      color: _textMuted,
-                      fontSize: 12,
-                      height: 1.45,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Description
+                        Text(
+                          'ACTIVITY PHOTO OVERLAY & BRAND PROMO STUDIO'.tr(),
+                          style: TextStyle(
+                            color: _neonCyan,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.5,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Generujte dechberoucí 9:16 fotokarty z vašich tréninků určené pro Instagram Stories. Organické promo, kterým se běžci chtějí chlubit sami.',
+                          style: TextStyle(
+                            color: _textMuted,
+                            fontSize: 12,
+                            height: 1.45,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
 
-                  // 1. Interactive 9:16 Instagram Story Preview
-                  Center(
-                    child: CyraCard(
-                      radius: 28,
-                      padding: const EdgeInsets.all(10),
-                      glow: _accentColor.withValues(alpha: 0.15),
-                      child: Column(
-                        children: [
-                          // Simulated Phone Shell Container
-                          Container(
-                            width: 250,
-                            height: 444, // 9:16 ratio (approx)
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(
-                                color: Colors.white10,
-                                width: 2.0,
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: _accentColor.withValues(alpha: 0.15),
-                                  blurRadius: 20,
-                                  spreadRadius: 2,
-                                ),
-                              ],
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(18),
-                              child: Stack(
-                                children: [
-                                  // Background template image
-                                  Positioned.fill(
-                                    child: _buildBackgroundImage(),
-                                  ),
-
-                                  // Interactive CustomPainter for Story Overlay
-                                  Positioned.fill(
-                                    child: CustomPaint(
-                                      painter: _ActivityStoryOverlayPainter(
-                                        selectedTheme: _selectedTheme,
-                                        selectedStickerText:
-                                            _stickerTexts[_selectedSticker],
-                                        blurIntensity: _blurIntensity,
-                                        cardOpacity: _cardOpacity,
-                                        cornerRadius: _cornerRadius,
-                                        accentColor: _accentColor,
-                                        showReferralWatermark:
-                                            _showReferralWatermark,
-                                      ),
+                        // 1. Interactive 9:16 Instagram Story Preview
+                        Center(
+                          child: CyraCard(
+                            radius: 28,
+                            padding: const EdgeInsets.all(10),
+                            glow: _accentColor.withValues(alpha: 0.15),
+                            child: Column(
+                              children: [
+                                // Simulated Phone Shell Container
+                                Container(
+                                  width: 250,
+                                  height: 444, // 9:16 ratio (approx)
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(
+                                      color: Colors.white10,
+                                      width: 2.0,
                                     ),
-                                  ),
-
-                                  // Export Progress overlay
-                                  if (_isExporting)
-                                    Positioned.fill(
-                                      child: Container(
-                                        color: Colors.black.withValues(
-                                          alpha: 0.75,
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: _accentColor.withValues(
+                                          alpha: 0.15,
                                         ),
-                                        child: Center(
-                                          child: ValueListenableBuilder<double>(
-                                            valueListenable:
-                                                _exportProgressNotifier,
-                                            builder: (context, progress, _) => Column(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment.center,
-                                              children: [
-                                                SizedBox(
-                                                  width: 48,
-                                                  height: 48,
-                                                  child:
-                                                      CircularProgressIndicator(
-                                                        value: progress,
-                                                        color: _accentColor,
-                                                        strokeWidth: 4.0,
-                                                      ),
-                                                ),
-                                                const SizedBox(height: 16),
-                                                Text(
-                                                  'RENDERING OVERLAY: {percent}%'
-                                                      .trWith({
-                                                        'percent':
-                                                            (progress * 100)
-                                                                .toStringAsFixed(
-                                                                  0,
-                                                                ),
-                                                      }),
-                                                  style: TextStyle(
-                                                    color: _accentColor,
-                                                    fontSize: 10,
-                                                    fontWeight: FontWeight.bold,
-                                                    letterSpacing: 1.0,
-                                                  ),
-                                                ),
-                                              ],
+                                        blurRadius: 20,
+                                        spreadRadius: 2,
+                                      ),
+                                    ],
+                                  ),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(18),
+                                    child: Stack(
+                                      children: [
+                                        // Background template image
+                                        Positioned.fill(
+                                          child: _buildBackgroundImage(),
+                                        ),
+
+                                        // Interactive CustomPainter for Story Overlay
+                                        Positioned.fill(
+                                          child: CustomPaint(
+                                            painter: _ActivityStoryOverlayPainter(
+                                              selectedTheme: _selectedTheme,
+                                              selectedStickerText:
+                                                  _stickerTexts[_selectedSticker],
+                                              blurIntensity: _blurIntensity,
+                                              cardOpacity: _cardOpacity,
+                                              cornerRadius: _cornerRadius,
+                                              accentColor: _accentColor,
+                                              showReferralWatermark:
+                                                  _showReferralWatermark,
                                             ),
                                           ),
                                         ),
-                                      ),
-                                    ),
 
-                                  // Export Success Celebration Banner
-                                  if (_exportCelebration)
-                                    Positioned(
-                                      top: 50,
-                                      left: 20,
-                                      right: 20,
-                                      child: CyraCard(
-                                        radius: 12,
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: 8,
-                                          horizontal: 12,
-                                        ),
-                                        child: Row(
-                                          children: const [
-                                            Icon(
-                                              Icons.check_circle_rounded,
-                                              color: Colors.green,
-                                              size: 18,
-                                            ),
-                                            SizedBox(width: 8),
-                                            Expanded(
-                                              child: Text(
-                                                'Uloženo a sdíleno!',
-                                                style: TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 10,
-                                                  fontWeight: FontWeight.bold,
+                                        // Export Progress overlay
+                                        if (_isExporting)
+                                          Positioned.fill(
+                                            child: Container(
+                                              color: Colors.black.withValues(
+                                                alpha: 0.75,
+                                              ),
+                                              child: Center(
+                                                child: ValueListenableBuilder<double>(
+                                                  valueListenable:
+                                                      _exportProgressNotifier,
+                                                  builder: (context, progress, _) => Column(
+                                                    mainAxisAlignment:
+                                                        MainAxisAlignment
+                                                            .center,
+                                                    children: [
+                                                      SizedBox(
+                                                        width: 48,
+                                                        height: 48,
+                                                        child:
+                                                            CircularProgressIndicator(
+                                                              value: progress,
+                                                              color:
+                                                                  _accentColor,
+                                                              strokeWidth: 4.0,
+                                                            ),
+                                                      ),
+                                                      const SizedBox(
+                                                        height: 16,
+                                                      ),
+                                                      Text(
+                                                        'RENDERING OVERLAY: {percent}%'
+                                                            .trWith({
+                                                              'percent':
+                                                                  (progress *
+                                                                          100)
+                                                                      .toStringAsFixed(
+                                                                        0,
+                                                                      ),
+                                                            }),
+                                                        style: TextStyle(
+                                                          color: _accentColor,
+                                                          fontSize: 10,
+                                                          fontWeight:
+                                                              FontWeight.bold,
+                                                          letterSpacing: 1.0,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
                                                 ),
                                               ),
                                             ),
-                                          ],
-                                        ),
-                                      ),
+                                          ),
+
+                                        // Export Success Celebration Banner
+                                        if (_exportCelebration)
+                                          Positioned(
+                                            top: 50,
+                                            left: 20,
+                                            right: 20,
+                                            child: CyraCard(
+                                              radius: 12,
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    vertical: 8,
+                                                    horizontal: 12,
+                                                  ),
+                                              child: Row(
+                                                children: const [
+                                                  Icon(
+                                                    Icons.check_circle_rounded,
+                                                    color: Colors.green,
+                                                    size: 18,
+                                                  ),
+                                                  SizedBox(width: 8),
+                                                  Expanded(
+                                                    child: Text(
+                                                      'Uloženo a sdíleno!',
+                                                      style: TextStyle(
+                                                        color: Colors.white,
+                                                        fontSize: 10,
+                                                        fontWeight:
+                                                            FontWeight.bold,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                      ],
                                     ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'PREVIEW OVERLAY (INSTAGRAM STORY 9:16)'.tr(),
-                            style: TextStyle(
-                              color: _textMuted,
-                              fontSize: 8,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 1.0,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // 2. Background Selector & Theme Selector
-                  CyraCard(
-                    radius: 24,
-                    padding: const EdgeInsets.all(18),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'VYBERTE TÉMA ŠABLONY:',
-                          style: TextStyle(
-                            color: _textWhite,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            Expanded(child: _buildThemeButton(0, 'CYBER HUD')),
-                            const SizedBox(width: 4),
-                            Expanded(child: _buildThemeButton(1, 'CLEAN')),
-                            const SizedBox(width: 4),
-                            Expanded(child: _buildThemeButton(2, 'CELLULAR')),
-                            const SizedBox(width: 4),
-                            Expanded(child: _buildThemeButton(3, 'CONQUEST')),
-                          ],
-                        ),
-                        const Divider(color: Colors.white10, height: 28),
-
-                        const Text(
-                          'BĚŽECKÉ SCENÉRIE (POZADÍ):',
-                          style: TextStyle(
-                            color: _textWhite,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _buildBackgroundButton(0, 'Ranní mlha'),
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: _buildBackgroundButton(1, 'Neonový běh'),
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: _buildBackgroundButton(2, 'Horské trail'),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // 3. Custom Stickers & Captions
-                  CyraCard(
-                    radius: 24,
-                    padding: const EdgeInsets.all(18),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'MOTIVAČNÍ SAMOLEPKY & STRADA STICKERS (CZ):',
-                          style: TextStyle(
-                            color: _textWhite,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        ...List.generate(_stickerTexts.length, (index) {
-                          final isSelected = _selectedSticker == index;
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 6.0),
-                            child: CyraFocusableTap(
-                              onTap: () {
-                                HapticService.selection();
-                                setState(() {
-                                  _selectedSticker = index;
-                                });
-                              },
-                              child: Container(
-                                width: double.infinity,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 10,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: isSelected
-                                      ? _accentColor.withValues(alpha: 0.15)
-                                      : Colors.white.withValues(alpha: 0.03),
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: isSelected
-                                        ? _accentColor.withValues(alpha: 0.4)
-                                        : Colors.white.withValues(alpha: 0.05),
                                   ),
                                 ),
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      isSelected
-                                          ? Icons.check_circle_rounded
-                                          : Icons.circle_outlined,
-                                      color: isSelected
-                                          ? _accentColor
-                                          : _textMuted,
-                                      size: 16,
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Text(
-                                        _stickerTexts[index],
-                                        style: TextStyle(
-                                          color: isSelected
-                                              ? Colors.white
-                                              : _textMuted,
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
+                                const SizedBox(height: 8),
+                                Text(
+                                  'PREVIEW OVERLAY (INSTAGRAM STORY 9:16)'.tr(),
+                                  style: TextStyle(
+                                    color: _textMuted,
+                                    fontSize: 8,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 1.0,
+                                  ),
                                 ),
-                              ),
+                              ],
                             ),
-                          );
-                        }),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // 4. Customization Sliders (Blur, Opacity, Radius)
-                  CyraCard(
-                    radius: 24,
-                    padding: const EdgeInsets.all(18),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text(
-                              'ROZOSTŘENÍ POZADÍ (BLUR)',
-                              style: TextStyle(
-                                color: _textWhite,
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            Text(
-                              '${_blurIntensity.toInt()} px',
-                              style: TextStyle(
-                                color: _accentColor,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                fontFeatures: [ui.FontFeature.tabularFigures()],
-                              ),
-                            ),
-                          ],
-                        ),
-                        Slider.adaptive(
-                          activeColor: _accentColor,
-                          inactiveColor: Colors.white.withValues(alpha: 0.05),
-                          min: 0.0,
-                          max: 25.0,
-                          divisions: 25,
-                          value: _blurIntensity,
-                          onChanged: (val) {
-                            setState(() {
-                              _blurIntensity = val;
-                            });
-                          },
-                        ),
-                        const Divider(color: Colors.white10),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text(
-                              'PRŮHLEDNOST SKLENĚNÉ KARTY',
-                              style: TextStyle(
-                                color: _textWhite,
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            Text(
-                              '${(_cardOpacity * 100).toStringAsFixed(0)} %',
-                              style: TextStyle(
-                                color: _accentColor,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                fontFeatures: [ui.FontFeature.tabularFigures()],
-                              ),
-                            ),
-                          ],
-                        ),
-                        Slider.adaptive(
-                          activeColor: _accentColor,
-                          inactiveColor: Colors.white.withValues(alpha: 0.05),
-                          min: 0.05,
-                          max: 0.50,
-                          divisions: 9,
-                          value: _cardOpacity,
-                          onChanged: (val) {
-                            setState(() {
-                              _cardOpacity = val;
-                            });
-                          },
-                        ),
-                        const Divider(color: Colors.white10),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text(
-                              'ZAOBLENÍ ROHŮ KARTY',
-                              style: TextStyle(
-                                color: _textWhite,
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            Text(
-                              '${_cornerRadius.toInt()} px',
-                              style: TextStyle(
-                                color: _accentColor,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                fontFeatures: [ui.FontFeature.tabularFigures()],
-                              ),
-                            ),
-                          ],
-                        ),
-                        Slider.adaptive(
-                          activeColor: _accentColor,
-                          inactiveColor: Colors.white.withValues(alpha: 0.05),
-                          min: 0.0,
-                          max: 30.0,
-                          divisions: 15,
-                          value: _cornerRadius,
-                          onChanged: (val) {
-                            setState(() {
-                              _cornerRadius = val;
-                            });
-                          },
-                        ),
-                        const Divider(color: Colors.white10),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text(
-                              'VIROVÝ VODOZNAK A REFERRAL QR',
-                              style: TextStyle(
-                                color: _textWhite,
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            Switch.adaptive(
-                              value: _showReferralWatermark,
-                              activeThumbColor: _accentColor,
-                              activeTrackColor: _accentColor.withValues(
-                                alpha: 0.5,
-                              ),
-                              inactiveThumbColor: _textMuted,
-                              inactiveTrackColor: Colors.white.withValues(
-                                alpha: 0.05,
-                              ),
-                              onChanged: (val) {
-                                setState(() {
-                                  _showReferralWatermark = val;
-                                });
-                              },
-                            ),
-                          ],
-                        ),
-                        const Divider(color: Colors.white10),
-
-                        // Color Accent Picker
-                        const Text(
-                          'BLESKOVÁ BARVA BODŮ (ACCENT):',
-                          style: TextStyle(
-                            color: _textWhite,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
                           ),
                         ),
-                        const SizedBox(height: 10),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
-                          children: [
-                            _buildColorDot(_neonCyan, 'Cyan'),
-                            _buildColorDot(_neonGold, 'Gold'),
-                            _buildColorDot(_neonPink, 'Pink'),
-                            _buildColorDot(_neonPurple, 'Purple'),
-                          ],
+                        const SizedBox(height: 16),
+
+                        // 2. Background Selector & Theme Selector
+                        CyraCard(
+                          radius: 24,
+                          padding: const EdgeInsets.all(18),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'VYBERTE TÉMA ŠABLONY:',
+                                style: TextStyle(
+                                  color: _textWhite,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _buildThemeButton(0, 'CYBER HUD'),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Expanded(
+                                    child: _buildThemeButton(1, 'CLEAN'),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Expanded(
+                                    child: _buildThemeButton(2, 'CELLULAR'),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Expanded(
+                                    child: _buildThemeButton(3, 'CONQUEST'),
+                                  ),
+                                ],
+                              ),
+                              const Divider(color: Colors.white10, height: 28),
+
+                              const Text(
+                                'BĚŽECKÉ SCENÉRIE (POZADÍ):',
+                                style: TextStyle(
+                                  color: _textWhite,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: _buildBackgroundButton(
+                                      0,
+                                      'Ranní mlha',
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: _buildBackgroundButton(
+                                      1,
+                                      'Neonový běh',
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: _buildBackgroundButton(
+                                      2,
+                                      'Horské trail',
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
+                        const SizedBox(height: 16),
+
+                        // 3. Custom Stickers & Captions
+                        CyraCard(
+                          radius: 24,
+                          padding: const EdgeInsets.all(18),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'MOTIVAČNÍ SAMOLEPKY & STRADA STICKERS (CZ):',
+                                style: TextStyle(
+                                  color: _textWhite,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              ...List.generate(_stickerTexts.length, (index) {
+                                final isSelected = _selectedSticker == index;
+                                return Padding(
+                                  padding: const EdgeInsets.only(bottom: 6.0),
+                                  child: CyraFocusableTap(
+                                    onTap: () {
+                                      HapticService.selection();
+                                      setState(() {
+                                        _selectedSticker = index;
+                                      });
+                                    },
+                                    child: Container(
+                                      width: double.infinity,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 10,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: isSelected
+                                            ? _accentColor.withValues(
+                                                alpha: 0.15,
+                                              )
+                                            : Colors.white.withValues(
+                                                alpha: 0.03,
+                                              ),
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
+                                          color: isSelected
+                                              ? _accentColor.withValues(
+                                                  alpha: 0.4,
+                                                )
+                                              : Colors.white.withValues(
+                                                  alpha: 0.05,
+                                                ),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            isSelected
+                                                ? Icons.check_circle_rounded
+                                                : Icons.circle_outlined,
+                                            color: isSelected
+                                                ? _accentColor
+                                                : _textMuted,
+                                            size: 16,
+                                          ),
+                                          const SizedBox(width: 10),
+                                          Expanded(
+                                            child: Text(
+                                              _stickerTexts[index],
+                                              style: TextStyle(
+                                                color: isSelected
+                                                    ? Colors.white
+                                                    : _textMuted,
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+
+                        // 4. Customization Sliders (Blur, Opacity, Radius)
+                        CyraCard(
+                          radius: 24,
+                          padding: const EdgeInsets.all(18),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text(
+                                    'ROZOSTŘENÍ POZADÍ (BLUR)',
+                                    style: TextStyle(
+                                      color: _textWhite,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${_blurIntensity.toInt()} px',
+                                    style: TextStyle(
+                                      color: _accentColor,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      fontFeatures: [
+                                        ui.FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Slider.adaptive(
+                                activeColor: _accentColor,
+                                inactiveColor: Colors.white.withValues(
+                                  alpha: 0.05,
+                                ),
+                                min: 0.0,
+                                max: 25.0,
+                                divisions: 25,
+                                value: _blurIntensity,
+                                onChanged: (val) {
+                                  setState(() {
+                                    _blurIntensity = val;
+                                  });
+                                },
+                              ),
+                              const Divider(color: Colors.white10),
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text(
+                                    'PRŮHLEDNOST SKLENĚNÉ KARTY',
+                                    style: TextStyle(
+                                      color: _textWhite,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${(_cardOpacity * 100).toStringAsFixed(0)} %',
+                                    style: TextStyle(
+                                      color: _accentColor,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      fontFeatures: [
+                                        ui.FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Slider.adaptive(
+                                activeColor: _accentColor,
+                                inactiveColor: Colors.white.withValues(
+                                  alpha: 0.05,
+                                ),
+                                min: 0.05,
+                                max: 0.50,
+                                divisions: 9,
+                                value: _cardOpacity,
+                                onChanged: (val) {
+                                  setState(() {
+                                    _cardOpacity = val;
+                                  });
+                                },
+                              ),
+                              const Divider(color: Colors.white10),
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text(
+                                    'ZAOBLENÍ ROHŮ KARTY',
+                                    style: TextStyle(
+                                      color: _textWhite,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  Text(
+                                    '${_cornerRadius.toInt()} px',
+                                    style: TextStyle(
+                                      color: _accentColor,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                      fontFeatures: [
+                                        ui.FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              Slider.adaptive(
+                                activeColor: _accentColor,
+                                inactiveColor: Colors.white.withValues(
+                                  alpha: 0.05,
+                                ),
+                                min: 0.0,
+                                max: 30.0,
+                                divisions: 15,
+                                value: _cornerRadius,
+                                onChanged: (val) {
+                                  setState(() {
+                                    _cornerRadius = val;
+                                  });
+                                },
+                              ),
+                              const Divider(color: Colors.white10),
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text(
+                                    'VIROVÝ VODOZNAK A REFERRAL QR',
+                                    style: TextStyle(
+                                      color: _textWhite,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  Switch.adaptive(
+                                    value: _showReferralWatermark,
+                                    activeThumbColor: _accentColor,
+                                    activeTrackColor: _accentColor.withValues(
+                                      alpha: 0.5,
+                                    ),
+                                    inactiveThumbColor: _textMuted,
+                                    inactiveTrackColor: Colors.white.withValues(
+                                      alpha: 0.05,
+                                    ),
+                                    onChanged: (val) {
+                                      setState(() {
+                                        _showReferralWatermark = val;
+                                      });
+                                    },
+                                  ),
+                                ],
+                              ),
+                              const Divider(color: Colors.white10),
+
+                              // Color Accent Picker
+                              const Text(
+                                'BLESKOVÁ BARVA BODŮ (ACCENT):',
+                                style: TextStyle(
+                                  color: _textWhite,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceAround,
+                                children: [
+                                  _buildColorDot(_neonCyan, 'Cyan'),
+                                  _buildColorDot(_neonGold, 'Gold'),
+                                  _buildColorDot(_neonPink, 'Pink'),
+                                  _buildColorDot(_neonPurple, 'Purple'),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+
+                        // 5. Shared Promo Button
+                        ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: _accentColor,
+                            foregroundColor: const Color(0xFF04060A),
+                            minimumSize: const Size.fromHeight(56),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            elevation: 10,
+                            shadowColor: _accentColor.withValues(alpha: 0.4),
+                          ),
+                          onPressed: _isExporting ? null : _triggerExport,
+                          icon: const Icon(Icons.share_rounded, size: 20),
+                          label: const Text(
+                            'EXPORTOVAT A SDÍLET NA INSTAGRAM',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 36),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 24),
-
-                  // 5. Shared Promo Button
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _accentColor,
-                      foregroundColor: const Color(0xFF04060A),
-                      minimumSize: const Size.fromHeight(56),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      elevation: 10,
-                      shadowColor: _accentColor.withValues(alpha: 0.4),
-                    ),
-                    onPressed: _isExporting ? null : _triggerExport,
-                    icon: const Icon(Icons.share_rounded, size: 20),
-                    label: const Text(
-                      'EXPORTOVAT A SDÍLET NA INSTAGRAM',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 36),
-                ],
+                ),
               ),
             ),
 
             // Spectacular Glassmorphic Cyber-Neon Reward Success Modal Dialog
             if (_showSuccessDialog)
               Positioned.fill(
-                child: Container(
-                  color: Colors.black.withValues(alpha: 0.85),
-                  child: Center(
+                child: BlockSemantics(
+                  blocking: true,
+                  child: FocusScope(
+                    autofocus: true,
                     child: Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 24),
-                      padding: const EdgeInsets.all(24),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF070A13).withValues(alpha: 0.95),
-                        borderRadius: BorderRadius.circular(28),
-                        border: Border.all(
-                          color: _accentColor.withValues(alpha: 0.4),
-                          width: 2.0,
+                      color: Colors.black.withValues(alpha: 0.85),
+                      child: Center(
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 24),
+                          padding: const EdgeInsets.all(24),
+                          decoration: BoxDecoration(
+                            color: const Color(
+                              0xFF070A13,
+                            ).withValues(alpha: 0.95),
+                            borderRadius: BorderRadius.circular(28),
+                            border: Border.all(
+                              color: _accentColor.withValues(alpha: 0.4),
+                              width: 2.0,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: _accentColor.withValues(alpha: 0.25),
+                                blurRadius: 30,
+                                spreadRadius: 2,
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              // Neon Glowing Star/XP badge
+                              Container(
+                                width: 72,
+                                height: 72,
+                                decoration: BoxDecoration(
+                                  color: _accentColor.withValues(alpha: 0.15),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: _accentColor,
+                                    width: 2.0,
+                                  ),
+                                ),
+                                child: Icon(
+                                  Icons.auto_awesome_rounded,
+                                  color: _accentColor,
+                                  size: 36,
+                                ),
+                              ),
+                              const SizedBox(height: 20),
+                              Text(
+                                'OVERLAY KARTA VYVEZENA!'.tr(),
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 1.0,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              const Text(
+                                'Děkujeme za propagaci a sdílení na sociálních sítích. Vaše buňky byly posíleny energetickým impulzem!',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: _textMuted,
+                                  fontSize: 11,
+                                  height: 1.5,
+                                ),
+                              ),
+                              const SizedBox(height: 20),
+                              // Rewards items
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                  horizontal: 16,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.03),
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: 0.05),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceAround,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.bolt_rounded,
+                                          color: Color(0xFFFFD700),
+                                          size: 20,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          '+50 XP',
+                                          style: TextStyle(
+                                            color: _accentColor,
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w900,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    Container(
+                                      width: 1,
+                                      height: 24,
+                                      color: Colors.white10,
+                                    ),
+                                    Row(
+                                      children: [
+                                        Icon(
+                                          Icons.military_tech_rounded,
+                                          color: Color(0xFF5AC8FA),
+                                          size: 20,
+                                        ),
+                                        SizedBox(width: 6),
+                                        Text(
+                                          '+100 GET'.tr(),
+                                          style: TextStyle(
+                                            color: Color(0xFF5AC8FA),
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w900,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 24),
+                              // Close button
+                              ElevatedButton(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: _accentColor,
+                                  foregroundColor: const Color(0xFF04060A),
+                                  minimumSize: const Size.fromHeight(50),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                ),
+                                onPressed: () {
+                                  HapticService.selection();
+                                  setState(() {
+                                    _showSuccessDialog = false;
+                                  });
+                                },
+                                child: const Text(
+                                  'ZAVŘÍT MATRIX',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 0.5,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: _accentColor.withValues(alpha: 0.25),
-                            blurRadius: 30,
-                            spreadRadius: 2,
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // Neon Glowing Star/XP badge
-                          Container(
-                            width: 72,
-                            height: 72,
-                            decoration: BoxDecoration(
-                              color: _accentColor.withValues(alpha: 0.15),
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: _accentColor,
-                                width: 2.0,
-                              ),
-                            ),
-                            child: Icon(
-                              Icons.auto_awesome_rounded,
-                              color: _accentColor,
-                              size: 36,
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-                          Text(
-                            'OVERLAY KARTA VYVEZENA!'.tr(),
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 1.0,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          const Text(
-                            'Děkujeme za propagaci a sdílení na sociálních sítích. Vaše buňky byly posíleny energetickým impulzem!',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: _textMuted,
-                              fontSize: 11,
-                              height: 1.5,
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-                          // Rewards items
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 12,
-                              horizontal: 16,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.03),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.05),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceAround,
-                              children: [
-                                Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.bolt_rounded,
-                                      color: Color(0xFFFFD700),
-                                      size: 20,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      '+50 XP',
-                                      style: TextStyle(
-                                        color: _accentColor,
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w900,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                Container(
-                                  width: 1,
-                                  height: 24,
-                                  color: Colors.white10,
-                                ),
-                                Row(
-                                  children: [
-                                    Icon(
-                                      Icons.military_tech_rounded,
-                                      color: Color(0xFF5AC8FA),
-                                      size: 20,
-                                    ),
-                                    SizedBox(width: 6),
-                                    Text(
-                                      '+100 GET'.tr(),
-                                      style: TextStyle(
-                                        color: Color(0xFF5AC8FA),
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w900,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 24),
-                          // Close button
-                          ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: _accentColor,
-                              foregroundColor: const Color(0xFF04060A),
-                              minimumSize: const Size.fromHeight(50),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                            ),
-                            onPressed: () {
-                              HapticService.selection();
-                              setState(() {
-                                _showSuccessDialog = false;
-                              });
-                            },
-                            child: const Text(
-                              'ZAVŘÍT MATRIX',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                          ),
-                        ],
                       ),
                     ),
                   ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 
+import '../../localization/app_strings.dart';
 import '../../theme/app_motion.dart';
 
 /// Shimmer skeleton primitives. Use these instead of a bare
@@ -91,11 +92,16 @@ class CyraSkeletonList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: padding ?? const EdgeInsets.all(16),
-      children: <Widget>[
-        for (int i = 0; i < count; i++) const CyraSkeletonCard(),
-      ],
+    return Semantics(
+      liveRegion: true,
+      label: 'Loading...'.tr(context),
+      excludeSemantics: true,
+      child: ListView(
+        padding: padding ?? const EdgeInsets.all(16),
+        children: <Widget>[
+          for (int i = 0; i < count; i++) const CyraSkeletonCard(),
+        ],
+      ),
     );
   }
 }

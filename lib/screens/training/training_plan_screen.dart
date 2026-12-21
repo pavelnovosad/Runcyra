@@ -9,6 +9,7 @@ import '../../localization/app_locale_controller.dart';
 import '../../models/training_plan.dart';
 import '../../models/training_session.dart';
 import '../../services/haptic_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/training/adaptive_plan_companion_service.dart';
 import '../../services/training/training_plan_service.dart';
 import '../../services/training/training_service.dart';
@@ -162,11 +163,21 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
   @override
   void initState() {
     super.initState();
+    UnitPreferencesService.instance.isImperialNotifier.addListener(
+      _onUnitPreferenceChanged,
+    );
     _loadCoachWorkspace();
+  }
+
+  void _onUnitPreferenceChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    UnitPreferencesService.instance.isImperialNotifier.removeListener(
+      _onUnitPreferenceChanged,
+    );
     _coachDeckController.dispose();
     _coachWorkoutDeckController.dispose();
     super.dispose();
@@ -1528,7 +1539,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                 label: 'Architecture',
                 value: currentWeek.phase.displayName,
                 detail:
-                    '${currentWeek.runningKmTarget.toStringAsFixed(0)} km run • ${currentWeek.cyclingHoursTarget.toStringAsFixed(1)} h bike',
+                    '${UnitPreferencesService.instance.formatDistance(currentWeek.runningKmTarget, decimals: 0)} run • ${currentWeek.cyclingHoursTarget.toStringAsFixed(1)} h bike',
                 accent: _phaseColor(currentWeek.phase),
                 progress: (totalTraining / 120).clamp(0.0, 1.0),
               ),
@@ -1950,7 +1961,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                         const SizedBox(height: 2),
                         Text(
                           selectedDay.workouts.isNotEmpty
-                              ? '${selectedDay.workouts.first.distanceKm != null ? '${selectedDay.workouts.first.distanceKm!.toStringAsFixed(1)} km · ' : ''}${selectedDay.workouts.first.duration.inMinutes} min · ${_czechIntensityLabel(selectedDay.workouts.first.intensityLabel)}'
+                              ? '${selectedDay.workouts.first.distanceKm != null ? '${UnitPreferencesService.instance.formatDistance(selectedDay.workouts.first.distanceKm!, decimals: 1)} · ' : ''}${selectedDay.workouts.first.duration.inMinutes} min · ${_czechIntensityLabel(selectedDay.workouts.first.intensityLabel)}'
                               : 'Aktivní odpočinek, spánek a regenerace',
                           style: const TextStyle(
                             color: Color(0xFF6C6C70),
@@ -1965,7 +1976,10 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                     const SizedBox(width: 12),
                     Text(
                       selectedDay.workouts.first.distanceKm != null
-                          ? '${selectedDay.workouts.first.distanceKm!.toStringAsFixed(0)} km'
+                          ? UnitPreferencesService.instance.formatDistance(
+                              selectedDay.workouts.first.distanceKm!,
+                              decimals: 0,
+                            )
                           : '${selectedDay.workouts.first.duration.inMinutes} min',
                       style: const TextStyle(
                         color: Color(0xFF111111),
@@ -1997,9 +2011,9 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
     final targetLabel = primaryTarget == null
         ? 'No target race'.tr()
         : '${primaryTarget.name} · ${_formatShortDate(primaryTarget.date)}';
-    final runKmTarget = coachPlan.weeks.isNotEmpty
-        ? coachPlan.weeks.first.runningKmTarget.toStringAsFixed(0)
-        : '0';
+    final double runKmTarget = coachPlan.weeks.isNotEmpty
+        ? coachPlan.weeks.first.runningKmTarget
+        : 0.0;
 
     return Container(
       decoration: BoxDecoration(
@@ -2103,7 +2117,10 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '$runKmTarget km',
+                          UnitPreferencesService.instance.formatDistance(
+                            runKmTarget,
+                            decimals: 0,
+                          ),
                           style: const TextStyle(
                             color: Color(0xFF111111),
                             fontSize: 20,
@@ -2412,7 +2429,7 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
               Expanded(
                 child: _connectedMetric(
                   'Run volume',
-                  '${snapshot.recentRunKm.toStringAsFixed(1)} km / 28d',
+                  '${UnitPreferencesService.instance.formatDistance(snapshot.recentRunKm, decimals: 1)} / 28d',
                   'Used to scale safe weekly progression',
                 ),
               ),
@@ -2785,9 +2802,12 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                 const SizedBox(height: 14),
                 _metricSliderCard(
                   title: 'Weekly run volume',
-                  valueLabel:
-                      '${profile.currentWeeklyRunKm.toStringAsFixed(0)} km',
-                  valueFormatter: (v) => '${v.toStringAsFixed(0)} km',
+                  valueLabel: UnitPreferencesService.instance.formatDistance(
+                    profile.currentWeeklyRunKm,
+                    decimals: 0,
+                  ),
+                  valueFormatter: (v) => UnitPreferencesService.instance
+                      .formatDistance(v, decimals: 0),
                   helper: 'Dej 0, pokud teď běh nechceš vůbec plánovat.',
                   value: profile.currentWeeklyRunKm,
                   min: 0,
@@ -2822,9 +2842,10 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
                     Expanded(
                       child: _metricSliderCard(
                         title: 'Longest run',
-                        valueLabel:
-                            '${profile.longestRunKm.toStringAsFixed(0)} km',
-                        valueFormatter: (v) => '${v.toStringAsFixed(0)} km',
+                        valueLabel: UnitPreferencesService.instance
+                            .formatDistance(profile.longestRunKm, decimals: 0),
+                        valueFormatter: (v) => UnitPreferencesService.instance
+                            .formatDistance(v, decimals: 0),
                         helper: 'Co teď bezpečně uneseš.',
                         value: profile.longestRunKm,
                         min: 0,
@@ -3921,7 +3942,10 @@ class _TrainingPlanScreenState extends State<TrainingPlanScreen> {
     final body = _coachDeckCardBody(workout);
     final distanceLabel = workout.distanceKm == null
         ? workout.sport
-        : '${workout.distanceKm!.toStringAsFixed(1)} km';
+        : UnitPreferencesService.instance.formatDistance(
+            workout.distanceKm!,
+            decimals: 1,
+          );
 
     return Container(
       clipBehavior: Clip.antiAlias,

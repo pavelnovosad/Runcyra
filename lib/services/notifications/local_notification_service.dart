@@ -43,8 +43,14 @@ class LocalNotificationService {
 
   bool _initialized = false;
   bool _tzInitialized = false;
-  bool _permissionRequested = false;
+  bool _permissionGranted = false;
   bool get isInitialized => _initialized;
+  bool get hasPermission => _permissionGranted;
+  void Function(NotificationResponse)? _onResponse;
+
+  void setResponseHandler(void Function(NotificationResponse)? handler) {
+    _onResponse = handler;
+  }
 
   void _ensureTimeZones() {
     if (_tzInitialized) return;
@@ -52,7 +58,12 @@ class LocalNotificationService {
     _tzInitialized = true;
   }
 
-  Future<void> initialize() async {
+  Future<void> initialize({
+    void Function(NotificationResponse)? onDidReceiveNotificationResponse,
+  }) async {
+    if (onDidReceiveNotificationResponse != null) {
+      _onResponse = onDidReceiveNotificationResponse;
+    }
     if (_initialized || kIsWeb) {
       _initialized = true;
       return;
@@ -79,7 +90,12 @@ class LocalNotificationService {
     );
 
     try {
-      await _plugin.initialize(settings);
+      await _plugin.initialize(
+        settings,
+        onDidReceiveNotificationResponse: (response) {
+          _onResponse?.call(response);
+        },
+      );
       _initialized = true;
     } on MissingPluginException {
       _initialized = false;
@@ -173,9 +189,11 @@ class LocalNotificationService {
     }
     _ensureTimeZones();
 
-    if (!_permissionRequested) {
-      _permissionRequested = true;
-      await requestPermissions();
+    if (!_permissionGranted) {
+      _permissionGranted = await requestPermissions();
+      if (!_permissionGranted) {
+        return false;
+      }
     }
 
     final targetUtc = scheduledAt.toUtc();
@@ -231,6 +249,6 @@ class LocalNotificationService {
   @visibleForTesting
   void resetForTesting() {
     _initialized = false;
-    _permissionRequested = false;
+    _permissionGranted = false;
   }
 }

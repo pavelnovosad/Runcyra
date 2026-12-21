@@ -78,30 +78,29 @@ class PushNotificationHandler {
   }
 
   // ── Main entry point — called with a decoded Unity bridge JSON payload ─────────
-  Future<void> handleBridgeMessage(Map<String, dynamic> payload) async {
+  Future<bool> handleBridgeMessage(Map<String, dynamic> payload) async {
     final type = payload['type'] as String? ?? '';
     switch (type) {
       case 'notification_schedule':
-        await _schedule(payload);
-        break;
+        return _schedule(payload);
       case 'notification_cancel':
         await _cancel(payload['notificationId'] as String? ?? '');
-        break;
+        return true;
       default:
         // Not a notification message — ignore
-        break;
+        return false;
     }
   }
 
   // ── Schedule ───────────────────────────────────────────────────────────────────
-  Future<void> _schedule(Map<String, dynamic> p) async {
+  Future<bool> _schedule(Map<String, dynamic> p) async {
     final id = p['id'] as String? ?? '';
     final title = p['title'] as String? ?? 'RunCyra';
     final body = p['body'] as String? ?? '';
     final delaySeconds = p['delaySeconds'] as int? ?? 0;
     final repeatsDaily = p['repeatsDaily'] as bool? ?? false;
 
-    if (id.isEmpty || delaySeconds <= 0) return;
+    if (id.isEmpty || delaySeconds <= 0) return false;
 
     final intId = _idMap[id] ?? id.hashCode.abs() % 10000;
 
@@ -118,6 +117,7 @@ class PushNotificationHandler {
       debugPrint(
         '[PushNotificationHandler] Scheduled $id in ${delaySeconds}s (ok=$ok)',
       );
+      return ok;
     } catch (e, st) {
       debugPrint('[PushNotificationHandler] Schedule error for $id: $e');
       CrashReportingService.instance.recordError(
@@ -125,6 +125,7 @@ class PushNotificationHandler {
         st,
         reason: 'PushNotificationHandler schedule failed for $id',
       );
+      return false;
     }
   }
 
@@ -192,17 +193,17 @@ class PushNotificationHandler {
     });
   }
 
-  /// Schedule meet reminder.
-  Future<void> scheduleMeetReminder(
+  /// Schedule meet reminder. Returns `true` when the OS accepted the reminder.
+  Future<bool> scheduleMeetReminder(
     String meetId,
     String meetName,
     DateTime meetDate, {
     int daysBeforeReminder = 1,
   }) async {
     final reminder = meetDate.subtract(Duration(days: daysBeforeReminder));
-    if (reminder.isBefore(DateTime.now())) return;
+    if (reminder.isBefore(DateTime.now())) return false;
     final delay = reminder.difference(DateTime.now()).inSeconds;
-    await _schedule({
+    return _schedule({
       'id': 'runcyra_meet_reminder_$meetId',
       'title': 'Meet Tomorrow: $meetName',
       'body': 'Rest up and make sure your equipment is ready.',

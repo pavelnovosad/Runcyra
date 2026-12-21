@@ -486,7 +486,7 @@ class _CommandDeckScreenState extends State<CommandDeckScreen> {
       final Future<ChallengeHubSnapshot?> challengesFuture = () async {
         try {
           return await _challengeHubService
-              .build(profile: profile)
+              .build(profile: profile, forceRefresh: forceRefresh)
               .timeout(const Duration(seconds: 3));
         } catch (_) {
           return _challenges;

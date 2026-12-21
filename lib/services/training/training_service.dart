@@ -13,6 +13,7 @@ import '../../models/pending_sync_transaction.dart';
 import '../../utils/calorie_calculator.dart';
 import '../game_mode/unity_sync_queue_service.dart';
 import 'training_plan_service.dart';
+import '../app_refresh_service.dart';
 import '../aws/aws_backup_service.dart';
 import '../security/secure_storage_service.dart';
 import '../aws/aws_config.dart';
@@ -120,6 +121,7 @@ class TrainingService {
     _sessionsCacheSynced = true;
     _sessionsCacheVersion++;
     await _saveRawSessionsJson([]);
+    AppRefreshService.instance.bump();
   }
 
   // In a real app, this would connect to Firebase or other backend
@@ -510,6 +512,7 @@ class TrainingService {
     } else {
       await coachService.markCoachDataChanged('New training session saved');
     }
+    AppRefreshService.instance.bump();
     unawaited(WidgetKitSyncService.instance.syncAfterSessionSave());
   }
 
@@ -569,6 +572,7 @@ class TrainingService {
     } else {
       await coachService.markCoachDataChanged(reason);
     }
+    AppRefreshService.instance.bump();
     unawaited(WidgetKitSyncService.instance.syncAfterSessionSave());
   }
 
@@ -639,6 +643,7 @@ class TrainingService {
     } else {
       await coachService.markCoachDataChanged(reason);
     }
+    AppRefreshService.instance.bump();
     unawaited(WidgetKitSyncService.instance.syncAfterSessionSave());
   }
 
@@ -750,6 +755,7 @@ class TrainingService {
     await _saveRawSessionsJson(filteredSessions);
     AwsBackupService.instance.scheduleSync();
     _updateSessionsCache(remainingSessions, synced: false);
+    AppRefreshService.instance.bump();
     await _syncEquipmentState(remainingSessions);
     final coachService = TrainingPlanService();
     if (refreshCoach) {

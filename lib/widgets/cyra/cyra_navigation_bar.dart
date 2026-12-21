@@ -44,7 +44,7 @@ class CyraSliverNavigationBar extends StatelessWidget {
     final topPadding = MediaQuery.paddingOf(context).top;
     final textScale = MediaQuery.textScalerOf(
       context,
-    ).scale(1.0).clamp(1.0, 1.8);
+    ).scale(1.0).clamp(1.0, 2.0);
     final double baseExpandedHeight = eyebrow != null ? 122.0 : 108.0;
     final double effectiveExpandedHeight =
         expandedHeight ??

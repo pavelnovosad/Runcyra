@@ -595,29 +595,33 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen>
           ),
           if (_isProcessing)
             Center(
-              child: CyraCard(
-                glow: _accent,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 28,
-                  vertical: 24,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const SizedBox(
-                      width: 34,
-                      height: 34,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 3,
-                        color: _accent,
+              child: Semantics(
+                liveRegion: true,
+                container: true,
+                child: CyraCard(
+                  glow: _accent,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 28,
+                    vertical: 24,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SizedBox(
+                        width: 34,
+                        height: 34,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 3,
+                          color: _accent,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Fetching nutrition data...'.tr(),
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                  ],
+                      const SizedBox(height: 16),
+                      Text(
+                        'Fetching nutrition data...'.tr(),
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

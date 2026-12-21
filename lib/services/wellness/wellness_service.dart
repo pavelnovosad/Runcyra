@@ -9,6 +9,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../../models/wellness_snapshot.dart';
 import '../../models/user_profile.dart';
+import '../app_refresh_service.dart';
 import '../garmin/garmin_auth_service.dart';
 import '../garmin/garmin_service.dart';
 import '../security/secure_storage_service.dart';
@@ -568,6 +569,7 @@ class WellnessService {
     if (annotation.tags.isEmpty && trimmedNote.isEmpty) {
       await SecureStorageService.instance.removeBoth(key);
       _annotationCache.remove(key);
+      AppRefreshService.instance.bump();
       return;
     }
     final payload = jsonEncode(<String, Object>{
@@ -585,6 +587,7 @@ class WellnessService {
       maxEntries: SecureStorageService.maxWellnessAnnotationKeys,
       sortDescending: true,
     );
+    AppRefreshService.instance.bump();
   }
 
   String _annotationStorageKey(DateTime date) {

@@ -126,13 +126,27 @@ class XpService {
         );
       }
 
+      int? dailyStreak;
+      int? weeklyStreak;
       if (sessions.isNotEmpty) {
-        final dailyStreak = _calculateDailyStreak(sessions);
-        final weeklyStreak = _calculateWeeklyStreak(sessions);
+        dailyStreak = _calculateDailyStreak(sessions);
+        weeklyStreak = _calculateWeeklyStreak(sessions);
+        final dayCounts = <int, int>{};
+        final weekCounts = <int, int>{};
+        for (final sess in sessions) {
+          final d = sess.dateTime;
+          final dayKey = d.year * 10000 + d.month * 100 + d.day;
+          dayCounts[dayKey] = (dayCounts[dayKey] ?? 0) + 1;
+          final ws = DateTime(d.year, d.month, d.day - (d.weekday - 1));
+          final weekKey = ws.year * 10000 + ws.month * 100 + ws.day;
+          weekCounts[weekKey] = (weekCounts[weekKey] ?? 0) + 1;
+        }
         for (final newSession in newSessions) {
+          final d = newSession.dateTime;
+          final dayKey = d.year * 10000 + d.month * 100 + d.day;
           if (dailyStreak > 0 &&
               dailyStreak % 5 == 0 &&
-              _isFirstSessionOfDay(sessions, newSession)) {
+              (dayCounts[dayKey] ?? 0) == 1) {
             CelebrationService.instance.trigger(
               CelebrationType.streakMilestone,
             );
@@ -147,7 +161,9 @@ class XpService {
             );
           }
 
-          if (weeklyStreak > 1 && _isFirstSessionOfWeek(sessions, newSession)) {
+          final ws = DateTime(d.year, d.month, d.day - (d.weekday - 1));
+          final weekKey = ws.year * 10000 + ws.month * 100 + ws.day;
+          if (weeklyStreak > 1 && (weekCounts[weekKey] ?? 0) == 1) {
             CelebrationService.instance.trigger(
               CelebrationType.streakMilestone,
             );
@@ -170,6 +186,8 @@ class XpService {
         includeNutrition: true,
         profileOverride: profile,
         sessionsOverride: sessions,
+        dailyStreakOverride: dailyStreak,
+        weeklyStreakOverride: weeklyStreak,
       );
       await _flushBatch(batch);
     } finally {
@@ -183,6 +201,8 @@ class XpService {
     bool includeNutrition = false,
     UserProfile? profileOverride,
     List<TrainingSession>? sessionsOverride,
+    int? dailyStreakOverride,
+    int? weeklyStreakOverride,
   }) async {
     final ownsBatch = _activeBatch == null;
     final profile =
@@ -202,8 +222,10 @@ class XpService {
     }
 
     try {
-      final dailyStreak = _calculateDailyStreak(sessions);
-      final weeklyStreak = _calculateWeeklyStreak(sessions);
+      final dailyStreak =
+          dailyStreakOverride ?? _calculateDailyStreak(sessions);
+      final weeklyStreak =
+          weeklyStreakOverride ?? _calculateWeeklyStreak(sessions);
 
       final totalSessions = sessions.length;
       final totalDistanceKm = sessions.fold<double>(
@@ -1075,108 +1097,35 @@ class XpService {
     return _calculateWeeklyStreak(sessions);
   }
 
-  bool _isFirstSessionOfDay(
-    List<TrainingSession> sessions,
-    TrainingSession currentSession,
-  ) {
-    DateTime s = currentSession.dateTime;
-    int sessionsThatDay = sessions
-        .where(
-          (sess) =>
-              sess.dateTime.year == s.year &&
-              sess.dateTime.month == s.month &&
-              sess.dateTime.day == s.day,
-        )
-        .length;
-    return sessionsThatDay ==
-        1; // It must be the only one (or the first one added)
-  }
-
-  bool _isFirstSessionOfWeek(
-    List<TrainingSession> sessions,
-    TrainingSession currentSession,
-  ) {
-    DateTime s = currentSession.dateTime;
-    DateTime startOfWeek = DateTime(
-      s.year,
-      s.month,
-      s.day,
-    ).subtract(Duration(days: s.weekday - 1));
-    DateTime endOfWeek = startOfWeek.add(
-      const Duration(days: 6, hours: 23, minutes: 59, seconds: 59),
-    );
-
-    int sessionsThisWeek = sessions
-        .where(
-          (sess) =>
-              sess.dateTime.isAfter(
-                startOfWeek.subtract(const Duration(seconds: 1)),
-              ) &&
-              sess.dateTime.isBefore(endOfWeek.add(const Duration(seconds: 1))),
-        )
-        .length;
-
-    return sessionsThisWeek == 1;
-  }
-
   int _calculateDailyStreak(List<TrainingSession> sessions) {
     if (sessions.isEmpty) return 0;
 
-    final sorted = List<TrainingSession>.from(sessions)
-      ..sort((a, b) => b.dateTime.compareTo(a.dateTime));
+    final activeDays = <int>{};
+    for (final s in sessions) {
+      final d = s.dateTime;
+      activeDays.add(d.year * 10000 + d.month * 100 + d.day);
+    }
 
-    DateTime today = DateTime.now();
-    DateTime currentDate = DateTime(today.year, today.month, today.day);
-    DateTime yesterdayDate = DateTime(
-      currentDate.year,
-      currentDate.month,
-      currentDate.day - 1,
-    );
-
-    bool hasSessionTodayOrYesterday = false;
-    for (var s in sorted) {
-      DateTime sDate = DateTime(
-        s.dateTime.year,
-        s.dateTime.month,
-        s.dateTime.day,
-      );
-      if (sDate == currentDate || sDate == yesterdayDate) {
-        hasSessionTodayOrYesterday = true;
-        break;
+    final today = DateTime.now();
+    var checkDate = DateTime(today.year, today.month, today.day);
+    final todayKey =
+        checkDate.year * 10000 + checkDate.month * 100 + checkDate.day;
+    if (!activeDays.contains(todayKey)) {
+      checkDate = DateTime(checkDate.year, checkDate.month, checkDate.day - 1);
+      final yesterdayKey =
+          checkDate.year * 10000 + checkDate.month * 100 + checkDate.day;
+      if (!activeDays.contains(yesterdayKey)) {
+        return 0;
       }
     }
 
-    if (!hasSessionTodayOrYesterday) return 0;
-
-    int streak = 0;
-    DateTime checkDate = currentDate;
-
-    bool hasSessionToday = sorted.any(
-      (s) =>
-          DateTime(s.dateTime.year, s.dateTime.month, s.dateTime.day) ==
-          currentDate,
-    );
-    if (!hasSessionToday) {
-      checkDate = yesterdayDate;
-    }
-
+    var streak = 0;
     while (true) {
-      bool hasSessionOnCheckDate = sorted.any(
-        (s) =>
-            DateTime(s.dateTime.year, s.dateTime.month, s.dateTime.day) ==
-            checkDate,
-      );
-
-      if (hasSessionOnCheckDate) {
-        streak++;
-        checkDate = DateTime(
-          checkDate.year,
-          checkDate.month,
-          checkDate.day - 1,
-        );
-      } else {
-        break;
-      }
+      final key =
+          checkDate.year * 10000 + checkDate.month * 100 + checkDate.day;
+      if (!activeDays.contains(key)) break;
+      streak++;
+      checkDate = DateTime(checkDate.year, checkDate.month, checkDate.day - 1);
     }
 
     return streak;
@@ -1185,61 +1134,51 @@ class XpService {
   int _calculateWeeklyStreak(List<TrainingSession> sessions) {
     if (sessions.isEmpty) return 0;
 
-    final sorted = List<TrainingSession>.from(sessions)
-      ..sort((a, b) => b.dateTime.compareTo(a.dateTime));
+    final activeWeeks = <int>{};
+    for (final s in sessions) {
+      final d = s.dateTime;
+      final ws = DateTime(d.year, d.month, d.day - (d.weekday - 1));
+      activeWeeks.add(ws.year * 10000 + ws.month * 100 + ws.day);
+    }
 
-    DateTime today = DateTime.now();
-    DateTime startOfCurrentWeek = DateTime(
+    final today = DateTime.now();
+    var checkWeekStart = DateTime(
       today.year,
       today.month,
       today.day - (today.weekday - 1),
     );
-
-    bool hasSessionThisWeek = sorted.any(
-      (s) => !s.dateTime.isBefore(startOfCurrentWeek),
-    );
-    DateTime startOfLastWeek = DateTime(
-      startOfCurrentWeek.year,
-      startOfCurrentWeek.month,
-      startOfCurrentWeek.day - 7,
-    );
-    bool hasSessionLastWeek = sorted.any(
-      (s) =>
-          !s.dateTime.isBefore(startOfLastWeek) &&
-          s.dateTime.isBefore(startOfCurrentWeek),
-    );
-
-    if (!hasSessionThisWeek && !hasSessionLastWeek) return 0;
-
-    int streak = 0;
-    DateTime checkWeekStart = startOfCurrentWeek;
-
-    if (!hasSessionThisWeek) {
-      checkWeekStart = startOfLastWeek;
-    }
-
-    while (true) {
-      DateTime checkWeekEnd = DateTime(
+    final thisWeekKey =
+        checkWeekStart.year * 10000 +
+        checkWeekStart.month * 100 +
+        checkWeekStart.day;
+    if (!activeWeeks.contains(thisWeekKey)) {
+      checkWeekStart = DateTime(
         checkWeekStart.year,
         checkWeekStart.month,
-        checkWeekStart.day + 7,
+        checkWeekStart.day - 7,
       );
-      bool hasSessionInCheckWeek = sorted.any(
-        (s) =>
-            !s.dateTime.isBefore(checkWeekStart) &&
-            s.dateTime.isBefore(checkWeekEnd),
-      );
-
-      if (hasSessionInCheckWeek) {
-        streak++;
-        checkWeekStart = DateTime(
-          checkWeekStart.year,
-          checkWeekStart.month,
-          checkWeekStart.day - 7,
-        );
-      } else {
-        break;
+      final lastWeekKey =
+          checkWeekStart.year * 10000 +
+          checkWeekStart.month * 100 +
+          checkWeekStart.day;
+      if (!activeWeeks.contains(lastWeekKey)) {
+        return 0;
       }
+    }
+
+    var streak = 0;
+    while (true) {
+      final key =
+          checkWeekStart.year * 10000 +
+          checkWeekStart.month * 100 +
+          checkWeekStart.day;
+      if (!activeWeeks.contains(key)) break;
+      streak++;
+      checkWeekStart = DateTime(
+        checkWeekStart.year,
+        checkWeekStart.month,
+        checkWeekStart.day - 7,
+      );
     }
 
     return streak;

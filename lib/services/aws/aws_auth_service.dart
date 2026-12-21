@@ -291,39 +291,8 @@ class AwsAuthService {
         ApiClient.setGlobalAuthToken(idToken);
       }
     }
-    await secureStorage.putAll({
-      'aws_auth_signed_in': true,
-      'aws_auth_provider': 'google',
-      'aws_auth_user_id': googleUid,
-      'aws_auth_email': verifiedEmail,
-      'aws_auth_display_name': verifiedName,
-      'aws_auth_photo_url': verifiedPhoto,
-      if (hasIdToken) 'aws_oidc_id_token': idToken,
-      if (hasHs256) 'auth_token': idToken,
-    });
-
-    // Save or clear ephemeral dynamic HMAC key in secure storage
-    if (sessionKey != null && sessionKey.isNotEmpty) {
-      await _secureStorage.write(
-        key: 'runcyra_dynamic_hmac_key',
-        value: sessionKey,
-      );
-      AwsSyncService.setCachedDynamicHmacKey(sessionKey);
-    } else {
-      final logoutUid = _userId;
-      if (logoutUid != null && logoutUid.isNotEmpty) {
-        try {
-          await AwsSyncService.instance.logoutCloudSession(logoutUid);
-        } catch (e) {
-          debugPrint('[AwsAuthService] Cloud logout failed: $e');
-        }
-      }
-
-      await _secureStorage.delete(key: 'runcyra_dynamic_hmac_key');
-      AwsSyncService.setCachedDynamicHmacKey(null);
-    }
-
-    // Update in-memory state
+    final previousUserId = _userId;
+    // Update in-memory state before running independent I/O in parallel
     _isSignedIn = true;
     _authProvider = 'google';
     _userId = googleUid;
@@ -331,35 +300,71 @@ class AwsAuthService {
     _displayName = verifiedName;
     _photoUrl = verifiedPhoto;
 
-    // Automatically synchronize athlete profile name if default
-    try {
-      final profileService = UserProfileService();
-      final profile = await profileService.getProfile();
-      if (verifiedName.isNotEmpty &&
-          (profile.name == 'Athlete' || profile.name.isEmpty)) {
-        await profileService.saveProfile(
-          profile.copyWith(
-            name: verifiedName,
-            photoUrl: verifiedPhoto.isNotEmpty
-                ? verifiedPhoto
-                : profile.photoUrl,
-          ),
+    String? canonicalUuid;
+    await Future.wait<void>([
+      secureStorage.putAll({
+        'aws_auth_signed_in': true,
+        'aws_auth_provider': 'google',
+        'aws_auth_user_id': googleUid,
+        'aws_auth_email': verifiedEmail,
+        'aws_auth_display_name': verifiedName,
+        'aws_auth_photo_url': verifiedPhoto,
+        if (hasIdToken) 'aws_oidc_id_token': idToken,
+        if (hasHs256) 'auth_token': idToken,
+      }),
+      () async {
+        // Save or clear ephemeral dynamic HMAC key in secure storage
+        if (sessionKey != null && sessionKey.isNotEmpty) {
+          await _secureStorage.write(
+            key: 'runcyra_dynamic_hmac_key',
+            value: sessionKey,
+          );
+          AwsSyncService.setCachedDynamicHmacKey(sessionKey);
+        } else {
+          if (previousUserId != null && previousUserId.isNotEmpty) {
+            try {
+              await AwsSyncService.instance.logoutCloudSession(previousUserId);
+            } catch (e) {
+              debugPrint('[AwsAuthService] Cloud logout failed: $e');
+            }
+          }
+          await _secureStorage.delete(key: 'runcyra_dynamic_hmac_key');
+          AwsSyncService.setCachedDynamicHmacKey(null);
+        }
+      }(),
+      () async {
+        // Automatically synchronize athlete profile name if default
+        try {
+          final profileService = UserProfileService();
+          final profile = await profileService.getProfile();
+          if (verifiedName.isNotEmpty &&
+              (profile.name == 'Athlete' || profile.name.isEmpty)) {
+            await profileService.saveProfile(
+              profile.copyWith(
+                name: verifiedName,
+                photoUrl: verifiedPhoto.isNotEmpty
+                    ? verifiedPhoto
+                    : profile.photoUrl,
+              ),
+            );
+          }
+        } catch (e, st) {
+          unawaited(
+            CrashReportingService.instance.recordError(
+              e,
+              st,
+              reason: 'aws_auth_google_profile_sync_failed',
+            ),
+          );
+        }
+      }(),
+      () async {
+        canonicalUuid = await _syncBackendIdentity(
+          provider: 'google',
+          idToken: idToken,
         );
-      }
-    } catch (e, st) {
-      unawaited(
-        CrashReportingService.instance.recordError(
-          e,
-          st,
-          reason: 'aws_auth_google_profile_sync_failed',
-        ),
-      );
-    }
-
-    final canonicalUuid = await _syncBackendIdentity(
-      provider: 'google',
-      idToken: idToken,
-    );
+      }(),
+    ]);
 
     if (kDebugMode) {
       debugPrint("AWS / Google Authentication Success.");
@@ -472,37 +477,8 @@ class AwsAuthService {
           ApiClient.setGlobalAuthToken(identityToken);
         }
       }
-      await secureStorage.putAll({
-        'aws_auth_signed_in': true,
-        'aws_auth_provider': 'apple',
-        'aws_auth_user_id': appleUid,
-        if (email.isNotEmpty) 'aws_auth_email': email,
-        'aws_auth_display_name': displayName,
-        'aws_auth_photo_url': '',
-        if (hasIdentityToken) 'aws_oidc_id_token': identityToken,
-        if (hasHs256) 'auth_token': identityToken,
-      });
-      if (sessionKey != null && sessionKey.isNotEmpty) {
-        await _secureStorage.write(
-          key: 'runcyra_dynamic_hmac_key',
-          value: sessionKey,
-        );
-        AwsSyncService.setCachedDynamicHmacKey(sessionKey);
-      } else {
-        final logoutUid = _userId;
-        if (logoutUid != null && logoutUid.isNotEmpty) {
-          try {
-            await AwsSyncService.instance.logoutCloudSession(logoutUid);
-          } catch (e) {
-            debugPrint('[AwsAuthService] Cloud logout failed: $e');
-          }
-        }
-
-        await _secureStorage.delete(key: 'runcyra_dynamic_hmac_key');
-        AwsSyncService.setCachedDynamicHmacKey(null);
-      }
-
-      // Update in-memory state
+      final previousUserId = _userId;
+      // Update in-memory state before running independent I/O in parallel
       _isSignedIn = true;
       _authProvider = 'apple';
       _userId = appleUid;
@@ -510,29 +486,68 @@ class AwsAuthService {
       _displayName = displayName;
       _photoUrl = null;
 
-      // Automatically sync athlete name if default
-      try {
-        final profileService = UserProfileService();
-        final profile = await profileService.getProfile();
-        if (displayName.isNotEmpty &&
-            displayName != 'Apple Athlete' &&
-            (profile.name == 'Athlete' || profile.name.isEmpty)) {
-          await profileService.saveProfile(profile.copyWith(name: displayName));
-        }
-      } catch (e, st) {
-        unawaited(
-          CrashReportingService.instance.recordError(
-            e,
-            st,
-            reason: 'aws_auth_apple_profile_sync_failed',
-          ),
-        );
-      }
-
-      final canonicalUuid = await _syncBackendIdentity(
-        provider: 'apple',
-        idToken: identityToken,
-      );
+      String? canonicalUuid;
+      await Future.wait<void>([
+        secureStorage.putAll({
+          'aws_auth_signed_in': true,
+          'aws_auth_provider': 'apple',
+          'aws_auth_user_id': appleUid,
+          if (email.isNotEmpty) 'aws_auth_email': email,
+          'aws_auth_display_name': displayName,
+          'aws_auth_photo_url': '',
+          if (hasIdentityToken) 'aws_oidc_id_token': identityToken,
+          if (hasHs256) 'auth_token': identityToken,
+        }),
+        () async {
+          if (sessionKey != null && sessionKey.isNotEmpty) {
+            await _secureStorage.write(
+              key: 'runcyra_dynamic_hmac_key',
+              value: sessionKey,
+            );
+            AwsSyncService.setCachedDynamicHmacKey(sessionKey);
+          } else {
+            if (previousUserId != null && previousUserId.isNotEmpty) {
+              try {
+                await AwsSyncService.instance.logoutCloudSession(
+                  previousUserId,
+                );
+              } catch (e) {
+                debugPrint('[AwsAuthService] Cloud logout failed: $e');
+              }
+            }
+            await _secureStorage.delete(key: 'runcyra_dynamic_hmac_key');
+            AwsSyncService.setCachedDynamicHmacKey(null);
+          }
+        }(),
+        () async {
+          // Automatically sync athlete name if default
+          try {
+            final profileService = UserProfileService();
+            final profile = await profileService.getProfile();
+            if (displayName.isNotEmpty &&
+                displayName != 'Apple Athlete' &&
+                (profile.name == 'Athlete' || profile.name.isEmpty)) {
+              await profileService.saveProfile(
+                profile.copyWith(name: displayName),
+              );
+            }
+          } catch (e, st) {
+            unawaited(
+              CrashReportingService.instance.recordError(
+                e,
+                st,
+                reason: 'aws_auth_apple_profile_sync_failed',
+              ),
+            );
+          }
+        }(),
+        () async {
+          canonicalUuid = await _syncBackendIdentity(
+            provider: 'apple',
+            idToken: identityToken,
+          );
+        }(),
+      ]);
 
       if (kDebugMode) {
         debugPrint("Apple Authentication Success.");
@@ -625,15 +640,17 @@ class AwsAuthService {
     final secureStorage = SecureStorageService.instance;
     final logoutUid = _userId;
     await Future.wait([
-      secureStorage.remove('aws_auth_signed_in'),
-      secureStorage.remove('aws_auth_provider'),
-      secureStorage.remove('aws_auth_user_id'),
-      secureStorage.remove('aws_auth_email'),
-      secureStorage.remove('aws_auth_display_name'),
-      secureStorage.remove('aws_auth_photo_url'),
-      secureStorage.remove('aws_oidc_id_token'),
-      secureStorage.remove('auth_token'),
-      secureStorage.remove(_backendUuidKey),
+      secureStorage.removeAll([
+        'aws_auth_signed_in',
+        'aws_auth_provider',
+        'aws_auth_user_id',
+        'aws_auth_email',
+        'aws_auth_display_name',
+        'aws_auth_photo_url',
+        'aws_oidc_id_token',
+        'auth_token',
+        _backendUuidKey,
+      ]),
       _secureStorage.delete(key: 'runcyra_dynamic_hmac_key'),
       _secureStorage.delete(key: 'strava_access_token'),
       () async {
@@ -878,15 +895,17 @@ class AwsAuthService {
     final secureStorage = SecureStorageService.instance;
     final logoutUid = _userId;
     await Future.wait([
-      secureStorage.remove('aws_auth_signed_in'),
-      secureStorage.remove('aws_auth_provider'),
-      secureStorage.remove('aws_auth_user_id'),
-      secureStorage.remove('aws_auth_email'),
-      secureStorage.remove('aws_auth_display_name'),
-      secureStorage.remove('aws_auth_photo_url'),
-      secureStorage.remove('aws_oidc_id_token'),
-      secureStorage.remove('auth_token'),
-      secureStorage.remove(_backendUuidKey),
+      secureStorage.removeAll([
+        'aws_auth_signed_in',
+        'aws_auth_provider',
+        'aws_auth_user_id',
+        'aws_auth_email',
+        'aws_auth_display_name',
+        'aws_auth_photo_url',
+        'aws_oidc_id_token',
+        'auth_token',
+        _backendUuidKey,
+      ]),
       _secureStorage.delete(key: 'runcyra_dynamic_hmac_key'),
       _secureStorage.delete(key: 'strava_access_token'),
       if (logoutUid != null && logoutUid.isNotEmpty)

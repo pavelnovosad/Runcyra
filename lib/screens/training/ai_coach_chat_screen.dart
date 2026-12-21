@@ -761,9 +761,13 @@ class _AiCoachChatScreenState extends State<AiCoachChatScreen> {
 
             // 21st.dev-style Thinking Pill
             if (_isSending)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 8.0),
-                child: Center(child: _CoachThinkingPill()),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8.0),
+                child: Semantics(
+                  liveRegion: true,
+                  container: true,
+                  child: const Center(child: _CoachThinkingPill()),
+                ),
               ),
 
             // Suggestion Chips (only when chat is empty or fresh)
@@ -1583,13 +1587,17 @@ class _LiveVoiceRecordingModalState extends State<_LiveVoiceRecordingModal>
         mainAxisSize: MainAxisSize.min,
         children: [
           const SizedBox(height: 12),
-          Text(
-            listeningText,
-            style: const TextStyle(
-              color: AppTheme.shellText,
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              letterSpacing: -0.2,
+          Semantics(
+            liveRegion: true,
+            container: true,
+            child: Text(
+              listeningText,
+              style: const TextStyle(
+                color: AppTheme.shellText,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.2,
+              ),
             ),
           ),
           const SizedBox(height: 24),
@@ -1621,13 +1629,17 @@ class _LiveVoiceRecordingModalState extends State<_LiveVoiceRecordingModal>
             }),
           ),
           const SizedBox(height: 24),
-          Text(
-            _currentTranscript.isEmpty ? '...' : _currentTranscript,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppTheme.shellText,
-              fontSize: 14,
-              fontStyle: FontStyle.italic,
+          Semantics(
+            liveRegion: true,
+            container: true,
+            child: Text(
+              _currentTranscript.isEmpty ? '...' : _currentTranscript,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AppTheme.shellText,
+                fontSize: 14,
+                fontStyle: FontStyle.italic,
+              ),
             ),
           ),
           const SizedBox(height: 16),

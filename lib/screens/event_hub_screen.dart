@@ -177,15 +177,13 @@ class _EventHubScreenState extends State<EventHubScreen> {
     HapticService.selection();
     final isSet = await _meetCalendarService.toggleAlert(meetId);
     final alertsList = await _meetCalendarService.getAlerts();
+    bool scheduled = false;
     if (isSet) {
       final meets = _meetCalendarService.getMeets(DateTime.now());
       for (final meet in meets) {
         if (meet.id == meetId) {
-          await PushNotificationHandler.instance.scheduleMeetReminder(
-            meet.id,
-            meet.name,
-            meet.date,
-          );
+          scheduled = await PushNotificationHandler.instance
+              .scheduleMeetReminder(meet.id, meet.name, meet.date);
           break;
         }
       }
@@ -202,7 +200,9 @@ class _EventHubScreenState extends State<EventHubScreen> {
       SnackBar(
         content: Text(
           isSet
-              ? 'Reminder alert set for this meet'.tr()
+              ? (scheduled
+                    ? 'Reminder alert set for this meet'.tr()
+                    : '${'Notifications'.tr()}: ${'Unavailable'.tr()}')
               : 'Removed reminder alert for this meet'.tr(),
         ),
       ),

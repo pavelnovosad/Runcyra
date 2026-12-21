@@ -1,22 +1,32 @@
+import '../services/preferences/unit_preferences_service.dart';
+
 /// Canonical athletic telemetry formatters shared across RunCyra screens and services.
 class RunCyraFormatters {
   const RunCyraFormatters._();
 
-  /// Formats pace in seconds/km into `m:ss` (or `m:ss /km` when [includeUnit] is true).
+  /// Formats pace in seconds/km into `m:ss` (or `m:ss /km` / `m:ss /mi` when [includeUnit] is true).
   /// Rounds cleanly with 60-second rollover so values like 299.8s become `5:00`, never `4:60`.
+  /// Honors [UnitPreferencesService.instance.isImperial] when [respectUnitPreference] is true.
   static String formatPaceSeconds(
     double? secondsPerKm, {
     String fallback = '--:--',
     bool includeUnit = false,
+    bool respectUnitPreference = true,
   }) {
     if (secondsPerKm == null || !secondsPerKm.isFinite || secondsPerKm <= 0) {
       return fallback;
     }
-    final roundedSeconds = secondsPerKm.round();
+    final isImperial =
+        respectUnitPreference && UnitPreferencesService.instance.isImperial;
+    final adjusted = isImperial
+        ? secondsPerKm / UnitPreferencesService.kmToMiles
+        : secondsPerKm;
+    final roundedSeconds = adjusted.round();
     final mins = roundedSeconds ~/ 60;
     final secs = roundedSeconds % 60;
     final formatted = '$mins:${secs.toString().padLeft(2, '0')}';
-    return includeUnit ? '$formatted /km' : formatted;
+    final unit = isImperial ? '/mi' : '/km';
+    return includeUnit ? '$formatted $unit' : formatted;
   }
 
   /// Formats [duration] as `MM:SS` or `H:MM:SS` with zero-padded components.
@@ -37,13 +47,21 @@ class RunCyraFormatters {
   }
 
   /// Formats distance in kilometers with fixed decimal precision.
+  /// Honors [UnitPreferencesService.instance.isImperial] when [respectUnitPreference] is true.
   static String formatDistanceKm(
     double km, {
     int decimals = 2,
     bool includeUnit = true,
+    bool respectUnitPreference = true,
   }) {
     final safeKm = (!km.isFinite || km < 0) ? 0.0 : km;
-    final value = safeKm.toStringAsFixed(decimals);
-    return includeUnit ? '$value km' : value;
+    final isImperial =
+        respectUnitPreference && UnitPreferencesService.instance.isImperial;
+    final display = isImperial
+        ? safeKm * UnitPreferencesService.kmToMiles
+        : safeKm;
+    final value = display.toStringAsFixed(decimals);
+    final unit = isImperial ? 'mi' : 'km';
+    return includeUnit ? '$value $unit' : value;
   }
 }

@@ -85,8 +85,15 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
   final ValueNotifier<double?> _todayTargetKmDraftNotifier =
       ValueNotifier<double?>(null);
 
+  void _onUnitsChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    UnitPreferencesService.instance.isImperialNotifier.removeListener(
+      _onUnitsChanged,
+    );
     _todayTargetKmDraftNotifier.dispose();
     super.dispose();
   }
@@ -94,6 +101,9 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
   @override
   void initState() {
     super.initState();
+    UnitPreferencesService.instance.isImperialNotifier.addListener(
+      _onUnitsChanged,
+    );
     _loadDashboardData();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final shouldShow = await AppleRunnerOnboardingScreen.shouldShow();
@@ -750,17 +760,41 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                                     const SizedBox(height: 2),
                                     Text(
                                       selectedShoe != null
-                                          ? 'Logged {dist} km / max {max} km'
-                                                .trWith({
-                                                  'dist': selectedShoe!
-                                                      .totalDistance
-                                                      .toStringAsFixed(1),
-                                                  'max':
-                                                      (selectedShoe!
-                                                                  .maxDistanceKm ??
-                                                              600)
-                                                          .toStringAsFixed(0),
-                                                }, ctx)
+                                          ? (UnitPreferencesService
+                                                    .instance
+                                                    .isImperial
+                                                ? 'Logged {dist} km / max {max} km'
+                                                      .trWith({
+                                                        'dist': UnitPreferencesService
+                                                            .instance
+                                                            .distanceInPreferredUnit(
+                                                              selectedShoe!
+                                                                  .totalDistance,
+                                                            )
+                                                            .toStringAsFixed(1),
+                                                        'max': UnitPreferencesService
+                                                            .instance
+                                                            .distanceInPreferredUnit(
+                                                              (selectedShoe!
+                                                                      .maxDistanceKm ??
+                                                                  600),
+                                                            )
+                                                            .toStringAsFixed(0),
+                                                      }, ctx)
+                                                      .replaceAll('km', 'mi')
+                                                : 'Logged {dist} km / max {max} km'
+                                                      .trWith({
+                                                        'dist': selectedShoe!
+                                                            .totalDistance
+                                                            .toStringAsFixed(1),
+                                                        'max':
+                                                            (selectedShoe!
+                                                                        .maxDistanceKm ??
+                                                                    600)
+                                                                .toStringAsFixed(
+                                                                  0,
+                                                                ),
+                                                      }, ctx))
                                           : 'Ready to record'.tr(ctx),
                                       style: const TextStyle(
                                         color: Color(0xFF6C6C70),
@@ -2156,7 +2190,10 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                 builder: (context, draftKm, _) {
                   final displayKm = (draftKm ?? targetKm).clamp(3.0, 25.0);
                   return Text(
-                    '${displayKm.toStringAsFixed(1)} km',
+                    UnitPreferencesService.instance.formatDistance(
+                      displayKm,
+                      decimals: 1,
+                    ),
                     style: TextStyle(
                       color: activeAccent,
                       fontSize: 14,
@@ -2237,7 +2274,10 @@ class _AppleTodayScreenState extends State<AppleTodayScreen> {
                 final displayKm = (draftKm ?? targetKm).clamp(3.0, 25.0);
                 return Semantics(
                   label: 'Today\'s target workout distance'.tr(context),
-                  value: '${displayKm.toStringAsFixed(1)} km',
+                  value: UnitPreferencesService.instance.formatDistance(
+                    displayKm,
+                    decimals: 1,
+                  ),
                   child: Slider(
                     value: displayKm,
                     min: 3.0,
@@ -3124,9 +3164,12 @@ class _WeeklyVolumeCardState extends State<_WeeklyVolumeCard> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     DimmedFractionMetric.fromNumber(
-                      totalKm,
+                      UnitPreferencesService.instance.distanceInPreferredUnit(
+                        totalKm,
+                      ),
                       fractionDigits: 1,
-                      unit: ' / ${widget.targetKm.toStringAsFixed(0)} km',
+                      unit:
+                          ' / ${UnitPreferencesService.instance.distanceInPreferredUnit(widget.targetKm).toStringAsFixed(0)} ${UnitPreferencesService.instance.distanceUnit}',
                       fontSize: 17,
                       dimmedScale: 0.72,
                     ),
@@ -3218,7 +3261,10 @@ class _WeeklyVolumeCardState extends State<_WeeklyVolumeCard> {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        '${selectedDayKm.toStringAsFixed(1)} km',
+                        UnitPreferencesService.instance.formatDistance(
+                          selectedDayKm,
+                          decimals: 1,
+                        ),
                         style: TextStyle(
                           color: selectedDayKm > 0
                               ? const Color(0xFF1C1C1E)
@@ -3261,7 +3307,7 @@ class _WeeklyVolumeCardState extends State<_WeeklyVolumeCard> {
                               ),
                             ),
                             Text(
-                              '${s.distance.toStringAsFixed(1)} km • ${_formatPace(s)}',
+                              '${UnitPreferencesService.instance.formatDistance(s.distance, decimals: 1)} • ${_formatPace(s)}',
                               style: const TextStyle(
                                 color: Color(0xFF6C6C70),
                                 fontSize: 11.5,
@@ -3352,7 +3398,10 @@ class _WeeklyVolumeCardState extends State<_WeeklyVolumeCard> {
                             ),
                           ),
                           Text(
-                            '${clampedTarget.round()} km',
+                            UnitPreferencesService.instance.formatDistance(
+                              clampedTarget,
+                              decimals: 0,
+                            ),
                             style: const TextStyle(
                               color: Color(0xFF1C1C1E),
                               fontSize: 12.5,
@@ -3364,7 +3413,10 @@ class _WeeklyVolumeCardState extends State<_WeeklyVolumeCard> {
                       ),
                       Semantics(
                         label: 'Weekly distance goal'.tr(context),
-                        value: '${clampedTarget.round()} km',
+                        value: UnitPreferencesService.instance.formatDistance(
+                          clampedTarget,
+                          decimals: 0,
+                        ),
                         child: Slider.adaptive(
                           value: clampedTarget,
                           min: 10.0,

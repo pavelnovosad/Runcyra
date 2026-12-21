@@ -14,6 +14,7 @@ import '../../services/native/widgetkit_sync_service.dart';
 import '../../services/training/training_log_filter.dart';
 import '../../services/training/training_service.dart';
 import '../../services/training/volume_goal_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../widgets/map/mini_route_silhouette.dart';
 import '../../services/training/activity_import_service.dart';
 import '../../services/strava/strava_auth_service.dart';
@@ -85,7 +86,14 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
       stravaService: StravaService(_stravaAuthService),
       trainingService: _trainingService,
     );
+    UnitPreferencesService.instance.isImperialNotifier.addListener(
+      _onUnitPreferenceChanged,
+    );
     _initialize();
+  }
+
+  void _onUnitPreferenceChanged() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _initialize() async {
@@ -299,6 +307,9 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
 
   @override
   void dispose() {
+    UnitPreferencesService.instance.isImperialNotifier.removeListener(
+      _onUnitPreferenceChanged,
+    );
     _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
@@ -1092,12 +1103,20 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
-                      child: DimmedFractionMetric.fromNumber(
-                        _totalDistance,
-                        fractionDigits: _totalDistance >= 100 ? 0 : 1,
-                        unit: ' km',
-                        fontSize: 26,
-                        primaryWeight: FontWeight.w700,
+                      child: Builder(
+                        builder: (context) {
+                          final units = UnitPreferencesService.instance;
+                          final displayTotal = units.distanceInPreferredUnit(
+                            _totalDistance,
+                          );
+                          return DimmedFractionMetric.fromNumber(
+                            displayTotal,
+                            fractionDigits: displayTotal >= 100 ? 0 : 1,
+                            unit: ' ${units.distanceUnit}',
+                            fontSize: 26,
+                            primaryWeight: FontWeight.w700,
+                          );
+                        },
                       ),
                     ),
                   ],
@@ -1144,7 +1163,10 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                     const SizedBox(height: 5),
                     Text(
                       avgDistance > 0
-                          ? '${avgDistance.toStringAsFixed(1)} km'
+                          ? UnitPreferencesService.instance.formatDistance(
+                              avgDistance,
+                              decimals: 1,
+                            )
                           : '—',
                       style: const TextStyle(
                         color: AppTheme.shellText,
@@ -1252,6 +1274,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     );
     final isCurrent = _isViewingCurrentPeriod();
 
+    final units = UnitPreferencesService.instance;
     final String paceText;
     final Color paceColor;
     if (progress.remainingKm <= 0) {
@@ -1260,18 +1283,19 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     } else if (isCurrent) {
       if (progress.deltaVsExpectedKm >= 1.0) {
         paceText =
-            'Napřed +${progress.deltaVsExpectedKm.toStringAsFixed(1)} km';
+            'Napřed +${units.formatDistance(progress.deltaVsExpectedKm, decimals: 1)}';
         paceColor = const Color(0xFF15803D);
       } else if (progress.deltaVsExpectedKm <= -1.0) {
         paceText =
-            'Ztráta ${progress.deltaVsExpectedKm.abs().toStringAsFixed(1)} km';
+            'Ztráta ${units.formatDistance(progress.deltaVsExpectedKm.abs(), decimals: 1)}';
         paceColor = const Color(0xFFB45309);
       } else {
         paceText = 'V tempu cíle';
         paceColor = const Color(0xFF0056CC);
       }
     } else {
-      paceText = 'Zbývá ${progress.remainingKm.toStringAsFixed(1)} km';
+      paceText =
+          'Zbývá ${units.formatDistance(progress.remainingKm, decimals: 1)}';
       paceColor = AppTheme.shellMuted;
     }
 
@@ -1284,7 +1308,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
     return Semantics(
       button: true,
       label:
-          '${isMonthly ? 'Měsíční cíl' : 'Týdenní cíl'} ${goalKm.toStringAsFixed(0)} km, klepnutím upravíte',
+          '${isMonthly ? 'Měsíční cíl' : 'Týdenní cíl'} ${units.formatDistance(goalKm, decimals: 0)}, klepnutím upravíte',
       child: Material(
         color: AppTheme.shellBackground,
         borderRadius: BorderRadius.circular(14),
@@ -1313,7 +1337,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                       ),
                     ),
                     Text(
-                      '${_totalDistance.toStringAsFixed(1)} / ${goalKm.toStringAsFixed(0)} km',
+                      '${units.distanceInPreferredUnit(_totalDistance).toStringAsFixed(1)} / ${units.formatDistance(goalKm, decimals: 0)}',
                       style: const TextStyle(
                         color: AppTheme.shellText,
                         fontSize: 13,
@@ -1722,13 +1746,15 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
       ..sort((a, b) => b.dateTime.compareTo(a.dateTime));
     final session = latestSession.first;
     final summary = _activityStorytellingService.build(session);
-    final distanceLabel = session.distance.toStringAsFixed(
-      session.distance >= 10 ? 0 : 1,
+    final units = UnitPreferencesService.instance;
+    final displayDistance = units.distanceInPreferredUnit(session.distance);
+    final distanceLabel = displayDistance.toStringAsFixed(
+      displayDistance >= 10 ? 0 : 1,
     );
     final metadataLine =
         '${_shortDateFormat.format(session.dateTime)} · '
         '${session.activityType.displayName} · '
-        '$distanceLabel km · '
+        '$distanceLabel ${units.distanceUnit} · '
         '${session.duration.inMinutes} min';
 
     await Navigator.push(
@@ -1998,7 +2024,7 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                         ),
                         const Spacer(),
                         Text(
-                          '${dayDist.toStringAsFixed(1)} km • ${_formatDuration(dayDur)}',
+                          '${UnitPreferencesService.instance.formatDistance(dayDist, decimals: 1)} • ${_formatDuration(dayDur)}',
                           style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -2071,13 +2097,15 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
   Future<void> _openPostSessionStoryFor(TrainingSession session) async {
     HapticService.selection();
     final summary = _activityStorytellingService.build(session);
-    final distanceLabel = session.distance.toStringAsFixed(
-      session.distance >= 10 ? 0 : 1,
+    final units = UnitPreferencesService.instance;
+    final displayDistance = units.distanceInPreferredUnit(session.distance);
+    final distanceLabel = displayDistance.toStringAsFixed(
+      displayDistance >= 10 ? 0 : 1,
     );
     final metadataLine =
         '${_shortDateFormat.format(session.dateTime)} · '
         '${session.activityType.displayName} · '
-        '$distanceLabel km · '
+        '$distanceLabel ${units.distanceUnit} · '
         '${session.duration.inMinutes} min';
 
     await Navigator.push(
@@ -2122,14 +2150,20 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
   }
 
   String _formatPace(TrainingSession s) {
+    final imperial = UnitPreferencesService.instance.isImperial;
     if (s.averagePace != null && s.averagePace! > 0) {
-      final totalSeconds = (s.averagePace! * 60).round();
+      final adjusted = imperial
+          ? s.averagePace! / UnitPreferencesService.kmToMiles
+          : s.averagePace!;
+      final totalSeconds = (adjusted * 60).round();
       final m = totalSeconds ~/ 60;
       final sec = totalSeconds % 60;
       return '$m:${sec.toString().padLeft(2, '0')}';
     }
     if (s.distance > 0) {
-      final paceMinutes = s.duration.inSeconds / 60.0 / s.distance;
+      final displayDist = UnitPreferencesService.instance
+          .distanceInPreferredUnit(s.distance);
+      final paceMinutes = s.duration.inSeconds / 60.0 / displayDist;
       final totalSeconds = (paceMinutes * 60).round();
       final m = totalSeconds ~/ 60;
       final sec = totalSeconds % 60;
@@ -2364,8 +2398,17 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                   Expanded(
                     child: _buildBentoCell(
                       label: 'VZDÁLENOST & ČAS',
-                      mainValue:
-                          '${session.distance.toStringAsFixed(session.distance >= 10 ? 1 : 2)} km',
+                      mainValue: UnitPreferencesService.instance.formatDistance(
+                        session.distance,
+                        decimals:
+                            UnitPreferencesService.instance
+                                    .distanceInPreferredUnit(
+                                      session.distance,
+                                    ) >=
+                                10
+                            ? 1
+                            : 2,
+                      ),
                       subValue: durStr,
                     ),
                   ),
@@ -2377,12 +2420,12 @@ class _TrainingLogScreenState extends State<TrainingLogScreen> {
                           : 'TEMPO',
                       mainValue: session.activityType.isCyclingLike
                           ? (session.avgSpeed != null && session.avgSpeed! > 0
-                                ? '${session.avgSpeed!.toStringAsFixed(1)} km/h'
+                                ? '${UnitPreferencesService.instance.speedInPreferredUnit(session.avgSpeed!).toStringAsFixed(1)} ${UnitPreferencesService.instance.speedUnit}'
                                 : (session.distance > 0 &&
                                           session.duration.inSeconds > 0
-                                      ? '${(session.distance / (session.duration.inSeconds / 3600.0)).toStringAsFixed(1)} km/h'
+                                      ? '${UnitPreferencesService.instance.speedInPreferredUnit(session.distance / (session.duration.inSeconds / 3600.0)).toStringAsFixed(1)} ${UnitPreferencesService.instance.speedUnit}'
                                       : '—'))
-                          : '$paceStr /km',
+                          : '$paceStr /${UnitPreferencesService.instance.isImperial ? 'mi' : 'km'}',
                       subValue:
                           session.elevationGain != null &&
                               session.elevationGain! > 0
@@ -3111,7 +3154,7 @@ class _ImportPreviewSheetState extends State<_ImportPreviewSheet> {
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
-                                      '${_TrainingLogScreenState._shortDateFormat.format(activity.date)} • ${activity.distanceKm.toStringAsFixed(2)} km',
+                                      '${_TrainingLogScreenState._shortDateFormat.format(activity.date)} • ${UnitPreferencesService.instance.formatDistance(activity.distanceKm, decimals: 2)}',
                                       style: TextStyle(
                                         fontSize: 12,
                                         color: Colors.white.withValues(

@@ -714,680 +714,744 @@ class _ProPaywallSheetState extends State<ProPaywallSheet> {
             ),
             child: Stack(
               children: <Widget>[
-                Column(
-                  children: <Widget>[
-                    const SizedBox(height: 12),
-                    Container(
-                      width: 52,
-                      height: 5,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 12, 4),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          TextButton(
-                            onPressed: _handleRestore,
-                            child: Text(
-                              'Restore'.tr(context),
-                              style: const TextStyle(
-                                color: Colors.white60,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                          Semantics(
-                            button: true,
-                            label: 'Close'.tr(context),
-                            child: IconButton(
-                              onPressed: () {
-                                HapticService.light();
-                                Navigator.of(context).pop();
-                              },
-                              constraints: const BoxConstraints(
-                                minWidth: 44,
-                                minHeight: 44,
-                              ),
-                              icon: Container(
-                                width: 32,
-                                height: 32,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: Colors.white.withValues(alpha: 0.08),
-                                  border: Border.all(
-                                    color: AppTheme.shellBorder,
-                                  ),
-                                ),
-                                child: const Icon(
-                                  Icons.close_rounded,
-                                  color: Colors.white70,
-                                  size: 18,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Expanded(
-                      child: ListView(
-                        padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
+                ExcludeFocus(
+                  excluding: _isPurchasing,
+                  child: ExcludeSemantics(
+                    excluding: _isPurchasing,
+                    child: IgnorePointer(
+                      ignoring: _isPurchasing,
+                      child: Column(
                         children: <Widget>[
-                          // Tier Selector Tabs (3 Tiers: PLUS, PRO, ELITE)
+                          const SizedBox(height: 12),
                           Container(
-                            padding: const EdgeInsets.all(4),
+                            width: 52,
+                            height: 5,
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.05),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: AppTheme.shellBorder),
+                              color: Colors.white.withValues(alpha: 0.18),
+                              borderRadius: BorderRadius.circular(999),
                             ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 8, 12, 4),
                             child: Row(
-                              children: <Widget>[
-                                _buildTierTab(
-                                  SubscriptionTier.plus,
-                                  'Runcyra PLUS'.tr(),
-                                  _plusColor,
-                                ),
-                                const SizedBox(width: 6),
-                                _buildTierTab(
-                                  SubscriptionTier.pro,
-                                  'Runcyra PRO'.tr(),
-                                  _proColor,
-                                  isRecommended: true,
-                                ),
-                                const SizedBox(width: 6),
-                                _buildTierTab(
-                                  SubscriptionTier.elite,
-                                  'Runcyra ELITE'.tr(),
-                                  _eliteColor,
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 24),
-                          Text(
-                            _selectedTier == SubscriptionTier.elite
-                                ? 'Absolute athletic peak'.tr(context)
-                                : (_selectedTier == SubscriptionTier.pro
-                                      ? 'Step up to elite'.tr(context)
-                                      : 'Run without distractions'.tr(context)),
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: _activeColor,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 1.5,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            _selectedTier == SubscriptionTier.elite
-                                ? 'Runcyra ELITE'.tr(context)
-                                : (_selectedTier == SubscriptionTier.pro
-                                      ? 'Runcyra PRO'.tr(context)
-                                      : 'Runcyra PLUS'.tr(context)),
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 36,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: -0.5,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            _selectedTier == SubscriptionTier.elite
-                                ? 'Exclusive VIP access with bioenergetic analysis, lactate models, and monthly diamonds.'
-                                      .tr(context)
-                                : (_selectedTier == SubscriptionTier.pro
-                                      ? 'Unlock complete scientific training, premium maps, and unlimited widgets.'
-                                            .tr(context)
-                                      : 'Remove ads and earn XP boosts for every kilometer burned.'
-                                            .tr(context)),
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: Colors.white60,
-                              height: 1.4,
-                              fontSize: 14,
-                            ),
-                          ),
-                          const SizedBox(height: 32),
-
-                          // Dynamic Features List based on tier
-                          ...(_selectedTier == SubscriptionTier.elite
-                                  ? (_eliteFeaturesOverride ??
-                                        _localizedDefaultFeatures(
-                                          context,
-                                          SubscriptionTier.elite,
-                                        ))
-                                  : (_selectedTier == SubscriptionTier.pro
-                                        ? (_proFeaturesOverride ??
-                                              _localizedDefaultFeatures(
-                                                context,
-                                                SubscriptionTier.pro,
-                                              ))
-                                        : (_plusFeaturesOverride ??
-                                              _localizedDefaultFeatures(
-                                                context,
-                                                SubscriptionTier.plus,
-                                              ))))
-                              .map((feat) {
-                                IconData icon = Icons.star;
-                                final title = feat['title'] ?? '';
-                                final lowerTitle = title.toLowerCase();
-                                if (lowerTitle.contains('bio') ||
-                                    lowerTitle.contains('lactate') ||
-                                    lowerTitle.contains('laktát')) {
-                                  icon = Icons.biotech_rounded;
-                                } else if (lowerTitle.contains('vip') ||
-                                    lowerTitle.contains('gold') ||
-                                    lowerTitle.contains('zlatý') ||
-                                    lowerTitle.contains('olympic') ||
-                                    lowerTitle.contains('olympijský')) {
-                                  icon = Icons.workspace_premium_rounded;
-                                } else if (lowerTitle.contains('diamond') ||
-                                    lowerTitle.contains('coin') ||
-                                    lowerTitle.contains('diamant') ||
-                                    lowerTitle.contains('mincí') ||
-                                    lowerTitle.contains('zdrojů')) {
-                                  icon = Icons.diamond_rounded;
-                                } else if (lowerTitle.contains('metric') ||
-                                    lowerTitle.contains('metriky') ||
-                                    lowerTitle.contains('coach') ||
-                                    lowerTitle.contains('trenér')) {
-                                  icon = Icons.speed_rounded;
-                                } else if (lowerTitle.contains('map') ||
-                                    lowerTitle.contains('mapy')) {
-                                  icon = Icons.map_outlined;
-                                } else if (lowerTitle.contains('ad-free') ||
-                                    lowerTitle.contains('bez reklam') ||
-                                    lowerTitle.contains('reklam')) {
-                                  icon = Icons.block;
-                                } else if (lowerTitle.contains('xp') ||
-                                    lowerTitle.contains('boost')) {
-                                  icon = Icons.bolt;
-                                } else if (lowerTitle.contains('widget')) {
-                                  icon = Icons.palette;
-                                } else if (lowerTitle.contains('weather') ||
-                                    lowerTitle.contains('počasí')) {
-                                  icon = Icons.cloud_outlined;
-                                }
-
-                                return _buildFeatureRow(
-                                  icon,
-                                  title,
-                                  feat['desc'] ?? feat['description'] ?? '',
-                                );
-                              }),
-                          const SizedBox(height: 24),
-
-                          // Monthly vs Annual Toggle
-                          Center(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.05),
-                                borderRadius: BorderRadius.circular(30),
-                              ),
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: <Widget>[
-                                    CyraFocusableTap(
-                                      onTap: () {
-                                        HapticService.selection();
-                                        setState(() => _isYearly = false);
-                                      },
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 16,
-                                          vertical: 6,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: !_isYearly
-                                              ? _activeColor
-                                              : Colors.transparent,
-                                          borderRadius: BorderRadius.circular(
-                                            20,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          'Monthly'.tr(context),
-                                          style: TextStyle(
-                                            color: !_isYearly
-                                                ? _activeOnColor
-                                                : Colors.white60,
-                                            fontWeight: FontWeight.w800,
-                                            fontSize: 12,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    CyraFocusableTap(
-                                      onTap: () {
-                                        HapticService.selection();
-                                        setState(() => _isYearly = true);
-                                      },
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 16,
-                                          vertical: 6,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: _isYearly
-                                              ? _activeColor
-                                              : Colors.transparent,
-                                          borderRadius: BorderRadius.circular(
-                                            20,
-                                          ),
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: <Widget>[
-                                            Text(
-                                              'Yearly'.tr(context),
-                                              style: TextStyle(
-                                                color: _isYearly
-                                                    ? _activeOnColor
-                                                    : Colors.white60,
-                                                fontWeight: FontWeight.w800,
-                                                fontSize: 12,
-                                              ),
-                                            ),
-                                            if (_yearlySavingsPercent
-                                                case final savingsPct?) ...[
-                                              const SizedBox(width: 4),
-                                              Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                      horizontal: 6,
-                                                      vertical: 2,
-                                                    ),
-                                                decoration: BoxDecoration(
-                                                  color: _isYearly
-                                                      ? _activeOnColor
-                                                            .withValues(
-                                                              alpha: 0.18,
-                                                            )
-                                                      : AppTheme.success
-                                                            .withValues(
-                                                              alpha: 0.85,
-                                                            ),
-                                                  borderRadius:
-                                                      BorderRadius.circular(6),
-                                                ),
-                                                child: Text(
-                                                  '-$savingsPct%',
-                                                  style: TextStyle(
-                                                    color: _isYearly
-                                                        ? _activeOnColor
-                                                        : Colors.white,
-                                                    fontWeight: FontWeight.w900,
-                                                    fontSize: 9,
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 24),
-
-                          // Display price beautifully with tabular figures
-                          Center(
-                            child: AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 200),
-                              switchInCurve: Curves.easeOutCubic,
-                              child: Column(
-                                key: ValueKey<String>(
-                                  '${_selectedTier.name}_${_isYearly}_$_isLoadingOfferings',
-                                ),
-                                children: [
-                                  if (_isLoadingOfferings)
-                                    Padding(
-                                      padding: const EdgeInsets.only(bottom: 8),
-                                      child: Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          SizedBox(
-                                            width: 12,
-                                            height: 12,
-                                            child: CircularProgressIndicator(
-                                              strokeWidth: 1.8,
-                                              color: _activeColor,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 6),
-                                          Text(
-                                            'Loading store prices...'.tr(
-                                              context,
-                                            ),
-                                            style: const TextStyle(
-                                              color: Colors.white60,
-                                              fontSize: 11.5,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  Builder(
-                                    builder: (context) {
-                                      final storePrice =
-                                          _selectedTier ==
-                                              SubscriptionTier.elite
-                                          ? (_isYearly
-                                                ? _eliteYearlyPrice
-                                                : _eliteMonthlyPrice)
-                                          : (_selectedTier ==
-                                                    SubscriptionTier.pro
-                                                ? (_isYearly
-                                                      ? _proYearlyPrice
-                                                      : _proMonthlyPrice)
-                                                : (_isYearly
-                                                      ? _plusYearlyPrice
-                                                      : _plusMonthlyPrice));
-                                      return FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.center,
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.baseline,
-                                          textBaseline: TextBaseline.alphabetic,
-                                          children: <Widget>[
-                                            Text(
-                                              storePrice ??
-                                                  'See store price'.tr(context),
-                                              style: storePrice != null
-                                                  ? AppType.metricHero(
-                                                      color: Colors.white,
-                                                    )
-                                                  : const TextStyle(
-                                                      color: Colors.white,
-                                                      fontSize: 22,
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                    ),
-                                            ),
-                                            if (storePrice != null) ...[
-                                              const SizedBox(width: 8),
-                                              Text(
-                                                _isYearly
-                                                    ? '/ year'.tr(context)
-                                                    : '/ month'.tr(context),
-                                                style: const TextStyle(
-                                                  color: Colors.white54,
-                                                  fontSize: 16,
-                                                  fontWeight: FontWeight.w600,
-                                                ),
-                                              ),
-                                            ],
-                                          ],
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                  if (_isYearly) ...[
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      _effectiveMonthlyBreakdown(context),
-                                      style: TextStyle(
-                                        color: _activeColor,
-                                        fontSize: 12.5,
-                                        fontWeight: FontWeight.w600,
-                                        fontFeatures: const [
-                                          FontFeature.tabularFigures(),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-                          _buildActivationTimeline(context),
-                          const SizedBox(height: 18),
-
-                          // Restore & Compliance links
-                          Center(
-                            child: Wrap(
-                              alignment: WrapAlignment.center,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              spacing: 2,
-                              runSpacing: 0,
-                              children: <Widget>[
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
                                 TextButton(
                                   onPressed: _handleRestore,
                                   child: Text(
-                                    'Restore purchases'.tr(context),
+                                    'Restore'.tr(context),
                                     style: const TextStyle(
-                                      color: Colors.white54,
+                                      color: Colors.white60,
                                       fontSize: 13,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                 ),
-                                const Text(
-                                  '•',
-                                  style: TextStyle(color: Colors.white24),
-                                ),
-                                TextButton(
-                                  onPressed: () => _launchUrlHelper(
-                                    'https://runcyra.com/terms',
-                                  ),
-                                  child: Text(
-                                    'Terms of Use'.tr(context),
-                                    style: const TextStyle(
-                                      color: Colors.white54,
-                                      fontSize: 13,
+                                Semantics(
+                                  button: true,
+                                  label: 'Close'.tr(context),
+                                  child: IconButton(
+                                    onPressed: () {
+                                      HapticService.light();
+                                      Navigator.of(context).pop();
+                                    },
+                                    constraints: const BoxConstraints(
+                                      minWidth: 44,
+                                      minHeight: 44,
                                     ),
-                                  ),
-                                ),
-                                const Text(
-                                  '•',
-                                  style: TextStyle(color: Colors.white24),
-                                ),
-                                TextButton(
-                                  onPressed: () => _launchUrlHelper(
-                                    'https://runcyra.com/privacy',
-                                  ),
-                                  child: Text(
-                                    'Privacy Policy'.tr(context),
-                                    style: const TextStyle(
-                                      color: Colors.white54,
-                                      fontSize: 13,
+                                    icon: Container(
+                                      width: 32,
+                                      height: 32,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: Colors.white.withValues(
+                                          alpha: 0.08,
+                                        ),
+                                        border: Border.all(
+                                          color: AppTheme.shellBorder,
+                                        ),
+                                      ),
+                                      child: const Icon(
+                                        Icons.close_rounded,
+                                        color: Colors.white70,
+                                        size: 18,
+                                      ),
                                     ),
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                          const SizedBox(height: 8),
-
-                          // Direct portal to Subscription Management
-                          Center(
-                            child: TextButton.icon(
-                              onPressed: () => PaymentService.instance
-                                  .openSubscriptionManagement(),
-                              icon: const Icon(
-                                Icons.settings_outlined,
-                                color: Colors.white54,
-                                size: 14,
-                              ),
-                              label: Text(
-                                defaultTargetPlatform == TargetPlatform.iOS
-                                    ? 'Manage subscription in App Store'.tr(
-                                        context,
-                                      )
-                                    : 'Manage subscription in Google Play'.tr(
-                                        context,
-                                      ),
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  color: Colors.white54,
-                                  fontSize: 12,
-                                  decoration: TextDecoration.underline,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-
-                          // Mandatory Apple Guideline 3.1.2 & Google Play Auto-Renewal Terms
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 12,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.03),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              defaultTargetPlatform == TargetPlatform.iOS
-                                  ? 'Subscription information: Payment will be charged to your Apple ID account at confirmation of purchase. Subscription automatically renews unless auto-renew is turned off at least 24 hours before the end of the current billing period. Your account will be charged for renewal within 24 hours prior to the end of the current period. You can manage or cancel your subscription anytime in your App Store account settings.'
-                                        .tr(context)
-                                  : 'Subscription information: Payment will be charged to your Google Play account at confirmation of purchase. Subscription automatically renews unless auto-renew is turned off at least 24 hours before the end of the current billing period. Your account will be charged for renewal within 24 hours prior to the end of the current period. You can manage or cancel your subscription anytime in your Google Play account settings.'
-                                        .tr(context),
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                color: Colors.white38,
-                                fontSize: 10,
-                                height: 1.35,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    // Sticky Frosted Thumb-Zone Footer CTA
-                    Container(
-                      decoration: BoxDecoration(
-                        color: _darkBgColor.withValues(alpha: 0.94),
-                        border: Border(
-                          top: BorderSide(color: AppTheme.shellBorder),
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.45),
-                            blurRadius: 20,
-                            offset: const Offset(0, -6),
-                          ),
-                        ],
-                      ),
-                      child: SafeArea(
-                        top: false,
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(
-                                    Icons.lock_outline_rounded,
-                                    color: Colors.white54,
-                                    size: 13,
+                          Expanded(
+                            child: ListView(
+                              padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
+                              children: <Widget>[
+                                // Tier Selector Tabs (3 Tiers: PLUS, PRO, ELITE)
+                                Container(
+                                  padding: const EdgeInsets.all(4),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.05),
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(
+                                      color: AppTheme.shellBorder,
+                                    ),
                                   ),
-                                  const SizedBox(width: 6),
-                                  Flexible(
-                                    child: Text(
-                                      'Secure payment processing • Cancel anytime'
-                                          .tr(context),
+                                  child: Row(
+                                    children: <Widget>[
+                                      _buildTierTab(
+                                        SubscriptionTier.plus,
+                                        'Runcyra PLUS'.tr(),
+                                        _plusColor,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      _buildTierTab(
+                                        SubscriptionTier.pro,
+                                        'Runcyra PRO'.tr(),
+                                        _proColor,
+                                        isRecommended: true,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      _buildTierTab(
+                                        SubscriptionTier.elite,
+                                        'Runcyra ELITE'.tr(),
+                                        _eliteColor,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 24),
+                                Text(
+                                  _selectedTier == SubscriptionTier.elite
+                                      ? 'Absolute athletic peak'.tr(context)
+                                      : (_selectedTier == SubscriptionTier.pro
+                                            ? 'Step up to elite'.tr(context)
+                                            : 'Run without distractions'.tr(
+                                                context,
+                                              )),
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: _activeColor,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 1.5,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  _selectedTier == SubscriptionTier.elite
+                                      ? 'Runcyra ELITE'.tr(context)
+                                      : (_selectedTier == SubscriptionTier.pro
+                                            ? 'Runcyra PRO'.tr(context)
+                                            : 'Runcyra PLUS'.tr(context)),
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 36,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: -0.5,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  _selectedTier == SubscriptionTier.elite
+                                      ? 'Exclusive VIP access with bioenergetic analysis, lactate models, and monthly diamonds.'
+                                            .tr(context)
+                                      : (_selectedTier == SubscriptionTier.pro
+                                            ? 'Unlock complete scientific training, premium maps, and unlimited widgets.'
+                                                  .tr(context)
+                                            : 'Remove ads and earn XP boosts for every kilometer burned.'
+                                                  .tr(context)),
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: Colors.white60,
+                                    height: 1.4,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                                const SizedBox(height: 32),
+
+                                // Dynamic Features List based on tier
+                                ...(_selectedTier == SubscriptionTier.elite
+                                        ? (_eliteFeaturesOverride ??
+                                              _localizedDefaultFeatures(
+                                                context,
+                                                SubscriptionTier.elite,
+                                              ))
+                                        : (_selectedTier == SubscriptionTier.pro
+                                              ? (_proFeaturesOverride ??
+                                                    _localizedDefaultFeatures(
+                                                      context,
+                                                      SubscriptionTier.pro,
+                                                    ))
+                                              : (_plusFeaturesOverride ??
+                                                    _localizedDefaultFeatures(
+                                                      context,
+                                                      SubscriptionTier.plus,
+                                                    ))))
+                                    .map((feat) {
+                                      IconData icon = Icons.star;
+                                      final title = feat['title'] ?? '';
+                                      final lowerTitle = title.toLowerCase();
+                                      if (lowerTitle.contains('bio') ||
+                                          lowerTitle.contains('lactate') ||
+                                          lowerTitle.contains('laktát')) {
+                                        icon = Icons.biotech_rounded;
+                                      } else if (lowerTitle.contains('vip') ||
+                                          lowerTitle.contains('gold') ||
+                                          lowerTitle.contains('zlatý') ||
+                                          lowerTitle.contains('olympic') ||
+                                          lowerTitle.contains('olympijský')) {
+                                        icon = Icons.workspace_premium_rounded;
+                                      } else if (lowerTitle.contains(
+                                            'diamond',
+                                          ) ||
+                                          lowerTitle.contains('coin') ||
+                                          lowerTitle.contains('diamant') ||
+                                          lowerTitle.contains('mincí') ||
+                                          lowerTitle.contains('zdrojů')) {
+                                        icon = Icons.diamond_rounded;
+                                      } else if (lowerTitle.contains(
+                                            'metric',
+                                          ) ||
+                                          lowerTitle.contains('metriky') ||
+                                          lowerTitle.contains('coach') ||
+                                          lowerTitle.contains('trenér')) {
+                                        icon = Icons.speed_rounded;
+                                      } else if (lowerTitle.contains('map') ||
+                                          lowerTitle.contains('mapy')) {
+                                        icon = Icons.map_outlined;
+                                      } else if (lowerTitle.contains(
+                                            'ad-free',
+                                          ) ||
+                                          lowerTitle.contains('bez reklam') ||
+                                          lowerTitle.contains('reklam')) {
+                                        icon = Icons.block;
+                                      } else if (lowerTitle.contains('xp') ||
+                                          lowerTitle.contains('boost')) {
+                                        icon = Icons.bolt;
+                                      } else if (lowerTitle.contains(
+                                        'widget',
+                                      )) {
+                                        icon = Icons.palette;
+                                      } else if (lowerTitle.contains(
+                                            'weather',
+                                          ) ||
+                                          lowerTitle.contains('počasí')) {
+                                        icon = Icons.cloud_outlined;
+                                      }
+
+                                      return _buildFeatureRow(
+                                        icon,
+                                        title,
+                                        feat['desc'] ??
+                                            feat['description'] ??
+                                            '',
+                                      );
+                                    }),
+                                const SizedBox(height: 24),
+
+                                // Monthly vs Annual Toggle
+                                Center(
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 8,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.05,
+                                      ),
+                                      borderRadius: BorderRadius.circular(30),
+                                    ),
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: <Widget>[
+                                          CyraFocusableTap(
+                                            onTap: () {
+                                              HapticService.selection();
+                                              setState(() => _isYearly = false);
+                                            },
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 16,
+                                                    vertical: 6,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: !_isYearly
+                                                    ? _activeColor
+                                                    : Colors.transparent,
+                                                borderRadius:
+                                                    BorderRadius.circular(20),
+                                              ),
+                                              child: Text(
+                                                'Monthly'.tr(context),
+                                                style: TextStyle(
+                                                  color: !_isYearly
+                                                      ? _activeOnColor
+                                                      : Colors.white60,
+                                                  fontWeight: FontWeight.w800,
+                                                  fontSize: 12,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          CyraFocusableTap(
+                                            onTap: () {
+                                              HapticService.selection();
+                                              setState(() => _isYearly = true);
+                                            },
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 16,
+                                                    vertical: 6,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: _isYearly
+                                                    ? _activeColor
+                                                    : Colors.transparent,
+                                                borderRadius:
+                                                    BorderRadius.circular(20),
+                                              ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: <Widget>[
+                                                  Text(
+                                                    'Yearly'.tr(context),
+                                                    style: TextStyle(
+                                                      color: _isYearly
+                                                          ? _activeOnColor
+                                                          : Colors.white60,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                      fontSize: 12,
+                                                    ),
+                                                  ),
+                                                  if (_yearlySavingsPercent
+                                                      case final savingsPct?) ...[
+                                                    const SizedBox(width: 4),
+                                                    Container(
+                                                      padding:
+                                                          const EdgeInsets.symmetric(
+                                                            horizontal: 6,
+                                                            vertical: 2,
+                                                          ),
+                                                      decoration: BoxDecoration(
+                                                        color: _isYearly
+                                                            ? _activeOnColor
+                                                                  .withValues(
+                                                                    alpha: 0.18,
+                                                                  )
+                                                            : AppTheme.success
+                                                                  .withValues(
+                                                                    alpha: 0.85,
+                                                                  ),
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              6,
+                                                            ),
+                                                      ),
+                                                      child: Text(
+                                                        '-$savingsPct%',
+                                                        style: TextStyle(
+                                                          color: _isYearly
+                                                              ? _activeOnColor
+                                                              : Colors.white,
+                                                          fontWeight:
+                                                              FontWeight.w900,
+                                                          fontSize: 9,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 24),
+
+                                // Display price beautifully with tabular figures
+                                Center(
+                                  child: AnimatedSwitcher(
+                                    duration: const Duration(milliseconds: 200),
+                                    switchInCurve: Curves.easeOutCubic,
+                                    child: Column(
+                                      key: ValueKey<String>(
+                                        '${_selectedTier.name}_${_isYearly}_$_isLoadingOfferings',
+                                      ),
+                                      children: [
+                                        if (_isLoadingOfferings)
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                              bottom: 8,
+                                            ),
+                                            child: Row(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                SizedBox(
+                                                  width: 12,
+                                                  height: 12,
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                        strokeWidth: 1.8,
+                                                        color: _activeColor,
+                                                      ),
+                                                ),
+                                                const SizedBox(width: 6),
+                                                Text(
+                                                  'Loading store prices...'.tr(
+                                                    context,
+                                                  ),
+                                                  style: const TextStyle(
+                                                    color: Colors.white60,
+                                                    fontSize: 11.5,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        Builder(
+                                          builder: (context) {
+                                            final storePrice =
+                                                _selectedTier ==
+                                                    SubscriptionTier.elite
+                                                ? (_isYearly
+                                                      ? _eliteYearlyPrice
+                                                      : _eliteMonthlyPrice)
+                                                : (_selectedTier ==
+                                                          SubscriptionTier.pro
+                                                      ? (_isYearly
+                                                            ? _proYearlyPrice
+                                                            : _proMonthlyPrice)
+                                                      : (_isYearly
+                                                            ? _plusYearlyPrice
+                                                            : _plusMonthlyPrice));
+                                            return FittedBox(
+                                              fit: BoxFit.scaleDown,
+                                              child: Row(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.center,
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.baseline,
+                                                textBaseline:
+                                                    TextBaseline.alphabetic,
+                                                children: <Widget>[
+                                                  Text(
+                                                    storePrice ??
+                                                        'See store price'.tr(
+                                                          context,
+                                                        ),
+                                                    style: storePrice != null
+                                                        ? AppType.metricHero(
+                                                            color: Colors.white,
+                                                          )
+                                                        : const TextStyle(
+                                                            color: Colors.white,
+                                                            fontSize: 22,
+                                                            fontWeight:
+                                                                FontWeight.w700,
+                                                          ),
+                                                  ),
+                                                  if (storePrice != null) ...[
+                                                    const SizedBox(width: 8),
+                                                    Text(
+                                                      _isYearly
+                                                          ? '/ year'.tr(context)
+                                                          : '/ month'.tr(
+                                                              context,
+                                                            ),
+                                                      style: const TextStyle(
+                                                        color: Colors.white54,
+                                                        fontSize: 16,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ],
+                                              ),
+                                            );
+                                          },
+                                        ),
+                                        if (_isYearly) ...[
+                                          const SizedBox(height: 6),
+                                          Text(
+                                            _effectiveMonthlyBreakdown(context),
+                                            style: TextStyle(
+                                              color: _activeColor,
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w600,
+                                              fontFeatures: const [
+                                                FontFeature.tabularFigures(),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 20),
+                                _buildActivationTimeline(context),
+                                const SizedBox(height: 18),
+
+                                // Restore & Compliance links
+                                Center(
+                                  child: Wrap(
+                                    alignment: WrapAlignment.center,
+                                    crossAxisAlignment:
+                                        WrapCrossAlignment.center,
+                                    spacing: 2,
+                                    runSpacing: 0,
+                                    children: <Widget>[
+                                      TextButton(
+                                        onPressed: _handleRestore,
+                                        child: Text(
+                                          'Restore purchases'.tr(context),
+                                          style: const TextStyle(
+                                            color: Colors.white54,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                      ),
+                                      const Text(
+                                        '•',
+                                        style: TextStyle(color: Colors.white24),
+                                      ),
+                                      TextButton(
+                                        onPressed: () => _launchUrlHelper(
+                                          'https://runcyra.com/terms',
+                                        ),
+                                        child: Text(
+                                          'Terms of Use'.tr(context),
+                                          style: const TextStyle(
+                                            color: Colors.white54,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                      ),
+                                      const Text(
+                                        '•',
+                                        style: TextStyle(color: Colors.white24),
+                                      ),
+                                      TextButton(
+                                        onPressed: () => _launchUrlHelper(
+                                          'https://runcyra.com/privacy',
+                                        ),
+                                        child: Text(
+                                          'Privacy Policy'.tr(context),
+                                          style: const TextStyle(
+                                            color: Colors.white54,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+
+                                // Direct portal to Subscription Management
+                                Center(
+                                  child: TextButton.icon(
+                                    onPressed: () => PaymentService.instance
+                                        .openSubscriptionManagement(),
+                                    icon: const Icon(
+                                      Icons.settings_outlined,
+                                      color: Colors.white54,
+                                      size: 14,
+                                    ),
+                                    label: Text(
+                                      defaultTargetPlatform ==
+                                              TargetPlatform.iOS
+                                          ? 'Manage subscription in App Store'
+                                                .tr(context)
+                                          : 'Manage subscription in Google Play'
+                                                .tr(context),
                                       textAlign: TextAlign.center,
                                       style: const TextStyle(
                                         color: Colors.white54,
                                         fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              Semantics(
-                                button: true,
-                                excludeSemantics: true,
-                                onTap: _handlePurchase,
-                                label: _selectedTier == SubscriptionTier.elite
-                                    ? 'ACTIVATE RUNCYRA ELITE'.tr(context)
-                                    : (_selectedTier == SubscriptionTier.pro
-                                          ? 'ACTIVATE RUNCYRA PRO'.tr(context)
-                                          : 'ACTIVATE RUNCYRA PLUS'.tr(
-                                              context,
-                                            )),
-                                child: CyraFocusableTap(
-                                  onTap: _handlePurchase,
-                                  child: Container(
-                                    width: double.infinity,
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 17,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: _activeColor,
-                                      borderRadius: BorderRadius.circular(14),
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        _selectedTier == SubscriptionTier.elite
-                                            ? 'ACTIVATE RUNCYRA ELITE'.tr(
-                                                context,
-                                              )
-                                            : (_selectedTier ==
-                                                      SubscriptionTier.pro
-                                                  ? 'ACTIVATE RUNCYRA PRO'.tr(
-                                                      context,
-                                                    )
-                                                  : 'ACTIVATE RUNCYRA PLUS'.tr(
-                                                      context,
-                                                    )),
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                          color: _activeOnColor,
-                                          fontSize: 15.5,
-                                          fontWeight: FontWeight.w900,
-                                          letterSpacing: 0.5,
-                                        ),
+                                        decoration: TextDecoration.underline,
                                       ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(height: 12),
+
+                                // Mandatory Apple Guideline 3.1.2 & Google Play Auto-Renewal Terms
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 12,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.03),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    defaultTargetPlatform == TargetPlatform.iOS
+                                        ? 'Subscription information: Payment will be charged to your Apple ID account at confirmation of purchase. Subscription automatically renews unless auto-renew is turned off at least 24 hours before the end of the current billing period. Your account will be charged for renewal within 24 hours prior to the end of the current period. You can manage or cancel your subscription anytime in your App Store account settings.'
+                                              .tr(context)
+                                        : 'Subscription information: Payment will be charged to your Google Play account at confirmation of purchase. Subscription automatically renews unless auto-renew is turned off at least 24 hours before the end of the current billing period. Your account will be charged for renewal within 24 hours prior to the end of the current period. You can manage or cancel your subscription anytime in your Google Play account settings.'
+                                              .tr(context),
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                      color: Colors.white38,
+                                      fontSize: 10,
+                                      height: 1.35,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
+                          // Sticky Frosted Thumb-Zone Footer CTA
+                          Container(
+                            decoration: BoxDecoration(
+                              color: _darkBgColor.withValues(alpha: 0.94),
+                              border: Border(
+                                top: BorderSide(color: AppTheme.shellBorder),
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.45),
+                                  blurRadius: 20,
+                                  offset: const Offset(0, -6),
+                                ),
+                              ],
+                            ),
+                            child: SafeArea(
+                              top: false,
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  24,
+                                  12,
+                                  24,
+                                  16,
+                                ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        const Icon(
+                                          Icons.lock_outline_rounded,
+                                          color: Colors.white54,
+                                          size: 13,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Flexible(
+                                          child: Text(
+                                            'Secure payment processing • Cancel anytime'
+                                                .tr(context),
+                                            textAlign: TextAlign.center,
+                                            style: const TextStyle(
+                                              color: Colors.white54,
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 10),
+                                    Semantics(
+                                      button: true,
+                                      excludeSemantics: true,
+                                      onTap: _handlePurchase,
+                                      label:
+                                          _selectedTier ==
+                                              SubscriptionTier.elite
+                                          ? 'ACTIVATE RUNCYRA ELITE'.tr(context)
+                                          : (_selectedTier ==
+                                                    SubscriptionTier.pro
+                                                ? 'ACTIVATE RUNCYRA PRO'.tr(
+                                                    context,
+                                                  )
+                                                : 'ACTIVATE RUNCYRA PLUS'.tr(
+                                                    context,
+                                                  )),
+                                      child: CyraFocusableTap(
+                                        onTap: _handlePurchase,
+                                        child: Container(
+                                          width: double.infinity,
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 17,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: _activeColor,
+                                            borderRadius: BorderRadius.circular(
+                                              14,
+                                            ),
+                                          ),
+                                          child: Center(
+                                            child: Text(
+                                              _selectedTier ==
+                                                      SubscriptionTier.elite
+                                                  ? 'ACTIVATE RUNCYRA ELITE'.tr(
+                                                      context,
+                                                    )
+                                                  : (_selectedTier ==
+                                                            SubscriptionTier.pro
+                                                        ? 'ACTIVATE RUNCYRA PRO'
+                                                              .tr(context)
+                                                        : 'ACTIVATE RUNCYRA PLUS'
+                                                              .tr(context)),
+                                              textAlign: TextAlign.center,
+                                              style: TextStyle(
+                                                color: _activeOnColor,
+                                                fontSize: 15.5,
+                                                fontWeight: FontWeight.w900,
+                                                letterSpacing: 0.5,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
+                  ),
                 ),
                 if (_isPurchasing)
                   Positioned.fill(
-                    child: Container(
-                      color: Colors.black54,
-                      child: Center(
-                        child: CircularProgressIndicator(
-                          color: _activeColor,
-                          strokeWidth: 3.5,
+                    child: BlockSemantics(
+                      blocking: true,
+                      child: FocusScope(
+                        autofocus: true,
+                        child: Semantics(
+                          liveRegion: true,
+                          label: 'Processing...'.tr(context),
+                          child: Container(
+                            color: Colors.black54,
+                            child: Center(
+                              child: CircularProgressIndicator(
+                                color: _activeColor,
+                                strokeWidth: 3.5,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),

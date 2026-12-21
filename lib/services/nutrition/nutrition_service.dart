@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../models/nutrition_models.dart';
 import '../training/training_plan_service.dart';
+import '../app_refresh_service.dart';
 import '../aws/aws_backup_service.dart';
 import '../security/secure_storage_service.dart';
 
@@ -96,6 +97,7 @@ class NutritionService {
     _glucoseCache.remove(key);
     _foodsCache.remove(key);
     await SecureStorageService.instance.put(key, value);
+    AppRefreshService.instance.bump();
     AwsBackupService.instance.scheduleSync();
   }
 

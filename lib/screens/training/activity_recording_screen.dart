@@ -338,9 +338,16 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
     return _cachedBaseTerritoryPolygons;
   }
 
+  void _onUnitsChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
+    UnitPreferencesService.instance.isImperialNotifier.addListener(
+      _onUnitsChanged,
+    );
     ActivityRecordingScreen.isScreenOpen = true;
     WidgetsBinding.instance.addObserver(this);
     _watchCommandSub = WatchConnectivityService.instance.commands.listen(
@@ -744,6 +751,9 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
 
   @override
   void dispose() {
+    UnitPreferencesService.instance.isImperialNotifier.removeListener(
+      _onUnitsChanged,
+    );
     ActivityRecordingScreen.isScreenOpen = false;
     WidgetsBinding.instance.removeObserver(this);
     _watchCommandSub?.cancel();
@@ -4066,10 +4076,21 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
           ),
           const SizedBox(height: 6),
           Text(
-            'Remaining {rem} km of {tot} km'.trWith({
-              'rem': progress.remainingKm.toStringAsFixed(2),
-              'tot': progress.totalKm.toStringAsFixed(2),
-            }, context),
+            UnitPreferencesService.instance.isImperial
+                ? 'Remaining {rem} km of {tot} km'
+                      .trWith({
+                        'rem': UnitPreferencesService.instance
+                            .distanceInPreferredUnit(progress.remainingKm)
+                            .toStringAsFixed(2),
+                        'tot': UnitPreferencesService.instance
+                            .distanceInPreferredUnit(progress.totalKm)
+                            .toStringAsFixed(2),
+                      }, context)
+                      .replaceAll('km', 'mi')
+                : 'Remaining {rem} km of {tot} km'.trWith({
+                    'rem': progress.remainingKm.toStringAsFixed(2),
+                    'tot': progress.totalKm.toStringAsFixed(2),
+                  }, context),
             style: const TextStyle(
               color: Color(0xFF6C6C70),
               fontSize: 11.5,
@@ -4442,23 +4463,27 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
                             ),
                           ),
                           const SizedBox(width: 6),
-                          Text(
-                            isRecording
-                                ? (_recordingService.isAutoPaused
-                                      ? 'AUTO-PAUSE'
-                                      : (isPaused
-                                            ? 'PAUSED'.tr(context)
-                                            : 'RECORDING RUN'.tr(context)))
-                                : 'READY'.tr(context),
-                            style: TextStyle(
-                              color: isRecording
-                                  ? (isPaused
-                                        ? const Color(0xFFFF9F0A)
-                                        : const Color(0xFF30D158))
-                                  : const Color(0xFF8E8E93),
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.5,
+                          Semantics(
+                            liveRegion: true,
+                            container: true,
+                            child: Text(
+                              isRecording
+                                  ? (_recordingService.isAutoPaused
+                                        ? 'AUTO-PAUSE'
+                                        : (isPaused
+                                              ? 'PAUSED'.tr(context)
+                                              : 'RECORDING RUN'.tr(context)))
+                                  : 'READY'.tr(context),
+                              style: TextStyle(
+                                color: isRecording
+                                    ? (isPaused
+                                          ? const Color(0xFFFF9F0A)
+                                          : const Color(0xFF30D158))
+                                    : const Color(0xFF8E8E93),
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.5,
+                              ),
                             ),
                           ),
                         ],
@@ -4889,14 +4914,38 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
-                children: [
-                  _buildApplePacerChip('Off'.tr(context), null),
-                  _buildApplePacerChip('4:30 /km', 270),
-                  _buildApplePacerChip('4:45 /km', 285),
-                  _buildApplePacerChip('5:00 /km', 300),
-                  _buildApplePacerChip('5:30 /km', 330),
-                  _buildApplePacerChip('6:00 /km', 360),
-                ],
+                children: UnitPreferencesService.instance.isImperial
+                    ? [
+                        _buildApplePacerChip('Off'.tr(context), null),
+                        _buildApplePacerChip(
+                          '7:00 /mi',
+                          7 * 60 / UnitPreferencesService.milesToKm,
+                        ),
+                        _buildApplePacerChip(
+                          '7:30 /mi',
+                          7.5 * 60 / UnitPreferencesService.milesToKm,
+                        ),
+                        _buildApplePacerChip(
+                          '8:00 /mi',
+                          8 * 60 / UnitPreferencesService.milesToKm,
+                        ),
+                        _buildApplePacerChip(
+                          '8:30 /mi',
+                          8.5 * 60 / UnitPreferencesService.milesToKm,
+                        ),
+                        _buildApplePacerChip(
+                          '9:00 /mi',
+                          9 * 60 / UnitPreferencesService.milesToKm,
+                        ),
+                      ]
+                    : [
+                        _buildApplePacerChip('Off'.tr(context), null),
+                        _buildApplePacerChip('4:30 /km', 270),
+                        _buildApplePacerChip('4:45 /km', 285),
+                        _buildApplePacerChip('5:00 /km', 300),
+                        _buildApplePacerChip('5:30 /km', 330),
+                        _buildApplePacerChip('6:00 /km', 360),
+                      ],
               ),
             ),
           ],
@@ -4958,7 +5007,9 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'SPLITS (KM)'.tr(context),
+                UnitPreferencesService.instance.isImperial
+                    ? 'SPLITS (KM)'.tr(context).replaceAll('KM', 'MI')
+                    : 'SPLITS (KM)'.tr(context),
                 style: const TextStyle(
                   color: Color(0xFF6C6C70),
                   fontSize: 11,
@@ -4982,23 +5033,45 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
           ),
           const SizedBox(height: 12),
           if (splits.isEmpty) ...[
-            Text(
-              'Next 1.0 km split: {m} / 1000 m'.trWith({
-                'm': '${(distance.remainder(1.0) * 1000).toInt()}',
-              }, context),
-              style: const TextStyle(color: Color(0xFF6C6C70), fontSize: 13),
-            ),
-            const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: distance.remainder(1.0),
-                backgroundColor: const Color(0xFFE5E5EA),
-                valueColor: const AlwaysStoppedAnimation<Color>(
-                  Color(0xFFFF5E3A),
-                ),
-                minHeight: 6,
-              ),
+            Builder(
+              builder: (context) {
+                final isImperial = UnitPreferencesService.instance.isImperial;
+                final splitIntervalKm = isImperial
+                    ? UnitPreferencesService.milesToKm
+                    : 1.0;
+                final progress =
+                    (distance.remainder(splitIntervalKm) / splitIntervalKm)
+                        .clamp(0.0, 1.0);
+                final label = isImperial
+                    ? 'Next 1.0 mi: ${(distance.remainder(splitIntervalKm) * UnitPreferencesService.kmToMiles).toStringAsFixed(2)} / 1.00 mi'
+                    : 'Next 1.0 km split: {m} / 1000 m'.trWith({
+                        'm': '${(distance.remainder(1.0) * 1000).toInt()}',
+                      }, context);
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: const TextStyle(
+                        color: Color(0xFF6C6C70),
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        value: progress,
+                        backgroundColor: const Color(0xFFE5E5EA),
+                        valueColor: const AlwaysStoppedAnimation<Color>(
+                          Color(0xFFFF5E3A),
+                        ),
+                        minHeight: 6,
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           ] else ...[
             Column(
@@ -5889,65 +5962,69 @@ class _ActivityRecordingScreenState extends State<ActivityRecordingScreen>
   }
 
   Widget _buildActiveCoachCueBanner(String message) {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: const Color(0xFF007AFF).withValues(alpha: 0.35),
-          width: 0.8,
+    return Semantics(
+      liveRegion: true,
+      container: true,
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: const Color(0xFF007AFF).withValues(alpha: 0.35),
+            width: 0.8,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 10,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: const Color(0xFF007AFF).withValues(alpha: 0.12),
-              shape: BoxShape.circle,
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: const Color(0xFF007AFF).withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.headphones_rounded,
+                color: Color(0xFF007AFF),
+                size: 16,
+              ),
             ),
-            child: const Icon(
-              Icons.headphones_rounded,
-              color: Color(0xFF007AFF),
-              size: 16,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'VOICE AI COACH'.tr(context),
-                  style: const TextStyle(
-                    color: Color(0xFF007AFF),
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.8,
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'VOICE AI COACH'.tr(context),
+                    style: const TextStyle(
+                      color: Color(0xFF007AFF),
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.8,
+                    ),
                   ),
-                ),
-                Text(
-                  message,
-                  style: const TextStyle(
-                    color: Color(0xFF1C1C1E),
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
+                  Text(
+                    message,
+                    style: const TextStyle(
+                      color: Color(0xFF1C1C1E),
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -6480,15 +6557,19 @@ class _ScreenLockOverlayState extends State<_ScreenLockOverlay>
                                     : const Color(0xFF30D158),
                               ),
                               const SizedBox(width: 6),
-                              Text(
-                                widget.isAutoPaused
-                                    ? 'LOCKED • AUTO-PAUSE'.tr(context)
-                                    : 'SCREEN LOCKED'.tr(context),
-                                style: const TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.6,
+                              Semantics(
+                                liveRegion: true,
+                                container: true,
+                                child: Text(
+                                  widget.isAutoPaused
+                                      ? 'LOCKED • AUTO-PAUSE'.tr(context)
+                                      : 'SCREEN LOCKED'.tr(context),
+                                  style: const TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.6,
+                                  ),
                                 ),
                               ),
                             ],
@@ -6499,7 +6580,10 @@ class _ScreenLockOverlayState extends State<_ScreenLockOverlay>
                     Column(
                       children: [
                         Text(
-                          '${widget.distanceKm.toStringAsFixed(2)} km',
+                          UnitPreferencesService.instance.formatDistance(
+                            widget.distanceKm,
+                            decimals: 2,
+                          ),
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 44,

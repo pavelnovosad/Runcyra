@@ -61,10 +61,17 @@ class AppSecurityService {
       final shouldCheckDebugger =
           !allowOfflineTesting && (enforceDebuggerInDebug || kReleaseMode);
 
+      // Read /system/build.prop once on Android and share between root and emulator checks
+      String? sharedBuildPropRaw;
+      if (Platform.isAndroid) {
+        sharedBuildPropRaw = await _readBuildPropRaw();
+      }
+
       final checks = <Future<bool>>[
         if (Platform.isIOS) isJailbroken(),
-        if (Platform.isAndroid) isRooted(),
-        if (shouldCheckEmulator) isEmulator(),
+        if (Platform.isAndroid) isRooted(buildPropContent: sharedBuildPropRaw),
+        if (shouldCheckEmulator)
+          isEmulator(buildPropContent: sharedBuildPropRaw),
         if (shouldCheckDebugger) isDebuggerAttached(),
         if (!allowOfflineTesting) isDynamicInstrumentationDetected(),
       ];
@@ -158,7 +165,7 @@ class AppSecurityService {
   }
 
   /// Evaluates multi-indicator heuristics for Android root detection.
-  Future<bool> isRooted() async {
+  Future<bool> isRooted({String? buildPropContent}) async {
     if (kIsWeb) return false;
     try {
       // 1. Standard binaries, busybox paths, and modern root environments (Magisk, KernelSU, APatch)
@@ -263,12 +270,9 @@ class AppSecurityService {
 
       // 5. Test-keys indicator in build properties
       try {
-        final buildProp = File('/system/build.prop');
-        if (await buildProp.exists()) {
-          final content = await buildProp.readAsString();
-          if (content.contains('ro.build.tags=test-keys')) {
-            return true;
-          }
+        final content = buildPropContent ?? await _readBuildPropRaw();
+        if (content != null && content.contains('ro.build.tags=test-keys')) {
+          return true;
         }
       } on FileSystemException catch (e) {
         if (kDebugMode) {
@@ -295,6 +299,7 @@ class AppSecurityService {
   Future<bool> isEmulator({
     Map<String, String>? testProperties,
     Map<String, String>? testEnvironment,
+    String? buildPropContent,
   }) async {
     if (kIsWeb) return false;
 
@@ -318,21 +323,27 @@ class AppSecurityService {
           '/system/lib/libc_malloc_debug_qemu.so',
           '/sys/qemu_trace',
         ];
-        for (final path in qemuFiles) {
-          try {
-            if (await File(path).exists()) return true;
-          } on FileSystemException catch (e) {
-            if (kDebugMode) {
-              debugPrint('[Security] QEMU probe failed for $path: $e');
+        final qemuChecks = await Future.wait(
+          qemuFiles.map((path) async {
+            try {
+              return await File(path).exists();
+            } on FileSystemException catch (e) {
+              if (kDebugMode) {
+                debugPrint('[Security] QEMU probe failed for $path: $e');
+              }
+              return false;
             }
-          }
-        }
+          }),
+        );
+        if (qemuChecks.any((exists) => exists)) return true;
       }
 
       // Check build properties (via injected test properties or reading /system/build.prop)
       Map<String, String> props = testProperties ?? {};
       if (props.isEmpty) {
-        props = await _readBuildProperties();
+        props = buildPropContent != null
+            ? _parseBuildProperties(buildPropContent)
+            : await _readBuildProperties();
       }
 
       if (_matchesEmulatorProps(props)) {
@@ -343,21 +354,12 @@ class AppSecurityService {
     return false;
   }
 
-  /// Parses `/system/build.prop` into a key-value dictionary.
-  Future<Map<String, String>> _readBuildProperties() async {
-    final map = <String, String>{};
+  /// Reads raw contents of `/system/build.prop` once, or null if unavailable.
+  Future<String?> _readBuildPropRaw() async {
     try {
       final file = File('/system/build.prop');
       if (await file.exists()) {
-        final lines = await file.readAsLines();
-        for (final line in lines) {
-          final trimmed = line.trim();
-          if (trimmed.isEmpty || trimmed.startsWith('#')) continue;
-          final split = trimmed.split('=');
-          if (split.length >= 2) {
-            map[split[0].trim()] = split.sublist(1).join('=').trim();
-          }
-        }
+        return await file.readAsString();
       }
     } on FileSystemException catch (e) {
       if (kDebugMode) {
@@ -372,7 +374,28 @@ class AppSecurityService {
         ),
       );
     }
+    return null;
+  }
+
+  /// Parses raw `/system/build.prop` text into a key-value dictionary.
+  Map<String, String> _parseBuildProperties(String raw) {
+    final map = <String, String>{};
+    for (final line in raw.split('\n')) {
+      final trimmed = line.trim();
+      if (trimmed.isEmpty || trimmed.startsWith('#')) continue;
+      final split = trimmed.split('=');
+      if (split.length >= 2) {
+        map[split[0].trim()] = split.sublist(1).join('=').trim();
+      }
+    }
     return map;
+  }
+
+  /// Parses `/system/build.prop` into a key-value dictionary.
+  Future<Map<String, String>> _readBuildProperties() async {
+    final raw = await _readBuildPropRaw();
+    if (raw == null) return <String, String>{};
+    return _parseBuildProperties(raw);
   }
 
   /// Checks whether Android build properties match known emulator profiles.
@@ -503,8 +526,8 @@ class AppSecurityService {
       if (mapsLines == null && (Platform.isAndroid || Platform.isLinux)) {
         try {
           final mapsFile = File('/proc/self/maps');
-          if (mapsFile.existsSync()) {
-            mapsLines = mapsFile.readAsLinesSync();
+          if (await mapsFile.exists()) {
+            mapsLines = await mapsFile.readAsLines();
           }
         } on FileSystemException catch (e) {
           if (kDebugMode) {
@@ -543,15 +566,19 @@ class AppSecurityService {
           '/data/local/tmp/frida-x86',
           '/data/local/tmp/frida-arm64',
         ];
-        for (final p in fridaPaths) {
-          try {
-            if (File(p).existsSync()) return true;
-          } on FileSystemException catch (e) {
-            if (kDebugMode) {
-              debugPrint('[Security] Frida path probe skipped for $p: $e');
+        final fridaChecks = await Future.wait(
+          fridaPaths.map((p) async {
+            try {
+              return await File(p).exists();
+            } on FileSystemException catch (e) {
+              if (kDebugMode) {
+                debugPrint('[Security] Frida path probe skipped for $p: $e');
+              }
+              return false;
             }
-          }
-        }
+          }),
+        );
+        if (fridaChecks.any((exists) => exists)) return true;
       }
 
       // 3. Port check (Default Frida server runs on TCP 27042)

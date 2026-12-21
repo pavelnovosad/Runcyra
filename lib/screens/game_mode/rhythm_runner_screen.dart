@@ -495,25 +495,37 @@ class _RhythmRunnerScreenState extends State<RhythmRunnerScreen>
       body: Stack(
         children: [
           Positioned.fill(
-            child: Column(
-              children: [
-                _buildHeaderHud(),
-                Expanded(
-                  child: Row(
-                    children: [
-                      Expanded(flex: 3, child: _buildStoryAudioDashboard()),
-                      Expanded(flex: 4, child: _buildRhythmExergameTrack()),
-                    ],
-                  ),
+            child: ExcludeFocus(
+              excluding: _activeCelebration != null,
+              child: ExcludeSemantics(
+                excluding: _activeCelebration != null,
+                child: Column(
+                  children: [
+                    _buildHeaderHud(),
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Expanded(flex: 3, child: _buildStoryAudioDashboard()),
+                          Expanded(flex: 4, child: _buildRhythmExergameTrack()),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
           if (_activeCelebration != null)
             Positioned.fill(
-              child: ParticleExplosionOverlay(
-                type: _activeCelebration!,
-                onFinished: () => setState(() => _activeCelebration = null),
+              child: BlockSemantics(
+                blocking: true,
+                child: FocusScope(
+                  autofocus: true,
+                  child: ParticleExplosionOverlay(
+                    type: _activeCelebration!,
+                    onFinished: () => setState(() => _activeCelebration = null),
+                  ),
+                ),
               ),
             ),
         ],

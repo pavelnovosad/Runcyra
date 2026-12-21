@@ -82,7 +82,10 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
     await _loadData();
   }
 
-  Future<void> _loadData({bool forceRefreshNutrition = false}) async {
+  Future<void> _loadData({
+    bool forceRefreshNutrition = false,
+    bool skipBackgroundSync = false,
+  }) async {
     setState(() => _isLoading = true);
 
     final needNutrition =
@@ -206,7 +209,9 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
     });
 
     // Fire remote month sync in the background without blocking local calendar rendering.
-    _syncVisibleMonthInBackground();
+    if (!skipBackgroundSync) {
+      _syncVisibleMonthInBackground();
+    }
   }
 
   void _syncVisibleMonthInBackground() {
@@ -215,10 +220,13 @@ class _TrainingCalendarScreenState extends State<TrainingCalendarScreen> {
     final endOfMonth = DateTime(_focusedMonth.year, _focusedMonth.month + 1, 1);
     Future<void>(() async {
       try {
-        await _syncService.syncActivitiesForRangeToLocal(
+        final imported = await _syncService.syncActivitiesForRangeToLocal(
           startDate: startOfMonth,
           endDate: endOfMonth,
         );
+        if (imported > 0 && mounted) {
+          await _loadData(skipBackgroundSync: true);
+        }
       } catch (e, st) {
         unawaited(
           CrashReportingService.instance.recordError(

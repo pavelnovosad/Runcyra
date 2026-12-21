@@ -11,6 +11,7 @@ import '../crash_reporting_service.dart';
 import '../live/live_activity_service.dart';
 import '../live/live_beacon_service.dart';
 import '../native/watch_connectivity_service.dart';
+import '../preferences/unit_preferences_service.dart';
 import 'recording_checkpoint_store.dart';
 
 class ActivityRecordingService extends ChangeNotifier {
@@ -48,6 +49,10 @@ class ActivityRecordingService extends ChangeNotifier {
   double _lastSplitDistance = 0.0;
   double _lastSplitElevation = 0.0;
   int _lastSplitStreamIndex = 0;
+  double get _autoSplitIntervalKm => UnitPreferencesService.instance.isImperial
+      ? UnitPreferencesService.milesToKm
+      : 1.0;
+
   double _nextAutoSplitKm = 1.0;
   int _manualLapCount = 0;
 
@@ -379,7 +384,7 @@ class ActivityRecordingService extends ChangeNotifier {
     _lastSplitDistance = 0.0;
     _lastSplitElevation = 0.0;
     _lastSplitStreamIndex = 0;
-    _nextAutoSplitKm = 1.0;
+    _nextAutoSplitKm = _autoSplitIntervalKm;
     _manualLapCount = 0;
     _isAutoPaused = false;
     _lowSpeedSince = null;
@@ -660,7 +665,7 @@ class ActivityRecordingService extends ChangeNotifier {
     _lastSplitDistance = 0.0;
     _lastSplitElevation = 0.0;
     _lastSplitStreamIndex = 0;
-    _nextAutoSplitKm = 1.0;
+    _nextAutoSplitKm = _autoSplitIntervalKm;
     _manualLapCount = 0;
     _resetCheckpointTracking();
     _activeIntervalLabel = null;
@@ -914,10 +919,11 @@ class ActivityRecordingService extends ChangeNotifier {
   }
 
   void _checkAutomatedLapSplits() {
+    final bool isImperial = UnitPreferencesService.instance.isImperial;
+    final double splitDistance = _autoSplitIntervalKm;
     while (_distanceKm >= _nextAutoSplitKm) {
       final splitNumber = _splits.length + 1;
-      const splitDistance = 1.0;
-      final kmIndex = _nextAutoSplitKm.round();
+      final splitIndex = (_nextAutoSplitKm / splitDistance).round();
       final currentElapsed = movingTime;
       final splitDuration = currentElapsed - _lastSplitElapsed;
       final currentElevation = _lastPosition?.altitude ?? 0.0;
@@ -964,13 +970,13 @@ class ActivityRecordingService extends ChangeNotifier {
             (_currentPowerWatts > 0 ? _currentPowerWatts.round() : null),
         avgSpeed: splitSpeedKmh,
         activeTime: splitDuration,
-        label: '$kmIndex km',
+        label: isImperial ? '$splitIndex mi' : '$splitIndex km',
       );
 
       _splits.add(split);
-      _nextAutoSplitKm += 1.0;
+      _nextAutoSplitKm += splitDistance;
       _lastSplitElapsed = currentElapsed;
-      _lastSplitDistance = kmIndex.toDouble();
+      _lastSplitDistance = splitIndex * splitDistance;
       _lastSplitElevation = currentElevation;
       _lastSplitStreamIndex = _distanceBySecond.length;
     }
@@ -1211,7 +1217,7 @@ class ActivityRecordingService extends ChangeNotifier {
     _lastSplitDistance = 0.0;
     _lastSplitElevation = 0.0;
     _lastSplitStreamIndex = 0;
-    _nextAutoSplitKm = 1.0;
+    _nextAutoSplitKm = _autoSplitIntervalKm;
     _manualLapCount = 0;
     _isAutoPaused = false;
     _lowSpeedSince = null;

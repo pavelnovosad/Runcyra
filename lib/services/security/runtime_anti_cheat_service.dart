@@ -121,23 +121,30 @@ class RuntimeAntiCheatService {
   }) async {
     if (kIsWeb) return null;
 
-    for (final port in suspiciousDebugPorts) {
-      try {
-        final socket = await Socket.connect(
-          '127.0.0.1',
-          port,
-          timeout: timeout,
-        );
-        await socket.close();
-
+    final results = await Future.wait<int?>(
+      suspiciousDebugPorts.map((port) async {
+        try {
+          final socket = await Socket.connect(
+            '127.0.0.1',
+            port,
+            timeout: timeout,
+          );
+          await socket.close();
+          return port;
+        } catch (_) {
+          // Port closed / refused — expected on clean devices
+          return null;
+        }
+      }),
+    );
+    for (final openPort in results) {
+      if (openPort != null) {
         final detection = ReverseEngineeringToolDetected(
           tool: 'Frida / Dynamic Instrumentation Server',
-          indicator: 'Loopback port $port accepted TCP handshake',
+          indicator: 'Loopback port $openPort accepted TCP handshake',
         );
         _latestAssessment = detection;
         return detection;
-      } catch (_) {
-        // Port closed / refused — expected on clean devices
       }
     }
 

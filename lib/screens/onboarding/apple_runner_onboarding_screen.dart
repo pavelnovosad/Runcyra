@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../services/haptic_service.dart';
+import '../../services/preferences/unit_preferences_service.dart';
 import '../../services/training/quick_plan_generator_service.dart';
 import '../../services/training/training_plan_service.dart';
 import '../../services/training/volume_goal_service.dart';
@@ -51,6 +52,24 @@ class _AppleRunnerOnboardingScreenState
     'Regular runner (15–45 km/week)',
     'Competitive racer (45+ km/week)',
   ];
+
+  static const List<String> _runnerLevelsImperial = <String>[
+    'Beginner (0–9 mi/week)',
+    'Regular runner (9–28 mi/week)',
+    'Competitive racer (28+ mi/week)',
+  ];
+
+  void _onUnitsChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    UnitPreferencesService.instance.isImperialNotifier.addListener(
+      _onUnitsChanged,
+    );
+  }
 
   Future<void> _pairAppleHealth() async {
     setState(() => _isPairingHealth = true);
@@ -199,6 +218,9 @@ class _AppleRunnerOnboardingScreenState
 
   @override
   void dispose() {
+    UnitPreferencesService.instance.isImperialNotifier.removeListener(
+      _onUnitsChanged,
+    );
     _pageController.dispose();
     super.dispose();
   }
@@ -661,7 +683,9 @@ class _AppleRunnerOnboardingScreenState
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          _runnerLevels[idx].tr(context),
+                          UnitPreferencesService.instance.isImperial
+                              ? _runnerLevelsImperial[idx]
+                              : _runnerLevels[idx].tr(context),
                           style: TextStyle(
                             color: AppTheme.shellText,
                             fontSize: 14,
@@ -745,8 +769,11 @@ class _AppleRunnerOnboardingScreenState
                 ),
               ),
               DimmedFractionMetric(
-                integerPart: '${_weeklyKmTarget.round()}',
-                fractionOrUnitPart: ' km / week'.tr(context),
+                integerPart:
+                    '${UnitPreferencesService.instance.distanceInPreferredUnit(_weeklyKmTarget).round()}',
+                fractionOrUnitPart: UnitPreferencesService.instance.isImperial
+                    ? ' km / week'.tr(context).replaceAll('km', 'mi')
+                    : ' km / week'.tr(context),
                 primaryColor: _appleBlue,
                 dimmedColor: AppTheme.shellMuted,
                 fontSize: 18,
@@ -846,9 +873,19 @@ class _AppleRunnerOnboardingScreenState
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '{km} km / week'.trWith(<String, Object?>{
-                          'km': _weeklyKmTarget.round(),
-                        }, context),
+                        UnitPreferencesService.instance.isImperial
+                            ? '{km} km / week'
+                                  .trWith(<String, Object?>{
+                                    'km': UnitPreferencesService.instance
+                                        .distanceInPreferredUnit(
+                                          _weeklyKmTarget,
+                                        )
+                                        .round(),
+                                  }, context)
+                                  .replaceAll('km', 'mi')
+                            : '{km} km / week'.trWith(<String, Object?>{
+                                'km': _weeklyKmTarget.round(),
+                              }, context),
                         style: const TextStyle(
                           color: AppTheme.shellText,
                           fontSize: 17,

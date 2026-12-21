@@ -62,11 +62,14 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool forceRefresh = false}) async {
     setState(() => _isLoading = true);
     final results = await Future.wait([
       _identityService.load(fallbackName: widget.profile.name),
-      _performanceService.build(profile: widget.profile),
+      _performanceService.build(
+        profile: widget.profile,
+        forceRefresh: forceRefresh,
+      ),
     ]);
     final identity = results[0] as AthleteIdentityProfile;
     final performance = results[1] as PerformanceCenterSnapshot;
@@ -100,7 +103,7 @@ class _RecoveryCenterScreenState extends State<RecoveryCenterScreen> {
             : RefreshIndicator(
                 color: _colorBuild,
                 backgroundColor: _cardElevated,
-                onRefresh: _load,
+                onRefresh: () => _load(forceRefresh: true),
                 child: ListView(
                   physics: const BouncingScrollPhysics(
                     parent: AlwaysScrollableScrollPhysics(),
