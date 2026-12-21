@@ -448,11 +448,32 @@ class SecureStorageService {
     }
   }
 
+  /// Writes multiple key-value pairs in a single encrypted Hive batch flush.
+  Future<void> putAll(Map<String, dynamic> entries) async {
+    if (entries.isEmpty) return;
+    if (_box != null) {
+      await _box!.putAll(entries);
+    } else {
+      _fallbackMemoryStorage.addAll(entries);
+    }
+  }
+
   Future<void> remove(String key) async {
     if (_box != null) {
       await _box!.delete(key);
     } else {
       _fallbackMemoryStorage.remove(key);
+    }
+  }
+
+  /// Removes multiple keys in a single encrypted Hive batch flush.
+  Future<void> removeAll(Iterable<String> keys) async {
+    if (_box != null) {
+      await _box!.deleteAll(keys);
+    } else {
+      for (final key in keys) {
+        _fallbackMemoryStorage.remove(key);
+      }
     }
   }
 

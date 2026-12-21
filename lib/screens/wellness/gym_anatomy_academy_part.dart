@@ -1235,12 +1235,14 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
                                       min: 0.0,
                                       max: 1.0,
                                       onChanged: (val) {
-                                        _setAtlasState(() {
-                                          _exerciseRepPhase = val;
-                                          _exerciseAutoPlay =
-                                              false; // pause on scrub
-                                        });
+                                        _exerciseRepPhase = val;
+                                        _exerciseAutoPlay =
+                                            false; // pause on scrub
+                                        _anatomyParamsNotifier.value++;
                                         setModalState(() {});
+                                      },
+                                      onChangeEnd: (_) {
+                                        if (mounted) _setAtlasState(() {});
                                       },
                                     ),
                                   ),
@@ -2366,65 +2368,70 @@ extension _GymAnatomyAcademyPart on _GymAnatomyAtlasScreenState {
               ),
               const SizedBox(height: 8),
 
-              Container(
-                height: 110,
-                width: double.infinity,
-                margin: const EdgeInsets.symmetric(vertical: 4),
-                child: CustomPaint(
-                  painter: _BiochemicalChartPainter(
-                    scrubMinutes: _biochemScrubMinutes,
-                    totalLoad: totalLoad,
-                    animationValue: _animationController.value,
-                  ),
+              ValueListenableBuilder<int>(
+                valueListenable: _anatomyParamsNotifier,
+                builder: (context, _, _) => Column(
+                  children: [
+                    Container(
+                      height: 110,
+                      width: double.infinity,
+                      margin: const EdgeInsets.symmetric(vertical: 4),
+                      child: CustomPaint(
+                        painter: _BiochemicalChartPainter(
+                          scrubMinutes: _biochemScrubMinutes,
+                          totalLoad: totalLoad,
+                          animationValue: _animationController.value,
+                        ),
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        Text(
+                          '0 min'.tr(),
+                          style: TextStyle(
+                            color: _textMuted,
+                            fontSize: 7,
+                            fontFamily: 'monospace',
+                          ),
+                        ),
+                        Expanded(
+                          child: SliderTheme(
+                            data: SliderThemeData(
+                              activeTrackColor: _neonCyan,
+                              inactiveTrackColor: Colors.white10,
+                              thumbColor: _neonCyan,
+                              overlayColor: _neonCyan.withValues(alpha: 0.12),
+                              trackHeight: 2.0,
+                              thumbShape: const RoundSliderThumbShape(
+                                enabledThumbRadius: 5,
+                              ),
+                              overlayShape: const RoundSliderOverlayShape(
+                                overlayRadius: 10,
+                              ),
+                            ),
+                            child: Slider(
+                              value: _biochemScrubMinutes,
+                              min: 0.0,
+                              max: 90.0,
+                              onChanged: (val) {
+                                _biochemScrubMinutes = val;
+                                _anatomyParamsNotifier.value++;
+                              },
+                            ),
+                          ),
+                        ),
+                        Text(
+                          '90 min'.tr(),
+                          style: TextStyle(
+                            color: _textMuted,
+                            fontSize: 7,
+                            fontFamily: 'monospace',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-              ),
-
-              Row(
-                children: [
-                  Text(
-                    '0 min'.tr(),
-                    style: TextStyle(
-                      color: _textMuted,
-                      fontSize: 7,
-                      fontFamily: 'monospace',
-                    ),
-                  ),
-                  Expanded(
-                    child: SliderTheme(
-                      data: SliderThemeData(
-                        activeTrackColor: _neonCyan,
-                        inactiveTrackColor: Colors.white10,
-                        thumbColor: _neonCyan,
-                        overlayColor: _neonCyan.withValues(alpha: 0.12),
-                        trackHeight: 2.0,
-                        thumbShape: const RoundSliderThumbShape(
-                          enabledThumbRadius: 5,
-                        ),
-                        overlayShape: const RoundSliderOverlayShape(
-                          overlayRadius: 10,
-                        ),
-                      ),
-                      child: Slider(
-                        value: _biochemScrubMinutes,
-                        min: 0.0,
-                        max: 90.0,
-                        onChanged: (val) {
-                          _setAtlasState(() {
-                            _biochemScrubMinutes = val;
-                          });
-                        },
-                      ),
-                    ),
-                  ),
-                  Text(
-                    '90 min'.tr(),
-                    style: TextStyle(
-                      color: _textMuted,
-                      fontSize: 7,
-                      fontFamily: 'monospace',
-                    ),
-                  ),
-                ],
               ),
               const SizedBox(height: 8),
 

@@ -46,6 +46,7 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
 
   // Wave animation controller for fluid simulation (pauses when obscured)
   late final AnimationController _waveController;
+  final ValueNotifier<int> _controlsTick = ValueNotifier<int>(0);
 
   // Clan share state
   bool _statusShared = false;
@@ -66,7 +67,7 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
       duration: const Duration(milliseconds: 5200),
     );
 
-    _recalculateHydrationMetrics();
+    _recalculateHydrationMetrics(notifyRoot: false);
   }
 
   @override
@@ -82,11 +83,12 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
   @override
   void dispose() {
     _waveController.dispose();
+    _controlsTick.dispose();
     super.dispose();
   }
 
-  void _recalculateHydrationMetrics() {
-    setState(() {
+  void _recalculateHydrationMetrics({bool notifyRoot = true}) {
+    void updateValues() {
       final double temp = _airTemperatureC;
       final double humidity = _relativeHumidity;
       final double speedKmh = 60.0 / _runningPaceMinKm;
@@ -126,7 +128,14 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
       } else {
         _beverageRecommendation = 'IZOTONICKÝ ROZTOK (STANDARDIZOVANÝ)';
       }
-    });
+    }
+
+    if (notifyRoot && mounted) {
+      setState(updateValues);
+    } else {
+      updateValues();
+    }
+    _controlsTick.value++;
   }
 
   void _calibrateSweatRate() {
@@ -139,7 +148,7 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
 
       // Adjust the sweat rate calculation multiplier
       _sweatRateLh = _calibratedSweatRate / 1000.0;
-      _recalculateHydrationMetrics();
+      _recalculateHydrationMetrics(notifyRoot: false);
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -245,9 +254,6 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
 
   @override
   Widget build(BuildContext context) {
-    final bool isExtremeDehydration =
-        _sweatRateLh > 1.3 && _airTemperatureC > 30.0;
-
     return AppSectionScaffold(
       variant: AppBackgroundVariant.nutrition,
       hueShift: 0.91,
@@ -286,67 +292,74 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
               const SizedBox(height: 16),
 
               // Sodium warning alert preview
-              if (isExtremeDehydration)
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  margin: const EdgeInsets.only(bottom: 16),
-                  decoration: BoxDecoration(
-                    color: _neonPink.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: _neonPink.withValues(alpha: 0.35),
+              ValueListenableBuilder<int>(
+                valueListenable: _controlsTick,
+                builder: (context, _, _) {
+                  final bool isExtremeDehydration =
+                      _sweatRateLh > 1.3 && _airTemperatureC > 30.0;
+                  if (!isExtremeDehydration) return const SizedBox.shrink();
+                  return Container(
+                    padding: const EdgeInsets.all(12),
+                    margin: const EdgeInsets.only(bottom: 16),
+                    decoration: BoxDecoration(
+                      color: _neonPink.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: _neonPink.withValues(alpha: 0.35),
+                      ),
                     ),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.warning_amber_rounded,
-                        color: _neonPink,
-                        size: 24,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'VAROVÁNÍ: RIZIKO HYPONATRÉMIE!',
-                              style: TextStyle(
-                                color: _neonPink,
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Masivní ztráta soli (${_sodiumLossMgh.toStringAsFixed(0)} mg/h) v kombinaci s vysokou teplotou ohrožuje plasmatický objem. Vyvarujte se pití čisté vody.',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 10,
-                                height: 1.3,
-                              ),
-                            ),
-                          ],
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.warning_amber_rounded,
+                          color: _neonPink,
+                          size: 24,
                         ),
-                      ),
-                      ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: _neonPink.withValues(alpha: 0.2),
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                        ),
-                        onPressed: _previewDeficitWarning,
-                        child: Text(
-                          'SKEN ALARMU'.tr(),
-                          style: TextStyle(
-                            fontSize: 8,
-                            fontWeight: FontWeight.bold,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'VAROVÁNÍ: RIZIKO HYPONATRÉMIE!',
+                                style: TextStyle(
+                                  color: _neonPink,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Masivní ztráta soli (${_sodiumLossMgh.toStringAsFixed(0)} mg/h) v kombinaci s vysokou teplotou ohrožuje plasmatický objem. Vyvarujte se pití čisté vody.',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  height: 1.3,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: _neonPink.withValues(alpha: 0.2),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                          ),
+                          onPressed: _previewDeficitWarning,
+                          child: Text(
+                            'SKEN ALARMU'.tr(),
+                            style: TextStyle(
+                              fontSize: 8,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
 
               // 1. Density Wave Card
               _buildGlassmorphicCard(
@@ -364,34 +377,37 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                             letterSpacing: 0.8,
                           ),
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: _targetOsmolalityMiosm < 230
-                                ? _neonCyan.withValues(alpha: 0.1)
-                                : _neonGold.withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                              color: _targetOsmolalityMiosm < 230
-                                  ? _neonCyan.withValues(alpha: 0.3)
-                                  : _neonGold.withValues(alpha: 0.3),
+                        ValueListenableBuilder<int>(
+                          valueListenable: _controlsTick,
+                          builder: (context, _, _) => Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
                             ),
-                          ),
-                          child: Text(
-                            'OSMOLALITA: {value} mOsm/kg'.trWith({
-                              'value': _targetOsmolalityMiosm.toStringAsFixed(
-                                0,
-                              ),
-                            }),
-                            style: TextStyle(
+                            decoration: BoxDecoration(
                               color: _targetOsmolalityMiosm < 230
-                                  ? _neonCyan
-                                  : _neonGold,
-                              fontSize: 8,
-                              fontWeight: FontWeight.bold,
+                                  ? _neonCyan.withValues(alpha: 0.1)
+                                  : _neonGold.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: _targetOsmolalityMiosm < 230
+                                    ? _neonCyan.withValues(alpha: 0.3)
+                                    : _neonGold.withValues(alpha: 0.3),
+                              ),
+                            ),
+                            child: Text(
+                              'OSMOLALITA: {value} mOsm/kg'.trWith({
+                                'value': _targetOsmolalityMiosm.toStringAsFixed(
+                                  0,
+                                ),
+                              }),
+                              style: TextStyle(
+                                color: _targetOsmolalityMiosm < 230
+                                    ? _neonCyan
+                                    : _neonGold,
+                                fontSize: 8,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
                         ),
@@ -405,7 +421,10 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                       width: double.infinity,
                       child: RepaintBoundary(
                         child: AnimatedBuilder(
-                          animation: _waveController,
+                          animation: Listenable.merge([
+                            _waveController,
+                            _controlsTick,
+                          ]),
                           builder: (context, _) => CustomPaint(
                             painter: _ElectrolyteWavePainter(
                               wavePhase: _waveController.value * math.pi * 2,
@@ -449,109 +468,109 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                     ),
                     const SizedBox(height: 12),
 
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Teplota okolního vzduchu (°C):',
-                          style: TextStyle(
-                            color: _textWhite,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
+                    ValueListenableBuilder<int>(
+                      valueListenable: _controlsTick,
+                      builder: (context, _, _) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text(
+                                'Teplota okolního vzduchu (°C):',
+                                style: TextStyle(
+                                  color: _textWhite,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              Text(
+                                '${_airTemperatureC.toStringAsFixed(0)} °C',
+                                style: const TextStyle(
+                                  color: _neonPink,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                        Text(
-                          '${_airTemperatureC.toStringAsFixed(0)} °C',
-                          style: const TextStyle(
-                            color: _neonPink,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
+                          Slider.adaptive(
+                            activeColor: _neonPink,
+                            inactiveColor: Colors.white.withValues(alpha: 0.05),
+                            min: 10.0,
+                            max: 40.0,
+                            value: _airTemperatureC,
+                            onChanged: (val) {
+                              _airTemperatureC = val;
+                              _recalculateHydrationMetrics(notifyRoot: false);
+                            },
                           ),
-                        ),
-                      ],
-                    ),
-                    Slider.adaptive(
-                      activeColor: _neonPink,
-                      inactiveColor: Colors.white.withValues(alpha: 0.05),
-                      min: 10.0,
-                      max: 40.0,
-                      value: _airTemperatureC,
-                      onChanged: (val) {
-                        setState(() {
-                          _airTemperatureC = val;
-                          _recalculateHydrationMetrics();
-                        });
-                      },
-                    ),
-
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Relativní vlhkost vzduchu:',
-                          style: TextStyle(
-                            color: _textWhite,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text(
+                                'Relativní vlhkost vzduchu:',
+                                style: TextStyle(
+                                  color: _textWhite,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              Text(
+                                '${_relativeHumidity.toStringAsFixed(0)} %',
+                                style: const TextStyle(
+                                  color: _neonPurple,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                        Text(
-                          '${_relativeHumidity.toStringAsFixed(0)} %',
-                          style: const TextStyle(
-                            color: _neonPurple,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
+                          Slider.adaptive(
+                            activeColor: _neonPurple,
+                            inactiveColor: Colors.white.withValues(alpha: 0.05),
+                            min: 10.0,
+                            max: 100.0,
+                            value: _relativeHumidity,
+                            onChanged: (val) {
+                              _relativeHumidity = val;
+                              _recalculateHydrationMetrics(notifyRoot: false);
+                            },
                           ),
-                        ),
-                      ],
-                    ),
-                    Slider.adaptive(
-                      activeColor: _neonPurple,
-                      inactiveColor: Colors.white.withValues(alpha: 0.05),
-                      min: 10.0,
-                      max: 100.0,
-                      value: _relativeHumidity,
-                      onChanged: (val) {
-                        setState(() {
-                          _relativeHumidity = val;
-                          _recalculateHydrationMetrics();
-                        });
-                      },
-                    ),
-
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Plánované tréninkové tempo:',
-                          style: TextStyle(
-                            color: _textWhite,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text(
+                                'Plánované tréninkové tempo:',
+                                style: TextStyle(
+                                  color: _textWhite,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              Text(
+                                '${_runningPaceMinKm.floor()}:${((_runningPaceMinKm - _runningPaceMinKm.floor()) * 60).toInt().toString().padLeft(2, '0')} min/km',
+                                style: const TextStyle(
+                                  color: _neonCyan,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                        Text(
-                          '${_runningPaceMinKm.floor()}:${((_runningPaceMinKm - _runningPaceMinKm.floor()) * 60).toInt().toString().padLeft(2, '0')} min/km',
-                          style: const TextStyle(
-                            color: _neonCyan,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
+                          Slider.adaptive(
+                            activeColor: _neonCyan,
+                            inactiveColor: Colors.white.withValues(alpha: 0.05),
+                            min: 3.5,
+                            max: 7.0,
+                            value: _runningPaceMinKm,
+                            onChanged: (val) {
+                              _runningPaceMinKm = val;
+                              _recalculateHydrationMetrics(notifyRoot: false);
+                            },
                           ),
-                        ),
-                      ],
-                    ),
-                    Slider.adaptive(
-                      activeColor: _neonCyan,
-                      inactiveColor: Colors.white.withValues(alpha: 0.05),
-                      min: 3.5,
-                      max: 7.0,
-                      value: _runningPaceMinKm,
-                      onChanged: (val) {
-                        setState(() {
-                          _runningPaceMinKm = val;
-                          _recalculateHydrationMetrics();
-                        });
-                      },
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -560,85 +579,88 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
 
               // 3. FootStrike Shock & Cramp Risk (Point 7)
               _buildGlassmorphicCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'DOPAD SHOCK & PREDIKCE KŘEČÍ',
-                          style: TextStyle(
-                            color: _textWhite,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 0.8,
-                          ),
-                        ),
-                        Text(
-                          '{value}% RIZIKO'.trWith({
-                            'value': _crampVulnerabilityIndex.toStringAsFixed(
-                              0,
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _controlsTick,
+                  builder: (context, _, _) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'DOPAD SHOCK & PREDIKCE KŘEČÍ',
+                            style: TextStyle(
+                              color: _textWhite,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.8,
                             ),
-                          }),
-                          style: TextStyle(
-                            color: _crampVulnerabilityIndex > 50.0
-                                ? _neonPink
-                                : _neonCyan,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w900,
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Deficit sodíku v kombinaci s vysokou rázovou zátěží nohou (G-Force) způsobuje předčasnou únavu nervosvalových vřetének a svalové spasmy.',
-                      style: TextStyle(
-                        color: _textMuted,
-                        fontSize: 10,
-                        height: 1.35,
+                          Text(
+                            '{value}% RIZIKO'.trWith({
+                              'value': _crampVulnerabilityIndex.toStringAsFixed(
+                                0,
+                              ),
+                            }),
+                            style: TextStyle(
+                              color: _crampVulnerabilityIndex > 50.0
+                                  ? _neonPink
+                                  : _neonCyan,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                    const SizedBox(height: 12),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Deficit sodíku v kombinaci s vysokou rázovou zátěží nohou (G-Force) způsobuje předčasnou únavu nervosvalových vřetének a svalové spasmy.',
+                        style: TextStyle(
+                          color: _textMuted,
+                          fontSize: 10,
+                          height: 1.35,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
 
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          'Rázové zrychlení dopadu (Shoe G-Force):',
-                          style: TextStyle(color: _textMuted, fontSize: 11),
-                        ),
-                        Text(
-                          '${_footStrikeGForce.toStringAsFixed(1)} G',
-                          style: const TextStyle(
-                            color: _neonCyan,
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Rázové zrychlení dopadu (Shoe G-Force):',
+                            style: TextStyle(color: _textMuted, fontSize: 11),
+                          ),
+                          Text(
+                            '${_footStrikeGForce.toStringAsFixed(1)} G',
+                            style: const TextStyle(
+                              color: _neonCyan,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                      SliderTheme(
+                        data: SliderThemeData(
+                          activeTrackColor: _neonCyan,
+                          thumbColor: _neonCyan,
+                          trackHeight: 2,
+                          thumbShape: const RoundSliderThumbShape(
+                            enabledThumbRadius: 5,
                           ),
                         ),
-                      ],
-                    ),
-                    SliderTheme(
-                      data: SliderThemeData(
-                        activeTrackColor: _neonCyan,
-                        thumbColor: _neonCyan,
-                        trackHeight: 2,
-                        thumbShape: const RoundSliderThumbShape(
-                          enabledThumbRadius: 5,
+                        child: Slider(
+                          value: _footStrikeGForce,
+                          min: 1.0,
+                          max: 10.0,
+                          onChanged: (val) {
+                            _footStrikeGForce = val;
+                            _recalculateHydrationMetrics(notifyRoot: false);
+                          },
                         ),
                       ),
-                      child: Slider(
-                        value: _footStrikeGForce,
-                        min: 1.0,
-                        max: 10.0,
-                        onChanged: (val) {
-                          _footStrikeGForce = val;
-                          _recalculateHydrationMetrics();
-                        },
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 16),
@@ -660,12 +682,15 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                             ),
                           ),
                           const SizedBox(height: 6),
-                          Text(
-                            'Každých $_hapticDrinkInterval minut',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
+                          ValueListenableBuilder<int>(
+                            valueListenable: _controlsTick,
+                            builder: (context, _, _) => Text(
+                              'Každých $_hapticDrinkInterval minut',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -748,74 +773,77 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
               const SizedBox(height: 16),
 
               // 5. Calculated Indicators grid
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildGlassmorphicCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'ODHADOVANÝ ÚBYTEK TEKUTIN',
-                            style: TextStyle(
-                              color: _textMuted,
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
+              ValueListenableBuilder<int>(
+                valueListenable: _controlsTick,
+                builder: (context, _, _) => Row(
+                  children: [
+                    Expanded(
+                      child: _buildGlassmorphicCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'ODHADOVANÝ ÚBYTEK TEKUTIN',
+                              style: TextStyle(
+                                color: _textMuted,
+                                fontSize: 9,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            '${_sweatRateLh.toStringAsFixed(2)} L/h',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w900,
-                              fontFeatures: [ui.FontFeature.tabularFigures()],
+                            const SizedBox(height: 6),
+                            Text(
+                              '${_sweatRateLh.toStringAsFixed(2)} L/h',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w900,
+                                fontFeatures: [ui.FontFeature.tabularFigures()],
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Index sweat rate'.tr(),
-                            style: TextStyle(color: _neonCyan, fontSize: 8),
-                          ),
-                        ],
+                            const SizedBox(height: 4),
+                            Text(
+                              'Index sweat rate'.tr(),
+                              style: TextStyle(color: _neonCyan, fontSize: 8),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _buildGlassmorphicCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'ZTRÁTA SODÍKU (ELEKTROLYTY)',
-                            style: TextStyle(
-                              color: _textMuted,
-                              fontSize: 9,
-                              fontWeight: FontWeight.bold,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _buildGlassmorphicCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'ZTRÁTA SODÍKU (ELEKTROLYTY)',
+                              style: TextStyle(
+                                color: _textMuted,
+                                fontSize: 9,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            '${_sodiumLossMgh.toStringAsFixed(0)} mg/h',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w900,
-                              fontFeatures: [ui.FontFeature.tabularFigures()],
+                            const SizedBox(height: 6),
+                            Text(
+                              '${_sodiumLossMgh.toStringAsFixed(0)} mg/h',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w900,
+                                fontFeatures: [ui.FontFeature.tabularFigures()],
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'Sodíkový deficit svalů',
-                            style: TextStyle(color: _neonPink, fontSize: 8),
-                          ),
-                        ],
+                            const SizedBox(height: 4),
+                            const Text(
+                              'Sodíkový deficit svalů',
+                              style: TextStyle(color: _neonPink, fontSize: 8),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(height: 16),
 
@@ -1249,23 +1277,31 @@ class _SweatSodiumScreenState extends State<SweatSodiumScreen>
                       ],
                     ),
                     const SizedBox(height: 12),
-                    Text(
-                      'DOPORUČENÝ NÁPOJ: $_beverageRecommendation',
-                      style: const TextStyle(
-                        color: _textWhite,
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      _sweatRateLh > 1.2
-                          ? 'Extrémní pocení detekováno! Běh v teplotě ${_airTemperatureC.toStringAsFixed(0)} °C vyžaduje rychlou gastrickou evakuaci vody. Krevní plazma ztrácí sodík rychlostí ${_sodiumLossMgh.toStringAsFixed(0)} mg za hodinu. Pití čisté vody je nebezpečné a může vyvolat diluční hyponatrémii (otok mozkových buněk). Doporučujeme hypotonický nápoj o osmolalitě ${_targetOsmolalityMiosm.toStringAsFixed(0)} mOsm/kg obsahující 700 - 900 mg sodíku na litr a maximálně 3-4 % sacharidů (maltodextrin). To zajistí maximální transport přes sodíkovo-glukózový kotransportér SGLT1 v tenkém střevě bez žaludečních křečí.'
-                          : 'Standardní potní profil. Ztráta sodíku dosahuje mírných ${_sodiumLossMgh.toStringAsFixed(0)} mg/h. Pro udržení osmotického tlaku a svalových kontrakcí postačí klasický izotonický roztok s koncentrací sodíku okolo 400 - 500 mg/L. Dbejte na průběžné doplňování tekutin v malých doušcích každých 15 minut.',
-                      style: const TextStyle(
-                        color: _textMuted,
-                        fontSize: 11,
-                        height: 1.45,
+                    ValueListenableBuilder<int>(
+                      valueListenable: _controlsTick,
+                      builder: (context, _, _) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'DOPORUČENÝ NÁPOJ: $_beverageRecommendation',
+                            style: const TextStyle(
+                              color: _textWhite,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            _sweatRateLh > 1.2
+                                ? 'Extrémní pocení detekováno! Běh v teplotě ${_airTemperatureC.toStringAsFixed(0)} °C vyžaduje rychlou gastrickou evakuaci vody. Krevní plazma ztrácí sodík rychlostí ${_sodiumLossMgh.toStringAsFixed(0)} mg za hodinu. Pití čisté vody je nebezpečné a může vyvolat diluční hyponatrémii (otok mozkových buněk). Doporučujeme hypotonický nápoj o osmolalitě ${_targetOsmolalityMiosm.toStringAsFixed(0)} mOsm/kg obsahující 700 - 900 mg sodíku na litr a maximálně 3-4 % sacharidů (maltodextrin). To zajistí maximální transport přes sodíkovo-glukózový kotransportér SGLT1 v tenkém střevě bez žaludečních křečí.'
+                                : 'Standardní potní profil. Ztráta sodíku dosahuje mírných ${_sodiumLossMgh.toStringAsFixed(0)} mg/h. Pro udržení osmotického tlaku a svalových kontrakcí postačí klasický izotonický roztok s koncentrací sodíku okolo 400 - 500 mg/L. Dbejte na průběžné doplňování tekutin v malých doušcích každých 15 minut.',
+                            style: const TextStyle(
+                              color: _textMuted,
+                              fontSize: 11,
+                              height: 1.45,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -1431,5 +1467,10 @@ class _ElectrolyteWavePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _ElectrolyteWavePainter oldDelegate) => true;
+  bool shouldRepaint(covariant _ElectrolyteWavePainter oldDelegate) =>
+      oldDelegate.wavePhase != wavePhase ||
+      oldDelegate.osmolality != osmolality ||
+      oldDelegate.colorCyan != colorCyan ||
+      oldDelegate.colorPurple != colorPurple ||
+      oldDelegate.colorPink != colorPink;
 }

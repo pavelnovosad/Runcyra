@@ -34,6 +34,8 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
 
   // Wind streamline animation controller (pauses automatically when obscured)
   late final AnimationController _windController;
+  final ValueNotifier<int> _controlsTick = ValueNotifier<int>(0);
+  static final DateFormat _dfLastUsed = DateFormat('dd.MM.yyyy');
 
   // Locker Data Inputs
   UserProfile? _profile;
@@ -75,7 +77,7 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
       duration: const Duration(milliseconds: 3500),
     );
 
-    _recalculateAeroEconomy();
+    _recalculateAeroEconomy(notifyRoot: false);
     _loadLockerData();
   }
 
@@ -92,6 +94,7 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
   @override
   void dispose() {
     _windController.dispose();
+    _controlsTick.dispose();
     super.dispose();
   }
 
@@ -142,8 +145,8 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
     }
   }
 
-  void _recalculateAeroEconomy() {
-    setState(() {
+  void _recalculateAeroEconomy({bool notifyRoot = true}) {
+    void updateValues() {
       // CdA calculations: Slim clothing profile is more aerodynamic
       _cdaValue = _clothingProfile == 'SLIM' ? 0.28 : 0.36;
 
@@ -171,7 +174,14 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
         -1.5,
         6.0,
       );
-    });
+    }
+
+    if (notifyRoot && mounted) {
+      setState(updateValues);
+    } else {
+      updateValues();
+    }
+    _controlsTick.value++;
   }
 
   @override
@@ -250,28 +260,33 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                           letterSpacing: 0.8,
                         ),
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: _headwindSpeed > 30
-                              ? _neonPink.withValues(alpha: 0.1)
-                              : _neonCyan.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(
-                            color: _headwindSpeed > 30
-                                ? _neonPink.withValues(alpha: 0.3)
-                                : _neonCyan.withValues(alpha: 0.3),
+                      ValueListenableBuilder<int>(
+                        valueListenable: _controlsTick,
+                        builder: (context, _, _) => Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
                           ),
-                        ),
-                        child: Text(
-                          'RYCHLOST VĚTRU: ${_headwindSpeed.toStringAsFixed(0)} KM/H',
-                          style: TextStyle(
-                            color: _headwindSpeed > 30 ? _neonPink : _neonCyan,
-                            fontSize: 8,
-                            fontWeight: FontWeight.bold,
+                          decoration: BoxDecoration(
+                            color: _headwindSpeed > 30
+                                ? _neonPink.withValues(alpha: 0.1)
+                                : _neonCyan.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: _headwindSpeed > 30
+                                  ? _neonPink.withValues(alpha: 0.3)
+                                  : _neonCyan.withValues(alpha: 0.3),
+                            ),
+                          ),
+                          child: Text(
+                            'RYCHLOST VĚTRU: ${_headwindSpeed.toStringAsFixed(0)} KM/H',
+                            style: TextStyle(
+                              color: _headwindSpeed > 30
+                                  ? _neonPink
+                                  : _neonCyan,
+                              fontSize: 8,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                       ),
@@ -285,7 +300,10 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                     width: double.infinity,
                     child: RepaintBoundary(
                       child: AnimatedBuilder(
-                        animation: _windController,
+                        animation: Listenable.merge([
+                          _windController,
+                          _controlsTick,
+                        ]),
                         builder: (context, _) {
                           final speedScale = 1.0 + (_headwindSpeed * 0.08);
                           final phase =
@@ -344,87 +362,79 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                   ),
                   const SizedBox(height: 12),
 
-                  // Headwind speed
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            'Rychlost protivětru (km/h)',
-                            style: TextStyle(
-                              color: _textWhite,
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
+                  // Headwind speed & Shoe weight
+                  ValueListenableBuilder<int>(
+                    valueListenable: _controlsTick,
+                    builder: (context, _, _) => Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'Rychlost protivětru (km/h)',
+                              style: TextStyle(
+                                color: _textWhite,
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
-                          ),
-                          Text(
-                            '${_headwindSpeed.toStringAsFixed(0)} km/h',
-                            style: const TextStyle(
-                              color: _neonPink,
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
+                            Text(
+                              '${_headwindSpeed.toStringAsFixed(0)} km/h',
+                              style: const TextStyle(
+                                color: _neonPink,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                      Slider.adaptive(
-                        activeColor: _neonPink,
-                        inactiveColor: Colors.white.withValues(alpha: 0.05),
-                        min: 0.0,
-                        max: 50.0,
-                        value: _headwindSpeed,
-                        onChanged: (val) {
-                          setState(() {
+                          ],
+                        ),
+                        Slider.adaptive(
+                          activeColor: _neonPink,
+                          inactiveColor: Colors.white.withValues(alpha: 0.05),
+                          min: 0.0,
+                          max: 50.0,
+                          value: _headwindSpeed,
+                          onChanged: (val) {
                             _headwindSpeed = val;
-                            _recalculateAeroEconomy();
-                          });
-                        },
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Shoe weight
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            'Hmotnost jedné běžecké boty (g)',
-                            style: TextStyle(
-                              color: _textWhite,
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
+                            _recalculateAeroEconomy(notifyRoot: false);
+                          },
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'Hmotnost jedné běžecké boty (g)',
+                              style: TextStyle(
+                                color: _textWhite,
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
-                          ),
-                          Text(
-                            '${_shoeWeightGrams.toStringAsFixed(0)} g',
-                            style: const TextStyle(
-                              color: _neonGold,
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
+                            Text(
+                              '${_shoeWeightGrams.toStringAsFixed(0)} g',
+                              style: const TextStyle(
+                                color: _neonGold,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                      Slider.adaptive(
-                        activeColor: _neonGold,
-                        inactiveColor: Colors.white.withValues(alpha: 0.05),
-                        min: 150.0,
-                        max: 350.0,
-                        value: _shoeWeightGrams,
-                        onChanged: (val) {
-                          setState(() {
+                          ],
+                        ),
+                        Slider.adaptive(
+                          activeColor: _neonGold,
+                          inactiveColor: Colors.white.withValues(alpha: 0.05),
+                          min: 150.0,
+                          max: 350.0,
+                          value: _shoeWeightGrams,
+                          onChanged: (val) {
                             _shoeWeightGrams = val;
-                            _recalculateAeroEconomy();
-                          });
-                        },
-                      ),
-                    ],
+                            _recalculateAeroEconomy(notifyRoot: false);
+                          },
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -432,72 +442,75 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
             const SizedBox(height: 16),
 
             // 4. Results metrics
-            Row(
-              children: [
-                Expanded(
-                  child: _buildGlassmorphicCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'ÚSPORA ENERGIE',
-                          style: TextStyle(
-                            color: _textMuted,
-                            fontSize: 9,
-                            fontWeight: FontWeight.bold,
+            ValueListenableBuilder<int>(
+              valueListenable: _controlsTick,
+              builder: (context, _, _) => Row(
+                children: [
+                  Expanded(
+                    child: _buildGlassmorphicCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'ÚSPORA ENERGIE',
+                            style: TextStyle(
+                              color: _textMuted,
+                              fontSize: 9,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          '${_energySavedWatts.toStringAsFixed(1)} W',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w900,
+                          const SizedBox(height: 6),
+                          Text(
+                            '${_energySavedWatts.toStringAsFixed(1)} W',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 4),
-                        const Text(
-                          'Ušetřená práce (aero)',
-                          style: TextStyle(color: _neonCyan, fontSize: 8),
-                        ),
-                      ],
+                          const SizedBox(height: 4),
+                          const Text(
+                            'Ušetřená práce (aero)',
+                            style: TextStyle(color: _neonCyan, fontSize: 8),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _buildGlassmorphicCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'ZLEPŠENÍ VO2 MAX EKIV.',
-                          style: TextStyle(
-                            color: _textMuted,
-                            fontSize: 9,
-                            fontWeight: FontWeight.bold,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _buildGlassmorphicCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'ZLEPŠENÍ VO2 MAX EKIV.',
+                            style: TextStyle(
+                              color: _textMuted,
+                              fontSize: 9,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          '${_runningEconomyImprovement >= 0 ? '+' : ''}${_runningEconomyImprovement.toStringAsFixed(2)} %',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w900,
+                          const SizedBox(height: 6),
+                          Text(
+                            '${_runningEconomyImprovement >= 0 ? '+' : ''}${_runningEconomyImprovement.toStringAsFixed(2)} %',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 4),
-                        const Text(
-                          'Běžecká ekonomika',
-                          style: TextStyle(color: _neonGold, fontSize: 8),
-                        ),
-                      ],
+                          const SizedBox(height: 4),
+                          const Text(
+                            'Běžecká ekonomika',
+                            style: TextStyle(color: _neonGold, fontSize: 8),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             const SizedBox(height: 16),
 
@@ -531,14 +544,17 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    _shoeWeightGrams < 200.0
-                        ? 'Vynikající volba obuvi! Hmotnost boty ${_shoeWeightGrams.toStringAsFixed(0)}g (odpovídající karbonovým závodním speciálům) snižuje Tvou celkovou kyslíkovou spotřebu o ${((300.0 - _shoeWeightGrams) / 100.0 * 1.0).toStringAsFixed(1)}% VO2 max ekvivalentu oproti standardní tréninkové botě. Při protivětru ${_headwindSpeed.toStringAsFixed(0)} km/h a slim-fit oblečení dosahuješ celkového energetického zlepšení o ${_runningEconomyImprovement.toStringAsFixed(2)}%. Tato kombinace maximalizuje tuhost odrazu (Energy Return) a je ideální pro pokusy o osobní rekordy.'
-                        : 'Standardní hmotnost obuvi. Obuv o hmotnosti ${_shoeWeightGrams.toStringAsFixed(0)}g nabízí výborné tlumení rázů a ochranu kloubů, avšak zvyšuje mechanickou práci dolních končetin o cca ${((_shoeWeightGrams - 200.0) / 100.0 * 1.0).toStringAsFixed(1)}% VO2 max oproti odlehčeným karbonovým modelům. Využijte tuto kombinaci pro dlouhé objemové tréninky na zpevnění šlach a šetřete lehké modely výhradně pro dny závodů.',
-                    style: const TextStyle(
-                      color: _textMuted,
-                      fontSize: 11,
-                      height: 1.45,
+                  ValueListenableBuilder<int>(
+                    valueListenable: _controlsTick,
+                    builder: (context, _, _) => Text(
+                      _shoeWeightGrams < 200.0
+                          ? 'Vynikající volba obuvi! Hmotnost boty ${_shoeWeightGrams.toStringAsFixed(0)}g (odpovídající karbonovým závodním speciálům) snižuje Tvou celkovou kyslíkovou spotřebu o ${((300.0 - _shoeWeightGrams) / 100.0 * 1.0).toStringAsFixed(1)}% VO2 max ekvivalentu oproti standardní tréninkové botě. Při protivětru ${_headwindSpeed.toStringAsFixed(0)} km/h a slim-fit oblečení dosahuješ celkového energetického zlepšení o ${_runningEconomyImprovement.toStringAsFixed(2)}%. Tato kombinace maximalizuje tuhost odrazu (Energy Return) a je ideální pro pokusy o osobní rekordy.'
+                          : 'Standardní hmotnost obuvi. Obuv o hmotnosti ${_shoeWeightGrams.toStringAsFixed(0)}g nabízí výborné tlumení rázů a ochranu kloubů, avšak zvyšuje mechanickou práci dolních končetin o cca ${((_shoeWeightGrams - 200.0) / 100.0 * 1.0).toStringAsFixed(1)}% VO2 max oproti odlehčeným karbonovým modelům. Využijte tuto kombinaci pro dlouhé objemové tréninky na zpevnění šlach a šetřete lehké modely výhradně pro dny závodů.',
+                      style: const TextStyle(
+                        color: _textMuted,
+                        fontSize: 11,
+                        height: 1.45,
+                      ),
                     ),
                   ),
                 ],
@@ -1519,49 +1535,49 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
             ),
             const SizedBox(height: 12),
 
-            // Slider weekly mileage
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text(
-                      'Plánovaný týdenní objem (km)',
-                      style: TextStyle(
-                        color: _textWhite,
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
+            // Slider weekly mileage & simulation result
+            ValueListenableBuilder<int>(
+              valueListenable: _controlsTick,
+              builder: (context, _, _) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Plánovaný týdenní objem (km)',
+                        style: TextStyle(
+                          color: _textWhite,
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
-                    Text(
-                      '${_simulatedWeeklyMileage.toStringAsFixed(0)} km/týden',
-                      style: const TextStyle(
-                        color: _neonGold,
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
+                      Text(
+                        '${_simulatedWeeklyMileage.toStringAsFixed(0)} km/týden',
+                        style: const TextStyle(
+                          color: _neonGold,
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                Slider.adaptive(
-                  activeColor: _neonGold,
-                  inactiveColor: Colors.white.withValues(alpha: 0.05),
-                  min: 10.0,
-                  max: 100.0,
-                  value: _simulatedWeeklyMileage,
-                  onChanged: (val) {
-                    setState(() {
+                    ],
+                  ),
+                  Slider.adaptive(
+                    activeColor: _neonGold,
+                    inactiveColor: Colors.white.withValues(alpha: 0.05),
+                    min: 10.0,
+                    max: 100.0,
+                    value: _simulatedWeeklyMileage,
+                    onChanged: (val) {
                       _simulatedWeeklyMileage = val;
-                    });
-                  },
-                ),
-              ],
+                      _controlsTick.value++;
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  _buildSimulationResultCard(runningShoes),
+                ],
+              ),
             ),
-            const SizedBox(height: 8),
-
-            // Simulation result
-            _buildSimulationResultCard(runningShoes),
           ],
         ],
       ),
@@ -1994,9 +2010,7 @@ class _VirtualGearAnalyzerScreenState extends State<VirtualGearAnalyzerScreen>
                           child: _buildDetailMetric(
                             label: 'Poslední použití',
                             value: stats.lastUsedAt != null
-                                ? DateFormat(
-                                    'dd.MM.yyyy',
-                                  ).format(stats.lastUsedAt!)
+                                ? _dfLastUsed.format(stats.lastUsedAt!)
                                 : 'Nikdy'.tr(),
                             color: _textWhite,
                           ),
@@ -2444,5 +2458,10 @@ class _AeroStreamlinesPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _AeroStreamlinesPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _AeroStreamlinesPainter oldDelegate) =>
+      oldDelegate.windPhase != windPhase ||
+      oldDelegate.headwind != headwind ||
+      oldDelegate.clothing != clothing ||
+      oldDelegate.colorCyan != colorCyan ||
+      oldDelegate.colorPink != colorPink;
 }

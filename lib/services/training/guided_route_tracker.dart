@@ -46,6 +46,7 @@ class GuidedRouteTracker {
   final List<double> _cumulativeKm;
   DateTime? _lastAlertAt;
   double _maxCompletedKm = 0.0;
+  int _lastMatchedSegmentIndex = -1;
 
   double get totalKm => _cumulativeKm.isEmpty ? 0.0 : _cumulativeKm.last;
 
@@ -70,21 +71,50 @@ class GuidedRouteTracker {
     }
 
     final currentTime = now ?? DateTime.now();
+    final segCount = route.length - 1;
     var bestDistanceMeters = double.infinity;
     var bestSegmentIndex = 0;
     var bestCompletedKm = 0.0;
+    const metersPerDegreeLat = 111320.0;
 
-    for (var i = 0; i < route.length - 1; i++) {
-      final a = route[i];
-      final b = route[i + 1];
-      final projection = _projectOntoSegment(lat, lon, a, b);
-      if (projection.distanceMeters < bestDistanceMeters) {
-        bestDistanceMeters = projection.distanceMeters;
-        bestSegmentIndex = i;
-        final segLengthKm = _cumulativeKm[i + 1] - _cumulativeKm[i];
-        bestCompletedKm = _cumulativeKm[i] + (segLengthKm * projection.t);
+    void scanRange(int start, int end) {
+      for (var i = start; i <= end; i++) {
+        final a = route[i];
+        final b = route[i + 1];
+        final midLatRad = ((a.latitude + b.latitude) / 2.0) * math.pi / 180.0;
+        final cosLat = math.cos(midLatRad).clamp(0.1, 1.0);
+        final abX = (b.longitude - a.longitude) * metersPerDegreeLat * cosLat;
+        final abY = (b.latitude - a.latitude) * metersPerDegreeLat;
+        final px = (lon - a.longitude) * metersPerDegreeLat * cosLat;
+        final py = (lat - a.latitude) * metersPerDegreeLat;
+        final abLenSq = (abX * abX) + (abY * abY);
+        final t = abLenSq > 1e-9
+            ? ((px * abX + py * abY) / abLenSq).clamp(0.0, 1.0)
+            : 0.0;
+        final projLat = a.latitude + (b.latitude - a.latitude) * t;
+        final projLon = a.longitude + (b.longitude - a.longitude) * t;
+        final distMeters = _haversineMeters(lat, lon, projLat, projLon);
+        if (distMeters < bestDistanceMeters) {
+          bestDistanceMeters = distMeters;
+          bestSegmentIndex = i;
+          final segLengthKm = _cumulativeKm[i + 1] - _cumulativeKm[i];
+          bestCompletedKm = _cumulativeKm[i] + (segLengthKm * t);
+        }
       }
     }
+
+    if (_lastMatchedSegmentIndex >= 0 && segCount > 32) {
+      final winStart = math.max(0, _lastMatchedSegmentIndex - 8);
+      final winEnd = math.min(segCount - 1, _lastMatchedSegmentIndex + 24);
+      scanRange(winStart, winEnd);
+      if (bestDistanceMeters > math.max(offRouteThresholdMeters, 50.0)) {
+        if (winStart > 0) scanRange(0, winStart - 1);
+        if (winEnd < segCount - 1) scanRange(winEnd + 1, segCount - 1);
+      }
+    } else {
+      scanRange(0, segCount - 1);
+    }
+    _lastMatchedSegmentIndex = bestSegmentIndex;
 
     if (bestDistanceMeters <= offRouteThresholdMeters &&
         bestCompletedKm > _maxCompletedKm) {
@@ -143,36 +173,6 @@ class GuidedRouteTracker {
     return result;
   }
 
-  static _SegmentProjection _projectOntoSegment(
-    double lat,
-    double lon,
-    LatLng a,
-    LatLng b,
-  ) {
-    const metersPerDegreeLat = 111320.0;
-    final midLatRad = ((a.latitude + b.latitude) / 2.0) * math.pi / 180.0;
-    final cosLat = math.cos(midLatRad).clamp(0.1, 1.0);
-
-    final ax = 0.0;
-    final ay = 0.0;
-    final bx = (b.longitude - a.longitude) * metersPerDegreeLat * cosLat;
-    final by = (b.latitude - a.latitude) * metersPerDegreeLat;
-    final px = (lon - a.longitude) * metersPerDegreeLat * cosLat;
-    final py = (lat - a.latitude) * metersPerDegreeLat;
-
-    final abX = bx - ax;
-    final abY = by - ay;
-    final abLenSq = (abX * abX) + (abY * abY);
-    final t = abLenSq > 1e-9
-        ? (((px - ax) * abX + (py - ay) * abY) / abLenSq).clamp(0.0, 1.0)
-        : 0.0;
-
-    final projLat = a.latitude + (b.latitude - a.latitude) * t;
-    final projLon = a.longitude + (b.longitude - a.longitude) * t;
-    final distMeters = _haversineMeters(lat, lon, projLat, projLon);
-    return _SegmentProjection(t: t, distanceMeters: distMeters);
-  }
-
   static double _haversineMeters(
     double lat1,
     double lon1,
@@ -194,11 +194,4 @@ class GuidedRouteTracker {
     final c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a));
     return earthRadiusM * c;
   }
-}
-
-class _SegmentProjection {
-  const _SegmentProjection({required this.t, required this.distanceMeters});
-
-  final double t;
-  final double distanceMeters;
 }

@@ -60,16 +60,17 @@ class GpxExportService {
     bool applyPrivacyMask = true,
   }) async {
     final rawRoute = session.route ?? const <LatLng>[];
-    final maskedRoute = (applyPrivacyMask && rawRoute.isNotEmpty)
-        ? PrivacyGeofenceService.instance
-              .maskPolylineForExport(
-                rawRoute
-                    .map((p) => ll.LatLng(p.latitude, p.longitude))
-                    .toList(),
-              )
-              .map((p) => (p.latitude, p.longitude))
-              .toList(growable: false)
-        : [for (final p in rawRoute) (p.latitude, p.longitude)];
+    final activeZones = applyPrivacyMask
+        ? [
+            for (final z in PrivacyGeofenceService.instance.zones)
+              if (z.isEnabled)
+                (
+                  lat: z.latitude,
+                  lon: z.longitude,
+                  radiusMeters: z.radiusMeters,
+                ),
+          ]
+        : const <({double lat, double lon, double radiusMeters})>[];
 
     final args = _GpxBuildArgs(
       label: session.resolvedActivityLabel,
@@ -77,8 +78,10 @@ class GpxExportService {
       startTimeUtcMillis: session.dateTime.toUtc().millisecondsSinceEpoch,
       movingTimeSeconds: session.movingTime.inSeconds,
       durationSecondsRaw: session.duration.inSeconds,
-      lats: [for (final p in maskedRoute) p.$1],
-      lons: [for (final p in maskedRoute) p.$2],
+      lats: [for (final p in rawRoute) p.latitude],
+      lons: [for (final p in rawRoute) p.longitude],
+      applyPrivacyMask: applyPrivacyMask,
+      privacyZones: activeZones,
       elevations: List<double>.from(session.elevationBySecond ?? const []),
       heartRates: List<double>.from(session.heartRateBySecond ?? const []),
       averageHeartRate: session.averageHeartRate,
@@ -89,7 +92,7 @@ class GpxExportService {
       ],
     );
 
-    if (maskedRoute.length >= _isolateRoutePointThreshold) {
+    if (rawRoute.length >= _isolateRoutePointThreshold) {
       return compute(_buildGpxPayloadIsolate, args);
     }
     return _buildGpxPayloadIsolate(args);
@@ -318,6 +321,8 @@ class _GpxBuildArgs {
     required this.durationSecondsRaw,
     required this.lats,
     required this.lons,
+    required this.applyPrivacyMask,
+    required this.privacyZones,
     required this.elevations,
     required this.heartRates,
     required this.averageHeartRate,
@@ -333,6 +338,8 @@ class _GpxBuildArgs {
   final int durationSecondsRaw;
   final List<double> lats;
   final List<double> lons;
+  final bool applyPrivacyMask;
+  final List<({double lat, double lon, double radiusMeters})> privacyZones;
   final List<double> elevations;
   final List<double> heartRates;
   final double? averageHeartRate;
@@ -342,6 +349,16 @@ class _GpxBuildArgs {
 }
 
 ({String gpx, Uint8List bytes}) _buildGpxPayloadIsolate(_GpxBuildArgs args) {
+  final routeLatLons = (args.applyPrivacyMask && args.lats.isNotEmpty)
+      ? PrivacyGeofenceService.maskLatLonsWithZones(
+          lats: args.lats,
+          lons: args.lons,
+          zones: args.privacyZones,
+        )
+      : [
+          for (var i = 0; i < args.lats.length; i++)
+            (args.lats[i], args.lons[i]),
+        ];
   final gpx = GpxExportService._buildGpxXml(
     label: args.label,
     activityTypeName: args.activityTypeName,
@@ -351,9 +368,7 @@ class _GpxBuildArgs {
     ),
     movingTimeSeconds: args.movingTimeSeconds,
     durationSecondsRaw: args.durationSecondsRaw,
-    routeLatLons: [
-      for (var i = 0; i < args.lats.length; i++) (args.lats[i], args.lons[i]),
-    ],
+    routeLatLons: routeLatLons,
     elevations: args.elevations,
     heartRates: args.heartRates,
     averageHeartRate: args.averageHeartRate,

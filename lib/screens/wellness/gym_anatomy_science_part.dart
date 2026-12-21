@@ -1008,33 +1008,6 @@ extension _GymAnatomySciencePart on _GymAnatomyAtlasScreenState {
   }
 
   Widget _buildGaitAndOrthopedicsPanel() {
-    // Current gait phase details in Czech
-    String phaseName = '';
-    String phaseDetail = '';
-    Color phaseColor = _neonCyan;
-
-    if (_gaitPhase < 0.15) {
-      phaseName = 'PRVOTNÍ DOŠLAP (HEEL STRIKE)';
-      phaseDetail =
-          'Pata naráží na podložku. Kvadricepsy a lýtka excentricky absorbují energii nárazu o síle až 3x tělesné hmotnosti.';
-      phaseColor = _neonCyan;
-    } else if (_gaitPhase < 0.50) {
-      phaseName = 'STOJNÁ FÁZE (MID-STANCE)';
-      phaseDetail =
-          'Plný přenos váhy a stabilizace trupu. Jádro (core) a hýždě pracují na maximum pro udržení vodorovné pánve.';
-      phaseColor = _neonGreen;
-    } else if (_gaitPhase < 0.70) {
-      phaseName = 'AKTIVNÍ ODRAZ (TOE-OFF)';
-      phaseDetail =
-          'Trojhlavý sval lýtkový exploduje silou. Achillova šlacha akumuluje a reaktivně vrací elastickou energii.';
-      phaseColor = _neonGold;
-    } else {
-      phaseName = 'ŠVIHOVÁ FÁZE (SWING PHASE)';
-      phaseDetail =
-          'Noha letí vzduchem vpřed. Ohybače kyčle a tibialis anterior zvedají špičku pro čistý dopad dalšího kroku.';
-      phaseColor = _neonPurple;
-    }
-
     // Dynamic calculations based on muscle fatigue from Gym
     final double quadFatigue = _muscleFatigue['quadriceps'] ?? 0.0;
     final double calfFatigue = _muscleFatigue['calves'] ?? 0.0;
@@ -1046,248 +1019,284 @@ extension _GymAnatomySciencePart on _GymAnatomyAtlasScreenState {
     final double itBandStress = 1.2 + (gluteFatigue * 0.023);
     final double plantarStress = 1.8 + (calfFatigue * 0.030);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          '3D BIOMECHANICKÁ ANALÝZA BĚŽECKÉHO POHYBU:',
-          style: TextStyle(
-            color: _neonCyan,
-            fontSize: 8,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 0.5,
-          ),
-        ),
-        const SizedBox(height: 10),
+    return ValueListenableBuilder<int>(
+      valueListenable: _anatomyParamsNotifier,
+      builder: (context, _, _) {
+        // Current gait phase details in Czech
+        String phaseName = '';
+        String phaseDetail = '';
+        Color phaseColor = _neonCyan;
 
-        // Gait Controls Row
-        Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.02),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.white10),
-          ),
-          child: Column(
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _gaitAutoPlay
-                          ? _neonCyan.withValues(alpha: 0.2)
-                          : Colors.transparent,
-                      foregroundColor: _gaitAutoPlay
-                          ? Colors.white
-                          : _textMuted,
-                      side: BorderSide(
-                        color: _gaitAutoPlay ? _neonCyan : Colors.white24,
-                        width: 1,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    onPressed: () {
-                      _setAtlasState(() {
-                        _gaitAutoPlay = !_gaitAutoPlay;
-                        // Turn off exercise preview if gait runs
-                        if (_gaitAutoPlay) {
-                          _activeExerciseAnimationKey = null;
-                        }
-                      });
-                    },
-                    icon: Icon(
-                      _gaitAutoPlay
-                          ? Icons.pause_rounded
-                          : Icons.play_arrow_rounded,
-                      size: 14,
-                      color: _gaitAutoPlay ? _neonCyan : _textMuted,
-                    ),
-                    label: Text(
-                      _gaitAutoPlay ? 'PAUSE SLOW-MOTION' : 'SPUSTIT AUTO-BĚH',
-                      style: const TextStyle(
-                        fontSize: 8,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  Text(
-                    'KROKOVÝ CYKLUS: ${(_gaitPhase * 100).toStringAsFixed(0)}%',
-                    style: const TextStyle(
-                      color: _textWhite,
-                      fontSize: 9,
-                      fontFamily: 'monospace',
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
+        if (_gaitPhase < 0.15) {
+          phaseName = 'PRVOTNÍ DOŠLAP (HEEL STRIKE)';
+          phaseDetail =
+              'Pata naráží na podložku. Kvadricepsy a lýtka excentricky absorbují energii nárazu o síle až 3x tělesné hmotnosti.';
+          phaseColor = _neonCyan;
+        } else if (_gaitPhase < 0.50) {
+          phaseName = 'STOJNÁ FÁZE (MID-STANCE)';
+          phaseDetail =
+              'Plný přenos váhy a stabilizace trupu. Jádro (core) a hýždě pracují na maximum pro udržení vodorovné pánve.';
+          phaseColor = _neonGreen;
+        } else if (_gaitPhase < 0.70) {
+          phaseName = 'AKTIVNÍ ODRAZ (TOE-OFF)';
+          phaseDetail =
+              'Trojhlavý sval lýtkový exploduje silou. Achillova šlacha akumuluje a reaktivně vrací elastickou energii.';
+          phaseColor = _neonGold;
+        } else {
+          phaseName = 'ŠVIHOVÁ FÁZE (SWING PHASE)';
+          phaseDetail =
+              'Noha letí vzduchem vpřed. Ohybače kyčle a tibialis anterior zvedají špičku pro čistý dopad dalšího kroku.';
+          phaseColor = _neonPurple;
+        }
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              '3D BIOMECHANICKÁ ANALÝZA BĚŽECKÉHO POHYBU:',
+              style: TextStyle(
+                color: _neonCyan,
+                fontSize: 8,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 0.5,
               ),
-              const SizedBox(height: 8),
+            ),
+            const SizedBox(height: 10),
 
-              // Scrub slider
-              Row(
+            // Gait Controls Row
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.02),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.white10),
+              ),
+              child: Column(
                 children: [
-                  const Text(
-                    '0%',
-                    style: TextStyle(
-                      color: _textMuted,
-                      fontSize: 7,
-                      fontFamily: 'monospace',
-                    ),
-                  ),
-                  Expanded(
-                    child: SliderTheme(
-                      data: SliderThemeData(
-                        activeTrackColor: _neonCyan,
-                        inactiveTrackColor: Colors.white12,
-                        thumbColor: _neonCyan,
-                        trackHeight: 2.0,
-                        thumbShape: const RoundSliderThumbShape(
-                          enabledThumbRadius: 5,
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _gaitAutoPlay
+                              ? _neonCyan.withValues(alpha: 0.2)
+                              : Colors.transparent,
+                          foregroundColor: _gaitAutoPlay
+                              ? Colors.white
+                              : _textMuted,
+                          side: BorderSide(
+                            color: _gaitAutoPlay ? _neonCyan : Colors.white24,
+                            width: 1,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
-                        overlayShape: const RoundSliderOverlayShape(
-                          overlayRadius: 10,
-                        ),
-                      ),
-                      child: Slider(
-                        value: _gaitPhase,
-                        min: 0.0,
-                        max: 1.0,
-                        onChanged: (val) {
+                        onPressed: () {
                           _setAtlasState(() {
-                            _gaitPhase = val;
-                            if (val > 0.0) {
-                              _gaitAutoPlay = false; // Stop autoplay on scrub
+                            _gaitAutoPlay = !_gaitAutoPlay;
+                            // Turn off exercise preview if gait runs
+                            if (_gaitAutoPlay) {
                               _activeExerciseAnimationKey = null;
                             }
                           });
                         },
+                        icon: Icon(
+                          _gaitAutoPlay
+                              ? Icons.pause_rounded
+                              : Icons.play_arrow_rounded,
+                          size: 14,
+                          color: _gaitAutoPlay ? _neonCyan : _textMuted,
+                        ),
+                        label: Text(
+                          _gaitAutoPlay
+                              ? 'PAUSE SLOW-MOTION'
+                              : 'SPUSTIT AUTO-BĚH',
+                          style: const TextStyle(
+                            fontSize: 8,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
-                    ),
+                      Text(
+                        'KROKOVÝ CYKLUS: ${(_gaitPhase * 100).toStringAsFixed(0)}%',
+                        style: const TextStyle(
+                          color: _textWhite,
+                          fontSize: 9,
+                          fontFamily: 'monospace',
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
                   ),
-                  const Text(
-                    '100%',
-                    style: TextStyle(
-                      color: _textMuted,
-                      fontSize: 7,
-                      fontFamily: 'monospace',
-                    ),
+                  const SizedBox(height: 8),
+
+                  // Scrub slider
+                  Row(
+                    children: [
+                      const Text(
+                        '0%',
+                        style: TextStyle(
+                          color: _textMuted,
+                          fontSize: 7,
+                          fontFamily: 'monospace',
+                        ),
+                      ),
+                      Expanded(
+                        child: SliderTheme(
+                          data: SliderThemeData(
+                            activeTrackColor: _neonCyan,
+                            inactiveTrackColor: Colors.white12,
+                            thumbColor: _neonCyan,
+                            trackHeight: 2.0,
+                            thumbShape: const RoundSliderThumbShape(
+                              enabledThumbRadius: 5,
+                            ),
+                            overlayShape: const RoundSliderOverlayShape(
+                              overlayRadius: 10,
+                            ),
+                          ),
+                          child: Slider(
+                            value: _gaitPhase,
+                            min: 0.0,
+                            max: 1.0,
+                            onChanged: (val) {
+                              _gaitPhase = val;
+                              if (val > 0.0) {
+                                _gaitAutoPlay = false; // Stop autoplay on scrub
+                                _activeExerciseAnimationKey = null;
+                              }
+                              _anatomyParamsNotifier.value++;
+                            },
+                            onChangeEnd: (_) {
+                              if (mounted) _setAtlasState(() {});
+                            },
+                          ),
+                        ),
+                      ),
+                      const Text(
+                        '100%',
+                        style: TextStyle(
+                          color: _textMuted,
+                          fontSize: 7,
+                          fontFamily: 'monospace',
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
+            ),
+            const SizedBox(height: 12),
 
-        // Phase HUD detail
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 250),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: phaseColor.withValues(alpha: 0.04),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: phaseColor.withValues(alpha: 0.2)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+            // Phase HUD detail
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 250),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: phaseColor.withValues(alpha: 0.04),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: phaseColor.withValues(alpha: 0.2)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    Icons.directions_run_rounded,
-                    color: phaseColor,
-                    size: 14,
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.directions_run_rounded,
+                        color: phaseColor,
+                        size: 14,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        phaseName,
+                        style: TextStyle(
+                          color: phaseColor,
+                          fontSize: 9,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(height: 6),
                   Text(
-                    phaseName,
-                    style: TextStyle(
-                      color: phaseColor,
-                      fontSize: 9,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 0.5,
+                    phaseDetail,
+                    style: const TextStyle(
+                      color: _textWhite,
+                      fontSize: 10,
+                      height: 1.4,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
-              Text(
-                phaseDetail,
-                style: const TextStyle(
-                  color: _textWhite,
-                  fontSize: 10,
-                  height: 1.4,
-                ),
+            ),
+            const SizedBox(height: 16),
+
+            const Text(
+              'KLINICKÝ SKENER ZÁTĚŽE ŠLACH & VAZŮ:',
+              style: TextStyle(
+                color: _neonPink,
+                fontSize: 8,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 0.5,
               ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
+            ),
+            const SizedBox(height: 10),
 
-        const Text(
-          'KLINICKÝ SKENER ZÁTĚŽE ŠLACH & VAZŮ:',
-          style: TextStyle(
-            color: _neonPink,
-            fontSize: 8,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 0.5,
-          ),
-        ),
-        const SizedBox(height: 10),
-
-        // Ligament Stress cards grid
-        GridView.count(
-          shrinkWrap: true,
-          crossAxisCount: 2,
-          childAspectRatio: 1.6,
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          physics: const NeverScrollableScrollPhysics(),
-          children: [
-            _buildLigamentStressCard(
-              'Achillova šlacha',
-              'Tendo Calcaneus',
-              '${achillesStress.toStringAsFixed(1)}x BW',
-              calfFatigue,
-              _neonGold,
-              'Akumuluje odrazovou energii',
-            ),
-            _buildLigamentStressCard(
-              'Patelární vaz',
-              'Ligamentum Patellae',
-              '${patellarStress.toStringAsFixed(1)}x BW',
-              quadFatigue,
-              _neonCyan,
-              'Tlumí otřesy čéšky kolene',
-            ),
-            _buildLigamentStressCard(
-              'IT pásmo stehna',
-              'Tractus Iliotibialis',
-              '${itBandStress.toStringAsFixed(1)}x BW',
-              gluteFatigue,
-              _neonPurple,
-              'Zajišťuje boční stabilitu',
-            ),
-            _buildLigamentStressCard(
-              'Plantární fascia',
-              'Aponeurosis Plantaris',
-              '${plantarStress.toStringAsFixed(1)}x BW',
-              calfFatigue * 0.8,
-              _neonGreen,
-              'Klenba a elasticita došlapu',
+            // Ligament Stress cards grid
+            GridView.count(
+              shrinkWrap: true,
+              crossAxisCount: 2,
+              childAspectRatio: 1.6,
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              physics: const NeverScrollableScrollPhysics(),
+              children: [
+                _buildLigamentStressCard(
+                  'Achillova šlacha',
+                  'Tendo Calcaneus',
+                  '${achillesStress.toStringAsFixed(1)}x BW',
+                  calfFatigue,
+                  _neonGold,
+                  'Akumuluje odrazovou energii',
+                ),
+                _buildLigamentStressCard(
+                  'Patelární vaz',
+                  'Ligamentum Patellae',
+                  '${patellarStress.toStringAsFixed(1)}x BW',
+                  quadFatigue,
+                  _neonCyan,
+                  'Tlumí otřesy čéšky kolene',
+                ),
+                _buildLigamentStressCard(
+                  'IT pásmo stehna',
+                  'Tractus Iliotibialis',
+                  '${itBandStress.toStringAsFixed(1)}x BW',
+                  gluteFatigue,
+                  _neonPurple,
+                  'Zajišťuje boční stabilitu',
+                ),
+                _buildLigamentStressCard(
+                  'Plantární fascia',
+                  'Aponeurosis Plantaris',
+                  '${plantarStress.toStringAsFixed(1)}x BW',
+                  calfFatigue * 0.8,
+                  _neonGreen,
+                  'Klenba a elasticita došlapu',
+                ),
+              ],
             ),
           ],
-        ),
-      ],
+        );
+      },
     );
   }
 

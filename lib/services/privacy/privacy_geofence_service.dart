@@ -344,23 +344,94 @@ class PrivacyGeofenceService extends ChangeNotifier {
         .toList(growable: false);
   }
 
-  /// Internal Haversine distance helper
-  double _haversineDistance(LatLng p1, LatLng p2) {
-    const double earthRadiusMeters = 6371000.0;
-    final phi1 = p1.latitude * (math.pi / 180.0);
-    final phi2 = p2.latitude * (math.pi / 180.0);
-    final deltaPhi = (p2.latitude - p1.latitude) * (math.pi / 180.0);
-    final deltaLambda = (p2.longitude - p1.longitude) * (math.pi / 180.0);
+  /// Isolate-safe polyline masking operating strictly on plain coordinates and
+  /// enabled zone tuples (`lat`, `lon`, `radiusMeters`).
+  static List<(double, double)> maskLatLonsWithZones({
+    required List<double> lats,
+    required List<double> lons,
+    required List<({double lat, double lon, double radiusMeters})> zones,
+    double minBufferMeters = 100.0,
+  }) {
+    final len = math.min(lats.length, lons.length);
+    if (len < 4) return const <(double, double)>[];
 
+    bool insideAny(double lat, double lon) {
+      for (final z in zones) {
+        if (_haversineMeters(lat, lon, z.lat, z.lon) <= z.radiusMeters) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    final cumulative = List<double>.filled(len, 0.0);
+    for (int i = 1; i < len; i++) {
+      cumulative[i] =
+          cumulative[i - 1] +
+          _haversineMeters(lats[i - 1], lons[i - 1], lats[i], lons[i]);
+    }
+    final totalDist = cumulative[len - 1];
+    if (totalDist <= minBufferMeters * 2.0) {
+      return const <(double, double)>[];
+    }
+
+    int startIndex = 0;
+    while (startIndex < len - 1) {
+      if (cumulative[startIndex] >= minBufferMeters &&
+          !insideAny(lats[startIndex], lons[startIndex])) {
+        break;
+      }
+      startIndex++;
+    }
+
+    int endIndex = len - 1;
+    while (endIndex > startIndex) {
+      if ((totalDist - cumulative[endIndex]) >= minBufferMeters &&
+          !insideAny(lats[endIndex], lons[endIndex])) {
+        break;
+      }
+      endIndex--;
+    }
+
+    if (startIndex >= endIndex) return const <(double, double)>[];
+
+    final out = <(double, double)>[];
+    for (int i = startIndex; i <= endIndex; i++) {
+      if (!insideAny(lats[i], lons[i])) {
+        out.add((lats[i], lons[i]));
+      }
+    }
+    return out;
+  }
+
+  static double _haversineMeters(
+    double lat1,
+    double lon1,
+    double lat2,
+    double lon2,
+  ) {
+    const double earthRadiusMeters = 6371000.0;
+    final phi1 = lat1 * (math.pi / 180.0);
+    final phi2 = lat2 * (math.pi / 180.0);
+    final deltaPhi = (lat2 - lat1) * (math.pi / 180.0);
+    final deltaLambda = (lon2 - lon1) * (math.pi / 180.0);
     final sinDeltaPhi = math.sin(deltaPhi / 2.0);
     final sinDeltaLambda = math.sin(deltaLambda / 2.0);
-
     final a =
         sinDeltaPhi * sinDeltaPhi +
         math.cos(phi1) * math.cos(phi2) * sinDeltaLambda * sinDeltaLambda;
-    final c = 2.0 * math.atan2(math.sqrt(a), math.sqrt(1.0 - a));
-
+    final c = 2.0 * math.atan2(math.sqrt(a), math.sqrt(math.max(0.0, 1.0 - a)));
     return earthRadiusMeters * c;
+  }
+
+  /// Internal Haversine distance helper
+  double _haversineDistance(LatLng p1, LatLng p2) {
+    return _haversineMeters(
+      p1.latitude,
+      p1.longitude,
+      p2.latitude,
+      p2.longitude,
+    );
   }
 
   /// Clears cached privacy zones and live broadcast state in memory (used on sign-out).

@@ -141,6 +141,7 @@ class _TrainingSessionDetailScreenState
   final ZoneCalculationService _zoneService = ZoneCalculationService();
   final Vo2MaxEstimationService _vo2Service = Vo2MaxEstimationService();
   final HabitService _habitService = HabitService();
+  bool _isExportingGpx = false;
   final StreakMeaningService _streakMeaningService =
       const StreakMeaningService();
   final GlobalKey _summaryOverlayKey = GlobalKey();
@@ -583,7 +584,13 @@ class _TrainingSessionDetailScreenState
         );
         break;
       case 'export_gpx':
-        GpxExportService.instance.shareGpx(context, widget.session);
+        if (_isExportingGpx) break;
+        _isExportingGpx = true;
+        GpxExportService.instance
+            .shareGpx(context, widget.session)
+            .whenComplete(() {
+              _isExportingGpx = false;
+            });
         break;
       case 'watch':
         final structured = WearableWorkoutSyncService.instance

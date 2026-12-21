@@ -133,18 +133,35 @@ class _RunFinisherStoryShareModalState
   bool _isSavingToGallery = false;
   Uint8List? _backgroundPhotoBytes;
   bool _usePaceColors = true;
+  late final double? _cachedMedianSample;
+  late final List<LatLng>? _cachedDownsampledRoute;
 
-  bool get _hasPaceRouteData {
+  @override
+  void initState() {
+    super.initState();
     final isCycling = widget.session.activityType.isCyclingLike;
     final samples = isCycling
         ? widget.session.speedBySecond
         : widget.session.paceBySecond;
-    return PaceRouteColorizer.computeMedianSample(
-          samples,
-          isCycling: isCycling,
-        ) !=
-        null;
+    _cachedMedianSample = PaceRouteColorizer.computeMedianSample(
+      samples,
+      isCycling: isCycling,
+    );
+    _cachedDownsampledRoute = _downsampleRoute(widget.session.route, 220);
   }
+
+  static List<LatLng>? _downsampleRoute(List<LatLng>? route, int maxPoints) {
+    if (route == null || route.length <= maxPoints) return route;
+    final stride = (route.length - 1) / (maxPoints - 1);
+    final sampled = <LatLng>[];
+    for (var i = 0; i < maxPoints - 1; i++) {
+      sampled.add(route[(i * stride).round()]);
+    }
+    sampled.add(route.last);
+    return sampled;
+  }
+
+  bool get _hasPaceRouteData => _cachedMedianSample != null;
 
   Future<Uint8List> _captureCardPngBytes() async {
     final boundary =
@@ -808,8 +825,9 @@ class _RunFinisherStoryShareModalState
                 child: CustomPaint(
                   size: Size(width - 40, height * 0.35),
                   painter: _RouteSilhouettePainter(
-                    route: session.route,
+                    route: _cachedDownsampledRoute,
                     paceSamples: samples,
+                    cachedMedian: _cachedMedianSample,
                     isCycling: isCycling,
                     usePaceColors: hasPaceData && _usePaceColors,
                     strokeColor: theme.accentColor,
@@ -1107,6 +1125,7 @@ class _TransparencyCheckerPainter extends CustomPainter {
 class _RouteSilhouettePainter extends CustomPainter {
   final List<LatLng>? route;
   final List<double>? paceSamples;
+  final double? cachedMedian;
   final bool isCycling;
   final bool usePaceColors;
   final Color strokeColor;
@@ -1115,6 +1134,7 @@ class _RouteSilhouettePainter extends CustomPainter {
   _RouteSilhouettePainter({
     required this.route,
     this.paceSamples,
+    this.cachedMedian,
     this.isCycling = false,
     this.usePaceColors = false,
     required this.strokeColor,
@@ -1170,12 +1190,38 @@ class _RouteSilhouettePainter extends CustomPainter {
     final canvasPoints = pts.map(toCanvas).toList(growable: false);
     final samples = paceSamples;
     final median = usePaceColors && samples != null
-        ? PaceRouteColorizer.computeMedianSample(samples, isCycling: isCycling)
+        ? (cachedMedian ??
+              PaceRouteColorizer.computeMedianSample(
+                samples,
+                isCycling: isCycling,
+              ))
         : null;
 
     if (median != null && samples != null) {
       final segCount = canvasPoints.length - 1;
       var currentBucket = PaceRouteBucket.steady;
+      final glowPaint = Paint()
+        ..strokeWidth = 7.0
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round;
+      final corePaint = Paint()
+        ..strokeWidth = 3.0
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round;
+
+      PaceRouteBucket? runBucket;
+      Path? runPath;
+      void flushRun() {
+        if (runBucket == null || runPath == null) return;
+        final segColor = PaceRouteColorizer.colorForBucket(runBucket);
+        glowPaint.color = segColor.withValues(alpha: 0.30);
+        corePaint.color = segColor;
+        canvas.drawPath(runPath, glowPaint);
+        canvas.drawPath(runPath, corePaint);
+      }
+
       for (var i = 0; i < segCount; i++) {
         final sampleIdx = segCount <= 1
             ? 0
@@ -1191,27 +1237,16 @@ class _RouteSilhouettePainter extends CustomPainter {
             ) ??
             currentBucket;
         currentBucket = bucket;
-        final segColor = PaceRouteColorizer.colorForBucket(bucket);
         final a = canvasPoints[i];
         final b = canvasPoints[i + 1];
-
-        canvas.drawLine(
-          a,
-          b,
-          Paint()
-            ..color = segColor.withValues(alpha: 0.30)
-            ..strokeWidth = 7.0
-            ..strokeCap = StrokeCap.round,
-        );
-        canvas.drawLine(
-          a,
-          b,
-          Paint()
-            ..color = segColor
-            ..strokeWidth = 3.0
-            ..strokeCap = StrokeCap.round,
-        );
+        if (bucket != runBucket || runPath == null) {
+          flushRun();
+          runBucket = bucket;
+          runPath = Path()..moveTo(a.dx, a.dy);
+        }
+        runPath.lineTo(b.dx, b.dy);
       }
+      flushRun();
     } else {
       final path = Path()..moveTo(canvasPoints.first.dx, canvasPoints.first.dy);
       for (int i = 1; i < canvasPoints.length; i++) {
@@ -1268,6 +1303,7 @@ class _RouteSilhouettePainter extends CustomPainter {
   bool shouldRepaint(covariant _RouteSilhouettePainter oldDelegate) {
     return oldDelegate.route != route ||
         oldDelegate.paceSamples != paceSamples ||
+        oldDelegate.cachedMedian != cachedMedian ||
         oldDelegate.isCycling != isCycling ||
         oldDelegate.usePaceColors != usePaceColors ||
         oldDelegate.strokeColor != strokeColor ||

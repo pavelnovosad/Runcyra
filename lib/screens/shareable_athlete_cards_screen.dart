@@ -180,7 +180,7 @@ class _Hero extends StatelessWidget {
   }
 }
 
-class _ShareableCardTile extends StatelessWidget {
+class _ShareableCardTile extends StatefulWidget {
   const _ShareableCardTile({
     required this.card,
     required this.athleteName,
@@ -192,14 +192,38 @@ class _ShareableCardTile extends StatelessWidget {
   final VoidCallback onOpenCreatorMode;
 
   @override
+  State<_ShareableCardTile> createState() => _ShareableCardTileState();
+}
+
+class _ShareableCardTileState extends State<_ShareableCardTile> {
+  String? _cachedPhotoBase64;
+  Uint8List? _cachedPhotoBytes;
+
+  Uint8List? _getDecodedPhoto(String? b64) {
+    if (b64 == null || b64.isEmpty) {
+      _cachedPhotoBase64 = null;
+      _cachedPhotoBytes = null;
+      return null;
+    }
+    if (_cachedPhotoBase64 == b64 && _cachedPhotoBytes != null) {
+      return _cachedPhotoBytes;
+    }
+    _cachedPhotoBase64 = b64;
+    _cachedPhotoBytes = base64Decode(b64);
+    return _cachedPhotoBytes;
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final card = widget.card;
+    final photoBytes = _getDecodedPhoto(card.photoFinishBase64);
     return CyraCard(
       radius: 20,
       elevation: CyraElevation.e1,
       padding: const EdgeInsets.all(18),
       onTap: () {
         HapticService.selection();
-        onOpenCreatorMode();
+        widget.onOpenCreatorMode();
       },
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -240,8 +264,7 @@ class _ShareableCardTile extends StatelessWidget {
               ),
             ],
           ),
-          if (card.photoFinishBase64 != null &&
-              card.photoFinishBase64!.isNotEmpty) ...[
+          if (photoBytes != null) ...[
             const SizedBox(height: 14),
             Container(
               width: double.infinity,
@@ -258,10 +281,7 @@ class _ShareableCardTile extends StatelessWidget {
                 child: Stack(
                   children: [
                     Positioned.fill(
-                      child: Image.memory(
-                        base64Decode(card.photoFinishBase64!),
-                        fit: BoxFit.cover,
-                      ),
+                      child: Image.memory(photoBytes, fit: BoxFit.cover),
                     ),
                     Center(
                       child: Container(
@@ -327,7 +347,7 @@ class _ShareableCardTile extends StatelessWidget {
                     _TransparentStickerExportModal.show(
                       context,
                       card: card,
-                      athleteName: athleteName,
+                      athleteName: widget.athleteName,
                     );
                   },
                 ),
@@ -341,7 +361,7 @@ class _ShareableCardTile extends StatelessWidget {
                   accent: card.accent,
                   onPressed: () {
                     HapticService.selection();
-                    onOpenCreatorMode();
+                    widget.onOpenCreatorMode();
                   },
                 ),
               ),

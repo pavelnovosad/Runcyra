@@ -1175,29 +1175,38 @@ class AwsBackupService {
     await SecureStorageService.instance.init();
     await SecureStorageService.instance.clear();
 
-    // Clear clinical health vault, third-party OAuth vaults, widget stores, Unity saves, and temp exports
-    await HealthRecordsService.clearAll();
+    // Clear clinical health vault, third-party OAuth vaults, widget stores, Unity saves, and temp exports concurrently
     final failedAuthWipes = <String>[];
-    try {
-      await GarminAuthService.instance.clearAll();
-    } catch (e, st) {
-      failedAuthWipes.add('garmin');
-      await CrashReportingService.instance.recordError(
-        e,
-        st,
-        reason: 'aws_backup_clear_garmin_auth',
-      );
-    }
-    try {
-      await StravaAuthService.instance.clearAll();
-    } catch (e, st) {
-      failedAuthWipes.add('strava');
-      await CrashReportingService.instance.recordError(
-        e,
-        st,
-        reason: 'aws_backup_clear_strava_auth',
-      );
-    }
+    await Future.wait([
+      HealthRecordsService.clearAll(),
+      () async {
+        try {
+          await GarminAuthService.instance.clearAll();
+        } catch (e, st) {
+          failedAuthWipes.add('garmin');
+          await CrashReportingService.instance.recordError(
+            e,
+            st,
+            reason: 'aws_backup_clear_garmin_auth',
+          );
+        }
+      }(),
+      () async {
+        try {
+          await StravaAuthService.instance.clearAll();
+        } catch (e, st) {
+          failedAuthWipes.add('strava');
+          await CrashReportingService.instance.recordError(
+            e,
+            st,
+            reason: 'aws_backup_clear_strava_auth',
+          );
+        }
+      }(),
+      NativeSurfaceExportService().clearAll(),
+      clearUnityLocalSaves(),
+      clearTemporaryExportFiles(),
+    ]);
     if (failedAuthWipes.isNotEmpty) {
       await CrashReportingService.instance.recordError(
         StateError(
@@ -1207,9 +1216,6 @@ class AwsBackupService {
         reason: 'aws_backup_clear_auth_partial_failure',
       );
     }
-    await NativeSurfaceExportService().clearAll();
-    await clearUnityLocalSaves();
-    await clearTemporaryExportFiles();
 
     // Clear all in-memory singleton/static caches to enforce strict account isolation on sign-out.
     OfflineMutationQueue.instance.resetInMemoryState();

@@ -59,7 +59,20 @@ class _RaceResultScreenState extends State<RaceResultScreen>
   String _injuryWarning = '';
   String _coachTipDebrief = '';
   List<Map<String, String>> _ctas = const [];
-  double _photoFinishScrubber = 0.5;
+  final ValueNotifier<double> _photoFinishScrubNotifier = ValueNotifier<double>(
+    0.5,
+  );
+  String? _cachedPhotoFinishB64;
+  Uint8List? _cachedPhotoFinishBytes;
+
+  Uint8List _getPhotoFinishBytes(String b64) {
+    if (_cachedPhotoFinishB64 == b64 && _cachedPhotoFinishBytes != null) {
+      return _cachedPhotoFinishBytes!;
+    }
+    _cachedPhotoFinishB64 = b64;
+    _cachedPhotoFinishBytes = base64Decode(b64);
+    return _cachedPhotoFinishBytes!;
+  }
 
   @override
   void initState() {
@@ -115,6 +128,7 @@ class _RaceResultScreenState extends State<RaceResultScreen>
   @override
   void dispose() {
     _bridgeSub?.cancel();
+    _photoFinishScrubNotifier.dispose();
     _heroCtrl.dispose();
     _barsCtrl.dispose();
     super.dispose();
@@ -990,12 +1004,7 @@ class _RaceResultScreenState extends State<RaceResultScreen>
   }
 
   Widget _buildPhotoFinishTimingCard(RaceResultData r) {
-    final deltaMs = ((_photoFinishScrubber - 0.5) * 80.0);
-    final deltaStr = deltaMs.abs() < 0.2
-        ? '0.0 ms'
-        : (deltaMs > 0
-              ? '+${deltaMs.toStringAsFixed(1)} ms'
-              : '${deltaMs.toStringAsFixed(1)} ms');
+    final photoBytes = _getPhotoFinishBytes(r.photoFinishBase64);
 
     return _PanelCard(
       child: Column(
@@ -1037,11 +1046,10 @@ class _RaceResultScreenState extends State<RaceResultScreen>
               final width = constraints.maxWidth;
               return GestureDetector(
                 onHorizontalDragUpdate: (details) {
-                  setState(() {
-                    _photoFinishScrubber =
-                        (_photoFinishScrubber + (details.delta.dx / width))
-                            .clamp(0.0, 1.0);
-                  });
+                  _photoFinishScrubNotifier.value =
+                      (_photoFinishScrubNotifier.value +
+                              (details.delta.dx / width))
+                          .clamp(0.0, 1.0);
                 },
                 child: Container(
                   width: double.infinity,
@@ -1066,71 +1074,93 @@ class _RaceResultScreenState extends State<RaceResultScreen>
                       children: [
                         Positioned.fill(
                           child: Image.memory(
-                            base64Decode(r.photoFinishBase64),
+                            photoBytes,
                             fit: BoxFit.cover,
+                            gaplessPlayback: true,
                           ),
                         ),
-                        // Interactive laser measurement hairline
-                        Positioned(
-                          left: width * _photoFinishScrubber - 1,
-                          top: 0,
-                          bottom: 0,
-                          child: Container(
-                            width: 2,
-                            color: Colors.red.withValues(alpha: 0.9),
-                          ),
-                        ),
-                        // Timing & Alignment Badge
-                        Positioned(
-                          top: 10,
-                          left: 10,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.75),
-                              borderRadius: BorderRadius.circular(6),
-                              border: Border.all(
-                                color: _cyan.withValues(alpha: 0.5),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  _photoFinishScrubber == 0.5
-                                      ? 'FINISH PLANE (100.000m)'
-                                      : 'LASER TIMING PLANE',
-                                  style: const TextStyle(
-                                    color: _cyan,
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 0.5,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 5,
-                                    vertical: 1,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.red.withValues(alpha: 0.3),
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                  child: Text(
-                                    deltaStr,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 9,
-                                      fontWeight: FontWeight.w900,
+                        // Interactive laser measurement hairline & badge
+                        Positioned.fill(
+                          child: ValueListenableBuilder<double>(
+                            valueListenable: _photoFinishScrubNotifier,
+                            builder: (context, scrub, _) {
+                              final deltaMs = (scrub - 0.5) * 80.0;
+                              final deltaStr = deltaMs.abs() < 0.2
+                                  ? '0.0 ms'
+                                  : (deltaMs > 0
+                                        ? '+${deltaMs.toStringAsFixed(1)} ms'
+                                        : '${deltaMs.toStringAsFixed(1)} ms');
+                              return Stack(
+                                children: [
+                                  Positioned(
+                                    left: width * scrub - 1,
+                                    top: 0,
+                                    bottom: 0,
+                                    child: Container(
+                                      width: 2,
+                                      color: Colors.red.withValues(alpha: 0.9),
                                     ),
                                   ),
-                                ),
-                              ],
-                            ),
+                                  Positioned(
+                                    top: 10,
+                                    left: 10,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 4,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.black.withValues(
+                                          alpha: 0.75,
+                                        ),
+                                        borderRadius: BorderRadius.circular(6),
+                                        border: Border.all(
+                                          color: _cyan.withValues(alpha: 0.5),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            scrub == 0.5
+                                                ? 'FINISH PLANE (100.000m)'
+                                                : 'LASER TIMING PLANE',
+                                            style: const TextStyle(
+                                              color: _cyan,
+                                              fontSize: 9,
+                                              fontWeight: FontWeight.w800,
+                                              letterSpacing: 0.5,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 5,
+                                              vertical: 1,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: Colors.red.withValues(
+                                                alpha: 0.3,
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(4),
+                                            ),
+                                            child: Text(
+                                              deltaStr,
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 9,
+                                                fontWeight: FontWeight.w900,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
                           ),
                         ),
                         // World Athletics Rule 19 Torso alignment indicator
@@ -1179,15 +1209,14 @@ class _RaceResultScreenState extends State<RaceResultScreen>
                     ),
                     trackHeight: 2,
                   ),
-                  child: Slider(
-                    value: _photoFinishScrubber,
-                    min: 0.0,
-                    max: 1.0,
-                    onChanged: (val) {
-                      setState(() {
-                        _photoFinishScrubber = val;
-                      });
-                    },
+                  child: ValueListenableBuilder<double>(
+                    valueListenable: _photoFinishScrubNotifier,
+                    builder: (context, scrub, _) => Slider(
+                      value: scrub,
+                      min: 0.0,
+                      max: 1.0,
+                      onChanged: (val) => _photoFinishScrubNotifier.value = val,
+                    ),
                   ),
                 ),
               ),
@@ -1208,165 +1237,167 @@ class _RaceResultScreenState extends State<RaceResultScreen>
   }
 
   void _openPhotoFinishFullscreen(RaceResultData r) {
+    final photoBytes = _getPhotoFinishBytes(r.photoFinishBase64);
     showDialog<void>(
       context: context,
       builder: (ctx) {
-        double dialogScrub = _photoFinishScrubber;
-        return StatefulBuilder(
-          builder: (ctx, setDialogState) {
-            final deltaMs = ((dialogScrub - 0.5) * 80.0);
-            final deltaStr = deltaMs.abs() < 0.2
-                ? '0.0 ms'
-                : (deltaMs > 0
-                      ? '+${deltaMs.toStringAsFixed(1)} ms'
-                      : '${deltaMs.toStringAsFixed(1)} ms');
-
-            return Dialog(
-              backgroundColor: const Color(0xFF0C1017),
-              insetPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 24,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-                side: BorderSide(color: _gold.withValues(alpha: 0.4)),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+        return Dialog(
+          backgroundColor: const Color(0xFF0C1017),
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 24,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: _gold.withValues(alpha: 0.4)),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          '1000 FPS SLIT-SCAN HIGH SPEED INSPECTOR',
-                          style: TextStyle(
-                            color: _gold,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.8,
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: 'Zavřít',
-                          icon: const Icon(
-                            Icons.close,
-                            color: Colors.white70,
-                            size: 20,
-                          ),
-                          onPressed: () => Navigator.of(ctx).pop(),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        final width = constraints.maxWidth;
-                        return GestureDetector(
-                          onHorizontalDragUpdate: (details) {
-                            setDialogState(() {
-                              dialogScrub =
-                                  (dialogScrub + (details.delta.dx / width))
-                                      .clamp(0.0, 1.0);
-                              setState(() {
-                                _photoFinishScrubber = dialogScrub;
-                              });
-                            });
-                          },
-                          child: Container(
-                            height: 260,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: Colors.white24),
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
-                              child: Stack(
-                                children: [
-                                  Positioned.fill(
-                                    child: Image.memory(
-                                      base64Decode(r.photoFinishBase64),
-                                      fit: BoxFit.cover,
-                                    ),
-                                  ),
-                                  Positioned(
-                                    left: width * dialogScrub - 1,
-                                    top: 0,
-                                    bottom: 0,
-                                    child: Container(
-                                      width: 2,
-                                      color: Colors.redAccent,
-                                    ),
-                                  ),
-                                  Positioned(
-                                    top: 8,
-                                    left: 8,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 4,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: Colors.black87,
-                                        borderRadius: BorderRadius.circular(4),
-                                        border: Border.all(
-                                          color: _cyan.withValues(alpha: 0.5),
-                                        ),
-                                      ),
-                                      child: Text(
-                                        'POZICE: $deltaStr | WA TR19 (TRUP)',
-                                        style: const TextStyle(
-                                          color: _cyan,
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 10),
-                    SliderTheme(
-                      data: SliderTheme.of(ctx).copyWith(
-                        activeTrackColor: _cyan,
-                        inactiveTrackColor: Colors.white12,
-                        thumbColor: Colors.red,
-                        thumbShape: const RoundSliderThumbShape(
-                          enabledThumbRadius: 7,
-                        ),
-                      ),
-                      child: Slider(
-                        value: dialogScrub,
-                        min: 0.0,
-                        max: 1.0,
-                        onChanged: (val) {
-                          setDialogState(() {
-                            dialogScrub = val;
-                            setState(() {
-                              _photoFinishScrubber = val;
-                            });
-                          });
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 4),
                     const Text(
-                      'Pravidlo World Athletics TR19: Měření probíhá v okamžiku, kdy jakákoli část trupu atleta protne vertikální cílovou rovinu.',
-                      style: TextStyle(color: Colors.white54, fontSize: 11),
-                      textAlign: TextAlign.center,
+                      '1000 FPS SLIT-SCAN HIGH SPEED INSPECTOR',
+                      style: TextStyle(
+                        color: _gold,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Zavřít',
+                      icon: const Icon(
+                        Icons.close,
+                        color: Colors.white70,
+                        size: 20,
+                      ),
+                      onPressed: () => Navigator.of(ctx).pop(),
                     ),
                   ],
                 ),
-              ),
-            );
-          },
+                const SizedBox(height: 12),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final width = constraints.maxWidth;
+                    return GestureDetector(
+                      onHorizontalDragUpdate: (details) {
+                        _photoFinishScrubNotifier.value =
+                            (_photoFinishScrubNotifier.value +
+                                    (details.delta.dx / width))
+                                .clamp(0.0, 1.0);
+                      },
+                      child: Container(
+                        height: 260,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.white24),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Stack(
+                            children: [
+                              Positioned.fill(
+                                child: Image.memory(
+                                  photoBytes,
+                                  fit: BoxFit.cover,
+                                  gaplessPlayback: true,
+                                ),
+                              ),
+                              Positioned.fill(
+                                child: ValueListenableBuilder<double>(
+                                  valueListenable: _photoFinishScrubNotifier,
+                                  builder: (context, scrub, _) {
+                                    final deltaMs = (scrub - 0.5) * 80.0;
+                                    final deltaStr = deltaMs.abs() < 0.2
+                                        ? '0.0 ms'
+                                        : (deltaMs > 0
+                                              ? '+${deltaMs.toStringAsFixed(1)} ms'
+                                              : '${deltaMs.toStringAsFixed(1)} ms');
+                                    return Stack(
+                                      children: [
+                                        Positioned(
+                                          left: width * scrub - 1,
+                                          top: 0,
+                                          bottom: 0,
+                                          child: Container(
+                                            width: 2,
+                                            color: Colors.redAccent,
+                                          ),
+                                        ),
+                                        Positioned(
+                                          top: 8,
+                                          left: 8,
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                              vertical: 4,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: Colors.black87,
+                                              borderRadius:
+                                                  BorderRadius.circular(4),
+                                              border: Border.all(
+                                                color: _cyan.withValues(
+                                                  alpha: 0.5,
+                                                ),
+                                              ),
+                                            ),
+                                            child: Text(
+                                              'POZICE: $deltaStr | WA TR19 (TRUP)',
+                                              style: const TextStyle(
+                                                color: _cyan,
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    );
+                                  },
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 10),
+                SliderTheme(
+                  data: SliderTheme.of(ctx).copyWith(
+                    activeTrackColor: _cyan,
+                    inactiveTrackColor: Colors.white12,
+                    thumbColor: Colors.red,
+                    thumbShape: const RoundSliderThumbShape(
+                      enabledThumbRadius: 7,
+                    ),
+                  ),
+                  child: ValueListenableBuilder<double>(
+                    valueListenable: _photoFinishScrubNotifier,
+                    builder: (context, scrub, _) => Slider(
+                      value: scrub,
+                      min: 0.0,
+                      max: 1.0,
+                      onChanged: (val) => _photoFinishScrubNotifier.value = val,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Pravidlo World Athletics TR19: Měření probíhá v okamžiku, kdy jakákoli část trupu atleta protne vertikální cílovou rovinu.',
+                  style: TextStyle(color: Colors.white54, fontSize: 11),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
         );
       },
     );

@@ -60,6 +60,7 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
 
   // Fluid Animation Timer
   late AnimationController _fluidController;
+  final ValueNotifier<int> _controlsTick = ValueNotifier<int>(0);
 
   // Aesthetics (Apple Fitness+ × WHOOP 4.0 functional palette)
   static const Color _neonCyan = Color(0xFF0A84FF); // Apple Blue / Hydration
@@ -81,7 +82,7 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
       duration: const Duration(seconds: 3),
     );
 
-    _recalculateMetrics();
+    _recalculateMetrics(notifyRoot: false);
   }
 
   @override
@@ -97,11 +98,12 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
   @override
   void dispose() {
     _fluidController.dispose();
+    _controlsTick.dispose();
     super.dispose();
   }
 
-  void _recalculateMetrics() {
-    setState(() {
+  void _recalculateMetrics({bool notifyRoot = true}) {
+    void updateValues() {
       _sweatRate = 220 + (38 * _ambientTemperature) + (85 * _workoutIntensity);
       _sodiumConcentration =
           420 + (16 * _ambientTemperature) + (26 * _workoutIntensity);
@@ -134,7 +136,14 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
         _hypotonicRatio = 55.0;
         _isotonicRatio = 45.0;
       }
-    });
+    }
+
+    if (notifyRoot && mounted) {
+      setState(updateValues);
+    } else {
+      updateValues();
+    }
+    _controlsTick.value++;
   }
 
   void _brewPotion() {
@@ -160,14 +169,6 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
 
   @override
   Widget build(BuildContext context) {
-    // Post-Workout calculations (Points 131 & 132)
-    final double postRunCarbsReplenish = (_sweatRate * 0.12).clamp(
-      40.0,
-      120.0,
-    ); // estimated glycogen carbs
-    final double postRunSodiumMg = _sodiumLoss * 1.1;
-    final double postRunPotassiumMg = _sweatRate * 0.25;
-
     return AppSectionScaffold(
       variant: AppBackgroundVariant.nutrition,
       hueShift: 0.73,
@@ -219,38 +220,41 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                             letterSpacing: 0.8,
                           ),
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color:
-                                _osmolalityIndex >= 280 &&
-                                    _osmolalityIndex <= 295
-                                ? _neonCyan.withValues(alpha: 0.15)
-                                : _neonPink.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                              color:
-                                  _osmolalityIndex >= 280 &&
-                                      _osmolalityIndex <= 295
-                                  ? _neonCyan.withValues(alpha: 0.3)
-                                  : _neonPink.withValues(alpha: 0.3),
+                        ValueListenableBuilder<int>(
+                          valueListenable: _controlsTick,
+                          builder: (context, _, _) => Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
                             ),
-                          ),
-                          child: Text(
-                            _osmolalityIndex >= 280 && _osmolalityIndex <= 295
-                                ? 'HOMEOSTÁZA OPTIMÁLNÍ'
-                                : 'RIZIKO HUSTOTY KRVE',
-                            style: TextStyle(
+                            decoration: BoxDecoration(
                               color:
                                   _osmolalityIndex >= 280 &&
                                       _osmolalityIndex <= 295
-                                  ? _neonCyan
-                                  : _neonPink,
-                              fontSize: 8,
-                              fontWeight: FontWeight.bold,
+                                  ? _neonCyan.withValues(alpha: 0.15)
+                                  : _neonPink.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color:
+                                    _osmolalityIndex >= 280 &&
+                                        _osmolalityIndex <= 295
+                                    ? _neonCyan.withValues(alpha: 0.3)
+                                    : _neonPink.withValues(alpha: 0.3),
+                              ),
+                            ),
+                            child: Text(
+                              _osmolalityIndex >= 280 && _osmolalityIndex <= 295
+                                  ? 'HOMEOSTÁZA OPTIMÁLNÍ'
+                                  : 'RIZIKO HUSTOTY KRVE',
+                              style: TextStyle(
+                                color:
+                                    _osmolalityIndex >= 280 &&
+                                        _osmolalityIndex <= 295
+                                    ? _neonCyan
+                                    : _neonPink,
+                                fontSize: 8,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
                         ),
@@ -266,7 +270,10 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                           height: 180,
                           width: double.infinity,
                           child: AnimatedBuilder(
-                            animation: _fluidController,
+                            animation: Listenable.merge([
+                              _fluidController,
+                              _controlsTick,
+                            ]),
                             builder: (context, child) {
                               return RepaintBoundary(
                                 child: CustomPaint(
@@ -288,18 +295,23 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                         Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Text(
-                              _osmolalityIndex.toStringAsFixed(0),
-                              style: AppType.metricHero(color: Colors.white)
-                                  .copyWith(
-                                    fontSize: 44,
-                                    shadows: [
-                                      Shadow(
-                                        color: _neonCyan.withValues(alpha: 0.8),
-                                        blurRadius: 15,
-                                      ),
-                                    ],
-                                  ),
+                            ValueListenableBuilder<int>(
+                              valueListenable: _controlsTick,
+                              builder: (context, _, _) => Text(
+                                _osmolalityIndex.toStringAsFixed(0),
+                                style: AppType.metricHero(color: Colors.white)
+                                    .copyWith(
+                                      fontSize: 44,
+                                      shadows: [
+                                        Shadow(
+                                          color: _neonCyan.withValues(
+                                            alpha: 0.8,
+                                          ),
+                                          blurRadius: 15,
+                                        ),
+                                      ],
+                                    ),
+                              ),
                             ),
                             Text(
                               'mOsm / kg H2O'.tr(),
@@ -345,141 +357,135 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                     ),
                     const SizedBox(height: 12),
 
-                    // Ambient temperature slider
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text(
-                              'Vnější okolní teplota (°C)',
-                              style: TextStyle(
-                                color: _textWhite,
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
+                    ValueListenableBuilder<int>(
+                      valueListenable: _controlsTick,
+                      builder: (context, _, _) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Ambient temperature slider
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text(
+                                'Vnější okolní teplota (°C)',
+                                style: TextStyle(
+                                  color: _textWhite,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
-                            ),
-                            Text(
-                              '${_ambientTemperature.toStringAsFixed(1)} °C',
-                              style: const TextStyle(
-                                color: _neonGold,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
+                              Text(
+                                '${_ambientTemperature.toStringAsFixed(1)} °C',
+                                style: const TextStyle(
+                                  color: _neonGold,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                        Slider.adaptive(
-                          activeColor: _neonGold,
-                          inactiveColor: Colors.white.withValues(alpha: 0.05),
-                          min: 5.0,
-                          max: 42.0,
-                          value: _ambientTemperature,
-                          onChanged: (val) {
-                            setState(() {
+                            ],
+                          ),
+                          Slider.adaptive(
+                            activeColor: _neonGold,
+                            inactiveColor: Colors.white.withValues(alpha: 0.05),
+                            min: 5.0,
+                            max: 42.0,
+                            value: _ambientTemperature,
+                            onChanged: (val) {
                               _ambientTemperature = val;
-                              _recalculateMetrics();
-                            });
-                          },
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
+                              _recalculateMetrics(notifyRoot: false);
+                            },
+                          ),
+                          const SizedBox(height: 12),
 
-                    // Workout Intensity slider
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text(
-                              'Intenzita tréninku (Aerobní zátěž)',
-                              style: TextStyle(
-                                color: _textWhite,
-                                fontSize: 11,
-                                fontWeight: FontWeight.bold,
+                          // Workout Intensity slider
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text(
+                                'Intenzita tréninku (Aerobní zátěž)',
+                                style: TextStyle(
+                                  color: _textWhite,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
-                            ),
-                            Text(
-                              '${_workoutIntensity.toStringAsFixed(1)} / 10',
-                              style: const TextStyle(
-                                color: _neonCyan,
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
+                              Text(
+                                '${_workoutIntensity.toStringAsFixed(1)} / 10',
+                                style: const TextStyle(
+                                  color: _neonCyan,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                        Slider.adaptive(
-                          activeColor: _neonCyan,
-                          inactiveColor: Colors.white.withValues(alpha: 0.05),
-                          min: 1.0,
-                          max: 10.0,
-                          value: _workoutIntensity,
-                          onChanged: (val) {
-                            setState(() {
+                            ],
+                          ),
+                          Slider.adaptive(
+                            activeColor: _neonCyan,
+                            inactiveColor: Colors.white.withValues(alpha: 0.05),
+                            min: 1.0,
+                            max: 10.0,
+                            value: _workoutIntensity,
+                            onChanged: (val) {
                               _workoutIntensity = val;
-                              _recalculateMetrics();
-                            });
-                          },
-                        ),
-                      ],
-                    ),
-                    const Divider(color: Colors.white10, height: 20),
+                              _recalculateMetrics(notifyRoot: false);
+                            },
+                          ),
+                          const Divider(color: Colors.white10, height: 20),
 
-                    // Recommended Osmolality Ratio Bar
-                    const Text(
-                      'DOPORUČENÝ OSMOLÁLNÍ POMĚR NÁPOJE:',
-                      style: TextStyle(
-                        color: _textWhite,
-                        fontSize: 9,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: SizedBox(
-                        height: 14,
-                        child: Row(
-                          children: [
-                            Expanded(
-                              flex: _hypotonicRatio.toInt(),
-                              child: Container(
-                                color: _neonCyan,
-                                child: Center(
-                                  child: Text(
-                                    'HYPOTONICKÝ ${_hypotonicRatio.toStringAsFixed(0)}%',
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontSize: 7,
-                                      fontWeight: FontWeight.w900,
+                          // Recommended Osmolality Ratio Bar
+                          const Text(
+                            'DOPORUČENÝ OSMOLÁLNÍ POMĚR NÁPOJE:',
+                            style: TextStyle(
+                              color: _textWhite,
+                              fontSize: 9,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: SizedBox(
+                              height: 14,
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    flex: _hypotonicRatio.toInt(),
+                                    child: Container(
+                                      color: _neonCyan,
+                                      child: Center(
+                                        child: Text(
+                                          'HYPOTONICKÝ ${_hypotonicRatio.toStringAsFixed(0)}%',
+                                          style: const TextStyle(
+                                            color: Colors.black,
+                                            fontSize: 7,
+                                            fontWeight: FontWeight.w900,
+                                          ),
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ),
-                            ),
-                            Expanded(
-                              flex: _isotonicRatio.toInt(),
-                              child: Container(
-                                color: _neonGold,
-                                child: Center(
-                                  child: Text(
-                                    'ISOTONICKÝ ${_isotonicRatio.toStringAsFixed(0)}%',
-                                    style: const TextStyle(
-                                      color: Colors.black,
-                                      fontSize: 7,
-                                      fontWeight: FontWeight.w900,
+                                  Expanded(
+                                    flex: _isotonicRatio.toInt(),
+                                    child: Container(
+                                      color: _neonGold,
+                                      child: Center(
+                                        child: Text(
+                                          'ISOTONICKÝ ${_isotonicRatio.toStringAsFixed(0)}%',
+                                          style: const TextStyle(
+                                            color: Colors.black,
+                                            fontSize: 7,
+                                            fontWeight: FontWeight.w900,
+                                          ),
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ),
+                                ],
                               ),
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -634,24 +640,34 @@ class _HydrationOptimizerScreenState extends State<HydrationOptimizerScreen>
                     ),
                     const SizedBox(height: 16),
 
-                    Row(
-                      children: [
-                        _buildReplenishCol(
-                          'SACHARIDY GLYKOGEN',
-                          '${postRunCarbsReplenish.toStringAsFixed(0)} g',
-                          'Maltodextrin/Glukóza',
-                        ),
-                        _buildReplenishCol(
-                          'SODÍK (ELEKTROLYT)',
-                          '${postRunSodiumMg.toStringAsFixed(0)} mg',
-                          'Doplnění sweat deficitu',
-                        ),
-                        _buildReplenishCol(
-                          'DRASLÍK (K+)',
-                          '${postRunPotassiumMg.toStringAsFixed(0)} mg',
-                          'Obnova svalové buňky',
-                        ),
-                      ],
+                    ValueListenableBuilder<int>(
+                      valueListenable: _controlsTick,
+                      builder: (context, _, _) {
+                        // Post-Workout calculations (Points 131 & 132)
+                        final double postRunCarbsReplenish = (_sweatRate * 0.12)
+                            .clamp(40.0, 120.0);
+                        final double postRunSodiumMg = _sodiumLoss * 1.1;
+                        final double postRunPotassiumMg = _sweatRate * 0.25;
+                        return Row(
+                          children: [
+                            _buildReplenishCol(
+                              'SACHARIDY GLYKOGEN',
+                              '${postRunCarbsReplenish.toStringAsFixed(0)} g',
+                              'Maltodextrin/Glukóza',
+                            ),
+                            _buildReplenishCol(
+                              'SODÍK (ELEKTROLYT)',
+                              '${postRunSodiumMg.toStringAsFixed(0)} mg',
+                              'Doplnění sweat deficitu',
+                            ),
+                            _buildReplenishCol(
+                              'DRASLÍK (K+)',
+                              '${postRunPotassiumMg.toStringAsFixed(0)} mg',
+                              'Obnova svalové buňky',
+                            ),
+                          ],
+                        );
+                      },
                     ),
                   ],
                 ),

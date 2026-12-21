@@ -154,25 +154,23 @@ class AwsAuthService {
           _displayName = prefs.getString('aws_auth_display_name');
           _photoUrl = prefs.getString('aws_auth_photo_url');
 
-          // Securely write to AES-encrypted storage
-          await secureStorage.put('aws_auth_signed_in', _isSignedIn);
-          if (_userId != null) {
-            await secureStorage.put('aws_auth_user_id', _userId);
-          }
-          if (_email != null) await secureStorage.put('aws_auth_email', _email);
-          if (_displayName != null) {
-            await secureStorage.put('aws_auth_display_name', _displayName);
-          }
-          if (_photoUrl != null) {
-            await secureStorage.put('aws_auth_photo_url', _photoUrl);
-          }
+          // Securely write to AES-encrypted storage in a single batch
+          await secureStorage.putAll({
+            'aws_auth_signed_in': _isSignedIn,
+            if (_userId != null) 'aws_auth_user_id': _userId,
+            if (_email != null) 'aws_auth_email': _email,
+            if (_displayName != null) 'aws_auth_display_name': _displayName,
+            if (_photoUrl != null) 'aws_auth_photo_url': _photoUrl,
+          });
 
-          // Purge cleartext credentials from SharedPreferences
-          await prefs.remove('aws_auth_signed_in');
-          await prefs.remove('aws_auth_user_id');
-          await prefs.remove('aws_auth_email');
-          await prefs.remove('aws_auth_display_name');
-          await prefs.remove('aws_auth_photo_url');
+          // Purge cleartext credentials from SharedPreferences concurrently
+          await Future.wait([
+            prefs.remove('aws_auth_signed_in'),
+            prefs.remove('aws_auth_user_id'),
+            prefs.remove('aws_auth_email'),
+            prefs.remove('aws_auth_display_name'),
+            prefs.remove('aws_auth_photo_url'),
+          ]);
           debugPrint(
             "Legacy AWS session credentials securely migrated from SharedPreferences to SecureStorageService.",
           );
@@ -283,22 +281,26 @@ class AwsAuthService {
       }
     }
 
-    // Cache the credentials inside AES-encrypted SecureStorageService
+    // Cache the credentials inside AES-encrypted SecureStorageService in one batch
     final secureStorage = SecureStorageService.instance;
-    await secureStorage.put('aws_auth_signed_in', true);
-    await secureStorage.put('aws_auth_provider', 'google');
-    await secureStorage.put('aws_auth_user_id', googleUid);
-    await secureStorage.put('aws_auth_email', verifiedEmail);
-    await secureStorage.put('aws_auth_display_name', verifiedName);
-    await secureStorage.put('aws_auth_photo_url', verifiedPhoto);
-    if (idToken != null && idToken.isNotEmpty) {
-      await secureStorage.put('aws_oidc_id_token', idToken);
+    final hasIdToken = idToken != null && idToken.isNotEmpty;
+    final hasHs256 = hasIdToken && _isHs256Jwt(idToken);
+    if (hasIdToken) {
       _accessToken = idToken;
-      if (_isHs256Jwt(idToken)) {
-        await secureStorage.put('auth_token', idToken);
+      if (hasHs256) {
         ApiClient.setGlobalAuthToken(idToken);
       }
     }
+    await secureStorage.putAll({
+      'aws_auth_signed_in': true,
+      'aws_auth_provider': 'google',
+      'aws_auth_user_id': googleUid,
+      'aws_auth_email': verifiedEmail,
+      'aws_auth_display_name': verifiedName,
+      'aws_auth_photo_url': verifiedPhoto,
+      if (hasIdToken) 'aws_oidc_id_token': idToken,
+      if (hasHs256) 'auth_token': idToken,
+    });
 
     // Save or clear ephemeral dynamic HMAC key in secure storage
     if (sessionKey != null && sessionKey.isNotEmpty) {
@@ -459,22 +461,27 @@ class AwsAuthService {
         }
       }
 
-      // Cache credentials inside AES-encrypted SecureStorageService
+      // Cache credentials inside AES-encrypted SecureStorageService in one batch
       final secureStorage = SecureStorageService.instance;
-      await secureStorage.put('aws_auth_signed_in', true);
-      await secureStorage.put('aws_auth_provider', 'apple');
-      await secureStorage.put('aws_auth_user_id', appleUid);
-      if (email.isNotEmpty) await secureStorage.put('aws_auth_email', email);
-      await secureStorage.put('aws_auth_display_name', displayName);
-      await secureStorage.put('aws_auth_photo_url', '');
-      if (identityToken != null && identityToken.isNotEmpty) {
-        await secureStorage.put('aws_oidc_id_token', identityToken);
+      final hasIdentityToken =
+          identityToken != null && identityToken.isNotEmpty;
+      final hasHs256 = hasIdentityToken && _isHs256Jwt(identityToken);
+      if (hasIdentityToken) {
         _accessToken = identityToken;
-        if (_isHs256Jwt(identityToken)) {
-          await secureStorage.put('auth_token', identityToken);
+        if (hasHs256) {
           ApiClient.setGlobalAuthToken(identityToken);
         }
       }
+      await secureStorage.putAll({
+        'aws_auth_signed_in': true,
+        'aws_auth_provider': 'apple',
+        'aws_auth_user_id': appleUid,
+        if (email.isNotEmpty) 'aws_auth_email': email,
+        'aws_auth_display_name': displayName,
+        'aws_auth_photo_url': '',
+        if (hasIdentityToken) 'aws_oidc_id_token': identityToken,
+        if (hasHs256) 'auth_token': identityToken,
+      });
       if (sessionKey != null && sessionKey.isNotEmpty) {
         await _secureStorage.write(
           key: 'runcyra_dynamic_hmac_key',

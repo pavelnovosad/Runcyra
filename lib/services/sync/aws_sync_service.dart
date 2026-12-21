@@ -310,18 +310,18 @@ class AwsSyncService {
       return false;
     }
     try {
-      final profile = await UserProfileService().getProfile();
-      final athlete = await GameModeService().getAthlete(
-        profileName: profile.name,
-      );
-      final userId = await getUserId(profile);
-
-      // Dynamically calculate weekly accumulated kilometers from real workouts
       final today = DateTime.now();
       final startOfWeek = today.subtract(const Duration(days: 7));
-      final thisWeekSessions = await TrainingService().getSessionsForWeek(
-        startOfWeek,
+      final profileFuture = UserProfileService().getProfile();
+      final sessionsFuture = TrainingService().getSessionsForWeek(startOfWeek);
+      final profile = await profileFuture;
+      final athleteFuture = GameModeService().getAthlete(
+        profileName: profile.name,
       );
+      final userIdFuture = getUserId(profile);
+      final thisWeekSessions = await sessionsFuture;
+      final athlete = await athleteFuture;
+      final userId = await userIdFuture;
 
       double weeklyKmTotal = 0.0;
       for (final session in thisWeekSessions) {

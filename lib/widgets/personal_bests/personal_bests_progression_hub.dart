@@ -1,8 +1,8 @@
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:intl/intl.dart';
@@ -15,6 +15,18 @@ import '../../services/personal_best_level_system.dart';
 import '../../localization/app_strings.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/app_typography.dart';
+
+({List<DisciplineProgressSnapshot> snapshots, HubSummary summary})
+_buildPbSnapshotsIsolate(
+  ({UserProfile profile, List<TrainingSession> sessions}) args,
+) {
+  final snapshots = PersonalBestLevelSystem.buildSnapshotsWithActivities(
+    args.profile,
+    args.sessions,
+  );
+  final summary = PersonalBestLevelSystem.buildHubSummary(snapshots);
+  return (snapshots: snapshots, summary: summary);
+}
 
 class PersonalBestsProgressionHub extends StatefulWidget {
   final UserProfile profile;
@@ -48,8 +60,14 @@ class _PersonalBestsProgressionHubState
   bool _isExportingStory = false;
   final Set<String> _expandedDisciplines = <String>{};
 
-  late List<DisciplineProgressSnapshot> _snapshots;
-  late HubSummary _summary;
+  List<DisciplineProgressSnapshot> _snapshots =
+      const <DisciplineProgressSnapshot>[];
+  HubSummary _summary = PersonalBestLevelSystem.buildHubSummary(
+    const <DisciplineProgressSnapshot>[],
+  );
+  bool _isComputingSnapshots = false;
+  int _computeGeneration = 0;
+  String? _lastComputeFingerprint;
 
   @override
   void initState() {
@@ -66,12 +84,79 @@ class _PersonalBestsProgressionHubState
     }
   }
 
+  String _computeFingerprint(
+    UserProfile profile,
+    List<TrainingSession> sessions,
+  ) {
+    final buf = StringBuffer()
+      ..write(profile.gender)
+      ..write('|')
+      ..write(profile.ageOn(DateTime.now()))
+      ..write('|')
+      ..write(profile.disciplineRecords.length);
+    for (final rec in profile.disciplineRecords) {
+      final cur = rec.current;
+      buf
+        ..write('|')
+        ..write(rec.discipline)
+        ..write(':')
+        ..write(rec.entries.length)
+        ..write(':')
+        ..write(cur?.sessionId ?? '')
+        ..write(':')
+        ..write(cur?.performance ?? '')
+        ..write(':')
+        ..write(cur?.date.millisecondsSinceEpoch ?? 0);
+    }
+    buf
+      ..write('||')
+      ..write(sessions.length);
+    if (sessions.isNotEmpty) {
+      final first = sessions.first;
+      final last = sessions.last;
+      buf
+        ..write('|')
+        ..write(first.id)
+        ..write(':')
+        ..write(first.dateTime.millisecondsSinceEpoch)
+        ..write('|')
+        ..write(last.id)
+        ..write(':')
+        ..write(last.dateTime.millisecondsSinceEpoch);
+    }
+    return buf.toString();
+  }
+
   void _recomputeSnapshots() {
-    _snapshots = PersonalBestLevelSystem.buildSnapshotsWithActivities(
-      widget.profile,
-      widget.sessions,
-    );
-    _summary = PersonalBestLevelSystem.buildHubSummary(_snapshots);
+    final profile = widget.profile;
+    final sessions = widget.sessions;
+    final fingerprint = _computeFingerprint(profile, sessions);
+    if (_lastComputeFingerprint == fingerprint) return;
+    _lastComputeFingerprint = fingerprint;
+
+    final generation = ++_computeGeneration;
+    if (sessions.isEmpty) {
+      _snapshots = PersonalBestLevelSystem.buildSnapshotsWithActivities(
+        profile,
+        const <TrainingSession>[],
+      );
+      _summary = PersonalBestLevelSystem.buildHubSummary(_snapshots);
+      _isComputingSnapshots = false;
+      return;
+    }
+
+    _isComputingSnapshots = true;
+    compute(_buildPbSnapshotsIsolate, (
+      profile: profile,
+      sessions: List<TrainingSession>.unmodifiable(sessions),
+    )).then((result) {
+      if (!mounted || generation != _computeGeneration) return;
+      setState(() {
+        _snapshots = result.snapshots;
+        _summary = result.summary;
+        _isComputingSnapshots = false;
+      });
+    });
   }
 
   @override
@@ -80,6 +165,14 @@ class _PersonalBestsProgressionHubState
     final summary = _summary;
 
     if (snapshots.isEmpty) {
+      if (_isComputingSnapshots) {
+        return const Center(
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: 20),
+            child: CircularProgressIndicator(),
+          ),
+        );
+      }
       return _buildEmptyState(context);
     }
 
