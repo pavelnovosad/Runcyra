@@ -9,6 +9,7 @@ import '../../widgets/app_cinematic_background.dart';
 import '../../widgets/cyra/cyra_card.dart';
 import '../../services/native/metrickit_telemetry_service.dart';
 import 'analytics_dashboard_screen.dart';
+import '../../theme/app_motion.dart';
 
 class SystemHealthScreen extends StatefulWidget {
   const SystemHealthScreen({super.key});
@@ -52,6 +53,7 @@ class _SystemHealthScreenState extends State<SystemHealthScreen>
 
   // Request History
   List<dynamic> _requestHistory = [];
+  bool _autoRefreshPaused = AppMotion.pauseLiveUpdates.value;
 
   // Theme Accent Colors (Apple Fitness+ × WHOOP 4.0 Palette)
   static const Color _neonGreen = Color(0xFF30D158);
@@ -67,7 +69,12 @@ class _SystemHealthScreenState extends State<SystemHealthScreen>
     _fetchTelemetryData();
     // Auto-refresh stats every 4 seconds only while active, visible, and idle
     _refreshTimer = Timer.periodic(const Duration(seconds: 4), (_) {
-      if (!mounted || !_isAppResumed) return;
+      if (!mounted ||
+          !_isAppResumed ||
+          _autoRefreshPaused ||
+          AppMotion.pauseLiveUpdates.value) {
+        return;
+      }
       final route = ModalRoute.of(context);
       if (route != null && !route.isCurrent) return;
       _fetchTelemetryData(silent: true);
@@ -357,6 +364,21 @@ class _SystemHealthScreenState extends State<SystemHealthScreen>
                         fontWeight: FontWeight.w900,
                         letterSpacing: 1.5,
                       ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: _autoRefreshPaused
+                        ? 'Resume auto-refresh'.tr()
+                        : 'Pause auto-refresh'.tr(),
+                    icon: Icon(
+                      _autoRefreshPaused
+                          ? Icons.play_circle_outline_rounded
+                          : Icons.pause_circle_outline_rounded,
+                      color: _autoRefreshPaused ? _neonGold : _textMuted,
+                      size: 22,
+                    ),
+                    onPressed: () => setState(
+                      () => _autoRefreshPaused = !_autoRefreshPaused,
                     ),
                   ),
                   IconButton(

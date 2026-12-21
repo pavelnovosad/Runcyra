@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Centralised motion tokens for the whole app.
 ///
@@ -7,6 +8,43 @@ import 'package:flutter/material.dart';
 /// durations and curves per screen.
 class AppMotion {
   AppMotion._();
+
+  static const String _reduceMotionKey = 'reduce_motion_override';
+  static const String _pauseLiveUpdatesKey = 'pause_live_updates';
+
+  /// User-controlled in-app override to minimize animations (WCAG 2.2 SC 2.3.3).
+  static final ValueNotifier<bool> reduceMotionOverride = ValueNotifier<bool>(
+    false,
+  );
+
+  /// User-controlled toggle to pause auto-updating telemetry timers (SC 2.2.2).
+  static final ValueNotifier<bool> pauseLiveUpdates = ValueNotifier<bool>(
+    false,
+  );
+
+  static Future<void> init() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      reduceMotionOverride.value = prefs.getBool(_reduceMotionKey) ?? false;
+      pauseLiveUpdates.value = prefs.getBool(_pauseLiveUpdatesKey) ?? false;
+    } catch (_) {}
+  }
+
+  static Future<void> setReduceMotion(bool value) async {
+    reduceMotionOverride.value = value;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_reduceMotionKey, value);
+    } catch (_) {}
+  }
+
+  static Future<void> setPauseLiveUpdates(bool value) async {
+    pauseLiveUpdates.value = value;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_pauseLiveUpdatesKey, value);
+    } catch (_) {}
+  }
 
   // Durations -----------------------------------------------------------------
   /// Tap feedback, toggles, tiny state changes.
@@ -76,7 +114,8 @@ class AppMotion {
   static bool reduced(BuildContext context) {
     // Aspektový odběr: widget se překreslí jen při změně tohohle nastavení,
     // ne při každé změně velikosti okna nebo klávesnice.
-    return MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    return (MediaQuery.maybeDisableAnimationsOf(context) ?? false) ||
+        reduceMotionOverride.value;
   }
 
   /// Clamp a duration to zero when reduced motion is active.

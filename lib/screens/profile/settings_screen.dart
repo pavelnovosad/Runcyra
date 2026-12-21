@@ -1772,6 +1772,47 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
           ),
         ),
+        ValueListenableBuilder<bool>(
+          valueListenable: AppMotion.reduceMotionOverride,
+          builder: (context, reduced, _) => CyraGroupedTile(
+            leading: const CyraGroupedIcon(
+              icon: Icons.motion_photos_off_rounded,
+              backgroundColor: Color(0xFF007AFF),
+            ),
+            title: 'Reduce motion'.tr(context),
+            subtitle:
+                'Minimize animations and blinking indicators across the app'.tr(
+                  context,
+                ),
+            trailing: CyraSwitch(
+              value: reduced,
+              activeColor: const Color(0xFF34C759),
+              onChanged: (bool value) async {
+                await AppMotion.setReduceMotion(value);
+                AppRefreshService.instance.bump();
+              },
+            ),
+          ),
+        ),
+        ValueListenableBuilder<bool>(
+          valueListenable: AppMotion.pauseLiveUpdates,
+          builder: (context, paused, _) => CyraGroupedTile(
+            leading: const CyraGroupedIcon(
+              icon: Icons.pause_circle_rounded,
+              backgroundColor: Color(0xFFFF9500),
+            ),
+            title: 'Pause live updates'.tr(context),
+            subtitle: 'Pause auto-refreshing feeds and live telemetry timers'
+                .tr(context),
+            trailing: CyraSwitch(
+              value: paused,
+              activeColor: const Color(0xFF34C759),
+              onChanged: (bool value) async {
+                await AppMotion.setPauseLiveUpdates(value);
+              },
+            ),
+          ),
+        ),
       ],
     );
   }

@@ -107,7 +107,14 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    _syncBlinkAnimation();
+  }
+
+  void _syncBlinkAnimation() {
+    if (!mounted) return;
+    if (AppMotion.reduced(context) ||
+        AppMotion.pauseLiveUpdates.value ||
+        !_isStreaming) {
       _alertBlinkController.stop();
     } else if (!_alertBlinkController.isAnimating) {
       _alertBlinkController.repeat(reverse: true);
@@ -138,7 +145,11 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
         timer.cancel();
         return;
       }
-      if (!_isStreaming || ModalRoute.of(context)?.isCurrent == false) return;
+      if (!_isStreaming ||
+          AppMotion.pauseLiveUpdates.value ||
+          ModalRoute.of(context)?.isCurrent == false) {
+        return;
+      }
 
       // Simulating glucose level fluctuation with insulin response
       final double change = (rand.nextDouble() * 5.5) - 2.9;
@@ -353,7 +364,9 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
       ),
       actions: [
         IconButton(
-          tooltip: 'Sensors'.tr(),
+          tooltip: _isStreaming
+              ? 'Pause live stream'.tr(context)
+              : 'Resume live stream'.tr(context),
           icon: Icon(
             _isStreaming ? Icons.sensors_rounded : Icons.sensors_off_rounded,
             color: _isStreaming ? _neonCyan : _textMuted,
@@ -362,6 +375,7 @@ class _CgmGlucoseScreenState extends State<CgmGlucoseScreen>
             setState(() {
               _isStreaming = !_isStreaming;
             });
+            _syncBlinkAnimation();
           },
         ),
       ],

@@ -6,6 +6,7 @@ import '../../widgets/cyra/cyra_card.dart';
 import '../../services/api/api_client.dart';
 import '../../theme/app_theme.dart';
 import '../../localization/app_strings.dart';
+import '../../theme/app_motion.dart';
 
 class AnalyticsDashboardScreen extends StatefulWidget {
   const AnalyticsDashboardScreen({super.key});
@@ -50,6 +51,8 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
     'unity_world',
   ];
 
+  bool _autoRefreshPaused = AppMotion.pauseLiveUpdates.value;
+
   // Apple & WHOOP Semantic Palette
   static const Color _neonGreen = Color(0xFF30D158);
   static const Color _neonPink = Color(0xFFFF453A);
@@ -64,7 +67,12 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
     _fetchAnalyticsData();
     // Auto-refresh metrics every 5 seconds only while active, visible, and idle
     _refreshTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (!mounted || !_isAppResumed) return;
+      if (!mounted ||
+          !_isAppResumed ||
+          _autoRefreshPaused ||
+          AppMotion.pauseLiveUpdates.value) {
+        return;
+      }
       final route = ModalRoute.of(context);
       if (route != null && !route.isCurrent) return;
       _fetchAnalyticsData(silent: true);
@@ -184,6 +192,21 @@ class _AnalyticsDashboardScreenState extends State<AnalyticsDashboardScreen>
                         fontWeight: FontWeight.w600,
                         letterSpacing: -0.3,
                       ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: _autoRefreshPaused
+                        ? 'Resume auto-refresh'.tr()
+                        : 'Pause auto-refresh'.tr(),
+                    icon: Icon(
+                      _autoRefreshPaused
+                          ? Icons.play_circle_outline_rounded
+                          : Icons.pause_circle_outline_rounded,
+                      color: _autoRefreshPaused ? _neonGold : _textMuted,
+                      size: 22,
+                    ),
+                    onPressed: () => setState(
+                      () => _autoRefreshPaused = !_autoRefreshPaused,
                     ),
                   ),
                   IconButton(

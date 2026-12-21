@@ -565,6 +565,7 @@ class _RuncyraAppState extends State<RuncyraApp> with WidgetsBindingObserver {
     unawaited(ConnectivityService.instance.initialize());
     unawaited(LocalNotificationService.instance.initialize());
     unawaited(HapticService.init());
+    unawaited(AppMotion.init());
     unawaited(GraphicsQualityService.instance.init());
     unawaited(MonetizationService.instance.initialize());
     RuntimeAntiCheatService.instance.initialize();
